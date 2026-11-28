@@ -31,7 +31,7 @@ import { chance, pick } from "./rng";
 import { cap } from "./zone-util";
 import { RAT_KING, WHITE_ROE, FEVER_RAT, MIGRATION_FACTOR } from "./zone-data";
 
-export type Kind = "slain" | "killed" | "died" | "den-raised" | "den-left" | "den-fell" | "boarded" | "opened" | "fever" | "fever-lifted" | "man-hunter";
+export type Kind = "slain" | "killed" | "died" | "den-raised" | "den-left" | "den-fell" | "boarded" | "opened" | "fever" | "fever-lifted" | "man-hunter" | "nest";
 export interface Entry { at: number; region: string; room: string; kind: Kind; who: string; what: string; notable: boolean }
 
 // One record to every region, keyed by the room's own region ('' is the
@@ -184,6 +184,8 @@ export function denFell(z: ZoneDO, who: string, roomId: string): void { record(z
 export function boarded(z: ZoneDO, gate: string): void { record(z, gate, "boarded", "", "", false); }
 export function opened(z: ZoneDO, gate: string): void { record(z, gate, "opened", "", "", false); }
 export function fever(z: ZoneDO, roomId: string, lifted: boolean): void { record(z, roomId, lifted ? "fever-lifted" : "fever", "", "", false); }
+/** The rats made a nest here (ratnest.ts). */
+export function nest(z: ZoneDO, roomId: string): void { record(z, roomId, "nest", "", "", false); }
 
 // ---- the record ----
 
@@ -206,6 +208,7 @@ export function entryLine(z: ZoneDO, e: { kind: Kind; who: string; what: string;
     case "fever": return "The fever, settled on the old village.";
     case "fever-lifted": return "The fever, lifted.";
     case "man-hunter": return `${cap(e.what)}, that took ${e.who} at ${at}, hunts people now.`;
+    case "nest": return `A rats' nest made at ${at}.`;
   }
 }
 

@@ -29,6 +29,7 @@ import { DIRECTIONS } from "./parser";
 import * as ai from "./ai";
 import * as cave from "./cave";
 import * as caveShift from "./cave-shift";
+import * as cavework from "./cavework";
 import * as wildTraits from "./wild-traits";
 import * as light from "./light";
 import * as events from "./events";
@@ -739,12 +740,12 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
 
   // THE GRASS (grass.ts): how much a grazing room has left on it, and the
   // keeper's key the count.
-  if (!blind && grass.isGrassRoom(z, session.roomId) && /^(the )?(grass|grazing|turf|sward|pasture)$/i.test(arg.trim())) {
+  if (!blind && grass.isGrassRoom(z, session.roomId) && /^(the )?(grass|grazing|turf|sward|pasture|saltings|salting)$/i.test(arg.trim())) {
     const now = Date.now();
     // A room with its own close look at its grass keeps it, and the count follows.
     const own = detail.lookFeature(session.roomId, lore.mapRegionOf(z, session.roomId), arg);
     if (own) z.send(session, own, "lore");
-    z.send(session, grass.words(grass.left(z, session.roomId, now)));
+    z.send(session, grass.words(grass.left(z, session.roomId, now), grass.groundOf(z, session.roomId) === "shore" ? "shore" : "grass"));
     if (session.pubkey === CENSUS_PUBKEY) z.send(session, grass.keeperLine(z, session.roomId, now), "dim");
     return;
   }
@@ -1116,6 +1117,8 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   // An animal path is a way only to someone who has watched it used (paths.ts).
   const exit = (world.exits.get(session.roomId) ?? []).find((e) => e.dir === dir) ?? paths.knownPath(z, session, dir);
   if (!exit) return z.send(session, caveShift.fallenLine(z, session.roomId, dir) ?? "There is no way " + dir + " from here.");
+  // Silk across the way holds you a moment, or burns at your light (cavework.ts).
+  if (cavework.silkStops(z, session, exit.to_room, z.carriesLight(session))) return;
   // THE DOOR FIRST (rome, 2026-10-22: he walked north and south out of his own
   // den without ever opening it). Calm, you go out through the door ('out'),
   // the way you came in. With something in there with you, a direction is

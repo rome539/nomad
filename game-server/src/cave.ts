@@ -213,9 +213,12 @@ export function playerMisses(z: ZoneDO, session: Session, creature: Creature): s
 /** A dragger that killed outside the cave takes the meal home instead of eating
  *  here. True = it is dragging (the caller skips the meal). */
 export function dragsKill(z: ZoneDO, creature: Creature, owed: number): boolean {
-  if (!KILL_DRAGGERS.has(creature.templateId) || inCave(z, creature.roomId)) return false;
+  // ANY KILL AWAY FROM HOME (rome, 2026-11-28): it took home only what it caught
+  // outside the cave; now whatever it kills off its own room, it drags back to
+  // the room it lives in, and the remains pile up there.
+  if (!KILL_DRAGGERS.has(creature.templateId)) return false;
   const home = creature.home;
-  if (!home || !inCave(z, home) || !Number.isFinite(z.roomDist(creature.roomId, home))) return false;
+  if (!home || home === creature.roomId || !inCave(z, home) || !Number.isFinite(z.roomDist(creature.roomId, home))) return false;
   creature.dragTo = home;
   creature.dragMeal = owed;
   creature.walkingTo = home;

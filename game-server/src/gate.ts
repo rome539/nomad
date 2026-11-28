@@ -3467,7 +3467,11 @@ export function gatehouseAmbient(z: ZoneDO, avoid?: string, roomId?: string): st
   const up = overhead(), when = moonWhen();
   const sky: string[] = [];
   if (up.startsWith("a blood moon")) sky.push(`The keeper glances at the shutter. "Moon's red tonight," he says, to nobody. "The dead know it."`);
-  else if (up.startsWith("full moon")) sky.push(`The keeper looks up at the shutter as if he could see through it. "Full moon," he says. "The grounds'll be lit tonight."`);
+  // ...BUT NOT UNDER THE RAIN (2026-11-28): in the rain's grey the moon does not
+  // light the ground (zone.isDark, events.wetSky), so he does not promise it.
+  else if (up.startsWith("full moon")) sky.push(roomId && events.wetSky(z, roomId)
+    ? `The keeper listens to the rain on the shutter. "Full moon up there somewhere," he says. "Not that it'll light anything through this."`
+    : `The keeper looks up at the shutter as if he could see through it. "Full moon," he says. "The grounds'll be lit tonight."`);
   else if (up.startsWith("the sun coming back")) sky.push(`"There it comes back," the keeper says, of the sun, and goes back to his work.`);
   else if (up.startsWith("the sun")) sky.push(`The keeper stops wiping the counter and looks at the shutter. "Sun's going out," he says. "Don't ask me why."`);
   if (when === "full moon tonight") sky.push(`"Full moon tonight," the keeper says, mostly to the fire.`);

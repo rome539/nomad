@@ -118,6 +118,9 @@ import * as wanderer from "./wanderer";
 import * as styles from "./styles";
 import * as cave from "./cave";
 import * as caveShift from "./cave-shift";
+import * as ratnest from "./ratnest";
+import * as worldwork from "./worldwork";
+import * as cavework from "./cavework";
 import * as wildTraits from "./wild-traits";
 import type { WorksPlan } from "./works";
 import { MAP_QUARTERS, QUARTER_AMBIENCE, QUARTER_DARK, DOOR_ARC_LINES, DOOR_BOARD_TOP, SIGNPOSTS, WAYSTONES, waystoneLine, wayFar } from "./detail";
@@ -6160,6 +6163,9 @@ export class ZoneDO implements DurableObject {
       if (elapsed > 0) await this.slowEcology(now, elapsed, liveRooms);
     }
 
+    ratnest.tick(this, now); // rats gathered long enough make a nest (ratnest.ts)
+    worldwork.tick(this, now); // the creatures at their work (worldwork.ts)
+    cavework.tick(this, now); // the cave's spiders silk its ways, its grubbets dig crawls (cavework.ts)
     mark("ecology");
     // The damp works on carried steel: provisional weapons and armor rust a
     // hair each tick (very slowly). Sealed gear is held out of the dungeon's
@@ -6914,6 +6920,7 @@ export class ZoneDO implements DurableObject {
     // protection and the rust would have drained them out of the world one at a
     // time, permanently: nothing re-arms a regrow except a player's hand.
     for (const r of this.roamed) kept.set(r, (kept.get(r) ?? 0) + 1);
+    const green = worldwork.verdigrisRooms(this); // steel goes green where the verdigris-thing stands (worldwork.ts)
     for (const [roomId, floor] of [...this.ground]) {
       if (roomId === YEW_ROOM) continue; // the tree keeps what is put in it
       if (!floor.length) continue;
@@ -6946,7 +6953,8 @@ export class ZoneDO implements DurableObject {
         // time, and a minute is 0.067 — which rounds to 0.1 and bills half again
         // what the dial says. That also made the two callers disagree, the live
         // tick running at 6/hour while catchUp's one-pass gap ran at the honest 4.
-        const after = Math.round((before - amount) * 1000) / 1000;
+        const corroding = green.has(roomId) && materialOf(itemId) === "steel";
+        const after = Math.round((before - amount * (corroding ? worldwork.VERDIGRIS_FLOOR_MULT : 1)) * 1000) / 1000;
         if (after > 0) { this.groundCond.set(key, after); continue; }
         // Gone: ONE copy leaves the stones. A floor keeps one condition per item
         // id and not one per copy, so whatever is still lying here starts its own
@@ -6966,7 +6974,8 @@ export class ZoneDO implements DurableObject {
           this.groundLore.delete(key);
         }
         if (!silent) {
-          this.roomFeed(roomId, `${cap(t.name)}, left lying on ${groundWord(this.regionOf(roomId), roomId)}, has gone to ruin — the ground takes what nobody comes back for.`, undefined, false); // housekeeping stays off the relay, like every other decay
+          if (corroding) this.roomFeed(roomId, `${cap(t.name)}, left lying where the verdigris-thing has been, has bloomed green and flaked away to nothing.`, undefined, false);
+          else this.roomFeed(roomId, `${cap(t.name)}, left lying on ${groundWord(this.regionOf(roomId), roomId)}, has gone to ruin — the ground takes what nobody comes back for.`, undefined, false); // housekeeping stays off the relay, like every other decay
         }
       }
       if (!changed) continue;
@@ -8333,7 +8342,7 @@ export class ZoneDO implements DurableObject {
 
     if (!indoors) lines.push(...this.traceLines(room.id, Date.now()));
     // A grazing room eaten bare says so, as the grazing sign does (grass.ts).
-    const bare = indoors ? "" : grass.bareLine(this, room.id, Date.now());
+    const bare = grass.bareLine(this, room.id, Date.now()); // outdoors, or the cave's own feeding ground (grass.groundOf)
     if (bare) lines.push(bare);
     // Crows coming down over a death somewhere in sight (clues.ts).
     const crows = indoors ? "" : clues.crowsLine(this, room.id);
@@ -8361,6 +8370,8 @@ export class ZoneDO implements DurableObject {
 
     // The cave as it is now: a choked way, a closed slab, the wood's rain standing in it (cave-shift.ts).
     lines.push(...caveShift.lookLines(this, room.id));
+    lines.push(...worldwork.lookLines(this, room.id)); // the bear's marks, the boars' rooting (worldwork.ts)
+    lines.push(...cavework.lookLines(this, room.id)); // silk across a way, a crawl's mouth (cavework.ts)
     // A tide-drowned room keeps its floor to itself: whatever lies here lies
     // under black water, unseen until someone goes down after it (cmdDive).
     if (indoors) {

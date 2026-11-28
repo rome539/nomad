@@ -20,7 +20,7 @@ import {
   DAY_CYCLE_MS, HOME_FED_EXTRA_DAYS, HOME_MAX_DAYS, HOME_MIN_DAYS, HUNGER_FLOOR, mealOf, RIVAL_AVOID_MS, RIVAL_REST_MS, SMALL_PREY, GROUP_GONE_MS, GROUP_LEAN_MS, GROUP_SWEEP_MS, HUNGRY_AT, roamsIn, groupOf,
   PACK_PREY, PREYS_ON, SCAVENGERS, SETTLES_BY_PREY, SURFACE_FORAGE, TERRITORY_RADIUS, BROWSERS, CRAG_ROOMS, GRASS_BITES, FLOCKS, SPREAD_ROOSTS,
   WHITE_ROE, PACK_QUARRY, PACK_HUNTERS, PACK_STAG_ODDS, PACK_STAGS, PACK_HUNT_RANGE, HUNT_RECHECK_MS, LAND_HOLDERS, LAND_BITE_ODDS, FOOD_PULL, LEAN_AGAIN_MS,
-  BODY_HOLDERS, bodyOf, MOBBERS, MOB_AT, BODY_CHASE_ODDS, MOB_ODDS, BODY_AVOID_MS, BODY_REST_MS, BROODERS, tiedHome } from "./zone-data";
+  BODY_HOLDERS, FORAGE_ROOMS, OWN_FORAGE_ROOMS, bodyOf, MOBBERS, MOB_AT, BODY_CHASE_ODDS, MOB_ODDS, BODY_AVOID_MS, BODY_REST_MS, BROODERS, tiedHome } from "./zone-data";
 
 export interface Group { line: string; region?: string; home: string; size: number; peak: number; leanSince?: number; leanMovedAt?: number; moveAt?: number; kept?: boolean; quarry?: string; quarryAt?: number }
 export interface GroupsState { at: number; flownAt?: number; packs: Record<string, Group>; gone: Record<string, number>; tally?: beasts.Tally; lastTally?: beasts.Tally }
@@ -46,9 +46,18 @@ function foodRooms(z: ZoneDO, line: string, now: number, region: string): Map<st
     }
     return food;
   }
-  // Off the mountain the ground feeds a grazer everywhere and never runs dry (the
-  // crossing is all shore and saltings, FORAGE_REGIONS), so no room pulls harder.
-  if (region !== "mountain") return food;
+  // OFF THE MOUNTAIN THE GRASS RUNS OUT TOO (rome, 2026-11-28), so a grazing room
+  // there pulls by what is left on it, the same as the mountain's: every room of
+  // the region its line feeds in.
+  if (region !== "mountain") {
+    if (SCAVENGERS.has(line)) return food;
+    const own = OWN_FORAGE_ROOMS.get(line);
+    for (const r of z.world!.rooms.keys()) {
+      if (z.regionOf(r) !== region || z.world!.entryRooms.has(r)) continue;
+      if (own ? own.has(r) : FORAGE_ROOMS.has(r)) food.set(r, grass.left(z, r, now) / GRASS_BITES);
+    }
+    return food;
+  }
   // A scavenger homes by its roost, the bone ground, though the bones feed it
   // nothing now; a goat by the crags it browses as well as the grass (rome, 2026-11-08).
   const ground = SCAVENGERS.has(line) ? CARRION_ROOMS : BROWSERS.has(line) ? new Set([...SURFACE_FORAGE, ...CRAG_ROOMS]) : SURFACE_FORAGE;

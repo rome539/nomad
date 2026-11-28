@@ -29,6 +29,9 @@ import * as events from "./events";
 import * as styles from "./styles";
 import * as cave from "./cave";
 import * as caveShift from "./cave-shift";
+import * as ratnest from "./ratnest";
+import * as worldwork from "./worldwork";
+import * as cavework from "./cavework";
 import * as wildTraits from "./wild-traits";
 import * as whiteroe from "./whiteroe";
 import * as groups from "./groups";
@@ -386,7 +389,8 @@ export function reconcilePopulation(z: ZoneDO, world: World): number {
       // on the next load instead of hiding them inside the rat count.
       // The white roe is its own line too, whatever it is a variant of: it
       // comes by its own roll (whiteroe.ts), and is never counted as a spare roe.
-      const line = caps.has(c.templateId) || c.templateId === WHITE_ROE || c.templateId === FEVER_RAT ? c.templateId : (z.variantBase.get(c.templateId) ?? c.templateId);
+      // ...and the brood-rat, which has no spawn row since she comes only from a nest (ratnest.ts).
+      const line = caps.has(c.templateId) || c.templateId === WHITE_ROE || c.templateId === FEVER_RAT || c.templateId === ratnest.BROOD_RAT ? c.templateId : (z.variantBase.get(c.templateId) ?? c.templateId);
       const list = byLine.get(line) ?? [];
       list.push(c);
       byLine.set(line, list);
@@ -395,6 +399,16 @@ export function reconcilePopulation(z: ZoneDO, world: World): number {
     for (const [line, list] of byLine) {
       // Mothers keep their own law (rome, 2026-07-10): one to a room, dens of
       // her line only. Anything stacked or off-den sheds; the spread ones stay.
+      // The brood-rat's nest is wherever she made it, one to a room, and never
+      // more than one for every ten rats the world spawns (ratnest.motherCap).
+      if (line === ratnest.BROOD_RAT) {
+        const seated = new Set<string>(), most = ratnest.motherCap(z);
+        for (const c of list) {
+          if (seated.has(c.roomId) || seated.size >= most) { z.creatures.delete(c.id); culled++; }
+          else seated.add(c.roomId);
+        }
+        continue;
+      }
       if (BROODERS.has(line)) {
         const base = z.variantBase.get(line) ?? line;
         const denRooms = new Set(BROOD_NESTS[line] ??
@@ -1055,6 +1069,7 @@ export async function wakeListeners(z: ZoneDO, session: Session, roomId: string,
       // ...and the twitchy one has already spent its chance getting here. It is
       // in the fight and it has you; it simply does not get the blow that being
       // unseen was worth.
+      if (c.templateId === worldwork.CANTOR) worldwork.cantorSings(z, c, now, session.pubkey); // and the choir comes to it (worldwork.ts)
       if (!twitchy) await z.creatureFirstStrike(c, tmpl, session, !lurker);
       return true;
     }
@@ -1470,7 +1485,8 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     const world = z.world!;
     const tmpl = world.mobTemplates.get(creature.templateId)!;
     let exits = (world.exits.get(creature.roomId) ?? []).filter(
-      (e) => !e.key_item || z.openDoors.has(`${creature.roomId}:${e.dir}`),
+      (e) => (!e.key_item || z.openDoors.has(`${creature.roomId}:${e.dir}`))
+        && (!(e as { crawl?: boolean }).crawl || cavework.fitsCrawl(z, creature)), // a grubbets' crawl takes only the small (cavework.ts)
     );
     // Every unlocked way out of this room, kept before the filters narrow it —
     // the threshold step needs to see the doors the walk is not allowed to use.
@@ -1912,6 +1928,8 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       }
     }
 
+    // Silk across the way: the small are caught and die in it, the big tear through (cavework.ts).
+    if (cavework.silkCatches(z, creature, exit.to_room, now)) return;
     const from = creature.roomId;
     // What beat it colors how it runs — read before the flee clears the target.
     const fledFrom = mode === "flee" ? creature.target : null;

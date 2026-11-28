@@ -6766,7 +6766,7 @@ export const LANTERN_TAKERS = new Set(["the-lamp-man"]);
 // until it is whole again.
 export const BREAKS_OFF = new Set(["cave-cougar", "the-white-cougar"]);
 export const BREAK_OFF_AT = 0.4;
-// ...and drags what it kills outside the cave down into it, to eat at home.
+// ...and drags whatever it kills away from its own room back home to eat, so the remains pile up there (2026-11-28; it was only kills made outside the cave).
 export const KILL_DRAGGERS = new Set(["cave-cougar", "the-white-cougar"]);
 // A bite that holds, and the longer it holds the worse it goes.
 export const HOLD_BITERS = new Set(["cave-spider", "giant-cave-spider"]);
