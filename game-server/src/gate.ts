@@ -1792,8 +1792,10 @@ export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promi
   const bar = z.benchGuard(session, "bench work");
   if (bar) return z.send(session, bar);
   if (!arg) return z.send(session, "Repair what?");
-  // The pack first, then the lockbox: repairCore mends a boxed piece where it rests.
-  const carried = z.findCarried(session, arg) ?? await boxedByName(z, session, arg);
+  // The pack first, then the lockbox, then the vault: repairCore mends a boxed
+  // piece where it rests. THE VAULT TOO (rome, 2026-11-28): the forge's mend
+  // button reached a vault piece and the typed repair never did.
+  const carried = z.findCarried(session, arg) ?? await boxedByName(z, session, arg) ?? await boxedByName(z, session, arg, "vault");
   if (!carried) return z.send(session, "You carry nothing like that.");
   // The forge's voice when the iron actually took (rome, 2026-10-18: a mend
   // made no sound) - a refusal stays quiet.
@@ -2676,8 +2678,8 @@ export async function counted(z: ZoneDO, session: Session, arg: string, run: (ar
 }
 // A piece in your own lockbox, by name: the lockbox rides with you, so what is in
 // it can be mended at the bench or taken up in hand without fetching it first.
-export async function boxedByName(z: ZoneDO, session: Session, arg: string): Promise<CarriedItem | undefined> {
-  const held = await loadContainer(z.env.DB, session.pubkey, "lockbox");
+export async function boxedByName(z: ZoneDO, session: Session, arg: string, key: "lockbox" | "vault" = "lockbox"): Promise<CarriedItem | undefined> {
+  const held = await loadContainer(z.env.DB, session.pubkey, key);
   return held.find((c) => {
     const t = z.world!.itemTemplates.get(c.itemId);
     return t ? nameMatches(t.name, arg) : false;

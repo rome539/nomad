@@ -7660,8 +7660,10 @@ function benchItemNode(it, place) {
     if (place === "lockbox" && benchHasShelf) btnQ("\\u2192 shelf", "stow");
     // From the lockbox you can take a piece up in hand (it comes into the pack
     // first) and mend it at a gate, the same as typed 'wield' and 'repair'.
+    // ...and mend a vault piece where it rests (rome, 2026-11-28: the vault had
+    // no repair button, though the vice has always reached it, benchRepair).
     if (place === "lockbox" && it.slot) btn1(it.slot === "weapon" ? "wield" : "wear", "equip");
-    if (place === "lockbox" && benchAtGate && it.fix && it.cond !== null && it.cond < 100) btn1("repair", "repair");
+    if ((place === "lockbox" || place === "vault") && benchAtGate && it.fix && it.cond !== null && it.cond < 100) btn1("repair", "repair");
     // The vice reaches the keeping too (rome, 2026-10-16): the box's steel can be
     // broken down where it rests, the same scrap button as the pack's.
     if (benchAtGate && it.fix && it.slot && it.salv && (place === "lockbox" || place === "vault")) armBtn("scrap", "salvage", "scrap");

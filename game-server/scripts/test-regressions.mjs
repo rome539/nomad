@@ -3802,10 +3802,10 @@ try {
     w = mkWorld();
     assert.equal((await boxedByName(w.z, w.s, 'maul'))?.rowId, 'bx', 'found by name in the box');
     const gsrc = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
-    assert.match(gsrc, /const carried = z\.findCarried\(session, arg\) \?\? await boxedByName\(z, session, arg\);\n  if \(!carried\) return z\.send\(session, "You carry nothing like that\."\);\n  \/\/ The forge's voice/, 'typed repair at the bench reaches the box');
+    assert.match(gsrc, /const carried = z\.findCarried\(session, arg\) \?\? await boxedByName\(z, session, arg\) \?\? await boxedByName\(z, session, arg, "vault"\);\n  if \(!carried\) return z\.send\(session, "You carry nothing like that\."\);\n  \/\/ The forge's voice/, 'typed repair at the bench reaches the box');
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.match(pub, /if \(place === "lockbox" && it\.slot\) btn1\(it\.slot === "weapon" \? "wield" : "wear", "equip"\);/, 'the lockbox row has wield');
-    assert.match(pub, /if \(place === "lockbox" && benchAtGate && it\.fix && it\.cond !== null && it\.cond < 100\) btn1\("repair", "repair"\);/, 'and repair at a gate');
+    assert.match(pub, /if \(\(place === "lockbox" \|\| place === "vault"\) && benchAtGate && it\.fix && it\.cond !== null && it\.cond < 100\) btn1\("repair", "repair"\);/, 'and repair at a gate');
   });
   await checkAsync('the cold and the dead are a shelf in the menu their stow chip opens (2026-11-06)', async () => {
     const rows = new Map([['pk', { id: 'pk', item_id: 'haunch', container: '', condition: 100, acquired_at: 5 }], ['bx', { id: 'bx', item_id: 'haunch', container: 'lockbox', condition: 100, acquired_at: 5 }], ['ot', { id: 'ot', item_id: 'haunch', container: 'other', condition: 100, acquired_at: 5 }]]);
@@ -7209,12 +7209,21 @@ try {
     assert.match(zone, /lines\.push\(\.\.\.worldwork\.lookLines\(this, room\.id\)\);/, 'and the room says so');
   });
 
-  check('what you carry still rusts in a gatehouse, but never breaks there (2026-11-28)', () => {
+  check('repair reaches a piece in the vault, as the forge button does (2026-11-28)', () => {
+    const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.match(g, /const carried = z\.findCarried\(session, arg\) \?\? await boxedByName\(z, session, arg\) \?\? await boxedByName\(z, session, arg, "vault"\);/, 'pack, lockbox, then vault');
+    assert.match(g, /export async function boxedByName\(z: ZoneDO, session: Session, arg: string, key: "lockbox" \| "vault" = "lockbox"\)[^]*?loadContainer\(z\.env\.DB, session\.pubkey, key\)/, 'looking in whichever it is asked');
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.match(pub, /if \(\(place === "lockbox" \|\| place === "vault"\) && benchAtGate && it\.fix && it\.cond !== null && it\.cond < 100\) btn1\("repair", "repair"\);/, 'and the bench window has a repair button on a vault row');
+    assert.match(g, /export async function benchRepair[^]*?for \(const pool of await z\.gatePools\(session\)\)/, 'which the bench reaches');
+  });
+
+  check('nothing rusts in a gatehouse, and rust never breaks a piece in the pack (2026-11-29)', () => {
     // A player sat at the fire and watched seven weapons rust through.
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zone, /const floorAt = this\.outOfWorld\(session\) \? GATEHOUSE_RUST_FLOOR : 0;/, 'behind the door the rust has a floor');
+    assert.match(zone, /if \(this\.outOfWorld\(session\)\) continue; \/\/ the gatehouse is dry/, 'nothing rusts behind the door');
+    assert.match(zone, /const floorAt = c\.equipped \? 0 : PACK_RUST_FLOOR;/, 'a piece in the pack has a rust floor');
     assert.match(zone, /if \(floorAt && c\.condition <= floorAt\) continue;[^\n]*\n\s+await this\.wear\(session, c, t, RUST_PER_TICK[^\n]*\n\s+if \(floorAt && c\.condition < floorAt\) c\.condition = floorAt;/, 'it rusts down to it and stops');
-    assert.ok(!/for \(const session of this\.sessions\.values\(\)\) \{\n\s+if \(this\.outOfWorld\(session\)\) continue;\n\s+for \(const c of \[\.\.\.session\.items\]\)/.test(zone), 'but it is not skipped: it still rusts');
   });
 
   check('a rats\' nest goes on the region\'s record, and the keeper does not promise moonlight in the rain (2026-11-28)', () => {

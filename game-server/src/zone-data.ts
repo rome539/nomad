@@ -93,7 +93,7 @@ export const GEAR_FAILING_AT = 12; // falling past this = the urgent last-chance
 // stacked kit floor every hit to 1). Higher K = armor weaker; lower = stronger.
 export const ARMOR_K = 10;
 export const RUST_PER_TICK = 0.001; // per 2s tick while carried in the damp (~55h to rust away)
-export const GATEHOUSE_RUST_FLOOR = 1; // in a gatehouse the damp still works, but stops here: nothing rusts through there
+export const PACK_RUST_FLOOR = 1; // a piece in the pack rusts down to here and stops: rust alone never breaks it (the gatehouse is dry)
 // THE THIRD RUST, and the only one that finishes the job. Carried steel rusts at
 // RUST_PER_TICK (~1.8/hour) and a den shelf at DEN_RUST_PER_HOUR (0.45, floored,
 // never destroys) — but gear lying loose on a floor had no clock at ALL, so every
