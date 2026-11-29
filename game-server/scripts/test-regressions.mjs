@@ -7209,6 +7209,14 @@ try {
     assert.match(zone, /lines\.push\(\.\.\.worldwork\.lookLines\(this, room\.id\)\);/, 'and the room says so');
   });
 
+  check('what you carry still rusts in a gatehouse, but never breaks there (2026-11-28)', () => {
+    // A player sat at the fire and watched seven weapons rust through.
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zone, /const floorAt = this\.outOfWorld\(session\) \? GATEHOUSE_RUST_FLOOR : 0;/, 'behind the door the rust has a floor');
+    assert.match(zone, /if \(floorAt && c\.condition <= floorAt\) continue;[^\n]*\n\s+await this\.wear\(session, c, t, RUST_PER_TICK[^\n]*\n\s+if \(floorAt && c\.condition < floorAt\) c\.condition = floorAt;/, 'it rusts down to it and stops');
+    assert.ok(!/for \(const session of this\.sessions\.values\(\)\) \{\n\s+if \(this\.outOfWorld\(session\)\) continue;\n\s+for \(const c of \[\.\.\.session\.items\]\)/.test(zone), 'but it is not skipped: it still rusts');
+  });
+
   check('a rats\' nest goes on the region\'s record, and the keeper does not promise moonlight in the rain (2026-11-28)', () => {
     const rn = readFileSync(new URL('../src/ratnest.ts', import.meta.url), 'utf8');
     assert.match(rn, /chronicle\.nest\(z, roomId\);/, 'a nest forming is written down');

@@ -128,7 +128,7 @@ import { FORGE_STOCK,
   TURNING_BOARS,
   TICK_MS, TICK_SIM_FLUSH_MS, TICK_SLOW_LOG_MS, IDLE_TICK_MS, HOT_WINDOW_MS, IDLE_TIMEOUT_MS, COMBAT_ROUND_MS, PLAYER_DMG_MIN, PLAYER_DMG_MAX, CRIT_CHANCE, FUMBLE_CHANCE, 
   GROUND_ROOTED,
-  WEAPON_WEAR, ARMOR_WEAR, SEALED_WEAR_MULT, GEAR_WORN_AT, GEAR_FAILING_AT, ARMOR_K, RUST_PER_TICK, FLOOR_RUST_PER_HOUR, FLOOR_RUST_STEP_MS, materialDamp, MATERIAL_STONE, MATERIAL_BONE, MATERIAL_WOOD, MATERIAL_HIDE, MATERIAL_CLOTH, WOUNDED_FRACTION, WOUNDED_DMG_MULT,
+  WEAPON_WEAR, ARMOR_WEAR, SEALED_WEAR_MULT, GEAR_WORN_AT, GEAR_FAILING_AT, ARMOR_K, RUST_PER_TICK, GATEHOUSE_RUST_FLOOR, FLOOR_RUST_PER_HOUR, FLOOR_RUST_STEP_MS, materialDamp, MATERIAL_STONE, MATERIAL_BONE, MATERIAL_WOOD, MATERIAL_HIDE, MATERIAL_CLOTH, WOUNDED_FRACTION, WOUNDED_DMG_MULT,
   WOUNDED_FUMBLE_BONUS, WOUNDED_DROP_ODDS, AUTO_EAT_FRACTION, AMBUSH_MULT, THROW_DMG_MIN, THROW_DMG_MAX,
   THROW_COOLDOWN_MS, THROW_SHATTER, THROW_SHATTER_HOLLOW, THROW_TOUGH, WEAPON_WEAR_HOLLOW, DODGE_MAX, DODGE_ZERO_AT, POISE_PER_WEIGHT, POISE_CAP, BURDEN_FREE_IRON, LOOSE_IRON_KG, QUICK_LOAD, BALANCE_KG,
   STANCE, RECKLESS_MISS, SHIELD_DRAG_FREE, SHIELD_DRAG_PER_BLOCK, GUARDED_BLOCK_BONUS, GUARDED_WOUND_ODDS, STAGGER_BONUS, PACK_CAP, PACK_FOOD_CAP, PADDED_STUN_MULT, WARDHIDE_WOUND_ODDS, wardAt, BLEED_ODDS,
@@ -6170,7 +6170,12 @@ export class ZoneDO implements DurableObject {
     // The damp works on carried steel: provisional weapons and armor rust a
     // hair each tick (very slowly). Sealed gear is held out of the dungeon's
     // reach. Iterate a copy — a piece can rust through and splice itself out.
+    // NOTHING BREAKS IN THE GATEHOUSE (rome, 2026-11-28, on a player whose kit
+    // rusted through while they sat at the fire). Behind the door, or crouched at
+    // a gate's hatch, the damp still works on what you carry, but it stops at
+    // GATEHOUSE_RUST_FLOOR: a piece can rust right down there, never through.
     for (const session of this.sessions.values()) {
+      const floorAt = this.outOfWorld(session) ? GATEHOUSE_RUST_FLOOR : 0;
       for (const c of [...session.items]) {
         if (c.serial !== null) continue; // sealed: frozen whole
         const t = world.itemTemplates.get(c.itemId);
@@ -6188,7 +6193,9 @@ export class ZoneDO implements DurableObject {
         const oiled = (tag: string) => hasTrait(t, tag) || (c.rolledMap?.get(tag) ?? 0) > 0;
         const damp = oiled("greased") ? GREASED_RUST_MULT
           : oiled("pitted") ? PITTED_RUST_MULT : 1;
+        if (floorAt && c.condition <= floorAt) continue; // as low as the gatehouse lets it go
         await this.wear(session, c, t, RUST_PER_TICK * beatMul * damp * stuff); // wall-clock rust, not per-beat — a slow idle beat mustn't spare steel
+        if (floorAt && c.condition < floorAt) c.condition = floorAt;
       }
     }
 
