@@ -1098,9 +1098,10 @@ export async function cmdFetch(z: ZoneDO, session: Session, arg: string): Promis
     if (!z.packRoom(session, entry.itemId)) return z.send(session, `Your pack is full (${z.packCap(session)} slots). Make room first.`);
     await setContainer(z.env.DB, entry.rowId, "");
     // The cold's whole promise: what comes out is as young as it went in. The
-    // spoiling clock restarts from this breath, for anything that ages.
+    // time it sat in the cold is handed back, no more (2026-11-30: it used to
+    // come out brand new, so rotten food went in and fresh food came out).
     if (tmpl.edible && entry.acquiredAt !== undefined) {
-      entry.acquiredAt = Math.floor(Date.now() / 1000);
+      entry.acquiredAt = coldAge(entry);
       await setItemAcquiredAt(z.env.DB, entry.rowId, entry.acquiredAt);
     }
     session.items.push(entry);
@@ -1193,6 +1194,13 @@ export async function cmdFetch(z: ZoneDO, session: Session, arg: string): Promis
 // THE COLD AND THE DEAD ARE SHELVES IN THE MODAL TOO. Their chip opens it like a
 // den's, so without a column here it opened on nothing to put things on. The same
 // laws as the typed stow and fetch above.
+/** Food out of the cold: its cut-time moved on by exactly the time it sat there
+ *  (container_at, in ms), so it is as old as when it went in. */
+function coldAge(entry: CarriedItem): number {
+  const sat = Math.max(0, Math.floor((Date.now() - (entry.containerAt ?? Date.now())) / 1000));
+  return entry.acquiredAt! + sat;
+}
+
 function keepAt(roomId: string): { container: string; name: string; label: string } | undefined {
   if (COLD_STORE_ROOMS.has(roomId)) return { container: COLD_CONTAINER, name: "The cold", label: "The cold keeps" };
   if (roomId === OSSUARY_ROOM) return { container: OSSUARY_CONTAINER, name: "The dead", label: "The dead keep" };
@@ -1265,9 +1273,9 @@ export async function benchFetch(z: ZoneDO, session: Session, row: string): Prom
   if (z.dressingCapped(session, entry.itemId)) return z.dressingFullNote();
   if (!z.packRoom(session, entry.itemId)) return `Your pack is full (${z.packCap(session)} slots). Make room first.`;
   await setContainer(z.env.DB, entry.rowId, "");
-  // The cold's promise, as in the typed fetch: the spoiling clock restarts here.
+  // The cold's promise, as in the typed fetch: as young as it went in.
   if (keep?.container === COLD_CONTAINER && z.world!.itemTemplates.get(entry.itemId)?.edible && entry.acquiredAt !== undefined) {
-    entry.acquiredAt = Math.floor(Date.now() / 1000);
+    entry.acquiredAt = coldAge(entry);
     await setItemAcquiredAt(z.env.DB, entry.rowId, entry.acquiredAt);
   }
   session.items.push(entry);

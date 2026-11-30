@@ -2462,6 +2462,7 @@ export class ZoneDO implements DurableObject {
   private static readonly NEEDS_CALM = new Set<Command["verb"]>([
     "carve", "claim", "stash", "unstash", "vault", "unvault", "publish", "name", "unlock",
     "listen", "dive", // an ear to the wall or a head under water: not with steel out
+    "stow", "fetch", // a shelf, the cold, the dead: no saving your kit from your death mid-fight (2026-11-30)
   ]);
 
   public async dispatch(session: Session, cmd: Command): Promise<void> {

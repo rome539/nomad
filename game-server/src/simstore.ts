@@ -124,7 +124,15 @@ const isCreatureShard = (k: string) => k.startsWith(B_CREATURES_PREFIX);
 // A row this store owns and must never sweep as a stray. b:walked is not one
 // any more: it is the pre-split shape, swept at the crossover.
 // b:ground is not one either since the floor split: swept at its crossover.
-const isOurs = (k: string) => k === B_META || isWalkShard(k) || isCreatureShard(k) || isGroundShard(k);
+// THE SEED LEDGERS SPLIT (2026-11-30). placedSpawns and seededDens are the two
+// lists of what the world has already laid out once. They change only when a
+// deploy adds a spawn, yet they were two thirds of b:meta (45KB of 62KB in the
+// local world) and rode along on every meta write, a minute apart at least. They
+// now have their own row, written only when they change. A world saved before
+// this keeps them in b:meta and is read from there once; the first save writes
+// b:seeded and the meta without them.
+const B_SEEDED = "b:seeded";
+const isOurs = (k: string) => k === B_META || k === B_SEEDED || isWalkShard(k) || isCreatureShard(k) || isGroundShard(k);
 // Where a creature with no shard goes. Only reachable if a caller passes no
 // sharder at all (tests, or a future caller that does not care) — the world
 // then behaves exactly as it did before the split, in one blob.
@@ -145,11 +153,11 @@ const SHARD_FALLBACK = "world";
 // haunting.
 type PerBlobField = "creatures" | "ground" | "groundInstances" | "groundCond"
   | "groundLore" | "groundRolled" | "groundHeart" | "groundTorch" | "traces"
-  | "walked" | "wallMarks" | "trail";
+  | "walked" | "wallMarks" | "trail" | "placedSpawns" | "seededDens";
 type MetaField = Exclude<keyof SimState, PerBlobField>;
 const META_FIELDS = [
   "savedAt", "regrow", "roamRocks", "roamedGround", "finds", "nextFindAt", "altarHearts", "gibbetCut", "arrivals", "herds", "groups", "conditions", "condTrack", "openDoors", "doorCloseAt", "fenceOut", "fenceMats", "glut", "nextGlutAt",
-  "bloodOn", "nextStoneAt", "nextBrandAt", "nextSmokeTorchAt", "nextCarrionAt", "rot", "placedSpawns", "seededDens", "inGatehouse", "inDen", "board", "stoneNames",
+  "bloodOn", "nextStoneAt", "nextBrandAt", "nextSmokeTorchAt", "nextCarrionAt", "rot", "inGatehouse", "inDen", "board", "stoneNames",
   "campfires", "cacheSpent", "cacheRoom", "nextSurfaceAt", "events", "fishStock", "works", "nextWorksAt", "nextChainmanAt", "snowUntil",
   "nests", "bounties", "nextBountyChurnAt", "nextFenceChurnAt", "bountyTaken", "keeperBowl",
 ] as const satisfies readonly MetaField[];
@@ -316,6 +324,14 @@ function walkedBlobs(state: SimState): Map<string, string> {
   return out;
 }
 
+/** The two seed ledgers, alone in their row, sorted so the same lists always
+ *  give the same string. */
+function seededBlob(state: SimState): string {
+  const st = state as unknown as Record<string, unknown>;
+  const list = (v: unknown) => (Array.isArray(v) ? [...(v as string[])].sort() : []);
+  return JSON.stringify({ placedSpawns: list(st.placedSpawns), seededDens: list(st.seededDens) });
+}
+
 function stableMeta(state: SimState): string {
   const out: Record<string, unknown> = {};
   for (const f of META_FIELDS) {
@@ -394,10 +410,21 @@ function unshardBlobs(rows: Map<string, string>): SimState {
     // b:meta. Read them from there exactly once — the first save writes
     // b:walked and strips them from meta in one transaction, after which
     // b:walked is the only copy and wins below.
+    // The seed ledgers, from meta only for a world saved before their split.
+    if (!rows.has(B_SEEDED)) {
+      if (parsed.placedSpawns !== null && parsed.placedSpawns !== undefined) state.placedSpawns = parsed.placedSpawns;
+      if (parsed.seededDens !== null && parsed.seededDens !== undefined) state.seededDens = parsed.seededDens;
+    }
     if (!rows.has(B_WALKED) && !walkSplit) {
       if (parsed.walked !== null && parsed.walked !== undefined) state.walked = parsed.walked;
       if (parsed.wallMarks !== null && parsed.wallMarks !== undefined) state.wallMarks = parsed.wallMarks;
     }
+  }
+  const sd = rows.get(B_SEEDED);
+  if (sd) {
+    const parsed = JSON.parse(sd) as { placedSpawns?: string[]; seededDens?: string[] };
+    state.placedSpawns = parsed.placedSpawns ?? [];
+    state.seededDens = parsed.seededDens ?? [];
   }
   // THE PLAYER ROWS WIN; the old one-row b:walked is read only by a world that
   // has not crossed over to them yet.
@@ -476,6 +503,9 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
     // do. The pre-split b:ground is left to the stray sweep, so the first save
     // after the crossover writes every shard and deletes it in one transaction.
     for (const [k, v] of rows) if (isGroundShard(k)) cache.vals.set(k, v);
+    // The seed ledgers seed from their own row when it exists; a world saved
+    // before the split leaves it unseeded, so the first save writes it.
+    if (rows.has(B_SEEDED)) cache.vals.set(B_SEEDED, seededBlob(state));
     // THE WALK SPLIT, crossover discipline. A world whose b:walked row exists
     // has already crossed: seed it and b:meta and judge dirt normally. A world
     // without it still keeps the two player maps inside b:meta — leave B_WALKED
@@ -501,6 +531,9 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
       cache.walkedWroteAt = 0;
       cache.metaWroteAt = 0;
     }
+    // ...and before the seed split, meta still carries the ledgers: leave it
+    // unseeded so the first save writes it without them, beside b:seeded.
+    if (!rows.has(B_SEEDED)) { cache.vals.delete(B_META); cache.metaWroteAt = 0; }
     // Anything else in the table is a stray from an older shape (a crashed
     // half-migration can't exist — same transaction — but be thorough):
     // hold it for the delete sweep.
@@ -565,6 +598,12 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
     puts.push([B_META, metaBlob(state)]);
     cacheAs.push([B_META, mStable]);
     wroteMeta = true;
+  }
+  // The seed ledgers: written only when they changed (a deploy that adds a spawn).
+  const seeded = seededBlob(state);
+  if (fullFlush || cache.vals.get(B_SEEDED) !== seeded) {
+    puts.push([B_SEEDED, seeded]);
+    cacheAs.push([B_SEEDED, seeded]);
   }
   // The walk, its own blob and its own churn throttle: written when it moved
   // AND the throttle has elapsed (at most once a minute), riding sooner on the

@@ -3812,7 +3812,7 @@ try {
     const DB = { prepare: (q) => ({ bind: (...a) => ({
       all: async () => ({ results: [...rows.values()].filter((r) => r.container === a[1]) }),
       run: async () => {
-        if (/SET container = \?/.test(q)) rows.get(a[2]).container = a[0];
+        if (/SET container = \?/.test(q)) { rows.get(a[2]).container = a[0]; rows.get(a[2]).container_at = a[1]; }
         if (/SET acquired_at = \?/.test(q)) rows.get(a[1]).acquired_at = a[0];
         return { meta: { changes: 1 } };
       },
@@ -3827,9 +3827,11 @@ try {
     assert.equal(await den.benchStow(z, s, 'bx'), undefined, 'and from the box');
     assert.equal(rows.get('bx').container, 'cold');
     assert.equal((await den.keepHere(z, s)).held.length, 2, 'the column reads them back');
+    rows.get('pk').container_at -= 3_600_000; // an hour in the cold
     assert.equal(await den.benchFetch(z, s, 'pk'), undefined, 'and back to the pack');
     assert.equal(rows.get('pk').container, ''); assert.equal(s.items[0].rowId, 'pk');
-    assert.ok(rows.get('pk').acquired_at > 5, 'as young as it went in: the clock restarts');
+    // 2026-11-30: as young as it went in, no younger (it used to come out brand new)
+    assert.ok(Math.abs(rows.get('pk').acquired_at - (5 + 3600)) <= 1, 'as young as it went in: the hour in the cold is handed back, no more');
     assert.ok(await den.benchFetch(z, s, 'ot'), 'nothing of another keeping comes out of the cold');
     rows.get('pk').acquired_at = 5; rows.get('pk').container = '';
     const o = mk('deep-ossuary');
@@ -7218,6 +7220,14 @@ try {
     assert.match(g, /export async function benchRepair[^]*?for \(const pool of await z\.gatePools\(session\)\)/, 'which the bench reaches');
   });
 
+  check('the cold gives food back as old as it went in, and nothing goes on a shelf mid-fight (2026-11-30)', () => {
+    const d = readFileSync(new URL('../src/den.ts', import.meta.url), 'utf8');
+    assert.match(d, /function coldAge\(entry: CarriedItem\): number \{[^]*?Date\.now\(\) - \(entry\.containerAt \?\? Date\.now\(\)\)\) \/ 1000[^]*?return entry\.acquiredAt! \+ sat;/, 'only the time it sat there is handed back');
+    assert.equal((d.match(/entry\.acquiredAt = coldAge\(entry\);/g) ?? []).length, 2, 'typed fetch and the window alike');
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zone, /NEEDS_CALM = new Set<Command\["verb"\]>\(\[[^\]]*"stow", "fetch"/, 'stow and fetch need calm');
+  });
+
   check('dice winnings with a full pack go in the vault, not on the gate floor (2026-11-30)', () => {
     const d = readFileSync(new URL('../src/dice.ts', import.meta.url), 'utf8');
     assert.match(d, /async function winnings\(z: ZoneDO, sess: Session, itemId: string\)[^]*?grantItem[^]*?hasRoom\(vault, itemId, VAULT_CAP, "vault"\)[^]*?setContainer\(z\.env\.DB, rowId, "vault"\)/, 'pack, then the vault');
@@ -7465,6 +7475,45 @@ try {
     back.ground = { w1: ['stick', 'feather'] }; back.groundTorch = {};
     saveSim(storage, back, cache, region);
     assert.ok(!rows.has('b:ground:cave'), 'a bare region leaves no row behind');
+  });
+
+  check('the seed ledgers sleep in their own row, written only when they change (2026-11-30)', () => {
+    // placedSpawns and seededDens were two thirds of b:meta and rode every meta write.
+    const rows = new Map(), written = [];
+    const storage = { sql: { exec(q, ...a) {
+      if (/^SELECT k, v FROM sim_kv/.test(q)) return [...rows].map(([k, v]) => ({ k, v }));
+      if (/^INSERT INTO sim_kv/.test(q)) { rows.set(a[0], a[1]); written.push(a[0]); return []; }
+      if (/^DELETE FROM sim_kv/.test(q)) { rows.delete(a[0]); return []; }
+      return [];
+    } }, transactionSync(fn) { fn(); } };
+    // A world saved before the split: the ledgers inside b:meta.
+    rows.set('b:meta', JSON.stringify({ placedSpawns: ['rock@gate'], seededDens: ['wolf-1', 'bear-2'], bounties: [] }));
+    rows.set('b:walk:a', JSON.stringify({ walked: [], wallMarks: [] }));
+    let cache = newCache();
+    const state = loadSim(storage, cache);
+    assert.deepEqual(state.placedSpawns, ['rock@gate'], 'read from meta at the crossover');
+    assert.deepEqual(state.seededDens, ['wolf-1', 'bear-2']);
+    saveSim(storage, state, cache);
+    assert.deepEqual(JSON.parse(rows.get('b:seeded')), { placedSpawns: ['rock@gate'], seededDens: ['bear-2', 'wolf-1'] }, 'their own row, sorted');
+    const meta = JSON.parse(rows.get('b:meta'));
+    assert.ok(!('placedSpawns' in meta) && !('seededDens' in meta), 'and meta without them');
+    // Meta moves; the ledgers do not: only meta is written.
+    state.bounties = [['x', 'y']];
+    written.length = 0;
+    saveSim(storage, state, cache);
+    assert.ok(written.includes('b:meta') && !written.includes('b:seeded'), 'a meta change leaves the ledgers alone');
+    // A deploy adds a spawn: the ledgers are written.
+    state.seededDens = [...state.seededDens, 'hare-3'];
+    written.length = 0;
+    saveSim(storage, state, cache);
+    assert.ok(written.includes('b:seeded'), 'a new spawn writes them');
+    // A fresh load reads them from their own row and writes nothing new for them.
+    cache = newCache();
+    const back = loadSim(storage, cache);
+    assert.deepEqual([...back.seededDens].sort(), ['bear-2', 'hare-3', 'wolf-1'], 'they come back from their row');
+    written.length = 0;
+    saveSim(storage, back, cache);
+    assert.ok(!written.includes('b:seeded'), 'and are not rewritten unchanged');
   });
 
   check('a room waits for every layer of its sky before it shows (2026-11-05)', () => {
