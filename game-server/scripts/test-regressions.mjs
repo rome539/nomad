@@ -7218,6 +7218,15 @@ try {
     assert.match(g, /export async function benchRepair[^]*?for \(const pool of await z\.gatePools\(session\)\)/, 'which the bench reaches');
   });
 
+  check('grubbets never dig a crawl through a fall or a slab, and silk behind a shut way is not seen (2026-11-30)', () => {
+    const cw = readFileSync(new URL('../src/cavework.ts', import.meta.url), 'utf8');
+    const cs = readFileSync(new URL('../src/cave-shift.ts', import.meta.url), 'utf8');
+    assert.match(cs, /export function closedWays\(z: ZoneDO\): Set<string> \{[^]*?z\.events\?\.get\("cave-ways"\)\?\.data[^]*?w\.falls[^]*?w\.stone/, 'the shut ways come from the saved state, falls and slabs both');
+    assert.match(cw, /const shut = closedWays\(z\);[^]*?if \(id === roomId \|\| linked\.has\(id\) \|\| shut\.has\(roomId \+ ">" \+ id\)/, 'the digger passes over a shut passage');
+    assert.match(cw, /if \(other && open\(z, roomId, other\)\) out\.push\(`Silk is strung/, 'no silk line for a way that is shut');
+    assert.match(cw, /if \(open\(z, s\.a, s\.b\)\) z\.roomFeed\(s\.a,/, 'and no rotting line for it either');
+  });
+
   check('nothing rusts in a gatehouse, and rust never breaks a piece in the pack (2026-11-29)', () => {
     // A player sat at the fire and watched seven weapons rust through.
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');

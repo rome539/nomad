@@ -19,6 +19,7 @@ import type { Creature, Session } from "./zone-types";
 import { chance, pick } from "./rng";
 import { SMALL_PREY } from "./zone-data";
 import { preyFalls } from "./ai";
+import { closedWays } from "./cave-shift";
 
 export const WORK_CHECK_MS = 60_000;
 export const SPIDERS = new Set(["cave-spider", "giant-cave-spider"]);
@@ -60,6 +61,9 @@ function dirOf(z: ZoneDO, from: string, to: string): string {
   return (z.world!.exits.get(from) ?? []).find((e) => e.to_room === to)?.dir ?? "through";
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+// Whether the way between two rooms is open now. Silk on a way a fall or a slab
+// has shut is behind it and is not seen (it read "across the way through").
+const open = (z: ZoneDO, a: string, b: string) => (z.world!.exits.get(a) ?? []).some((e) => e.to_room === b);
 
 // ---- THE CRAWLS ON THE MAP --------------------------------------------------
 type Row = { room_id: string; dir: string; to_room: string; key_item: string | null; crawl?: boolean };
@@ -92,9 +96,13 @@ function crawlFrom(z: ZoneDO, roomId: string, w: Work): Crawl | null {
   if (!here || here.map_x == null || here.map_y == null) return null;
   const used = new Set((world.exits.get(roomId) ?? []).map((e) => e.dir));
   const linked = new Set((world.exits.get(roomId) ?? []).map((e) => e.to_room));
+  // NOT THROUGH A FALL OR A SLAB (2026-11-30): a shut passage is off the map
+  // while it is shut, so it looked like rooms with no way between them, and a
+  // crawl dug there kept the real passage from coming back when it cleared.
+  const shut = closedWays(z);
   const flat: Crawl[] = [], deep: Crawl[] = [];
   for (const [id, r] of world.rooms) {
-    if (id === roomId || linked.has(id) || z.regionOf(id) !== "cave") continue;
+    if (id === roomId || linked.has(id) || shut.has(roomId + ">" + id) || z.regionOf(id) !== "cave") continue;
     const o = r as { map_x?: number | null; map_y?: number | null; map_z?: number };
     if (o.map_x == null || o.map_y == null) continue;
     const dx = o.map_x - here.map_x, dy = o.map_y - here.map_y, dz = (o.map_z ?? 0) - (here.map_z ?? 0);
@@ -127,7 +135,7 @@ export function tick(z: ZoneDO, now: number): void {
     if (tended) { s.tended = now; continue; }
     if (now - s.tended < SILK_ROT_MS) continue;
     w.silk = w.silk.filter((x) => x !== s);
-    z.roomFeed(s.a, `The silk across the way ${dirOf(z, s.a, s.b)} has gone grey and slack, and falls in rags.`, undefined, false);
+    if (open(z, s.a, s.b)) z.roomFeed(s.a, `The silk across the way ${dirOf(z, s.a, s.b)} has gone grey and slack, and falls in rags.`, undefined, false);
     z.refreshRoomCtx(s.a); z.refreshRoomCtx(s.b);
   }
   for (const c of z.creatures.values()) {
@@ -219,7 +227,7 @@ export function lookLines(z: ZoneDO, roomId: string): string[] {
   const out: string[] = [];
   for (const s of w.silk) {
     const other = s.a === roomId ? s.b : s.b === roomId ? s.a : null;
-    if (other) out.push(`Silk is strung across the way ${dirOf(z, roomId, other)}, grey and thick, from wall to wall.`);
+    if (other && open(z, roomId, other)) out.push(`Silk is strung across the way ${dirOf(z, roomId, other)}, grey and thick, from wall to wall.`);
   }
   for (const c of w.crawls) {
     if (c.a === roomId) out.push(`A low crawl goes ${c.dir}, dug fresh, too small for anything big.`);

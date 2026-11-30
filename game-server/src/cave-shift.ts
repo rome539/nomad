@@ -145,6 +145,17 @@ function openWay(z: ZoneDO, a: string, b: string): void {
   }
   if (changed) z.noteExitsChanged();
 }
+/** Every passage a fall or a slab has shut now, both ways round ("a>b"). Read
+ *  from the saved state, so it holds straight after a deploy as well. */
+export function closedWays(z: ZoneDO): Set<string> {
+  const out = new Set<string>();
+  const data = z.events?.get("cave-ways")?.data;
+  if (!data) return out;
+  let w: Ways;
+  try { w = JSON.parse(data) as Ways; } catch { return out; }
+  for (const [a, b] of [...(w.falls ?? []).map((f) => [f.a, f.b] as const), ...(w.stone ?? [])]) { out.add(a + ">" + b); out.add(b + ">" + a); }
+  return out;
+}
 function dirOf(z: ZoneDO, from: string, to: string): string | undefined {
   return (z.world!.exits.get(from) ?? []).find((e) => e.to_room === to)?.dir ?? taken.get(from + ">" + to)?.dir;
 }
