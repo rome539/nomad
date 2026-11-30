@@ -7218,6 +7218,21 @@ try {
     assert.match(g, /export async function benchRepair[^]*?for \(const pool of await z\.gatePools\(session\)\)/, 'which the bench reaches');
   });
 
+  check('dice winnings with a full pack go in the vault, not on the gate floor (2026-11-30)', () => {
+    const d = readFileSync(new URL('../src/dice.ts', import.meta.url), 'utf8');
+    assert.match(d, /async function winnings\(z: ZoneDO, sess: Session, itemId: string\)[^]*?grantItem[^]*?hasRoom\(vault, itemId, VAULT_CAP, "vault"\)[^]*?setContainer\(z\.env\.DB, rowId, "vault"\)/, 'pack, then the vault');
+    assert.match(d, /const went = aSess \? await winnings\(z, aSess, his\)/, 'the keeper game uses it');
+    assert.match(d, /const went = await winnings\(z, winSess, loseStake\.itemId\)/, 'and the wanderers\' game');
+  });
+
+  check('the pack window cannot draw a vault piece into the lockbox away from a gate, and the guide says vault food goes off (2026-11-30)', () => {
+    const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.match(g, /export async function benchStore[^]*?const atGate = z\.world!\.entryRooms\.has\(session\.roomId\);[^]*?if \(src === cfg\.container \|\| \(src === "vault" && !atGate\)\) continue;/, 'the vault is skipped in the field');
+    const guide = readFileSync(new URL('../src/guide.ts', import.meta.url), 'utf8');
+    assert.ok(!/nothing in it ages, rusts or\s+spoils/.test(guide), 'the guide no longer promises fresh food');
+    assert.match(guide, /Food\s+still goes off there/, 'it says food goes off');
+  });
+
   check('grubbets never dig a crawl through a fall or a slab, and silk behind a shut way is not seen (2026-11-30)', () => {
     const cw = readFileSync(new URL('../src/cavework.ts', import.meta.url), 'utf8');
     const cs = readFileSync(new URL('../src/cave-shift.ts', import.meta.url), 'utf8');

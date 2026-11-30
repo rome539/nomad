@@ -2228,9 +2228,12 @@ export async function benchStore(z: ZoneDO, session: Session, row: string, key: 
     // the lockbox into the vault, no round-trip through the pack).
     let carried = session.items.find((c) => c.rowId === row);
     let fromContainer: "" | "lockbox" | "vault" = "";
+    // THE VAULT OPENS ONLY AT A GATE, this way too (2026-11-30): stashing a vault
+    // row into the lockbox away from a gate drew it out of the vault in the field.
+    const atGate = z.world!.entryRooms.has(session.roomId);
     if (!carried) {
       for (const src of ["lockbox", "vault"] as const) {
-        if (src === cfg.container) continue;
+        if (src === cfg.container || (src === "vault" && !atGate)) continue;
         const held = await loadContainer(z.env.DB, session.pubkey, src);
         const found = held.find((c) => c.rowId === row);
         if (found) { carried = found; fromContainer = src; break; }

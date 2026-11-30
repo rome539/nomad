@@ -425,6 +425,7 @@ const worker = {
          AND pubkey NOT IN (SELECT pubkey FROM key_saves)`,
     ).bind(cutoff).run();
     await env.DB.prepare("DELETE FROM key_saves WHERE pubkey NOT IN (SELECT pubkey FROM players)").run();
+    await env.DB.prepare("DELETE FROM keysave_tries WHERE tries_at < ?").bind(Math.floor(Date.now() / 1000) - 24 * 3600).run(); // old counts of wrong passwords
   },
 } satisfies ExportedHandler<Env>;
 export default worker;

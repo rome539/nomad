@@ -354,8 +354,8 @@ export const GUIDE_PAGE = `<!doctype html>
     <dd>The lockbox: 8 slots, takes anything. The same lockbox at every gate.
     <code>stash</code> alone looks inside.</dd>
     <dt><code>vault &lt;item&gt;</code> / <code>unvault &lt;item&gt;</code></dt>
-    <dd>The vault: 50 slots; gear is sealed going in, and nothing in it ages, rusts or
-    spoils. <code>vault</code> alone looks inside. A count moves that many of a stack:
+    <dd>The vault: 50 slots; gear is sealed going in, and nothing in it rusts. Food
+    still goes off there, as it does anywhere. <code>vault</code> alone looks inside. A count moves that many of a stack:
     <code>unvault 6 leather</code>, <code>vault all scrap</code> (stash, unstash, stow
     and fetch take counts too).</dd>
     <dt><code>barter</code> (trade, shop), <code>buy &lt;thing&gt;</code>, <code>offer &lt;thing&gt;</code></dt>

@@ -10,7 +10,8 @@
 // the locked copy and a hash of the check. The check only proves the password
 // was right, it cannot unlock anything, and the locked copy is only handed out
 // to someone who sends the right check, so a stranger who knows a name cannot
-// take the copy away and guess at it. Wrong tries are capped per wanderer.
+// take the copy away and guess at it. Wrong tries are capped per wanderer and
+// per address (keysave_tries, mig 418), so a stranger cannot lock the owner out.
 //
 // FILED BY KEY, FOUND BY NAME. A row is keyed by the wanderer's pubkey and
 // looked up through players.name, so a rename moves the save with no extra
@@ -92,6 +93,14 @@ export async function handleKeySaveSalt(req: Request, env: Env): Promise<Respons
   return json({ salt, iter: KEYSAVE_ITER });
 }
 
+// WHO IS TRYING (2026-11-30). Wrong passwords are counted per save AND per
+// address, so a stranger who knows a name spends only their own tries and the
+// owner can still get in. Only a keyed hash of the address is kept.
+async function addrOf(req: Request, env: Env): Promise<string> {
+  const ip = req.headers.get("CF-Connecting-IP") ?? "local-or-unknown";
+  return (await sha256Hex("keysave-addr:" + env.JWT_SECRET + ":" + ip)).slice(0, 32);
+}
+
 // POST /keysave/open { name, check } -> { pubkey, iv, ct }
 export async function handleKeySaveOpen(req: Request, env: Env): Promise<Response> {
   const b = await body(req);
@@ -101,15 +110,20 @@ export async function handleKeySaveOpen(req: Request, env: Env): Promise<Respons
   const row = await saveForName(env, name);
   if (!row) return json({ error: "no" }, 401);
   const now = nowSec();
-  const inWindow = now - row.tries_at < KEYSAVE_TRIES_WINDOW;
-  const tries = inWindow ? row.tries : 0;
-  if (tries >= KEYSAVE_TRIES) return json({ error: "too_many" }, 429);
-  if (!sameHex(await sha256Hex(check), row.check_hash)) {
-    await env.DB.prepare("UPDATE key_saves SET tries = ?, tries_at = ? WHERE pubkey = ?")
-      .bind(tries + 1, inWindow ? row.tries_at : now, row.pubkey).run();
-    return json({ error: "no" }, 401);
-  }
-  await env.DB.prepare("UPDATE key_saves SET tries = 0, tries_at = 0 WHERE pubkey = ?").bind(row.pubkey).run();
+  const addr = await addrOf(req, env);
+  // The try is TAKEN before the password is looked at, in one statement, so a
+  // burst sent at once is counted one by one and cannot all read "none yet".
+  // (Every expression in SET reads the row as it was before the update.)
+  const took = await env.DB.prepare(
+    `INSERT INTO keysave_tries (pubkey, addr, tries, tries_at) VALUES (?, ?, 1, ?)
+     ON CONFLICT(pubkey, addr) DO UPDATE SET
+       tries = CASE WHEN excluded.tries_at - keysave_tries.tries_at < ? THEN keysave_tries.tries + 1 ELSE 1 END,
+       tries_at = CASE WHEN excluded.tries_at - keysave_tries.tries_at < ? THEN keysave_tries.tries_at ELSE excluded.tries_at END
+     RETURNING tries`,
+  ).bind(row.pubkey, addr, now, KEYSAVE_TRIES_WINDOW, KEYSAVE_TRIES_WINDOW).first<{ tries: number }>();
+  if ((took?.tries ?? 1) > KEYSAVE_TRIES) return json({ error: "too_many" }, 429);
+  if (!sameHex(await sha256Hex(check), row.check_hash)) return json({ error: "no" }, 401);
+  await env.DB.prepare("DELETE FROM keysave_tries WHERE pubkey = ? AND addr = ?").bind(row.pubkey, addr).run();
   return json({ pubkey: row.pubkey, iv: row.iv, ct: row.ct, minted: row.minted === 1 });
 }
 

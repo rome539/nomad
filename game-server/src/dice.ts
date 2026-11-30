@@ -40,11 +40,11 @@
 // nothing is destroyed — every trophy in there was carried in by somebody.
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
-import { randInt, chance } from "./rng";
+import { randInt, chance, uuid } from "./rng";
 import { nameMatches } from "./zone-util";
-import { removeItemRow } from "./world";
+import { removeItemRow, insertLoot, setContainer, loadContainer } from "./world";
 import { gatehouseFeed, gatehouseFolk } from "./gate";
-import { DICE_BUST, DICE_STAND, DICE_OPEN_BONES, DICE_BOWL_CAP, DICE_RULES, BENCH_OVERHEARD } from "./zone-data";
+import { DICE_BUST, DICE_STAND, DICE_OPEN_BONES, DICE_BOWL_CAP, DICE_RULES, BENCH_OVERHEARD, VAULT_CAP } from "./zone-data";
 
 // A game in flight. Ephemeral ON PURPOSE: it lives in the DO's memory and dies
 // with it, and nothing leaves anybody's pack until the last bone is down. A
@@ -432,6 +432,29 @@ function scoreOf(game: DiceGame, pubkey: string): number {
   return game.bust.has(pubkey) ? -1 : (game.total.get(pubkey) ?? 0);
 }
 
+// WINNINGS WITH A FULL PACK GO IN THE VAULT (rome, 2026-11-30), as the bounty
+// board's pay and the keeper's goods do: the gate room's floor is outside the
+// door, where nobody at the bench sees it and anyone passing takes it. Only if
+// the vault will not take it does it reach the stones. Returns where it went.
+async function winnings(z: ZoneDO, sess: Session, itemId: string): Promise<"pack" | "vault" | "floor"> {
+  if (await z.grantItem(sess, itemId)) return "pack";
+  const vault = await loadContainer(z.env.DB, sess.pubkey, "vault");
+  if (z.hasRoom(vault, itemId, VAULT_CAP, "vault")) {
+    const rowId = uuid();
+    await insertLoot(z.env.DB, rowId, sess.pubkey, itemId, null, 100);
+    await setContainer(z.env.DB, rowId, "vault");
+    return "vault";
+  }
+  const floor = z.ground.get(sess.roomId) ?? [];
+  floor.push(itemId);
+  z.ground.set(sess.roomId, floor);
+  z.stampFresh(sess.roomId, itemId);
+  z.armStrayDecay(sess.roomId);
+  z.refreshRoomCtx(sess.roomId);
+  return "floor";
+}
+const BANKED = " Their pack is full, so the keeper puts it in their vault.";
+
 async function settle(z: ZoneDO, game: DiceGame): Promise<void> {
   z.diceGames.delete(game.id);
   const world = z.world!;
@@ -496,18 +519,9 @@ async function settle(z: ZoneDO, game: DiceGame): Promise<void> {
     if (winner === aKey) {
       const idx = z.keeperBowl.indexOf(his);
       if (idx >= 0) z.keeperBowl.splice(idx, 1);
-      const got = aSess ? await z.grantItem(aSess, his) : null;
+      const went = aSess ? await winnings(z, aSess, his) : "pack";
       const hisName = world.itemTemplates.get(his)?.name ?? "it";
-      if (!got && aSess) {
-        // Pack full: it goes on the gate's stones rather than nowhere. He is not
-        // holding it for you.
-        const floor = z.ground.get(aSess.roomId) ?? [];
-        floor.push(his);
-        z.ground.set(aSess.roomId, floor);
-        z.stampFresh(aSess.roomId, his);
-        z.refreshRoomCtx(aSess.roomId);
-      }
-      tell(`${nameA} ${shownA}, the keeper ${shownB}. ${nameA} takes ${hisName} out of the bowl.`);
+      tell(`${nameA} ${shownA}, the keeper ${shownB}. ${nameA} takes ${hisName} out of the bowl.${went === "vault" ? BANKED : ""}`);
     } else {
       if (aSess) {
         aSess.items.splice(aSess.items.findIndex((c) => c.rowId === yours.rowId), 1);
@@ -526,16 +540,9 @@ async function settle(z: ZoneDO, game: DiceGame): Promise<void> {
   if (loseStake && loseSess && winSess) {
     loseSess.items.splice(loseSess.items.findIndex((c) => c.rowId === loseStake.rowId), 1);
     await removeItemRow(z.env.DB, loseStake.rowId);
-    const got = await z.grantItem(winSess, loseStake.itemId);
+    const went = await winnings(z, winSess, loseStake.itemId);
     const what = world.itemTemplates.get(loseStake.itemId)?.name ?? "it";
-    if (!got) {
-      const floor = z.ground.get(winSess.roomId) ?? [];
-      floor.push(loseStake.itemId);
-      z.ground.set(winSess.roomId, floor);
-      z.stampFresh(winSess.roomId, loseStake.itemId);
-      z.refreshRoomCtx(winSess.roomId);
-    }
-    tell(`${nameA} ${shownA}, ${nameB} ${shownB}. ${winSess.name} takes ${what} off the bench.`);
+    tell(`${nameA} ${shownA}, ${nameB} ${shownB}. ${winSess.name} takes ${what} off the bench.${went === "vault" ? BANKED : ""}`);
     z.sendCtx(winSess);
     z.sendCtx(loseSess);
     return;

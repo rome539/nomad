@@ -35,6 +35,7 @@ try {
             CREATE TABLE mints (pubkey TEXT, voided_at INTEGER);`);
   sql.exec(readFileSync(join(root, 'game-server/migrations/403_a_name_and_a_password.sql'), 'utf8'));
   sql.exec(readFileSync(join(root, 'game-server/migrations/404_key_save_origin.sql'), 'utf8'));
+  sql.exec(readFileSync(join(root, 'game-server/migrations/418_keysave_tries_by_address.sql'), 'utf8'));
   const DB = { prepare(q) { const run = (args) => ({
     async first() { return sql.prepare(q).get(...args) ?? null; },
     async all() { return { results: sql.prepare(q).all(...args) }; },
@@ -42,10 +43,10 @@ try {
   }); const self = run([]); self.bind = (...args) => run(args); return self; } };
   const env = { DB, JWT_SECRET: 'keysave-test-' + crypto.randomUUID(), AUTH_RATE_LIMITER: { limit: async () => ({ success: true }) } };
 
-  const post = (path, body, token) => new Request('https://audit.invalid' + path, {
-    method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body ?? {}),
+  const post = (path, body, token, ip) => new Request('https://audit.invalid' + path, {
+    method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(ip ? { 'CF-Connecting-IP': ip } : {}) }, body: JSON.stringify(body ?? {}),
   });
-  const call = (path, body, token) => api.worker.fetch(post(path, body, token), env);
+  const call = (path, body, token, ip) => api.worker.fetch(post(path, body, token, ip), env);
   const session = (pk) => api.signJwt({ sub: pk }, env.JWT_SECRET, 3600);
 
   // ---- the client's lock, the same steps public.ts takes ----
@@ -69,10 +70,10 @@ try {
       tags: [['u', 'https://audit.invalid' + path], ['method', 'POST'], ['payload', hash], ['nonce', crypto.randomUUID()]] }, secret);
     return { ...payload, proof };
   };
-  const recover = async (name, pw) => {
+  const recover = async (name, pw, ip) => {
     const s = await (await call('/keysave/salt', { name })).json();
     const d = await derive(pw, Buffer.from(s.salt, 'base64'), s.iter);
-    const r = await call('/keysave/open', { name, check: d.check });
+    const r = await call('/keysave/open', { name, check: d.check }, undefined, ip);
     if (!r.ok) return { status: r.status, error: (await r.json()).error };
     const o = await r.json();
     const raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: Buffer.from(o.iv, 'base64'), additionalData: AAD }, d.aes, Buffer.from(o.ct, 'base64')));
@@ -121,15 +122,28 @@ try {
     assert.equal(fake1.salt, fake2.salt, 'a made-up salt is always the same for a name');
     assert.equal(fake1.salt.length, real.salt.length);
     assert.equal(fake1.iter, real.iter);
-    sql.prepare('UPDATE key_saves SET tries = 0, tries_at = 0').run();
+    sql.prepare('DELETE FROM keysave_tries').run();
   });
 
-  await check('five wrong passwords an hour per wanderer, then even the right one waits; the hour passing clears it', async () => {
-    for (let i = 0; i < api.KEYSAVE_TRIES; i++) assert.equal((await recover('Ironwren', 'wrong password ' + i)).status, 401);
-    assert.deepEqual(await recover('Ironwren', pw), { status: 429, error: 'too_many' });
-    sql.prepare('UPDATE key_saves SET tries_at = tries_at - ? WHERE pubkey = ?').run(api.KEYSAVE_TRIES_WINDOW, pk);
-    assert.equal((await recover('Ironwren', pw)).status, 200, 'an hour later it opens');
-    assert.equal(sql.prepare('SELECT tries FROM key_saves WHERE pubkey = ?').get(pk).tries, 0, 'and the count starts over');
+  await check('five wrong passwords an hour per wanderer per address, then even the right one waits there; the hour passing clears it', async () => {
+    for (let i = 0; i < api.KEYSAVE_TRIES; i++) assert.equal((await recover('Ironwren', 'wrong password ' + i, '203.0.113.9')).status, 401);
+    assert.deepEqual(await recover('Ironwren', pw, '203.0.113.9'), { status: 429, error: 'too_many' });
+    // 2026-11-30: a stranger spending the tries no longer keeps the owner out
+    assert.equal((await recover('Ironwren', pw, '198.51.100.4')).status, 200, 'the owner, from their own address, still gets in');
+    sql.prepare('UPDATE keysave_tries SET tries_at = tries_at - ? WHERE pubkey = ?').run(api.KEYSAVE_TRIES_WINDOW, pk);
+    assert.equal((await recover('Ironwren', pw, '203.0.113.9')).status, 200, 'an hour later it opens there too');
+    assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM keysave_tries WHERE pubkey = ?').get(pk).n, 0, 'and both counts are cleared by getting in');
+    assert.ok(!JSON.stringify(sql.prepare('SELECT * FROM keysave_tries').all()).includes('203.0.113'), 'no address is kept');
+  });
+
+  await check('a burst of guesses sent at once is counted one by one (2026-11-30)', async () => {
+    const s = await (await call('/keysave/salt', { name: 'Ironwren' })).json();
+    const wrong = await derive('not it', Buffer.from(s.salt, 'base64'), s.iter);
+    const burst = await Promise.all(Array.from({ length: 20 }, () => call('/keysave/open', { name: 'Ironwren', check: wrong.check }, undefined, '192.0.2.7')));
+    const counts = burst.reduce((m, r) => (m[r.status] = (m[r.status] ?? 0) + 1, m), {});
+    assert.equal(counts[401], api.KEYSAVE_TRIES, 'only five are looked at');
+    assert.equal(counts[429], 20 - api.KEYSAVE_TRIES, 'the rest are turned away');
+    sql.prepare('DELETE FROM keysave_tries').run();
   });
 
   await check('a rename carries the save; the old name opens nothing, even for someone who takes it', async () => {
