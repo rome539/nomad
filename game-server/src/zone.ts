@@ -2732,6 +2732,23 @@ export class ZoneDO implements DurableObject {
     return false;
   }
 
+  // UNDER A ROOF THE SAME LIGHTS COUNT (2026-12-01 audit). In a dark room
+  // indoors - the cave, the deep, the halls - the words already read the room by
+  // a torch burning on the floor, a fire, or somebody else's light in hand, and
+  // the picture stayed black because it only asked about your own. The same
+  // lights nightLitPicture counts outside, counted in here.
+  public indoorLitPicture(session: Session): boolean {
+    if (this.inDen.has(session.pubkey) || this.inGatehouse.has(session.pubkey)) return false;
+    const roomId = session.roomId;
+    if (OUTDOOR_ROOMS.has(roomId) || !this.isDark(roomId)) return false;
+    return this.roomLit(roomId) || this.roomHasBearer(roomId, session);
+  }
+
+  /** The picture's `torch`: 1 when the plate is drawn lit (sendStatus, and the tick's re-send). */
+  public pictureLit(session: Session): number {
+    return (this.carriesLight(session) || den.hearthWarm(this, session) || campfire.warmsYou(this, session) || this.nightLitPicture(session) || this.indoorLitPicture(session) || cave.lampLights(this, session.roomId)) ? 1 : 0;
+  }
+
   // Is anyone else standing here with a light in hand? Split out because the
   // room-description path needs to name it ("someone's torch throws your shadow
   // up the wall") as well as test it.
@@ -5655,7 +5672,7 @@ export class ZoneDO implements DurableObject {
       if (!seesArt(s.pubkey)) continue;
       // ...and night falling or lifting re-sends for everyone, not only the dens:
       // a rain that runs on into the dark has to turn its picture to night too.
-      if (this.artSkyFor(s) !== s.artSky || this.artBowFor(s) !== (s.artBow ?? 0) || this.drakeOverFor(s) !== (s.artDrake ?? "") || (isNight() ? 1 : 0) !== s.artNight || lowLight() !== (s.artLow ?? 0) || (events.hallFogged(this, s.roomId) ? 1 : 0) !== (s.artHallFog ?? 0)) this.sendStatus(s);
+      if (this.artSkyFor(s) !== s.artSky || this.artBowFor(s) !== (s.artBow ?? 0) || this.drakeOverFor(s) !== (s.artDrake ?? "") || (isNight() ? 1 : 0) !== s.artNight || lowLight() !== (s.artLow ?? 0) || (events.hallFogged(this, s.roomId) ? 1 : 0) !== (s.artHallFog ?? 0) || this.pictureLit(s) !== (s.artTorch ?? 0)) this.sendStatus(s); // ...and a light that is not yours coming or going
     }
     // ...and the soundscape the same way: the rain is heard arriving.
     for (const s of this.sessions.values()) {
@@ -8505,6 +8522,10 @@ export class ZoneDO implements DurableObject {
       // strikes. UNLESS you carry a flame: torchlight finds it pressed into its
       // crevice before it can spring, and the ambush is spoiled (wakeListeners).
       if (this.mossUnseen(creature, session)) continue; // a still sloth in its moss
+      // Gone back into the dark mid-fight with nowhere to go (styles.ts): it waits
+      // to come again, and the picture holds it faint with no chip, so the words
+      // do not name it standing here either.
+      if (LURKERS.has(creature.templateId) && creature.hidden && creature.target && !creature.joinedOpenly) continue;
       const hiddenLurker = LURKERS.has(creature.templateId) && creature.hidden && !creature.target;
       const foundBy = hiddenLurker ? ai.lurkerFoundBy(this, session) : ""; // only what spoils its drop finds it (ai.lurkerFoundBy)
       if (hiddenLurker && !foundBy) continue;
@@ -9635,7 +9656,7 @@ export class ZoneDO implements DurableObject {
           // not the plain dark. See nightLitPicture.
           // ...and a campfire burning where you stand (rome, 2026-10-29: he lit
           // one in a dark room and the picture stayed dark).
-          torch: !seesArt(session.pubkey) ? undefined : (this.carriesLight(session) || den.hearthWarm(this, session) || campfire.warmsYou(this, session) || this.nightLitPicture(session) || cave.lampLights(this, session.roomId)) ? 1 : 0,
+          torch: !seesArt(session.pubkey) ? undefined : (session.artTorch = this.pictureLit(session)),
           // WHICH SKY, WHEN AN HOUR OWNS MORE THAN ONE. Not a choice made here:
           // just the day count, handed over so the client can index its own
           // table with it. The server stays out of the art the way it does with

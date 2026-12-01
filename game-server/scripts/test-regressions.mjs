@@ -2095,7 +2095,7 @@ try {
     // A DARK ROOM LIGHTS UP (rome, 2026-10-29: the picture stayed dark): the
     // status flag reads the fire, and the room is shown again to the lightless.
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zone, /torch: [^\n]*campfire\.warmsYou\(this, session\)/, 'the picture\'s lit flag counts the campfire');
+    assert.match(zone, /public pictureLit\(session: Session\): number \{\s*return \([^\n]*campfire\.warmsYou\(this, session\)/, 'the picture\'s lit flag counts the campfire');
     z.campfires.clear(); z.isDark = () => true; z.sessions = new Map([['me', me]]); said.length = 0;
     me.items.push({ rowId: 'w9', itemId: 'split-wood', serial: null });
     await campfire.cmdCampfire(z, me);
@@ -7969,7 +7969,7 @@ try {
     const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zs, /const hallFog = events\.hallFogLine\(this, room\.id\);[^\n]*\n\s+if \(hallFog\) lines\.push\(LORE_LINE \+ hallFog\);/, 'the room says it');
     assert.match(zs, /hf: !seesArt\(session\.pubkey\) \? undefined : \(session\.artHallFog = events\.hallFogged\(this, session\.roomId\) \? 1 : 0\) \|\| undefined,/, 'the page is told');
-    assert.match(zs, /\(events\.hallFogged\(this, s\.roomId\) \? 1 : 0\) !== \(s\.artHallFog \?\? 0\)\) this\.sendStatus\(s\);/, 'and told again when it comes in or lifts');
+    assert.match(zs, /\(events\.hallFogged\(this, s\.roomId\) \? 1 : 0\) !== \(s\.artHallFog \?\? 0\)( \|\| this\.pictureLit\(s\) !== \(s\.artTorch \?\? 0\))?\) this\.sendStatus\(s\);/, 'and told again when it comes in or lifts');
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.match(pub, /lastHallFog = f\.hf \? 1 : 0;/, 'the page keeps it');
     assert.match(pub, /if \(!veil && typeof lastHallFog !== "undefined" && lastHallFog && !singleLayer && scene\) veil = "night";/, 'and lays the fog over the hall');
@@ -10022,7 +10022,7 @@ try {
     assert.ok(!caveMod.lampLights(z, 'a'), 'shuttered, it lights nothing');
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zone, /if \(cave\.lampLights\(this, session\.roomId\)\) return true;/, 'you can see by it');
-    assert.match(zone, /this\.nightLitPicture\(session\) \|\| cave\.lampLights\(this, session\.roomId\)\) \? 1 : 0,/, 'and the picture shows it lit');
+    assert.match(zone, /this\.nightLitPicture\(session\) \|\| this\.indoorLitPicture\(session\) \|\| cave\.lampLights\(this, session\.roomId\)\) \? 1 : 0;/, 'and the picture shows it lit');
     assert.match(zone, /isLantern\(t\.id\) \? "holding up"/, 'a lamp is held up, not dragged');
     assert.match(readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), /"mole-hound": 15\.5,/);
   });
@@ -10316,6 +10316,65 @@ try {
     assert.match(pub, /if \(e && e\.code === 1000 && e\.reason === "idle"\) \{\s*ws = null;\s*pendingLookAt = 0;\s*dozed = true;\s*connecting = false;\s*return;/, 'an idle close redials at once again');
     assert.match(pub, /if \(stilled \|\| dozed \|\| !crossed\) return;/, 'the retry chain can still dial a dozing page');
     assert.match(pub, /if \(dozed\) \{\s*if \(document\.hidden \|\| !document\.hasFocus\(\)\) return;\s*dozed = false;/, 'an unattended page wakes on a network change');
+  });
+
+  check('a lurker caught in your torchlight can be studied, chip and command, as the look shows it (2026-11-30)', () => {
+    const chipsSrc = readFileSync(new URL('../src/chips.ts', import.meta.url), 'utf8');
+    const loreSrc = readFileSync(new URL('../src/lore.ts', import.meta.url), 'utf8');
+    assert.match(chipsSrc, /const lurkerFound = !!ai\.lurkerFoundBy\(z, session\);/, 'the study chip no longer asks the light');
+    assert.match(chipsSrc, /!\(LURKERS\.has\(c\.templateId\) && c\.hidden && !c\.target && !lurkerFound\)/, 'the study chip hides a lurker the light has found');
+    assert.match(loreSrc, /!\(living\.hidden && LURKERS\.has\(living\.templateId\) && !living\.target && !ai\.lurkerFoundBy\(z, session\)\)/, 'study refuses a lurker the light has found');
+  });
+
+  check('underground, a light that is not yours lights the picture as it lights the words, and the picture turns when it comes or goes (2026-12-01)', () => {
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zone, /if \(OUTDOOR_ROOMS\.has\(roomId\) \|\| !this\.isDark\(roomId\)\) return false;\s*return this\.roomLit\(roomId\) \|\| this\.roomHasBearer\(roomId, session\);/, 'a dark room indoors no longer counts the floor torch or a companion\'s light');
+    assert.match(zone, /this\.nightLitPicture\(session\) \|\| this\.indoorLitPicture\(session\) \|\| cave\.lampLights/, 'the picture no longer asks the indoor lights');
+    assert.match(zone, /torch: !seesArt\(session\.pubkey\) \? undefined : \(session\.artTorch = this\.pictureLit\(session\)\)/, 'the status frame and the re-send no longer share one light test');
+    assert.match(zone, /this\.pictureLit\(s\) !== \(s\.artTorch \?\? 0\)\) this\.sendStatus\(s\)/, 'someone else\'s light coming or going leaves the picture as it was');
+  });
+
+  check('a lurker gone back into the dark mid-fight is not named standing there by look (2026-12-01)', () => {
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zone, /if \(LURKERS\.has\(creature\.templateId\) && creature\.hidden && creature\.target && !creature\.joinedOpenly\) continue;\s*const hiddenLurker/, 'look names the lurker the picture holds faint');
+  });
+
+  check('the slate chalks fog, cold and wind as coming until they come, as it always did rain (2026-12-01)', () => {
+    const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.match(g, /add\(b, fog\.phase === "telegraph" \? "fog coming" : "fog"\)/, 'the slate says fog before the fog is there');
+    assert.match(g, /add\(b, cold\.phase === "telegraph" \? frost \+ " coming" : frost\)/, 'the slate says cold before the cold bites');
+    assert.match(g, /add\(b, wind\.phase === "telegraph" \? "wind getting up" : "wind"\)/, 'the slate says wind before the wind is up');
+  });
+
+  check('the keeper tells no news from the cave (2026-12-01)', async () => {
+    const chronicleSrc = readFileSync(new URL('../src/chronicle.ts', import.meta.url), 'utf8');
+    assert.match(chronicleSrc, /const KEEPER_DEAF_TO = new Set\(\["cave"\]\);/);
+    assert.match(chronicleSrc, /all\.filter\(\(e\) => !KEEPER_DEAF_TO\.has\(e\.region\) && /, 'a death in the cave reaches the hatch again');
+    assert.doesNotMatch(chronicleSrc, /down in the cave under the wood/, 'the keeper has words for the cave again');
+  });
+
+  check('the thirty-eight mountain rooms the words never named each have their own ground, not the plain mountainside (2026-12-01)', () => {
+    const want = {
+      'the-spring-eye': 'beck', 'the-resurgence': 'beck', 'the-braided-flats': 'beck', 'the-high-spring': 'beck',
+      'the-thorn-scrub': 'alder', 'the-wallow': 'alder', 'the-dry-course': 'gully', 'the-wind-cut': 'gully',
+      'the-sorted-ground': 'scree', 'the-wind-scour': 'scree', 'the-stone-stripes': 'scree', 'the-blown-ground': 'scree', 'the-high-red': 'scree', 'the-rust-slope': 'scree',
+      'the-thin-turf': 'slab', 'the-grey-nothing': 'slab', 'the-rising-ground': 'slab', 'the-approach': 'slab', 'the-grease-flat': 'slab', 'the-quiet-ground': 'slab',
+      'the-valley-mouth': 'corrie-floor', 'the-hanging-floor': 'corrie-floor', 'the-outwash': 'corrie-floor',
+      'the-cloud-foot': 'cairn', 'the-upper-heather': 'cairn', 'the-clear-window': 'crag', 'the-wind-tooth': 'crag', 'the-picked-ground': 'crag',
+      'the-north-rib': 'ridge', 'the-stone-run': 'boulder', 'the-under-step': 'vent',
+      'the-first-rise': 'mountainside', 'the-goat-track': 'mountainside', 'the-hanging-turf': 'mountainside', 'the-deer-lawn-high': 'mountainside',
+      'the-cloud-base': 'mountainside', 'the-brocken': 'mountainside', 'the-last-green': 'mountainside',
+    };
+    assert.equal(Object.keys(want).length, 38);
+    for (const [id, g] of Object.entries(want)) assert.equal(terrainOf(id, '', 'mountain'), g, id);
+  });
+
+  check('the Hut Yard and the Tower Gap name the ways they have (2026-12-01)', () => {
+    const mig = readFileSync(new URL('../migrations/419_two_rooms_name_their_real_way.sql', import.meta.url), 'utf8');
+    assert.match(mig, /A path goes on south from it along the top,[^']*'\s*WHERE id = 'the-hut-yard';/, 'the hut yard sends its path east again');
+    assert.match(mig, /the notch, to the north, is the only way on from here\.'\s*WHERE id = 'the-tower-gap';/, 'the tower gap puts the notch east again');
+    const m5 = readFileSync(new URL('../regions/mountain-5.rooms', import.meta.url), 'utf8');
+    assert.doesNotMatch(m5, /the notch is the only way east/, 'the region file still says east');
   });
 
   console.log(`\n${passed} regression checks pass`);

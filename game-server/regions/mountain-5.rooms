@@ -338,7 +338,7 @@ A tower of rock gone black on the east face only — not glazed, not run, just b
 > west   the-tower-foot
 
 ## the-tower-gap | The Tower Gap
-The gap between the last two towers, floored with rubble and roofed with sky, and the wind funnels through it hard enough that you go through leaning. On the far side the ground rises to the notch and the notch is the only way east from here.
+The gap between the last two towers, floored with rubble and roofed with sky, and the wind funnels through it hard enough that you go through leaning. On the far side the ground rises to the notch and the notch, to the north, is the only way on from here.
 > north  the-high-notch
 > west   the-black-tower
 

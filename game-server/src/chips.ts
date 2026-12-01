@@ -391,8 +391,11 @@ export function sendCtx(z: ZoneDO, session: Session): void {
     // unhydrated (undefined) falls through and offers it, as it always did.
     // From the room's own index (rome, 2026-11-07: the chip offered a bird that
     // had flown): one in the air is in no room, though its roomId still says this one.
+    // A lurker lying in wait is offered when the room text shows it: caught in
+    // a light that spoils its drop (ai.lurkerFoundBy, the same test the look uses).
+    const lurkerFound = !!ai.lurkerFoundBy(z, session);
     const firstMob = stale ? undefined : z.creaturesInRoom(session.roomId).find(
-      (c) => !(LURKERS.has(c.templateId) && c.hidden && !c.target) && !z.mossUnseen(c, session)
+      (c) => !(LURKERS.has(c.templateId) && c.hidden && !c.target && !lurkerFound) && !z.mossUnseen(c, session)
         && !studiedIn(session, c.templateId, study.behaviourNow(z, c)),
     );
     if (firstMob) suggest.push(`study ${chipName(world.mobTemplates.get(firstMob.templateId)!.name)}`);

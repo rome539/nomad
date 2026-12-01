@@ -9741,6 +9741,22 @@ export const DEN_RULES: [string, RegExp][] = [
   ["the-dens", /^/],
 ];
 export const TERRAIN_RULES: [string, RegExp][] = [
+  // THE THIRTY-EIGHT THE WORDS NEVER NAMED (2026-12-01 audit). Nothing in their
+  // names or text matched a ground below, so they all fell to the plain
+  // mountainside picture: a mud wallow, a spring, a block river and a rib of the
+  // mountain all looked the same. Each is named here by what its words describe.
+  ["beck",         /^the-(spring-eye|resurgence|braided-flats|high-spring)$/],
+  ["alder",        /^the-(thorn-scrub|wallow)$/],
+  ["gully",        /^the-(dry-course|wind-cut)$/],
+  ["scree",        /^the-(sorted-ground|wind-scour|stone-stripes|blown-ground|high-red|rust-slope)$/],
+  ["slab",         /^the-(thin-turf|grey-nothing|rising-ground|approach|grease-flat|quiet-ground)$/],
+  ["corrie-floor", /^the-(valley-mouth|hanging-floor|outwash)$/],
+  ["cairn",        /^the-(cloud-foot|upper-heather)$/],
+  ["crag",         /^the-(clear-window|wind-tooth|picked-ground)$/],
+  ["ridge",        /^the-north-rib$/],
+  ["boulder",      /^the-stone-run$/],
+  ["vent",         /^the-under-step$/],
+  ["mountainside", /^the-(first-rise|goat-track|hanging-turf|deer-lawn-high|cloud-base|brocken|last-green)$/],
   // THE HAMLET COPIED FROM THE DENS (rome, 2026-11-04) stands on its own three
   // grounds, the old village's drawn again for this country, by name, ahead of
   // everything.

@@ -238,8 +238,11 @@ export async function recordAt(z: ZoneDO, roomId: string): Promise<string> {
 const REGION_AT: Record<string, string> = {
   "": "in the fortress", out: "out on the waste", den: "in the old village", deep: "down in the deep",
   road: "out on the road", crossing: "out at the crossing", wood: "out in the wood", mountain: "up on the mountain",
-  cave: "down in the cave under the wood",
 };
+// THE KEEPER KNOWS NOTHING OF THE CAVE (rome, 2026-11-27; its deaths and kills
+// too, 2026-12-01): a man at a hatch above ground cannot know what happens
+// below. The cave's own record, the diggers' tally wall, still keeps them.
+const KEEPER_DEAF_TO = new Set(["cave"]);
 function rough(name: string): string {
   return name.length <= 4 ? name : name.slice(0, Math.ceil(name.length / 2)) + "-something";
 }
@@ -289,7 +292,7 @@ export function keeperNews(z: ZoneDO, session: Session, now: number): boolean {
   const clockOf = (e: Entry) => (e.kind === "slain" ? slainClock(z, e.what) : KEEPER_FORGETS_MS);
   const live = (e: Entry) => e.kind === "man-hunter" ? stillHunts(z, e.at)
     : e.kind !== "slain" || (latest.get(e.what) === e && !slainIsBack(z, e.what));
-  const fresh = all.filter((e) => !told.has(e) && !yours(e) && live(e) && keeperLine(e, now, clockOf(e)));
+  const fresh = all.filter((e) => !KEEPER_DEAF_TO.has(e.region) && !told.has(e) && !yours(e) && live(e) && keeperLine(e, now, clockOf(e)));
   if (!fresh.length || !chance(KEEPER_NEWS_ODDS)) return false;
   const e = pick(fresh.slice(-3)); // the newest few: what is being talked about
   told.add(e);

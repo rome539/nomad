@@ -2788,14 +2788,18 @@ function skyWords(z: ZoneDO): Map<string, string[]> {
   const storm = on("storm");
   if (storm && (storm.phase === "telegraph" || storm.phase === "active")) add(storm.bands![0], "storm");
   const fog = on("fog");
-  if (fog && fog.phase !== "aftermath") for (const b of fog.bands!) add(b, "fog");
+  // COMING IS NOT HERE (2026-12-01 audit): fog, cold and wind were chalked up
+  // through their warning too, a minute before any of it reached the ground.
+  // Rain always had its "rain coming"; the other three say so the same way.
+  if (fog && fog.phase !== "aftermath") for (const b of fog.bands!) add(b, fog.phase === "telegraph" ? "fog coming" : "fog");
   const cold = on("cold");
   if (cold && cold.phase !== "aftermath") {
-    for (const b of cold.bands!) add(b, cold.data === HARD_FROST ? "hard frost" : "cold");
+    const frost = cold.data === HARD_FROST ? "hard frost" : "cold";
+    for (const b of cold.bands!) add(b, cold.phase === "telegraph" ? frost + " coming" : frost);
     add("deep", cold.data === HARD_FROST ? "colder still" : "cold");
   }
   const wind = on("wind");
-  if (wind && wind.phase !== "aftermath") for (const b of wind.bands!) add(b, "wind");
+  if (wind && wind.phase !== "aftermath") for (const b of wind.bands!) add(b, wind.phase === "telegraph" ? "wind getting up" : "wind");
   const cloud = z.events.get("clouddown");
   if (cloud && cloud.phase === "active") add("mountain", "cloud down");
   if (z.snowUntil > Date.now()) add("mountain", "snow lying");
