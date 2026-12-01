@@ -5647,7 +5647,11 @@ async function receivePrivateTell(frame) {
       if (!nip44mod) nip44mod = (await import("/nostr.js")).nip44;
       text = nip44mod.v2.decrypt(ev.content, nip44mod.v2.utils.getConversationKey(sk, ev.pubkey));
     }
-    if (epoch === identityEpoch) print(frame.name + " leans in, close, and says quietly: " + String(text).slice(0, 240), "tell", frame.name, ev.pubkey);
+    // The server cleans every typed line of these (security.ts UNTYPEABLE), but a
+    // quiet word is sealed past it, so the page does the same here: no line
+    // breaks, no rarity or lore marks, no marks that turn the reading around.
+    var said = String(text).replace(/[\\t\\n\\r]+/g, " ").replace(/[\\u0000-\\u001f\\u007f-\\u009f\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]/g, "");
+    if (epoch === identityEpoch) print(frame.name + " leans in, close, and says quietly: " + said.slice(0, 240), "tell", frame.name, ev.pubkey);
   } catch (e) { print("Could not open that quiet word: " + verr(e), "sys"); }
 }
 
@@ -6080,6 +6084,12 @@ var FRAY_QUIET_MS = 3000;// a reweave that recovers faster than this stays unsee
 // it must not behave like it: no retry chain, and no waking on focus. Only a
 // reload takes the thread back, the same deliberate act it always was.
 var stilled = false;
+// SET DOWN FOR IDLING (2026-11-30). The server closes a wire that has sent no
+// command for half an hour (1000 "idle") so an abandoned tab stops keeping the
+// world awake. The page used to read that as a dropped wire and redial within a
+// second, so the tab never left. Now it stays down until someone is back: a
+// keystroke, or the window taking focus or coming into view.
+var dozed = false;
 var connectingSince = 0; // when the in-flight handshake started, so a wedged
                          // one can be told from a slow one (see connect)
 // ONE DIAL AT A TIME (2026-08-20): true from connect()'s first line until a
@@ -6111,7 +6121,7 @@ async function connect() {
   // player has not crossed the threshold. Both guards sit on the door as well
   // as on wakeReconnect: the whole shape of this bug, twice now, has been a
   // second caller appearing later and not knowing the rules.
-  if (stilled || !crossed) return;
+  if (stilled || dozed || !crossed) return;
   // A HANDSHAKE CAN HANG, AND THE OLD GUARD LET IT KILL THE LOOP. This used to
   // return flat when a connect was in flight, and scheduleRetry is only ever
   // called from onclose — so a socket stuck in CONNECTING (what a laptop that
@@ -6416,6 +6426,15 @@ async function connect() {
       connecting = false; // this attempt is over, and none will follow it
       return;
     }
+    // Idle: the server already said so ("the Door sets you gently down"). No
+    // fray line, no retry chain; wakeReconnect brings it back when someone is.
+    if (e && e.code === 1000 && e.reason === "idle") {
+      ws = null;
+      pendingLookAt = 0;
+      dozed = true;
+      connecting = false;
+      return;
+    }
     if (!opened) failedOpens++;
     // The token is good for a week, so a failure to open is almost always a dead
     // wire, not a bad token — keep the token (and skip the signer prompt) through
@@ -6466,6 +6485,13 @@ function wakeReconnect() {
   if (!crossed) return;
   // The body is in another window; looking at this one must not steal it back.
   if (stilled) return;
+  // Set down for idling: only a person at the window brings it back (a network
+  // change on an unattended machine is not one).
+  if (dozed) {
+    if (document.hidden || !document.hasFocus()) return;
+    dozed = false;
+    lastDialAt = 0;
+  }
   if (ws && ws.readyState === 1) {
     clearTimeout(pongTimer); pongTimer = null;
     if (probeWire) probeWire();
@@ -6707,6 +6733,7 @@ function reconnect() {
   ws = null;
   connecting = false;
   stilled = false;
+  dozed = false;
   clearInterval(hbTimer);
   try { if (previous) previous.close(); } catch (e) {}
   connect();

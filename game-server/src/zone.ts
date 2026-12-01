@@ -1141,7 +1141,7 @@ export class ZoneDO implements DurableObject {
         if (ai.hungers(c.templateId)) {
           c.hunger = Math.min(HUNGER_MAX, c.hunger + HUNGER_PER_MIN * (SLOW_EATERS[c.templateId] ?? 1) * mins);
           ai.digest(this, c, t);
-          if (c.hunger >= ai.eatsAt(c.templateId)) ai.creatureEatsHere(this, c, true, t);
+          if (c.hunger >= ai.eatsAt(c.templateId)) ai.creatureEatsHere(this, c, true, t, true); // replay: today's cold doesn't shut the gap's grazing
         } else c.hunger = 0; // clears whatever the old rules already banked, so a live drowner isn't stuck "restless" forever
         // Same "stays put" rule as the live tick: the drowned holds its water and
         // brooders keep their nest, so the offline sim can't drift them out of
@@ -1650,6 +1650,9 @@ export class ZoneDO implements DurableObject {
       session.litRow = displaced.litRow;
       session.torchWarned = displaced.torchWarned;
       session.linkdeadUntil = undefined;
+      // ...and the wear on what it carries, which D1 has not heard of yet.
+      const worn = new Map(displaced.items.map((c) => [c.rowId, c.condition]));
+      for (const c of session.items) { const w = worn.get(c.rowId); if (w !== undefined && c.serial === null) c.condition = w; }
     }
     // ...and a flame still burning when the server last went down (a deploy) is
     // handed back with the time it had left (rome, 2026-11-11: an update put his
@@ -1845,6 +1848,12 @@ export class ZoneDO implements DurableObject {
       bleedTicks: s.bleedTicks, bleedDmg: s.bleedDmg, stunned: s.stunned,
       nextThrowAt: s.nextThrowAt, staggered: s.staggered, openedHeavy: s.openedHeavy, hobbled: s.hobbled,
       limpingSince: s.limpingSince, seizedBy: s.seizedBy,
+      // THE WEAR RIDES THE BODY (2026-11-30 audit). Rust and blows wear carried
+      // gear in memory only; D1 hears of it when you leave. A deploy, a wake or
+      // a second tab rebuilt the wanderer from D1 and every scratch since login
+      // was gone: a free repair with each update. Kept here, where the body is
+      // written after every command and every beat, a rebuild puts it back.
+      wear: Object.fromEntries(s.items.filter((c) => c.serial === null && this.isGear(c.itemId)).map((c) => [c.rowId, c.condition])) as Record<string, number>,
       savedAt: Date.now(), roundAt: this.lastCombatRound, offlineAt,
     };
   }
@@ -1992,14 +2001,15 @@ export class ZoneDO implements DurableObject {
       if (other.pvpTarget === session.pubkey) other.pvpTarget = null;
     }
     this.noteCreaturesChanged(); // targetedBy must not still hold a name that left
-    await this.trySavePlayer(session.pubkey, session.roomId, session.hp, session);
     // Flush the worn-down condition of any provisional gear (rust ticks live in
-    // memory; D1 catches up here). Sealed gear is frozen, no need.
+    // memory; D1 catches up here). Sealed gear is frozen, no need. BEFORE the
+    // save below, which drops the body journal that is the wear's other copy.
     for (const c of session.items) {
       if (c.serial === null && this.isGear(c.itemId)) {
         await setItemCondition(this.env.DB, c.rowId, c.condition);
       }
     }
+    await this.trySavePlayer(session.pubkey, session.roomId, session.hp, session);
     await this.checkpointPlayers();
     await this.persist();
   }
@@ -2027,6 +2037,7 @@ export class ZoneDO implements DurableObject {
     const world = this.world!;
     const pending = bodyNewerThanSave(this.bodyJournal.get(row.pubkey), row);   // never a copy older than the save
     if (pending?.offlineAt !== undefined) row = { ...row, hp: pending.hp, room_id: pending.roomId, exhaustion: JSON.stringify(pending.exhaustion) };
+    if (pending?.wear) for (const c of items) { const w = pending.wear[c.rowId]; if (typeof w === "number" && c.serial === null) c.condition = w; } // the wear since the last flush (bodySnapshot)
     const roomId = world.rooms.has(row.room_id) ? row.room_id : this.randomGate();
     const fatigue = exhaustion.readExhaustion(row.exhaustion, Date.now());
     if (fatigue.mode !== "combat") fatigue.mode = "passive";
@@ -2102,7 +2113,8 @@ export class ZoneDO implements DurableObject {
       const rebuilt = this.buildSession(ws, row, items);
       const body = bodyNewerThanSave(this.bodyJournal.get(pubkey), row);
       if (body && body.offlineAt === undefined) {
-        Object.assign(rebuilt, body);
+        const { wear: _wear, ...rest } = body; // the wear went onto the items in buildSession
+        Object.assign(rebuilt, rest);
         this.lastCombatRound = Math.max(this.lastCombatRound, body.roundAt);
       }
       const gateUI = body?.offlineAt === undefined ? body?.gateUI : undefined;
@@ -2155,9 +2167,11 @@ export class ZoneDO implements DurableObject {
       const items = await loadInventory(this.env.DB, body.pubkey);
       const absent = { send() {}, close() {} } as unknown as WebSocket;
       const s = this.buildSession(absent, row, items);
-      Object.assign(s, body);
+      const { wear: _wear, ...rest } = body; // the wear went onto the items in buildSession
+      Object.assign(s, rest);
       this.lastCombatRound = Math.max(this.lastCombatRound, body.roundAt);
       if (body.offlineAt !== undefined) {
+        for (const c of s.items) if (c.serial === null && this.isGear(c.itemId)) await setItemCondition(this.env.DB, c.rowId, c.condition); // its wear, before the journal goes
         await this.trySavePlayer(s.pubkey, s.roomId, s.hp, s);
         continue;
       }

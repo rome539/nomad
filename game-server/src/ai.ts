@@ -2236,7 +2236,10 @@ export function eatsAt(templateId: string): number {
   return GRAZERS.has(templateId) ? GRAZE_AT : HUNGRY_AT;
 }
 
-export function creatureEatsHere(z: ZoneDO, creature: Creature, silent: boolean, at = Date.now()): void {
+// `replay` is catchUp's unwatched hours: the sim keeps no weather history, so
+// today's cold must not shut the grazing for the whole gap (the hunger there
+// runs at the sheltered rate for the same reason).
+export function creatureEatsHere(z: ZoneDO, creature: Creature, silent: boolean, at = Date.now(), replay = false): void {
     if (HOLLOW.has(creature.templateId)) return; // nothing inside to feed
     if (fightIn(z, creature.roomId)) return; // ...and no meal starts in the middle of a fight
     const world = z.world!;
@@ -2281,7 +2284,7 @@ export function creatureEatsHere(z: ZoneDO, creature: Creature, silent: boolean,
     // WEATHER KEYS THE FORAGE: a hard cold freezes the ground (nothing to
     // graze), and the mud after a good rain brings up more than the ground
     // usually gives. Carrion is carrion whatever the sky does.
-    if (grazeHere && !events.coldBites(z, creature.roomId)) {
+    if (grazeHere && (replay || !events.coldBites(z, creature.roomId))) {
       // SCRAPS HAVE TO BE FOUND (FORAGE_FIND_MS). The odds grow with the time
       // spent looking since the last try, so a 2s beat and an hour of catch-up
       // ask the same question at their own scale. The first hungry beat only

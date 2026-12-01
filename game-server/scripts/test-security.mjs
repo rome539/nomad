@@ -129,7 +129,7 @@ try {
  // Hold each authentication boundary, switch identity, then release the old reply.
  for (const boundary of ['login','ticket','ticket-json']) {
    let release;const held=new Promise(r=>release=r);const sockets=[];
-   const dial={identityEpoch:0,stilled:false,crossed:true,connecting:false,ws:null,method:'guest',sessionToken:boundary==='login'?null:'old-session',
+   const dial={identityEpoch:0,stilled:false,dozed:false,crossed:true,connecting:false,ws:null,method:'guest',sessionToken:boundary==='login'?null:'old-session',
      login:()=>held,fetch:()=>boundary==='ticket'?held:Promise.resolve({ok:true,status:200,json:()=>held}),setTimeout(){},
      scheduleRetry(){},print(){},location:{protocol:'https:',host:'audit.invalid'},pageId:'page',dialAttempt:0,freshLoad:true,CONNECT_STALL_MS:10000,
      WebSocket:class {constructor(url){sockets.push(url);}}};

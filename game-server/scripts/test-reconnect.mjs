@@ -16,7 +16,8 @@ function setup() {
   const c = {
     Date: { now: () => now }, setTimeout: (f, ms) => { timers.set(++id, { f, ms }); return id; },
     clearTimeout: i => timers.delete(i), setInterval: f => { c.beat = f; return 999; }, clearInterval() {},
-    identityEpoch: 0, crossed: true, stilled: false, connecting: false, ws: null, pendingInvite: '',
+    identityEpoch: 0, crossed: true, stilled: false, dozed: false,
+    document: { hidden: false, hasFocus: () => true }, connecting: false, ws: null, pendingInvite: '',
     sessionToken: 'synthetic', method: 'guest', retryMs: 1000, openedAt: 0, lastDialAt: 0,
     pongTimer: null, probeWire: null, pendingLookAt: 0, hbTimer: null, frayTimer: null, frayTold: false,
     failedOpens: 0, freshLoad: true, dialAttempt: 0, pageId: 'test', CONNECT_STALL_MS: 10000, FRAY_QUIET_MS: 3000,
@@ -81,4 +82,17 @@ function setup() {
   g.c.reconnect(); assert.equal(g.c.pendingLookAt, 0); assert.equal(g.c.pongTimer, null); assert.equal(g.c.identityEpoch, 1);
   s.onclose({ code: 1000, reason: 'reconnected' }); assert.equal(g.c.stilled, false);
 }
-console.log('PASS: pong deadlines, wake probes, recovery without close events, stale socket isolation, look coalescing/expiry, displacement and identity reset.');
+{
+  // set down for idling: no retry, no wake while nobody is at the window, back on focus
+  const g = setup(); const s = await g.open(); g.advance(6000);
+  const before = g.timers.size;
+  s.readyState = 3; s.onclose({ code: 1000, reason: 'idle' });
+  assert.equal(g.c.dozed, true); assert.equal(g.c.ws, null);
+  assert.equal(g.timers.size, before, 'an idle close starts the retry chain');
+  g.c.document.hidden = true; g.advance(6000); g.c.wakeReconnect();
+  assert.equal(g.sockets.length, 1, 'a hidden page redials after idling');
+  await g.c.connect(); assert.equal(g.sockets.length, 1, 'connect dials a dozing page');
+  g.c.document.hidden = false; g.c.wakeReconnect(); await new Promise((r) => setImmediate(r));
+  assert.equal(g.c.dozed, false); assert.equal(g.sockets.length, 2, 'coming back to the page does not redial');
+}
+console.log('PASS: pong deadlines, wake probes, recovery without close events, stale socket isolation, look coalescing/expiry, displacement, idle set-down and identity reset.');

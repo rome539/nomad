@@ -10282,6 +10282,42 @@ try {
     assert.equal(eatingNowT({ roomId: 'q', eatingIn: 'r', eatingUntil: now + 30_000 }, now), false, 'the meal stays behind when it moves');
   });
 
+  check('a cold on at login does not shut the grazing for the whole replayed night (2026-11-30)', () => {
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    const aiSrc = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    assert.match(zone, /ai\.creatureEatsHere\(this, c, true, t, true\)/, 'catchUp grazes under today\'s weather again');
+    assert.match(aiSrc, /if \(grazeHere && \(replay \|\| !events\.coldBites\(z, creature\.roomId\)\)\) \{/, 'the replay flag no longer passes the cold');
+    assert.match(aiSrc, /export function creatureEatsHere\(z: ZoneDO, creature: Creature, silent: boolean, at = Date\.now\(\), replay = false\)/, 'live eating is no longer cold-checked by default');
+  });
+
+  check('a sealed quiet word cannot carry line breaks, rarity paint or reversing marks onto the page (2026-11-30)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const line = pub.split('\n').find((l) => l.includes('var said = String(text)'));
+    assert.ok(line, 'the opened word goes to the log uncleaned');
+    assert.match(pub, /says quietly: " \+ said\.slice\(0, 240\)/, 'the log prints the raw word, not the cleaned one');
+    // the page as served: the template literal turns each doubled backslash into one
+    const served = line.trim().replace(/\\\\/g, '\\');
+    const clean = new Function('text', served + ' return said;');
+    const forged = 'hi\n\u0001legendary\u0001a blade\u0002 ‮evil\u0003';
+    assert.equal(clean(forged), 'hi legendarya blade evil');
+  });
+
+  check('carried gear keeps its wear through a deploy, a wake or a second tab (2026-11-30)', () => {
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zone, /wear: Object\.fromEntries\(s\.items\.filter\(\(c\) => c\.serial === null && this\.isGear\(c\.itemId\)\)\.map\(\(c\) => \[c\.rowId, c\.condition\]\)\)/, 'the body journal no longer holds the wear');
+    assert.match(zone, /if \(pending\?\.wear\) for \(const c of items\) \{ const w = pending\.wear\[c\.rowId\]; if \(typeof w === "number" && c\.serial === null\) c\.condition = w; \}/, 'a rebuilt session reads its gear from D1 again');
+    assert.match(zone, /const worn = new Map\(displaced\.items\.map\(\(c\) => \[c\.rowId, c\.condition\]\)\);/, 'a second tab takes the gear unworn');
+    const leave = zone.slice(zone.indexOf('private async onLeave('), zone.indexOf('private async releaseLinkdead('));
+    assert.ok(leave.lastIndexOf('setItemCondition') < leave.lastIndexOf('await this.trySavePlayer(session.pubkey, session.roomId, session.hp, session)'), 'leaving drops the journal before the wear is written');
+  });
+
+  check('a page set down for idling stays down until someone is back at it (2026-11-30)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.match(pub, /if \(e && e\.code === 1000 && e\.reason === "idle"\) \{\s*ws = null;\s*pendingLookAt = 0;\s*dozed = true;\s*connecting = false;\s*return;/, 'an idle close redials at once again');
+    assert.match(pub, /if \(stilled \|\| dozed \|\| !crossed\) return;/, 'the retry chain can still dial a dozing page');
+    assert.match(pub, /if \(dozed\) \{\s*if \(document\.hidden \|\| !document\.hasFocus\(\)\) return;\s*dozed = false;/, 'an unattended page wakes on a network change');
+  });
+
   console.log(`\n${passed} regression checks pass`);
 } finally {
   await rm(dir, { recursive: true, force: true });
