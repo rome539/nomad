@@ -7911,7 +7911,7 @@ function renderBench(state) {
     ? "Your shelf, your pack, your box. A door only keeps things out if you barred it \\u2014 keep your eyes up."
     : "You crouch to dig through your kit \\u2014 but you're still in the dungeon, in the open and in reach. Keep your eyes up.";
   setNote(bnote, state.note || ((benchAtGate ? ""
-    : benchAtDen ? "Nothing here is sealed against time: food ages on the shelf and iron rusts \\u2014 though iron left here never rusts away to nothing."
+    : benchAtDen ? "Food ages on the shelf. Gear keeps: it comes off it as it went on."
     : state.keep ? ""
     : "Away from a gate \\u2014 lockbox only. The vault and the seal wait at the gates.")));
   benchEl.classList.toggle("nogate", !benchAtGate);

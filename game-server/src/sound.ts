@@ -15,6 +15,7 @@ import {
 } from "./zone-data";
 import * as events from "./events";
 import * as lore from "./lore";
+import * as den from "./den";
 import { isNight, isDusk, isDawn, terrainOf } from "./zone-util";
 
 // THE PLACES THAT CREAK: built of timber, and saying so. Picked from the room
@@ -226,6 +227,7 @@ export interface Place {
   band: string;    // the map region (lore.mapRegionOf)
   open: boolean;   // under the sky (OUTDOOR_ROOMS)
   inside: boolean; // behind the gatehouse door
+  den?: boolean;   // behind your own den door: a roof and four walls, the ground's weather outside them
   floor?: string;  // what a step lands on when nothing else says (floorOf)
 }
 export interface Weather {
@@ -239,6 +241,7 @@ export interface Weather {
   hour?: string;   // "day" | "low" | "night" - the world's clock
   fog?: boolean;   // fog lies here
   cold?: boolean;  // the cold snap is on this ground
+  hearth?: boolean; // your den's fire is lit and you are by it (den.hearthWarm)
 }
 
 // THE CAVE'S OWN AIR, by ground (2026-11-25). Before this most of the cave was the
@@ -266,7 +269,14 @@ export function caveAirOf(roomId: string, band: string, inside: boolean): string
 }
 
 export function soundscapeOf(p: Place, w: Weather): Soundscape {
-  const { roomId, band, open, inside } = p;
+  // BEHIND YOUR OWN DOOR IS UNDER A ROOF (2026-12-01 audit). The den played the
+  // open ground: rain on you, the full wind, leaves and birds, mud underfoot,
+  // while the picture showed the roofed room and the words the roof over you.
+  // Now the rain is on the roof, the wind comes through the walls, the life
+  // outside goes quiet, and the hearth crackles when it is lit.
+  const { roomId, band, inside } = p;
+  const den = !inside && !!p.den;
+  const open = p.open && !den;
   const sunless = band === "deep" || band === "warrens" || band === "cave"; // the cave under the wood (2026-11-22)
   const buried = !inside && !open && (sunless || band === "upper" || HOLLOW_ROOMS.has(roomId));
   // no rain is heard through solid rock: the deep, the warrens, and a room cut
@@ -284,7 +294,7 @@ export function soundscapeOf(p: Place, w: Weather): Soundscape {
   const seaUp = !inside && w.seaUp;
   const runUp = !inside && w.runUp;
   const falls = FALLS_ROOMS.has(roomId);
-  const water = inside ? ""
+  const water = inside || den ? ""
     : LAP_ROOMS.has(roomId) ? "lap"
     : CAVE_SURF_ROOMS.has(roomId) ? "cave"
     : QUIET_WATER_ROOMS.has(roomId) ? ""
@@ -295,19 +305,19 @@ export function soundscapeOf(p: Place, w: Weather): Soundscape {
     : SPATE_ROOMS.has(roomId) || ROAD_FORDS.has(roomId) || FEN_ROOMS.has(roomId) ? "run"
     : "";
   return {
-    leaves: !inside && open && band === "wood" ? 1 : 0,
+    leaves: !inside && open && band === "wood" ? 1 : 0, // (open is false behind a den door)
     rain,
     roof: rain && !open ? 1 : 0,
     shut: open ? 0 : 1,
     wind,
-    creak: inside || CREAK_ROOMS.has(roomId) || (open && band === "wood" && wind >= 2) ? 1 : 0,
-    fire: inside || FIRE_ROOMS.has(roomId) ? 1 : 0,
+    creak: inside || den || CREAK_ROOMS.has(roomId) || (open && band === "wood" && wind >= 2) ? 1 : 0,
+    fire: inside || (den && w.hearth) || FIRE_ROOMS.has(roomId) ? 1 : 0, // a den's lit hearth, heard centred
     // the gatehouse hearth is on the LEFT of its picture, so it is heard there
     // (rome, 2026-10-14); a fire with no picture to place it by sits centred
     fireSide: inside ? -0.6 : 0,
     water,
-    loud: seaUp || runUp || (falls && !inside) ? 1 : 0,
-    ground: inside ? ""
+    loud: !den && (seaUp || runUp || (falls && !inside)) ? 1 : 0,
+    ground: inside || den ? ""
       : seaUp || runUp ? "wet"
       : w.snow ? "snow"
       : SCREE_ROOMS.has(roomId) ? "scree"
@@ -319,10 +329,10 @@ export function soundscapeOf(p: Place, w: Weather): Soundscape {
       : LEAF_FLOOR_ROOMS.has(roomId) ? "leaves"
       : GRASS_FLOOR_ROOMS.has(roomId) ? "grass"
       : p.floor ?? "",
-    hollow: !inside && (HOLLOW_ROOMS.has(roomId) || (!open && (sunless || band === "upper"))) ? 1 : 0,
+    hollow: !inside && !den && (HOLLOW_ROOMS.has(roomId) || (!open && (sunless || band === "upper"))) ? 1 : 0,
     // A hut in the wood still hears the wood, through its walls (shut); a room
     // cut into stone hears none of it.
-    life: inside || sunless || buried ? ""
+    life: inside || den || sunless || buried ? ""
       : FEN_ROOMS.has(roomId) ? "fen"
       : band === "wood" ? "wood"
       : band === "road" || band === "out" || band === "den" || band === "gate" ? "open"
@@ -330,7 +340,7 @@ export function soundscapeOf(p: Place, w: Weather): Soundscape {
     hour: w.hour === "low" || w.hour === "night" ? w.hour : "day",
     fog: w.fog ? 1 : 0,
     cold: w.cold ? 1 : 0,
-    under: caveAirOf(roomId, band, inside),
+    under: caveAirOf(roomId, band, inside || den),
   };
 }
 
@@ -355,7 +365,7 @@ export function soundscapeFor(z: ZoneDO, s: Session): Soundscape {
   const rainState = z.events.get("rain");
   const band = lore.mapRegionOf(z, roomId), open = !inside && OUTDOOR_ROOMS.has(roomId);
   return soundscapeOf(
-    { roomId, band, open, inside, floor: floorOf(roomId, z.world?.rooms.get(roomId)?.description ?? "", band, OUTDOOR_ROOMS.has(roomId)) },
+    { roomId, band, open, inside, den: z.inDen.has(s.pubkey), floor: floorOf(roomId, z.world?.rooms.get(roomId)?.description ?? "", band, OUTDOOR_ROOMS.has(roomId)) },
     {
       dripsStopped: !inside && events.deepRoom(z, roomId) && ["telegraph", "active"].includes(events.phaseOf(z, "exhale")),
       rain: rainState?.phase !== "active" || !events.wxCovers(z, "rain", roomId) ? 0 : rainState.data === "settled" ? 2 : 1,
@@ -369,6 +379,7 @@ export function soundscapeFor(z: ZoneDO, s: Session): Soundscape {
       // where the cold actually bites (events.coldBites): open ground under it,
       // the deep beneath all of it, the mountain under its snow - never a roof
       cold: !inside && events.coldOnYou(z, roomId),
+      hearth: den.hearthWarm(z, s),
     });
 }
 

@@ -10377,6 +10377,50 @@ try {
     assert.doesNotMatch(m5, /the notch is the only way east/, 'the region file still says east');
   });
 
+  check('behind your den door the rain is on the roof, the wind through the walls, and the wood outside goes quiet (2026-12-01)', () => {
+    const place = { ...roomSound.placeOfRow({ id: 'the-fox-earths', region: 'wood', description: '' }), open: true };
+    const storm = { rain: 2, windUp: true, snow: false, mud: true, seaUp: false, runUp: false, hour: 'day' };
+    const out = roomSound.soundscapeOf(place, storm);
+    assert.equal(out.roof, 0, 'out on the ground the rain falls on you');
+    assert.equal(out.leaves, 1);
+    const inDen = roomSound.soundscapeOf({ ...place, den: true }, storm);
+    assert.equal(inDen.rain, 2, 'the rain is still heard');
+    assert.equal(inDen.roof, 1, 'on the roof');
+    assert.equal(inDen.shut, 1);
+    assert.equal(inDen.wind, 1, 'a gale through the walls');
+    assert.equal(inDen.leaves, 0, 'no leaves in the room');
+    assert.equal(inDen.life, '', 'no birds in the room');
+    assert.equal(inDen.ground, '', 'no mud on the den floor');
+    assert.equal(inDen.fire, 0, 'no fire unless the hearth is lit');
+    assert.equal(roomSound.soundscapeOf({ ...place, den: true }, { ...storm, hearth: true }).fire, 1, 'the lit hearth crackles');
+    const sc = readFileSync(new URL('../src/sound.ts', import.meta.url), 'utf8');
+    assert.match(sc, /den: z\.inDen\.has\(s\.pubkey\)/, 'the live soundscape no longer knows you are in your den');
+    assert.match(sc, /hearth: den\.hearthWarm\(z, s\)/);
+  });
+
+  check('the guide and the shelf window say gear keeps on a den shelf, and the guide says the dark shows what stands close (2026-12-01)', () => {
+    const guide = readFileSync(new URL('../src/guide.ts', import.meta.url), 'utf8');
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.match(guide, /Food ages on it; gear keeps\.<\/dd>/, 'the guide has shelf iron rusting again');
+    assert.doesNotMatch(pub, /food ages on the shelf and iron rusts/, 'the shelf window has iron rusting again');
+    assert.match(pub, /"Food ages on the shelf\. Gear keeps: it comes off it as it went on\."/);
+    assert.doesNotMatch(guide, /nothing on the floor, nothing\s+with you/, 'the guide says the dark shows nothing with you again');
+    assert.match(guide, /What\s+stands close enough to touch you can just make out, as a shape; what lies in\s+wait you cannot\./);
+  });
+
+  check('the journal writes a hungry drake as hunting from the air, and never writes up a hunger nothing acts on (2026-12-01)', () => {
+    const z = { sentinelAwake: () => true };
+    const hungry = (templateId) => ({ id: 'x', templateId, roomId: 'r', hunger: 999, grudges: [] });
+    for (const id of ['the-drake', 'the-pale-drake']) {
+      assert.equal(study.behaviourNow(z, hungry(id)), 'hungry', id + ' hungry is not written up');
+      assert.equal(study.line(z, { id }, 'hungry'), 'Hungry, it leaves the mountain and hunts the whole world from the air.', id);
+    }
+    for (const id of ['the-great-crab', 'the-great-devil-crab', 'the-gaunt', 'the-chainman', 'fever-rat']) {
+      assert.equal(study.behaviourNow(z, hungry(id)), 'about', id + ' is written up hungry with nothing to show for it');
+    }
+    assert.equal(study.behaviourNow(z, hungry('grey-wolf')), 'hungry', 'an ordinary hunter is still seen hungry');
+  });
+
   console.log(`\n${passed} regression checks pass`);
 } finally {
   await rm(dir, { recursive: true, force: true });

@@ -29,7 +29,7 @@ import {
   MOVE_SOUNDS, STILL_SOUNDS, TRACK_PRINTS,
   NAPPERS, NOCTURNAL, SENTINELS, SCAVENGERS, VERMIN, GRAZERS, PREYS_ON, PACK_PREY, STARVE_HUNTERS, SMALL_HUNTERS,
   THIEVES, LURKERS, HOLLOW, GRAVE_FLESH, BIG_VITALS, OUTDOOR_ROOMS, HUNGRY_AT, CORPSE_TRACES,
-  FAT_DROPS, LEATHER_DROPS, BONE_DROPS, FAT_ITEM, LEATHER_ID, BONE_BITS_ID,
+  FAT_DROPS, LEATHER_DROPS, BONE_DROPS, FAT_ITEM, LEATHER_ID, BONE_BITS_ID, SUMMIT_BOSSES,
 } from "./zone-data";
 
 export type Behaviour = "about" | "asleep" | "feeding" | "hungry" | "dead";
@@ -65,7 +65,10 @@ export function required(templateId: string): Behaviour[] {
 export function behaviourNow(z: ZoneDO, c: Creature, now = Date.now()): Behaviour {
   if (c.cuddling || (SENTINELS.has(c.templateId) ? !z.sentinelAwake(c) : c.asleep)) return "asleep";
   if (c.holding || ai.eatingNow(c, now)) return "feeding";
-  if (ai.hungers(c.templateId) && c.hunger >= HUNGRY_AT) return "hungry";
+  // ...and only a hunger the book can say something true about (2026-12-01 audit):
+  // the crabs, the Gaunt, the chainman and the fever rat count theirs up and do
+  // nothing with it, so there is nothing to watch; the drakes take to the air.
+  if (ai.hungers(c.templateId) && c.hunger >= HUNGRY_AT && (eatsAtAll(c.templateId) || SUMMIT_BOSSES.has(c.templateId))) return "hungry";
   return "about";
 }
 
@@ -183,6 +186,7 @@ function feedLine(z: ZoneDO, id: string): string {
 }
 
 function hungerLine(id: string): string {
+  if (SUMMIT_BOSSES.has(id)) return "Hungry, it leaves the mountain and hunts the whole world from the air.";
   if (THIEVES.has(id)) return "Hungry, it goes robbing, and food is what it grabs first.";
   if (STARVE_HUNTERS.has(id) && SMALL_HUNTERS.has(id)) return "Hungry, it eyes anything smaller in the room.";
   if (STARVE_HUNTERS.has(id)) return "Hungry, it eyes anything smaller in the room; starving, with nothing smaller about, it will come for you.";

@@ -195,8 +195,9 @@ export const GUIDE_PAGE = `<!doctype html>
 
 <section id="dark">
   <h2>05 &nbsp;Light and the dark</h2>
-  <p>Dark rooms are really dark: no room, no exits, nothing on the floor, nothing
-  with you. A <b>torch</b> is fire. It burns out, dies in rain, and frightens most
+  <p>Dark rooms are really dark: no room, no exits, nothing on the floor. What
+  stands close enough to touch you can just make out, as a shape; what lies in
+  wait you cannot. A <b>torch</b> is fire. It burns out, dies in rain, and frightens most
   living things. A <b>lantern</b> lasts far longer and frightens nothing. Either one
   takes your shield hand, and a light lets things see you too.</p>
 </section>
@@ -441,7 +442,7 @@ export const GUIDE_PAGE = `<!doctype html>
     tool in your pack halves it.</dd>
     <dt><code>stow &lt;item&gt;</code> / <code>fetch &lt;item&gt;</code></dt>
     <dd>Put things on your shelf, and take them back. It holds any amount of gear, and
-    12 of everything else (20 with a second rack). Food ages on it and iron rusts.</dd>
+    12 of everything else (20 with a second rack). Food ages on it; gear keeps.</dd>
     <dt><code>bunk &lt;name&gt;</code> / <code>unbunk &lt;name&gt;</code></dt>
     <dd>Hand someone standing in front of you a key, and take it back from anywhere.
     Draw steel on anybody under a roof that is not yours and that roof is shut to you
