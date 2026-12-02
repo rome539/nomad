@@ -271,7 +271,7 @@ async function swingAt(
   // fast steel's follow-ups carry the edge alone — the PvE rule, unchanged.
   const weapon = z.equippedItem(attacker, "weapon");
   const body = opts.body ? randInt(PLAYER_DMG_MIN, PLAYER_DMG_MAX) : 0;
-  let dmg = Math.round((body + (weapon ? z.effDmg(weapon) : 0)) * z.stanceAtk(attacker) * z.wallDrag(attacker));
+  let dmg = Math.round((body + (weapon ? z.effDmg(weapon) + (z.itemRolled(weapon, "honed") ? 1 : 0) : 0)) * z.stanceAtk(attacker) * z.wallDrag(attacker)); // honed: +1 to every blow that lands, here too (2026-12-01)
   if (hurt) { dmg = Math.round(dmg * WOUNDED_DMG_MULT); z.tellWounded(attacker); }
   let flourish = ".";
   let crit = false;

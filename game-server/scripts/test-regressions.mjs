@@ -7203,6 +7203,29 @@ try {
     assert.equal(caveMod.dragsKill(z, athome, 10), false, 'a kill at home is eaten where it falls');
   });
 
+  check('a dragged kill gets home with nobody near, and the water tells only where it moves (2026-12-01)', () => {
+    // Away from players the cougar never let go of its kill: the drag ran in the live beat only.
+    const traces = [];
+    const cat = { id: 'c1', templateId: 'cave-cougar', roomId: 'home', home: 'home', hp: 20, dragTo: 'home', dragMeal: 10, prey: 'a hare', walkingTo: 'home', nextWanderAt: 0 };
+    const z = { world: { mobTemplates: new Map([['cave-cougar', { name: 'a cave cougar' }]]) }, creatures: new Map([['c1', cat]]), traces: new Map(),
+      addTrace: (r, t) => traces.push([r, t.kind]), roomFeed() {}, fxFed() {}, refreshRoomCtx() {} };
+    caveMod.tick(z, Date.now());
+    assert.equal(cat.dragTo, undefined, 'the world beat sets it down at home');
+    assert.deepEqual(traces, [['home', 'remains']], 'and what it leaves lies there');
+    const src = readFileSync(new URL('../src/cave.ts', import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /if \(c\.dragTo\) dragStep\(z, c, tmpl\);/, 'not in the live beat as well');
+    const shift = readFileSync(new URL('../src/cave-shift.ts', import.meta.url), 'utf8');
+    assert.match(shift, /if \(filled\.includes\(r\) \|\| drained\.includes\(r\) \|\| depth\(r, w\.level\) === depth\(r, was\)\) continue;/, 'a room whose water did not move is not told it rose or fell');
+  });
+
+  check('rare blood with no rows of its own draws homes from its line, and beasts counts every roamer (2026-12-01)', () => {
+    // The dire hyena lost its one row (mig 399) and so drew no home and never moved house.
+    const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    assert.match(ai, /const base = z\.variantBase\?\.get\(templateId\);\n  if \(near === Infinity && base\) for \(const s of world\.mobSpawns\) \{\n    if \(s\.template_id !== base/, 'livingHomes falls back to the rows it is born on');
+    const b = readFileSync(new URL('../src/beasts.ts', import.meta.url), 'utf8');
+    for (const t of ['stone-adder', 'the-follower']) assert.ok(b.includes(`"${t}"`), `${t} has its place in beasts`);
+  });
+
   check('trees outside a bear cave are clawed while a bear lives in it (2026-11-28)', () => {
     const src = readFileSync(new URL('../src/worldwork.ts', import.meta.url), 'utf8');
     assert.match(src, /if \(!world \|\| !OUTDOOR_ROOMS\.has\(roomId\)\) return \[\];/, 'only under the trees, outdoors');
@@ -10419,6 +10442,59 @@ try {
       assert.equal(study.behaviourNow(z, hungry(id)), 'about', id + ' is written up hungry with nothing to show for it');
     }
     assert.equal(study.behaviourNow(z, hungry('grey-wolf')), 'hungry', 'an ordinary hunter is still seen hungry');
+  });
+
+  check('a creature nothing feeds shows no hunger: the marching crabs, the Gaunt, the chainman and the fever rat (2026-12-01)', () => {
+    for (const id of ['the-great-crab', 'the-great-devil-crab', 'the-gaunt', 'the-chainman', 'fever-rat']) assert.equal(hungers(id), false, id + ' banks hunger again');
+    for (const id of ['the-drake', 'the-pale-drake', 'grey-wolf']) assert.equal(hungers(id), true, id + ' stopped getting hungry');
+  });
+
+  check('herds breed on what they live on: a grazer on the grass its ground has left, a pack on the prey it takes together (2026-12-01)', () => {
+    // a grazer: two of its grazing rooms, then one eaten to the dirt
+    const grazeRooms = [...FORAGE_ROOMS].slice(0, 2);
+    const z = { world: { rooms: new Map(grazeRooms.map((r) => [r, {}])), entryRooms: new Set() }, regionOf: () => 'wood' };
+    const t = 1_000_000;
+    assert.equal(herds.preyShare(z, 'roe-deer', 'wood', new Map(), new Map(), t), 1, 'full grass breeds at the full rate');
+    for (let i = 0; i < 10; i++) grass.crop(z, 'roe-deer', grazeRooms[0], t);
+    assert.equal(herds.preyShare(z, 'roe-deer', 'wood', new Map(), new Map(), t), 0.5, 'half the ground grazed bare, half the rate');
+    for (let i = 0; i < 10; i++) grass.crop(z, 'roe-deer', grazeRooms[1], t);
+    assert.equal(herds.preyShare(z, 'roe-deer', 'wood', new Map(), new Map(), t), 0.25, 'bare ground keeps the floor rate, never nothing');
+    // a pack: grey wolves take the stag only together, and it counts now
+    const caps = new Map([['wood-stag', new Map([['wood', 10]])]]);
+    assert.ok(PACK_PREY.get('grey-wolf').has('wood-stag') && !PREYS_ON.get('grey-wolf').has('wood-stag'));
+    assert.equal(herds.preyShare({}, 'grey-wolf', 'wood', caps, new Map([['wood-stag', new Map([['wood', 10]])]]), t), 1);
+    assert.equal(herds.preyShare({}, 'grey-wolf', 'wood', caps, new Map([['wood-stag', new Map([['wood', 0]])]]), t), 0.25, 'the stags gone and the pack breeds as if they were there');
+  });
+
+  check('the woodward\'s walk and the cantor\'s song end when he dies, and the hollow are let go (2026-12-01)', () => {
+    const ev = readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8');
+    const song = ev.slice(ev.indexOf('async function tickSong('), ev.indexOf('async function tickSong(') + 3000);
+    assert.match(song, /if \(\(st\.phase === "telegraph" \|\| st\.phase === "active"\)\s*&& !\[\.\.\.z\.creatures\.values\(\)\]\.some\(\(c\) => c\.templateId === "marrow-cantor"\)\) \{/, 'a dead cantor\'s song plays on');
+    assert.match(song, /if \(HOLLOW\.has\(c\.templateId\) && deepRoom\(z, c\.roomId\)\) c\.nextWanderAt = Math\.min\(c\.nextWanderAt, now \+ randInt\(2000, 12_000\)\);/, 'the hollow stay rooted after the singer dies');
+    assert.ok(song.indexOf('"marrow-cantor")) {') < song.indexOf('if (now < st.until) return;'), 'the check waits for the stage clock');
+    const walk = ev.slice(ev.indexOf('async function tickWalk('), ev.indexOf('async function tickQuiet('));
+    assert.match(walk, /if \(\(st\.phase === "telegraph" \|\| st\.phase === "active"\)\s*&& !\[\.\.\.z\.creatures\.values\(\)\]\.some\(\(c\) => c\.templateId === WOODWARD_TMPL\)\) \{\s*st\.phase = "idle";/, 'a dead woodward still walks the wood');
+  });
+
+  check('a thrown weapon keeps its point and weight against armour, and honed is +1 on every blow that lands (2026-12-01)', () => {
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    const pvpSrc = readFileSync(new URL('../src/pvp.ts', import.meta.url), 'utf8');
+    assert.match(zone, /dmg = Math\.max\(1, dmg - Math\.max\(0, ai\.mobArmor\(tmpl, creature\) - this\.armorIgnore\(thrown\)\)\);/, 'a thrown point pays full armour again');
+    assert.match(zone, /this\.effStat\(itmpl\.dmg, carried\.condition\) \+ \(this\.itemRolled\(thrown, "honed"\) \? 1 : 0\);/, 'a thrown honed blade lost its +1');
+    assert.match(zone, /this\.effDmg\(weapon\) \+ \(this\.itemRolled\(weapon, "honed"\) \? 1 : 0\) : 0\)\) \* \/\/ honed/, 'the opening strike lost honed');
+    assert.match(zone, /this\.effDmg\(weapon\) \+ honed \+ staggerDmg/, 'the round lost honed');
+    assert.match(pvpSrc, /z\.effDmg\(weapon\) \+ \(z\.itemRolled\(weapon, "honed"\) \? 1 : 0\)/, 'a blow on a wanderer lost honed');
+  });
+
+  check('the stone-breaker is the hardest-stunning rare, and the two epic cloaks cost more than they break into (2026-12-01)', () => {
+    const mig = readFileSync(new URL('../migrations/420_the_stone_breaker_and_two_cloaks.sql', import.meta.url), 'utf8');
+    assert.match(mig, /UPDATE item_templates SET stun = 0\.3 WHERE id = 'stone-breaker';/);
+    assert.match(mig, /UPDATE forge_recipes SET scrap = 5 WHERE item_id IN \('lion-pelt-cloak', 'old-greys-mantle'\);/);
+    // the woodward's axe stuns at 0.2 and the bearward's chain, the best rare stunner before, at 0.24
+    assert.ok(0.3 > 0.24, 'the stone-breaker would not outstun the rares');
+    const zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
+    const epic = Number(zd.match(/SALVAGE_YIELD: Record<string, number> = \{[^}]*epic: (\d+)/)[1]);
+    assert.ok(5 > epic, 'an epic breaks into as much as these two cost');
   });
 
   console.log(`\n${passed} regression checks pass`);

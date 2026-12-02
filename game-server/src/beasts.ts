@@ -13,7 +13,7 @@ type Event = "moved" | "flights" | "chases" | "caught" | "stolen";
 
 const SHOWN = [
   "rat", "mountain-hare", "ptarmigan", "red-hind", "feral-goat", "hill-wolf", "hill-fox", "wildcat", "ermine", "snow-fox",
-  "lynx", "glutton", "eagle-owl", "hill-eagle", "scarp-raven", "mountain-chough", "bone-breaker", "carrion-vulture",
+  "lynx", "glutton", "eagle-owl", "hill-eagle", "scarp-raven", "mountain-chough", "bone-breaker", "carrion-vulture", "stone-adder",
 ];
 // THE CROSSING'S SECTION (rome, 2026-11-12): the second living region, read the same way.
 const CROSSING_SHOWN = [
@@ -30,7 +30,7 @@ const DEEP_SHOWN = ["rat", "pale-crawler", "twice-dead", "marrow-cantor"];
 // THE WOOD'S AND ASSART END'S SECTIONS (2026-11-17), read the same way. The brown bears keep
 // their caves and are shown for what they hunt; Assart End's rats are the fever rat's and stay.
 const WOOD_SHOWN = [
-  "roe-deer", "wood-stag", "wild-boar", "hedgehog", "wood-sloth", "grey-wolf", "coyote", "tawny-owl", "scarp-raven", "brown-bear", "the-baited-bear", "the-hush", "capercaillie",
+  "roe-deer", "wood-stag", "wild-boar", "hedgehog", "wood-sloth", "grey-wolf", "coyote", "tawny-owl", "scarp-raven", "brown-bear", "the-baited-bear", "the-hush", "capercaillie", "the-follower",
 ];
 const DEN_SHOWN = ["rat", "roe-deer", "masterless-dog"];
 // THE CAVE UNDER THE WOOD (mig 409, 2026-11-24): its roamers, and the gulpers, diggers and brood that keep their places.

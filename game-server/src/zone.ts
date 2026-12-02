@@ -2878,7 +2878,7 @@ export class ZoneDO implements DurableObject {
     if (unaware) {
       const weapon = this.equippedItem(session, "weapon");
       let dmg = Math.round(
-        (randInt(PLAYER_DMG_MIN, PLAYER_DMG_MAX) + (weapon ? this.effDmg(weapon) : 0)) *
+        (randInt(PLAYER_DMG_MIN, PLAYER_DMG_MAX) + (weapon ? this.effDmg(weapon) + (this.itemRolled(weapon, "honed") ? 1 : 0) : 0)) * // honed: +1 to every blow that lands (2026-12-01)
           this.stanceAtk(session) * this.wallDrag(session) * (this.itemRolled(weapon, SIG.attaint) ? SIG_AMBUSH_MULT : AMBUSH_MULT), // SIGNATURE: the attainder
       );
       if (session.hp < session.maxHp * WOUNDED_FRACTION) { dmg = Math.round(dmg * WOUNDED_DMG_MULT); this.tellWounded(session); }
@@ -3024,7 +3024,11 @@ export class ZoneDO implements DurableObject {
       await this.ensureAlarm();
       return;
     }
-    let dmg = randInt(THROW_DMG_MIN, THROW_DMG_MAX) + this.effStat(itmpl.dmg, carried.condition);
+    // THE SAME BLADE IN THE AIR (2026-12-01 audit): a thrown point still slips
+    // armour and a thrown weight still caves it, as they do in the hand, and a
+    // honed edge is still +1. Thrown, they paid full armour like a stone.
+    const thrown = { tmpl: itmpl, carried };
+    let dmg = randInt(THROW_DMG_MIN, THROW_DMG_MAX) + this.effStat(itmpl.dmg, carried.condition) + (this.itemRolled(thrown, "honed") ? 1 : 0);
     dmg = Math.round(dmg * this.stanceAtk(session) * this.wallDrag(session));
     if (session.hp < session.maxHp * WOUNDED_FRACTION) dmg = Math.round(dmg * WOUNDED_DMG_MULT);
     // Surprise IS the crit: an ambush throw never double-dips a crit roll.
@@ -3034,7 +3038,7 @@ export class ZoneDO implements DurableObject {
       dmg *= 2;
       flourish = " — a savage throw!";
     }
-    dmg = Math.max(1, dmg - ai.mobArmor(tmpl, creature));
+    dmg = Math.max(1, dmg - Math.max(0, ai.mobArmor(tmpl, creature) - this.armorIgnore(thrown)));
 
     // It leaves your hands for good. Whether it survives the landing is the
     // stone's business: impact can shatter it — near-certain against bone

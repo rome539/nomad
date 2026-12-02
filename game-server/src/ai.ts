@@ -4475,6 +4475,15 @@ export function livingHomes(z: ZoneDO, templateId: string, inRegion?: string): s
     if (d === undefined) continue;
     if (d < near) near = d;
   }
+  // RARE BLOOD WITH NO ROWS OF ITS OWN (2026-12-01): the dire hyena lost its one row
+  // (mig 399) and is only born among the grave hyenas now, so it drew no home at all
+  // and never moved house. It reads the rows of the line it is born on.
+  const base = z.variantBase?.get(templateId);
+  if (near === Infinity && base) for (const s of world.mobSpawns) {
+    if (s.template_id !== base || z.regionOf(s.room_id) !== region) continue;
+    const d = dist.get(s.room_id);
+    if (d !== undefined && d < near) near = d;
+  }
   near = Math.min(near, groupOf(templateId, region)?.near ?? near);
   // THE TERRITORY IS OPEN (rome, 2026-11-09: everything gathered on the high bone
   // ground and the top stood empty). Tier five took no homes, so the crag and bone
@@ -5618,6 +5627,11 @@ function clearEaten(z: ZoneDO, b: MealBody | undefined): void {
   z.refreshRoomCtx(b.roomId);
 }
 
+// NOTHING FEEDS THESE (2026-12-01 audit): the crabs that march, the Gaunt, the
+// chainman and the fever rat counted hunger up and nothing in the world ever fed
+// them or acted on it, so they stood "restless with hunger" for nothing.
+const NEVER_FED = new Set(["the-great-crab", "the-great-devil-crab", "the-gaunt", "the-chainman", "fever-rat"]);
+
 export function hungers(templateId: string): boolean {
   // A CREATURE THE SIM GIVES NO WAY TO EAT MUST NOT DISPLAY HUNGER (rome,
   // 2026-08-08, reading "A root-thing is here, restless with hunger"). The rule
@@ -5638,7 +5652,7 @@ export function hungers(templateId: string): boolean {
   // came, and the hunger banked to the cap behind a door nobody passed.
   return !HOLLOW.has(templateId) && !CORRODERS.has(templateId) && !DROWNERS.has(templateId)
     && !HOARDERS.has(templateId) && !ROOTED.has(templateId) && !PROVISIONED.has(templateId)
-    && !SENTINELS.has(templateId);
+    && !SENTINELS.has(templateId) && !NEVER_FED.has(templateId);
 }
 
 // HOW FAST IT BURNS — the companion to hungers(), and here for the same reason

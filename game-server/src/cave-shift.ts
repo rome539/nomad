@@ -344,8 +344,15 @@ function water(z: ZoneDO, w: Ways, now: number): void {
   }
   for (const r of drained) tell(z, r, "The water drops away from the roof, and there is air over it again.");
   if (w.level !== was) {
+    // ONLY WHERE IT MOVES (2026-12-01): the wet rooms stop at the knee while the
+    // low ways go on up, and every one of them was told rising, then going down,
+    // with nothing changed in the words or the picture.
     const line = w.level > was ? "The water is rising. It comes in from the walls and the floor, brown with the wood's rain." : "The water is going down, slowly, leaving a line of silt on the rock where it stood.";
-    for (const r of [...FLOOD_RISE_ROOMS, ...FLOOD_SHUT_ROOMS]) if (!filled.includes(r)) tell(z, r, line);
+    const depth = (r: string, l: number) => FLOOD_SHUT_ROOMS.has(r) ? l : Math.min(l, 2);
+    for (const r of [...FLOOD_RISE_ROOMS, ...FLOOD_SHUT_ROOMS]) {
+      if (filled.includes(r) || drained.includes(r) || depth(r, w.level) === depth(r, was)) continue;
+      tell(z, r, line);
+    }
   }
 }
 

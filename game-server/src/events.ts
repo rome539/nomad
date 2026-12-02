@@ -2544,6 +2544,15 @@ async function tickWalk(z: ZoneDO, now: number): Promise<void> {
   let st = z.events.get("walk");
   if (!st) { st = { phase: "idle", until: NEVER }; z.events.set("walk", st); }
   // While he walks, he strides. A patrol's pace is slow; this is not a patrol.
+  // ...AND HIS DEATH ENDS IT (2026-12-01 audit): he was looked for only before
+  // the walk began, so a woodward killed mid-walk still had the wood announce
+  // him walking and then "gone back to the middle of it".
+  if ((st.phase === "telegraph" || st.phase === "active")
+      && ![...z.creatures.values()].some((c) => c.templateId === WOODWARD_TMPL)) {
+    st.phase = "idle";
+    st.until = NEVER;
+    return;
+  }
   if (st.phase === "active") {
     for (const c of z.creatures.values()) {
       if (c.templateId !== WOODWARD_TMPL) continue;
@@ -4291,6 +4300,21 @@ async function tickSong(z: ZoneDO, now: number): Promise<void> {
   if (!st) {
     st = { phase: "idle", until: NEVER };
     z.events.set("song", st);
+  }
+  // THE SINGER DIES, THE SONG STOPS (2026-12-01 audit). The cantor was looked
+  // for only before the hum began, so a cantor cut down mid-hum still "opened"
+  // the song and held every hollow thing in the deep swaying with nobody
+  // singing. Now its death ends it there, and the hollow are let go at once.
+  if ((st.phase === "telegraph" || st.phase === "active")
+      && ![...z.creatures.values()].some((c) => c.templateId === "marrow-cantor")) {
+    if (st.phase === "active") {
+      for (const c of z.creatures.values()) {
+        if (HOLLOW.has(c.templateId) && deepRoom(z, c.roomId)) c.nextWanderAt = Math.min(c.nextWanderAt, now + randInt(2000, 12_000));
+      }
+    }
+    st.phase = "idle";
+    st.until = NEVER;
+    return;
   }
   if (now < st.until) return;
   const inDeep = (roomId: string) => deepRoom(z, roomId);

@@ -250,7 +250,6 @@ export function act(z: ZoneDO, c: Creature, now: number): void {
   if (!tmpl) return;
   if (c.brokeOff && c.hp >= tmpl.max_hp) c.brokeOff = false;
   if (LAMP_MEN.has(id) && c.hp >= tmpl.max_hp) { c.shutHp = undefined; c.snuffedFor = undefined; } // whole again: the next fight is a new one
-  if (c.dragTo) dragStep(z, c, tmpl);
   if (FLIGHT_BATS.has(id)) nip(z, c, tmpl, now);
   if (CALLERS.has(id)) mines(z, c, tmpl, now);
 }
@@ -279,6 +278,10 @@ export function tick(z: ZoneDO, now: number): void {
     // The bats go out at dusk wherever they are, not only near a player (2026-11-24:
     // the turn sat in the live beat, so a roost nobody was near never went out).
     if (FLIGHT_BATS.has(c.templateId)) flightTurn(z, c, now);
+    // A KILL DRAGGED HOME GETS THERE WITH NOBODY NEAR (2026-12-01): the drag sat
+    // in the live beat, so away from players the cougar walked home, never let
+    // go, and wandered on "dragging" a kill hours old.
+    if (c.dragTo && c.hp > 0) { const t = z.world!.mobTemplates.get(c.templateId); if (t) dragStep(z, c, t); }
     if (!c.backAt || now < c.backAt) continue;
     const tmpl = z.world!.mobTemplates.get(c.templateId);
     if (tmpl) comesBack(z, c, tmpl, now);
