@@ -1,6 +1,6 @@
 import { hpLabel } from "./util";
 import * as exhaustion from "./exhaustion";
-import { SIG, SIG_AMBUSH_MULT, SIG_CRIT_CHANCE } from "./legendary";
+import { SIG, SIG_AMBUSH_MULT, SIG_CRIT_CHANCE, SIG_HARVEST_BLEED_TICKS } from "./legendary";
 // PvP — steel between wanderers. The law was written long before this file:
 // witnesses are the sound system, evidence is blood on the killer (never a
 // name on a wall), fresh keys are weak, and no dice ever punish the
@@ -380,7 +380,11 @@ async function swingAt(
   // A blunt weapon can ring the skull — one lost beat, never chained; the
   // padded coif takes the ring out of half of them.
   if (weapon && weapon.tmpl.stun > 0 && !defender.stunned) {
-    const odds = weapon.tmpl.stun * z.ward(defender, "padded", PADDED_STUN_MULT);
+    // The Last Watch holds a wanderer upright as it holds you against the
+    // creatures: its full poise cuts the ring, strongest-wins with padding
+    // (2026-12-02). SIGNATURE: the last watch
+    const upright = z.wearsTrait(defender, SIG.upright) ? 1 - z.poiseOf(defender) : 1;
+    const odds = weapon.tmpl.stun * Math.min(z.ward(defender, "padded", PADDED_STUN_MULT), upright);
     if (chance(odds)) {
       defender.stunned = true;
       z.send(defender, `${attacker.name} lands like a falling stone — your skull rings and the room tilts.`, "stun");
@@ -411,7 +415,12 @@ async function swingAt(
       z.send(defender, `${attacker.name}'s edge drags across the thick hide — it holds.`, "block");
     } else {
       const fresh = !defender.bleedTicks;
-      defender.bleedTicks = z.bleedTicksFor(defender); // staunched gear clots it sooner
+      // The Harvest's cuts bleed longer on a wanderer too (2026-12-02); the
+      // defender's staunched gear still takes a beat off, and Hulk's Iron still
+      // stops it at one. SIGNATURE: the harvest
+      const ticks = z.bleedTicksFor(defender);
+      defender.bleedTicks = weapon && z.itemRolled(weapon, SIG.longBleed) && !z.wearsTrait(defender, SIG.clotting)
+        ? ticks + (SIG_HARVEST_BLEED_TICKS - BLEED_TICKS) : ticks;
       defender.bleedDmg = Math.max(defender.bleedDmg ?? 0, wound);
       if (fresh) z.actorFeed(attacker, attacker.roomId, z.feedProc(FEED_BLEED, attacker.name, defender.name), "bleed", true, defender.pubkey);
     }

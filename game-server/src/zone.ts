@@ -148,7 +148,7 @@ import { FORGE_STOCK,
   WEATHER_NIGHT, NIGHT_COMET, SUMMIT_BOSSES, SUN_LINES, HOLLOW, BLOODLESS, GRAVE_FLESH, DROWNED_GOD, GOD_ROUSE_MS, KING_WORDS, THIEVES, RUNNERS, BROODERS, SENTINELS, AGGRESSIVE, HOUND_WAKE_MS, HOUND_HEADS,
   BLOOD_MOON_EYES_ROOM, BLOOD_MOON_EYES_DARK,
   SNOW_TRACE_LIFE_MULT, SNOW_NOISE_MULT,
-  RING_KEY, RING_LAST_KEY_ODDS, MOON_DOOR_KEY, TIDE_DOOR_KEY, RIDDLE_DOOR_KEY, MOON_DOOR_OPEN, MOON_DOOR_OPEN_BLOOD, MOON_DOOR_SHUT, TIDE_DOOR_OPEN, TIDE_DOOR_SHUT, TIDE_DOOR_SILT, DOOR_PRIZE_BOXES, STAYS_HOME_BOXES, PRIZE_EMPTY_ODDS, PRIZE_EMPTY_LINES,
+  RING_KEY, RING_LAST_KEY_ODDS, UNFORCED_KEYS, MOON_DOOR_KEY, TIDE_DOOR_KEY, RIDDLE_DOOR_KEY, MOON_DOOR_OPEN, MOON_DOOR_OPEN_BLOOD, MOON_DOOR_SHUT, TIDE_DOOR_OPEN, TIDE_DOOR_SHUT, TIDE_DOOR_SILT, DOOR_PRIZE_BOXES, STAYS_HOME_BOXES, PRIZE_EMPTY_ODDS, PRIZE_EMPTY_LINES,
   BELL_DOOR_KEY, BELL_DOOR_SHUT, BELL_DOOR_TREMBLE, BELL_DOOR_OPEN,
   TIDE_SILT_COURSES, TIDE_PRY_MS, TIDE_DIGGING_TOOLS, tideSiltLine, TIDE_PRY_WET, TIDE_PRY_SETTLE, TIDE_PRY_TOOL_HINT, TIDE_PRY_MAKING, TIDE_PRY_OPEN,
   HABIT_ODDS, HABIT_COOLDOWN_MS, HABITS, HABIT_SKY, HABIT_NIGHT, HABIT_FIRE, HABIT_DEEP, HABIT_GRAVES, QUIRK_ODDS, QUIRK_COOLDOWN_MS, TREASURE_QUIRKS,
@@ -3358,8 +3358,8 @@ export class ZoneDO implements DurableObject {
         ?? session.items.find((c) => c.itemId === "hammerstone")
         ?? session.items.find((c) => c.itemId === "loose-rock" && c.equipped)
         ?? session.items.find((c) => c.itemId === "loose-rock");
-      if (!stone || cache.keyItem === "reliquary-key") {
-        return this.send(session, `${cap(cache.name)} is locked. You'd need ${keyT?.name ?? "the right key"}${cache.keyItem !== "reliquary-key" ? " — or a rock, and no respect for latches" : ""}.`);
+      if (!stone || UNFORCED_KEYS.has(cache.keyItem)) {
+        return this.send(session, `${cap(cache.name)} is locked. You'd need ${keyT?.name ?? "the right key"}${!UNFORCED_KEYS.has(cache.keyItem) ? " — or a rock, and no respect for latches" : ""}.`);
       }
       const hammer = stone.itemId === "hammerstone";
       // Claim the latch synchronously, before any await — the double-frame
@@ -3458,8 +3458,11 @@ export class ZoneDO implements DurableObject {
     // Roll the pool; a key always yields something, so if nothing hits, one is
     // granted anyway (the richest chance).
     const won = cache.loot.filter((e) => chance(e.chance));
+    // ...one of the richest at random, when several tie (2026-12-02: the stone box's six
+    // even chances gave the first-listed sword every time nothing hit).
     if (won.length === 0 && cache.loot.length) {
-      won.push([...cache.loot].sort((a, b) => b.chance - a.chance)[0]);
+      const top = Math.max(...cache.loot.map((e) => e.chance));
+      won.push(pick(cache.loot.filter((e) => e.chance === top)));
     }
     for (const entry of won) {
       const item = world.itemTemplates.get(entry.itemId);
@@ -5470,7 +5473,7 @@ export class ZoneDO implements DurableObject {
         let vitals = false;
         if (victim.hp > 0 && findsVitals(tmpl)
             && this.vitalsLottery(this.equippedArmor(victim), VITALS_CREATURE)
-            && !this.wearsTrait(victim, SIG.unfound)) { // SIGNATURE: the sleeper's flag
+            && !hasTrait(this.shieldRaised(victim)?.tmpl, SIG.unfound)) { // SIGNATURE: the sleeper's flag, only while it is held over you (2026-12-02)
           victim.hp = 0;
           vitals = true;
         }

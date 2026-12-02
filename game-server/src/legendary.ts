@@ -125,7 +125,8 @@ export function sigOf(traits: string | null | undefined): string | undefined {
 /** Captain's Wall: someone in this room stands guard holding it. */
 export function roomWatched(z: ZoneDO, roomId: string): boolean {
   for (const s of z.sessions.values()) {
-    if (s.roomId === roomId && s.pose === "guard" && !z.outOfWorld(s) && s.hp > 0 && z.wearsTrait(s, SIG.watchRoom)) return true;
+    // the wall must be up: a shield lowered for a torch watches nothing (2026-12-02)
+    if (s.roomId === roomId && s.pose === "guard" && !z.outOfWorld(s) && s.hp > 0 && z.shieldRaised(s)?.tmpl.traitMap?.has(SIG.watchRoom)) return true;
   }
   return false;
 }

@@ -1495,7 +1495,10 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   // ends of the step, so slipping out obeys the same law as slipping in
   // (rome, 2026-07-30: the exit roll used to ignore load entirely, so light
   // gear bought you a quiet arrival and nothing at all on the way out).
-  const stealthMult = Math.max(ENTRY_STEALTH_MIN, Math.min(1, moveLoad(z, session) / DODGE_ZERO_AT));
+  // The Pale Tread makes no sound at all (2026-12-02): nothing in the room
+  // hears you go or come, where quiet soles only halve it. SIGNATURE: the pale tread
+  const stealthMult = z.wearsTrait(session, SIG.silent) ? 0
+    : Math.max(ENTRY_STEALTH_MIN, Math.min(1, moveLoad(z, session) / DODGE_ZERO_AT));
   // Before you slip out, a dormant listener may hear you move for the door
   // and swing as you go — you still leave (if you live), but not always clean.
   if (await ai.wakeListeners(z, session, session.roomId, WAKE_EXIT * stealthMult, "hears you move — and swings as you slip past!")) {

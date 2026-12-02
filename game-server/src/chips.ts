@@ -28,7 +28,7 @@ import {
   FISHING_ROOMS, TRADE_CHIP, BOUNTY_CHIP, FORGE_CHIP, BENCH_CHIP, DEN_CHIP, MAP_ITEMS, DETAILED_MAP, DROWNERS,
   SMOKEHOUSE_ROOMS, CURE_RECIPES, COOK_RECIPES, MILESTONES, DEN_BUILDS,
   TOLL_STONES, WHETSTONE_ROOMS, WHET_CAP, COLD_STORE_ROOMS, OSSUARY_ROOM, FORGE_ROOMS, SCRAP_ID, SMELT_SCRAP_PER_IRON,
-  WRECK_DIVE_ROOMS, WELL_ROOMS, SPRING_ROOMS, BEACON_ROOM, VANTAGE_ROOMS, GIBBET_ROOM, ALTAR_ROOMS, DEEP_HEART, HEART_FRESH_SEC, CORPSE_TRACES, SENTINELS, FLIERS, CACHE_ART, HOLLOW, FLEE_SHOWN_MS,} from "./zone-data";
+  WRECK_DIVE_ROOMS, WELL_ROOMS, SPRING_ROOMS, BEACON_ROOM, VANTAGE_ROOMS, GIBBET_ROOM, ALTAR_ROOMS, DEEP_HEART, HEART_FRESH_SEC, CORPSE_TRACES, SENTINELS, FLIERS, CACHE_ART, HOLLOW, FLEE_SHOWN_MS, UNFORCED_KEYS,} from "./zone-data";
 
 // When steel is out, the chips narrow to the fight — in EVERY room. No
 // resting, banking, chatting, or reading the walls while something swings
@@ -471,7 +471,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
       const nm = shortName(cache.name);
       if (cache.keyItem === "") suggest.push(`open ${nm}`);
       else if (keys.keyFor(session, cache.keyItem)) suggest.push(`unlock ${nm}`);
-      else if (cache.keyItem !== "reliquary-key" && session.items.some((c) => c.itemId === "hammerstone" || c.itemId === "loose-rock")) suggest.push(`force ${nm}`);
+      else if (!UNFORCED_KEYS.has(cache.keyItem) && session.items.some((c) => c.itemId === "hammerstone" || c.itemId === "loose-rock")) suggest.push(`force ${nm}`);
     }
   }
 

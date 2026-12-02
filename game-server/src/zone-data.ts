@@ -4988,7 +4988,12 @@ export const DREAMS: Record<string, string[]> = {
 // box out of BOTH laws at once, so the box walks out of the sealed room it is
 // the whole point of and can come up empty when you finally reach it.
 // ...and box-stone (2026-11-25), under the Ring of Nine: the breathing stone is its door.
-export const DOOR_PRIZE_BOXES = new Set(["reliquary", "box-kept", "box-glade", "box-cave", "box-armory", "box-stone"]);
+// ...and box-sleeper (2026-12-02), at the head of the Worn Hollow: the sleeper's own
+// key is its price, so it is never found empty, as the reliquary is not.
+export const DOOR_PRIZE_BOXES = new Set(["reliquary", "box-kept", "box-glade", "box-cave", "box-armory", "box-stone", "box-sleeper"]);
+// LOCKS NO ROCK OPENS: a king's key, and a key cut out of the stone for a box cut
+// out of the stone (2026-12-02). Everything else gives to a rock in the end.
+export const UNFORCED_KEYS = new Set(["reliquary-key", "sleepers-key"]);
 // BOXES THAT ARE PART OF THEIR ROOM STAY IN IT (2026-11-19). The reeve's box is a
 // space cut under a board by his hearth; roaming, it turned up in an open field as
 // "a box under the floor". It stays home as the door boxes do; its house is neither
@@ -5002,7 +5007,7 @@ export const STAYS_HOME_BOXES = new Set(["reeves-floor",
   "cairn-cache", "cleft-cache", "ridge-cache", "box-icehouse", "box-toll",
   "box-tollshell", "box-ruin", "box-relay", "box-chapel", "carts-strongbox",
   // the diggers' camps and the stone box keep their rooms (mig 410, 2026-11-24)
-  "box-first-camp", "box-cold-camp", "box-deep-camp", "box-stone"]);
+  "box-first-camp", "box-cold-camp", "box-deep-camp", "box-stone", "box-sleeper"]);
 // ...EXCEPT THE BELL'S, NOW AND THEN (rome, 2026-10-26). The issue chest
 // refills for every ringing (mig 341), so it is twice a day, not once, and an
 // empty one now and then is the price of that: the last issue already given out
@@ -5029,6 +5034,7 @@ export const CACHE_ART: Record<string, "chest" | "box" | "stone"> = {
   // the diggers' strongboxes in the cave's three camps (2026-11-25: they had no picture),
   // and the box of dressed stone under the Ring of Nine, drawn as itself: no lock on it
   "box-first-camp": "box", "box-cold-camp": "box", "box-deep-camp": "box", "box-stone": "stone",
+  "box-sleeper": "stone", // the sleeper's own box, opened with the key that comes out of it (2026-12-02)
 };
 // THE BURNER LOOKS UP. He is the one thing in the wood that is not hostile and
 // not a shopkeeper, and until now he ignored a person walking into his clearing
@@ -11754,6 +11760,7 @@ export const MATERIAL_STONE = new Set([
   "hammerstone", "throwing-shard", "loose-rock", "gravestone-shield",
   // a flag of dressed stone in an iron rim: the stone is the shield (2026-12-02)
   "flagstone-shield", "sleepers-flag",
+  "hollows-flag", "brow-of-the-hollow", // cut from the sleeper's hollow (mig 421)
 ]);
 export const MATERIAL_BONE = new Set([
   // bone, tusk, antler, horn, shell, coral, chitin — the damp has almost no
@@ -11800,11 +11807,13 @@ export const MATERIAL_HIDE = new Set([
   // leather and hide that fell through to steel until 2026-12-02
   "cougar-hide-cloak", "brood-hide-jack", "clay-stiff-apron", "hound-leather-boots",
   "leather-hard-hat", "bat-leather-hood", "swallowed-boots",
+  "slab-soled-boots", // hide on stone soles; the upper is what fails (mig 421)
 ]);
 export const MATERIAL_CLOTH = new Set([
   "the-cold-lining", // legendary.ts: straw packed under waxed linen
   // linen, greased cloth and a silk upper, steel until 2026-12-02
   "grave-cloth", "crawlers-wraps", "silk-bound-treads",
+  "sleepers-dust-mantle", // the sleeper's box (mig 421)
   // wet wool and linen go faster than tanned hide, which is why cloth sits
   // ABOVE leather below and not beneath it
   "padded-jerkin", "rag-vest", "moss-packed-jerkin", "cork-lined-jack",

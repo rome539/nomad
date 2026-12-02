@@ -99,7 +99,7 @@ try {
         "export {tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, coldBites, snowed, paleDrakeSnows} from './events';",
         "export {FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, bossStands} from './zone-data';",
         "export * as pvp from './pvp';",
-        "export {materialOf as T_materialOf} from './zone-data';",
+        "export {materialOf as T_materialOf, DOOR_PRIZE_BOXES as T_DOOR_PRIZE, STAYS_HOME_BOXES as T_STAYS_HOME, CACHE_ART as T_CACHE_ART, UNFORCED_KEYS as T_UNFORCED} from './zone-data';",
         "export {PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, GATEHOUSE_NOARG, MOUTHS, WITNESSED_LINES} from './zone-data';",
         "export {OUTDOOR_REGIONS, INDOOR_ROOMS} from './zone-data';",
         "export {WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE} from './zone-data';",
@@ -133,7 +133,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, boxedByName, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, rottedAway, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, setRottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf } = await import(pathToFileURL(output));
+  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, boxedByName, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, rottedAway, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, setRottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -2284,7 +2284,7 @@ try {
     z.snowUntil = 0; assert.equal(moveLoad(z, s), 5, 'and lets them go when it melts');
     const verbs = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
     assert.match(verbs, /partingOdds = .*Math\.min\(PARTING_CAP, moveLoad\(z, session\)/, 'the parting blow reads it');
-    assert.match(verbs, /stealthMult = Math\.max\(ENTRY_STEALTH_MIN, Math\.min\(1, moveLoad\(z, session\)/, 'and the crash into a room');
+    assert.match(verbs, /stealthMult = [^;]*Math\.max\(ENTRY_STEALTH_MIN, Math\.min\(1, moveLoad\(z, session\)/, 'and the crash into a room');
   });
   await checkAsync('gear on a den shelf does not rust (2026-10-29)', async () => {
     const writes = [];
@@ -7536,6 +7536,64 @@ try {
     assert.match(src, /if \(\(e as \{ crawl\?: boolean \}\)\.crawl\) continue;/, 'no closure is ever made safe by a crawl');
   });
 
+  await checkAsync('the bottom floor is laid out differently at every shift, and always whole (2026-12-02)', async () => {
+    // It barely moved: 52 doorways for 50 rooms left three ways round, so slabs shut
+    // three doorways and every trip down found the same floor. Hidden passages give it
+    // ways round, and each shift redraws it. The real cave, from its room files.
+    const build = () => {
+      const exits = new Map(), rooms = new Map(); let cur = null;
+      for (const n of [1, 2, 3, 4]) for (const line of readFileSync(new URL('../regions/the-cave-' + n + '.rooms', import.meta.url), 'utf8').split('\n')) {
+        const h = line.match(/^## ([a-z0-9-]+) \|/); if (h) { cur = h[1]; rooms.set(cur, { id: cur }); if (!exits.has(cur)) exits.set(cur, []); continue; }
+        const e = line.match(/^> (\w+) ([a-z0-9-]+)/);
+        if (e && cur) { exits.get(cur).push({ room_id: cur, dir: e[1], to_room: e[2], key_item: null }); if (!exits.has(e[2])) exits.set(e[2], []); if (!rooms.has(e[2])) rooms.set(e[2], { id: e[2] }); }
+      }
+      return { exits, rooms };
+    };
+    const ev = new Map();
+    const z = { world: { ...build(), mobTemplates: new Map() }, events: ev, creatures: new Map(), openDoors: new Set(), variantBase: new Map(),
+      bandOf: () => 'wood', regionOf: () => 'cave', roomFeed() {}, roomSound() {}, noteExitsChanged() {}, refreshRoomCtx() {} };
+    let t = 2.3e12;
+    ev.set('cave-ways', { phase: 'idle', until: Number.MAX_SAFE_INTEGER, data: JSON.stringify({ falls: [], stone: [], shut: [], level: 0, levelAt: t, nextFallAt: 9e15, nextStoneAt: t }) });
+    const S = [...caveShift.STONE_ROOMS].filter((r) => z.world.rooms.has(r));
+    // every hidden way runs between two rooms of the floor, on a side both have blank
+    const authored = build().exits;
+    for (const [a, dir, b] of caveShift.HIDDEN_WAYS) {
+      assert.ok(caveShift.STONE_ROOMS.has(a) && caveShift.STONE_ROOMS.has(b), a + ' / ' + b + ' are on the floor');
+      assert.ok(!authored.get(a).some((e) => e.dir === dir), a + ' has no doorway ' + dir);
+      assert.ok(!authored.get(b).some((e) => e.to_room === a), b + ' has no doorway to ' + a);
+    }
+    const layout = () => { const o = []; for (const a of S) for (const e of z.world.exits.get(a) ?? []) if (!e.crawl && caveShift.STONE_ROOMS.has(e.to_room) && a < e.to_room) o.push(a + '|' + e.to_room); return new Set(o); };
+    const seen = new Set(); let changed = 0, prev = layout();
+    const N = 300;
+    for (let i = 0; i < N; i++) {
+      await caveShift.tick(z, t += 21 * 60_000);
+      const now = layout();
+      // whole: every room reaches every other on the floor's own stone
+      const reach = new Set([S[0]]), q = [S[0]];
+      for (const a of q) for (const e of z.world.exits.get(a) ?? []) if (!e.crawl && caveShift.STONE_ROOMS.has(e.to_room) && !reach.has(e.to_room)) { reach.add(e.to_room); q.push(e.to_room); }
+      assert.equal(reach.size, S.length, 'all ' + S.length + ' rooms joined, shift ' + i);
+      for (const r of S) { const d = (z.world.exits.get(r) ?? []).map((e) => e.dir); assert.equal(d.length, new Set(d).size, 'one way a direction in ' + r + ', shift ' + i); }
+      for (const x of now) if (!prev.has(x)) changed++;
+      for (const x of prev) if (!now.has(x)) changed++;
+      seen.add([...now].sort().join(','));
+      prev = now;
+    }
+    const perShift = changed / N;
+    console.log('       bottom floor: ' + perShift.toFixed(1) + ' ways change a shift, ' + seen.size + ' layouts in ' + N + ' shifts');
+    assert.ok(perShift >= 10, 'a shift should change ten ways or more, changed ' + perShift.toFixed(1));
+    assert.ok(seen.size >= N * 0.95, 'nearly every shift a new floor: ' + seen.size + ' of ' + N);
+    // a deploy rebuilds the exits from the rooms: the next beat puts the floor back as it stood
+    const before = [...layout()].sort().join(',');
+    z.world.exits = build().exits;
+    const w = JSON.parse(ev.get('cave-ways').data); w.nextStoneAt = 9e15; ev.set('cave-ways', { ...ev.get('cave-ways'), data: JSON.stringify(w) });
+    await caveShift.tick(z, t += 1000);
+    assert.equal([...layout()].sort().join(','), before, 'after a deploy the floor is the one it was');
+    // and an open hidden passage is said in the room's look
+    const open = JSON.parse(ev.get('cave-ways').data).hidden ?? [];
+    assert.ok(open.length > 0, 'some passages stand open');
+    assert.match(caveShift.lookLines(z, open[0][0]).join(' '), /A slab stands drawn back into the wall .*a passage of the dressed stone runs on behind it/);
+  });
+
   check('the fish-eaters fish the same waters you do (2026-11-28)', () => {
     // A water's catches went only to lines; the heron at the Millpond took none of them.
     for (const id of ['grey-heron', 'grey-seal', 'conger', 'ford-eel']) assert.ok(T_worldwork.FISH_EATERS[id], `${id} fishes`);
@@ -10671,6 +10729,67 @@ try {
       assert.doesNotMatch(src, /const catcher = shield \?\? /, 'the shield is credited whether raised or not');
       assert.match(src, /const shield = caught\.shield \? catcher : null;/, 'thorns and riposte follow the shield, not the catch');
     }
+  });
+
+  check('four legendaries keep their word: the pale tread, the last watch and the harvest in a duel, and the flag and the wall only while raised (2026-12-02)', () => {
+    const verbsSrc = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
+    const pvpSrc = readFileSync(new URL('../src/pvp.ts', import.meta.url), 'utf8');
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    // the pale tread: the tread itself is silent, so every footfall roll that reads it is zero
+    assert.match(verbsSrc, /const stealthMult = z\.wearsTrait\(session, SIG\.silent\) \? 0\s*: Math\.max\(ENTRY_STEALTH_MIN/, 'the pale tread wakes the room again');
+    assert.match(verbsSrc, /wakeListeners\(z, session, session\.roomId, WAKE_EXIT \* stealthMult/);
+    assert.match(verbsSrc, /wakeListeners\(z, session, session\.roomId, WAKE_ENTER \* stealthMult/);
+    // the last watch cuts a wanderer's stun with its poise, strongest-wins with padding
+    assert.match(pvpSrc, /const upright = z\.wearsTrait\(defender, SIG\.upright\) \? 1 - z\.poiseOf\(defender\) : 1;/);
+    assert.match(pvpSrc, /weapon\.tmpl\.stun \* Math\.min\(z\.ward\(defender, "padded", PADDED_STUN_MULT\), upright\)/, 'the last watch does nothing in a duel again');
+    // the harvest bleeds longer on a wanderer; hulk's iron still stops it at one
+    assert.match(pvpSrc, /z\.itemRolled\(weapon, SIG\.longBleed\) && !z\.wearsTrait\(defender, SIG\.clotting\)\s*\? ticks \+ \(SIG_HARVEST_BLEED_TICKS - BLEED_TICKS\) : ticks/, 'the harvest bleeds the ordinary length in a duel again');
+    // the sleeper's flag covers the vitals only while held over you
+    assert.match(zone, /!hasTrait\(this\.shieldRaised\(victim\)\?\.tmpl, SIG\.unfound\)/, 'a lowered flag still covers the vitals');
+    assert.doesNotMatch(zone, /!this\.wearsTrait\(victim, SIG\.unfound\)/);
+    // the captain's wall, run: the room is watched with the wall up, not with a torch in its hand
+    const wall = { id: 'captains-wall', name: "the Captain's Wall", slot: 'shield', block: 0.3, traitMap: new Map([['wall', 1], ['sig-watch-room', 1]]) };
+    const z = Object.create(ZoneDO.prototype);
+    z.world = { itemTemplates: new Map([['captains-wall', wall]]) };
+    z.outOfWorld = () => false;
+    const guard = { pubkey: 'g', roomId: 'r', pose: 'guard', hp: 10, stance: 'steady', litUntil: 0, items: [{ itemId: 'captains-wall', equipped: true, condition: 100 }] };
+    z.sessions = new Map([['g', guard]]);
+    assert.equal(legendary.roomWatched(z, 'r'), true, 'a raised wall stopped watching the room');
+    guard.litUntil = Date.now() + 60_000; guard.litSource = 'torch';
+    assert.equal(legendary.roomWatched(z, 'r'), false, 'a wall lowered for a torch still watches the room');
+  });
+
+  check('the cold stone key opens the sleeper\'s own box, which no rock forces and is never empty (2026-12-02)', () => {
+    // 412 took the stone box under the ring with no lock; the sleeper went on dropping a key to nothing.
+    const migs = readdirSync(new URL('../migrations/', import.meta.url)).filter((f) => f.endsWith('.sql')).sort();
+    const all = migs.map((f) => readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8')).join('\n');
+    assert.match(all, /\('stone-sleeper', 'sleepers-key', 1\)/, 'the sleeper still drops its key');
+    const m = readFileSync(new URL('../migrations/421_the_cold_stone_key_opens_something.sql', import.meta.url), 'utf8');
+    assert.match(m, /\('box-sleeper', 'the-worn-hollow', 'a box of dressed stone', '[^']*(''[^']*)*', 'sleepers-key', 1800\)/, 'its box stands in the Worn Hollow, locked to that key');
+    const loot = (m.match(/\('box-sleeper', '([a-z-]+)', 0\.\d+\)/g) ?? []).map((x) => x.split("'")[3]);
+    for (const own of ['hollows-flag', 'sleepers-dust-mantle', 'brow-of-the-hollow', 'slab-soled-boots']) {
+      assert.ok(loot.includes(own), 'the box holds ' + own);
+      assert.match(m, new RegExp("\\('" + own + "', "), own + ' is made here');
+      assert.equal(all.split("'" + own + "'").length - 1, m.split("'" + own + "'").length - 1, own + ' comes from nowhere else');
+    }
+    // not the ring's stone set (rome, 2026-12-02), and more in it than the four
+    for (const ring of ['cold-edged-sword', 'stone-scale-coat', 'stone-browed-cap', 'cold-stone-treads', 'grey-stone-mantle', 'flagstone-shield']) assert.ok(!loot.includes(ring), ring + ' is the ring box\'s');
+    assert.ok(loot.length >= 10, 'other things in it besides the four');
+    // nothing hits: one of the richest at random, not the first listed
+    const zoneSrc = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zoneSrc, /won\.push\(pick\(cache\.loot\.filter\(\(e\) => e\.chance === top\)\)\)/, 'a tie always gives the first-listed piece');
+    for (const later of migs.filter((f) => f > '421')) assert.doesNotMatch(readFileSync(new URL('../migrations/' + later, import.meta.url), 'utf8'), /box-sleeper[\s\S]*key_item = ''/, later + ' unlocks it again');
+    assert.ok(T_DOOR_PRIZE.has('box-sleeper') && T_STAYS_HOME.has('box-sleeper'), 'never empty, and never wanders off');
+    assert.equal(T_CACHE_ART['box-sleeper'], 'stone', 'drawn as the stone box');
+    assert.ok(T_UNFORCED.has('sleepers-key') && T_UNFORCED.has('reliquary-key'));
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    const chipsSrc = readFileSync(new URL('../src/chips.ts', import.meta.url), 'utf8');
+    assert.match(zone, /if \(!stone \|\| UNFORCED_KEYS\.has\(cache\.keyItem\)\)/, 'a rock opens it');
+    assert.match(chipsSrc, /!UNFORCED_KEYS\.has\(cache\.keyItem\) && session\.items/, 'the chip offers to force it');
+    // the room says the box is there, in its source and in the migration alike
+    const rooms = readFileSync(new URL('../regions/the-cave-3.rooms', import.meta.url), 'utf8');
+    const line = 'At its head, where a head would lie, stands a low box cut out of one block of the pale stone, with a single square hole in its lid.';
+    assert.ok(rooms.includes(line) && m.includes(line), 'the Worn Hollow names its box');
   });
 
   check('a wicked crit opens its wound even when the ordinary bleed roll misses (2026-12-02)', () => {

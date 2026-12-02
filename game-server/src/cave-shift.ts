@@ -21,7 +21,7 @@
 // saved events ("cave-ways").
 import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
-import { chance, pick, randInt } from "./rng";
+import { chance, pick, randInt, rand } from "./rng";
 import { cap } from "./zone-util";
 import { wxPhase } from "./events";
 import { creatureMoves } from "./ai";
@@ -90,13 +90,36 @@ export const STONE_ROOMS = new Set([
   "the-sheet-water", "the-side-arch", "the-sink-foot", "the-sleepers-door", "the-south-cell", "the-south-hall", "the-south-road",
   "the-spoil-heaps", "the-stair-foot", "the-straight-way", "the-sunk-flags", "the-west-door", "the-west-hall", "the-worn-hollow",
 ]);
-export const STONE_SHUT_MAX = 6;                              // doorways closed at once
-export const STONE_MOVES = 2;                                 // closed and opened at each shift
+export const STONE_SHUT_MIN = 4, STONE_SHUT_MAX = 10;         // doorways a shift leaves closed (as many as the floor allows)
+export const STONE_MOVES = 2;                                 // slabs that draw back at a shift, at the least (half of those shut, if more)
+export const HIDDEN_ODDS = 0.5;                               // a hidden passage's chance to open, or to close, at a shift
+// THE HIDDEN WAYS (rome, 2026-12-02: the bottom floor still did not look like it
+// moved). The floor's own doorways are nearly a tree - 52 of them for 50 rooms,
+// three ways round in all - so slabs could only ever shut three of them, and
+// every trip down found the same floor. These are passages of the dressed stone
+// behind the walls, straight runs between rooms whose sides are both blank that
+// way (laid out from the rooms' own doorways); they exist only while the stone
+// has drawn back from them. They give the floor ways round, so each shift opens
+// half of them, shuts half of the open ones and closes doorways across the rest:
+// the floor is laid out differently every time, and always whole.
+export const HIDDEN_WAYS: [string, string, string][] = [
+  ["the-cold-passage", "east", "the-last-heading"], ["the-cleared-way", "west", "the-quiet-way"],
+  ["the-spoil-heaps", "south", "the-west-door"], ["the-last-heading", "south", "the-pillared-way"],
+  ["the-west-door", "south", "the-west-hall"], ["the-brood-way", "north", "the-pillared-way"],
+  ["the-brood-nests", "south", "the-south-hall"], ["the-brood-nests", "east", "the-long-flags"],
+  ["the-rock-fall", "west", "the-south-hall"], ["the-first-flags", "west", "the-north-steps"],
+  ["the-cold-road", "west", "the-cracked-flags"], ["the-east-hall", "south", "the-side-arch"],
+  ["the-long-flags", "east", "the-sheet-water"], ["the-buried-hall", "west", "the-cold-road"],
+  ["the-cold-cell", "west", "the-straight-way"], ["the-drowned-flags", "west", "the-sunk-flags"],
+  ["the-east-steps", "north", "the-pillared-east"], ["the-back-way", "east", "the-brood-nests"],
+  ["the-pale-steps", "north", "the-sleepers-door"], ["the-carved-rings", "north", "the-pale-walls"],
+];
+const OPPOSITE_DIR: Record<string, string> = { north: "south", south: "north", east: "west", west: "east" };
 export const STONE_EVERY_MIN_MS = 10 * 60_000, STONE_EVERY_MAX_MS = 20 * 60_000;
 
 // ---- STATE -------------------------------------------------------------------
 interface Fall { a: string; b: string; at: number; digBy?: string; digDone?: number; sent?: string; strikeAt?: number }
-interface Ways { falls: Fall[]; nextFallAt: number; level: number; levelAt: number; shut: string[]; stone: Way[]; nextStoneAt: number }
+interface Ways { falls: Fall[]; nextFallAt: number; level: number; levelAt: number; shut: string[]; stone: Way[]; nextStoneAt: number; hidden?: Way[] }
 
 function state(z: ZoneDO, now: number): Ways {
   let st = z.events.get("cave-ways");
@@ -220,6 +243,7 @@ export async function tick(z: ZoneDO, now: number): Promise<void> {
   // what a deploy put back, taken away again
   for (const f of w.falls) closeWay(z, f.a, f.b);
   for (const [a, b] of w.stone) closeWay(z, a, b);
+  w.hidden = (w.hidden ?? []).filter(([a, b]) => openHidden(z, a, b)); // and the hidden passages it shut, open again
   const fell = falls(z, w, now);
   water(z, w, now);
   stone(z, w, now);
@@ -379,14 +403,61 @@ function wholeFloor(z: ZoneDO, w: Ways): void {
   }
 }
 
+// ---- THE HIDDEN WAYS' ROWS ----------------------------------------------------
+type HiddenRow = ExitRow & { hidden: true };
+const isHidden = (e: unknown): boolean => !!(e as { hidden?: boolean }).hidden;
+function hiddenOf(a: string, b: string): [string, string, string] | undefined {
+  return HIDDEN_WAYS.find(([x, , y]) => (x === a && y === b) || (x === b && y === a));
+}
+function hiddenOpen(w: Ways, a: string, b: string): boolean {
+  return (w.hidden ?? []).some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+}
+/** Draw a hidden passage open: a row each way, only while both sides are blank that way. */
+function openHidden(z: ZoneDO, a: string, b: string): boolean {
+  const h = hiddenOf(a, b);
+  if (!h || !z.world!.rooms.has(h[0]) || !z.world!.rooms.has(h[2])) return false;
+  const [x, dir, y] = h;
+  const back = OPPOSITE_DIR[dir];
+  const xs = z.world!.exits.get(x) ?? [], ys = z.world!.exits.get(y) ?? [];
+  if (xs.some((e) => e.to_room === y && isHidden(e)) && ys.some((e) => e.to_room === x && isHidden(e))) return true; // already open
+  if (xs.some((e) => e.dir === dir) || ys.some((e) => e.dir === back)) return false; // a crawl or a door stands there
+  z.world!.exits.set(x, [...xs, { room_id: x, dir, to_room: y, key_item: null, hidden: true } as HiddenRow]);
+  z.world!.exits.set(y, [...ys, { room_id: y, dir: back, to_room: x, key_item: null, hidden: true } as HiddenRow]);
+  z.noteExitsChanged();
+  return true;
+}
+function closeHidden(z: ZoneDO, a: string, b: string): void {
+  let changed = false;
+  for (const [x, y] of [[a, b], [b, a]]) {
+    const list = z.world!.exits.get(x) ?? [];
+    const keep = list.filter((e) => !(e.to_room === y && isHidden(e)));
+    if (keep.length !== list.length) { z.world!.exits.set(x, keep); changed = true; }
+  }
+  if (changed) z.noteExitsChanged();
+}
+function hiddenDir(room: string, other: string): string | undefined {
+  const h = hiddenOf(room, other);
+  return !h ? undefined : h[0] === room ? h[1] : OPPOSITE_DIR[h[1]];
+}
+
 function stone(z: ZoneDO, w: Ways, now: number): void {
+  w.hidden ??= [];
   if (w.stone.length) wholeFloor(z, w);
   if (now < w.nextStoneAt) return;
   w.nextStoneAt = now + randInt(STONE_EVERY_MIN_MS, STONE_EVERY_MAX_MS);
-  // What was closed longest opens first, EVERY SHIFT (2026-12-01). It opened only once
-  // five were shut, but the floor holds about three before any more would cut a room
-  // off, so it shut three and then never moved again.
-  const opening = w.stone.slice(0, Math.min(STONE_MOVES, w.stone.length));
+  // THE FLOOR IS LAID OUT AGAIN AT EVERY SHIFT (2026-12-02). Hidden passages draw
+  // back first, so the floor has ways round; then the slabs shut longest; then open
+  // passages close and doorways shut across the rest, each only while every room on
+  // the floor still reaches every other.
+  const drawn: Way[] = [];
+  for (const [a, , b] of HIDDEN_WAYS) {
+    if (hiddenOpen(w, a, b) || !chance(HIDDEN_ODDS) || !openHidden(z, a, b)) continue;
+    w.hidden.push([a, b]); drawn.push([a, b]);
+    for (const room of [a, b]) tell(z, room, `Stone grinds on stone, and a slab draws back into the wall ${side(hiddenDir(room, room === a ? b : a))} where there was no doorway. A passage of the dressed stone runs on behind it.`);
+  }
+  // What was closed longest opens first, EVERY SHIFT (2026-12-01), and half of all
+  // that is shut when that is more.
+  const opening = w.stone.slice(0, Math.min(Math.max(STONE_MOVES, Math.ceil(w.stone.length / 2)), w.stone.length));
   for (const [a, b] of opening) {
     openWay(z, a, b);
     for (const room of [a, b]) {
@@ -396,11 +467,21 @@ function stone(z: ZoneDO, w: Ways, now: number): void {
   }
   w.stone = w.stone.slice(opening.length);
   wholeFloor(z, w);
+  // The passages that were open before this shift close on a coin, each only if the floor stays whole without it.
+  for (const [a, b] of [...w.hidden].sort(() => rand() - 0.5)) {
+    if (drawn.some(([x, y]) => x === a && y === b) || !chance(HIDDEN_ODDS)) continue;
+    if (!reaches(z, a, b, new Set(w.shut), [a, b], STONE_ROOMS)) continue;
+    const dirs = [hiddenDir(a, b), hiddenDir(b, a)];
+    closeHidden(z, a, b);
+    w.hidden = w.hidden.filter(([x, y]) => !(x === a && y === b));
+    [a, b].forEach((room, i) => tell(z, room, `Stone grinds on stone, and a slab slides out across the passage ${side(dirs[i])} and stops, flush with the wall. There is only wall there now.`));
+  }
   const ways: Way[] = [];
   for (const a of STONE_ROOMS) for (const e of z.world!.exits.get(a) ?? []) {
-    if (STONE_ROOMS.has(e.to_room) && a < e.to_room && !e.key_item && !(e as { crawl?: boolean }).crawl) ways.push([a, e.to_room]); // a slab never closes a crawl
+    if (STONE_ROOMS.has(e.to_room) && a < e.to_room && !e.key_item && !(e as { crawl?: boolean }).crawl && !isHidden(e)) ways.push([a, e.to_room]); // a slab never closes a crawl, nor a hidden passage
   }
-  for (let n = 0; n < STONE_MOVES && w.stone.length < STONE_SHUT_MAX; n++) {
+  const target = randInt(STONE_SHUT_MIN, STONE_SHUT_MAX);
+  while (w.stone.length < target) {
     const free = ways.filter(([a, b]) => !w.stone.some(([x, y]) => x === a && y === b) && !opening.some(([x, y]) => x === a && y === b) && mayShutStone(z, a, b, w));
     if (!free.length) break;
     const [a, b] = pick(free);
@@ -488,6 +569,10 @@ export function lookLines(z: ZoneDO, roomId: string): string[] {
     if (!other) continue;
     const dir = dirOf(z, roomId, other);
     out.push(`A slab of the dressed stone stands across the doorway ${side(dir)}, flush with the wall.`);
+  }
+  for (const [a, b] of w.hidden ?? []) {
+    const other = a === roomId ? b : b === roomId ? a : null;
+    if (other) out.push(`A slab stands drawn back into the wall ${side(hiddenDir(roomId, other))}, and a passage of the dressed stone runs on behind it.`);
   }
   const level = waterIn(z, roomId);
   if (floodShut(z, roomId)) out.push(LORE_LINE + "The water is up to the roof all but a hand's breadth. The only air is where you came in.");
