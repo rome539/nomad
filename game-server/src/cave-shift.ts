@@ -373,8 +373,10 @@ function stone(z: ZoneDO, w: Ways, now: number): void {
   if (w.stone.length) wholeFloor(z, w);
   if (now < w.nextStoneAt) return;
   w.nextStoneAt = now + randInt(STONE_EVERY_MIN_MS, STONE_EVERY_MAX_MS);
-  // what was closed longest opens first
-  const opening = w.stone.slice(0, w.stone.length >= STONE_SHUT_MAX ? STONE_MOVES : Math.max(0, w.stone.length - (STONE_SHUT_MAX - STONE_MOVES)));
+  // What was closed longest opens first, EVERY SHIFT (2026-12-01). It opened only once
+  // five were shut, but the floor holds about three before any more would cut a room
+  // off, so it shut three and then never moved again.
+  const opening = w.stone.slice(0, Math.min(STONE_MOVES, w.stone.length));
   for (const [a, b] of opening) {
     openWay(z, a, b);
     for (const room of [a, b]) {

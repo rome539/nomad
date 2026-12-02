@@ -5758,7 +5758,7 @@ try {
     const z = { world: { exits, rooms, mobTemplates: new Map([['digger', { id: 'digger', name: 'a digger' }]]) }, events: new Map(), creatures: new Map(), openDoors: new Set(),
       bandOf: () => 'wood', roomFeed() {}, roomSound() {}, noteExitsChanged() {} };
     let t = 2_000_000_000_000;
-    let maxFalls = 0, sawStone = 0, sawShut = 0, sawLevel = 0;
+    let maxFalls = 0, sawStone = 0, sawShut = 0, sawLevel = 0, stoneWas = '', stoneMoves = 0, lastMove = 0;
     for (let i = 0; i < 3000; i++) {
       t += 5 * 60_000;
       // rain on and off in long spells
@@ -5766,6 +5766,7 @@ try {
       if (i % 120 === 60) z.events.delete('rain');
       await caveShift.tick(z, t);
       const w = JSON.parse(z.events.get('cave-ways').data);
+      const stoneNow = JSON.stringify(w.stone); if (stoneNow !== stoneWas) { stoneMoves++; lastMove = i; stoneWas = stoneNow; }
       maxFalls = Math.max(maxFalls, w.falls.length); sawStone = Math.max(sawStone, w.stone.length); sawShut = Math.max(sawShut, w.shut.length); sawLevel = Math.max(sawLevel, w.level);
       assert.equal(connected(exits), whole, 'every room still reaches every other, beat ' + i);
       // a room full of water: every room beside it still reaches the others without it
@@ -5780,6 +5781,9 @@ try {
     }
     assert.ok(maxFalls >= 1 && maxFalls <= 2, 'falls come, two at the most: ' + maxFalls);
     assert.ok(sawStone >= 2, 'the stone shifts: ' + sawStone);
+    // IT KEEPS SHIFTING (2026-12-01): it shut three doorways in the first half hour and never moved again.
+    assert.ok(stoneMoves >= 500, 'the bottom floor changes shift after shift: ' + stoneMoves + ' changes in 250 hours');
+    assert.ok(lastMove >= 2990, 'and is still changing at the end of the run (last change at beat ' + lastMove + ')');
     assert.equal(sawLevel, 3, 'the water reaches the top while it rains');
     assert.ok(sawShut >= 1, 'and a low way fills to the roof');
     assert.ok(!caveShift.creatureMayEnter(z, { templateId: 'grubbet' }, 'the-low-roof') || !caveShift.floodShut(z, 'the-low-roof'), 'nothing that breathes air walks into a full one');
