@@ -27,6 +27,10 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 
 const OLD = '8b7e5d488f6aac7a773d0d03635dfc4fd78370d5';
+// The rollback window's two edges (RUNBOOK.md): d2d5b84 split the floor into a row
+// per region and is the oldest build the fold makes safe; f8e4ac2, the build before
+// it, reads only the one-row b:ground and sweeps the region rows as strays.
+const FLOOR_SPLIT = 'd2d5b84', BEFORE_FLOOR_SPLIT = 'f8e4ac2';
 const root = new URL('..', import.meta.url).pathname;
 const req = createRequire(join(root, 'package.json'));
 const { build } = req('esbuild');
@@ -48,6 +52,11 @@ try {
     plugins: [{ name: 'text', setup(b) { b.onLoad({ filter: /(?:nip46-bunker|(?:vault|nostr|qrcode)-bundle)\.js$/ }, async (a) => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' })); } }],
   });
   await bundle(join(dir, 'src'), join(dir, 'old.mjs'));
+  for (const [rev, name] of [[FLOOR_SPLIT, 'edge'], [BEFORE_FLOOR_SPLIT, 'past']]) {
+    const d = join(dir, name);
+    execSync(`mkdir -p ${JSON.stringify(d)} && git -C ${JSON.stringify(root)} archive ${rev} src | tar -x -C ${JSON.stringify(d)}`);
+    await bundle(join(d, 'src'), join(dir, name + '.mjs'));
+  }
   await bundle(join(root, 'src'), join(dir, 'new.mjs'));
   let fresh = 0; // a fresh module instance per load, so no world is cached across loads
   const load = async (which) => import(pathToFileURL(join(dir, which + '.mjs')).href + '?n=' + (fresh++));
@@ -55,7 +64,8 @@ try {
   // ---- the clock, the world database, the sim storage ----------------------
   const RD = Date; let NOW = RD.UTC(2026, 11, 1, 15);
   globalThis.Date = class extends RD { constructor(...a) { a.length ? super(...a) : super(NOW); } static now() { return NOW; } };
-  console.log = () => {};
+  const logs = [];
+  console.log = (...a) => logs.push(a.join(' '));
   console.warn = (...a) => warnings.push(a.join(' '));
   const d1 = process.env.NOMAD_SIM_DB_DIR || join(root, '.wrangler/state/v3/d1/miniflare-D1DatabaseObject');
   const dbName = (await readdir(d1)).find((f) => f.endsWith('.sqlite') && f !== 'metadata.sqlite');
@@ -125,9 +135,28 @@ try {
   // ---- 2. the fix: fold the ledgers into b:meta, then downgrade --------------
   restore(played);
   writes.length = 0;
+  logs.length = 0;
   await wake('new', { SIM_LEDGERS_IN_META: '1' });
   t('PREPARED: one save folds the ledgers into b:meta', Array.isArray(meta().placedSpawns) && meta().placedSpawns.includes(`${G1.item_id}@${G1.room_id}`) && meta().seededDens.includes(D1.id));
   t('PREPARED: ...and b:seeded is gone in the same save', !rows().has('b:seeded'));
+  t('PREPARED: ...and the save says so, once', logs.filter((l) => /SEED LEDGERS FOLDED/.test(l)).length === 1, logs.filter((l) => /FOLDED/.test(l)).join(' | '));
+  const folded = snapshot();
+  // WHY THE ROLLBACK NAMES ITS VERSION: a build from the split era saving after the
+  // fold (a bare `wrangler rollback` lands on one) moves the ledgers straight back out.
+  await wake('new');
+  t('a split-era save after the fold undoes it (so the rollback names its target)', rows().has('b:seeded') && meta().placedSpawns === undefined);
+  restore(folded);
+  const floorRows = () => [...rows().keys()].filter((k) => k.startsWith('b:ground:'));
+  // The oldest safe target: the first build with the floor in region rows.
+  const ze = await wake('edge');
+  t(`EDGE (${FLOOR_SPLIT}): a folded world keeps its floor`, onFloor(ze, G2.item_id, G2.room_id) === 1 && floorRows().length > 0, `${onFloor(ze, G2.item_id, G2.room_id)} / ${floorRows().length} rows`);
+  t(`EDGE (${FLOOR_SPLIT}): ...and lays no taken loot again`, onFloor(ze, G1.item_id, G1.room_id) === 0 && !ze.creatures.has(D1.id));
+  // One build older: the fold is not enough, and the runbook rules it out.
+  restore(folded);
+  const zp = await wake('past');
+  t(`PAST THE EDGE (${BEFORE_FLOOR_SPLIT}, ruled out): it wakes to empty floors`, onFloor(zp, G2.item_id, G2.room_id) === 0);
+  t(`PAST THE EDGE (${BEFORE_FLOOR_SPLIT}, ruled out): ...and its first save deletes the floor rows`, floorRows().length === 0, floorRows().length + ' rows');
+  restore(folded);
   const z2 = await wake('old');
   t('PREPARED: the old build lays no taken loot again', onFloor(z2, G1.item_id, G1.room_id) === 0, String(onFloor(z2, G1.item_id, G1.room_id)));
   t('PREPARED: ...leaves floor loot single', onFloor(z2, G2.item_id, G2.room_id) === 1, String(onFloor(z2, G2.item_id, G2.room_id)));

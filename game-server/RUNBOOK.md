@@ -94,37 +94,75 @@ The first time only, production has no record yet:
 
     node scripts/migrate.mjs --remote --baseline <last migration already applied>
 
-### Rolling the Worker back to a build from before 2026-11-30
+### Rolling the Worker back: which builds are safe
 
-Builds before the seed split (b057046) do not know the `b:seeded` row in the
-world's storage. Woken on it, such a build deletes the row on its first save
-and then lays every taken floor item down again and fills every empty den at
-once. Prepare the storage first:
+The world's storage has been split into new rows four times (the creatures,
+the walk, the floor, the seed ledgers). A build older
+than a split does not know that split's rows: it wakes without what they hold,
+and its first save deletes them as strays. Coming forward again does not bring
+any of it back. Check the target against this before rolling back:
 
-1. Deploy the **current** build with the switch on:
+| Target build | Safe? | What an older build loses |
+|---|---|---|
+| b057046 (2026-11-30) or later | yes: `npx wrangler rollback <its Version ID>` | nothing |
+| d2d5b84 (2026-11-27) up to b057046 | **only after the fold below** | the seed ledgers: every taken floor item is laid again, every empty den filled |
+| before d2d5b84 | **no** | every floor: the loot on it, item instances, wear, rolls, torches and tracks (the floor rows, `b:ground:*`); the fold does not help |
+| before be31aa1 (2026-11-05) | **no** | the above, and every player's walked rooms, wall marks and trail (`b:walk:*`) |
+| before d5d24e1 (2026-08-10) | **no** | the above, and every creature in the world (`b:creatures:*`) |
+
+A target before d2d5b84 is ruled out unless the floor (and, before be31aa1,
+the walk; before d5d24e1, the creatures) is first converted back to the shape that build reads; no tool does
+that today. Roll forward with a fix instead. If the floor rows are already
+gone, the floor cannot be rebuilt from anything that is left: the world object
+is not covered by the database restore.
+
+**The fold**, for a target from d2d5b84 up to b057046. Builds in that range do
+not know the `b:seeded` row and would delete it. Prepare the storage first:
+
+1. **Name the target.** `npx wrangler versions list` (the ten newest) and
+   write down the target's **Version ID**; check its date against the commit
+   (it must be from d2d5b84 up to b057046). A target off that list is not a
+   rollback but a deploy of its commit, in step 4.
+2. **Deploy the prep**, the current build (any build after 1645444: those
+   log the fold line in step 3) with the switch on:
    `npx wrangler deploy --var SIM_LEDGERS_IN_META:1`.
-   Its first save (within seconds of the world waking) writes both ledgers
-   into `b:meta` and deletes `b:seeded` in one transaction.
-2. Let the world wake and save once: open the game, or wait for the next
-   tick with a player on.
-3. Roll back: `npx wrangler rollback` (or deploy the older commit).
+   Write down the Version ID it prints. This is a new version, and the version just before it
+   is a split-era build, so from here on nothing may deploy, and nothing may be
+   rolled back to, but the target.
+3. **See the fold land.** `npx wrangler tail nomad-server --format json`, open
+   the game so the world wakes, and wait for the line
+   `simstore: SEED LEDGERS FOLDED into b:meta, b:seeded deleted` in an event
+   whose `scriptVersion.id` is the **prep's** Version ID. Until that line is
+   seen, the storage is not ready.
+4. **Roll back by ID, never bare:**
+   `npx wrangler rollback <target Version ID> -m "rollback to <commit>, ledgers folded"`.
+   A bare `wrangler rollback` goes to the version before the prep, a split-era
+   build, and its first save moves the ledgers straight back out of `b:meta`.
+   (A target off the list: check out its commit and `npm run deploy` here.)
+5. **See the target running**: the tail's `scriptVersion.id` is the target's.
    It finds the ledgers in `b:meta`, where it always looked.
-4. Coming forward again: deploy the current build **without** the switch.
+6. **Coming forward again**: deploy the current build **without** the switch.
    It reads the ledgers out of `b:meta` and moves them back into `b:seeded`
    on its first save.
 
-Do not skip step 1. If an unprepared rollback already ran, the old build
+If any split-era build runs between steps 3 and 4 (a deploy, a bare rollback,
+another prep without the switch), the fold is undone: start again at step 2.
+
+Do not skip the fold. If an unprepared rollback already ran, the old build
 rebuilt its ledgers from the spawn table after it had re-laid and refilled;
 the extra loot and creatures are in the world, and coming forward again does
-not take them back. The checks for all of this are `scripts/test-seed-ledgers.mjs`.
+not take them back. The checks for all of this, the d2d5b84 edge and the
+build before it included, are `scripts/test-seed-ledgers.mjs`.
 
 ### A bad migration, or bad data
 
 1. **Stop the bleeding first.** If the new code is what is writing bad rows,
-   roll the Worker back (`npx wrangler rollback`) before touching the database,
-   or the restored database is damaged again at once.
-   Rolling back to a build from before 2026-11-30 needs the world's storage
-   prepared first (the section above), or the world re-lays its loot.
+   roll the Worker back (`npx wrangler rollback <Version ID>`, always naming
+   the version) before touching the database, or the restored database is
+   damaged again at once.
+   Check the target against "Rolling the Worker back: which builds are safe"
+   first: a build from before 2026-11-27 deletes the world's floors, and one
+   from 2026-11-27 up to 2026-11-30 needs the fold first.
 2. **Find the moment.** Use the restore point the migration tool printed, or
    ask for the bookmark of a time just before the damage:
    `npx wrangler d1 time-travel info nomad --timestamp=2026-11-10T14:30:00Z`

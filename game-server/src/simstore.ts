@@ -177,6 +177,7 @@ export interface SimCache {
   // where that build reads them, and b:seeded is deleted in the same transaction,
   // so its stray sweep has nothing to take. Set from env SIM_LEDGERS_IN_META=1.
   ledgersInMeta?: boolean;
+  foldTold?: boolean; // the fold's line has been logged for this load (once is enough)
 }
 
 export function newCache(): SimCache {
@@ -720,6 +721,13 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   if (wroteMeta) cache.metaWroteAt = now;
   if (wroteWalked) cache.walkedWroteAt = now;
   for (const k of dels) cache.vals.delete(k);
+  // THE FOLD SAYS WHEN IT HAS LANDED (2026-12-01): the rollback waits for this line,
+  // logged by the prep version (wrangler tail's scriptVersion), before switching.
+  // Only after the commit, and only once b:seeded is gone and meta holds the ledgers.
+  if (inMeta && !cache.foldTold && wroteMeta && !cache.vals.has(B_SEEDED)) {
+    cache.foldTold = true;
+    console.log(`simstore: SEED LEDGERS FOLDED into b:meta, b:seeded deleted (${(state.placedSpawns ?? []).length} floor spawns, ${(state.seededDens ?? []).length} dens): ready for the rollback`);
+  }
 
   // The early-warning wire: blobs sit ~2-25KB today. Long before any
   // platform ceiling matters, this line in the tail says "split b:creatures
