@@ -102,6 +102,7 @@ export type Verb =
   | "emote"
   | "follow"
   | "whistle"
+  | "play"
   | "wave"
   | "nod"
   | "brow"
@@ -209,6 +210,9 @@ export const VERB_ALIASES: Record<string, Verb> = {
   nod: "nod",
   brow: "brow",
   whistle: "whistle",
+  // The keeper's harmonica: "play", "play harmonica", or just the word.
+  play: "play",
+  harmonica: "play",
   // The three the world has an answer for — see COURTESIES' note in zone-data.
   dance: "dance",
   keen: "keen",
@@ -522,7 +526,7 @@ export const HELP_TEXT = [
   "  follow <name>      go where they go. 'follow' alone stops",
   "  wash               scrub blood off your hands",
   "  guard, lean, crouch, point, beckon, wave, nod, brow",
-  "  dance, keen, sing, whistle, ring",
+  "  dance, keen, sing, whistle, ring, play (a harmonica)",
   "",
   "MARKS AND RECORDS",
   "  carve <words>      scratch words into a surface",

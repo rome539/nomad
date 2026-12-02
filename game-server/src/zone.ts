@@ -2538,6 +2538,7 @@ export class ZoneDO implements DurableObject {
       case "emote": return verbs.cmdEmote(this, session, cmd.arg);
       case "follow": return follow.cmdFollow(this, session, cmd.arg);
       case "whistle": return verbs.cmdWhistle(this, session);
+      case "play": return verbs.cmdPlay(this, session);
       case "wave": case "nod": case "brow": return verbs.cmdCourtesy(this, session, cmd.verb, cmd.arg);
       case "dance": return verbs.cmdDance(this, session, cmd.arg);
       case "keen": return verbs.cmdKeen(this, session, cmd.arg);
@@ -9866,7 +9867,7 @@ export class ZoneDO implements DurableObject {
   // the wall. Only lines that name a creature or a plain kind of noise carry it;
   // the rest stay words alone.
   public roomSound(sourceRoomId: string, template: string, excludeRoomId?: string, cls?: string, loud = false,
-    snd?: { mob?: string; act: "pipe" | "idle" | "footstep" | "rustle" | "wings" | "bigwings" | "metal" | "impact" | "murmur" | "scream" | "move" | "flee" | "feed" | "fight" | "call" | "keys" | "whistle" | "bell" | "wetbell" | "rubble" | "stoneshift" | "scurry" | "cough" }): void {
+    snd?: { mob?: string; act: "pipe" | "idle" | "footstep" | "rustle" | "wings" | "bigwings" | "metal" | "impact" | "murmur" | "scream" | "move" | "flee" | "feed" | "fight" | "call" | "keys" | "whistle" | "harmonica" | "bell" | "wetbell" | "rubble" | "stoneshift" | "scurry" | "cough" }): void {
     const world = this.world;
     if (!world) return;
     // A downpour eats sound made under it — half of what happens in the rain

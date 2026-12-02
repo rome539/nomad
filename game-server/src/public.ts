@@ -4186,6 +4186,12 @@ var VOX = {
 // THE CALLS. Each family is three calls, m = 0 arrive, 1 attack, 2 death.
 // Physical actions are explicitly tagged by their successful server branches.
 // The same recipes accept a wall-filtered output for nearby witnessed sounds.
+// The harmonica's reeds, hole 1-10 of a C harp, blown and drawn.
+var HARP_BLOW = [261.6, 329.6, 392, 523.3, 659.3, 784, 1046.5, 1318.5, 1568, 2093];
+var HARP_DRAW = [293.7, 392, 493.9, 587.3, 698.5, 880, 987.8, 1174.7, 1396.9, 1760];
+// The same tabs as HARMONICA_TUNES on the server, for a tune heard through a wall.
+var HARP_TUNES = ["4 4 -4 5 5 -5 6 -6 6", "6 -6 6 5 -4 4", "-2 -3 4 -4 -3 -2", "4 5 6 5 4 -4 4", "-4 -4 4 -3 4", "6 6 -6 6 5 -5 5 -4 4"];
+var HARP_TAB = null; // the tab the last harmonica line printed, read by its sound
 var ACTION_SOUNDS = {
   pipe: function (t, o) { [620, 745, 690, 620].forEach(function (f, i) { VOX.voc(t + i * .28, { w: "sine", f: [[0, f], [.2, f * .985]], d: .23, n: .08, g: .2, a: .035 }, o); }); },
   scream: function (t, o) { VOX.voc(t, { f: [[0, 850], [.14, 1200], [.3, 650]], d: .32, fm: [[1600, 1.5]], n: .7, g: .45, a: .01 }, o); },
@@ -4222,6 +4228,27 @@ var ACTION_SOUNDS = {
     }
   },
   whistle: function (t, o) { VOX.voc(t, { w: "sine", f: [[0, 1700], [0.07, 2400], [0.4, 2250], [0.5, 1800]], d: 0.55, g: 0.22, a: 0.035 }, o); },
+  // THE KEEPER'S HARMONICA (2026-12-02): a C harp, played from the tab the
+  // line printed ("4 -4 5", a minus is a draw), so the sound is the tune the
+  // words show. Each note is two reeds a hair apart (the beating that makes a
+  // harmonica sound like one), sawtooth through two mouth formants, with
+  // breath under it and a slow hand vibrato. The low draws 2-4 bend up into
+  // the note, as they do in a player's mouth. Heard through a wall (no tab),
+  // it plays one of the same tunes, muffled by the output it is given.
+  harmonica: function (t, o) {
+    var tab = HARP_TAB || HARP_TUNES[Math.floor(Math.random() * HARP_TUNES.length)];
+    HARP_TAB = null;
+    var at = t;
+    tab.split(/\\s+/).forEach(function (h) {
+      var n = parseInt(h, 10); if (!n) return;
+      var draw = n < 0, k = Math.min(10, Math.abs(n)) - 1;
+      var f = (draw ? HARP_DRAW : HARP_BLOW)[k], len = 0.3 + Math.random() * 0.04;
+      var bend = draw && k >= 1 && k <= 3 ? [[0, f * 0.93], [0.09, f], [len, f]] : [[0, f], [len, f * 0.997]];
+      VOX.voc(at, { w: "sawtooth", f: bend, d: len * 1.05, fm: [[1250, 1.1], [2900, 1.6]], vib: [5.2, f * 0.006], n: 0.05, g: 0.17, a: 0.03 }, o);
+      VOX.voc(at, { w: "sawtooth", f: bend.map(function (p) { return [p[0], p[1] * 1.004]; }), d: len * 1.05, fm: [[1250, 1.1]], g: 0.07, a: 0.035 }, o);
+      at += len;
+    });
+  },
   bell: function (t, o) { [540, 1123, 1587].forEach(function (f, i) { VOX.blip(t, f, f * 0.998, 1.8 - i * 0.3, 0.16 / (i + 1), o); }); },
   wetbell: function (t, o) { [270, 553, 791].forEach(function (f, i) { VOX.blip(t, f, f * 0.98, 1.4 - i * 0.2, 0.17 / (i + 1), o); }); },
   dice: function (t, o) { VOX.clicks(t, { f: 1100, k: 7, gap: 0.035, slow: 1.3, q: 1.2, d: 0.035, g: 0.09 }, o); },
@@ -5131,6 +5158,7 @@ function farSound(name) {
 }
 function sndFor(line, c) {
   var action = /(?:^| )sfx-([a-z]+)(?: |$)/.exec(c);
+  if (action && action[1] === "harmonica") { var tab = /♪ ([-0-9 ]+) ♪/.exec(line); HARP_TAB = tab ? tab[1].trim() : null; }
   if (action && SND[action[1]]) return action[1];
   // Room descriptions and local arrivals disclose an actual carried ring.
   // Nearby sound frames use their direction and wall filter instead.

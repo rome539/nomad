@@ -38,7 +38,7 @@ import * as light from "./light";
 import { parse, type Command } from "./parser";
 import { mapRegionOf, worldGrid } from "./lore";
 import { MAP_QUARTERS } from "./detail";
-import { dropCarried, describePlayer, lookOnPlayer, lookKeepingItem, selfExamine, cmdCensus, cmdBeasts, cmdSkies, emoteLine } from "./verbs";
+import { dropCarried, describePlayer, lookOnPlayer, lookKeepingItem, selfExamine, cmdCensus, cmdBeasts, cmdSkies, emoteLine, harmonicaTune, holdsHarmonica } from "./verbs";
 
 export async function cmdForge(z: ZoneDO, session: Session, arg: string): Promise<void> {
   const world = z.world!;
@@ -3402,6 +3402,15 @@ export async function handleGatehouse(z: ZoneDO, session: Session, text: string)
     }
     z.send(session, lines.self);
     gatehouseFeed(z, lines.room.replace("{name}", session.name), session.pubkey);
+    return;
+  }
+  if (v === "play") {
+    // By the fire nothing sleeps, so it wakes nothing: it is just a tune, and
+    // everybody on the benches hears it.
+    if (!holdsHarmonica(session)) return z.send(session, "You have nothing to play.");
+    const tune = harmonicaTune();
+    z.send(session, `You cup the harmonica in your hands and play ${tune.what}.\n  ♪ ${tune.tab} ♪`, "sfx-harmonica");
+    gatehouseFeed(z, `${session.name} plays ${tune.what} on a harmonica.\n  ♪ ${tune.tab} ♪`, session.pubkey, "sfx-harmonica");
     return;
   }
   if (v === "whistle") {

@@ -3229,6 +3229,25 @@ export const LISTENERS = new Set([
 export const WAKE_ENTER = 0.3;  // sometimes it catches the sound of you coming in
 export const WAKE_EXIT = 0.45;  // your move for the door is still the loudest thing you do — but it SCALES with your load now (rome, 2026-07-30). At a flat 0.65 leaving a room with a sleeper in it was punished two times in three, with no way to creep out: entry took ENTRY_STEALTH_MIN scaling ("the plate ninja is dead"), the exit took none, so light gear helped you arrive and did nothing for you leaving. Same roll both ways now, and the door stays the louder of the two.
 export const WHISTLE_WAKE = 0.7; // a whistle on purpose: louder than the door you leave by (0.45), just under a brawl (0.8). Whistling in a room with something asleep in it is a decision, and it is meant to be one
+// THE KEEPER'S HARMONICA (2026-12-02). A little tin mouth-organ the keeper
+// keeps in his coat and, now and then, puts up at the bones instead of fishing
+// in the bowl. It is the one thing at that table he did not win off anybody:
+// stake a trophy and once in a while it is what he sets beside yours. Win, and
+// it is yours; lose, and your trophy goes in the bowl as it always does.
+export const HARMONICA_ID = "harmonica";
+export const HARMONICA_BET_ODDS = 0.05; // per staked game against the keeper
+export const HARMONICA_WAKE = 0.6;      // music on purpose: under a whistle, over the door you leave by
+// What it plays. The TAB is the tune as a harmonica player writes it: the hole
+// number, blown, or drawn with a minus. The page plays the same tab it prints,
+// so the words and the sound are always the one tune.
+export const HARMONICA_TUNES: { tab: string; what: string }[] = [
+  { tab: "4 4 -4 5 5 -5 6 -6 6", what: "a slow walking tune that climbs and comes home" },
+  { tab: "6 -6 6 5 -4 4", what: "a falling phrase, the kind sung over a cradle or a grave" },
+  { tab: "-2 -3 4 -4 -3 -2", what: "a low tune on bent draws, and the reeds wail with it" },
+  { tab: "4 5 6 5 4 -4 4", what: "a quick little jig that runs up and back down" },
+  { tab: "-4 -4 4 -3 4", what: "a few notes of something half-remembered, that stops before it ends" },
+  { tab: "6 6 -6 6 5 -5 5 -4 4", what: "an old marching air, the kind men kept step to" },
+];
 export const WAKE_NOISE = 0.8;  // a fight in the room is almost unmissable
 export const RARITY_RANK: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
 // SCAVENGERS roam the dungeon eating its dead (blood/remains litter), healing

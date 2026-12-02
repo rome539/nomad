@@ -44,7 +44,7 @@ import { randInt, chance, uuid } from "./rng";
 import { nameMatches } from "./zone-util";
 import { removeItemRow, insertLoot, setContainer, loadContainer } from "./world";
 import { gatehouseFeed, gatehouseFolk } from "./gate";
-import { DICE_BUST, DICE_STAND, DICE_OPEN_BONES, DICE_BOWL_CAP, DICE_RULES, BENCH_OVERHEARD, VAULT_CAP } from "./zone-data";
+import { DICE_BUST, DICE_STAND, DICE_OPEN_BONES, DICE_BOWL_CAP, DICE_RULES, BENCH_OVERHEARD, VAULT_CAP, HARMONICA_ID, HARMONICA_BET_ODDS } from "./zone-data";
 
 // A game in flight. Ephemeral ON PURPOSE: it lives in the DO's memory and dies
 // with it, and nothing leaves anybody's pack until the last bone is down. A
@@ -215,10 +215,16 @@ async function keeperGame(z: ZoneDO, session: Session, arg: string): Promise<voi
   const world = z.world!;
   const stake = new Map<string, { rowId: string; itemId: string }>();
   let bowlStake: string | null = null;
+  let harmonica = false;
   if (arg && !/^(nothing|nowt|fun|free)$/i.test(arg)) {
     const s = stakeOf(z, session, arg);
     if (typeof s === "string") return z.send(session, s);
-    bowlStake = bowlMatch(z, s.itemId);
+    // THE KEEPER'S HARMONICA (2026-12-02): now and then he puts up the tin
+    // mouth-organ out of his coat instead of fishing in the bowl - the one
+    // thing on this table nobody carried in. It rides the same settle as a
+    // bowl piece: not in the bowl, so winning it takes nothing out of the bowl.
+    harmonica = chance(HARMONICA_BET_ODDS);
+    bowlStake = harmonica ? HARMONICA_ID : bowlMatch(z, s.itemId);
     if (!bowlStake) {
       return z.send(session, "The keeper turns the bowl over and shows you the bottom of it. He'll roll you for nothing, but he's nothing to put up against that.");
     }
@@ -235,7 +241,9 @@ async function keeperGame(z: ZoneDO, session: Session, arg: string): Promise<voi
   z.diceGames.set(game.id, game);
   const mine = world.itemTemplates.get(stake.get(session.pubkey)?.itemId ?? "")?.name;
   const theirs = world.itemTemplates.get(bowlStake ?? "")?.name;
-  z.send(session, bowlStake
+  z.send(session, harmonica
+    ? `You set ${mine} down on the bench. The keeper looks at it a long while. Then, instead of the bowl, he reaches into his coat and sets a little tin harmonica beside yours. He pushes the bones over. You first.`
+    : bowlStake
     ? `You set ${mine} down on the bench. The keeper looks at it, fishes ${theirs} out of the bowl, and sets it beside yours without a word. He pushes the bones over. You first.`
     : "The keeper pushes the bones across the bench with two fingers. Nothing on the table, then. You first.");
   gatehouseFeed(z, `${session.name} takes up the bones against the keeper${bowlStake ? ", and there's something on the bench" : ""}.`, session.pubkey, "evt");
@@ -521,7 +529,9 @@ async function settle(z: ZoneDO, game: DiceGame): Promise<void> {
       if (idx >= 0) z.keeperBowl.splice(idx, 1);
       const went = aSess ? await winnings(z, aSess, his) : "pack";
       const hisName = world.itemTemplates.get(his)?.name ?? "it";
-      tell(`${nameA} ${shownA}, the keeper ${shownB}. ${nameA} takes ${hisName} out of the bowl.${went === "vault" ? BANKED : ""}`);
+      tell(his === HARMONICA_ID
+        ? `${nameA} ${shownA}, the keeper ${shownB}. ${nameA} takes the keeper's harmonica off the bench, and he watches it go.${went === "vault" ? BANKED : ""}`
+        : `${nameA} ${shownA}, the keeper ${shownB}. ${nameA} takes ${hisName} out of the bowl.${went === "vault" ? BANKED : ""}`);
     } else {
       if (aSess) {
         aSess.items.splice(aSess.items.findIndex((c) => c.rowId === yours.rowId), 1);

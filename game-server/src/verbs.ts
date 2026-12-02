@@ -75,6 +75,7 @@ import {
   groundWord, carveMedium, footfall, HEARD_EMPTY,
   LANTERN_ITEM, LANTERN_FAT_MS, SLOT_WORD, isLantern, lumpMs,
   RANGERS, HUNGRY_AT, PATROLS, patrolRoute,
+  HARMONICA_ID, HARMONICA_TUNES, HARMONICA_WAKE,
 } from "./zone-data";
 import { gatehouseFeed, inStock, throughTheDoor, worksBar, boxedByName, boxToHand, benchStore } from "./gate";
 
@@ -1972,6 +1973,27 @@ export async function cmdWhistle(z: ZoneDO, session: Session): Promise<void> {
   // is listening. Both at once, which is the trade.
   z.roomSound(session.roomId, "A whistle carries {dir} — one hard note, and human.", undefined, undefined, false, { act: "whistle" });
   await ai.wakeListeners(z, session, session.roomId, WHISTLE_WAKE, "comes awake at the whistle and turns on you!", true);
+}
+
+// THE HARMONICA. One of the keeper's tunes, printed as the tab it is played
+// from, so whoever reads the line can play it back. The page reads that same
+// tab and plays it (sfx-harmonica), so the words and the sound are one tune.
+// Music is a noise on purpose, like the whistle: it carries a room off and it
+// wakes what sleeps here, a shade under a whistle.
+export function harmonicaTune(): { tab: string; what: string } {
+  return pick(HARMONICA_TUNES);
+}
+export function holdsHarmonica(session: Session): boolean {
+  return session.items.some((c) => c.itemId === HARMONICA_ID);
+}
+export async function cmdPlay(z: ZoneDO, session: Session): Promise<void> {
+  if (!holdsHarmonica(session)) return z.send(session, "You have nothing to play.");
+  if (z.inCombat(session)) return z.send(session, "You have not the breath for it.");
+  const tune = harmonicaTune();
+  z.send(session, `You cup the harmonica in your hands and play ${tune.what}.\n  ♪ ${tune.tab} ♪`, "sfx-harmonica");
+  z.roomFeed(session.roomId, `${session.name} plays ${tune.what} on a harmonica.\n  ♪ ${tune.tab} ♪`, session.pubkey, false, "sfx-harmonica");
+  z.roomSound(session.roomId, "A harmonica plays {dir} — a thin, reedy tune, and human.", undefined, undefined, false, { act: "harmonica" });
+  await ai.wakeListeners(z, session, session.roomId, HARMONICA_WAKE, "comes awake at the music and turns on you!", true);
 }
 
 export function cmdSay(z: ZoneDO, session: Session, msg: string): void {
