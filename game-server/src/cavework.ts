@@ -19,7 +19,7 @@ import type { Creature, Session } from "./zone-types";
 import { chance, pick } from "./rng";
 import { SMALL_PREY } from "./zone-data";
 import { preyFalls } from "./ai";
-import { closedWays } from "./cave-shift";
+import { closedWays, blockedWays, floodShut, type Blocked } from "./cave-shift";
 
 export const WORK_CHECK_MS = 60_000;
 export const SPIDERS = new Set(["cave-spider", "giant-cave-spider"]);
@@ -35,7 +35,10 @@ export const CRAWL_FALLS_MS = 2 * 3_600_000;
 const OPPOSITE: Record<string, string> = { north: "south", south: "north", east: "west", west: "east", up: "down", down: "up" };
 
 interface Silk { a: string; b: string; tended: number }
-interface Crawl { a: string; b: string; dir: string; tended: number }
+// A crawl dug round a fall or a slab (2026-12-02) carries the blockage it belongs to
+// ("fall" or "slab") and the doorway's own direction back from b, read from the
+// doorway record; it lives while the way is blocked and goes when it opens.
+interface Crawl { a: string; b: string; dir: string; tended: number; back?: string; blocks?: Blocked["kind"] }
 interface Work { silk: Silk[]; crawls: Crawl[] }
 
 function state(z: ZoneDO): Work {
@@ -69,7 +72,7 @@ const open = (z: ZoneDO, a: string, b: string) => (z.world!.exits.get(a) ?? []).
 type Row = { room_id: string; dir: string; to_room: string; key_item: string | null; crawl?: boolean };
 function openCrawl(z: ZoneDO, c: Crawl): boolean {
   let changed = false;
-  for (const [x, y, d] of [[c.a, c.b, c.dir], [c.b, c.a, OPPOSITE[c.dir]]] as const) {
+  for (const [x, y, d] of [[c.a, c.b, c.dir], [c.b, c.a, c.back ?? OPPOSITE[c.dir]]] as const) {
     const list = (z.world!.exits.get(x) ?? []) as Row[];
     if (list.some((e) => e.to_room === y || e.dir === d)) continue;
     list.push({ room_id: x, dir: d, to_room: y, key_item: null, crawl: true });
@@ -125,6 +128,24 @@ export function tick(z: ZoneDO, now: number): void {
   const world = z.world;
   if (!world || !world.rooms.has("the-silk-hall")) return; // a world without the cave
   const w = state(z);
+  // THE CRAWLS ROUND A BLOCKED WAY (2026-12-02). The closures first (blockedWays puts
+  // them back after a restart), then the crawls: one round a way that has opened again
+  // goes with it; an older crawl lying across a blocked way is taken as its bypass
+  // rather than standing in for the doorway; one beside a doorway that is open again
+  // is only a second door, and goes.
+  const blocked = blockedWays(z);
+  const blockOf = (c: { a: string; b: string }) => blocked.find((x) => same(x, c.a, c.b));
+  const doorway = (c: { a: string; b: string }) => (world.exits.get(c.a) ?? []).some((e) => e.to_room === c.b && !(e as Row).crawl);
+  for (const c of [...w.crawls]) {
+    const bl = blockOf(c);
+    if (bl) {
+      if (!c.blocks) { shutCrawl(z, c); Object.assign(c, { dir: bl.a === c.a ? bl.dirA : bl.dirB, back: bl.a === c.a ? bl.dirB : bl.dirA, blocks: bl.kind }); }
+    } else if (c.blocks || doorway(c)) {
+      w.crawls = w.crawls.filter((x) => x !== c);
+      shutCrawl(z, c);
+      z.refreshRoomCtx(c.a); z.refreshRoomCtx(c.b);
+    }
+  }
   for (const c of w.crawls) openCrawl(z, c); // what a deploy took away, put back
   if (now - lastLookAt < WORK_CHECK_MS) { save(z, w); return; }
   lastLookAt = now;
@@ -159,18 +180,33 @@ export function tick(z: ZoneDO, now: number): void {
     w.crawls = w.crawls.filter((x) => x !== c);
     shutCrawl(z, c);
     z.roomFeed(c.a, `The crawl ${c.dir} has fallen in, and there is only loose earth where it was.`, undefined, false);
-    z.roomFeed(c.b, `The crawl ${OPPOSITE[c.dir]} has fallen in, and there is only loose earth where it was.`, undefined, false);
+    z.roomFeed(c.b, `The crawl ${c.back ?? OPPOSITE[c.dir]} has fallen in, and there is only loose earth where it was.`, undefined, false);
     z.refreshRoomCtx(c.a); z.refreshRoomCtx(c.b);
   }
   for (const [roomId, n] of [...packed].sort()) {
     if (n < CRAWL_GRUBBETS || w.crawls.length >= CRAWL_CAP || z.regionOf(roomId) !== "cave" || !chance(DIG_ODDS)) continue;
-    const c = crawlFrom(z, roomId, w);
+    // A FALL OR A SLAB BESIDE THE COLONY is dug round first: one crawl to a blocked
+    // way, never into a room the water has shut (2026-12-02).
+    const round = blocked.find((x) => (x.a === roomId || x.b === roomId) && !w.crawls.some((c) => same(c, x.a, x.b))
+      && !floodShut(z, x.a) && !floodShut(z, x.b));
+    const c: Crawl | null = round
+      ? (round.a === roomId
+        ? { a: round.a, b: round.b, dir: round.dirA, back: round.dirB, blocks: round.kind, tended: now }
+        : { a: round.b, b: round.a, dir: round.dirB, back: round.dirA, blocks: round.kind, tended: now })
+      : crawlFrom(z, roomId, w);
     if (!c) continue;
     c.tended = now;
     if (!openCrawl(z, c)) continue;
     w.crawls.push(c);
-    z.roomFeed(c.a, `The grubbets have dug through: a low crawl opens ${c.dir}, the earth fresh round its mouth.`, undefined, false);
-    z.roomFeed(c.b, `Earth spills, and a snout comes through: a low crawl has been dug through ${OPPOSITE[c.dir]}.`, undefined, false);
+    const back = c.back ?? OPPOSITE[c.dir];
+    if (c.blocks) {
+      const through = c.blocks === "fall" ? "through the loose rock at the foot of the fall" : "round the edge of the slab";
+      z.roomFeed(c.a, `The grubbets have dug ${through}: a low crawl opens ${c.dir}, the earth fresh round its mouth.`, undefined, false);
+      z.roomFeed(c.b, `Earth spills, and a snout comes through: a low crawl has been dug ${through}, ${back}.`, undefined, false);
+    } else {
+      z.roomFeed(c.a, `The grubbets have dug through: a low crawl opens ${c.dir}, the earth fresh round its mouth.`, undefined, false);
+      z.roomFeed(c.b, `Earth spills, and a snout comes through: a low crawl has been dug through ${back}.`, undefined, false);
+    }
     z.refreshRoomCtx(c.a); z.refreshRoomCtx(c.b);
   }
   save(z, w);
@@ -230,8 +266,12 @@ export function lookLines(z: ZoneDO, roomId: string): string[] {
     if (other && open(z, roomId, other)) out.push(`Silk is strung across the way ${dirOf(z, roomId, other)}, grey and thick, from wall to wall.`);
   }
   for (const c of w.crawls) {
-    if (c.a === roomId) out.push(`A low crawl goes ${c.dir}, dug fresh, too small for anything big.`);
-    else if (c.b === roomId) out.push(`A low crawl goes ${OPPOSITE[c.dir]}, dug fresh, too small for anything big.`);
+    const dir = c.a === roomId ? c.dir : c.b === roomId ? (c.back ?? OPPOSITE[c.dir]) : null;
+    if (!dir) continue;
+    // beside the blocked doorway's own line (cave-shift lookLines), the crawl at its foot
+    if (c.blocks === "fall") out.push(`A low crawl runs ${dir} through the loose rock at its foot, too small for anything big.`);
+    else if (c.blocks === "slab") out.push(`A low crawl runs ${dir} round the edge of the slab, too small for anything big.`);
+    else out.push(`A low crawl goes ${dir}, dug fresh, too small for anything big.`);
   }
   return out;
 }

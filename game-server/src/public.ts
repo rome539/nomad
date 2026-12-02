@@ -7134,6 +7134,9 @@ var BOUNTY_CHIP = "bounty";
 function chipLabel(s) {
   var m = /^go (north|south|east|west|up|down)$/.exec(s);
   if (m) return m[1];
+  // a grubbets' crawl keeps its verb, so the compass says it is not a doorway (cavework)
+  m = /^crawl (north|south|east|west|up|down)$/.exec(s);
+  if (m) return "crawl " + m[1];
   m = /^stance (reckless|steady|guarded)$/.exec(s);
   if (m) return m[1];
   // Where the colour already speaks the verb, the label sheds it: a red chip
@@ -7245,15 +7248,17 @@ function renderChips(suggest, combat) {
   var dirs = [];
   var rest = [];
   all.forEach(function (s) {
-    (/^go (north|south|east|west|up|down)$/.test(s) ? dirs : rest).push(s);
+    (/^(go|crawl) (north|south|east|west|up|down)$/.test(s) ? dirs : rest).push(s);
   });
   var dirTray = document.createElement("div"); dirTray.className = "chip-dirs";
   var actionTray = document.createElement("div"); actionTray.className = "chip-actions";
   ["north", "south", "east", "west", "up", "down"].forEach(function (direction) {
-    var command = "go " + direction;
+    // ...the slot a crawl stands in sends the crawl, one option a way (cavework, 2026-12-02)
+    var crawl = dirs.indexOf("crawl " + direction) !== -1;
+    var command = (crawl ? "crawl " : "go ") + direction;
     var b = chipButton(command, false);
     b.disabled = dirs.indexOf(command) === -1;
-    b.setAttribute("aria-label", "Go " + direction + (b.disabled ? " (no exit)" : ""));
+    b.setAttribute("aria-label", (crawl ? "Crawl " : "Go ") + direction + (b.disabled ? " (no exit)" : ""));
     dirTray.appendChild(b);
   });
   if (dirs.length) chipsEl.appendChild(dirTray);

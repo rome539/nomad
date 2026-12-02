@@ -1116,7 +1116,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   const world = z.world!;
   // An animal path is a way only to someone who has watched it used (paths.ts).
   const exit = (world.exits.get(session.roomId) ?? []).find((e) => e.dir === dir) ?? paths.knownPath(z, session, dir);
-  if (!exit) return z.send(session, caveShift.fallenLine(z, session.roomId, dir) ?? "There is no way " + dir + " from here.");
+  if (!exit) return z.send(session, caveShift.fallenLine(z, session.roomId, dir) ?? caveShift.slabLine(z, session.roomId, dir) ?? "There is no way " + dir + " from here.");
   // Silk across the way holds you a moment, or burns at your light (cavework.ts).
   if (cavework.silkStops(z, session, exit.to_room, z.carriesLight(session))) return;
   // THE DOOR FIRST (rome, 2026-10-22: he walked north and south out of his own

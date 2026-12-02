@@ -346,7 +346,8 @@ export function sendCtx(z: ZoneDO, session: Session): void {
   // something has you, when the doorway is a way out like any other.
   const indoors = !!den.insideOf(z, session.pubkey) && !fighting;
   if (!indoors) {
-    for (const e of exitsHere) if (!shutWays.has(e.dir)) suggest.push(`go ${e.dir}`);
+    // a grubbets' crawl is offered as one: one chip a way, labelled for what it is (cavework)
+    for (const e of exitsHere) if (!shutWays.has(e.dir)) suggest.push(`${(e as { crawl?: boolean }).crawl ? "crawl" : "go"} ${e.dir}`);
     // An animal path this wanderer has seen used is a way like any other, to them.
     for (const e of paths.knownPathsHere(z, session)) suggest.push(`go ${e.dir}`);
   }
@@ -395,7 +396,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
     // a light that spoils its drop (ai.lurkerFoundBy, the same test the look uses).
     const lurkerFound = !!ai.lurkerFoundBy(z, session);
     const firstMob = stale ? undefined : z.creaturesInRoom(session.roomId).find(
-      (c) => !(LURKERS.has(c.templateId) && c.hidden && !c.target && !lurkerFound) && !z.mossUnseen(c, session)
+      (c) => !(LURKERS.has(c.templateId) && c.hidden && !c.joinedOpenly && (c.target || !lurkerFound)) && !z.mossUnseen(c, session) // gone back into the dark mid-fight: no chip for anyone (2026-12-02)
         && !studiedIn(session, c.templateId, study.behaviourNow(z, c)),
     );
     if (firstMob) suggest.push(`study ${chipName(world.mobTemplates.get(firstMob.templateId)!.name)}`);

@@ -99,6 +99,7 @@ try {
         "export {tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, coldBites, snowed, paleDrakeSnows} from './events';",
         "export {FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, bossStands} from './zone-data';",
         "export * as pvp from './pvp';",
+        "export {materialOf as T_materialOf} from './zone-data';",
         "export {PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, GATEHOUSE_NOARG, MOUTHS, WITNESSED_LINES} from './zone-data';",
         "export {OUTDOOR_REGIONS, INDOOR_ROOMS} from './zone-data';",
         "export {WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE} from './zone-data';",
@@ -132,7 +133,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, boxedByName, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, rottedAway, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, setRottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework } = await import(pathToFileURL(output));
+  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, boxedByName, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, rottedAway, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, setRottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -5778,6 +5779,7 @@ try {
       }
       assert.equal(caveShift.floodShut(z, 'the-low-roof'), w.shut.includes('the-low-roof'));
       assert.equal(caveShift.waterIn(z, 'the-ford'), Math.min(w.level, 2), 'the rise rooms stand no deeper than the knee');
+      for (const r of ['the-silted-pipe', 'the-low-roof']) assert.equal(caveShift.waterIn(z, r), w.shut.includes(r) ? w.level : Math.min(w.level, 2), r + ': the top only where the water has shut it (2026-12-02)');
     }
     assert.ok(maxFalls >= 1 && maxFalls <= 2, 'falls come, two at the most: ' + maxFalls);
     assert.ok(sawStone >= 2, 'the stone shifts: ' + sawStone);
@@ -6447,7 +6449,7 @@ try {
       world: { exits: new Map([['the-pawed-sand', [{ room_id: 'the-pawed-sand', dir: 'south', to_room: 'the-breakdown' }]]]), rooms: new Map() } };
     assert.match(caveShift.fallenLine(fz, 'the-pawed-sand', 'south'), /^The way south has collapsed on the other side\./);
     assert.equal(caveShift.fallenLine(fz, 'the-pawed-sand', 'east'), null, 'any other way is the plain answer');
-    assert.match(readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8'), /if \(!exit\) return z\.send\(session, caveShift\.fallenLine\(z, session\.roomId, dir\) \?\? "There is no way "/);
+    assert.match(readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8'), /if \(!exit\) return z\.send\(session, caveShift\.fallenLine\(z, session\.roomId, dir\) \?\? caveShift\.slabLine\(z, session\.roomId, dir\) \?\? "There is no way "/, 'a fall, then a slab, then the plain answer (2026-12-02)');
     const wet = caveShift.lookLines({ ...wood, events: new Map([['cave-ways', ways(2, [])]]), world: { exits: new Map(), rooms: new Map() } }, 'the-ford');
     assert.ok(wet.length === 1 && wet[0].startsWith('\u0003The wood\'s rain has come down into the cave'), JSON.stringify(wet));
     const gate = mk('gate'); gate.events.set('cave-ways', ways(2, [{ a: 'the-breakdown', b: 'the-pawed-sand', at: 0 }])); ask(gate);
@@ -7271,6 +7273,14 @@ try {
     assert.match(ev, /return wxPhase\(z, "rain", roomId\) === "active" && OUTDOOR_ROOMS\.has\(roomId\);/, 'and rain falls only out of doors');
   });
 
+  check('a lurker gone back into the dark mid-fight cannot be studied by anyone (2026-12-02)', () => {
+    // A bystander could study it by name while it waited on someone else; the look and the chips hid it.
+    const lore = readFileSync(new URL('../src/lore.ts', import.meta.url), 'utf8');
+    assert.match(lore, /const lurking = !!living && LURKERS\.has\(living\.templateId\) && !!living\.hidden && !living\.joinedOpenly;\n  const visible = living && !\(lurking && \(living\.target \|\| !ai\.lurkerFoundBy\(z, session\)\)\)/);
+    const chips = readFileSync(new URL('../src/chips.ts', import.meta.url), 'utf8');
+    assert.match(chips, /const lurking = LURKERS\.has\(creature\.templateId\) && creature\.hidden && !creature\.joinedOpenly;\n\s+if \(lurking && \(creature\.target \|\| !ai\.lurkerFoundBy\(z, session\)\)\)/, 'the same rule as the chips');
+  });
+
   check('trees outside a bear cave are clawed while a bear lives in it (2026-11-28)', () => {
     const src = readFileSync(new URL('../src/worldwork.ts', import.meta.url), 'utf8');
     assert.match(src, /if \(!world \|\| !OUTDOOR_ROOMS\.has\(roomId\)\) return \[\];/, 'only under the trees, outdoors');
@@ -7423,6 +7433,107 @@ try {
     assert.equal(exits.get('burrow').length, 0, 'with no grubbets two hours, it falls in');
     const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
     assert.match(ai, /!\(e as \{ crawl\?: boolean \}\)\.crawl \|\| cavework\.fitsCrawl\(z, creature\)/, 'a big creature never takes a crawl');
+  });
+
+  await checkAsync('grubbets dig round a fall or a slab, and the doorway stays the blockage\'s (2026-12-02)', async () => {
+    // The real cave, from its room files, rebuilt fresh as a deploy rebuilds it.
+    const build = () => {
+      const exits = new Map(), rooms = new Map(); let cur = null;
+      for (const n of [1, 2, 3, 4]) for (const line of readFileSync(new URL('../regions/the-cave-' + n + '.rooms', import.meta.url), 'utf8').split('\n')) {
+        const h = line.match(/^## ([a-z0-9-]+) \|/); if (h) { cur = h[1]; rooms.set(cur, { id: cur }); if (!exits.has(cur)) exits.set(cur, []); continue; }
+        const e = line.match(/^> (\w+) ([a-z0-9-]+)/);
+        if (e && cur) { exits.get(cur).push({ room_id: cur, dir: e[1], to_room: e[2], key_item: null }); if (!exits.has(e[2])) exits.set(e[2], []); if (!rooms.has(e[2])) rooms.set(e[2], { id: e[2] }); }
+      }
+      return { exits, rooms };
+    };
+    const ev = new Map(), creatures = new Map();
+    const z = { world: { ...build(), mobTemplates: new Map([['digger', { id: 'digger', name: 'a digger' }]]) }, events: ev, creatures, openDoors: new Set(), variantBase: new Map(),
+      bandOf: () => 'wood', regionOf: () => 'cave', roomFeed() {}, roomSound() {}, noteExitsChanged() {}, refreshRoomCtx() {} };
+    let t = 2.2e12;
+    const FAR = 9e15;
+    const ways = (w) => ev.set('cave-ways', { phase: 'idle', until: Number.MAX_SAFE_INTEGER, data: JSON.stringify({ falls: [], stone: [], shut: [], level: 0, levelAt: t, nextFallAt: FAR, nextStoneAt: FAR, ...w }) });
+    const work = () => JSON.parse(ev.get('cave-work')?.data ?? '{"silk":[],"crawls":[]}');
+    const rowsOf = (a, b) => (z.world.exits.get(a) ?? []).filter((e) => e.to_room === b);
+    const colony = (room) => { creatures.clear(); for (let i = 0; i < 4; i++) creatures.set('g' + i, { id: 'g' + i, templateId: 'grubbet', roomId: room, hp: 6 }); };
+    const dig = () => { for (let i = 0; i < 4000 && !work().crawls.some((c) => c.blocks); i++) T_cavework.tick(z, t += 61_000); return work().crawls.find((c) => c.blocks); };
+    const oneDirEach = (r) => { const d = (z.world.exits.get(r) ?? []).map((e) => e.dir); return d.length === new Set(d).size; };
+    const A = 'the-barrow-run', B = 'the-propped-way';
+    const dirAB = rowsOf(A, B)[0].dir, dirBA = rowsOf(B, A)[0].dir;
+
+    // THE FALL: dig round it, restart, cross, clear.
+    ways({ falls: [{ a: A, b: B, at: t }] }); colony(A);
+    const c1 = dig();
+    assert.ok(c1 && c1.blocks === 'fall' && c1.dir === dirAB, 'the colony digs round the fall, in the doorway\'s own direction');
+    z.world.exits = build().exits; // a deploy: the doorway is back on the map
+    T_cavework.tick(z, t += 1000);
+    assert.ok(rowsOf(A, B).length === 1 && rowsOf(A, B)[0].crawl && rowsOf(A, B)[0].dir === dirAB, 'after a restart the fall holds the doorway and the crawl stands beside it');
+    assert.ok(rowsOf(B, A).length === 1 && rowsOf(B, A)[0].crawl && rowsOf(B, A)[0].dir === dirBA, 'both ways');
+    assert.ok(oneDirEach(A) && oneDirEach(B), 'one way a direction, so one chip');
+    assert.ok(T_cavework.fitsCrawl(z, { templateId: 'grubbet' }) && !T_cavework.fitsCrawl(z, { templateId: 'grey-wolf' }), 'a grubbet fits, a wolf does not');
+    assert.match(T_cavework.lookLines(z, A).join(' '), new RegExp('A low crawl runs ' + dirAB + ' through the loose rock at its foot'), 'the look says it');
+    ways({ falls: [{ a: A, b: B, at: t - caveShift.FALL_SETTLE_MS - 1 }] });
+    await caveShift.tick(z, t += 1000);
+    T_cavework.tick(z, t += 61_000);
+    assert.ok(rowsOf(A, B).length === 1 && !rowsOf(A, B)[0].crawl && rowsOf(A, B)[0].dir === dirAB, 'the fall clears: the full doorway is back');
+    assert.ok(rowsOf(B, A).length === 1 && !rowsOf(B, A)[0].crawl, 'both ways');
+    assert.ok(!work().crawls.some((c) => c.blocks), 'and the crawl round it is retired');
+
+    // THE SAME, THE CRAWL FALLING IN FIRST.
+    ev.delete('cave-work'); z.world.exits = build().exits;
+    ways({ falls: [{ a: A, b: B, at: t }] }); colony(A);
+    assert.ok(dig(), 'dug again');
+    creatures.clear();
+    T_cavework.tick(z, t += 3 * 3600_000);
+    assert.equal(rowsOf(A, B).length, 0, 'the crawl falls in, and the doorway stays blocked');
+    ways({ falls: [{ a: A, b: B, at: t - caveShift.FALL_SETTLE_MS - 1 }] });
+    await caveShift.tick(z, t += 1000);
+    T_cavework.tick(z, t += 61_000);
+    assert.ok(rowsOf(A, B).length === 1 && !rowsOf(A, B)[0].crawl, 'the fall clears to the doorway, not a crawl');
+
+    // THE SLAB (the plan named the Last Heading and the Cold Passage, which share no
+    // doorway; the Cold Passage and the Hum do). The slab never claims the crawl, and
+    // the bottom floor stays whole without counting crawls, shift after shift.
+    const S1 = 'the-cold-passage', S2 = 'the-hum';
+    ev.delete('cave-work'); z.world.exits = build().exits;
+    ways({ stone: [[S1, S2]] }); colony(S2);
+    const c2 = dig();
+    assert.ok(c2 && c2.blocks === 'slab', 'the colony digs round the slab');
+    assert.match(T_cavework.lookLines(z, S2).join(' '), /round the edge of the slab/);
+    const w0 = JSON.parse(ev.get('cave-ways').data); w0.nextStoneAt = t; ev.set('cave-ways', { ...ev.get('cave-ways'), data: JSON.stringify(w0) });
+    const stoneRooms = [...caveShift.STONE_ROOMS].filter((r) => z.world.rooms.has(r));
+    for (let i = 0; i < 120; i++) {
+      await caveShift.tick(z, t += 21 * 60_000);
+      T_cavework.tick(z, t += 1000);
+      const seen = new Set([stoneRooms[0]]), q = [stoneRooms[0]];
+      for (const a of q) for (const e of z.world.exits.get(a) ?? []) if (!e.crawl && caveShift.STONE_ROOMS.has(e.to_room) && !seen.has(e.to_room)) { seen.add(e.to_room); q.push(e.to_room); }
+      assert.equal(seen.size, stoneRooms.length, 'all ' + stoneRooms.length + ' bottom-floor rooms joined without a crawl, shift ' + i);
+      const shut = new Set(JSON.parse(ev.get('cave-ways').data).stone.map(([a, b]) => a + '|' + b));
+      const doorway = rowsOf(S1, S2).filter((e) => !e.crawl).length;
+      assert.equal(doorway, shut.has(S1 + '|' + S2) ? 0 : 1, 'the doorway is the slab\'s alone: there while open, gone while shut, shift ' + i);
+      assert.ok(oneDirEach(S1) && oneDirEach(S2), 'never two ways in one direction');
+      if (i === 60) creatures.clear(); // the colony goes: its crawl falls in and is never brought back
+    }
+    assert.ok(!rowsOf(S1, S2).some((e) => e.crawl) && !work().crawls.some((c) => c.blocks), 'no crawl left once the colony has gone');
+
+    // CONTROLS: no crawl into a room the water has shut; an old crawl lying across a
+    // blocked way becomes its bypass and never stands in for the doorway.
+    ev.delete('cave-work'); z.world.exits = build().exits;
+    const LOW = 'the-low-roof', NEXT = z.world.exits.get(LOW)[0].to_room;
+    ways({ falls: [{ a: NEXT, b: LOW, at: t }], shut: [LOW], level: 3 }); colony(NEXT);
+    for (let i = 0; i < 1500; i++) T_cavework.tick(z, t += 61_000);
+    assert.ok(!work().crawls.some((c) => c.blocks), 'no crawl into a room full of water');
+    ev.delete('cave-work'); z.world.exits = build().exits; creatures.clear();
+    z.world.exits.get(A).push({ room_id: A, dir: dirAB, to_room: B, key_item: null, crawl: true }); // an older build's crawl beside the doorway
+    ev.set('cave-work', { phase: 'idle', until: Number.MAX_SAFE_INTEGER, data: JSON.stringify({ silk: [], crawls: [{ a: A, b: B, dir: dirAB, tended: t }] }) });
+    ways({ falls: [{ a: A, b: B, at: t }] });
+    T_cavework.tick(z, t += 1000);
+    assert.equal(work().crawls[0].blocks, 'fall', 'an old crawl across the fall is taken as its bypass');
+    ways({ falls: [{ a: A, b: B, at: t - caveShift.FALL_SETTLE_MS - 1 }] });
+    await caveShift.tick(z, t += 1000);
+    T_cavework.tick(z, t += 61_000);
+    assert.ok(rowsOf(A, B).length === 1 && !rowsOf(A, B)[0].crawl && rowsOf(B, A).length === 1 && !rowsOf(B, A)[0].crawl, 'and the doorway comes back, not the crawl');
+    const src = readFileSync(new URL('../src/cave-shift.ts', import.meta.url), 'utf8');
+    assert.match(src, /if \(\(e as \{ crawl\?: boolean \}\)\.crawl\) continue;/, 'no closure is ever made safe by a crawl');
   });
 
   check('the fish-eaters fish the same waters you do (2026-11-28)', () => {
@@ -10390,8 +10501,8 @@ try {
     const chipsSrc = readFileSync(new URL('../src/chips.ts', import.meta.url), 'utf8');
     const loreSrc = readFileSync(new URL('../src/lore.ts', import.meta.url), 'utf8');
     assert.match(chipsSrc, /const lurkerFound = !!ai\.lurkerFoundBy\(z, session\);/, 'the study chip no longer asks the light');
-    assert.match(chipsSrc, /!\(LURKERS\.has\(c\.templateId\) && c\.hidden && !c\.target && !lurkerFound\)/, 'the study chip hides a lurker the light has found');
-    assert.match(loreSrc, /!\(living\.hidden && LURKERS\.has\(living\.templateId\) && !living\.target && !ai\.lurkerFoundBy\(z, session\)\)/, 'study refuses a lurker the light has found');
+    assert.match(chipsSrc, /!\(LURKERS\.has\(c\.templateId\) && c\.hidden && !c\.joinedOpenly && \(c\.target \|\| !lurkerFound\)\)/, 'the study chip shows a lurker the light has found, and none gone back into the dark mid-fight');
+    assert.match(loreSrc, /!\(lurking && \(living\.target \|\| !ai\.lurkerFoundBy\(z, session\)\)\)/, 'study takes a lurker the light has found, and none gone back into the dark mid-fight');
   });
 
   check('underground, a light that is not yours lights the picture as it lights the words, and the picture turns when it comes or goes (2026-12-01)', () => {
@@ -10519,6 +10630,65 @@ try {
     assert.ok(song.indexOf('"marrow-cantor")) {') < song.indexOf('if (now < st.until) return;'), 'the check waits for the stage clock');
     const walk = ev.slice(ev.indexOf('async function tickWalk('), ev.indexOf('async function tickQuiet('));
     assert.match(walk, /if \(\(st\.phase === "telegraph" \|\| st\.phase === "active"\)\s*&& !\[\.\.\.z\.creatures\.values\(\)\]\.some\(\(c\) => c\.templateId === WOODWARD_TMPL\)\) \{\s*st\.phase = "idle";/, 'a dead woodward still walks the wood');
+  });
+
+  check('a lowered shield catches nothing, drags nothing and never takes a parry blade\'s catch (2026-12-02)', () => {
+    const tmpl = {
+      blade: { id: 'kings-guard-blade', name: "a king's-guard blade", slot: 'weapon', block: 0.15, traits: '' },
+      pavise: { id: 'crown-guard-pavise', name: 'a crown-guard pavise', slot: 'shield', block: 0.30, traits: 'wall,thorns:2,riposte:1' },
+      pike: { id: 'war-pike', name: 'a war-pike', slot: 'weapon', block: 0, traits: 'reach,two-handed' },
+    };
+    const z = Object.create(ZoneDO.prototype);
+    z.world = { itemTemplates: new Map(Object.entries(tmpl).map(([k, t]) => [k, { ...t, traitMap: new Map(t.traits.split(',').filter(Boolean).map((x) => { const [n, v] = x.split(':'); return [n, v ? Number(v) : 1]; })) }])) };
+    const me = (weapon, lit) => ({ stance: 'steady', litUntil: lit ? Date.now() + 60_000 : 0, litSource: lit ? 'torch' : undefined,
+      items: [{ itemId: weapon, equipped: true, condition: 100 }, { itemId: 'pavise', equipped: true, condition: 100 }] });
+    const tally = (s) => { const n = { blade: 0, pavise: 0, miss: 0 }; for (let i = 0; i < 6000; i++) { const c = z.rollCatch(s); if (!c) n.miss++; else n[c.shield ? 'pavise' : 'blade']++; } return n; };
+    // torch lit: the pavise is lowered — the blade's 15% alone, and every catch is the blade's
+    const lit = me('blade', true);
+    assert.ok(Math.abs(z.equippedBlock(lit) - 0.15) < 1e-9, 'a lowered shield still added block');
+    assert.equal(z.shieldRaised(lit), null);
+    assert.equal(z.wallDrag(lit), 1, 'a lowered shield still dragged the swing');
+    const nl = tally(lit);
+    assert.equal(nl.pavise, 0, 'a lowered pavise was named as the catcher');
+    assert.ok(nl.blade > 600 && nl.blade < 1200, 'the blade catches about 15%: ' + nl.blade);
+    // shield up: the odds are still the one summed roll, shared by both pieces
+    const up = me('blade', false);
+    assert.ok(Math.abs(z.equippedBlock(up) - 0.45) < 1e-9);
+    assert.ok(z.wallDrag(up) < 1, 'a raised pavise lost its drag');
+    const nu = tally(up);
+    assert.ok(nu.blade + nu.pavise > 2400 && nu.blade + nu.pavise < 3000, 'the total catch moved: ' + (nu.blade + nu.pavise));
+    assert.ok(nu.pavise > nu.blade && nu.blade > 0, 'both pieces catch, the pavise twice as often');
+    // a two-handed weapon leaves no arm for the leftover shield
+    const two = me('pike', false);
+    assert.equal(z.equippedBlock(two), 0);
+    assert.equal(z.wallDrag(two), 1);
+    assert.equal(z.rollCatch(two), null);
+    // both rounds take the catcher from the roll, never "the shield if it is on the arm"
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    const pvpSrc = readFileSync(new URL('../src/pvp.ts', import.meta.url), 'utf8');
+    for (const [src, who] of [[zone, 'victim'], [pvpSrc, 'defender']]) {
+      assert.match(src, new RegExp('rollCatch\\(' + who + '\\)'), 'a round no longer rolls the catch');
+      assert.doesNotMatch(src, /const catcher = shield \?\? /, 'the shield is credited whether raised or not');
+      assert.match(src, /const shield = caught\.shield \? catcher : null;/, 'thorns and riposte follow the shield, not the catch');
+    }
+  });
+
+  check('a wicked crit opens its wound even when the ordinary bleed roll misses (2026-12-02)', () => {
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zone, /const wound = Math\.max\(effBleed, wickedWound\);/);
+    assert.match(zone, /if \(weapon && wound > 0 && !hollow && !BLOODLESS\.has\(tmpl\.id\)\) \{\s*creature\.bleedTicks/, 'the wound is gated on the ordinary roll again');
+    assert.doesNotMatch(zone, /if \(weapon && effBleed > 0 && !hollow && !BLOODLESS/, 'the ordinary roll gates the wicked wound');
+  });
+
+  check('stone, hide, cloth and fang gear is no longer counted as steel (2026-12-02)', () => {
+    const want = {
+      stone: ['flagstone-shield', 'sleepers-flag'],
+      bone: ['spider-fang-dirk', 'cougar-claw-knife'],
+      hide: ['cougar-hide-cloak', 'brood-hide-jack', 'clay-stiff-apron', 'hound-leather-boots', 'leather-hard-hat', 'bat-leather-hood', 'swallowed-boots'],
+      cloth: ['grave-cloth', 'crawlers-wraps', 'silk-bound-treads'],
+    };
+    for (const [m, ids] of Object.entries(want)) for (const id of ids) assert.equal(T_materialOf(id), m, id);
+    assert.equal(T_materialOf('warden-plate'), 'steel', 'real plate stays steel');
   });
 
   check('a thrown weapon keeps its point and weight against armour, and honed is +1 on every blow that lands (2026-12-01)', () => {

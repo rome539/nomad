@@ -234,14 +234,14 @@ async function swingAt(
     return;
   }
   // A shield (or parrying blade) can catch the blow whole — and answer.
-  if (!ambush && chance(z.equippedBlock(defender))) {
-    const shield = z.equippedItem(defender, "shield");
-    const parry = z.equippedItem(defender, "weapon");
-    const catcher = shield ?? ((parry?.tmpl.block ?? 0) > 0 ? parry : null);
-    const sh = catcher?.tmpl.name ?? "their shield";
+  const caught = ambush ? null : z.rollCatch(defender);
+  if (caught) {
+    const catcher = caught.item;
+    const shield = caught.shield ? catcher : null;
+    const sh = catcher.tmpl.name;
     z.send(attacker, `${defender.name} catches your blow on ${sh}.`, "block");
     z.send(defender, `You take ${attacker.name}'s blow on ${sh}; it jars up your arm and holds.`, "block");
-    if (catcher) await z.wear(defender, catcher.carried, catcher.tmpl, ARMOR_WEAR);
+    await z.wear(defender, catcher.carried, catcher.tmpl, ARMOR_WEAR);
     const spike = shield ? trait(shield.tmpl, "thorns") : undefined;
     if (spike) {
       attacker.hp -= spike;

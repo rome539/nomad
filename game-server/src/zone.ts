@@ -4873,7 +4873,9 @@ export class ZoneDO implements DurableObject {
               // A fast, cutting edge opens a wound that keeps weeping — damage
               // over time that no armor turns. Fresh hits keep it open. But the
               // HOLLOW don't bleed (dry bone, old iron): the DoT finds no blood.
-              if (weapon && effBleed > 0 && !hollow && !BLOODLESS.has(tmpl.id)) {
+              // `wound`, not effBleed: a wicked crit opens its wound even when
+              // the ordinary bleed roll missed (2026-12-02, as the duel does).
+              if (weapon && wound > 0 && !hollow && !BLOODLESS.has(tmpl.id)) {
                 creature.bleedTicks = this.itemRolled(weapon, SIG.longBleed) ? SIG_HARVEST_BLEED_TICKS : BLEED_TICKS; // SIGNATURE: the harvest
                 creature.bleedDmg = Math.max(creature.bleedDmg ?? 0, wound);
                 if (freshBleed) this.actorFeed(session, session.roomId, this.feedProc(FEED_BLEED, session.name, tmpl.name), "bleed");
@@ -5375,18 +5377,18 @@ export class ZoneDO implements DurableObject {
         // A shield can catch the blow whole — and unlike footwork, it holds up
         // even under a full load of plate (block is the heavy build's evasion).
         // A parrying blade (block on a weapon) counts toward the same catch.
-        if (chance(this.equippedBlock(victim))) {
-          const shield = this.equippedItem(victim, "shield");
-          const parry = this.equippedItem(victim, "weapon");
-          const catcher = shield ?? ((parry?.tmpl.block ?? 0) > 0 ? parry : null);
-          const sh = catcher?.tmpl.name ?? "your shield";
+        const caught = this.rollCatch(victim);
+        if (caught) {
+          const catcher = caught.item;
+          const shield = caught.shield ? catcher : null;
+          const sh = catcher.tmpl.name;
           this.send(victim, pick([
             `You catch it on ${sh}.`,
             `You take the blow on ${sh}; it jars up your arm and holds.`,
             `${sh} turns the stroke aside.`,
             `You get ${sh} up in time — the blow rings off it.`,
           ]), "block");
-          if (catcher) await this.wear(victim, catcher.carried, catcher.tmpl, ARMOR_WEAR);
+          await this.wear(victim, catcher.carried, catcher.tmpl, ARMOR_WEAR);
           // The buckler's spike answers: what it catches, it costs (THORNS).
           const spike = shield ? trait(shield.tmpl, "thorns") : undefined;
           if (spike) {
@@ -8396,7 +8398,7 @@ export class ZoneDO implements DurableObject {
     // ...and the animal paths this wanderer has seen used, named for what they are.
     const known = paths.knownPathsHere(this, session).map((e) => `${e.dir} (animal path)`);
     if (!indoors) lines.push(exits.length
-      ? `Exits: ${[...exits.map((e) => heldWays.has(e.dir) ? `${e.dir} (held)` : e.dir), ...known].join(", ")}.`
+      ? `Exits: ${[...exits.map((e) => heldWays.has(e.dir) ? `${e.dir} (held)` : (e as { crawl?: boolean }).crawl ? `${e.dir} (crawl)` : e.dir), ...known].join(", ")}.`
       : "There is no way out.");
     if (heldWays.size) {
       lines.push(heldWays.size === 1
@@ -9011,7 +9013,7 @@ export class ZoneDO implements DurableObject {
   // offense on a smooth slope (SHIELD_DRAG_FREE / SHIELD_DRAG_PER_BLOCK). Off the
   // shield's own block — the guarded stance pays its own offense through STANCE.
   public wallDrag(session: Session): number {
-    const block = this.equippedItem(session, "shield")?.tmpl.block ?? 0;
+    const block = this.shieldRaised(session)?.tmpl.block ?? 0;
     return 1 - Math.max(0, block - SHIELD_DRAG_FREE) * SHIELD_DRAG_PER_BLOCK;
   }
 
@@ -9392,6 +9394,32 @@ export class ZoneDO implements DurableObject {
   // parrying blade (a weapon with a block stat: sword-breaker, king's-guard)
   // adds its own catch on top. The turtle's weapon is part of the wall.
   public equippedBlock(session: Session): number {
+    const p = this.blockParts(session);
+    return p.shield + p.parry;
+  }
+
+  // The shield is RAISED only when it is on the arm, the weapon leaves a hand
+  // for it, and no flame fills that hand. A lowered shield blocks nothing,
+  // drags nothing and is never the thing that caught a blow (2026-12-02).
+  public shieldRaised(session: Session) {
+    const w = this.equippedItem(session, "weapon");
+    const s = this.equippedItem(session, "shield");
+    if (!s || (!!w && hasTrait(w.tmpl, "two-handed")) || light.handFlame(session)) return null;
+    return s;
+  }
+
+  // One roll at the summed odds, then the catch goes to whichever piece did
+  // it, in proportion to its share — so the total never changes, but a parry
+  // blade's catch wears the blade and never fires the shield's spikes.
+  public rollCatch(session: Session) {
+    const p = this.blockParts(session);
+    const total = p.shield + p.parry;
+    if (!chance(total)) return null;
+    if (p.shield > 0 && (p.parry <= 0 || chance(p.shield / total))) return { item: p.shieldItem!, shield: true };
+    return p.parryItem ? { item: p.parryItem, shield: false } : null;
+  }
+
+  private blockParts(session: Session) {
     let block = 0;
     const w = this.equippedItem(session, "weapon");
     const s = this.equippedItem(session, "shield");
@@ -9415,8 +9443,8 @@ export class ZoneDO implements DurableObject {
       // (Stance only sweetens a shield you actually carry; bare guarded gets nothing.)
       if (session.stance === "guarded") block += GUARDED_BLOCK_BONUS * (hasTrait(s.tmpl, SIG.setWall) ? 2 : 1); // SIGNATURE: the drake-scale shield
     }
-    if (w && w.tmpl.block > 0) block += w.tmpl.block * Math.max(0, w.carried.condition) / 100;
-    return block;
+    const parry = w && w.tmpl.block > 0 ? w.tmpl.block * Math.max(0, w.carried.condition) / 100 : 0;
+    return { shield: block, parry, shieldItem: block > 0 ? s : null, parryItem: parry > 0 ? w : null };
   }
 
   // A one-word read on how worn a piece is, for the inventory line.

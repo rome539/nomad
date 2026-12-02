@@ -11752,6 +11752,8 @@ export const SODDEN_COLD_MULT   = 1.75; // ...and often steals a sodden one's
 // next person to add a piece of gear has to make the same call.
 export const MATERIAL_STONE = new Set([
   "hammerstone", "throwing-shard", "loose-rock", "gravestone-shield",
+  // a flag of dressed stone in an iron rim: the stone is the shield (2026-12-02)
+  "flagstone-shield", "sleepers-flag",
 ]);
 export const MATERIAL_BONE = new Set([
   // bone, tusk, antler, horn, shell, coral, chitin — the damp has almost no
@@ -11765,6 +11767,8 @@ export const MATERIAL_BONE = new Set([
   "knights-kite-shield",
   "horn-plated-cap", "drake-scale-shield", "pale-scale-mantle", "glutton-skull-helm",
   "crab-shell-casque", "shell-plate", "shell-cracker", "the-filed-edge", "cast-antler-crown",
+  // fang and claw are the edge (2026-12-02)
+  "spider-fang-dirk", "cougar-claw-knife",
 ]);
 export const MATERIAL_WOOD = new Set([
   "lopped-stave", "quarterstaff", "masons-mallet", "splintered-cudgel",
@@ -11793,9 +11797,14 @@ export const MATERIAL_HIDE = new Set([
   "bristle-hide-jack", "shadow-treads", "rat-mantle", "hill-wolf-jerkin",
   "adder-skin-boots", "glutton-hide-coat", "lion-pelt-cloak", "white-rat-mantle", "old-greys-mantle", "bearskin-mantle",
   "lead-wolf-ruff", "white-hide-targe", "the-white-roe",
+  // leather and hide that fell through to steel until 2026-12-02
+  "cougar-hide-cloak", "brood-hide-jack", "clay-stiff-apron", "hound-leather-boots",
+  "leather-hard-hat", "bat-leather-hood", "swallowed-boots",
 ]);
 export const MATERIAL_CLOTH = new Set([
   "the-cold-lining", // legendary.ts: straw packed under waxed linen
+  // linen, greased cloth and a silk upper, steel until 2026-12-02
+  "grave-cloth", "crawlers-wraps", "silk-bound-treads",
   // wet wool and linen go faster than tanned hide, which is why cloth sits
   // ABOVE leather below and not beneath it
   "padded-jerkin", "rag-vest", "moss-packed-jerkin", "cork-lined-jack",

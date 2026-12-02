@@ -732,7 +732,11 @@ export async function cmdStudy(z: ZoneDO, session: Session, arg: string): Promis
   const living = ask.dead ? null : z.findCreatureIn(session.roomId, arg);
   // You can't study what you can't see — a hidden lurker isn't there yet,
   // unless a light has caught it, as the look shows (ai.lurkerFoundBy).
-  const visible = living && !(living.hidden && LURKERS.has(living.templateId) && !living.target && !ai.lurkerFoundBy(z, session)) && !z.mossUnseen(living, session) ? living : null;
+  // ...AND ONE GONE BACK INTO THE DARK MID-FIGHT is not there to anyone (2026-12-02:
+  // a bystander could study it by name while it waited on someone else), exactly
+  // as the look and the chips have it.
+  const lurking = !!living && LURKERS.has(living.templateId) && !!living.hidden && !living.joinedOpenly;
+  const visible = living && !(lurking && (living.target || !ai.lurkerFoundBy(z, session))) && !z.mossUnseen(living, session) ? living : null;
   const corpse = visible ? null : study.findCorpse(z, session.roomId, ask.dead ? ask.rest : arg);
   if (!visible && !corpse) return z.send(session, "Nothing by that name is here to study.");
   // A body something is eating is its meal, not your page.

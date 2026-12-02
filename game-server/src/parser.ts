@@ -135,7 +135,7 @@ export const DIRECTIONS: Record<string, string> = {
 
 export const VERB_ALIASES: Record<string, Verb> = {
   look: "look", l: "look", x: "look", examine: "look", read: "look", inspect: "look",
-  go: "go", walk: "go", run: "go", move: "go", head: "go", climb: "go",
+  go: "go", walk: "go", run: "go", move: "go", head: "go", climb: "go", crawl: "go", // crawl: a grubbets' crawl is a way like any other (cavework)
   say: "say", "'": "say", talk: "say", speak: "say",
   shout: "shout", yell: "shout", holler: "shout", bellow: "shout", scream: "shout",
   attack: "attack", kill: "attack", k: "attack", hit: "attack", fight: "attack",

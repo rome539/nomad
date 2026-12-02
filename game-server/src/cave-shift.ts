@@ -117,15 +117,17 @@ type ExitRow = { room_id: string; dir: string; to_room: string; key_item: string
 const taken = new Map<string, ExitRow>(); // a closed way's row, kept to put back: "from>to"
 
 function wayRows(z: ZoneDO, a: string, b: string): ExitRow[] {
-  return (z.world!.exits.get(a) ?? []).filter((e) => e.to_room === b) as ExitRow[];
+  return (z.world!.exits.get(a) ?? []).filter((e) => e.to_room === b && !(e as { crawl?: boolean }).crawl) as ExitRow[];
 }
 /** Shut a passage both ways (idempotent). */
 function closeWay(z: ZoneDO, a: string, b: string): boolean {
   let changed = false;
   for (const [x, y] of [[a, b], [b, a]]) {
     const list = z.world!.exits.get(x) ?? [];
+    // A grubbets' crawl is never the doorway (2026-12-02): the fall or the slab owns
+    // the authored exit, kept here to put back; a crawl beside it is left alone.
     const keep = list.filter((e) => {
-      if (e.to_room !== y) return true;
+      if (e.to_room !== y || (e as { crawl?: boolean }).crawl) return true;
       taken.set(x + ">" + y, e as ExitRow);
       return false;
     });
@@ -139,7 +141,9 @@ function openWay(z: ZoneDO, a: string, b: string): void {
   let changed = false;
   for (const [x, y] of [[a, b], [b, a]]) {
     const row = taken.get(x + ">" + y);
-    const list = z.world!.exits.get(x) ?? [];
+    // the doorway comes back whole, and a crawl dug round it (cavework) goes
+    const list = (z.world!.exits.get(x) ?? []).filter((e) => !(row && e.to_room === y && (e as { crawl?: boolean }).crawl));
+    if (list.length !== (z.world!.exits.get(x) ?? []).length) { z.world!.exits.set(x, list); changed = true; }
     if (row && !list.some((e) => e.to_room === y)) { list.push(row); z.world!.exits.set(x, list); changed = true; }
     taken.delete(x + ">" + y);
   }
@@ -157,7 +161,7 @@ export function closedWays(z: ZoneDO): Set<string> {
   return out;
 }
 function dirOf(z: ZoneDO, from: string, to: string): string | undefined {
-  return (z.world!.exits.get(from) ?? []).find((e) => e.to_room === to)?.dir ?? taken.get(from + ">" + to)?.dir;
+  return taken.get(from + ">" + to)?.dir ?? (z.world!.exits.get(from) ?? []).find((e) => e.to_room === to)?.dir;
 }
 
 /** Can `a` still reach `b` without the passage between them and without the rooms in `banned`? */
@@ -166,6 +170,9 @@ function reaches(z: ZoneDO, a: string, b: string, banned: Set<string>, without?:
   for (const at of q) {
     for (const e of z.world!.exits.get(at) ?? []) {
       if (e.key_item && !z.openDoors.has(`${at}:${e.dir}`)) continue;
+      // A CRAWL IS NOT A WAY ROUND (2026-12-02): it falls in when the grubbets leave,
+      // so it may never be what makes a fall, a slab or a flood safe.
+      if ((e as { crawl?: boolean }).crawl) continue;
       const to = e.to_room;
       if (within && !within.has(to)) continue; // the bottom floor stays whole by its own ways
       if (without && ((at === without[0] && to === without[1]) || (at === without[1] && to === without[0]))) continue;
@@ -348,7 +355,10 @@ function water(z: ZoneDO, w: Ways, now: number): void {
     // low ways go on up, and every one of them was told rising, then going down,
     // with nothing changed in the words or the picture.
     const line = w.level > was ? "The water is rising. It comes in from the walls and the floor, brown with the wood's rain." : "The water is going down, slowly, leaving a line of silt on the rock where it stood.";
-    const depth = (r: string, l: number) => FLOOD_SHUT_ROOMS.has(r) ? l : Math.min(l, 2);
+    // A low way below the roof is knee-deep like the rest; the top is only ever told as
+    // it fills (2026-12-02: the Silted Pipe, kept open so the cave stays joined, was
+    // told the water rose and drew it deeper while its words stayed at the knee).
+    const depth = (_r: string, l: number) => Math.min(l, 2);
     for (const r of [...FLOOD_RISE_ROOMS, ...FLOOD_SHUT_ROOMS]) {
       if (filled.includes(r) || drained.includes(r) || depth(r, w.level) === depth(r, was)) continue;
       tell(z, r, line);
@@ -388,7 +398,7 @@ function stone(z: ZoneDO, w: Ways, now: number): void {
   wholeFloor(z, w);
   const ways: Way[] = [];
   for (const a of STONE_ROOMS) for (const e of z.world!.exits.get(a) ?? []) {
-    if (STONE_ROOMS.has(e.to_room) && a < e.to_room && !e.key_item) ways.push([a, e.to_room]);
+    if (STONE_ROOMS.has(e.to_room) && a < e.to_room && !e.key_item && !(e as { crawl?: boolean }).crawl) ways.push([a, e.to_room]); // a slab never closes a crawl
   }
   for (let n = 0; n < STONE_MOVES && w.stone.length < STONE_SHUT_MAX; n++) {
     const free = ways.filter(([a, b]) => !w.stone.some(([x, y]) => x === a && y === b) && !opening.some(([x, y]) => x === a && y === b) && mayShutStone(z, a, b, w));
@@ -406,6 +416,34 @@ function stone(z: ZoneDO, w: Ways, now: number): void {
 
 // ---- WHAT THE REST OF THE GAME ASKS --------------------------------------------
 
+/** Every way a fall or a slab blocks now, with its doorway's direction from each side
+ *  (read from the doorway record, not from whatever exit stands there). After a
+ *  restart the closures are put back first, so a crawl through one finds it blocked. */
+export interface Blocked { a: string; b: string; dirA: string; dirB: string; kind: "fall" | "slab" }
+export function blockedWays(z: ZoneDO): Blocked[] {
+  const w = read(z);
+  if (!w || !z.world) return [];
+  for (const f of w.falls ?? []) closeWay(z, f.a, f.b);
+  for (const [a, b] of w.stone ?? []) closeWay(z, a, b);
+  const out: Blocked[] = [];
+  const add = (a: string, b: string, kind: Blocked["kind"]) => {
+    const dirA = dirOf(z, a, b), dirB = dirOf(z, b, a);
+    if (dirA && dirB) out.push({ a, b, dirA, dirB, kind });
+  };
+  for (const f of w.falls ?? []) add(f.a, f.b, "fall");
+  for (const [a, b] of w.stone ?? []) add(a, b, "slab");
+  return out;
+}
+
+/** Walking into a slab with no crawl round it: it is shut, said so. */
+export function slabLine(z: ZoneDO, roomId: string, dir: string): string | null {
+  for (const [a, b] of read(z)?.stone ?? []) {
+    const other = a === roomId ? b : b === roomId ? a : null;
+    if (other && dirOf(z, roomId, other) === dir) return `A slab of the dressed stone stands across the doorway ${dir}, flush with the wall. There is no way through.`;
+  }
+  return null;
+}
+
 let parsedFor = "", parsed: Ways | null = null;
 /** The saved state, read once per change (asked on every creature step). */
 function read(z: ZoneDO): Ways | null {
@@ -419,7 +457,8 @@ function read(z: ZoneDO): Ways | null {
 export function waterIn(z: ZoneDO, roomId: string): number {
   if (!FLOOD_SHUT_ROOMS.has(roomId) && !FLOOD_RISE_ROOMS.has(roomId)) return 0;
   const level = read(z)?.level ?? 0;
-  return FLOOD_SHUT_ROOMS.has(roomId) ? level : Math.min(level, 2);
+  // the top only in a low way the water has actually shut (floodShut); one kept open stands at the knee
+  return FLOOD_SHUT_ROOMS.has(roomId) && floodShut(z, roomId) ? level : Math.min(level, 2);
 }
 
 /** A room full to the roof: nobody goes in (they may always come out). */
