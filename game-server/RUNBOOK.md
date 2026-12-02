@@ -94,11 +94,37 @@ The first time only, production has no record yet:
 
     node scripts/migrate.mjs --remote --baseline <last migration already applied>
 
+### Rolling the Worker back to a build from before 2026-11-30
+
+Builds before the seed split (b057046) do not know the `b:seeded` row in the
+world's storage. Woken on it, such a build deletes the row on its first save
+and then lays every taken floor item down again and fills every empty den at
+once. Prepare the storage first:
+
+1. Deploy the **current** build with the switch on:
+   `npx wrangler deploy --var SIM_LEDGERS_IN_META:1`.
+   Its first save (within seconds of the world waking) writes both ledgers
+   into `b:meta` and deletes `b:seeded` in one transaction.
+2. Let the world wake and save once: open the game, or wait for the next
+   tick with a player on.
+3. Roll back: `npx wrangler rollback` (or deploy the older commit).
+   It finds the ledgers in `b:meta`, where it always looked.
+4. Coming forward again: deploy the current build **without** the switch.
+   It reads the ledgers out of `b:meta` and moves them back into `b:seeded`
+   on its first save.
+
+Do not skip step 1. If an unprepared rollback already ran, the old build
+rebuilt its ledgers from the spawn table after it had re-laid and refilled;
+the extra loot and creatures are in the world, and coming forward again does
+not take them back. The checks for all of this are `scripts/test-seed-ledgers.mjs`.
+
 ### A bad migration, or bad data
 
 1. **Stop the bleeding first.** If the new code is what is writing bad rows,
    roll the Worker back (`npx wrangler rollback`) before touching the database,
    or the restored database is damaged again at once.
+   Rolling back to a build from before 2026-11-30 needs the world's storage
+   prepared first (the section above), or the world re-lays its loot.
 2. **Find the moment.** Use the restore point the migration tool printed, or
    ask for the bookmark of a time just before the damage:
    `npx wrangler d1 time-travel info nomad --timestamp=2026-11-10T14:30:00Z`

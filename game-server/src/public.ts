@@ -1738,6 +1738,8 @@ export const PAGE = `<!doctype html>
   #log .r-rare      { color: hsl(214, var(--rar-s, 58%), var(--rar-l, 68%)); }
   #log .r-epic      { color: hsl(275, var(--rar-s, 58%), var(--rar-l, 68%)); }
   #log .r-legendary { color: hsl(42, var(--rar-s, 58%), var(--rar-l, 68%)); }
+  #log .wear-mid { color: var(--wear); }
+  #log .wear-bad { color: var(--blood); }
   /* ...and by the paperdoll's slots and the forge's recipe list, which are
      nothing but gear from top to bottom. */
   #bdoll .dslot .it.r-common    { color: var(--dim); }
@@ -5268,8 +5270,26 @@ function paintRarity(el, text) {
     el.appendChild(rn);
     at = m.index + m[0].length;
   }
-  if (at < s.length) el.appendChild(document.createTextNode(s.slice(at)));
+  if (at < s.length) paintWear(el, s.slice(at));
   return true;
+}
+// THE WEAR IN THE TYPED LIST, COLOURED AS THE PACK WINDOW COLOURS IT (rome, 2026-12-01).
+// Only in the tags after a gear name ("— armor, worn, battered"), and only the three
+// words COND_CLS colours there: battered in the wear colour, failing and nearly broken
+// in blood. "sound" and "worn" stay plain, as they are in the window.
+function paintWear(el, t) {
+  var re = /(, |— )(battered|failing|nearly broken)(?=,|[)]|$)/g;
+  var at = 0, m;
+  while ((m = re.exec(t)) !== null) {
+    var start = m.index + m[1].length;
+    if (start > at) el.appendChild(document.createTextNode(t.slice(at, start)));
+    var w = document.createElement("span");
+    w.textContent = m[2];
+    w.className = COND_CLS[m[2]];
+    el.appendChild(w);
+    at = start + m[2].length;
+  }
+  if (at < t.length) el.appendChild(document.createTextNode(t.slice(at)));
 }
 // A MODAL'S NOTE LINE IS PROSE FROM THE SERVER AND MAY NAME GEAR.
 //
@@ -15213,6 +15233,10 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // which needs none.
   if (wxKind === "snow" && !roofedWx && wxHour && !lit && !singleLayer && scene) tint = "snow-" + wxHour;
   if (wxLayer && tint === "after-rain") tint = wxLayer;
+  // A CAVE MOUTH TAKES THE WOOD'S RAIN (rome, 2026-12-01: rain in the wood, and the
+  // Heave in clear day). Under its roof nothing falls on the floor, but the light
+  // down the hole is the wood's, so the ground takes the wood's own grade.
+  if (roofedWx && kind === "cave-mouths" && tint === "after-rain" && (lastSky === "rain" || lastSky === "fog")) tint = lastSky;
   if (rainDawn && !lit && !singleLayer && scene) tint = "rain-dawn";
   if (rainDusk && !lit && !singleLayer && scene) tint = "rain-dusk";
   // A FOGGY DAWN IS STILL A DAWN (rome, 2026-10-26): its ground takes the dawn

@@ -10137,6 +10137,12 @@ export const ART_ROOMS = new Set<string>([
 // (events.roomWater, 1-3): a hand deep in the Black Water Hall, over the knee
 // on the Drowned Flags.
 export const CAVE_STANDING_WATER: Record<string, number> = { "the-black-water-hall": 1, "the-drowned-flags": 2 };
+// The wood's weather, as it comes down a cave mouth (zone.ts look; the picture's skyFor reads the same).
+export const MOUTH_WEATHER: Record<string, string> = {
+  rain: "The wood's rain is coming down the way in overhead, and the light that comes with it is grey.",
+  fog: "The wood's fog hangs in the way in overhead, and what light comes down through it is white and thin.",
+  snow: "Snow is falling in the wood overhead, and a little of it drifts down the way in and melts on the ground.",
+};
 export const CAVE_MOUTHS = new Set<string>(["the-ditch-sink", "the-root-fall", "the-heave", "the-break-pool", "the-spring-throat", "the-fern-hole"]);
 export const ROOF_SHOWS_OUTSIDE = new Set<string>(["the-mine-mouth", "the-village-smithy"]);
 export const INDOOR_ROOMS = new Set<string>([
@@ -10148,6 +10154,11 @@ export const INDOOR_ROOMS = new Set<string>([
   "the-boundary-cave-slope", "the-boundary-cave",
   "the-pile-cave",
   "the-charcoal-hut", "the-withy-hut",                                  // the wood's two boltholes
+  // THE DARK UNDER THE ROOT-CEILING (rome, 2026-12-01: the rain put his torch out in
+  // the Drip Line, and `look sky` showed rain). The ground table always said these
+  // had no sky and no weather (TERRAIN_RULES under-roots); they were never roofed.
+  "the-black-loam", "the-buried-lane", "the-clay-shelf", "the-drip-line", "the-flint-floor", "the-last-light",
+  "the-low-sump", "the-lower-ditch", "the-old-course", "the-still-pool", "the-tree-fall", "the-under-roots", "the-dark-behind",
   "the-smithy", "the-reeves-house", "the-reeves-loft", "the-north-house", // the Field End
   "the-bare-chapel", "the-mill", "the-wheel-pit",
   "the-black-hut", "the-warreners-lodge", "the-lodge-loft",             // the Waste

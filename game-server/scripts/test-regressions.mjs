@@ -6318,7 +6318,7 @@ try {
     // one rule for both: the lid shut, less the full moon that shows through
     assert.match(zu, /export function skyCovered\(now = Date\.now\(\)\): boolean \{\n  return !lidOpen\(now\) && !\(isNight\(now\) && isFullMoon\(now\)\);/);
     // the picture: a covered spell is drawn as the after-rain sky at its hour
-    assert.match(z, /\|\| !!\(seesOut \? events\.rainNextDoor\(this, roomId\) : events\.rainNearby\(this, roomId\)\) \|\| skyCovered\(\);/, 'the page is sent the grey sky');
+    assert.match(z, /\|\| !!\(seesOut \? events\.rainNextDoor\(this, out\) : events\.rainNearby\(this, out\)\) \|\| skyCovered\(\);/, 'the page is sent the grey sky');
     // the words: look sky says the cloud has it, ahead of the stars and the moon
     const i = ev.indexOf('if (skyCovered() &&'), j = ev.indexOf('if (isNight()) return `${SKY_NIGHT}');
     assert.ok(i > 0 && i < j, 'the covered line answers before the starry night');
@@ -7228,6 +7228,47 @@ try {
     assert.match(ai, /const base = z\.variantBase\?\.get\(templateId\);\n  if \(near === Infinity && base\) for \(const s of world\.mobSpawns\) \{\n    if \(s\.template_id !== base/, 'livingHomes falls back to the rows it is born on');
     const b = readFileSync(new URL('../src/beasts.ts', import.meta.url), 'utf8');
     for (const t of ['stone-adder', 'the-follower']) assert.ok(b.includes(`"${t}"`), `${t} has its place in beasts`);
+  });
+
+  check('a cave mouth wears the wood\'s weather, in its picture and its words (2026-12-01)', () => {
+    // Rain in the wood, and the Heave stood in clear day: it read its own dry cave weather.
+    const ex = new Map([
+      ['the-heave', [{ dir: 'up', to_room: 'the-buckled-ground' }, { dir: 'east', to_room: 'the-root-fall' }, { dir: 'south', to_room: 'the-break-pool' }]],
+      ['the-root-fall', [{ dir: 'west', to_room: 'the-heave' }, { dir: 'east', to_room: 'the-rubble-slope' }]],
+      ['the-break-pool', [{ dir: 'north', to_room: 'the-heave' }, { dir: 'south', to_room: 'the-wet-passage' }]],
+    ]);
+    const me = { world: { exits: ex }, regionOf: (r) => r === 'the-buckled-ground' ? 'wood' : 'cave' };
+    for (const r of ['the-heave', 'the-root-fall', 'the-break-pool']) assert.equal(ZoneDO.prototype.mouthOpensOn.call(me, r), 'the-buckled-ground', r + ' reads the wood over the hole');
+    const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zs, /const out = CAVE_MOUTHS\.has\(roomId\) \? this\.mouthOpensOn\(roomId\) : roomId;/, 'skyFor asks the wood');
+    assert.match(zs, /events\.weatherNow\(this, out\) === "rain"/, 'for the rain');
+    assert.match(zs, /const mouthWx = MOUTH_WEATHER\[this\.skyFor\(room\.id\)\];/, 'and the words say what the picture shows');
+  });
+
+  check('the typed list colours the wear as the pack window does (2026-12-01)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const grab = (n) => { const i = pub.indexOf('\nfunction ' + n + '('); let d = 0; for (let k = pub.indexOf('{', i); ; k++) { if (pub[k] === '{') d++; else if (pub[k] === '}' && --d === 0) return pub.slice(i + 1, k + 1); } };
+    const cond = pub.match(/var COND_CLS = (\{[\s\S]*?\});/)[1];
+    const mk = (tag) => ({ tag, children: [], className: '', textContent: '', appendChild(c) { this.children.push(c); } });
+    const document = { createElement: mk, createTextNode: (t) => ({ text: t }) };
+    const paintWear = Function('document', 'var COND_CLS = ' + cond + ';\n' + grab('paintWear') + '\nreturn paintWear;')(document);
+    const run = (t) => { const el = mk('div'); paintWear(el, t); return el.children.map((c) => c.text ?? `[${c.className}:${c.textContent}]`).join(''); };
+    assert.equal(run(' [rare] (+4 dmg) \u2014 weapon, wielded, battered'), ' [rare] (+4 dmg) \u2014 weapon, wielded, [wear-mid:battered]');
+    assert.equal(run(' [epic] (4 armor) \u2014 armor, worn, nearly broken, quiet'), ' [epic] (4 armor) \u2014 armor, worn, [wear-bad:nearly broken], quiet');
+    assert.equal(run(' [common] \u2014 failing'), ' [common] \u2014 [wear-bad:failing]');
+    assert.equal(run(' [epic] \u2014 cloak, worn, sound'), ' [epic] \u2014 cloak, worn, sound', 'sound and worn stay plain, as in the window');
+    assert.match(pub, /if \(at < s\.length\) paintWear\(el, s\.slice\(at\)\);/, 'the tags after a gear name are painted');
+  });
+
+  check('the dark under the root-ceiling is roofed: no rain, no sky (2026-12-01)', () => {
+    // The rain put a torch out in the Drip Line, and look sky showed rain.
+    const zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
+    const rule = zd.match(/\["under-roots", \/\^the-\(([a-z|-]+)\)\$\/\]/)[1].split('|').map((r) => 'the-' + r);
+    const indoor = zd.slice(zd.indexOf('export const INDOOR_ROOMS'), zd.indexOf(']);', zd.indexOf('export const INDOOR_ROOMS')));
+    assert.ok(rule.length >= 13, 'the under-roots ground: ' + rule.length);
+    for (const r of rule) assert.ok(indoor.includes(`"${r}"`), r + ' is under a roof');
+    const ev = readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8');
+    assert.match(ev, /return wxPhase\(z, "rain", roomId\) === "active" && OUTDOOR_ROOMS\.has\(roomId\);/, 'and rain falls only out of doors');
   });
 
   check('trees outside a bear cave are clawed while a bear lives in it (2026-11-28)', () => {

@@ -41,7 +41,9 @@ const flat = (el) => el._kids.length ? el._kids.map(flat).join("") : el._text;
 
 const ctx = {};
 new Function("ctx", "document", "rarityClass",
-  fn("paintRarity") + fn("setNote") + "ctx.paintRarity=paintRarity; ctx.setNote=setNote;")(
+  // paintRarity hands the tags after a name to paintWear, which reads COND_CLS (2026-12-01)
+  "var COND_CLS = " + src.match(/var COND_CLS = (\{[\s\S]*?\});/)[1] + ";\n" +
+  fn("paintRarity") + fn("paintWear") + fn("setNote") + "ctx.paintRarity=paintRarity; ctx.setNote=setNote;")(
   ctx, { createElement: mk, createTextNode: (t) => { const e = mk(); e.textContent = t; return e; } },
   (r) => "r-" + r);
 

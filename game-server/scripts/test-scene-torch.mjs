@@ -876,6 +876,16 @@ for (const room of windows) for (const [sky, n, low] of [["dawn", 0, 1], ["dusk"
 }
 t("every window shows the sky outside, dry inside", bad.length === 0, bad.slice(0, 4).join(" | "));
 
+// A CAVE MOUTH TAKES THE WOOD'S RAIN (rome, 2026-12-01: raining in the wood, and the
+// Heave stood in clear day). The server sends a mouth the wood's sky with the covered
+// flag; the ground takes the wood's rain grade, and nothing falls in under the roof.
+ctx.paint("cave", "rain", "cave-mouths", "the-heave", 0, 0, "", 0, 0, true, 0, 0);
+t("a cave mouth in the wood's rain is its day ground", /cave-mouths-day\.webp/.test(strip(sceneEl.style.backgroundImage)), strip(sceneEl.style.backgroundImage));
+t("...in the wood's rain grade", / t-rain( |$)/.test(" " + sceneEl.className), sceneEl.className);
+t("...with no rain falling under the roof", !ctx.weather(), String(ctx.weather()));
+ctx.paint("cave", "day", "cave-mouths", "the-heave", 0, 0, "", 0, 0, true, 0, 0);
+t("...and a clear day keeps no tint", !/ t-(rain|after-rain)( |$)/.test(" " + sceneEl.className), sceneEl.className);
+
 // ---- THE TIDE, DRAWN OVER THE GROUND -------------------------------------
 console.log(fail ? "\n" + fail + " FAILED" : "\nall good");
 process.exit(fail ? 1 : 0);

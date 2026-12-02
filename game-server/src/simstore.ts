@@ -172,6 +172,11 @@ export interface SimCache {
   metaWroteAt: number; // ms b:meta last landed — the savedAt/arrivals churn throttle
   walkedWroteAt: number; // ms b:walked last landed — the walk churn throttle (0 = never, so a crossover's first write is never swallowed)
   lastFullFlushAt: number;
+  // ROLLBACK COMPATIBILITY (2026-12-01). True only while preparing a downgrade to a
+  // build from before the seed split (b057046): the ledgers ride inside b:meta,
+  // where that build reads them, and b:seeded is deleted in the same transaction,
+  // so its stray sweep has nothing to take. Set from env SIM_LEDGERS_IN_META=1.
+  ledgersInMeta?: boolean;
 }
 
 export function newCache(): SimCache {
@@ -300,11 +305,12 @@ function groundBlobs(state: SimState, shardOfRoom?: (roomId: string) => string):
   return blobs;
 }
 
-function metaBlob(state: SimState): string {
+function metaBlob(state: SimState, withLedgers = false): string {
   const out: Record<string, unknown> = {};
   for (const f of META_FIELDS) {
     out[f] = (state as unknown as Record<string, unknown>)[f] ?? null;
   }
+  if (withLedgers) Object.assign(out, ledgerLists(state));
   return JSON.stringify(out);
 }
 
@@ -326,18 +332,56 @@ function walkedBlobs(state: SimState): Map<string, string> {
 
 /** The two seed ledgers, alone in their row, sorted so the same lists always
  *  give the same string. */
-function seededBlob(state: SimState): string {
+function ledgerLists(state: SimState): { placedSpawns: string[]; seededDens: string[] } {
   const st = state as unknown as Record<string, unknown>;
   const list = (v: unknown) => (Array.isArray(v) ? [...(v as string[])].sort() : []);
-  return JSON.stringify({ placedSpawns: list(st.placedSpawns), seededDens: list(st.seededDens) });
+  return { placedSpawns: list(st.placedSpawns), seededDens: list(st.seededDens) };
+}
+function seededBlob(state: SimState): string {
+  return JSON.stringify(ledgerLists(state));
 }
 
-function stableMeta(state: SimState): string {
+function stableMeta(state: SimState, withLedgers = false): string {
   const out: Record<string, unknown> = {};
   for (const f of META_FIELDS) {
     if (!CHURN_META.has(f)) out[f] = (state as unknown as Record<string, unknown>)[f] ?? null;
   }
+  if (withLedgers) Object.assign(out, ledgerLists(state));
   return JSON.stringify(out);
+}
+
+// THE LEDGERS, FROM WHEREVER THEY ARE (2026-12-01). b:seeded is the copy since the
+// split, b:meta the copy before it and while a downgrade is being prepared. Both
+// can be present (a rollback and a re-upgrade), and a copy can be malformed. A key
+// in either copy means "laid down once", so the two are UNIONED: a union can never
+// lay anything twice. With no readable copy at all the ledger is left UNDEFINED,
+// never [] - an empty list would mean "lay every spawn again", which is how a lost
+// ledger turned into re-seeded loot (zone.ts init treats undefined as unknown).
+type Ledgers = { placedSpawns?: string[]; seededDens?: string[]; seededOk: boolean; metaHas: boolean };
+const isStrList = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+function readLedgers(rows: Map<string, string>, meta: Record<string, unknown> | null): Ledgers {
+  const placed: string[][] = [], dens: string[][] = [];
+  let seededOk = false;
+  const sd = rows.get(B_SEEDED);
+  if (sd !== undefined) {
+    let p: unknown = null;
+    try { p = JSON.parse(sd); } catch { p = null; }
+    const o = p && typeof p === "object" ? p as Record<string, unknown> : null;
+    if (o && isStrList(o.placedSpawns) && isStrList(o.seededDens)) {
+      placed.push(o.placedSpawns); dens.push(o.seededDens); seededOk = true;
+    } else {
+      if (o && isStrList(o.placedSpawns)) placed.push(o.placedSpawns);
+      if (o && isStrList(o.seededDens)) dens.push(o.seededDens);
+      console.warn(`simstore: ${B_SEEDED} is malformed; reading what of it is whole, with b:meta's copy if it has one`);
+    }
+  }
+  const metaHas = !!meta && (isStrList(meta.placedSpawns) || isStrList(meta.seededDens));
+  if (meta && isStrList(meta.placedSpawns)) placed.push(meta.placedSpawns);
+  if (meta && isStrList(meta.seededDens)) dens.push(meta.seededDens);
+  const union = (ls: string[][]) => (ls.length ? [...new Set(ls.flat())] : undefined);
+  const out = { placedSpawns: union(placed), seededDens: union(dens), seededOk, metaHas };
+  if (!out.placedSpawns || !out.seededDens) console.warn(`simstore: no readable ${!out.placedSpawns ? "placedSpawns" : "seededDens"} ledger in ${B_SEEDED} or b:meta; the world treats it as unknown, not empty`);
+  return out;
 }
 
 // ---- hydration: rows -> the exact SimState shape zone.ts always hydrated from ----
@@ -372,6 +416,7 @@ function expandBundle(state: Record<string, unknown>, roomId: string, b: RoomBun
   if (b.tr) (state.traces as Record<string, Trace[]>)[roomId] = b.tr;
 }
 
+const ledgersRead = new WeakMap<object, Ledgers>();
 function unshardBlobs(rows: Map<string, string>): SimState {
   const state = emptyState();
   const walkSplit = [...rows.keys()].some(isWalkShard);
@@ -401,8 +446,10 @@ function unshardBlobs(rows: Map<string, string>): SimState {
     }
   }
   const m = rows.get(B_META);
+  let metaParsed: Record<string, unknown> | null = null;
   if (m) {
     const parsed = JSON.parse(m) as Record<string, unknown>;
+    metaParsed = parsed;
     for (const f of META_FIELDS) {
       if (parsed[f] !== null && parsed[f] !== undefined) state[f] = parsed[f];
     }
@@ -410,22 +457,16 @@ function unshardBlobs(rows: Map<string, string>): SimState {
     // b:meta. Read them from there exactly once — the first save writes
     // b:walked and strips them from meta in one transaction, after which
     // b:walked is the only copy and wins below.
-    // The seed ledgers, from meta only for a world saved before their split.
-    if (!rows.has(B_SEEDED)) {
-      if (parsed.placedSpawns !== null && parsed.placedSpawns !== undefined) state.placedSpawns = parsed.placedSpawns;
-      if (parsed.seededDens !== null && parsed.seededDens !== undefined) state.seededDens = parsed.seededDens;
-    }
     if (!rows.has(B_WALKED) && !walkSplit) {
       if (parsed.walked !== null && parsed.walked !== undefined) state.walked = parsed.walked;
       if (parsed.wallMarks !== null && parsed.wallMarks !== undefined) state.wallMarks = parsed.wallMarks;
     }
   }
-  const sd = rows.get(B_SEEDED);
-  if (sd) {
-    const parsed = JSON.parse(sd) as { placedSpawns?: string[]; seededDens?: string[] };
-    state.placedSpawns = parsed.placedSpawns ?? [];
-    state.seededDens = parsed.seededDens ?? [];
-  }
+  // The seed ledgers: b:seeded and b:meta's copy together (readLedgers).
+  const led = readLedgers(rows, metaParsed);
+  if (led.placedSpawns) state.placedSpawns = led.placedSpawns;
+  if (led.seededDens) state.seededDens = led.seededDens;
+  ledgersRead.set(state as object, led);
   // THE PLAYER ROWS WIN; the old one-row b:walked is read only by a world that
   // has not crossed over to them yet.
   if (walkSplit) {
@@ -503,9 +544,14 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
     // do. The pre-split b:ground is left to the stray sweep, so the first save
     // after the crossover writes every shard and deletes it in one transaction.
     for (const [k, v] of rows) if (isGroundShard(k)) cache.vals.set(k, v);
-    // The seed ledgers seed from their own row when it exists; a world saved
-    // before the split leaves it unseeded, so the first save writes it.
-    if (rows.has(B_SEEDED)) cache.vals.set(B_SEEDED, seededBlob(state));
+    // The seed ledgers seed from their own row when it is whole; a world saved
+    // before the split, or a malformed row, leaves it dirty ("" never matches), so
+    // the first save writes it whole - or, preparing a rollback, deletes it.
+    const led = ledgersRead.get(state as object);
+    // ...and it holds what is ON DISK, not the merged ledger: after a rollback
+    // b:meta's copy can carry keys b:seeded lacks, and the save that strips meta
+    // must write the union into b:seeded in the same transaction.
+    if (rows.has(B_SEEDED)) cache.vals.set(B_SEEDED, led?.seededOk ? rows.get(B_SEEDED)! : "");
     // THE WALK SPLIT, crossover discipline. A world whose b:walked row exists
     // has already crossed: seed it and b:meta and judge dirt normally. A world
     // without it still keeps the two player maps inside b:meta — leave B_WALKED
@@ -531,9 +577,11 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
       cache.walkedWroteAt = 0;
       cache.metaWroteAt = 0;
     }
-    // ...and before the seed split, meta still carries the ledgers: leave it
-    // unseeded so the first save writes it without them, beside b:seeded.
-    if (!rows.has(B_SEEDED)) { cache.vals.delete(B_META); cache.metaWroteAt = 0; }
+    // ...and while meta's copy and the wanted shape differ (meta still carries
+    // the ledgers after a rollback, or a rollback is being prepared and it does
+    // not yet), leave meta unseeded so the first save rewrites it in the same
+    // transaction that writes or deletes b:seeded.
+    if (!rows.has(B_SEEDED) || !!led?.metaHas !== !!cache.ledgersInMeta) { cache.vals.delete(B_META); cache.metaWroteAt = 0; }
     // Anything else in the table is a stray from an older shape (a crashed
     // half-migration can't exist — same transaction — but be thorough):
     // hold it for the delete sweep.
@@ -592,16 +640,22 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   // lets savedAt/arrivals land once a minute. Either way the write carries
   // the whole blob, churn included — savedAt on disk is never staler than
   // the throttle.
-  const mStable = stableMeta(state);
+  const inMeta = !!cache.ledgersInMeta;
+  const mStable = stableMeta(state, inMeta);
   let wroteMeta = false;
   if (fullFlush || cache.vals.get(B_META) !== mStable || now - cache.metaWroteAt >= META_THROTTLE_MS) {
-    puts.push([B_META, metaBlob(state)]);
+    puts.push([B_META, metaBlob(state, inMeta)]);
     cacheAs.push([B_META, mStable]);
     wroteMeta = true;
   }
   // The seed ledgers: written only when they changed (a deploy that adds a spawn).
+  // Preparing a rollback they ride in meta instead, and b:seeded goes in the same
+  // transaction (ledgersInMeta).
   const seeded = seededBlob(state);
-  if (fullFlush || cache.vals.get(B_SEEDED) !== seeded) {
+  const seededDel: string[] = [];
+  if (inMeta) {
+    if (cache.vals.has(B_SEEDED)) seededDel.push(B_SEEDED);
+  } else if (fullFlush || cache.vals.get(B_SEEDED) !== seeded) {
     puts.push([B_SEEDED, seeded]);
     cacheAs.push([B_SEEDED, seeded]);
   }
@@ -641,7 +695,7 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   // after a crossover, and any shard that has EMPTIED. That last one matters —
   // a region whose creatures all died or walked out would otherwise leave its
   // last population on disk forever, and the next load would hydrate ghosts.
-  const dels: string[] = [...walkDels];
+  const dels: string[] = [...walkDels, ...seededDel];
   const live = new Set([...shards.keys()].map((s) => B_CREATURES_PREFIX + s));
   for (const k of cache.vals.keys()) {
     if (!isOurs(k)) dels.push(k);

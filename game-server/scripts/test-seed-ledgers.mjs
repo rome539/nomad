@@ -1,0 +1,193 @@
+// THE SEED LEDGERS ACROSS A ROLLBACK (2026-12-01).
+//
+//   node scripts/test-seed-ledgers.mjs
+//
+// b057046 moved placedSpawns and seededDens out of b:meta into their own row,
+// b:seeded. The build before it (8b7e5d4) does not know that row: its loader
+// holds it as a stray and its first save deletes it, and with no ledger it lays
+// every ground spawn not on its floor again and fills every den whose creature
+// is dead. This runs the REAL storage and world code of both builds - the old
+// one straight out of git - on one SQLite sim_kv and a private copy of the local
+// world database, and checks:
+//   1. the bug, reproduced: an unprepared downgrade re-lays taken loot and
+//      refills empty dens, and deletes b:seeded;
+//   2. the fix: the current build run with SIM_LEDGERS_IN_META=1 folds the
+//      ledgers into b:meta and deletes b:seeded in one save, after which the old
+//      build lays and fills nothing again;
+//   3. the re-upgrade: the current build reads the ledgers back out of b:meta,
+//      splits them into b:seeded, lays a genuinely new floor spawn and fills a
+//      genuinely new den exactly once, and keeps b:meta small;
+//   4. unchanged ledgers are not rewritten outside a full flush;
+//   5. a missing, malformed or conflicting ledger never reads as a fresh world.
+import { createRequire } from 'node:module';
+import { readFile, mkdtemp, readdir, copyFile, rm } from 'node:fs/promises';
+import { execSync } from 'node:child_process';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
+
+const OLD = '8b7e5d488f6aac7a773d0d03635dfc4fd78370d5';
+const root = new URL('..', import.meta.url).pathname;
+const req = createRequire(join(root, 'package.json'));
+const { build } = req('esbuild');
+const { DatabaseSync } = req('node:sqlite');
+let fail = 0;
+const say = console.log;
+const t = (name, ok, why = '') => { say((ok ? '  ok   ' : '  FAIL ') + name + (ok ? '' : '   ' + why)); if (!ok) fail++; };
+
+const dir = await mkdtemp(join(tmpdir(), 'nomad-ledgers-'));
+const quiet = { log: console.log, warn: console.warn };
+const warnings = [];
+try {
+  // ---- the two builds ----------------------------------------------------
+  execSync(`git -C ${JSON.stringify(root)} archive ${OLD} src | tar -x -C ${JSON.stringify(dir)}`);
+  const bundle = async (srcDir, out) => build({
+    stdin: { contents: "export {ZoneDO} from './zone'; export * as simstore from './simstore';", resolveDir: srcDir, loader: 'ts' },
+    bundle: true, platform: 'node', format: 'esm', outfile: out, logLevel: 'silent', external: ['cloudflare:*'],
+    nodePaths: [join(root, 'node_modules')],
+    plugins: [{ name: 'text', setup(b) { b.onLoad({ filter: /(?:nip46-bunker|(?:vault|nostr|qrcode)-bundle)\.js$/ }, async (a) => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' })); } }],
+  });
+  await bundle(join(dir, 'src'), join(dir, 'old.mjs'));
+  await bundle(join(root, 'src'), join(dir, 'new.mjs'));
+  let fresh = 0; // a fresh module instance per load, so no world is cached across loads
+  const load = async (which) => import(pathToFileURL(join(dir, which + '.mjs')).href + '?n=' + (fresh++));
+
+  // ---- the clock, the world database, the sim storage ----------------------
+  const RD = Date; let NOW = RD.UTC(2026, 11, 1, 15);
+  globalThis.Date = class extends RD { constructor(...a) { a.length ? super(...a) : super(NOW); } static now() { return NOW; } };
+  console.log = () => {};
+  console.warn = (...a) => warnings.push(a.join(' '));
+  const d1 = process.env.NOMAD_SIM_DB_DIR || join(root, '.wrangler/state/v3/d1/miniflare-D1DatabaseObject');
+  const dbName = (await readdir(d1)).find((f) => f.endsWith('.sqlite') && f !== 'metadata.sqlite');
+  for (const f of (await readdir(d1)).filter((f) => f.startsWith(dbName))) await copyFile(join(d1, f), join(dir, f));
+  const world = new DatabaseSync(join(dir, dbName));
+  const stmt = (s, args = []) => ({ bind: (...a) => stmt(s, a), all: async () => ({ results: world.prepare(s).all(...args) }), first: async () => world.prepare(s).get(...args) ?? null, run: async () => ({ meta: {} }) });
+  const DB = { prepare: (s) => stmt(s), batch: async () => [] };
+
+  const simFile = join(dir, 'sim.sqlite');
+  const simDb = new DatabaseSync(simFile);
+  const writes = []; // every key written to sim_kv, in order
+  const kv = new Map();
+  const storage = {
+    sql: {
+      exec(q, ...args) {
+        const st = simDb.prepare(q);
+        const rows = /^\s*SELECT/i.test(q) ? st.all(...args) : (st.run(...args), []);
+        if (/^\s*INSERT INTO sim_kv/i.test(q)) writes.push(args[0]);
+        return { toArray: () => rows, one: () => rows[0] ?? null, [Symbol.iterator]: () => rows[Symbol.iterator]() };
+      },
+    },
+    transactionSync(f) { simDb.exec('BEGIN'); try { const r = f(); simDb.exec('COMMIT'); return r; } catch (e) { simDb.exec('ROLLBACK'); throw e; } },
+    get: async (k) => kv.get(k), put: async (k, v) => { kv.set(k, v); }, delete: async (k) => kv.delete(k), list: async () => new Map(),
+    setAlarm: async () => {}, getAlarm: async () => null, deleteAlarm: async () => {},
+    blockConcurrencyWhile: (f) => f(),
+  };
+  const rows = () => new Map(simDb.prepare('SELECT k, v FROM sim_kv').all().map((r) => [r.k, r.v]));
+  const snapshot = () => [...rows()];
+  const restore = (snap) => { simDb.exec('DELETE FROM sim_kv'); for (const [k, v] of snap) simDb.prepare('INSERT INTO sim_kv (k, v) VALUES (?, ?)').run(k, v); };
+
+  // One build waking on the storage, as a deploy does: load, then its first save.
+  const wake = async (which, env = {}) => {
+    const { ZoneDO } = await load(which);
+    const state = { storage, getWebSockets: () => [], blockConcurrencyWhile: (f) => f(), setWebSocketAutoResponse() {}, abort() {}, acceptWebSocket() {} };
+    const z = new ZoneDO(state, { DB, ...env });
+    z.ensureAlarm = async () => {};
+    await z.init('door');
+    NOW += 1000;
+    await z.persist();
+    return z;
+  };
+  const onFloor = (z, item, room) => (z.ground.get(room) ?? []).filter((i) => i === item).length;
+  const meta = () => JSON.parse(rows().get('b:meta'));
+
+  // ---- 0. a world on the current build, played a while -----------------------
+  const z0 = await wake('new');
+  const W = z0.world;
+  const fixed = W.groundSpawns.filter((g) => !g.regrows && onFloor(z0, g.item_id, g.room_id) === 1);
+  const G1 = fixed[0], G2 = fixed[1];   // G1 is taken, G2 stays on its floor
+  const dens = W.mobSpawns.filter((s) => z0.creatures.has(s.id) && !W.mobTemplates.get(s.template_id)?.is_boss);
+  const D1 = dens[0], D2 = dens[1];     // D1's creature is killed, D2's lives
+  z0.ground.set(G1.room_id, (z0.ground.get(G1.room_id) ?? []).filter((i) => i !== G1.item_id));
+  z0.creatures.delete(D1.id);
+  NOW += 60_000;
+  await z0.persist();
+  t('first light records every den it seeded', JSON.parse(rows().get('b:seeded')).seededDens.length === W.mobSpawns.length);
+  t('the current build keeps its ledgers in b:seeded', rows().has('b:seeded') && meta().placedSpawns === undefined);
+  const played = snapshot();
+  const metaSmall = rows().get('b:meta').length, seededSize = rows().get('b:seeded').length;
+
+  // ---- 1. the bug: an unprepared downgrade ----------------------------------
+  const zOld = await wake('old');
+  t('UNPREPARED (the bug): the old build deletes b:seeded', !rows().has('b:seeded'));
+  t('UNPREPARED (the bug): taken loot is laid again', onFloor(zOld, G1.item_id, G1.room_id) === 1, String(onFloor(zOld, G1.item_id, G1.room_id)));
+  t('UNPREPARED (the bug): an empty den is filled at once', zOld.creatures.has(D1.id));
+
+  // ---- 2. the fix: fold the ledgers into b:meta, then downgrade --------------
+  restore(played);
+  writes.length = 0;
+  await wake('new', { SIM_LEDGERS_IN_META: '1' });
+  t('PREPARED: one save folds the ledgers into b:meta', Array.isArray(meta().placedSpawns) && meta().placedSpawns.includes(`${G1.item_id}@${G1.room_id}`) && meta().seededDens.includes(D1.id));
+  t('PREPARED: ...and b:seeded is gone in the same save', !rows().has('b:seeded'));
+  const z2 = await wake('old');
+  t('PREPARED: the old build lays no taken loot again', onFloor(z2, G1.item_id, G1.room_id) === 0, String(onFloor(z2, G1.item_id, G1.room_id)));
+  t('PREPARED: ...leaves floor loot single', onFloor(z2, G2.item_id, G2.room_id) === 1, String(onFloor(z2, G2.item_id, G2.room_id)));
+  t('PREPARED: ...fills no empty den', !z2.creatures.has(D1.id));
+  t('PREPARED: ...keeps the living where they are', z2.creatures.has(D2.id) && z2.creatures.get(D2.id).roomId === z0.creatures.get(D2.id).roomId);
+  t('PREPARED: ...and its save keeps the ledgers in b:meta', meta().placedSpawns?.includes(`${G1.item_id}@${G1.room_id}`) && meta().seededDens?.includes(D1.id));
+
+  // ---- 3. the re-upgrade, with genuinely new spawns ----------------------------
+  const NEW_ROOM = D2.room_id, NEW_ITEM = G2.item_id, NEW_DEN = 'ledger-test-new-den';
+  world.prepare('INSERT INTO ground_spawns (item_id, room_id, regrows) VALUES (?, ?, 0)').run(NEW_ITEM, NEW_ROOM);
+  world.prepare('INSERT INTO mob_spawns (id, template_id, room_id) VALUES (?, ?, ?)').run(NEW_DEN, D2.template_id, D2.room_id);
+  const before = onFloor(z2, NEW_ITEM, NEW_ROOM);
+  const z3 = await wake('new');
+  t('RE-UPGRADE: the ledgers come back out of b:meta into b:seeded', rows().has('b:seeded') && meta().placedSpawns === undefined);
+  t('RE-UPGRADE: taken loot stays taken', onFloor(z3, G1.item_id, G1.room_id) === 0);
+  t('RE-UPGRADE: the empty den stays on its clock', !z3.creatures.has(D1.id));
+  t('RE-UPGRADE: a new floor spawn is laid once', onFloor(z3, NEW_ITEM, NEW_ROOM) === before + 1, `${before} -> ${onFloor(z3, NEW_ITEM, NEW_ROOM)}`);
+  t('RE-UPGRADE: a new den is filled once', z3.creatures.has(NEW_DEN));
+  const z4 = await wake('new');
+  t('RE-UPGRADE: ...and not again on the next wake', onFloor(z4, NEW_ITEM, NEW_ROOM) === before + 1 && z4.creatures.has(NEW_DEN) && z4.creatures.get(NEW_DEN).hp === z3.creatures.get(NEW_DEN).hp);
+  t(`b:meta stays small (${Math.round(rows().get('b:meta').length / 1024)}KB with b:seeded ${Math.round(seededSize / 1024)}KB beside it)`, rows().get('b:meta').length <= metaSmall * 1.2 + 2048, `${rows().get('b:meta').length} vs ${metaSmall}`);
+
+  // ---- 4. unchanged ledgers are not rewritten ---------------------------------
+  writes.length = 0;
+  for (let i = 0; i < 5; i++) { NOW += 70_000; await z4.persist(); }
+  t('five ordinary saves write b:meta and never b:seeded', writes.includes('b:meta') && !writes.includes('b:seeded'), writes.join(','));
+  writes.length = 0;
+  NOW += 21 * 60_000; await z4.persist();
+  t('...and the full flush writes it', writes.includes('b:seeded'), writes.join(','));
+
+  // ---- 5. missing, malformed, conflicting ------------------------------------
+  const settled = snapshot();
+  const set = (k, v) => simDb.prepare('INSERT INTO sim_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').run(k, v);
+  const nothingAgain = (z) => onFloor(z, G1.item_id, G1.room_id) === 0 && !z.creatures.has(D1.id) && onFloor(z, NEW_ITEM, NEW_ROOM) === before + 1;
+
+  restore(settled); simDb.prepare("DELETE FROM sim_kv WHERE k = 'b:seeded'").run(); warnings.length = 0;
+  const zm = await wake('new');
+  t('MISSING: no ledger anywhere lays and fills nothing again', nothingAgain(zm));
+  t('MISSING: ...and says so', warnings.some((w) => /could not be read/.test(w)), warnings.join(' | '));
+
+  restore(settled); set('b:seeded', '{"placedSpawns": [unreadable'); warnings.length = 0;
+  let zb = null; try { zb = await wake('new'); } catch (e) { t('MALFORMED: the world still loads', false, e.message); }
+  if (zb) {
+    t('MALFORMED: the world still loads', true);
+    t('MALFORMED: ...lays and fills nothing again', nothingAgain(zb));
+    t('MALFORMED: ...says so', warnings.some((w) => /malformed/.test(w)));
+    t('MALFORMED: ...and its save writes the row whole again', (() => { try { return Array.isArray(JSON.parse(rows().get('b:seeded')).placedSpawns); } catch { return false; } })());
+  }
+
+  restore(settled);
+  const full = JSON.parse(rows().get('b:seeded'));
+  const half = (l, keep) => l.filter((_, i) => i % 2 === keep);
+  set('b:seeded', JSON.stringify({ placedSpawns: half(full.placedSpawns, 0), seededDens: half(full.seededDens, 0) }));
+  const m = meta(); m.placedSpawns = half(full.placedSpawns, 1); m.seededDens = half(full.seededDens, 1); set('b:meta', JSON.stringify(m));
+  const zc = await wake('new');
+  t('CONFLICTING: two half ledgers are read as their union', nothingAgain(zc) && zc.placedSpawns.size === full.placedSpawns.length, `${zc.placedSpawns.size} of ${full.placedSpawns.length}`);
+  t('CONFLICTING: ...and the save leaves one copy, in b:seeded', meta().placedSpawns === undefined && JSON.parse(rows().get('b:seeded')).placedSpawns.length === full.placedSpawns.length);
+} finally {
+  console.log = quiet.log; console.warn = quiet.warn;
+  await rm(dir, { recursive: true, force: true });
+}
+console.log(fail ? `\n${fail} FAILED` : '\nall good');
+process.exit(fail ? 1 : 0);

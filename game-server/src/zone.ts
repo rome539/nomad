@@ -169,7 +169,7 @@ import { FORGE_STOCK,
   LB_GENRES, LB_BOSS_PTS, LB_PVP_PTS, LB_ACCOUNT_PTS, LB_CHART_PTS,
   TRAIT_POOL, TRAIT_ROLL_ODDS, KEEN_BARE_BLEED_ODDS, WEAPON_CLASS_TRAIT, TRAIT_MATERIAL, materialOf, traitAdj, traitTell, playerBleedOdds,
   POSES, GUARD_SPOIL_ODDS, GUARD_SPOIL,
-  STARVING_AT, WHITE_ROE, WALKING_DEAD, FEVER_RAT, bossStands, DARK_ROOMS, seesArt, ART_ROOMS, OUTDOOR_ROOMS, OUTDOOR_REGIONS, INDOOR_ROOMS, ROOF_SHOWS_OUTSIDE, CAVE_MOUTHS, FORAGE_ROOMS, FORAGE_REGIONS, FORTRESS_BANDS, SURFACE_BANDS, MOUNTAIN_HEARD_BANDS, DARK_TOUCH, PATROLS, CURE_RECIPES, COOK_RECIPES, SMOKEHOUSE_ROOM, FOOD_KEEPS, SCRAP_ID, SMELT_SCRAP_PER_IRON,
+  STARVING_AT, WHITE_ROE, WALKING_DEAD, FEVER_RAT, bossStands, DARK_ROOMS, seesArt, ART_ROOMS, OUTDOOR_ROOMS, OUTDOOR_REGIONS, INDOOR_ROOMS, ROOF_SHOWS_OUTSIDE, CAVE_MOUTHS, MOUTH_WEATHER, FORAGE_ROOMS, FORAGE_REGIONS, FORTRESS_BANDS, SURFACE_BANDS, MOUNTAIN_HEARD_BANDS, DARK_TOUCH, PATROLS, CURE_RECIPES, COOK_RECIPES, SMOKEHOUSE_ROOM, FOOD_KEEPS, SCRAP_ID, SMELT_SCRAP_PER_IRON,
   SMOKE_TORCH_ROLL_MIN_MS, SMOKE_TORCH_ROLL_MAX_MS, SMOKE_TORCH_MINT_ODDS, SMOKE_TORCH_GROUND_CAP,
   CARRION_ROLL_MIN_MS, CARRION_ROLL_MAX_MS, CARRION_MINT_ODDS, CORPSE_TRACES,
   LANTERN_ITEM, LANTERN_FAT_MS, FAT_ITEM, FAT_DROPS, isLantern, lumpMs, LEATHER_DROPS, BONE_DROPS, LEATHER_ID, BONE_BITS_ID, TORCH_ITEM, PACK_TORCH_CAP, PACK_DRESSING_CAP,
@@ -823,6 +823,8 @@ export class ZoneDO implements DurableObject {
     // once, hydrates from it unchanged, and is written to rows at the end of
     // init (the blob deleted only after, so a crash between keeps the backup).
     simstore.ensureTable(this.state.storage);
+    // Preparing a downgrade to a build from before the seed split (simstore ledgersInMeta).
+    this.sim.ledgersInMeta = this.env?.SIM_LEDGERS_IN_META === "1";
     let saved = simstore.loadSim(this.state.storage, this.sim);
     let legacyBlob = false;
     if (!saved) {
@@ -877,11 +879,18 @@ export class ZoneDO implements DurableObject {
       this.nextChainmanAt = saved.nextChainmanAt ?? 0;
       this.traces = new Map(Object.entries(saved.traces ?? {}));
       this.rot = saved.rot ?? [];
-      this.placedSpawns = new Set(saved.placedSpawns ?? []);
-      // A world saved before this existed has no list — treat every den it
-      // already knows about as seeded, or the backfill below would re-fill
-      // dens whose creature is legitimately dead and on the respawn clock.
-      this.seededDens = new Set(saved.seededDens ?? (saved.creatures ?? []).map((c: any) => c.id));
+      // A LEDGER THAT CANNOT BE READ IS UNKNOWN, NOT EMPTY (2026-12-01). A rollback
+      // to a build from before the seed split deleted b:seeded, and an empty list
+      // then laid every ground spawn not on its floor again: loot taken long ago
+      // came back with fresh rolls, and dens on the respawn clock filled at once.
+      // With no readable ledger nothing already in the world is laid or filled
+      // again: every spawn this build knows counts as laid down once. A spawn new
+      // in the same deploy waits for the ordinary clocks instead (a den) or is
+      // missed (a floor item), which the warning says.
+      const ledgersLost = saved.placedSpawns === undefined || saved.seededDens === undefined;
+      if (ledgersLost && !legacyBlob) console.warn(`zone: the seed ledgers could not be read (placedSpawns ${saved.placedSpawns === undefined ? "missing" : "ok"}, seededDens ${saved.seededDens === undefined ? "missing" : "ok"}); nothing already in the world is laid down again`);
+      this.placedSpawns = new Set(saved.placedSpawns ?? world.groundSpawns.map((g) => `${g.item_id}@${g.room_id}`));
+      this.seededDens = new Set(saved.seededDens ?? world.mobSpawns.map((sp) => sp.id));
       this.groundCond = new Map(Object.entries(saved.groundCond ?? {}));
       this.groundTorch = new Map(Object.entries(saved.groundTorch ?? {}));
       this.campfires = new Map(Object.entries(saved.campfires ?? {}));
@@ -1037,6 +1046,10 @@ export class ZoneDO implements DurableObject {
       // First light: seed the world from D1 templates.
       const now = Date.now();
       this.creatures.clear();
+      // EVERY DEN IS SEEDED AT FIRST LIGHT, and the ledger says so (2026-12-01): it
+      // was left empty here, so the first wake after first light filled again every
+      // den whose creature had died in between.
+      this.seededDens = new Set(world.mobSpawns.map((s) => s.id));
       for (const spawn of world.mobSpawns) {
         const base = world.mobTemplates.get(spawn.template_id);
         if (!base) continue;
@@ -8322,6 +8335,11 @@ export class ZoneDO implements DurableObject {
     if (starry || starSky === "blood") { const ex = events.nightExtras(Date.now(), !starry); if (ex) lines.push(LORE_LINE + ex); }
     const hallFog = events.hallFogLine(this, room.id); // the fog come into the halls (events.hallFogged)
     if (hallFog) lines.push(LORE_LINE + hallFog);
+    // ...AND THE WOOD'S WEATHER AT A CAVE MOUTH (2026-12-01), as its picture shows it (skyFor reads the wood outside).
+    if (CAVE_MOUTHS.has(room.id)) {
+      const mouthWx = MOUTH_WEATHER[this.skyFor(room.id)];
+      if (mouthWx) lines.push(LORE_LINE + mouthWx);
+    }
     // ...AND EVERY OTHER PART OF THE DAY (rome, 2026-11-08), the same look.
     if (!indoors && OUTDOOR_ROOMS.has(room.id) && !isNight()) {
       const day = events.dayLine(this, room.id);
@@ -9714,6 +9732,13 @@ export class ZoneDO implements DurableObject {
     if (this.inGatehouse.has(session.pubkey)) return "in";
     return this.skyFor(session.roomId);
   }
+  /** The room outside a cave mouth: the first way out of it that is not the cave's. */
+  public mouthOpensOn(roomId: string): string {
+    const up = (r: string) => (this.world!.exits.get(r) ?? []).find((e) => this.regionOf(e.to_room) !== "cave")?.to_room;
+    // the Root Fall and the Break Pool lie under the Heave's hole, with no way up of their own
+    const next = (this.world!.exits.get(roomId) ?? []).find((e) => CAVE_MOUTHS.has(e.to_room) && up(e.to_room));
+    return up(roomId) ?? (next && up(next.to_room)) ?? roomId;
+  }
   // THE SKY OVER A ROOM, as the picture draws it, for anyone (the words read it
   // too: the night's extras are said only under a sky that draws them).
   public skyFor(roomId: string): string {
@@ -9747,16 +9772,20 @@ export class ZoneDO implements DurableObject {
     const roofed = !OUTDOOR_ROOMS.has(roomId) && !openSkyForArt
       && (OUTDOOR_REGIONS.has(this.world!.rooms.get(roomId)?.region ?? "") || CAVE_MOUTHS.has(roomId)); // ...and the cave's mouths (2026-11-22)
     const seesOut = openSkyForArt || roofed;
+    // A CAVE MOUTH'S WEATHER IS THE WOOD'S IT OPENS ON (rome, 2026-12-01: rain in the
+    // wood, and the Heave stood in clear day). The mouth is a cave room, where no rain
+    // falls, so it read its own dry weather; it reads the room outside the hole.
+    const out = CAVE_MOUTHS.has(roomId) ? this.mouthOpensOn(roomId) : roomId;
     // grey while the ground is wet, unless its sky cleared off the rain (AFTER_RAIN_CLEARS);
     // rain next door is grey whatever, its cloud is overhead
     // ...and the covered spells, which are the same grey sky without the rain
     // (zone-util skyCovered: no sun, no moon, no stars; `look sky` says so too)
-    const wet = (events.wxPhase(this, "rain", roomId) === "aftermath" && !events.afterRainCleared(this, roomId))
-      || !!(seesOut ? events.rainNextDoor(this, roomId) : events.rainNearby(this, roomId)) || skyCovered();
+    const wet = (events.wxPhase(this, "rain", out) === "aftermath" && !events.afterRainCleared(this, out))
+      || !!(seesOut ? events.rainNextDoor(this, out) : events.rainNearby(this, out)) || skyCovered();
     return (!OUTDOOR_ROOMS.has(roomId) && !seesOut) ? "in"
-    : (seesOut ? events.weatherNow(this, roomId) === "snow" : events.snowed(this, roomId)) ? "snow"
-    : (seesOut ? events.weatherNow(this, roomId) === "fog" : events.foggy(this, roomId)) ? "fog"
-    : (seesOut ? events.weatherNow(this, roomId) === "rain" : events.raining(this, roomId)) ? "rain"
+    : (seesOut ? events.weatherNow(this, out) === "snow" : events.snowed(this, out)) ? "snow"
+    : (seesOut ? events.weatherNow(this, out) === "fog" : events.foggy(this, out)) ? "fog"
+    : (seesOut ? events.weatherNow(this, out) === "rain" : events.raining(this, out)) ? "rain"
     // A BLOOD MOON IS ITS OWN NIGHT. It was collapsing into plain dark,
     // so the one night in the calendar the whole world changes colour —
     // red eyes in the hollow ones, the moon door lit red — looked
