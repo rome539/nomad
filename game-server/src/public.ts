@@ -5638,8 +5638,25 @@ var PROFILE_RELAYS = SPEECH_RELAYS.concat(["wss://purplepag.es"]); // the profil
 // one button; 'publish profile' does the same later. Opt-in only, and only for a
 // key this browser minted: a kind 0 replaces a whole profile, so a key brought
 // from elsewhere (extension, signer, imported) is never written over.
+// Any key the page itself holds may put its name on Nostr: one minted before
+// the minted list (2026-11-18) is not on it, and one brought back by 'keys
+// import' is marked imported, so an older wanderer could never publish. What
+// keeps a real profile safe is profileFree: the page looks first and never
+// writes over a profile the game did not write. (Extension and signer keys
+// are never in the page.)
+function profileMayTry() {
+  return method === "guest" && !!sk;
+}
+async function profileFree() {
+  if (keySaveAllowed()) return true;
+  if (!gpubPool) { var poolMod = await import("/nostr.js"); gpubPool = new poolMod.SimplePool(); }
+  var found = await gpubPool.querySync(PROFILE_RELAYS, { kinds: [0], authors: [getPublicKey(sk)] }, { maxWait: 4000 });
+  return found.every(function (e) {
+    try { return JSON.parse(e.content).website === "https://nomadmud.com"; } catch (x) { return false; }
+  });
+}
 function profileOffer(f) {
-  if (!keySaveAllowed() || typeof f.name !== "string" || !f.name) return;
+  if (!profileMayTry() || typeof f.name !== "string" || !f.name) return;
   var epoch = identityEpoch;
   var button = document.createElement("button");
   button.type = "button";
@@ -5650,9 +5667,11 @@ function profileOffer(f) {
 }
 async function publishProfile(f) {
   var epoch = identityEpoch;
-  if (!keySaveAllowed()) { print("This key came from outside the game, so its Nostr profile is yours to change in your own app. The game never writes over it.", "sys"); return; }
+  var outside = "This key came from outside the game, so its Nostr profile is yours to change in your own app. The game never writes over it.";
+  if (!profileMayTry()) { print(outside, "sys"); return; }
   if (typeof f.name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{1,15}$/.test(f.name)) return;
   try {
+    if (!(await profileFree())) { if (epoch === identityEpoch) print(outside, "sys"); return; }
     var ev = finalizeEvent({
       kind: 0,
       created_at: Math.floor(Date.now() / 1000),

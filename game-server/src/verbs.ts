@@ -3162,7 +3162,16 @@ export async function cmdName(z: ZoneDO, session: Session, arg: string): Promise
     );
   }
   if (name.toLowerCase() === session.name.toLowerCase()) {
-    return z.send(session, `You are already ${session.name}.`);
+    if (session.named) return z.send(session, `You are already ${session.name}.`);
+    // Keeping the name the dungeon gave you is choosing it (2026-12-03: an
+    // older wanderer kept "Irongate" and could never claim it, so 'publish
+    // profile' refused them for good).
+    await renamePlayer(z.env.DB, session.pubkey, session.name);
+    session.named = true;
+    z.send(session, `The dungeon will remember you as ${session.name}.`);
+    try { session.ws.send(JSON.stringify({ v: 0, t: "ppub-offer", name: session.name })); } catch {}
+    z.sendStatus(session);
+    return;
   }
   // ONE NAME PER WANDERER (rome, 2026-11-18). The dungeon's own name may be
   // traded once for one you choose, and that one is for good: a name carries a
