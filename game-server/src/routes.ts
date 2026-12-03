@@ -11,9 +11,13 @@ import { fitsCrawl } from "./cavework";
 import { breathesWater, floodShutRooms } from "./cave-shift";
 
 type Row = { room_id: string; dir: string; to_room: string; key_item: string | null; crawl?: boolean };
-interface Cache { stamp: string; exits: unknown; rev: Map<string, [string, Row][]>; dists: Map<string, Map<string, number>> }
+// A kept route is one small number per room (Int16Array by room index), not a Map
+// of room names: 400 Maps of 1,831 rooms held about 23 MB, and the world server
+// went over its 128 MB and was reset over and over (2026-12-03, 7:00 to 7:24 AM).
+interface Cache { stamp: string; exits: unknown; rev: Map<string, [string, Row][]>; index: Map<string, number>; dists: Map<string, Int16Array> }
 const caches = new WeakMap<ZoneDO, Cache>();
 const MAX_KEPT = 400;
+const UNREACHED = -1;
 
 function cacheFor(z: ZoneDO): Cache {
   const world = z.world!;
@@ -23,12 +27,16 @@ function cacheFor(z: ZoneDO): Cache {
   let c = caches.get(z);
   if (!c || c.stamp !== stamp || c.exits !== world.exits) {
     const rev = new Map<string, [string, Row][]>();
+    const index = new Map<string, number>();
+    const at = (id: string) => { if (!index.has(id)) index.set(id, index.size); };
+    for (const id of world.rooms?.keys() ?? []) at(id);
     for (const [from, list] of world.exits) for (const e of list as Row[]) {
+      at(from); at(e.to_room);
       const l = rev.get(e.to_room) ?? [];
       l.push([from, e]);
       rev.set(e.to_room, l);
     }
-    c = { stamp, exits: world.exits, rev, dists: new Map() };
+    c = { stamp, exits: world.exits, rev, index, dists: new Map() };
     caches.set(z, c);
   }
   return c;
@@ -40,28 +48,35 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
   const fits = fitsCrawl(z, creature), swims = breathesWater(creature);
   const cache = cacheFor(z);
   const key = `${fits ? 1 : 0}${swims ? 1 : 0}|${b}`;
-  let dist = cache.dists.get(key);
-  if (!dist) {
+  const ix = cache.index;
+  let arr = cache.dists.get(key);
+  if (!arr) {
+    arr = new Int16Array(ix.size).fill(UNREACHED);
     const flooded = new Set(swims ? [] : floodShutRooms(z));
     // walked backwards from the target: every room that has a legal step into one
     // already counted is one further
-    dist = new Map([[b, 0]]);
-    if (!flooded.has(b)) {
-      const q = [b];
-      for (let h = 0; h < q.length; h++) {
-        const to = q[h], d = dist.get(to)!;
-        for (const [from, e] of cache.rev.get(to) ?? []) {
-          if (dist.has(from) || flooded.has(from)) continue; // no way through a room full to the roof
-          if (e.key_item && !z.openDoors?.has(`${from}:${e.dir}`)) continue;
-          if (e.crawl && !fits) continue;
-          dist.set(from, d + 1);
-          q.push(from);
+    const bi = ix.get(b);
+    if (bi !== undefined) {
+      arr[bi] = 0;
+      if (!flooded.has(b)) {
+        const q = [b];
+        for (let h = 0; h < q.length; h++) {
+          const to = q[h], d = arr[ix.get(to)!];
+          for (const [from, e] of cache.rev.get(to) ?? []) {
+            const fi = ix.get(from)!;
+            if (arr[fi] !== UNREACHED || flooded.has(from)) continue; // no way through a room full to the roof
+            if (e.key_item && !z.openDoors?.has(`${from}:${e.dir}`)) continue;
+            if (e.crawl && !fits) continue;
+            arr[fi] = d + 1;
+            q.push(from);
+          }
         }
       }
     }
-    cache.dists.set(key, dist);
+    cache.dists.set(key, arr);
     if (cache.dists.size > MAX_KEPT) cache.dists.delete(cache.dists.keys().next().value!);
   }
+  const dist = { get: (id: string) => { const i = ix.get(id); return i === undefined || arr![i] === UNREACHED ? undefined : arr![i]; } };
   const d = dist.get(a);
   if (d !== undefined) return d;
   // standing in a flooded room itself: it may always come out, so count from the ways out
@@ -74,4 +89,11 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
     return best;
   }
   return Number.POSITIVE_INFINITY;
+}
+
+/** What the kept routes hold, in bytes (the memory test reads it). */
+export function routeCacheBytes(z: ZoneDO): number {
+  let n = 0;
+  for (const a of caches.get(z)?.dists.values() ?? []) n += a.byteLength;
+  return n;
 }
