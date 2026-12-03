@@ -17,6 +17,9 @@ const leaks = (data) => {
   return needles.some(n => text.includes(n) || utf16.includes(n));
 };
 const safe = (value) => needles.reduce((s, n) => s.replaceAll(n, '[redacted]'), value.toLowerCase());
+// git's answers outgrow Node's 1 MB default as the history grows (ENOBUFS read as
+// 'could not complete', 2026-12-03); give them room.
+const GIT = { maxBuffer: 256 * 1024 * 1024 };
 const files = new Set();
 const violations = [];
 async function walk(dir) {
@@ -28,7 +31,7 @@ async function walk(dir) {
 }
 
 try {
-  const tracked = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root });
+  const tracked = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root, ...GIT });
   for (const path of tracked.toString().split('\0').filter(Boolean)) files.add(resolve(root, path));
   const assets = resolve(root, 'game-server/public');
   await walk(assets); // ignored art is still uploaded, so it must be checked too
@@ -58,7 +61,7 @@ try {
     ['commit metadata', ['log', '--all', '--format=%an <%ae> %cn <%ce> %B']],
     ['remote configuration', ['remote', '-v']],
   ]) {
-    if (leaks(execFileSync('git', args, { cwd: root }))) violations.push(`${label}: local identity or home path`);
+    if (leaks(execFileSync('git', args, { cwd: root, ...GIT }))) violations.push(`${label}: local identity or home path`);
   }
   if (violations.length) {
     console.error(violations.join('\n'));

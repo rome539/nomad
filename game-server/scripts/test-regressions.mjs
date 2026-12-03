@@ -11902,6 +11902,14 @@ try {
   });
 
 
+  check('the privacy gate gives git room, so a long history never reads as could-not-complete (2026-12-03)', () => {
+    const src = readFileSync(new URL('./check-privacy.mjs', import.meta.url), 'utf8');
+    const calls = src.match(/execFileSync\('git'[^\n]*/g);
+    assert.equal(calls.length, 2);
+    for (const c of calls) assert.match(c, /\.\.\.GIT \}/, c);
+    assert.match(src, /const GIT = \{ maxBuffer: 256 \* 1024 \* 1024 \};/);
+  });
+
   console.log(`\n${passed} regression checks pass`);
 } finally {
   await rm(dir, { recursive: true, force: true });
