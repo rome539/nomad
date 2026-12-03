@@ -2093,7 +2093,7 @@ export const PAGE = `<!doctype html>
   }
   .signer-connect { border: 1px solid var(--border2); border-radius: 6px; padding: 12px; margin: 10px 0; max-width: 420px; white-space: normal; }
   .signer-connect p { margin: 8px 0; font-size: 13px; line-height: 1.5; }
-  .signer-connect img { display: block; width: 220px; max-width: 100%; margin: 8px 0; }
+  .signer-connect img { display: block; width: 240px; max-width: 100%; margin: 8px 0; }
   .signer-connect a, .signer-connect button { display: inline-block; border: 1px solid var(--border2); border-radius: 4px; background: var(--panel); color: var(--cream); font: inherit; font-size: 13px; padding: 8px 10px; margin: 4px 8px 4px 0; text-decoration: none; cursor: pointer; }
   .signer-connect a { color: var(--gold); }
   .signer-connect textarea { display: block; width: 100%; margin: 8px 0; background: var(--bg); color: var(--dim); border: 1px solid var(--border); font: inherit; font-size: 16px; resize: vertical; }
@@ -5459,7 +5459,25 @@ var method = localStorage.getItem("nomad_login") || "guest"; // "guest" | "ext" 
 // NIP-46 remote signer: your keys stay in your signer app; the game only
 // ever sends it things to sign. All protocol work lives in /nip46-bunker.js —
 // the battle-tested client from nostr-district.
-var BUNKER_RELAYS = ["wss://relay.powr.build", "wss://relay.nsec.app", "wss://relay.primal.net", "wss://nos.lol", "wss://nostr.mom"];
+var BUNKER_RELAYS = ["wss://relay.powr.build", "wss://relay.primal.net", "wss://nos.lol", "wss://nostr.mom"]; // relay.nsec.app dropped 2026-12-03: dead
+// THE QR NAMES ONLY RELAYS THAT ANSWER (2026-12-03). A signer scanning the
+// nostrconnect link tries every relay in it; a dead one is a red line in its app
+// and a slower, shakier login. Each is knocked on for a moment first and only the
+// ones that open go in. If none opens (a blocked network), the whole list stays:
+// the signer's own network may reach what this one cannot.
+function liveRelays(list, ms) {
+  return Promise.all(list.map(function (u) {
+    return new Promise(function (res) {
+      var ws, done = false;
+      var fin = function (ok) { if (done) return; done = true; try { ws && ws.close(); } catch (e) {} res(ok ? u : null); };
+      try { ws = new WebSocket(u); ws.onopen = function () { fin(true); }; ws.onerror = function () { fin(false); }; } catch (e) { fin(false); }
+      setTimeout(function () { fin(false); }, ms || 2500);
+    });
+  })).then(function (got) {
+    var up = got.filter(Boolean);
+    return up.length ? up : list.slice();
+  });
+}
 var bunkerClient = null;
 async function makeBunkerClient() {
   if (!globalThis.__nip44mod) {
@@ -5498,15 +5516,15 @@ async function ensureBunkerClient() {
   return bunkerClient;
 }
 
-// WHEN THE HOST IS DOWN, SAY SO (2026-12-03). Cloudflare's database refusing
-// every request looked like the game had broken: "login failed" on a loop.
+// WHEN THE DATABASE IS DOWN, SAY SO (2026-12-03). The database refusing every
+// request ("overloaded") looked like the game had broken: "login failed" on a loop.
 // Said once per outage, plainly, out of the world's voice; the door keeps
 // retrying underneath and says when it is through.
 var hostDownTold = false;
 function hostDownNotice() {
   if (hostDownTold) return;
   hostDownTold = true;
-  print("— NOMAD is down right now because Cloudflare, who host it, is failing. The game is not broken, and nothing you carry is lost. The door keeps trying and lets you in the moment Cloudflare answers. —", "sys");
+  print("— NOMAD is down right now: the database it runs on is not answering. Nothing you carry is lost. The door keeps trying and lets you in the moment it answers. —", "sys");
 }
 async function fetchJson(url, opts, ms) {
   var res = await Promise.race([
@@ -5613,6 +5631,42 @@ function showInvite(f) {
 }
 
 var SPEECH_RELAYS = ["wss://relay.damus.io", "wss://relay.primal.net", "wss://nos.lol", "wss://nostr.mom"];
+var PROFILE_RELAYS = SPEECH_RELAYS.concat(["wss://purplepag.es"]); // the profile indexer most clients read names from
+
+// YOUR NAME ON NOSTR (2026-12-03). A key the game made has no profile, so a
+// wanderer's shouts and brags came from a nameless npub. Choosing a name offers
+// one button; 'publish profile' does the same later. Opt-in only, and only for a
+// key this browser minted: a kind 0 replaces a whole profile, so a key brought
+// from elsewhere (extension, signer, imported) is never written over.
+function profileOffer(f) {
+  if (!keySaveAllowed() || typeof f.name !== "string" || !f.name) return;
+  var epoch = identityEpoch;
+  var button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Put this name on Nostr";
+  button.onclick = function () { if (epoch === identityEpoch) { button.disabled = true; sendCmd("publish profile"); } };
+  log.appendChild(button);
+  log.scrollTop = log.scrollHeight;
+}
+async function publishProfile(f) {
+  var epoch = identityEpoch;
+  if (!keySaveAllowed()) { print("This key came from outside the game, so its Nostr profile is yours to change in your own app. The game never writes over it.", "sys"); return; }
+  if (typeof f.name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{1,15}$/.test(f.name)) return;
+  try {
+    var ev = finalizeEvent({
+      kind: 0,
+      created_at: Math.floor(Date.now() / 1000),
+      tags: [],
+      content: JSON.stringify({ name: f.name, display_name: f.name, website: "https://nomadmud.com" }),
+    }, sk);
+    if (!gpubPool) { var poolMod = await import("/nostr.js"); gpubPool = new poolMod.SimplePool(); }
+    var sent = gpubPool.publish(PROFILE_RELAYS, ev);
+    await Promise.any(sent);
+    if (epoch === identityEpoch) print("Your name is on Nostr now: " + f.name + ".", "sys");
+  } catch (e) {
+    if (epoch === identityEpoch) print("Your name did not reach Nostr. Try 'publish profile' again.", "sys");
+  }
+}
 var gpubPool = null;
 async function publishSpeech(text, tag) {
   if (!text) return;
@@ -6305,7 +6359,7 @@ async function connect() {
     if (stallWatch) { clearTimeout(stallWatch); stallWatch = null; }
     if (frayTimer) { clearTimeout(frayTimer); frayTimer = null; }
     if (frayTold) { print("— the thread holds; you are back —", "sys"); frayTold = false; }
-    if (hostDownTold) { print("— Cloudflare answers again. NOMAD is back. —", "sys"); hostDownTold = false; }
+    if (hostDownTold) { print("— The database answers again. NOMAD is back. —", "sys"); hostDownTold = false; }
     clearInterval(hbTimer);
     clearTimeout(pongTimer); pongTimer = null;
     probeWire = function () {
@@ -6448,6 +6502,10 @@ async function connect() {
       }
     } else if (f.t === "fpub") {
       publishFeed(f.region, f.text, f.fx);  // your deed, your key — the arena broadcast
+    } else if (f.t === "ppub-offer") {
+      profileOffer(f);
+    } else if (f.t === "ppub") {
+      publishProfile(f);
     } else if (f.t === "npost") {
       publishNote(f.text, f.atag, f.card, f.short, f.alt);  // your brag, your key — a kind 1 in your own feed
     }
@@ -6901,6 +6959,8 @@ async function connectSignerApp() {
     // must not replace the next login's remembered session.
     client.storageKey = null;
     pendingBunker = client;
+    client.relays = await liveRelays(BUNKER_RELAYS); // only relays that answer go in the link
+    if (choice !== identityChoice) { client.cancel(); return; }
     var flow = await client.startClientFlow();
     if (choice !== identityChoice) { client.cancel(); return; }
     // Attach a rejection handler before asynchronous QR generation/cancellation.
@@ -6936,7 +6996,7 @@ async function connectSignerApp() {
     (async function () {
       try {
         var qrMod = await import("/qrcode.js"); var QR = qrMod.default || qrMod;
-        var data = await QR.toDataURL(uri, { margin: 2, width: 220 });
+        var data = await QR.toDataURL(uri, { margin: 4, width: 240 }); // the standard 4-square white border, or it reads as cropped on the dark page (2026-12-03)
         if (pendingBunker !== client || choice !== identityChoice) return;
         var img = document.createElement("img"); img.src = data; img.alt = "Scan with any Nostr signer";
         card.insertBefore(img, link); log.scrollTop = log.scrollHeight;

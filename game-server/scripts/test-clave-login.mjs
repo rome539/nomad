@@ -21,6 +21,7 @@ var clients=[],writes=[],adoptions=[],reconnects=0;
 let localStorage={setItem:function(k,v){writes.push([k,v])}};
 var nip19={npubEncode:function(pk){return 'npub-'+pk}};
 function print(){} function burnPocketIfGraduated(pk){adoptions.push(pk)} function reconnect(){reconnects++}
+var BUNKER_RELAYS=${JSON.stringify(relays)}; async function liveRelays(l){return l} // the knock on each relay is tested in test-regressions
 async function makeBunkerClient(){
  var c={resumes:0,saveSession:function(){this.saved=true},resumeConnection:function(){this.resumes++},cancel:function(){this.cancelled=true;this.reject?.(new Error('cancelled'))}};
  c.startClientFlow=async function(){return {connectUri:'nostrconnect://'+'1'.repeat(64)+'?relay=wss%3A%2F%2Frelay.powr.build&secret=synthetic'+clients.length+'&name=NOMAD',waitForConnect:new Promise((resolve,reject)=>{c.resolve=resolve;c.reject=reject})}};

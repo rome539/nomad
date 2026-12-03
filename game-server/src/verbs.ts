@@ -3175,6 +3175,8 @@ export async function cmdName(z: ZoneDO, session: Session, arg: string): Promise
   session.name = name;
   session.named = true;
   z.send(session, `The dungeon will remember you as ${name}.`);
+  // the page offers to put the name on Nostr (a key the game made, only; opt-in)
+  try { session.ws.send(JSON.stringify({ v: 0, t: "ppub-offer", name })); } catch {}
   z.roomFeed(session.roomId, `${old} is now known as ${name}.`, session.pubkey, false);
   z.sendStatus(session);
 }

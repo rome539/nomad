@@ -4489,6 +4489,15 @@ export class ZoneDO implements DurableObject {
     // the dungeon-signed 31573 so a reader can verify the numbers against the
     // dungeon's signature. Deliberately its own act: publishing your sheet does
     // NOT post to your feed (rome, 2026-07-15) — this, and only this, does.
+    // 'publish profile' (aka 'kind 0'): the name the wanderer chose, put on Nostr
+    // as their own profile, signed in their own browser with their own key (2026-12-03).
+    // Only ever asked for; the page itself refuses any key the game did not make, so a
+    // real Nostr profile is never written over.
+    if (a === "profile" || a === "kind 0" || a === "kind0") {
+      if (!session.named) return this.send(session, "Choose your name first: name <yourname>.");
+      try { session.ws.send(JSON.stringify({ v: 0, t: "ppub", name: session.name })); } catch {}
+      return;
+    }
     if (a === "kind 1" || a === "kind1" || a === "note" || a === "post") {
       // The published brag IS the in-game ledger, verbatim (verbs.ledgerLines),
       // minus the "days under this name" clause — then just #nomad. When the
@@ -4526,7 +4535,7 @@ export class ZoneDO implements DurableObject {
       return this.send(session, "The dungeon's voice does not reach beyond these walls yet. (no relays configured)");
     }
     if (!arg) {
-      return this.send(session, "Publish what? 'publish sheet' speaks who you are, 'publish score' posts your standing to the leaderboards, 'publish kind 1' posts your wanderer to your own feed, 'publish <sealed item>' proclaims what you own.");
+      return this.send(session, "Publish what? 'publish sheet' speaks who you are, 'publish score' posts your standing to the leaderboards, 'publish kind 1' posts your wanderer to your own feed, 'publish profile' puts your name on Nostr, 'publish <sealed item>' proclaims what you own.");
     }
     const world = this.world!;
     if (a === "score" || a === "scores" || a === "leaderboard" || a === "rank") {

@@ -5616,6 +5616,13 @@ const OWN_STONE_ADDER_LINES = [
 const OWN_GRAVID_ADDER_LINES = [
   "The gravid adder rubs its old skin away against the stone, and the stone takes it, and the new scales come up bright as water. The year turns, and the adder turns with it, the way it always has.",
 ];
+// A habit that takes two (the crayfish wrestling, the grubbets squealing)
+// plays only when a second one of the kind is really in the room, awake and
+// idle; alone, the animal does its other habit (2026-12-02).
+export const PAIR_LINES = new Map<string, Set<string>>([
+  ["Two crayfish meet in the shallows and lock claws, and neither lets go, and they go round and round in the silt.", new Set(["cave-crayfish", "the-blue-crayfish"])],
+  ["Two grubbets meet snout to snout in a burrow mouth and squeal at each other until one of them backs in.", new Set(["grubbet", "the-bloated-grubbet"])],
+]);
 export const WITNESSED_LINES: Record<string, string[]> = {
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat": [

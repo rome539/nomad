@@ -48,7 +48,7 @@ import {
   PACK_HOLDERS, PREY_BREAK_ODDS, PREY_WORRY_MULT, HOLD_LINES, BREAK_LINES,
   CANTOR_SING_ODDS, CANTOR_SONG_MS, CANTOR_SONG_LINES, CANTOR_HELD_LINES, CANTOR_END_LINES,
   DRILL_ODDS, DRILL_RANK, DRILL_SOLDIERS, DRILL_LINES, DRILL_RANK_LINES, DEAD_WORK_ODDS, DEAD_WORK_LINES, BONE_DROP_ODDS, BONE_DROP_LINES, BONE_DROP_SOUND, GHOST_FLOCK_ODDS, GHOST_FLOCK_LINES, MILKER_GOATS, MILKING_ODDS, MILKING_LINES, MILKED_GOAT_LINES, CHAINMAN_COUNT_ODDS, CHAINMAN_LINES,
-  SUMMER_PEOPLE, SUMMER_DANCE_ODDS, SUMMER_DANCE_MS, SUMMER_DANCE_BEGIN_LINES, SUMMER_DANCE_JOIN_LINES, SUMMER_DANCE_DOG_LINE, SUMMER_DANCE_END_LINES, SUMMER_DANCE_SOUNDS, WITNESSED_ODDS, WITNESSED_LINES, PRESENCE_ODDS, PRESENCE_ROOM_MS, PRESENCE_LINES, PRESENCE_OWN, PRESENCE_HANGING, FOLK, CUTTHROATS,
+  SUMMER_PEOPLE, SUMMER_DANCE_ODDS, SUMMER_DANCE_MS, SUMMER_DANCE_BEGIN_LINES, SUMMER_DANCE_JOIN_LINES, SUMMER_DANCE_DOG_LINE, SUMMER_DANCE_END_LINES, SUMMER_DANCE_SOUNDS, WITNESSED_ODDS, WITNESSED_LINES, PAIR_LINES, PRESENCE_ODDS, PRESENCE_ROOM_MS, PRESENCE_LINES, PRESENCE_OWN, PRESENCE_HANGING, FOLK, CUTTHROATS,
   ALARM_CALLERS, ALARM_CALL_WORDS, ALARM_HEEDS, WINDS_UP, WINDUP_MS, LORE_LINE, ALARM_AVOID_MS, ALARM_DRAW_ODDS, PACK_CALLERS, PACK_CALL_ODDS,
   CROUCH_SETTLE_ODDS, CROUCH_SETTLE,
   MEAL_GRAZE, MEAL_ITEM, MEAL_CORPSE, SMALL_PREY, HUNGER_MAX, HUNGER_FLOOR, mealOf, FORAGE_FIND_MS, HUNT_SUCCESS, HUNT_SUCCESS_DEFAULT, HUNT_REST_MIN, HUNT_REST_MAX, CHASE_RUSH_MS, DARK_HUNT_MULT, DAY_BLIND_HUNTERS, DAY_BLIND_MULT, SIGHT_HUNTERS, SIGHT_DARK_MULT,
@@ -3877,10 +3877,19 @@ export function drill(z: ZoneDO, creature: Creature, now: number): void {
   // performers (the lion, the gulls, the boars, the tom, the brooding vulture)
   // fight on sight, so theirs are caught only in the moment before they notice
   // you; that rarity is the fiction, not a defect.
+  // a habit that takes two needs a real second animal of the kind beside it
+  function pairHere(z: ZoneDO, creature: Creature, line: string): boolean {
+    const kin = PAIR_LINES.get(line);
+    if (!kin) return true;
+    for (const c of z.creatures.values()) {
+      if (c.id !== creature.id && c.roomId === creature.roomId && kin.has(c.templateId) && !c.asleep && !c.target && c.hp > 0) return true;
+    }
+    return false;
+  }
   export function mobHabit(z: ZoneDO, creature: Creature, now: number): void {
     void now;
     // a habit that needs the sun out waits for it (SUN_LINES, 2026-11-11)
-    const lines = WITNESSED_LINES[creature.templateId]?.filter((l) => !SUN_LINES.has(l) || events.sunOut(z, creature.roomId));
+    const lines = WITNESSED_LINES[creature.templateId]?.filter((l) => (!SUN_LINES.has(l) || events.sunOut(z, creature.roomId)) && pairHere(z, creature, l));
     if (!lines?.length || creature.asleep || creature.target) return;
     if (!playerPresent(z, creature.roomId)) return;
     if (!chance(WITNESSED_ODDS)) return;
@@ -4091,8 +4100,9 @@ export function lurkerDrifts(z: ZoneDO, creature: Creature, now: number): void {
   // always, and this only reaches idle, targetless rats. In a cold snap the
   // odds triple — everything warm looks like a bed — and the warm weight
   // against your ribs waives the cold's rest penalty (zone's heal tick).
+const CUDDLERS = new Set(["rat", "fleet-rat", "albino-rat"]);
 export function ratCuddles(z: ZoneDO, creature: Creature, now: number): void {
-    if (!creature.templateId.includes("rat") || BROODERS.has(creature.templateId)) return;
+    if (!CUDDLERS.has(creature.templateId)) return; // the plain rats; never the rat king or the fever rat
     // Already settled: hold on as long as the bed holds still.
     if (creature.cuddling) {
       const bed = [...z.sessions.values()].find((s) => s.pubkey === creature.cuddling);
@@ -4114,11 +4124,12 @@ export function ratCuddles(z: ZoneDO, creature: Creature, now: number): void {
       return;
     }
     if (creature.target) return;
-    const rester = [...z.sessions.values()].find(
-      (s) => s.roomId === creature.roomId && s.resting && z.reachable(s) && s.hp > 0,
+    // choose among the resters it holds no grudge against (a grudge is not a bed)
+    const beds = [...z.sessions.values()].filter(
+      (s) => s.roomId === creature.roomId && s.resting && z.reachable(s) && s.hp > 0 && !remembers(z, creature, s.pubkey, now),
     );
-    if (!rester) return;
-    if (remembers(z, creature, rester.pubkey, now)) return; // a grudge is not a bed
+    if (!beds.length) return;
+    const rester = pick(beds);
     const odds = CUDDLE_ODDS * (events.coldBites(z, creature.roomId) ? CUDDLE_COLD_MULT : 1);
     if (!chance(odds)) return;
     creature.cuddling = rester.pubkey;
