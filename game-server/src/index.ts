@@ -10,6 +10,7 @@ import { GUIDE_PAGE } from "./guide";
 import { signProfileEvent, signSheetEvent, signDeleteEvent, signRetireScoreEvent, isGameKeyConfigured } from "./signing";
 import type { PlayerRow } from "./world";
 import { publishEvent, publishScore, relayList } from "./relay";
+import { awardOldBlood } from "./badges";
 import BUNKER_SRC from "../../nostr-auth/nip46-bunker.js";
 import VAULT_SRC from "./vault-bundle.js";
 import NOSTR_SRC from "./nostr-bundle.js";
@@ -208,6 +209,19 @@ const worker = {
         const ev = signProfileEvent(env, PROFILE);
         await publishEvent(env, ev);
         return json({ published: true, id: ev.id, pubkey: ev.pubkey, relays: relayList(env) });
+      }
+
+      // Keeper-only, ONCE: give the Old Blood badge to every wanderer who had
+      // put a boss down before the badges came in (badges.ts awardOldBlood).
+      // Refuses after the first run. Run at the ship that brings badges.
+      if (m === "POST" && pathname === "/admin/award-old-blood") {
+        const token = env.ADMIN_TOKEN?.trim();
+        if (!token || !timingSafeEqual(req.headers.get("x-admin-token") ?? "", token)) {
+          return json({ error: "unauthorized" }, 401);
+        }
+        if (relayList(env).length === 0) return json({ error: "no_relays" }, 409);
+        const r = await awardOldBlood(env);
+        return json(r, "error" in r ? 409 : 200);
       }
 
       // Keeper-only: retract events the epoch key itself signed (NIP-09, kind

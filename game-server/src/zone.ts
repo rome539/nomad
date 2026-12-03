@@ -122,6 +122,7 @@ import * as ratnest from "./ratnest";
 import * as worldwork from "./worldwork";
 import * as cavework from "./cavework";
 import * as beats from "./beats";
+import * as badges from "./badges";
 import * as wildTraits from "./wild-traits";
 import type { WorksPlan } from "./works";
 import { MAP_QUARTERS, QUARTER_AMBIENCE, QUARTER_DARK, DOOR_ARC_LINES, DOOR_BOARD_TOP, SIGNPOSTS, WAYSTONES, waystoneLine, wayFar } from "./detail";
@@ -7408,6 +7409,7 @@ export class ZoneDO implements DurableObject {
     if (creature.templateId === WHITE_ROE) whiteroe.slain(this, killer); // the wood turns on its killer (whiteroe.ts)
     if (creature.templateId === FEVER_RAT) events.feverLifts(this, creature.home); // its graves' fever goes with it (feverrat.ts)
     chronicle.slain(this, killer, tmpl, creature.roomId); // a boss, or one of the named few, goes on the record
+    badges.bossFell(this, killer, creature, (p) => this.state.waitUntil(p)); // everyone who drew its blood gets its NIP-58 badge (badges.ts)
     this.noteCreaturesChanged(); // a throw can kill between beats
     for (const s of this.sessions.values()) {
       if (s.target === creature.id) s.target = null;

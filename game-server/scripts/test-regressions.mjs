@@ -33,6 +33,8 @@ try {
         "export { routeDist as T_routeDist, routeCacheBytes as T_routeCacheBytes } from './routes';",
         "export { ratCuddles as T_ratCuddles, mobHabit as T_mobHabit, mourns as T_mourns } from './ai';",
         "export * as T_beats from './beats';",
+        "export * as T_badges from './badges';",
+        "export { signBadgeDefinition as T_signBadgeDefinition, signBadgeAward as T_signBadgeAward } from './signing';",
         "export {CAVE_CROSSERS as T_CAVE_CROSSERS, MIGRATE_BANDS as T_MIGRATE_BANDS} from './zone-data';",
         "export {parse} from './parser';",
         "export * as den from './den';",
@@ -136,7 +138,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, boxedByName, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, rottedAway, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, setRottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_beats } = await import(pathToFileURL(output));
+  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, boxedByName, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, rottedAway, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, setRottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_beats, T_badges, T_signBadgeDefinition, T_signBadgeAward } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -11809,6 +11811,76 @@ try {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.match(pub, /QR\.toDataURL\(uri, \{ margin: 4, width: 240 \}\)/, 'a 2-square border looked cropped and scans badly');
     assert.match(pub, /\.signer-connect img \{ display: block; width: 240px;/, 'drawn at the size it was made');
+  });
+
+  await checkAsync('a boss falling gives everyone in the fight its NIP-58 badge, once each (2026-12-03)', async () => {
+    const { verifyEvent, getPublicKey } = await import('nostr-tools');
+    const sk = '11'.repeat(32);
+    const env0 = { GAME_SK_HEX: sk, RELAYS: '' };
+    const gp = getPublicKey(Uint8Array.from(Buffer.from(sk, 'hex')));
+    // every boss in the list has its picture and its name
+    for (const id of Object.keys(T_badges.BOSS_BADGES)) {
+      assert.ok(existsSync(new URL(`../public/badge/${id}.png`, import.meta.url)), `${id} picture`);
+      assert.ok(existsSync(new URL(`../public/badge/${id}-256.png`, import.meta.url)), `${id} thumb`);
+    }
+    assert.equal(Object.keys(T_badges.BOSS_BADGES).length, 10);
+    for (const out of ['the-great-crab', 'the-great-devil-crab', 'fever-rat', 'the-old-grey']) assert.ok(!T_badges.BOSS_BADGES[out], `${out} gives no badge`);
+    const def = T_signBadgeDefinition(env0, T_badges.badgeDef('rat-king'));
+    assert.ok(verifyEvent(def));
+    assert.equal(def.kind, 30009);
+    assert.deepEqual(def.tags.find((t) => t[0] === 'd'), ['d', 'slayer-rat-king']);
+    assert.equal(def.tags.find((t) => t[0] === 'name')[1], 'Slayer of the Rat King');
+    assert.equal(def.tags.find((t) => t[0] === 'image')[1], 'https://nomadmud.com/badge/rat-king.png');
+    const a = 'a'.repeat(64), b = 'b'.repeat(64), c = 'c'.repeat(64);
+    const aw = T_signBadgeAward(env0, 'slayer-rat-king', [a, b]);
+    assert.ok(verifyEvent(aw));
+    assert.equal(aw.kind, 8);
+    assert.deepEqual(aw.tags, [['a', `30009:${gp}:slayer-rat-king`], ['p', a], ['p', b]]);
+    // the fight: killer a and b drew its blood; c is only in the room. b fell mid-fight and is not even online
+    const held = new Set(); const awards = [];
+    const DB = { prepare: (sql) => ({ bind: (...v) => ({ run: async () => {
+      if (sql.startsWith('INSERT OR IGNORE')) { const k = v[0] + v[1]; if (held.has(k)) return { meta: { changes: 0 } }; held.add(k); return { meta: { changes: 1 } }; }
+      if (sql.startsWith('UPDATE badge_awards')) awards.push(v.slice(2));
+      return { meta: { changes: 0 } };
+    } }) }) };
+    const z = { env: { ...env0, DB }, sessions: new Map([[a, { pubkey: a, target: null }], [c, { pubkey: c, target: 'boss1' }]]) };
+    const run = async (templateId, hurtBy = [a, b, 'not-a-key']) => { const ps = []; T_badges.bossFell(z, z.sessions.get(a), { templateId, hurtBy }, (p) => ps.push(p)); await Promise.all(ps); return ps.length; };
+    await run('rat-king');
+    assert.deepEqual(awards, [[a, b]], 'the killer and everyone who drew its blood, online or not; not one who only stood by');
+    await run('rat-king');
+    assert.deepEqual(awards, [[a, b]], 'a second kill gives no one the badge again');
+    // no secret ever rides out: a player's own key (door-minted or not) never reaches this code, and the game's key only signs
+    const playerSk = '22'.repeat(32), playerPk = getPublicKey(Uint8Array.from(Buffer.from(playerSk, 'hex')));
+    const out = JSON.stringify([def, T_signBadgeAward(env0, 'slayer-rat-king', [playerPk])]);
+    assert.ok(!out.includes(playerSk) && !out.includes(sk), 'no private key in the published events');
+    assert.ok(out.includes(playerPk), 'only the public key names the wanderer');
+    const badgeSrc = readFileSync(new URL('../src/badges.ts', import.meta.url), 'utf8');
+    assert.doesNotMatch(badgeSrc, /nsec|GAME_SK|\.sk\b|secret/i, 'badges.ts never touches a key');
+    assert.deepEqual([...new Set(badgeSrc.match(/\b(?:killer|s)\.(?!add|values|length)[a-z]+/gi))].sort(), ['killer.pubkey'], 'reads only the public key from a wanderer');
+    assert.equal(await run('grey-wolf'), 0, 'not a boss: nothing');
+    assert.equal(await (async () => { const ps = []; T_badges.bossFell({ ...z, env: { DB } }, z.sessions.get(a), { templateId: 'the-drake', hurtBy: [a] }, (p) => ps.push(p)); return ps.length; })(), 0, 'no game key: nothing');
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zone, /chronicle\.slain\(this, killer, tmpl, creature\.roomId\);[^\n]*\n\s*badges\.bossFell\(this, killer, creature, /, 'awarded where the boss goes on the record');
+  });
+
+  await checkAsync('Old Blood goes once to every wanderer who had put a boss down, and never again (2026-12-03)', async () => {
+    const env0 = { GAME_SK_HEX: '11'.repeat(32), RELAYS: '' };
+    const keys = Array.from({ length: 250 }, (_, i) => i.toString(16).padStart(64, '0'));
+    const held = new Map(); const events = new Set();
+    const prep = (sql) => ({ bind: (...v) => ({
+      first: async () => (sql.includes('FROM badge_awards') ? ([...held.values()].includes(v[0]) ? { 1: 1 } : null) : null),
+      run: async () => { if (sql.startsWith('INSERT OR IGNORE')) held.set(v[0] + v[1], v[1]); if (sql.startsWith('UPDATE badge_awards')) events.add(v[0]); return { meta: { changes: 1 } }; },
+    }), all: async () => ({ results: sql.includes('boss_kills > 0') ? [...keys.map((pubkey) => ({ pubkey })), { pubkey: 'guest-not-a-key' }] : [] }) });
+    const DB = { prepare: prep, batch: async (st) => Promise.all(st.map((x) => x.run())) };
+    const env = { ...env0, DB };
+    assert.deepEqual(await T_badges.awardOldBlood(env), { given: 250 }, 'every past boss killer with a real key');
+    assert.equal(held.size, 250);
+    assert.equal(events.size, 3, '100 wanderers to an award event');
+    assert.deepEqual(await T_badges.awardOldBlood(env), { error: 'already_given' }, 'the second run refuses');
+    assert.deepEqual(await T_badges.awardOldBlood({ DB }), { error: 'no_game_key' });
+    for (const f of ['old-blood.png', 'old-blood-256.png']) assert.ok(existsSync(new URL(`../public/badge/${f}`, import.meta.url)), f);
+    const idx = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8');
+    assert.match(idx, /pathname === "\/admin\/award-old-blood"\) \{\n\s*const token = env\.ADMIN_TOKEN\?\.trim\(\);\n\s*if \(!token \|\| !timingSafeEqual/, 'behind the admin token');
   });
 
   console.log(`\n${passed} regression checks pass`);

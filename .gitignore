@@ -48,6 +48,9 @@ game-server/public/room-fog/
 game-server/public/sky/
 # ...and the four floor bags (public.ts LOOT_BAGS), cut from the loot-bags sheet.
 game-server/public/loot/
+# ...and the boss badges (NIP-58, src/badges.ts), cut from the sprites above by
+# scripts/make-badge-art.mjs. Relays point at them by URL, so they must stay served.
+game-server/public/badge/
 
 # THE WORKBENCH. Generated art in progress — frame sets, per-creature working
 # directories, the image-gen scratch — 88MB of it and growing every session. Same

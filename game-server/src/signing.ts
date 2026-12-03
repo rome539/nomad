@@ -250,3 +250,33 @@ export function signFeedEvent(env: Env, roomTag: string, zone: string, text: str
     sk,
   );
 }
+
+// NIP-58 badges (badges.ts). The definition is the dungeon's, addressable by
+// its `d`; the award points at it and names the wanderers who earned it.
+export interface BadgeDefParams { d: string; name: string; description: string; image: string; thumb: string }
+
+export function signBadgeDefinition(env: Env, p: BadgeDefParams): Event {
+  const sk = hexToBytes(env.GAME_SK_HEX);
+  return finalizeEvent(
+    {
+      kind: 30009,
+      created_at: nowSec(),
+      tags: [
+        ["d", p.d],
+        ["name", p.name],
+        ["description", p.description],
+        ["image", p.image, "1024x1024"],
+        ["thumb", p.thumb, "256x256"],
+        ["t", "nomad"],
+      ],
+      content: "",
+    },
+    sk,
+  );
+}
+
+export function signBadgeAward(env: Env, d: string, pubkeys: string[]): Event {
+  const sk = hexToBytes(env.GAME_SK_HEX);
+  const tags = [["a", `30009:${getPublicKey(sk)}:${d}`], ...pubkeys.map((k) => ["p", k])];
+  return finalizeEvent({ kind: 8, created_at: nowSec(), tags, content: "" }, sk);
+}
