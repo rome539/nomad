@@ -9,6 +9,7 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -11256,12 +11257,24 @@ try {
     assert.match(zs, /if \(a === "profile" \|\| a === "kind 0" \|\| a === "kind0"\) \{\s*if \(!session\.named\) return[^\n]*\n\s*try \{ session\.ws\.send\(JSON\.stringify\(\{ v: 0, t: "ppub", name: session\.name \}\)\); \} catch \{\}/, 'publish profile hands the name to the page');
     const offer = pub.slice(pub.indexOf('function profileOffer('), pub.indexOf('async function publishProfile('));
     const pp = pub.indexOf('async function publishProfile('), publish = pub.slice(pp, pub.indexOf('\n}\n', pp));
-    assert.match(offer, /if \(!profileMayTry\(\)/, 'no button for a key from outside the game (older game keys: see 2026-12-03 older wanderer)');
+    assert.match(offer, /if \(!profileMayTry\(\)/, 'no button without a way to sign');
     assert.match(offer, /sendCmd\("publish profile"\)/, 'the button only asks');
-    assert.match(publish, /if \(!profileMayTry\(\)\) \{ print\(outside/, 'a key from outside is never written over');
+    assert.match(publish, /if \(!\(await profileFree\(\)\)\) \{\n\s*if \(epoch === identityEpoch\) print\("Your key already has a Nostr profile the game did not make/, 'a profile made elsewhere is never written over');
     assert.match(publish, /kind: 0,/);
-    assert.match(publish, /JSON\.stringify\(\{ name: f\.name, display_name: f\.name, website: "https:\/\/nomadmud\.com" \}\)/, 'name, display name and the site, nothing else');
-    assert.match(publish, /finalizeEvent\(\{[\s\S]*\}, sk\)/, 'signed with the wanderer\'s own key in the page');
+    assert.match(publish, /var art = profileArt\(await profileOwnPk\(\)\);[\s\S]{0,200}JSON\.stringify\(\{ name: f\.name, display_name: f\.name, website: "https:\/\/nomadmud\.com", picture: art\.picture, banner: art\.banner \}\)/, 'name, display name, the site, a card and a door picture, nothing else');
+    const artSrc = pub.slice(pub.indexOf('var PROFILE_PICTURES'), pub.indexOf('function profileMayTry() {'));
+    const profileArt = new Function(artSrc + '; return profileArt;')();
+    const pics = new Set(), bans = new Set();
+    for (let i = 0; i < 400; i++) {
+      const pk = createHash('sha256').update(String(i)).digest('hex');
+      const a1 = profileArt(pk);
+      assert.deepEqual(profileArt(pk), a1, 'the same key, the same pair');
+      pics.add(a1.picture); bans.add(a1.banner);
+    }
+    assert.equal(pics.size, 9, 'every card but one'); assert.equal(bans.size, 8, 'every door picture');
+    assert.ok(![...pics].some((u) => u.endsWith('/nomad.jpg')), 'never the Old Blood wanderer');
+    for (const u of [...pics, ...bans]) assert.ok(existsSync(new URL('../public/' + u.replace('https://nomadmud.com/', ''), import.meta.url)), u);
+    assert.match(publish, /if \(method === "bunker"\) ev = await \(await ensureBunkerClient\(\)\)\.signEvent\(evt\);\n\s*else if \(method === "ext"\) ev = await window\.nostr\.signEvent\(evt\);\n\s*else ev = finalizeEvent\(evt, sk\);/, 'signed by the wanderer\'s own key, wherever it lives');
     assert.match(pub, /\} else if \(f\.t === "ppub-offer"\) \{\s*profileOffer\(f\);\s*\} else if \(f\.t === "ppub"\) \{\s*publishProfile\(f\);/);
     assert.doesNotMatch(zs + vb, /kind: 0[^\n]*session/, 'the server never signs a wanderer\'s profile');
   });
@@ -11931,19 +11944,25 @@ try {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const src = pub.slice(pub.indexOf('function profileMayTry() {'), pub.indexOf('function profileOffer(f) {'));
     const make = (o) => new Function('o', `var method = o.method, sk = o.sk, gpubPool = o.pool, PROFILE_RELAYS = ['wss://r'];
+      var window = { nostr: o.ext ? { getPublicKey: async () => 'EXTPK' } : undefined };
+      async function ensureBunkerClient() { return { userPubkey: 'BUNKPK' }; }
       function keySaveAllowed() { return o.minted; } function keyListed(l, pk) { return o.lists[l]?.includes(pk); } function getPublicKey() { return 'PK'; }
       ${src}; return { profileMayTry, profileFree };`)(o);
-    const pool = (events) => ({ querySync: async (r, f, opt) => { assert.equal(opt.maxWait, 4000); assert.deepEqual(f.authors, ['PK']); return events; } });
+    const pool = (events, who = 'PK') => ({ querySync: async (r, f, opt) => { assert.equal(opt.maxWait, 4000); assert.deepEqual(f.authors, [who]); return events; } });
     const old = { method: 'guest', sk: 1, minted: false, lists: {} };
     assert.equal(make({ ...old, pool: pool([]) }).profileMayTry(), true, 'an older guest key may try');
     assert.equal(make({ ...old, lists: { nomad_imported: ['PK'] } }).profileMayTry(), true, 'a key brought back in may try; profileFree still guards its profile');
-    assert.equal(make({ ...old, method: 'ext' }).profileMayTry(), false, 'an extension never');
-    assert.equal(make({ ...old, method: 'bunker' }).profileMayTry(), false, 'a signer never');
+    assert.equal(make({ ...old, method: 'ext', sk: null, ext: true }).profileMayTry(), true, 'a game key moved into an extension may try');
+    assert.equal(make({ ...old, method: 'ext', sk: null, ext: false }).profileMayTry(), false, 'not with the extension gone');
+    assert.equal(make({ ...old, method: 'bunker', sk: null }).profileMayTry(), true, 'and from a signer');
+    assert.equal(await make({ ...old, method: 'ext', sk: null, ext: true, pool: pool([], 'EXTPK') }).profileFree(), true, 'the extension\'s own key is the one looked up');
+    assert.equal(await make({ ...old, method: 'ext', sk: null, ext: true, minted: true, pool: pool([{ content: '{"name":"real"}' }], 'EXTPK') }).profileFree(), false, 'an extension key is always looked up, and its real profile kept');
+    assert.equal(await make({ ...old, method: 'bunker', sk: null, pool: pool([], 'BUNKPK') }).profileFree(), true);
     assert.equal(await make({ ...old, pool: pool([]) }).profileFree(), true, 'no profile on Nostr: free');
     assert.equal(await make({ ...old, pool: pool([{ content: JSON.stringify({ name: 'Irongate', website: 'https://nomadmud.com' }) }]) }).profileFree(), true, 'only the game\'s own: free');
     assert.equal(await make({ ...old, pool: pool([{ content: JSON.stringify({ name: 'real person', about: 'hi' }) }]) }).profileFree(), false, 'a profile made elsewhere is never written over');
-    assert.equal(await make({ ...old, minted: true, pool: { querySync: async () => { throw new Error('not asked'); } } }).profileFree(), true, 'a listed key needs no look');
-    assert.match(pub, /if \(!\(await profileFree\(\)\)\) \{ if \(epoch === identityEpoch\) print\(outside, "sys"\); return; \}\n\s*var ev = finalizeEvent/, 'looked before signing');
+    assert.equal(await make({ ...old, minted: true, pool: { querySync: async () => { throw new Error('not asked'); } } }).profileFree(), true, 'a listed key in the page needs no look');
+    assert.match(pub, /if \(!\(await profileFree\(\)\)\) \{[\s\S]{0,250}return;\n\s*\}\n\s*var art = profileArt\(await profileOwnPk\(\)\);\n\s*var evt = \{\n\s*kind: 0,/, 'looked before signing');
   });
 
   console.log(`\n${passed} regression checks pass`);

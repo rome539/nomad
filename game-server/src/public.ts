@@ -5633,24 +5633,34 @@ function showInvite(f) {
 var SPEECH_RELAYS = ["wss://relay.damus.io", "wss://relay.primal.net", "wss://nos.lol", "wss://nostr.mom"];
 var PROFILE_RELAYS = SPEECH_RELAYS.concat(["wss://purplepag.es"]); // the profile indexer most clients read names from
 
-// YOUR NAME ON NOSTR (2026-12-03). A key the game made has no profile, so a
-// wanderer's shouts and brags came from a nameless npub. Choosing a name offers
-// one button; 'publish profile' does the same later. Opt-in only, and only for a
-// key this browser minted: a kind 0 replaces a whole profile, so a key brought
-// from elsewhere (extension, signer, imported) is never written over.
-// Any key the page itself holds may put its name on Nostr: one minted before
-// the minted list (2026-11-18) is not on it, and one brought back by 'keys
-// import' is marked imported, so an older wanderer could never publish. What
+// YOUR NAME ON NOSTR, ANY WAY YOU SIGNED IN (2026-12-03). A key the game made
+// may sit in the page, in an extension or in a signer: it was made here
+// wherever it lives now (rome made his here, then moved it to his extension).
+// The page's own key signs itself; an extension or signer is asked to. What
 // keeps a real profile safe is profileFree: the page looks first and never
-// writes over a profile the game did not write. (Extension and signer keys
-// are never in the page.)
+// writes over a profile the game did not write.
+// A published profile wears one card as its picture and one door picture as
+// its banner, picked from the key so a republish keeps the same pair. The
+// wanderer with the torch is left out: that is the Old Blood badge.
+var PROFILE_PICTURES = ["bear", "broodrat", "cavelion", "crows", "gaunt", "hyena", "king", "whiteroe", "wolves"];
+var PROFILE_BANNERS = ["bellcote", "drake", "holdings", "hound", "rain", "torch", "warrens", "wood"];
+function profileArt(pk) {
+  var a = parseInt(pk.slice(0, 8), 16) || 0, b = parseInt(pk.slice(8, 16), 16) || 0;
+  return {
+    picture: "https://nomadmud.com/card-bg/" + PROFILE_PICTURES[a % PROFILE_PICTURES.length] + ".jpg",
+    banner: "https://nomadmud.com/door-bg/" + PROFILE_BANNERS[b % PROFILE_BANNERS.length] + ".jpg",
+  };
+}
 function profileMayTry() {
-  return method === "guest" && !!sk;
+  return (method === "guest" && !!sk) || (method === "ext" && !!window.nostr) || method === "bunker";
+}
+async function profileOwnPk() {
+  return method === "ext" ? await window.nostr.getPublicKey() : method === "bunker" ? (await ensureBunkerClient()).userPubkey : getPublicKey(sk);
 }
 async function profileFree() {
-  if (keySaveAllowed()) return true;
+  if (method === "guest" && keySaveAllowed()) return true;
   if (!gpubPool) { var poolMod = await import("/nostr.js"); gpubPool = new poolMod.SimplePool(); }
-  var found = await gpubPool.querySync(PROFILE_RELAYS, { kinds: [0], authors: [getPublicKey(sk)] }, { maxWait: 4000 });
+  var found = await gpubPool.querySync(PROFILE_RELAYS, { kinds: [0], authors: [await profileOwnPk()] }, { maxWait: 4000 });
   return found.every(function (e) {
     try { return JSON.parse(e.content).website === "https://nomadmud.com"; } catch (x) { return false; }
   });
@@ -5667,17 +5677,24 @@ function profileOffer(f) {
 }
 async function publishProfile(f) {
   var epoch = identityEpoch;
-  var outside = "This key came from outside the game, so its Nostr profile is yours to change in your own app. The game never writes over it.";
-  if (!profileMayTry()) { print(outside, "sys"); return; }
+  if (!profileMayTry()) { print("Sign in to put your name on Nostr.", "sys"); return; }
   if (typeof f.name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{1,15}$/.test(f.name)) return;
   try {
-    if (!(await profileFree())) { if (epoch === identityEpoch) print(outside, "sys"); return; }
-    var ev = finalizeEvent({
+    if (!(await profileFree())) {
+      if (epoch === identityEpoch) print("Your key already has a Nostr profile the game did not make, so the game leaves it alone. Change your name in your own Nostr app.", "sys");
+      return;
+    }
+    var art = profileArt(await profileOwnPk());
+    var evt = {
       kind: 0,
       created_at: Math.floor(Date.now() / 1000),
       tags: [],
-      content: JSON.stringify({ name: f.name, display_name: f.name, website: "https://nomadmud.com" }),
-    }, sk);
+      content: JSON.stringify({ name: f.name, display_name: f.name, website: "https://nomadmud.com", picture: art.picture, banner: art.banner }),
+    };
+    var ev;
+    if (method === "bunker") ev = await (await ensureBunkerClient()).signEvent(evt);
+    else if (method === "ext") ev = await window.nostr.signEvent(evt);
+    else ev = finalizeEvent(evt, sk);
     if (!gpubPool) { var poolMod = await import("/nostr.js"); gpubPool = new poolMod.SimplePool(); }
     var sent = gpubPool.publish(PROFILE_RELAYS, ev);
     await Promise.any(sent);
