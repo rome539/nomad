@@ -193,3 +193,51 @@ Keep it OUT of this repository and out of any synced folder: it holds every
 player's public key, name and inventory. The database may pause for the few
 seconds the export takes.
 
+
+## The world server runs out of memory (the 2026-12-03 outage)
+
+**What happened.** About 7:00 AM Eastern on 2026-12-03 the world server (the
+Durable Object) went over its 128 MB and Cloudflare reset it. Each reset
+killed a half-done world load, and the dead loads backed up the database
+until it refused everyone, logins too (`D1 DB is overloaded. Requests queued
+for too long`, 7:01 to 7:15). Then the server woke, ran out of memory and was
+reset again, 39 times from 7:16 to 7:24. The rollback at 7:24 ended it.
+Cloudflare's support agent read their own logs to find this; their status
+page showed nothing.
+
+**Suspect (unproven).** The creatures' route cache added in c80099d
+(`src/routes.ts`) kept 400 routes as maps of room names: about 23 MB over the
+world's 1,831 rooms. 3f12a1f stores them as one small number per room, about
+1.5 MB. A second fix makes everyone who arrives during a slow wake wait on one
+world load instead of each starting their own (`init`/`wakeWorld` in
+`src/zone.ts`), so a slow wake can no longer jam the database.
+
+**How you know it has happened again.**
+- The door says "NOMAD is down right now…", or logins hang.
+- `npx wrangler tail nomad-server --format pretty` shows `exceeded its memory
+  limit` or `D1 DB is overloaded`.
+
+**Roll back** (from `game-server`; `npx wrangler login` first if it asks):
+
+    npx wrangler rollback 9d9560c0-6318-411d-9c01-978000b5013d
+
+That is 1d5725e, the build that ended the 2026-12-03 crash loop. It has no
+route cache. It is after b057046, so it is safe (see the table above): no
+world reset, players and items untouched. It takes out everything shipped
+after it; nothing is lost, and it all comes back with the next ship once the
+memory is found.
+
+**Before every ship until this is settled:** check the change does not alter
+how the world is saved (`src/simstore.ts`, the `b:` rows). If one does, the
+rollback above may stop being safe: say so before shipping, and add a row to
+the table above.
+
+**Then fix forward.**
+1. Note the time it went bad.
+2. Pull the logs: the tail above, and ask Cloudflare's support agent for the
+   Durable Object's resets and errors at that time (worker `nomad-server`,
+   database `nomad`, id `ea7a1945-4a31-429b-9cc8-f66e8964142d`).
+3. Find what is holding the memory before anything ships again; the next
+   candidates are the size of the world loaded at wake and anything kept per
+   connection.
+4. Ship the fix together with everything the rollback took out.

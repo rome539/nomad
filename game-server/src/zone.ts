@@ -742,8 +742,23 @@ export class ZoneDO implements DurableObject {
 
 
 
-  private async init(zone: string): Promise<World> {
-    if (this.world) return this.world;
+  // ONE WAKE AT A TIME (2026-12-03). init awaits the database, and `world` is set
+  // only once loadWorld is back, so every request that came in meanwhile (each
+  // wanderer at the door, each reconnect, each door page) started its own whole
+  // world load. On the morning of 2026-12-03 a slow wake piled those loads up
+  // until the database refused everyone, logins too. Whoever comes during a wake
+  // now waits on the one already running; a wake that fails lets the next try.
+  private waking: Promise<World> | null = null;
+
+  private init(zone: string): Promise<World> {
+    if (this.waking) return this.waking;
+    if (this.world) return Promise.resolve(this.world);
+    const wake = this.wakeWorld(zone).finally(() => { if (this.waking === wake) this.waking = null; });
+    this.waking = wake;
+    return wake;
+  }
+
+  private async wakeWorld(zone: string): Promise<World> {
     // One line per cold start, with the build it woke on, so a deploy can be
     // watched landing in the logs (rome, 2026-10-13: updates stopped showing).
     console.log("world wakes", zone, "build", BUILD_ID, "sockets", this.state.getWebSockets().length);

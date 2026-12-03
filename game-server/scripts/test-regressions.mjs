@@ -11262,6 +11262,32 @@ try {
     assert.doesNotMatch(zs + vb, /kind: 0[^\n]*session/, 'the server never signs a wanderer\'s profile');
   });
 
+  await checkAsync('a slow wake loads the world once, however many come during it, and a failed wake lets the next try (2026-12-03)', async () => {
+    // On the morning of 2026-12-03 each request during a slow wake started its own
+    // whole world load, and the pile of them jammed the database for everyone.
+    const z = new ZoneDO({}, {});
+    const W = { rooms: new Map() };
+    let loads = 0, failNext = true, release;
+    z.wakeWorld = async () => {
+      loads++;
+      await new Promise((r) => { release = r; });
+      if (failNext) { failNext = false; throw new Error('database stalled'); }
+      z.world = W; return W;
+    };
+    const first = Array.from({ length: 20 }, () => z.init('door').then(() => 'ok', () => 'failed'));
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal(loads, 1, '20 at the door during a wake: one load, not ' + loads);
+    release();
+    assert.deepEqual([...new Set(await Promise.all(first))], ['failed'], 'a failed wake fails all who waited on it');
+    const second = Array.from({ length: 20 }, () => z.init('door'));
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal(loads, 2, 'and the next comer starts one fresh wake');
+    release();
+    for (const w of await Promise.all(second)) assert.equal(w, W, 'every one of them gets the same world');
+    assert.equal(await z.init('door'), W, 'awake: no load at all');
+    assert.equal(loads, 2, 'still two loads in all');
+  });
+
   await checkAsync('the signer link drops the dead relay and names only relays that answer, keeping the list if none does (2026-12-03)', async () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const list = pub.match(/var BUNKER_RELAYS = (\[[^\]]*\]);/)[1];
