@@ -5007,8 +5007,9 @@ export const DREAMS: Record<string, string[]> = {
 // box out of BOTH laws at once, so the box walks out of the sealed room it is
 // the whole point of and can come up empty when you finally reach it.
 // ...and box-stone (2026-11-25), under the Ring of Nine: the breathing stone is its door.
-// ...and box-sleeper (2026-12-02), at the head of the Worn Hollow: the sleeper's own
-// key is its price, so it is never found empty, as the reliquary is not.
+// ...and box-sleeper (2026-12-02): the sleeper's own key is its price, so it is
+// never found empty, as the reliquary is not. It is the one prize box that roams
+// (cave-shift SLEEPER_BOX_ROOMS): somewhere on the bottom floor, never the hollow.
 export const DOOR_PRIZE_BOXES = new Set(["reliquary", "box-kept", "box-glade", "box-cave", "box-armory", "box-stone", "box-sleeper"]);
 // LOCKS NO ROCK OPENS: a king's key, and a key cut out of the stone for a box cut
 // out of the stone (2026-12-02). Everything else gives to a rock in the end.
@@ -5026,7 +5027,9 @@ export const STAYS_HOME_BOXES = new Set(["reeves-floor",
   "cairn-cache", "cleft-cache", "ridge-cache", "box-icehouse", "box-toll",
   "box-tollshell", "box-ruin", "box-relay", "box-chapel", "carts-strongbox",
   // the diggers' camps and the stone box keep their rooms (mig 410, 2026-11-24)
-  "box-first-camp", "box-cold-camp", "box-deep-camp", "box-stone", "box-sleeper"]);
+  "box-first-camp", "box-cold-camp", "box-deep-camp", "box-stone"]);
+// (box-sleeper left this list 2026-12-02: it wanders the bottom floor, cave-shift
+// SLEEPER_BOX_ROOMS, and is never in the sleeper's own hollow.)
 // ...EXCEPT THE BELL'S, NOW AND THEN (rome, 2026-10-26). The issue chest
 // refills for every ringing (mig 341), so it is twice a day, not once, and an
 // empty one now and then is the price of that: the last issue already given out

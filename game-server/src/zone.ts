@@ -922,6 +922,7 @@ export class ZoneDO implements DurableObject {
       this.cacheRoom = new Map(Object.entries(saved.cacheRoom ?? {}));
       this.nextSurfaceAt = saved.nextSurfaceAt ?? 0;
       this.events = new Map(Object.entries(saved.events ?? {}));
+      if (this.world?.rooms.has("the-breakdown")) caveShift.applyLayout(this); // the bottom floor's rooms where they had moved to (cave-shift.ts)
       this.fishStock = new Map(Object.entries(saved.fishStock ?? {}));
       this.nests = new Map(Object.entries(saved.nests ?? {}));
       this.savedAt = saved.savedAt;
@@ -8762,6 +8763,7 @@ export class ZoneDO implements DurableObject {
   // Finding a chest becomes exploration + luck; the supply (chest COUNT) is
   // unchanged, so scarcity holds.
   public cacheRoams(cache: Cache): boolean {
+    if (cache.id === caveShift.SLEEPER_BOX) return true; // the bottom floor, never its hollow
     return !DOOR_PRIZE_BOXES.has(cache.id) && !STAYS_HOME_BOXES.has(cache.id);
   }
 
@@ -8772,6 +8774,7 @@ export class ZoneDO implements DurableObject {
   // refill.
   private cacheEligibleRooms(cache: Cache): string[] {
     const world = this.world!;
+    if (cache.id === caveShift.SLEEPER_BOX) return caveShift.SLEEPER_BOX_ROOMS.filter((r) => world.rooms.has(r) && !world.safeRooms.has(r) && !world.entryRooms.has(r));
     const tier = world.rooms.get(cache.roomId)?.region || this.regionOf(cache.roomId);
     const out: string[] = [];
     for (const r of world.rooms.values()) {
@@ -8798,7 +8801,10 @@ export class ZoneDO implements DurableObject {
     if (!this.cacheRoams(cache)) return cache.roomId;
     let room = this.cacheRoom.get(cache.id);
     // A saved spot on a gate is the old doorstep bug: it moves off at once.
-    if (!room || this.world!.entryRooms.has(room)) { this.placeCache(cache); room = this.cacheRoom.get(cache.id)!; }
+    // ...and the sleeper's box, saved in its hollow while it kept that room, or
+    // anywhere off the bottom floor, moves at once (rome, 2026-12-02).
+    const offFloor = !!room && cache.id === caveShift.SLEEPER_BOX && !caveShift.SLEEPER_BOX_ROOMS.includes(room);
+    if (!room || this.world!.entryRooms.has(room) || offFloor) { this.placeCache(cache); room = this.cacheRoom.get(cache.id)!; }
     return room;
   }
 

@@ -90,6 +90,12 @@ export const STONE_ROOMS = new Set([
   "the-sheet-water", "the-side-arch", "the-sink-foot", "the-sleepers-door", "the-south-cell", "the-south-hall", "the-south-road",
   "the-spoil-heaps", "the-stair-foot", "the-straight-way", "the-sunk-flags", "the-west-door", "the-west-hall", "the-worn-hollow",
 ]);
+// THE SLEEPER'S BOX WANDERS THE BOTTOM FLOOR (rome, 2026-12-02). Not in the
+// sleeper's hollow: after the fight the key is found and the box is not, and the
+// floor has to be walked to find it. It turns up in a new room of the bottom
+// floor each time it is opened (zone cacheRoams/cacheEligibleRooms).
+export const SLEEPER_BOX = "box-sleeper";
+export const SLEEPER_BOX_ROOMS = [...STONE_ROOMS].filter((r) => r !== "the-worn-hollow");
 export const STONE_SHUT_MIN = 4, STONE_SHUT_MAX = 10;         // doorways a shift leaves closed (as many as the floor allows)
 export const STONE_MOVES = 2;                                 // slabs that draw back at a shift, at the least (half of those shut, if more)
 export const HIDDEN_ODDS = 0.5;                               // a hidden passage's chance to open, or to close, at a shift
@@ -119,7 +125,7 @@ export const STONE_EVERY_MIN_MS = 10 * 60_000, STONE_EVERY_MAX_MS = 20 * 60_000;
 
 // ---- STATE -------------------------------------------------------------------
 interface Fall { a: string; b: string; at: number; digBy?: string; digDone?: number; sent?: string; strikeAt?: number }
-interface Ways { falls: Fall[]; nextFallAt: number; level: number; levelAt: number; shut: string[]; stone: Way[]; nextStoneAt: number; hidden?: Way[] }
+interface Ways { falls: Fall[]; nextFallAt: number; level: number; levelAt: number; shut: string[]; stone: Way[]; nextStoneAt: number; hidden?: Way[]; at?: Record<string, string> }
 
 function state(z: ZoneDO, now: number): Ways {
   let st = z.events.get("cave-ways");
@@ -239,6 +245,7 @@ function tell(z: ZoneDO, room: string, line: string): void {
 // ---- THE TICK ----------------------------------------------------------------
 export async function tick(z: ZoneDO, now: number): Promise<void> {
   if (!z.world || !z.world.rooms.has("the-breakdown")) return; // a world without the cave
+  applyLayout(z); // the rooms that had moved, back on the squares they had moved to
   const w = state(z, now);
   // what a deploy put back, taken away again
   for (const f of w.falls) closeWay(z, f.a, f.b);
@@ -286,7 +293,9 @@ function falls(z: ZoneDO, w: Ways, now: number): string[] | undefined {
   if (now < w.nextFallAt) return undefined;
   w.nextFallAt = now + randInt(FALL_EVERY_MIN_MS, FALL_EVERY_MAX_MS);
   if (w.falls.length >= FALLS_MAX) return undefined;
-  const open = FALL_WAYS.filter(([a, b]) => !w.falls.some((f) => (f.a === a && f.b === b)) && mayClose(z, a, b, w));
+  // a weak roof belongs to its square: a room that has moved under it takes its falls
+  const at = w.at ?? {};
+  const open = FALL_WAYS.map(([a, b]): Way => [at[a] ?? a, at[b] ?? b]).filter(([a, b]) => !w.falls.some((f) => (f.a === a && f.b === b)) && mayClose(z, a, b, w));
   if (!open.length) return undefined;
   const [a, b] = pick(open);
   const dirA = dirOf(z, a, b), dirB = dirOf(z, b, a);
@@ -406,15 +415,21 @@ function wholeFloor(z: ZoneDO, w: Ways): void {
 // ---- THE HIDDEN WAYS' ROWS ----------------------------------------------------
 type HiddenRow = ExitRow & { hidden: true };
 const isHidden = (e: unknown): boolean => !!(e as { hidden?: boolean }).hidden;
-function hiddenOf(a: string, b: string): [string, string, string] | undefined {
-  return HIDDEN_WAYS.find(([x, , y]) => (x === a && y === b) || (x === b && y === a));
+/** The hidden passages as they lie now: each runs between two SQUARES of the floor,
+ *  so a room that has moved takes the passages of the square it stands on. */
+function hiddenWays(z: ZoneDO): [string, string, string][] {
+  const at = read(z)?.at ?? {};
+  return HIDDEN_WAYS.map(([x, d, y]) => [at[x] ?? x, d, at[y] ?? y]);
+}
+function hiddenOf(z: ZoneDO, a: string, b: string): [string, string, string] | undefined {
+  return hiddenWays(z).find(([x, , y]) => (x === a && y === b) || (x === b && y === a));
 }
 function hiddenOpen(w: Ways, a: string, b: string): boolean {
   return (w.hidden ?? []).some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 }
 /** Draw a hidden passage open: a row each way, only while both sides are blank that way. */
 function openHidden(z: ZoneDO, a: string, b: string): boolean {
-  const h = hiddenOf(a, b);
+  const h = hiddenOf(z, a, b);
   if (!h || !z.world!.rooms.has(h[0]) || !z.world!.rooms.has(h[2])) return false;
   const [x, dir, y] = h;
   const back = OPPOSITE_DIR[dir];
@@ -435,8 +450,8 @@ function closeHidden(z: ZoneDO, a: string, b: string): void {
   }
   if (changed) z.noteExitsChanged();
 }
-function hiddenDir(room: string, other: string): string | undefined {
-  const h = hiddenOf(room, other);
+function hiddenDir(z: ZoneDO, room: string, other: string): string | undefined {
+  const h = hiddenOf(z, room, other);
   return !h ? undefined : h[0] === room ? h[1] : OPPOSITE_DIR[h[1]];
 }
 
@@ -450,10 +465,10 @@ function stone(z: ZoneDO, w: Ways, now: number): void {
   // passages close and doorways shut across the rest, each only while every room on
   // the floor still reaches every other.
   const drawn: Way[] = [];
-  for (const [a, , b] of HIDDEN_WAYS) {
+  for (const [a, , b] of hiddenWays(z)) {
     if (hiddenOpen(w, a, b) || !chance(HIDDEN_ODDS) || !openHidden(z, a, b)) continue;
     w.hidden.push([a, b]); drawn.push([a, b]);
-    for (const room of [a, b]) tell(z, room, `Stone grinds on stone, and a slab draws back into the wall ${side(hiddenDir(room, room === a ? b : a))} where there was no doorway. A passage of the dressed stone runs on behind it.`);
+    for (const room of [a, b]) tell(z, room, `Stone grinds on stone, and a slab draws back into the wall ${side(hiddenDir(z, room, room === a ? b : a))} where there was no doorway. A passage of the dressed stone runs on behind it.`);
   }
   // What was closed longest opens first, EVERY SHIFT (2026-12-01), and half of all
   // that is shut when that is more.
@@ -471,7 +486,7 @@ function stone(z: ZoneDO, w: Ways, now: number): void {
   for (const [a, b] of [...w.hidden].sort(() => rand() - 0.5)) {
     if (drawn.some(([x, y]) => x === a && y === b) || !chance(HIDDEN_ODDS)) continue;
     if (!reaches(z, a, b, new Set(w.shut), [a, b], STONE_ROOMS)) continue;
-    const dirs = [hiddenDir(a, b), hiddenDir(b, a)];
+    const dirs = [hiddenDir(z, a, b), hiddenDir(z, b, a)];
     closeHidden(z, a, b);
     w.hidden = w.hidden.filter(([x, y]) => !(x === a && y === b));
     [a, b].forEach((room, i) => tell(z, room, `Stone grinds on stone, and a slab slides out across the passage ${side(dirs[i])} and stops, flush with the wall. There is only wall there now.`));
@@ -492,7 +507,106 @@ function stone(z: ZoneDO, w: Ways, now: number): void {
       tell(z, room, `Stone grinds on stone, and a slab slides out of the wall across the doorway ${side(dir)} and stops, flush. The way is shut.`);
     }
   }
+  moveRooms(z, w);
   for (const room of STONE_ROOMS) if (chance(0.3)) z.roomSound(room, "Somewhere {dir} stone moves on stone, long and heavy, and stops.", undefined, undefined, false, { act: "stoneshift" });
+}
+
+// ---- THE ROOMS MOVE ----------------------------------------------------------
+// THE BOTTOM FLOOR'S ROOMS TRADE PLACES (rome, 2026-12-02: the slabs and passages
+// changed the ways, but every room stayed on its square and the map never
+// changed). At every shift a few pairs of rooms trade SQUARES: each takes the
+// other's place on the map and every way in and out of it, so a room is found
+// somewhere else and its neighbours are other rooms. The floor's shape never
+// changes, only who stands where, so it stays whole.
+//
+// Every room on the floor but the three with a way off it (rome: the ways in
+// and out stay put; 2026-12-02 he asked for more than the first 27). A move only
+// slides a room, never turns it, so a room's own bearings stay true (skulls that
+// face west, water running west); its words never place it on the floor, name a
+// neighbour, or say where its doorways go. A room a fall, a slab, an open
+// passage, silk or a crawl is touching waits for a later shift.
+export const FIXED_ROOMS = new Set(["the-stair-foot", "the-sink-foot", "the-ring-of-nine"]);
+export const SHIFTING_ROOMS = new Set([...STONE_ROOMS].filter((r) => !FIXED_ROOMS.has(r)));
+export const ROOM_SWAPS = 2; // pairs of rooms that trade squares at each shift
+
+/** The square a room stands on now (a square is named for the room first laid there). */
+function squareOf(at: Record<string, string>, room: string): string {
+  for (const [sq, r] of Object.entries(at)) if (r === room) return sq;
+  return room;
+}
+/** A room nothing else on the floor is holding by its name just now. */
+function freeToMove(z: ZoneDO, w: Ways, room: string): boolean {
+  const world = z.world!;
+  if (!world.rooms.has(room)) return false;
+  if (w.stone.some(([a, b]) => a === room || b === room)) return false;
+  if (w.falls.some((f) => f.a === room || f.b === room)) return false;
+  if ((w.hidden ?? []).some(([a, b]) => a === room || b === room)) return false;
+  for (const e of world.exits.get(room) ?? []) {
+    if (e.key_item || !STONE_ROOMS.has(e.to_room) || (e as { crawl?: boolean }).crawl || isHidden(e)) return false;
+  }
+  let work: { silk?: { a: string; b: string }[]; crawls?: { a: string; b: string }[] } = {};
+  try { work = JSON.parse(z.events?.get("cave-work")?.data ?? "{}"); } catch { /* unreadable: hold every room */ return false; }
+  return ![...(work.silk ?? []), ...(work.crawls ?? [])].some((x) => x.a === room || x.b === room);
+}
+/** Two rooms trade squares: every way into either now leads to the other, each
+ *  takes the other's ways out and its place on the map. */
+function swapRooms(z: ZoneDO, a: string, b: string): void {
+  const world = z.world!;
+  for (const [rid, list] of world.exits) {
+    if (!list.some((e) => e.to_room === a || e.to_room === b)) continue;
+    world.exits.set(rid, list.map((e) => e.to_room === a ? { ...e, to_room: b } : e.to_room === b ? { ...e, to_room: a } : e));
+  }
+  const la = world.exits.get(a) ?? [], lb = world.exits.get(b) ?? [];
+  world.exits.set(a, lb.map((e) => ({ ...e, room_id: a })));
+  world.exits.set(b, la.map((e) => ({ ...e, room_id: b })));
+  const ra = world.rooms.get(a)!, rb = world.rooms.get(b)!;
+  [ra.map_x, rb.map_x] = [rb.map_x, ra.map_x];
+  [ra.map_y, rb.map_y] = [rb.map_y, ra.map_y];
+  z.mapGrid = null;
+  z.noteExitsChanged();
+}
+function moveRooms(z: ZoneDO, w: Ways): void {
+  w.at ??= {};
+  const free = [...SHIFTING_ROOMS].filter((r) => freeToMove(z, w, r)).sort(() => rand() - 0.5);
+  for (let i = 0; i + 1 < free.length && i < ROOM_SWAPS * 2; i += 2) {
+    const a = free[i]!, b = free[i + 1]!;
+    const sa = squareOf(w.at, a), sb = squareOf(w.at, b);
+    swapRooms(z, a, b);
+    w.at[sa] = b; w.at[sb] = a;
+    for (const r of [a, b]) {
+      tell(z, r, "The floor shudders under you, and the whole room grinds through the stone, long and heavy, and stops. The ways out of it are not where they were.");
+      for (const s of z.sessions?.values() ?? []) if (s.roomId === r) z.sendCtx(s);
+    }
+  }
+  for (const [sq, r] of Object.entries(w.at)) if (sq === r) delete w.at[sq];
+}
+const laidOut = new WeakSet<object>();
+/** A world freshly read from the database stands every room on its first square:
+ *  put back the rooms that had moved, once, before anything walks the floor. */
+export function applyLayout(z: ZoneDO): void {
+  const world = z.world;
+  if (!world || laidOut.has(world.exits)) return;
+  laidOut.add(world.exits);
+  const at = read(z)?.at;
+  if (!at) return;
+  const moved = Object.entries(at).filter(([sq, r]) => sq !== r && SHIFTING_ROOMS.has(sq) && SHIFTING_ROOMS.has(r) && world.rooms.has(sq) && world.rooms.has(r));
+  // a saved layout that is not a clean trade of places is dropped, never half laid
+  const squares = new Set(moved.map(([sq]) => sq)), rooms = new Set(moved.map(([, r]) => r));
+  if (!moved.length || squares.size !== rooms.size || [...squares].some((sq) => !rooms.has(sq))) return;
+  const occ = (id: string) => at[id] && squares.has(id) ? at[id]! : id;
+  const authored = new Map(moved.map(([sq]) => [sq, world.exits.get(sq) ?? []]));
+  const pos = new Map(moved.map(([sq]) => { const r = world.rooms.get(sq)!; return [sq, { x: r.map_x, y: r.map_y }] as const; }));
+  for (const [rid, list] of world.exits) {
+    if (squares.has(rid) || !list.some((e) => squares.has(e.to_room))) continue;
+    world.exits.set(rid, list.map((e) => ({ ...e, to_room: occ(e.to_room) })));
+  }
+  for (const [sq, r] of moved) {
+    world.exits.set(r, authored.get(sq)!.map((e) => ({ ...e, room_id: r, to_room: occ(e.to_room) })));
+    const room = world.rooms.get(r)!, p = pos.get(sq)!;
+    room.map_x = p.x; room.map_y = p.y;
+  }
+  z.mapGrid = null;
+  z.noteExitsChanged();
 }
 
 // ---- WHAT THE REST OF THE GAME ASKS --------------------------------------------
@@ -572,7 +686,7 @@ export function lookLines(z: ZoneDO, roomId: string): string[] {
   }
   for (const [a, b] of w.hidden ?? []) {
     const other = a === roomId ? b : b === roomId ? a : null;
-    if (other) out.push(`A slab stands drawn back into the wall ${side(hiddenDir(roomId, other))}, and a passage of the dressed stone runs on behind it.`);
+    if (other) out.push(`A slab stands drawn back into the wall ${side(hiddenDir(z, roomId, other))}, and a passage of the dressed stone runs on behind it.`);
   }
   const level = waterIn(z, roomId);
   if (floodShut(z, roomId)) out.push(LORE_LINE + "The water is up to the roof all but a hand's breadth. The only air is where you came in.");

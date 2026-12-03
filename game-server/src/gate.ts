@@ -1599,10 +1599,21 @@ function stuffList(z: ZoneDO, outs: { id: string; n: number }[]): string {
   return parts.length === 1 ? parts[0]! : parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1];
 }
 
+// Bare `salvage` names what the vice would take apart: pack gear only, as the
+// typed command reaches only the pack. A piece in use says so (rome, 2026-12-02).
+export function salvageList(z: ZoneDO, session: Session): string {
+  const can = session.items.filter((c) => {
+    const t = z.world!.itemTemplates.get(c.itemId);
+    return !!t && t.slot !== "" && t.id !== "loose-rock" && t.id !== "hammerstone" && !NO_SALVAGE.has(t.id) && salvageYield(t.id, t.rarity).length > 0;
+  });
+  if (!can.length) return "Salvage what? Nothing in your pack is worth the vice.";
+  return ["Salvage what? The vice could take apart:", ...can.map((c) => `  ${z.gearName(c.itemId)}${c.equipped ? " — in use" : ""}`)].join("\n");
+}
+
 export async function cmdSalvage(z: ZoneDO, session: Session, arg: string): Promise<void> {
   const bar = z.benchGuard(session, "bench work");
   if (bar) return z.send(session, bar);
-  if (!arg) return z.send(session, "Salvage what? The vice takes gear apart and gives back what it was made of.");
+  if (!arg) return z.send(session, salvageList(z, session));
   const carried = z.findCarried(session, arg);
   if (!carried) return z.send(session, "You carry nothing like that.");
   const line = await salvageCore(z, session, carried);
@@ -1762,6 +1773,25 @@ export async function repairCore(z: ZoneDO, session: Session, carried: CarriedIt
   return `${done[materialOf(tmpl.id)] ?? done.steel}. Sound again.`;
 }
 
+// A piece the bench would mend: gear or the lantern, worn below whole, never a
+// throwing stone. Judged in whole numbers, as condition is shown.
+function mendable(z: ZoneDO, c: CarriedItem): boolean {
+  const t = z.world!.itemTemplates.get(c.itemId);
+  return !!t && (t.slot !== "" || isLantern(c.itemId)) && !THROW_TOUGH.has(c.itemId) && Math.round(c.condition) < 100;
+}
+function wornLine(z: ZoneDO, c: CarriedItem): string {
+  return `  ${z.gearName(c.itemId)} — ${z.conditionWord(c.condition) || "a little worn"}`;
+}
+export async function wantsMending(z: ZoneDO, session: Session): Promise<string> {
+  const pack = session.items.filter((c) => mendable(z, c));
+  const box = (await loadContainer(z.env.DB, session.pubkey, "lockbox")).filter((c) => mendable(z, c));
+  if (!pack.length && !box.length) return "Repair what? Nothing in your pack or lockbox wants mending.";
+  const out = ["Repair what?"];
+  if (pack.length) out.push("In your pack:", ...pack.map((c) => wornLine(z, c)));
+  if (box.length) out.push("In your lockbox:", ...box.map((c) => wornLine(z, c)));
+  return out.join("\n");
+}
+
 export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promise<void> {
   // THE WHETSTONES (2026-09-01). A field-grade mending, no bench and no
   // scrap: the stone keeps a WORKING edge, not a good one — it takes a dull
@@ -1770,7 +1800,14 @@ export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promi
   // ...and the stone in your own den is one of them (mig 327).
   if (WHETSTONE_ROOMS.has(session.roomId) || den.hasWork(z, session, "whet")) {
     if (z.inCombat(session)) return z.send(session, "Not while something is trying to kill you.");
-    if (!arg) return z.send(session, "Repair what? (the stone here keeps a working edge — it will not make good steel)");
+    if (!arg) {
+      // Bare `repair` at the stone names what it can still work: pack gear
+      // below the stone's cap. The stone never reaches the lockbox.
+      const dull = session.items.filter((c) => z.isGear(c.itemId) && Math.round(c.condition) < WHET_CAP);
+      return z.send(session, dull.length
+        ? ["Repair what? The stone could put an edge back on:", ...dull.map((c) => wornLine(z, c))].join("\n")
+        : "Repair what? Nothing in your pack is dull enough for the stone. (it keeps a working edge — it will not make good steel)");
+    }
     const carried = z.findCarried(session, arg);
     if (!carried) return z.send(session, "You carry nothing like that.");
     if (!z.isGear(carried.itemId)) return z.send(session, "The stone keeps an edge. It has nothing for that.");
@@ -1791,7 +1828,9 @@ export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promi
   }
   const bar = z.benchGuard(session, "bench work");
   if (bar) return z.send(session, bar);
-  if (!arg) return z.send(session, "Repair what?");
+  // Bare `repair` names what wants mending, in the pack and the lockbox only
+  // (rome, 2026-12-02: the vault is too much to list; it is still mended by name).
+  if (!arg) return z.send(session, await wantsMending(z, session));
   // The pack first, then the lockbox, then the vault: repairCore mends a boxed
   // piece where it rests. THE VAULT TOO (rome, 2026-11-28): the forge's mend
   // button reached a vault piece and the typed repair never did.

@@ -7247,7 +7247,7 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
   },
   "the-spoil-heaps": {
     "spoil|heaps|heap|rock|earth|shovel":
-      "The shovel is iron-shod ash, its blade worn bright at the edge and gone to rust behind the bright. The spoil is the cave's broken rock and the wood's earth, carried down to make room, and tipped here because here was where the stone began. The cold comes up through it in threads you can feel on your hand.",
+      "The shovel is iron-shod ash, its blade worn bright at the edge and gone to rust behind the bright. The spoil is the cave's broken rock and the wood's earth, carried down to make room, and tipped here, as far onto the stone as anyone cared to carry it. The cold comes up through it in threads you can feel on your hand.",
   },
   "the-last-heading": {
     "face|stone|tunnel|pick|tallies|tally|marks|row":
@@ -7287,7 +7287,7 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
   },
   "the-south-road": {
     "niches|niche|walls|road|stone|light":
-      "The niches are as deep as your forearm and square, each the same, each empty. Their floors are clean, swept by the air. Whatever was set in them was taken out, or never put in, and the road goes on south between them.",
+      "The niches are as deep as your forearm and square, each the same, each empty. Their floors are clean, swept by the air. Whatever was set in them was taken out, or never put in, and the road goes on between them.",
   },
   "the-near-sink": {
     "hole|rope|roof|silt|flags|light":
@@ -7343,7 +7343,7 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
   },
   "the-brood-nests": {
     "hollows|hollow|nests|nest|skins|skin|floor":
-      "The hollows are worn into the dressed stone itself, which nothing in this country could do in a lifetime, or ten. The skins in them are the length of a dog. Every hollow is turned to the west, toward the door at the end of the hall.",
+      "The hollows are worn into the dressed stone itself, which nothing in this country could do in a lifetime, or ten. The skins in them are the length of a dog. Every hollow is turned to the west, all of them alike.",
   },
   "the-cracked-flags": {
     "flags|flag|cracks|crack|floor|light":
@@ -7355,7 +7355,7 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
   },
   "the-sleepers-door": {
     "doorway|door|jambs|jamb|stone|light":
-      "The jambs are worn round at knee height and polished to a gloss, on both sides at once, so whatever goes through fills the doorway wall to wall. The doorway is wider than any other here. Beyond it the stone is white, and the light off it is stronger.",
+      "The jambs are worn round at knee height and polished to a gloss, on both sides at once, so whatever goes through fills the doorway wall to wall. The doorway is wider than any other here. The jambs are white stone, and the light off them is stronger.",
   },
   "the-worn-hollow": {
     "hollow|flags|flag|stone|white|floor":
@@ -7367,19 +7367,19 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
   },
   "the-back-way": {
     "groove|bones|bone|way|floor|track":
-      "The bones in the groove are fish and grubbet and the long fine bones of salamanders, and one salamander's skull is the size of a horse's. All of it is picked clean. The groove goes south toward water, worn smooth by the same weight that made the track.",
+      "The bones in the groove are fish and grubbet and the long fine bones of salamanders, and one salamander's skull is the size of a horse's. All of it is picked clean. The groove is worn smooth by the same weight that made the track.",
   },
   "the-groove": {
     "groove|track|walls|floor|stone":
-      "The groove is so deep and so smooth that water lies in the bottom of it in a long thin line. The walls either side are scraped pale to the height of your chest. It goes south, and the air comes along it from the south, wet.",
+      "The groove is so deep and so smooth that water lies in the bottom of it in a long thin line. The walls either side are scraped pale to the height of your chest. The air comes along it wet.",
   },
   "the-black-water-hall": {
     "water|hall|floor|groove|stone":
-      "The water is black and so still the surface holds your light like a sheet of iron. Under it you can just feel the groove with your foot. Now and then something moves out in it, slowly, a pale back breaking the surface and going down again.",
+      "The water is black and so still the surface holds your light like a sheet of iron. Under it you can just feel the track with your foot. Now and then something moves out in it, slowly, a pale back breaking the surface and going down again.",
   },
   "the-pale-steps": {
     "steps|step|stone|marks|water":
-      "The wet marks on the steps are the drag of a body and the prints of four broad feet, splay-toed, the size of your two hands. They go up out of the water and on. On the top step there is a smear of slime as long as you are tall.",
+      "The wet marks on the steps are the drag of a body and the prints of four broad feet, splay-toed, the size of your two hands. They come up the steps wet and go on. On the top step there is a smear of slime as long as you are tall.",
   },
   "the-carved-rings": {
     "rings|ring|stones|carving|carvings|walls|hall|roof":
@@ -7439,7 +7439,7 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
   },
   "the-side-arch": {
     "arch|keystone|marks|ring|wall|steps":
-      "The keystone's nine-round-one is cut so finely the marks look pressed rather than carved, and the middle one is worn by fingers. The arch is the only curve along the whole straight way, as if it were the one door meant to be found.",
+      "The keystone's nine-round-one is cut so finely the marks look pressed rather than carved, and the middle one is worn by fingers. The arch is the only curve along this whole way, as if it were the one door meant to be found.",
   },
   "the-under-steps": {
     "steps|step|stone|edge|rock":

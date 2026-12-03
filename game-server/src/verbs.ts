@@ -77,7 +77,7 @@ import {
   RANGERS, HUNGRY_AT, PATROLS, patrolRoute,
   HARMONICA_ID, HARMONICA_TUNES, HARMONICA_WAKE,
 } from "./zone-data";
-import { gatehouseFeed, inStock, throughTheDoor, worksBar, boxedByName, boxToHand, benchStore } from "./gate";
+import { gatehouseFeed, inStock, throughTheDoor, worksBar, boxToHand, benchStore } from "./gate";
 
 // The old word. Nothing happens — but the dungeon heard you ask.
 export function cmdXyzzy(z: ZoneDO, session: Session): void {
@@ -2535,14 +2535,41 @@ export async function cmdStance(z: ZoneDO, session: Session, arg: string): Promi
   z.sendCtx(session);
 }
 
+// Bare `equip` names what could go on: gear in the pack not already in use, and
+// gear in the lockbox, which equip reaches. Bare `remove` names what is on.
+// (rome, 2026-12-02)
+function wearable(z: ZoneDO, c: CarriedItem): boolean {
+  const t = z.world!.itemTemplates.get(c.itemId);
+  return !!t && t.slot !== "" && !c.equipped;
+}
+export async function equipList(z: ZoneDO, session: Session): Promise<string> {
+  const pack = session.items.filter((c) => wearable(z, c));
+  const box = (await loadContainer(z.env.DB, session.pubkey, "lockbox")).filter((c) => wearable(z, c));
+  if (!pack.length && !box.length) return "Equip what? You have nothing to wear or wield that isn't on you already.";
+  const out = ["Equip what?"];
+  if (pack.length) out.push("In your pack:", ...pack.map((c) => `  ${z.gearName(c.itemId)}`));
+  if (box.length) out.push("In your lockbox:", ...box.map((c) => `  ${z.gearName(c.itemId)}`));
+  return out.join("\n");
+}
+export function removeList(z: ZoneDO, session: Session): string {
+  const on = session.items.filter((c) => c.equipped);
+  if (!on.length) return "Remove what? You aren't wearing or holding anything.";
+  return ["Remove what? You have on:", ...on.map((c) => `  ${z.gearName(c.itemId)}`)].join("\n");
+}
+
 export async function cmdEquip(z: ZoneDO, session: Session, arg: string): Promise<void> {
-  if (!arg) return z.send(session, "Equip what?");
-  let carried = z.findCarried(session, arg);
+  if (!arg) return z.send(session, await equipList(z, session));
+  // A name can fit more than one thing ("tooth": the sleeper's tooth, a trophy,
+  // and the Long Tooth, a blade). Only what can be worn or wielded is looked
+  // for, pack first, then the lockbox (rome, 2026-12-02: the trophy in the pack
+  // answered "you can't wear or wield" while the blade sat in the box).
+  const fits = (t: ItemTemplate | undefined, name: string) => !!t && t.slot !== "" && nameMatches(name, arg);
+  let carried = session.items.find((c) => fits(z.world!.itemTemplates.get(c.itemId), z.displayName(c))) ?? null;
   // Not in the pack: the lockbox rides with you, so a piece in it comes into the
   // pack and then into your hand, and what it replaces goes back into the box.
   let putAway: CarriedItem | undefined, boxedAlready = false;
   if (!carried) {
-    const boxed = await boxedByName(z, session, arg);
+    const boxed = (await loadContainer(z.env.DB, session.pubkey, "lockbox")).find((c) => { const t = z.world!.itemTemplates.get(c.itemId); return fits(t, t?.name ?? ""); });
     const bt = boxed ? z.world!.itemTemplates.get(boxed.itemId) : undefined;
     if (boxed && bt && bt.slot !== "") {
       if (z.inCombat(session) && bt.slot !== "weapon") return z.send(session, "You cannot change your gear while something wants your blood.");
@@ -2552,6 +2579,8 @@ export async function cmdEquip(z: ZoneDO, session: Session, arg: string): Promis
       carried = session.items.find((c) => c.rowId === boxed.rowId) ?? null;
     }
   }
+  // Nothing wearable by that name: what does fit the name still gets its answer.
+  carried ??= z.findCarried(session, arg);
   if (!carried) return z.send(session, "You carry nothing like that.");
   const tmpl = z.world!.itemTemplates.get(carried.itemId)!;
   if (tmpl.slot === "") {
@@ -2620,7 +2649,7 @@ export async function cmdEquip(z: ZoneDO, session: Session, arg: string): Promis
 }
 
 export async function cmdRemove(z: ZoneDO, session: Session, arg: string): Promise<void> {
-  if (!arg) return z.send(session, "Remove what?");
+  if (!arg) return z.send(session, removeList(z, session));
   const carried = z.findCarried(session, arg);
   if (!carried) return z.send(session, "You carry nothing like that.");
   const tmpl = z.world!.itemTemplates.get(carried.itemId)!;
