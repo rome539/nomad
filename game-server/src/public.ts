@@ -5158,7 +5158,7 @@ function farSound(name) {
 }
 function sndFor(line, c) {
   var action = /(?:^| )sfx-([a-z]+)(?: |$)/.exec(c);
-  if (action && action[1] === "harmonica") { var tab = /♪ ([-0-9 ]+) ♪/.exec(line); HARP_TAB = tab ? tab[1].trim() : null; }
+  if (action && action[1] === "harmonica") { var harp = /(?:^| )harp-([0-9]+)(?: |$)/.exec(c); HARP_TAB = harp ? HARP_TUNES[+harp[1]] || null : null; }
   if (action && SND[action[1]]) return action[1];
   // Room descriptions and local arrivals disclose an actual carried ring.
   // Nearby sound frames use their direction and wall filter instead.

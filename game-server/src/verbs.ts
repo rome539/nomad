@@ -1975,13 +1975,15 @@ export async function cmdWhistle(z: ZoneDO, session: Session): Promise<void> {
   await ai.wakeListeners(z, session, session.roomId, WHISTLE_WAKE, "comes awake at the whistle and turns on you!", true);
 }
 
-// THE HARMONICA. One of the keeper's tunes, printed as the tab it is played
-// from, so whoever reads the line can play it back. The page reads that same
-// tab and plays it (sfx-harmonica), so the words and the sound are one tune.
+// THE HARMONICA. One of the keeper's tunes. The player sees the tab it is
+// played from; the room sees only what it sounds like. Both lines carry the
+// tune's number (harp-N beside sfx-harmonica), and the page plays that tune,
+// so everyone hears the one the player printed.
 // Music is a noise on purpose, like the whistle: it carries a room off and it
 // wakes what sleeps here, a shade under a whistle.
-export function harmonicaTune(): { tab: string; what: string } {
-  return pick(HARMONICA_TUNES);
+export function harmonicaTune(): { tab: string; what: string; cls: string } {
+  const t = pick(HARMONICA_TUNES);
+  return { ...t, cls: `sfx-harmonica harp-${HARMONICA_TUNES.indexOf(t)}` };
 }
 export function holdsHarmonica(session: Session): boolean {
   return session.items.some((c) => c.itemId === HARMONICA_ID);
@@ -1990,8 +1992,8 @@ export async function cmdPlay(z: ZoneDO, session: Session): Promise<void> {
   if (!holdsHarmonica(session)) return z.send(session, "You have nothing to play.");
   if (z.inCombat(session)) return z.send(session, "You have not the breath for it.");
   const tune = harmonicaTune();
-  z.send(session, `You cup the harmonica in your hands and play ${tune.what}.\n  ♪ ${tune.tab} ♪`, "sfx-harmonica");
-  z.roomFeed(session.roomId, `${session.name} plays ${tune.what} on a harmonica.\n  ♪ ${tune.tab} ♪`, session.pubkey, false, "sfx-harmonica");
+  z.send(session, `You cup the harmonica in your hands and play ${tune.what}.\n  ♪ ${tune.tab} ♪`, tune.cls);
+  z.roomFeed(session.roomId, `${session.name} plays ${tune.what} on a harmonica.`, session.pubkey, false, tune.cls);
   z.roomSound(session.roomId, "A harmonica plays {dir} — a thin, reedy tune, and human.", undefined, undefined, false, { act: "harmonica" });
   await ai.wakeListeners(z, session, session.roomId, HARMONICA_WAKE, "comes awake at the music and turns on you!", true);
 }

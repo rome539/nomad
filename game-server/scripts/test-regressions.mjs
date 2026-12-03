@@ -10815,13 +10815,21 @@ try {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const pageTunes = JSON.parse(/var HARP_TUNES = (\[[^\]]*\]);/.exec(pub)[1]);
     assert.deepEqual(pageTunes, T_HARP_TUNES.map((t) => t.tab), 'the page knows the same tunes');
-    const tabRe = /♪ ([-0-9 ]+) ♪/;
-    assert.ok(pub.includes('var tab = /♪ ([-0-9 ]+) ♪/.exec(line)'), 'the page reads the tab off the line');
     for (const t of T_HARP_TUNES) {
-      assert.equal(tabRe.exec(`  ♪ ${t.tab} ♪`)[1].trim(), t.tab, t.tab);
       for (const h of t.tab.split(' ')) { const n = Math.abs(parseInt(h, 10)); assert.ok(n >= 1 && n <= 10, t.tab + ' hole ' + h); }
     }
-    for (const src of [verbsSrc, gateSrc]) assert.match(src, /♪ \$\{tune\.tab\} ♪`, session\.pubkey, (false, )?"sfx-harmonica"/, 'the room hears the same tab');
+    // only the player sees the tab; the room's line carries the tune's number
+    // (harp-N) and the page plays that one (2026-12-02)
+    assert.match(verbsSrc, /cls: `sfx-harmonica harp-\$\{HARMONICA_TUNES\.indexOf\(t\)\}`/, 'the tune number rides the line');
+    for (const src of [verbsSrc, gateSrc]) {
+      assert.match(src, /play \$\{tune\.what\}\.\\n  ♪ \$\{tune\.tab\} ♪`, tune\.cls\)/, 'the player sees the tab');
+      assert.match(src, /on a harmonica\.`, session\.pubkey, (false, )?tune\.cls\)/, 'the room sees no tab, and hears the same tune');
+      assert.doesNotMatch(src, /on a harmonica\.\\n  ♪/, 'no tab on the room line');
+    }
+    const harpRe = /(?:^| )harp-([0-9]+)(?: |$)/;
+    assert.ok(pub.includes('var harp = ' + harpRe.toString() + '.exec(c); HARP_TAB = harp ? HARP_TUNES[+harp[1]] || null : null;'), 'the page reads the tune number');
+    T_HARP_TUNES.forEach((t, i) => assert.equal(pageTunes[+harpRe.exec(`sfx-harmonica harp-${i}`)[1]], t.tab, 'harp-' + i + ' plays ' + t.tab));
+    assert.ok(/(?:^| )sfx-([a-z]+)(?: |$)/.exec('sfx-harmonica harp-3')[1] === 'harmonica', 'the sound tag still reads with the number beside it');
     // the page script is a template literal: a single backslash would arrive as a plain letter
     assert.ok(pub.includes('tab.split(/\\\\s+/)'), 'the tab splits on whitespace once served');
     assert.match(pub, /harmonica: function \(t, o\) \{/, 'it has a voice');

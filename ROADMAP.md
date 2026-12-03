@@ -379,6 +379,13 @@ Directions rome likes and wants held. Design only; no code until he says go.
      west bridge, taken up from inside, is the first); and the returned names
      (below).
   7. **No recall, portals or coaches.** The walk home stays the game.
+  8. **Towns of the last people** *(rome, 2026-12-02)*. In the north and south
+     country: towns of the last people left in the land from before the fever
+     took hold, with NPCs living in them. Among what can be won there: more
+     harmonicas, different from the keeper's (other tunes, other makes).
+     Still open: how many towns and where, who the NPCs are and what they do,
+     how the harmonicas are won, and how the towns sit with the canon that
+     the people went to other lands (these are the ones who stayed).
   Still open: the new country's regions and names, where the northern road
   meets the old ground, and the build order. Every new room still needs its
   plates (day, night, night-torch, snow) and creatures at the band's density.

@@ -3409,8 +3409,8 @@ export async function handleGatehouse(z: ZoneDO, session: Session, text: string)
     // everybody on the benches hears it.
     if (!holdsHarmonica(session)) return z.send(session, "You have nothing to play.");
     const tune = harmonicaTune();
-    z.send(session, `You cup the harmonica in your hands and play ${tune.what}.\n  ♪ ${tune.tab} ♪`, "sfx-harmonica");
-    gatehouseFeed(z, `${session.name} plays ${tune.what} on a harmonica.\n  ♪ ${tune.tab} ♪`, session.pubkey, "sfx-harmonica");
+    z.send(session, `You cup the harmonica in your hands and play ${tune.what}.\n  ♪ ${tune.tab} ♪`, tune.cls);
+    gatehouseFeed(z, `${session.name} plays ${tune.what} on a harmonica.`, session.pubkey, tune.cls);
     return;
   }
   if (v === "whistle") {
