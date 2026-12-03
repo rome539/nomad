@@ -11138,6 +11138,18 @@ try {
     assert.ok(5 > epic, 'an epic breaks into as much as these two cost');
   });
 
+  check('a database outage at the host says so to players instead of "login failed" on a loop (2026-12-03)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const idx = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8');
+    assert.match(idx, /if \(\/D1_ERROR\/\.test\(String\(err\?\.message \?\? err\)\)\) return json\(\{ error: "host_down" \}, 503\);/, 'a D1 failure reaches the client as host_down');
+    assert.match(pub, /r\.error === "auth_unavailable" \|\| r\.error === "host_down" \? "host down" : "login failed"/, 'login tells a host outage from a bad login');
+    assert.match(pub, /if \(String\(e && e\.message\) === "host down"\) \{ hostDownNotice\(\); return scheduleRetry\(\); \}/, 'the door says it and keeps trying');
+    assert.match(pub, /if \(tr\.status === 503\) hostDownNotice\(\);/, 'a ticket refused by the host says it too');
+    assert.match(pub, /NOMAD is down right now because Cloudflare/, 'the notice names Cloudflare');
+    assert.match(pub, /if \(hostDownTold\) \{ print\("— Cloudflare answers again\. NOMAD is back\. —", "sys"\); hostDownTold = false; \}/, 'and says when it is back');
+    assert.match(pub, /function hostDownNotice\(\) \{\s*if \(hostDownTold\) return;/, 'once per outage, not every retry');
+  });
+
   console.log(`\n${passed} regression checks pass`);
 } finally {
   await rm(dir, { recursive: true, force: true });

@@ -5498,6 +5498,16 @@ async function ensureBunkerClient() {
   return bunkerClient;
 }
 
+// WHEN THE HOST IS DOWN, SAY SO (2026-12-03). Cloudflare's database refusing
+// every request looked like the game had broken: "login failed" on a loop.
+// Said once per outage, plainly, out of the world's voice; the door keeps
+// retrying underneath and says when it is through.
+var hostDownTold = false;
+function hostDownNotice() {
+  if (hostDownTold) return;
+  hostDownTold = true;
+  print("— NOMAD is down right now because Cloudflare, who host it, is failing. The game is not broken, and nothing you carry is lost. The door keeps trying and lets you in the moment Cloudflare answers. —", "sys");
+}
 async function fetchJson(url, opts, ms) {
   var res = await Promise.race([
     fetch(url, opts),
@@ -5517,7 +5527,7 @@ async function login() {
   if (epoch !== identityEpoch) throw new Error("identity changed");
   var r = await fetchJson("/auth/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ event: ev }) }, 8000);
   if (epoch !== identityEpoch) throw new Error("identity changed");
-  if (!r.token) throw new Error("login failed");
+  if (!r.token) throw new Error(r.error === "auth_unavailable" || r.error === "host_down" ? "host down" : "login failed");
   return r.token;
 }
 
@@ -6235,6 +6245,7 @@ async function connect() {
         bunkerClient = null;
         return scheduleRetry();
       }
+      if (String(e && e.message) === "host down") { hostDownNotice(); return scheduleRetry(); }
       print("— the gate does not answer (" + e.message + "); retrying —", "sys");
       return scheduleRetry();
     }
@@ -6250,6 +6261,7 @@ async function connect() {
     ]);
     if (epoch !== identityEpoch) return;
     if (tr.status === 401) sessionToken = null;
+    if (tr.status === 503) hostDownNotice();
     if (!tr.ok) throw new Error("ticket refused");
     var tj = await tr.json();
     if (epoch !== identityEpoch) return;
@@ -6293,6 +6305,7 @@ async function connect() {
     if (stallWatch) { clearTimeout(stallWatch); stallWatch = null; }
     if (frayTimer) { clearTimeout(frayTimer); frayTimer = null; }
     if (frayTold) { print("— the thread holds; you are back —", "sys"); frayTold = false; }
+    if (hostDownTold) { print("— Cloudflare answers again. NOMAD is back. —", "sys"); hostDownTold = false; }
     clearInterval(hbTimer);
     clearTimeout(pongTimer); pongTimer = null;
     probeWire = function () {

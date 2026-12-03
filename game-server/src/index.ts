@@ -405,6 +405,8 @@ const worker = {
       // The message still goes to the log, where the keeper can read it and the
       // player can't (wrangler tail).
       console.error("[500]", req.method, new URL(req.url).pathname, err?.stack || err?.message || String(err));
+      // The host's database failing is not the game failing: say which (2026-12-03).
+      if (/D1_ERROR/.test(String(err?.message ?? err))) return json({ error: "host_down" }, 503);
       return json({ error: "internal" }, 500);
     }
   },
