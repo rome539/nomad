@@ -922,7 +922,8 @@ export class ZoneDO implements DurableObject {
       this.cacheRoom = new Map(Object.entries(saved.cacheRoom ?? {}));
       this.nextSurfaceAt = saved.nextSurfaceAt ?? 0;
       this.events = new Map(Object.entries(saved.events ?? {}));
-      if (this.world?.rooms.has("the-breakdown")) caveShift.applyLayout(this); // the bottom floor's rooms where they had moved to (cave-shift.ts)
+      caveShift.restore(this); // the cave as it was saved: rooms moved, falls, slabs, hidden ways (cave-shift.ts)
+      cavework.restore(this);  // ...and the grubbets' crawls round them (cavework.ts)
       this.fishStock = new Map(Object.entries(saved.fishStock ?? {}));
       this.nests = new Map(Object.entries(saved.nests ?? {}));
       this.savedAt = saved.savedAt;
@@ -7991,7 +7992,8 @@ export class ZoneDO implements DurableObject {
   // this is built once on first sound, and the breach arc — the only thing that
   // mutates exits after load — clears it through noteExitsChanged.
   private soundAdj: Map<string, string[]> | null = null;
-  public noteExitsChanged(): void { this.soundAdj = null; this.roomDists.clear(); } // a way shut or opened changes every distance through it (cave-shift.ts)
+  public exitsVersion = 0; // bumped on every change to the ways (routes.ts keys its creature routes on it)
+  public noteExitsChanged(): void { this.soundAdj = null; this.roomDists.clear(); this.exitsVersion++; } // a way shut or opened changes every distance through it (cave-shift.ts)
   private adjacentTo(roomId: string): string[] {
     if (!this.soundAdj) {
       const adj = new Map<string, string[]>();
@@ -8788,7 +8790,11 @@ export class ZoneDO implements DurableObject {
   // fixed chest, or if — impossibly — its tier has no risky rooms).
   private placeCache(cache: Cache): void {
     if (!this.cacheRoams(cache)) { this.cacheRoom.set(cache.id, cache.roomId); return; }
-    const pool = this.cacheEligibleRooms(cache);
+    let pool = this.cacheEligibleRooms(cache);
+    // the sleeper's box turns up somewhere NEW each time (2026-12-02: a roll put it
+    // back in the room it had just been opened in)
+    const was = this.cacheRoom.get(cache.id);
+    if (cache.id === caveShift.SLEEPER_BOX && was && pool.some((r) => r !== was)) pool = pool.filter((r) => r !== was);
     this.cacheRoom.set(cache.id, pool.length ? pool[randInt(0, pool.length - 1)] : cache.roomId);
   }
 

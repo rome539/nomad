@@ -32,6 +32,7 @@ import * as caveShift from "./cave-shift";
 import * as ratnest from "./ratnest";
 import * as worldwork from "./worldwork";
 import * as cavework from "./cavework";
+import { routeDist } from "./routes";
 import * as wildTraits from "./wild-traits";
 import * as whiteroe from "./whiteroe";
 import * as groups from "./groups";
@@ -1484,6 +1485,8 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     if (mode === "wander" && creature.heldBy) return;
     const world = z.world!;
     const tmpl = world.mobTemplates.get(creature.templateId)!;
+    // its walks toward a place count only the ways it can take (routes.ts)
+    const walk = (a: string, b: string) => routeDist(z, creature, a, b);
     let exits = (world.exits.get(creature.roomId) ?? []).filter(
       (e) => (!e.key_item || z.openDoors.has(`${creature.roomId}:${e.dir}`))
         && (!(e as { crawl?: boolean }).crawl || cavework.fitsCrawl(z, creature)), // a grubbets' crawl takes only the small (cavework.ts)
@@ -1574,8 +1577,8 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     }
     const underWood = mode === "wander" && creature.drift !== undefined && CAVE_CROSSERS.has(tmpl.id) && z.regionOf(creature.roomId) === "cave";
     if (mode === "wander" && creature.drift !== undefined && creature.driftFrom && !underWood) {
-      const behind = z.roomDist(creature.roomId, creature.driftFrom);
-      const away = exits.filter((e) => z.roomDist(e.to_room, creature.driftFrom!) > behind);
+      const behind = walk(creature.roomId, creature.driftFrom);
+      const away = exits.filter((e) => walk(e.to_room, creature.driftFrom!) > behind);
       if (away.length) exits = away;
       else {
         // Every ordinary way on is a way back. The country ahead is behind a
@@ -1591,8 +1594,8 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     if (underWood) {
       const out = caveCrossing(z, creature);
       if (out) {
-        const d = z.roomDist(creature.roomId, out);
-        const closer = exits.filter((e) => z.roomDist(e.to_room, out) < d);
+        const d = walk(creature.roomId, out);
+        const closer = exits.filter((e) => walk(e.to_room, out) < d);
         if (closer.length) exits = closer;
       }
     }
@@ -1651,8 +1654,8 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
         // Genuinely off the map's edge of its range — the long walk in from a
         // dark mouth, or back from a rout. Rare enough to pay for true
         // distances, and the only case that actually needs them.
-        const far = z.roomDist(creature.roomId, anchor);
-        const closer = exits.filter((e) => z.roomDist(e.to_room, anchor) < far);
+        const far = walk(creature.roomId, anchor);
+        const closer = exits.filter((e) => walk(e.to_room, anchor) < far);
         if (closer.length) exits = closer;
         // Walled in: every way that closes on home goes through a hideaway or a
         // gate. Cross it in one step rather than turn round forever.
@@ -1685,7 +1688,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // A DIGGER SENT TO A FALL goes straight to it, round or no round (cave-shift.ts send).
     const fallAt = mode === "wander" ? caveShift.sentTo(z, creature) : null;
     if (fallAt) {
-      const far = (r: string) => Math.min(z.roomDist(r, fallAt[0]), z.roomDist(r, fallAt[1]));
+      const far = (r: string) => Math.min(walk(r, fallAt[0]), walk(r, fallAt[1]));
       const here = far(creature.roomId);
       const closer = exits.filter((e) => far(e.to_room) < here);
       if (closer.length) exits = closer;
@@ -1695,10 +1698,10 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       if (!route.includes(creature.roomId)) {
         let best = Infinity, near = route[0];
         for (const r of route) {
-          const d = z.roomDist(creature.roomId, r);
+          const d = walk(creature.roomId, r);
           if (d < best) { best = d; near = r; }
         }
-        const closer = exits.filter((e) => z.roomDist(e.to_room, near) < best);
+        const closer = exits.filter((e) => walk(e.to_room, near) < best);
         if (closer.length) exits = closer;
         // WALLED IN BY A GATE (rome, 2026-10-30): the surface warden stood in the
         // Crypt Steps for good, because the one way up to his round is through
@@ -1773,16 +1776,16 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     if (mode === "wander" && creature.walkingTo) {
       if (creature.walkingTo === creature.roomId) creature.walkingTo = undefined; // arrived
       else {
-        const d = z.roomDist(creature.roomId, creature.walkingTo);
-        const closer = exits.filter((e) => z.roomDist(e.to_room, creature.walkingTo!) < d);
+        const d = walk(creature.roomId, creature.walkingTo);
+        const closer = exits.filter((e) => walk(e.to_room, creature.walkingTo!) < d);
         if (closer.length) exits = closer;
         else creature.walkingTo = undefined; // no way on from here — the journey ends where it stops
       }
     }
     // A watering run walks with purpose: each step closes on the hole.
     if (mode === "wander" && creature.wateringTo) {
-      const d = z.roomDist(creature.roomId, creature.wateringTo);
-      const closer = exits.filter((e) => z.roomDist(e.to_room, creature.wateringTo!) < d);
+      const d = walk(creature.roomId, creature.wateringTo);
+      const closer = exits.filter((e) => walk(e.to_room, creature.wateringTo!) < d);
       if (closer.length) exits = closer;
       else creature.wateringTo = undefined; // no way to close on it — the habit passes
     }
@@ -1886,12 +1889,12 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       // being followed, which is worse than being fought.
       const prey = [...z.sessions.values()].find(
         (s) => s.roomId !== creature.roomId && !z.outOfWorld(s)
-          && z.roomDist(creature.roomId, s.roomId) <= SHADOW_REACH,
+          && walk(creature.roomId, s.roomId) <= SHADOW_REACH,
       );
       if (prey) {
-        const d = z.roomDist(creature.roomId, prey.roomId);
+        const d = walk(creature.roomId, prey.roomId);
         if (d > SHADOW_KEEP && chance(SHADOW_PACE_ODDS)) {
-          const closer = exits.filter((e) => z.roomDist(e.to_room, prey.roomId) < d);
+          const closer = exits.filter((e) => walk(e.to_room, prey.roomId) < d);
           if (closer.length) exit = closer[randInt(0, closer.length - 1)];
         }
       }
@@ -2974,7 +2977,7 @@ export function caveCrossing(z: ZoneDO, creature: Creature): string | null {
   let best: string | null = null, far = -1;
   for (const r of woodDoors(z)) {
     const d = z.roomDist(from, r);
-    if (!Number.isFinite(d) || !Number.isFinite(z.roomDist(creature.roomId, r))) continue;
+    if (!Number.isFinite(d) || !Number.isFinite(routeDist(z, creature, creature.roomId, r))) continue; // a way out it can reach (routes.ts)
     if (d > far) { far = d; best = r; }
   }
   return best;

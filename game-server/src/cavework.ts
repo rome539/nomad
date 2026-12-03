@@ -128,11 +128,29 @@ export function tick(z: ZoneDO, now: number): void {
   const world = z.world;
   if (!world || !world.rooms.has("the-silk-hall")) return; // a world without the cave
   const w = state(z);
-  // THE CRAWLS ROUND A BLOCKED WAY (2026-12-02). The closures first (blockedWays puts
-  // them back after a restart), then the crawls: one round a way that has opened again
-  // goes with it; an older crawl lying across a blocked way is taken as its bypass
-  // rather than standing in for the doorway; one beside a doorway that is open again
-  // is only a second door, and goes.
+  const blocked = layCrawls(z, w);
+  if (now - lastLookAt < WORK_CHECK_MS) { save(z, w); return; }
+  lastLookAt = now;
+  tickWork(z, w, now, blocked);
+}
+
+/** The crawls put back at load, before any command or room frame (2026-12-02), after
+ *  cave-shift.restore has shut the falls and slabs they go round. Nothing rolled. */
+export function restore(z: ZoneDO): void {
+  if (!z.world || !z.world.rooms.has("the-silk-hall")) return;
+  const w = read(z);
+  if (!w) return;
+  layCrawls(z, w);
+  save(z, w);
+}
+
+/** THE CRAWLS ROUND A BLOCKED WAY (2026-12-02). The closures first (blockedWays puts
+ *  them back after a restart), then the crawls: one round a way that has opened again
+ *  goes with it; an older crawl lying across a blocked way is taken as its bypass
+ *  rather than standing in for the doorway; one beside a doorway that is open again
+ *  is only a second door, and goes. Then every crawl is laid on the map. */
+function layCrawls(z: ZoneDO, w: Work): Blocked[] {
+  const world = z.world!;
   const blocked = blockedWays(z);
   const blockOf = (c: { a: string; b: string }) => blocked.find((x) => same(x, c.a, c.b));
   const doorway = (c: { a: string; b: string }) => (world.exits.get(c.a) ?? []).some((e) => e.to_room === c.b && !(e as Row).crawl);
@@ -147,8 +165,11 @@ export function tick(z: ZoneDO, now: number): void {
     }
   }
   for (const c of w.crawls) openCrawl(z, c); // what a deploy took away, put back
-  if (now - lastLookAt < WORK_CHECK_MS) { save(z, w); return; }
-  lastLookAt = now;
+  return blocked;
+}
+
+function tickWork(z: ZoneDO, w: Work, now: number, blocked: Blocked[]): void {
+  const world = z.world!;
 
   // THE SILK: tended where a spider is, rotted where none has been, spun anew.
   for (const s of [...w.silk]) {

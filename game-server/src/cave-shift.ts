@@ -242,6 +242,25 @@ function tell(z: ZoneDO, room: string, line: string): void {
   z.roomFeed(room, line, undefined, false, "evt sfx-stoneshift");
 }
 
+// ---- A RESTART -----------------------------------------------------------------
+/** PUT THE FLOOR BACK AS IT WAS SAVED, AT LOAD (2026-12-02). The world comes up
+ *  from the database with every authored way open; the first cave tick used to be
+ *  what shut the falls and slabs again and opened the hidden passages, so for the
+ *  moments before it a fallen way stood open, a hidden one was gone, and the
+ *  movement read a crawl as the doorway. Called while the sim loads, before any
+ *  command or room frame: the rooms where they had moved to, then the falls and the
+ *  slabs, then the hidden passages (cavework.restore puts the crawls back after).
+ *  Only what was saved is laid out again: no timer moves and no die is rolled. */
+export function restore(z: ZoneDO): void {
+  if (!z.world || !z.world.rooms.has("the-breakdown")) return;
+  applyLayout(z);
+  const w = read(z);
+  if (!w) return;
+  for (const f of w.falls ?? []) closeWay(z, f.a, f.b);
+  for (const [a, b] of w.stone ?? []) closeWay(z, a, b);
+  for (const [a, b] of w.hidden ?? []) openHidden(z, a, b);
+}
+
 // ---- THE TICK ----------------------------------------------------------------
 export async function tick(z: ZoneDO, now: number): Promise<void> {
   if (!z.world || !z.world.rooms.has("the-breakdown")) return; // a world without the cave
@@ -272,9 +291,17 @@ async function scatter(z: ZoneDO, rooms: string[], now: number): Promise<void> {
 function falls(z: ZoneDO, w: Ways, now: number): string[] | undefined {
   // A digger beside a fall digs it out; one no digger reaches settles open.
   for (const f of [...w.falls]) {
+    // ONLY A DIGGER STILL AT IT FINISHES IT (2026-12-02): one killed, gone off or
+    // fighting before the last stone left the fall cleared all the same, and the
+    // room was told he dragged it aside. Now the job is dropped, and the fall goes
+    // back to waiting for a digger, or settling on its own.
+    if (f.digBy) {
+      const d = z.creatures.get(f.digBy);
+      if (!d || d.hp <= 0 || d.target || (d.roomId !== f.a && d.roomId !== f.b)) { f.digBy = undefined; f.digDone = undefined; f.strikeAt = undefined; }
+    }
     if (f.digBy && f.digDone && now >= f.digDone) { clearFall(z, w, f, "dug"); continue; }
     if (!f.digBy) {
-      const d = [...z.creatures.values()].find((c) => DIGGERS.has(c.templateId) && !c.target && (c.roomId === f.a || c.roomId === f.b));
+      const d = [...z.creatures.values()].find((c) => DIGGERS.has(c.templateId) && c.hp > 0 && !c.target && (c.roomId === f.a || c.roomId === f.b));
       if (d) {
         f.digBy = d.id; f.digDone = now + randInt(DIG_OUT_MIN_MS, DIG_OUT_MAX_MS); f.strikeAt = now + randInt(2000, 4000);
         d.nextWanderAt = Math.max(d.nextWanderAt, f.digDone);
@@ -282,9 +309,8 @@ function falls(z: ZoneDO, w: Ways, now: number): string[] | undefined {
         z.roomFeed(d.roomId, `${name} sets his pick to the fallen rock and starts to clear it, a stone at a time.`, undefined, false);
       }
     } else {
-      const d = z.creatures.get(f.digBy);
-      if (!d || d.target || (d.roomId !== f.a && d.roomId !== f.b)) { f.digBy = undefined; f.digDone = undefined; f.strikeAt = undefined; }
-      else if (now >= (f.strikeAt ?? 0)) { strike(z, f, d); f.strikeAt = now + randInt(CLEAR_STRIKE_MIN_MS, CLEAR_STRIKE_MAX_MS); }
+      const d = z.creatures.get(f.digBy)!; // still at it (checked above)
+      if (now >= (f.strikeAt ?? 0)) { strike(z, f, d); f.strikeAt = now + randInt(CLEAR_STRIKE_MIN_MS, CLEAR_STRIKE_MAX_MS); }
     }
     if (!f.digBy) send(z, w, f, now);
     else f.sent = undefined;
@@ -662,6 +688,10 @@ export function floodShut(z: ZoneDO, roomId: string): boolean {
   return read(z)?.shut?.includes(roomId) ?? false;
 }
 
+/** The rooms full to the roof just now (routes.ts counts no way through them). */
+export function floodShutRooms(z: ZoneDO): string[] { return read(z)?.shut ?? []; }
+/** Whether this creature breathes water, and so may go where it stands to the roof. */
+export function breathesWater(c: Creature): boolean { return BREATHES_WATER.has(c.templateId); }
 /** May a creature step into this room? (Not into one full of water, unless it breathes it.) */
 export function creatureMayEnter(z: ZoneDO, c: Creature, roomId: string): boolean {
   return BREATHES_WATER.has(c.templateId) || !floodShut(z, roomId);
