@@ -32,6 +32,31 @@ try {
   // A BROWSER WITH NO KEY IS ASKED WHO IT IS FIRST (2026-11-18): 'new', a name, a password it may skip.
   assert(await page.evaluate(()=>document.getElementById('log').textContent.includes('By what name are you known')),'the door asks before the walk');
   assert.equal(await page.evaluate(()=>practice.at()),-1,'no walk until the door is answered');
+  // A NEW WANDERER STARTS PLAIN, AND A RELOAD AT THE DOOR ASKS AGAIN (2026-12-02):
+  // the ornate artwork is off, and a reload before arriving neither skips the door
+  // nor mints a second key.
+  const firstKey=await page.evaluate(()=>localStorage.getItem('nomad_sk'));
+  assert.equal(await page.evaluate(()=>[document.body.dataset.ornate,localStorage.getItem('nomad_ornate_borders')].join('|')),'|off','a new wanderer starts with the ornate artwork off');
+  const reopen=async()=>{await page.reload();await page.waitForFunction(()=>window.practice);await page.evaluate(async()=>{practice.crossThreshold();practice.skipBoot();await practice.connect();practice.wakeReconnect();});};
+  await reopen();
+  assert(await page.evaluate(()=>document.getElementById('log').textContent.includes('By what name are you known')),'a reload at the door asks again');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('nomad_sk')),firstKey,'with the same key');
+  assert.equal(await page.evaluate(()=>practice.at()),-1,'and still no walk');
+  if(width===390){
+   // a reload in the first walk, before arriving, goes back to the door too
+   await page.evaluate(()=>practice.sendCmd('new'));await page.evaluate(()=>practice.sendCmd('Testwren'));
+   await page.waitForFunction(()=>document.getElementById('cmd').type==='password');await page.evaluate(()=>practice.sendCmd('skip'));
+   await page.waitForFunction(()=>practice.at()===1);
+   await reopen();
+   assert(await page.evaluate(()=>document.getElementById('log').textContent.includes('By what name are you known')),'a reload in the first walk is back at the door');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('nomad_sk')),firstKey,'with the same key still');
+   // a browser that already had keys keeps its ornate artwork on
+   await page.evaluate(()=>{localStorage.removeItem('nomad_door_key');localStorage.removeItem('nomad_ornate_borders');});
+   await page.reload();await page.waitForFunction(()=>window.practice);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('nomad_ornate_borders')),'on','a returning browser keeps the ornate artwork');
+   await page.evaluate(()=>{localStorage.clear();localStorage.setItem('nomad_sound','off');});
+   await reopen();
+  }
   await page.evaluate(()=>practice.sendCmd('new'));
   await page.evaluate(()=>practice.sendCmd('Testwren'));
   await page.waitForFunction(()=>document.getElementById('cmd').type==='password');

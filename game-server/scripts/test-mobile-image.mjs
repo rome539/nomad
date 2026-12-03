@@ -42,12 +42,17 @@ try{
  });
  await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});await page.goto('http://nomad.test');
  await page.waitForFunction(()=>window.demo);
- // The ornate button cycles the five artwork styles, then off, and the choice
+ // A new wanderer starts with the ornate artwork off (2026-12-02); the button
+ // turns it on, cycles the five artwork styles, then off, and the choice
  // survives a reload.
  const styles=['floral','dragons','feathers','celestial','sun'];
  const ornate=()=>page.evaluate(()=>({style:document.body.dataset.artwork,label:document.getElementById('ornatebtn').getAttribute('aria-label'),
   saved:localStorage.getItem('nomad_ornate_borders'),savedStyle:localStorage.getItem('nomad_artwork_style')}));
- assert.equal((await ornate()).label.includes('off'),false,'ornate artwork starts on');
+ assert.ok((await ornate()).label.endsWith('off'),'a new wanderer starts with the ornate artwork off');
+ assert.equal((await ornate()).saved,'off','and that is written down');
+ await page.$eval('#ornatebtn',e=>e.click());
+ assert.equal((await ornate()).label.includes('off'),false,'the button turns it on');
+ assert.equal((await ornate()).style,'floral');
  for(let i=1;i<styles.length;i++){
   await page.$eval('#ornatebtn',e=>e.click());
   const o=await ornate();

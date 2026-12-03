@@ -5444,8 +5444,16 @@ function keyList(list, pk) {
   } catch (e) {}
 }
 function noteMinted(pk) { keyList("nomad_minted_v2", pk); }
+// STILL AT THE DOOR (rome, 2026-12-02: a new wanderer who refreshed during the
+// sign-up walked straight in with no name, no password and no first walk). The
+// key minted for a browser with none is kept at once, but marked as still at the
+// door (nomad_door_key) until they arrive in the world (doorSettle) or sign in
+// another way (doorMenuEnd); a reload with that mark is a
+// new wanderer again and is asked again, with the same key.
+var doorKeyHex = localStorage.getItem("nomad_door_key");
+var newcomer = !stored || doorKeyHex === stored;
 if (stored) { sk = fromHex(stored); }
-else { sk = generateSecretKey(); localStorage.setItem("nomad_sk", toHex(sk)); noteMinted(getPublicKey(sk)); }
+else { sk = generateSecretKey(); localStorage.setItem("nomad_sk", toHex(sk)); localStorage.setItem("nomad_door_key", toHex(sk)); noteMinted(getPublicKey(sk)); }
 var method = localStorage.getItem("nomad_login") || "guest"; // "guest" | "ext" | "bunker"
 
 // NIP-46 remote signer: your keys stay in your signer app; the game only
@@ -10867,7 +10875,11 @@ function applyThemeFont(f) {
 }
 var doorAtmosphere = (localStorage.getItem("nomad_theme_design") || localStorage.getItem("nomad_door_atmosphere")) === "on";
 var doorAtmosphereAvailable = "";
-var ornateBorders = localStorage.getItem("nomad_ornate_borders") !== "off";
+// A NEW WANDERER STARTS PLAIN (rome, 2026-12-02): the ornate artwork is off until
+// they turn it on. Anyone who already had keys here keeps it on as before; the
+// choice is written down at once so it never flips later.
+var ornateBorders = (localStorage.getItem("nomad_ornate_borders") || (newcomer ? "off" : "on")) !== "off";
+try { if (!localStorage.getItem("nomad_ornate_borders")) localStorage.setItem("nomad_ornate_borders", ornateBorders ? "on" : "off"); } catch (e) {}
 var artworkStyles = ["floral", "dragons", "feathers", "celestial", "sun"];
 var artworkStyle = localStorage.getItem("nomad_artwork_style") || "floral";
 if (artworkStyles.indexOf(artworkStyle) < 0) artworkStyle = "floral";
@@ -18964,7 +18976,7 @@ thrBack.addEventListener("click", async function (e) {
 // walk. Every other answer is a sign-in that already exists (a saved name and its
 // password, the Drive vault, an extension, a signer, a pasted key), and the menu
 // ends the moment one of them changes the keys and dials (connect -> doorMenuEnd).
-var doorMenu = !stored;   // this browser came with no key
+var doorMenu = newcomer;  // this browser came with no key, or left the door before it ended
 var doorMenuEpoch = -1;   // identityEpoch while the menu waits; a new one means a choice was made
 var doorMenuStep = "";    // "pick" | "name" | "busy"
 var doorFreshHex = "";    // the key minted for this page, dropped if another is chosen
@@ -18997,6 +19009,9 @@ function doorMenuEnd() {
   if (!doorMenu) return;
   doorMenu = false;
   doorMenuStep = "";
+  // a sign-in that already exists is through the door now; a new wanderer is not
+  // until they arrive (doorSettle), so a reload in the first walk asks again
+  if (!doorWant) try { localStorage.removeItem("nomad_door_key"); } catch (e) {}
   // A choice other than 'new' is a wanderer who already is someone: no first walk,
   // and the key minted for this page is not a "previous key" worth going back to.
   guideFresh = false;
@@ -19174,6 +19189,7 @@ function doorPwInput(v) {
 function doorSettle() {
   var w = doorWant;
   if (!w || w.saving || !sessionToken || !ws || ws.readyState !== 1) return;
+  try { localStorage.removeItem("nomad_door_key"); } catch (e) {} // arrived: no longer at the door
   if (w.secret !== sk || method !== "guest") { doorWant = null; return; }
   var named = !w.name || lastName.toLowerCase() === w.name.toLowerCase(); // no name asked for: the dungeon's own stands
   if (!w.nameSent) {
@@ -19214,7 +19230,7 @@ async function doorSaveNow() {
 // 'tutorial' replays it for anyone; 'tutorial off' ends it. The lessons
 // teach the typed language — chips send the same words, so a tap counts,
 // but nothing here depends on chips existing at all.
-var guideFresh = !stored && !localStorage.getItem("nomad_guided");
+var guideFresh = newcomer && !localStorage.getItem("nomad_guided");
 var GUIDE_LESSONS = [
   { re: null, text: [
     "\\u2500 THE FIRST WALK (1/5) \\u2500 the world \\u2500",

@@ -224,7 +224,8 @@ try {
   // ---- the client: only the game's own keys, never a pasted or borrowed one ----
   const page = api.PAGE;
   await check('the door asks a browser with no key who it is; the password is locked at once and never kept', async () => {
-    assert.match(page, /var doorMenu = !stored;/, 'only a browser that came with no key');
+    assert.match(page, /var doorMenu = newcomer;/, 'only a browser that came with no key, or left the door before arriving');
+    assert.match(page, /var newcomer = !stored \|\| doorKeyHex === stored;/, 'a reload at the door is still a newcomer');
     const door = page.slice(page.indexOf('async function doorName(name)'), page.indexOf('// IN THE WORLD AT LAST'));
     assert.ok(door.length > 500);
     assert.match(door, /pw = await doorPwAsk\("Password:"\);/, 'the password is asked on the command line');
