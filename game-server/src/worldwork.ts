@@ -22,6 +22,10 @@ export const FISH_EATERS: Record<string, string> = {
   "grey-seal": "The seal goes under without a ripple and comes up a little way off with a fish, and eats it with its head back.",
   "conger": "The conger's head comes out of the stone, the water swirls once, and the head goes back in with something silver.",
   "ford-eel": "The eel turns in the shallows after something small and silver, and has it.",
+  // their rare bloods fish the same waters (2026-12-03): a rare one never leaves a pool richer
+  "bull-seal": "The bull seal goes under heavily and comes up a little way off with a fish crosswise in its jaws, and eats it with its head back.",
+  "old-conger": "The old conger's head comes out of the stone, the water swirls once, and the head goes back in with something silver.",
+  "silver-eel": "The silver eel turns in the shallows after something small and bright, and has it.",
 };
 
 // THE VERDIGRIS. "Where it touches, metal blooms and flakes." Steel left lying
@@ -114,6 +118,7 @@ const COOK_LINE = "The cook sets his pot down and lays a strip of salt-fish out 
 // THE GULL. "A bill built for opening things." Food left lying where a great gull is
 // does not stay there: it comes down on it and has it, hungry or not.
 export const GULL = "great-gull";
+export const GULLS = new Set([GULL, "black-backed-gull"]); // the black-back comes down on it too (2026-12-03)
 export const GULL_ODDS = 1 / 3;
 
 // THE BOARS. "It stops rooting." Where a boar feeds on a grazing room under the
@@ -168,7 +173,7 @@ export function tick(z: ZoneDO, now: number): void {
   for (const c of z.creatures.values()) {
     if (c.hp <= 0 || c.target || c.asleep) continue;
     if (c.templateId === COOK) cookLays(z, c.roomId);
-    else if (c.templateId === GULL) gullTakes(z, c.roomId);
+    else if (GULLS.has(c.templateId)) gullTakes(z, c.roomId, c.templateId);
     else if (BOARS.has(c.templateId) && grass.isGrassRoom(z, c.roomId) && chance(ROOT_ODDS)) grass.root(z, c.roomId, now);
   }
 }
@@ -186,7 +191,7 @@ export function cookLays(z: ZoneDO, roomId: string): boolean {
 }
 
 /** The gull at food left lying: it comes down on it and has it. */
-export function gullTakes(z: ZoneDO, roomId: string): boolean {
+export function gullTakes(z: ZoneDO, roomId: string, gull: string = GULL): boolean {
   if (!chance(GULL_ODDS)) return false;
   const world = z.world!;
   const floor = z.ground.get(roomId) ?? [];
@@ -195,7 +200,7 @@ export function gullTakes(z: ZoneDO, roomId: string): boolean {
   const [taken] = floor.splice(idx, 1);
   z.roamed.delete(`${taken}@${roomId}`);
   const name = world.itemTemplates.get(taken)?.name ?? "it";
-  z.roomFeed(roomId, `A great gull comes down on ${name}, opens it with two blows of its bill, and has it.`, undefined, false);
+  z.roomFeed(roomId, `${gull === GULL ? "A great gull" : "A black-backed gull"} comes down on ${name}, opens it with two blows of its bill, and has it.`, undefined, false);
   z.refreshRoomCtx(roomId);
   return true;
 }

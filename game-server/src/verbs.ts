@@ -30,6 +30,7 @@ import * as ai from "./ai";
 import * as cave from "./cave";
 import * as caveShift from "./cave-shift";
 import * as cavework from "./cavework";
+import * as beats from "./beats";
 import * as wildTraits from "./wild-traits";
 import * as light from "./light";
 import * as events from "./events";
@@ -1996,6 +1997,7 @@ export async function cmdPlay(z: ZoneDO, session: Session): Promise<void> {
   z.roomFeed(session.roomId, `${session.name} plays ${tune.what} on a harmonica.`, session.pubkey, false, tune.cls);
   z.roomSound(session.roomId, "A harmonica plays {dir} — a thin, reedy tune, and human.", undefined, undefined, false, { act: "harmonica" });
   await ai.wakeListeners(z, session, session.roomId, HARMONICA_WAKE, "comes awake at the music and turns on you!", true);
+  beats.tuneHeard(z, session.roomId, Date.now()); // a bittern may boom in the quiet after (beats.ts)
 }
 
 export function cmdSay(z: ZoneDO, session: Session, msg: string): void {

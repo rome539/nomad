@@ -31,7 +31,8 @@ try {
         "export * as T_worldwork from './worldwork';",
         "export * as T_cavework from './cavework';",
         "export { routeDist as T_routeDist, routeCacheBytes as T_routeCacheBytes } from './routes';",
-        "export { ratCuddles as T_ratCuddles, mobHabit as T_mobHabit } from './ai';",
+        "export { ratCuddles as T_ratCuddles, mobHabit as T_mobHabit, mourns as T_mourns } from './ai';",
+        "export * as T_beats from './beats';",
         "export {CAVE_CROSSERS as T_CAVE_CROSSERS, MIGRATE_BANDS as T_MIGRATE_BANDS} from './zone-data';",
         "export {parse} from './parser';",
         "export * as den from './den';",
@@ -135,7 +136,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, boxedByName, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, rottedAway, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, setRottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit } = await import(pathToFileURL(output));
+  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, boxedByName, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, rottedAway, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, setRottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_beats } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -11286,6 +11287,506 @@ try {
     for (const w of await Promise.all(second)) assert.equal(w, W, 'every one of them gets the same world');
     assert.equal(await z.init('door'), W, 'awake: no load at all');
     assert.equal(loads, 2, 'still two loads in all');
+  });
+
+  check('a sleeping or held spider spins no silk, a lone crow raises no crowd, one hyena keens a body, the rare fishers fish, and only the plain rat curls up (2026-12-03)', () => {
+    // THE SPIDER: asleep or in a grip it spins nothing; awake and free it does
+    let spinAt = 2e13; // the cave's look clock is one for the whole module (an earlier check runs it to 9e12): always forward
+    const spin = (state) => {
+      const rooms = new Map([['web-a', { map_x: 0, map_y: 0, map_z: 0 }], ['web-b', { map_x: 1, map_y: 0, map_z: 0 }], ['the-silk-hall', { map_x: 9, map_y: 9, map_z: 0 }]]);
+      const exits = new Map([['web-a', [{ dir: 'east', to_room: 'web-b' }]], ['web-b', [{ dir: 'west', to_room: 'web-a' }]]]);
+      const spider = { id: 's1', templateId: 'cave-spider', roomId: 'web-a', hp: 10, ...state };
+      const z = { events: new Map(), creatures: new Map([['s1', spider]]), variantBase: new Map(), world: { rooms, exits, mobTemplates: new Map([['cave-spider', { name: 'a cave spider' }]]) },
+        regionOf: () => 'cave', roomFeed() {}, refreshRoomCtx() {}, noteExitsChanged() {} };
+      for (let i = 0; i < 1500; i++) T_cavework.tick(z, spinAt += 61_000);
+      return T_cavework.lookLines(z, 'web-a').some((l) => /Silk is strung/.test(l));
+    };
+    assert.equal(spin({ asleep: true }), false, 'a sleeping spider spins nothing');
+    assert.equal(spin({ heldBy: 'c9' }), false, 'nor one in a hunter\'s grip');
+    assert.equal(spin({}), true, 'awake and free, it strings the way');
+
+    // THE CROWS: the crowd line only with another crow awake here, the owl gone only if it went
+    const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    assert.doesNotMatch(ai, /and the crows come from every side to shout with it/, 'no crowd out of one crow');
+    assert.match(ai, /const crowsHere = others\.filter\(\(c\) => CROWS\.has\(c\.templateId\) && !c\.target && !c\.asleep\)\.length;/, 'the crowd is the crows awake in the room');
+    assert.match(ai, /crowsHere > 0\s*\? `, and the other crows here go up with it/, 'and only then is it a crowd');
+    assert.match(ai, /if \(!silent && owl\.roomId === here && owl\.hp > 0\) z\.roomFeed\(here, `\$\{cap\(ot\.name\)\} hunches deeper/, 'an owl with nowhere to go is said to stay');
+
+    // THE HYENAS: two kin, one body, one keening
+    const fed = [];
+    const hz = { traces: new Map([['bone-yard', [{ kind: 'remains', label: 'a grave-hyena', at: 1000 }]]]),
+      world: { mobTemplates: new Map([['grave-hyena', { id: 'grave-hyena', name: 'a grave-hyena' }]]) },
+      roomFeed: (_r, t) => fed.push(t), roomSound() {}, fxPose() {}, refreshRoomCtx() {} };
+    const h1 = { id: 'h1', templateId: 'grave-hyena', roomId: 'bone-yard', nextWanderAt: 0 };
+    const h2 = { id: 'h2', templateId: 'grave-hyena', roomId: 'bone-yard', nextWanderAt: 0 };
+    T_mourns(hz, h1, 2000); T_mourns(hz, h2, 2000); T_mourns(hz, h1, 3000);
+    assert.equal(fed.length, 2, 'one keening and one silent vigil: ' + fed.join(' | '));
+    assert.doesNotMatch(fed[1], /laugh|keen/, 'the second makes no sound');
+    assert.ok(h2.nextWanderAt > 2000, 'but it holds the vigil too');
+    hz.traces.get('bone-yard').push({ kind: 'remains', label: 'a grave-hyena', at: 2500 });
+    T_mourns(hz, h2, 4000);
+    assert.equal(fed.length, 3, 'a second body is keened in its own right');
+    assert.match(fed[2], /laugh/, 'and it laughs');
+
+    // THE FISHERS: every rare blood of a fisher fishes the same waters
+    for (const [rare, base] of [['old-conger', 'conger'], ['silver-eel', 'ford-eel'], ['bull-seal', 'grey-seal']]) {
+      assert.ok(T_worldwork.FISH_EATERS[base] && T_worldwork.FISH_EATERS[rare], rare + ' fishes as the ' + base + ' does');
+    }
+    const ground = new Map([['the-first-pier', ['salt-fish']]]), gfed = [];
+    const gz = { ground, roamed: new Set(), roomFeed: (_r, t) => gfed.push(t), refreshRoomCtx() {}, world: { itemTemplates: new Map([['salt-fish', { name: 'a strip of salt-fish', lure: 1 }]]) } };
+    let took = false;
+    for (let i = 0; i < 100 && !took; i++) took = T_worldwork.gullTakes(gz, 'the-first-pier', 'black-backed-gull');
+    assert.ok(took && /^A black-backed gull comes down/.test(gfed[0]), 'the black-back has the food too, as itself');
+    assert.ok(T_worldwork.GULLS.has('black-backed-gull') && T_worldwork.GULLS.has('great-gull'), 'both gulls at the work');
+
+    // THE RATS: only the plain one makes a bed of you
+    const z = new ZoneDO({}, {});
+    z.send = () => {}; z.roomFeed = () => {}; z.refreshRoomCtx = () => {}; z.markSimDirty = () => {}; z.reachable = () => true; z.snowUntil = 0;
+    z.world = { mobTemplates: new Map(['rat', 'fleet-rat', 'albino-rat'].map((id) => [id, { id, name: id, max_hp: 10 }])), rooms: new Map([['cellar', { id: 'cellar', region: 'den' }]]), exits: new Map() };
+    z.sessions = new Map([['friend', { pubkey: 'friend', name: 'Friend', roomId: 'cellar', resting: true, hp: 50 }]]);
+    const grv = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (u) => { u[0] = 0; return u; };
+    try {
+      for (const id of ['fleet-rat', 'albino-rat']) {
+        const r = { id: 'x-' + id, templateId: id, roomId: 'cellar', hp: 10, grudges: [], nextWanderAt: 0 };
+        T_ratCuddles(z, r, Date.now());
+        assert.equal(r.cuddling, undefined, id + ' never curls up');
+      }
+      const plain = { id: 'x-rat', templateId: 'rat', roomId: 'cellar', hp: 10, grudges: [], nextWanderAt: 0 };
+      T_ratCuddles(z, plain, Date.now());
+      assert.equal(plain.cuddling, 'friend', 'the scabby rat still does');
+    } finally { crypto.getRandomValues = grv; }
+  });
+
+  check('the animals\' small beats, batch 1: the dog in from the rain, the adder\'s skin, the bittern\'s boom, the hedgehog\'s froth, the raven\'s return (2026-12-03)', () => {
+    const B = T_beats;
+    const wx0 = { ...B.wx };
+    const grv = crypto.getRandomValues.bind(crypto);
+    let roll = 0;
+    crypto.getRandomValues = (u) => { u[0] = Math.floor(roll * 4294967295); return u; };
+    const mkz = (rooms, exits) => {
+      const z = new ZoneDO({}, {});
+      const fed = [], sounds = [];
+      z.roomFeed = (r, t) => fed.push([r, t]); z.roomSound = (r, t) => sounds.push([r, t]); z.refreshRoomCtx = () => {}; z.reachable = () => true;
+      z.world = { rooms: new Map(rooms.map(([id, region]) => [id, { id, region, name: id }])), exits: new Map(exits), itemTemplates: new Map([['salt-fish', { name: 'a strip of salt-fish', lure: 1 }]]),
+        mobTemplates: new Map(['masterless-dog', 'lead-dog', 'stone-adder', 'bittern', 'hedgehog', 'scarp-raven', 'grey-wolf'].map((id) => [id, { id, name: 'a ' + id.replace(/-/g, ' '), max_hp: 10 }])) };
+      z.regionOf = (id) => z.world.rooms.get(id)?.region ?? '';
+      return { z, fed, sounds };
+    };
+    const mob = (id, templateId, roomId, extra = {}) => ({ id, templateId, roomId, hp: 10, hunger: 10, grudges: [], nextWanderAt: 0, ...extra });
+    const wanderer = (pk, roomId) => ({ pubkey: pk, name: pk, roomId, hp: 50, target: null, resting: false });
+    try {
+      let now = 5e12;
+      // THE DOG
+      {
+        const { z, fed } = mkz([['wet-road', 'road'], ['the-wayside-shelter', 'road']], [['wet-road', [{ dir: 'east', to_room: 'the-wayside-shelter' }]], ['the-wayside-shelter', [{ dir: 'west', to_room: 'wet-road' }]]]);
+        B.wx.raining = () => true; B.wx.wetSky = () => true;
+        z.sessions = new Map([['Friend', wanderer('Friend', 'the-wayside-shelter')]]);
+        const dog = mob('d1', 'masterless-dog', 'wet-road');
+        z.creatures = new Map([['d1', dog]]);
+        B.act(z, dog, now);
+        assert.equal(dog.curious, 'the-wayside-shelter', 'in hard rain it makes for the roof with a quiet wanderer under it');
+        dog.roomId = 'the-wayside-shelter'; dog.curious = null;
+        B.act(z, dog, now);
+        assert.match(fed.at(-1)[1], /comes in out of the rain[^]*lies down a pace from Friend[^]*looking out at the road/, 'and lies down a pace off');
+        assert.ok(dog.nextWanderAt > now, 'and stays a while');
+        const n = fed.length; dog.roomId = 'wet-road';
+        B.act(z, dog, now + 60_000); assert.equal(dog.curious, null, 'once a rain, not over and over');
+        assert.equal(fed.length, n);
+        for (const [why, set] of [
+          ['a hungry dog', (d) => { d.hunger = 80; }],
+          ['a dog with its pack awake by it', (d) => { z.creatures.set('d9', mob('d9', 'masterless-dog', 'wet-road')); }],
+          ['a dog with a grudge against them', (d) => { d.grudges = [{ pk: 'Friend', at: now }]; }],
+          ['a dry day', () => { B.wx.raining = () => false; }],
+          ['a dog in a fight', (d) => { d.target = 'Friend'; }],
+        ]) {
+          const d = mob('dx', 'masterless-dog', 'wet-road'); set(d); z.creatures.set('dx', d);
+          B.act(z, d, now);
+          assert.ok(!d.curious, why + ' does not come in');
+          z.creatures.delete('dx'); z.creatures.delete('d9'); B.wx.raining = () => true;
+        }
+      }
+      // THE ADDER
+      {
+        const { z, fed } = mkz([['warm-scree', 'mountain']], [['warm-scree', []]]);
+        z.sessions = new Map(); z.creatures = new Map();
+        const adder = mob('a1', 'stone-adder', 'warm-scree');
+        B.wx.sunOut = () => false; roll = 0;
+        B.act(z, adder, now); assert.equal(fed.length, 0, 'no sun, no shedding');
+        B.wx.sunOut = () => true;
+        B.act(z, adder, now);
+        assert.match(fed[0][1], /crawls forward out of it/, 'in the sun it sheds');
+        assert.match(B.lookLines(z, 'warm-scree', now)[0], /A pale skin lies on the warm stone/, 'and the skin stays on the rock');
+        B.act(z, adder, now + 1000); assert.equal(fed.length, 1, 'not again the same day');
+        assert.equal(B.lookLines(z, 'warm-scree', now + 4 * 3_600_000).length, 0, 'and the skin goes in a few hours');
+        roll = 0.99; const a2 = mob('a2', 'stone-adder', 'warm-scree'); B.act(z, a2, now); assert.equal(fed.length, 1, 'a rare thing, not every beat');
+      }
+      // THE BITTERN
+      {
+        const { z, fed, sounds } = mkz([['the-reed-bed', 'crossing'], ['the-causeway', 'crossing']], [['the-causeway', [{ dir: 'north', to_room: 'the-reed-bed' }]], ['the-reed-bed', [{ dir: 'south', to_room: 'the-causeway' }]]]);
+        z.sessions = new Map();
+        const b = mob('b1', 'bittern', 'the-reed-bed');
+        z.creatures = new Map([['b1', b]]);
+        B.wx.dusk = () => false;
+        B.tuneHeard(z, 'the-causeway', now); B.act(z, b, now + 10_000); assert.equal(fed.length, 0, 'not by day');
+        B.wx.dusk = () => true;
+        b.asleep = true; B.tuneHeard(z, 'the-causeway', now); b.asleep = false; B.act(z, b, now + 10_000); assert.equal(fed.length, 0, 'not a sleeping bird');
+        B.tuneHeard(z, 'the-causeway', now);
+        B.act(z, b, now + 1000); assert.equal(fed.length, 0, 'not over the tune: after it');
+        B.act(z, b, now + 10_000);
+        assert.match(fed[0][1], /booms once/, 'one boom in the quiet after the tune next door');
+        assert.equal(sounds.length, 1, 'heard round about');
+        assert.doesNotMatch(fed[0][1], /tune back|plays|♪/, 'it does not copy the tune');
+        B.tuneHeard(z, 'the-causeway', now + 60_000); B.act(z, b, now + 80_000); assert.equal(fed.length, 1, 'one answer a room an hour');
+        const far = mkz([['the-far-pool', 'crossing'], ['the-causeway', 'crossing']], [['the-causeway', []]]);
+        far.z.creatures = new Map([['b2', mob('b2', 'bittern', 'the-far-pool')]]); far.z.sessions = new Map();
+        B.tuneHeard(far.z, 'the-causeway', now); B.act(far.z, far.z.creatures.get('b2'), now + 10_000); assert.equal(far.fed.length, 0, 'out of earshot, nothing');
+      }
+      // THE HEDGEHOG
+      {
+        const { z, fed } = mkz([['the-leaf-litter', 'wood']], [['the-leaf-litter', []]]);
+        const h = mob('h1', 'hedgehog', 'the-leaf-litter');
+        z.creatures = new Map([['h1', h]]); z.ground.set('the-leaf-litter', ['salt-fish']); roll = 0;
+        z.sessions = new Map();
+        B.act(z, h, now); assert.equal(fed.length, 0, 'nobody to see it, no pose');
+        z.sessions = new Map([['W', wanderer('W', 'the-leaf-litter')]]);
+        h.hushedAt = now - 60_000; B.act(z, h, now); assert.equal(fed.length, 0, 'hushed by a hunter, it keeps still');
+        h.hushedAt = undefined; B.act(z, h, now);
+        assert.match(fed[0][1], /finds a strip of salt-fish[^]*froth[^]*spines/, 'it works the scent into its spines');
+        assert.deepEqual(z.ground.get('the-leaf-litter'), ['salt-fish'], 'and nothing is eaten or moved');
+        z.ground.set('the-leaf-litter', []); const h2 = mob('h2', 'hedgehog', 'the-leaf-litter'); B.act(z, h2, now); assert.equal(fed.length, 1, 'no food lying there, nothing');
+      }
+      // THE RAVEN
+      {
+        const { z, fed } = mkz([['the-kill-ledge', 'mountain'], ['the-scarp-top', 'mountain']], [['the-scarp-top', [{ dir: 'down', to_room: 'the-kill-ledge' }]], ['the-kill-ledge', [{ dir: 'up', to_room: 'the-scarp-top' }]]]);
+        z.sessions = new Map();
+        const r = mob('r1', 'scarp-raven', 'the-kill-ledge', { hunger: 60 });
+        z.creatures = new Map([['r1', r]]);
+        z.traces.set('the-kill-ledge', [{ kind: 'remains', label: 'a mountain hare', at: now }]);
+        B.act(z, r, now); r.hunger = 30; B.act(z, r, now + 60_000);
+        r.roomId = 'the-scarp-top';
+        B.act(z, r, now + 3_600_000); assert.ok(!r.curious, 'not back at once');
+        z.traces.set('the-kill-ledge', []);
+        B.act(z, r, now + 4 * 3_600_000); assert.equal(r.curious, 'the-kill-ledge', 'hours later it goes back to look, by the ordinary walk');
+        r.roomId = 'the-kill-ledge'; r.curious = null;
+        B.act(z, r, now + 4 * 3_600_000 + 60_000);
+        assert.match(fed.at(-1)[1], /walks a slow circle round bare ground/, 'finds the place bare, and goes');
+        const n = fed.length; B.act(z, r, now + 5 * 3_600_000); assert.equal(fed.length, n, 'once');
+      }
+      const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+      assert.match(zs, /beats\.act\(this, creature, now\);/, 'every idle creature has its beat');
+      assert.match(zs, /lines\.push\(\.\.\.beats\.lookLines\(this, room\.id\)\);/, 'and the room shows what it left');
+      assert.match(readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8'), /beats\.tuneHeard\(z, session\.roomId, Date\.now\(\)\);/, 'the tune reaches the reeds');
+    } finally { crypto.getRandomValues = grv; Object.assign(T_beats.wx, wx0); }
+  });
+
+  check('the animals\' small beats, batch 2: the hounds at the drip, the warden\'s notch, the salamander\'s lip, the polecat\'s crawl, the bone on the rock (2026-12-03)', () => {
+    const B = T_beats;
+    const wx0 = { ...B.wx };
+    const grv = crypto.getRandomValues.bind(crypto);
+    let roll = 0;
+    crypto.getRandomValues = (u) => { u[0] = Math.floor(roll * 4294967295); return u; };
+    const mkz = (rooms, exits) => {
+      const z = new ZoneDO({}, {});
+      const fed = [], sounds = [];
+      z.roomFeed = (r, t) => fed.push([r, t]); z.roomSound = (r, t) => sounds.push([r, t]); z.refreshRoomCtx = () => {}; z.reachable = () => true;
+      z.world = { rooms: new Map(rooms.map((id) => [id, { id, name: id }])), exits: new Map(exits), itemTemplates: new Map(),
+        mobTemplates: new Map(['mole-hound', 'the-lead-hound', 'the-tide-warden', 'pale-salamander', 'polecat', 'bone-breaker'].map((id) => [id, { id, name: 'the ' + id.replace(/^the-/, '').replace(/-/g, ' '), max_hp: 10 }])) };
+      z.sessions = new Map(); z.creatures = new Map();
+      return { z, fed, sounds };
+    };
+    const mob = (id, templateId, roomId, extra = {}) => ({ id, templateId, roomId, hp: 10, hunger: 10, grudges: [], nextWanderAt: 0, ...extra });
+    const watcher = (roomId, extra = {}) => ({ pubkey: 'W', name: 'W', roomId, hp: 50, target: null, ...extra });
+    try {
+      const now = 6e12;
+      // THE HOUNDS
+      {
+        const { z, fed } = mkz(['the-drip'], [['the-drip', []]]);
+        const h1 = mob('h1', 'mole-hound', 'the-drip'), h2 = mob('h2', 'mole-hound', 'the-drip');
+        z.creatures = new Map([['h1', h1], ['h2', h2]]); z.sessions = new Map([['W', watcher('the-drip')]]);
+        B.wx.water = () => 0; B.act(z, h1, now); assert.equal(fed.length, 0, 'no water, nothing to hear');
+        B.wx.water = () => 1;
+        B.act(z, h1, now); assert.match(fed[0][1], /stops dead[^]*A breath later the mole hound stops too and turns its head the same way/, 'two hounds, one after the other');
+        B.act(z, h2, now + 1000); assert.equal(fed.length, 1, 'not again at once');
+        const one = mkz(['the-drip'], [['the-drip', []]]); const lone = mob('h3', 'mole-hound', 'the-drip');
+        one.z.creatures = new Map([['h3', lone]]); one.z.sessions = new Map([['W', watcher('the-drip')]]);
+        B.act(one.z, lone, now); assert.match(one.fed[0][1], /stops dead[^]*listening, and then goes on\.$/, 'one hound alone is said as one');
+        assert.doesNotMatch(one.fed[0][1], /too|the other/, 'and no second animal is made up');
+        const blind = mkz(['the-drip'], [['the-drip', []]]); const h4 = mob('h4', 'mole-hound', 'the-drip'); blind.z.creatures = new Map([['h4', h4]]);
+        B.act(blind.z, h4, now); assert.equal(blind.fed.length, 0, 'a pose, so only for someone there');
+      }
+      // THE WARDEN
+      {
+        const { z, fed } = mkz(['the-tide-stair'], [['the-tide-stair', []]]);
+        const w = mob('w1', 'the-tide-warden', 'the-tide-stair');
+        z.creatures = new Map([['w1', w]]);
+        const seaRoom = [...B.T.SEA_ROOMS.keys()][0];
+        w.roomId = seaRoom; z.world.exits.set(seaRoom, []);
+        let level = 1; B.wx.seaLevel = () => level;
+        B.act(z, w, now); assert.equal(fed.length, 0, 'the first look only learns the water');
+        B.act(z, w, now + 1000); assert.equal(fed.length, 0, 'the same water, no notch');
+        level = 2; B.act(z, w, now + 2000);
+        assert.match(fed[0][1], /has come up to[^]*cuts a notch/, 'the water rose: it marks it');
+        assert.match(B.lookLines(z, seaRoom, now + 3000)[0], /A fresh notch is cut in the stone here, at the knee: where the water stood/, 'a record of what was');
+        assert.doesNotMatch(B.lookLines(z, seaRoom, now + 3000)[0], /will|coming|soon/, 'never a forecast');
+        assert.equal(B.lookLines(z, seaRoom, now + 3 * 3_600_000).length, 0, 'and it weathers off');
+        level = 1; const far = mob('w2', 'the-tide-warden', 'the-tide-stair'); z.creatures.set('w2', far);
+        B.act(z, far, now + 4000); assert.equal(fed.length, 1, 'a warden away from the water marks nothing');
+      }
+      // THE SALAMANDER
+      {
+        const { z, fed } = mkz(['the-pool'], [['the-pool', []]]);
+        const s1 = mob('s1', 'pale-salamander', 'the-pool'); z.creatures = new Map([['s1', s1]]); z.sessions = new Map([['W', watcher('the-pool')]]);
+        let lv = 0; B.wx.poolWater = () => lv;
+        B.act(z, s1, now); assert.equal(fed.length, 0);
+        lv = 2; B.act(z, s1, now); assert.match(fed[0][1], /climbs onto a lip of drowned stone and folds its gills flat/, 'the water rises: up onto the lip');
+        B.act(z, s1, now); assert.equal(fed.length, 1, 'once for one rise');
+        lv = 0; B.act(z, s1, now); assert.match(fed[1][1], /slides off its lip[^]*gills open out again/, 'and down again when it drains');
+      }
+      // THE POLECAT
+      {
+        const { z, fed } = mkz(['the-gallery', 'the-burrow'], [['the-gallery', [{ dir: 'east', to_room: 'the-burrow', crawl: true }]], ['the-burrow', []]]);
+        const p = mob('p1', 'polecat', 'the-gallery'); z.creatures = new Map([['p1', p]]);
+        z.sessions = new Map([['W', watcher('the-gallery', { movedAt: now - 60_000 })]]);
+        B.act(z, p, now); assert.equal(fed.length, 0, 'someone long standing there does not startle it');
+        z.sessions.get('W').movedAt = now - 2000;
+        B.act(z, p, now);
+        assert.match(fed[0][1], /pours into the crawl east/, 'walked in on, it goes into the crawl');
+        assert.equal(p.curious, 'the-burrow', 'by the ordinary walk, through a way it fits');
+        p.roomId = 'the-burrow'; B.act(z, p, now + 5000); assert.match(fed[1][1], /comes out of the crawl/, 'and comes out the other side');
+        const shut = mkz(['the-gallery'], [['the-gallery', [{ dir: 'west', to_room: 'the-gallery-b' }]]]);
+        const p2 = mob('p2', 'polecat', 'the-gallery'); shut.z.creatures = new Map([['p2', p2]]);
+        shut.z.sessions = new Map([['W', watcher('the-gallery', { movedAt: now - 2000 })]]);
+        B.act(shut.z, p2, now); assert.match(shut.fed[0][1], /backs into the angle of the wall, and chatters/, 'no crawl: it stays and chatters');
+        assert.ok(!p2.curious, 'and goes nowhere');
+      }
+      // THE BONE-BREAKER
+      {
+        const { z, fed, sounds } = mkz(['the-anvil-rock'], [['the-anvil-rock', []]]);
+        const b = mob('b1', 'bone-breaker', 'the-anvil-rock'); z.creatures = new Map([['b1', b]]); roll = 0;
+        B.act(z, b, now); assert.equal(fed.length, 0, 'no bones lying there, nothing to drop');
+        z.traces.set('the-anvil-rock', [{ kind: 'remains', label: 'a red hind', at: now - 3_600_000 }]);
+        B.act(z, b, now);
+        assert.equal(sounds.length, 1, 'the knock is heard round about, watched or not');
+        assert.match(B.lookLines(z, 'the-anvil-rock', now)[0], /Splinters of bone lie scattered over the flat rock/, 'and the splinters stay');
+        assert.ok(!readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8').includes('ai.boneDrop('), 'the old drop from nothing is gone');
+      }
+    } finally { crypto.getRandomValues = grv; Object.assign(T_beats.wx, wx0); }
+  });
+
+  check('the animals\' small beats, batch 3, the Crossing: crab, viper, marsh hound, vole, mason, drover, eel cutter, pilot, refuge man (2026-12-03)', () => {
+    const B = T_beats;
+    const wx0 = { ...B.wx };
+    const grv = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (u) => { u[0] = 0; return u; };
+    const ids = ['devil-crab', 'fen-viper', 'marsh-hound', 'water-vole', 'the-bridge-mason', 'the-drover', 'the-eel-cutter', 'the-pilot', 'the-refuge-man', 'feral-goat'];
+    const mkz = (rooms, exits) => {
+      const z = new ZoneDO({}, {});
+      const fed = [], sounds = [];
+      z.roomFeed = (r, t) => fed.push([r, t]); z.roomSound = (r, t) => sounds.push([r, t]); z.refreshRoomCtx = () => {}; z.reachable = () => true;
+      z.world = { rooms: new Map(rooms.map((id) => [id, { id, name: id }])), exits: new Map(exits), itemTemplates: new Map(),
+        mobTemplates: new Map(ids.map((id) => [id, { id, name: 'the ' + id.replace(/^the-/, '').replace(/-/g, ' '), max_hp: 10 }])) };
+      z.sessions = new Map([['W', { pubkey: 'W', name: 'W', roomId: rooms[0], hp: 50, target: null }]]); z.creatures = new Map();
+      return { z, fed, sounds };
+    };
+    const mob = (id, templateId, roomId, extra = {}) => ({ id, templateId, roomId, hp: 10, hunger: 10, grudges: [], nextWanderAt: 0, ...extra });
+    const [sea, sea2] = [...B.T.SEA_ROOMS.keys()];
+    let level = 1, underRooms = new Set();
+    try {
+      B.wx.seaLevel = () => level; B.wx.under = (_z, r) => underRooms.has(r); B.wx.water = () => 1;
+      const now = 7e12;
+      // CRAB: a resident backs into its crack as the sea comes over; one on the march never
+      {
+        const { z, fed } = mkz([sea], [[sea, []]]);
+        const crab = mob('c1', 'devil-crab', sea), marcher = mob('c2', 'devil-crab', sea, { marching: 'the-shore' });
+        level = 1; underRooms = new Set(); B.act(z, crab, now); B.act(z, marcher, now);
+        level = 2; underRooms = new Set([sea]); B.act(z, crab, now); B.act(z, marcher, now);
+        assert.equal(fed.length, 1, 'the resident only'); assert.match(fed[0][1], /backs into a crack of the rock/);
+      }
+      // VIPER: off the plank to the dry, only if there is dry one step off
+      {
+        const { z, fed } = mkz([sea, 'the-dry-bank'], [[sea, [{ dir: 'north', to_room: 'the-dry-bank' }]], ['the-dry-bank', []]]);
+        const v = mob('v1', 'fen-viper', sea);
+        level = 1; underRooms = new Set(); B.act(z, v, now);
+        level = 2; underRooms = new Set([sea]); B.act(z, v, now);
+        assert.match(fed[0][1], /pours itself off it north, onto the dry/); assert.equal(v.curious, 'the-dry-bank', 'by the ordinary walk');
+        const all = mkz([sea, sea2], [[sea, [{ dir: 'east', to_room: sea2 }]], [sea2, []]]);
+        const v2 = mob('v2', 'fen-viper', sea);
+        level = 1; underRooms = new Set(); B.act(all.z, v2, now);
+        level = 2; underRooms = new Set([sea, sea2]); B.act(all.z, v2, now);
+        assert.equal(all.fed.length, 0, 'water all round: it stays'); assert.ok(!v2.curious);
+      }
+      // MARSH HOUND: a falling sea and a fresh trail at the water's edge
+      {
+        const { z, fed } = mkz([sea], [[sea, []]]);
+        const h = mob('m1', 'marsh-hound', sea);
+        level = 2; B.act(z, h, now); level = 1; B.act(z, h, now); assert.equal(fed.length, 0, 'no trail, nothing to cast for');
+        z.traces.set(sea, [{ kind: 'track', at: now - 60_000, label: 'a wanderer' }]);
+        level = 0; B.act(z, h, now); assert.match(fed[0][1], /casts along the trail down to the water's edge[^]*gives it up/);
+        assert.ok(!h.target && !h.curious, 'and takes up nobody');
+      }
+      // VOLE
+      {
+        const { z, fed } = mkz(['the-reed-ditch'], [['the-reed-ditch', []]]);
+        const v = mob('o1', 'water-vole', 'the-reed-ditch'); B.act(z, v, now);
+        assert.match(fed[0][1], /crops a reed stem/); assert.match(B.lookLines(z, 'the-reed-ditch', now)[0], /Bitten reed ends lie at the water's edge/);
+        assert.equal(z.ground.get('the-reed-ditch'), undefined, 'a trace, nothing to pick up');
+      }
+      // MASON
+      {
+        const { z, fed, sounds } = mkz(['the-broken-span'], [['the-broken-span', []]]);
+        const m = mob('b1', 'the-bridge-mason', 'the-broken-span');
+        B.act(z, m, now); assert.equal(fed.length, 0, 'nobody crossing, no tap');
+        z.sessions.get('W').movedAt = now - 2000; B.act(z, m, now);
+        assert.match(fed[0][1], /taps the nearest joint[^]*grit runs out of it/); assert.equal(sounds.length, 1);
+        assert.doesNotMatch(fed[0][1], /mends|repairs|fixes/, 'he mends nothing');
+      }
+      // DROVER
+      {
+        const { z, fed } = mkz(['the-drove-road'], [['the-drove-road', []]]);
+        const d = mob('d1', 'the-drover', 'the-drove-road'); z.creatures.set('d1', d);
+        B.act(z, d, now); assert.equal(fed.length, 0, 'no goat, no stopping');
+        z.creatures.set('g1', mob('g1', 'feral-goat', 'the-drove-road')); B.act(z, d, now);
+        assert.match(fed[0][1], /stands aside[^]*the feral goat picks its way past him/); assert.ok(d.nextWanderAt > now);
+      }
+      // EEL CUTTER: at slack water; an empty water comes up empty
+      {
+        const trapRoom = [...B.T.FISHING_ROOMS][0];
+        const { z, fed } = mkz([trapRoom], [[trapRoom, []]]);
+        const e = mob('e1', 'the-eel-cutter', trapRoom);
+        level = 1; B.act(z, e, now); assert.equal(fed.length, 0, 'not with the water up');
+        level = 0; z.fishStock.set(trapRoom, { left: 0, at: now + 3_600_000 }); B.act(z, e, now);
+        assert.match(fed[0][1], /comes up empty/, 'fished out: empty');
+        const full = mkz([trapRoom], [[trapRoom, []]]); B.act(full.z, mob('e2', 'the-eel-cutter', trapRoom), now);
+        assert.match(full.fed[0][1], /Something moves in it[^]*lets it down again/, 'fish there: it moves, and stays in the water');
+        assert.equal(full.z.fishStock.get(trapRoom), undefined, 'and he takes nothing from the water');
+      }
+      // PILOT: at a real ebb, pointing only along a way out of the water
+      {
+        const { z, fed } = mkz(['the-pilot-stone', sea], [['the-pilot-stone', [{ dir: 'west', to_room: sea }]], [sea, []]]);
+        const p = mob('p1', 'the-pilot', 'the-pilot-stone');
+        level = 2; underRooms = new Set([sea]); B.act(z, p, now);
+        level = 1; B.act(z, p, now); assert.equal(fed.length, 0, 'still under water: he points at nothing');
+        level = 2; B.act(z, p, now); level = 0; underRooms = new Set(); B.act(z, p, now);
+        assert.match(fed[0][1], /points with his whole arm west/);
+      }
+      // REFUGE MAN
+      {
+        const { z, fed } = mkz(['the-refuge'], [['the-refuge', []]]);
+        const r = mob('r1', 'the-refuge-man', 'the-refuge');
+        level = 0; B.act(z, r, now); level = 1; B.act(z, r, now); level = 0; B.act(z, r, now);
+        assert.equal(fed.length, 1, 'only as the water rises'); assert.match(fed[0][1], /both his hands higher up the wall/);
+      }
+    } finally { crypto.getRandomValues = grv; Object.assign(T_beats.wx, wx0); }
+  });
+
+  check('the animals\' small beats, batch 4: brood, mites, ermine, lynx, glutton, foxes, hare, ptarmigan, wildcat, otters, carrier, baited bear, capercaillie, root-thing, sloth (2026-12-03)', () => {
+    const B = T_beats;
+    const wx0 = { ...B.wx };
+    const grv = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (u) => { u[0] = 0; return u; };
+    const wildPrey = [...(B.T.PREYS_ON.get('wildcat') ?? [])][0];
+    const hareHunter = [...B.T.hunters('mountain-hare')][0];
+    assert.ok(wildPrey && hareHunter && B.T.PREYS_ON.has('grey-wolf'), 'the fixtures stand on the real food web');
+    const tm = { 'grey-wolf': 40, ermine: 6, lynx: 18, [wildPrey]: 4, [hareHunter]: 20 };
+    const mkz = (rooms, exits) => {
+      const z = new ZoneDO({}, {});
+      const fed = [];
+      z.roomFeed = (r, t) => fed.push([r, typeof t === 'function' ? t({ pubkey: 'W' }) : t]); z.roomSound = () => {}; z.refreshRoomCtx = () => {}; z.reachable = () => true; z.carriesLight = (s) => !!s.lit;
+      const ids = ['stone-brood', 'stone-mites', 'ermine', 'lynx', 'glutton', 'hill-fox', 'snow-fox', 'mountain-hare', 'ptarmigan', 'wildcat', 'otter', 'road-carrier', 'the-baited-bear', 'the-chainman', 'capercaillie', 'root-thing', 'wood-sloth', 'grey-wolf', wildPrey, hareHunter];
+      z.world = { rooms: new Map(rooms.map((id) => [id, { id, name: id }])), exits: new Map(exits), itemTemplates: new Map(),
+        mobTemplates: new Map(ids.map((id) => [id, { id, name: 'the ' + id.replace(/^the-/, '').replace(/-/g, ' '), max_hp: tm[id] ?? 10 }])) };
+      z.sessions = new Map([['W', { pubkey: 'W', name: 'W', roomId: rooms[0], hp: 50, target: null }]]); z.creatures = new Map();
+      return { z, fed };
+    };
+    const mob = (id, templateId, roomId, extra = {}) => ({ id, templateId, roomId, hp: 10, hunger: 40, grudges: [], nextWanderAt: 0, ...extra });
+    const two = (a, b) => [['a', [{ dir: 'east', to_room: 'b' }, { dir: 'north', to_room: 'n' }]], ['b', [{ dir: 'west', to_room: 'a' }]], ['n', []]];
+    try {
+      const now = 8e12;
+      B.wx.snow = () => false; B.wx.raining = () => false; B.wx.wetSky = () => false; B.wx.water = () => 0; B.wx.dawn = () => false; B.wx.fire = () => false;
+      { // BROOD: its own room's ways change
+        const { z, fed } = mkz(['a', 'b', 'n'], two()); const c = mob('1', 'stone-brood', 'a');
+        B.act(z, c, now); assert.equal(fed.length, 0);
+        z.world.exits.set('a', [{ dir: 'east', to_room: 'b' }]); B.act(z, c, now);
+        assert.match(fed[0][1], /lays its jaw flat on the flags/); assert.ok(c.nextWanderAt > now);
+        c.roomId = 'b'; B.act(z, c, now); assert.equal(fed.length, 1, 'walking into another room is not the stone moving');
+      }
+      { // MITES: a light held in their reach
+        const { z, fed } = mkz(['a'], [['a', []]]); const c = mob('1', 'stone-mites', 'a');
+        B.act(z, c, now); assert.equal(fed.length, 0, 'no light, no drawing back');
+        z.sessions.get('W').lit = true; B.act(z, c, now); assert.match(fed[0][1], /draws back off the stone into the joints/);
+      }
+      for (const [who, re] of [['ermine', /freezes with one forefoot up, and then turns away north/], ['lynx', /goes off north instead/]]) {
+        const { z, fed } = mkz(['a', 'b', 'n'], two()); const c = mob('1', who, 'a');
+        z.traces.set('a', [{ kind: 'track', at: now - 60_000, label: 'the ' + who.replace(/-/g, ' '), dir: 'east' }]);
+        B.act(z, c, now); assert.equal(fed.length, 0, who + ': its own kind\'s tracks are nothing to it');
+        z.traces.set('a', [{ kind: 'track', at: now - 60_000, label: 'the grey wolf', dir: 'east' }]);
+        B.act(z, c, now); assert.match(fed[0][1], re, who + ' goes another way'); assert.equal(c.curious, 'n', 'not along the tracks');
+      }
+      for (const [who, re, mark] of [['glutton', /rubs its shoulders/, /Coarse dark hair/], ['hill-fox', /scrapes a hole/, /fresh earth/]]) {
+        const { z, fed } = mkz(['a'], [['a', []]]); const c = mob('1', who, 'a', { hunger: 60 });
+        B.act(z, c, now); c.hunger = 30; B.act(z, c, now); assert.equal(fed.length, 0, who + ': fed with no body there is not a kill');
+        z.traces.set('a', [{ kind: 'remains', at: now, label: 'a red hind' }]); c.hunger = 10; B.act(z, c, now);
+        assert.match(fed[0][1], re); assert.match(B.lookLines(z, 'a', now)[0], mark);
+      }
+      for (const [who, re, mark] of [['snow-fox', /dives into it head first[^]*nothing in its mouth/, /narrow hole is punched into the snow/], ['ptarmigan', /down into the snow of a drift/, /round hollow is pressed into the drift/]]) {
+        const { z, fed } = mkz(['a'], [['a', []]]); const c = mob('1', who, 'a');
+        B.wx.snow = () => false; B.act(z, c, now); assert.equal(fed.length, 0, who + ': no snow');
+        B.wx.snow = () => true; B.act(z, c, now); assert.match(fed[0][1], re); assert.match(B.lookLines(z, 'a', now)[0], mark);
+        B.wx.snow = () => false;
+      }
+      { // HARE: a hunter of hares next door
+        const { z, fed } = mkz(['a', 'b', 'n'], two()); const c = mob('1', 'mountain-hare', 'a'); z.creatures.set('1', c);
+        B.act(z, c, now); assert.equal(fed.length, 0, 'nothing hunting near');
+        z.creatures.set('h', mob('h', hareHunter, 'b')); B.act(z, c, now); assert.match(fed[0][1], /thumps the ground once/);
+      }
+      { // WILDCAT: vermin here, a fire with someone at it next door
+        const { z, fed } = mkz(['a', 'b', 'n'], two()); const c = mob('1', 'wildcat', 'a'); z.creatures.set('1', c);
+        z.sessions.get('W').roomId = 'b'; z.creatures.set('v', mob('v', wildPrey, 'a'));
+        B.act(z, c, now); assert.equal(fed.length, 0, 'no fire');
+        B.wx.fire = (_z, r) => r === 'b'; B.act(z, c, now);
+        assert.equal(fed[0][0], 'b', 'seen from the fire'); assert.match(fed[0][1], /two eyes catch the light/); B.wx.fire = () => false;
+      }
+      { // OTTERS: two, and water next door
+        const { z, fed } = mkz(['a', 'b', 'n'], two()); const o1 = mob('1', 'otter', 'a'), o2 = mob('2', 'otter', 'a'); z.creatures = new Map([['1', o1], ['2', o2]]);
+        B.act(z, o1, now); assert.equal(fed.length, 0, 'no water to go into');
+        B.wx.water = (_z, r) => (r === 'b' ? 1 : 0); B.act(z, o1, now);
+        assert.match(fed[0][1], /one slides off east into the water, and the other goes in after it/); assert.equal(o1.curious, 'b'); assert.equal(o2.curious, 'b');
+        const lone = mkz(['a', 'b', 'n'], two()); const o3 = mob('3', 'otter', 'a'); lone.z.creatures = new Map([['3', o3]]);
+        B.act(lone.z, o3, now); assert.equal(lone.fed.length, 0, 'one otter alone has no one to wrestle'); B.wx.water = () => 0;
+      }
+      { // CARRIER
+        const { z, fed } = mkz(['a'], [['a', []]]); const c = mob('1', 'road-carrier', 'a');
+        B.act(z, c, now); assert.match(fed[0][1], /touches his hat/); B.act(z, c, now + 1000); assert.equal(fed.length, 1, 'once an hour to one wanderer');
+        z.sessions.get('W').target = 'x'; const c2 = mob('2', 'road-carrier', 'a'); B.act(z, c2, now + 2 * 3_600_000); assert.equal(fed.length, 1, 'not to someone in a fight');
+      }
+      { // BAITED BEAR: the chain close
+        const { z, fed } = mkz(['a', 'b', 'n'], two()); const c = mob('1', 'the-baited-bear', 'a'); z.creatures.set('1', c);
+        B.act(z, c, now); assert.equal(fed.length, 0);
+        z.creatures.set('ch', mob('ch', 'the-chainman', 'b')); B.act(z, c, now);
+        assert.match(fed[0][1], /goes stiff all over[^]*backs off the other way/); assert.equal(c.curious, 'n', 'away from the chain');
+      }
+      { // CAPERCAILLIE: dawn and a second bird
+        const { z, fed } = mkz(['a'], [['a', []]]); const c1 = mob('1', 'capercaillie', 'a'); z.creatures.set('1', c1);
+        B.wx.dawn = () => true; B.act(z, c1, now); assert.equal(fed.length, 0, 'no other bird to show to');
+        z.creatures.set('2', mob('2', 'capercaillie', 'a')); B.act(z, c1, now); assert.match(fed[0][1], /fans its tail up into a wheel/); B.wx.dawn = () => false;
+      }
+      for (const [who, re, needWater] of [['root-thing', /root tip draws back out of it/, true], ['wood-sloth', /reach for one low branch/, false]]) {
+        const { z, fed } = mkz(['a'], [['a', []]]); const c = mob('1', who, 'a');
+        B.wx.wetSky = () => true; B.wx.raining = () => true; B.wx.water = () => 1;
+        B.act(z, c, now); assert.equal(fed.length, 0, who + ': not while it is still raining');
+        B.wx.raining = () => false; if (needWater) { B.wx.water = () => 0; B.act(z, c, now); assert.equal(fed.length, 0, 'no standing water'); B.wx.water = () => 1; }
+        B.act(z, c, now); assert.match(fed[0][1], re);
+        B.wx.wetSky = () => false; B.wx.water = () => 0;
+      }
+    } finally { crypto.getRandomValues = grv; Object.assign(T_beats.wx, wx0); }
+  });
+
+  check('the mites throw no shadow in torchlight (2026-12-03)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.match(pub, /var FX_NO_SHADOW = \{ "stone-mites": 1, "red-mites": 1 \};/, 'both mites');
+    const fn = pub.slice(pub.indexOf('function fxMobs('), pub.indexOf('fxMobPrune();', pub.indexOf('function fxMobs(')));
+    assert.match(fn, /if \(!loot && \(FX_NO_SHADOW\[el\.dataset\.id\] \|\| FX_NO_SHADOW\[el\.dataset\.sheet\]\)\) continue;\s*var spec/, 'skipped before the shadow is drawn');
   });
 
   await checkAsync('the signer link drops the dead relay and names only relays that answer, keeping the list if none does (2026-12-03)', async () => {

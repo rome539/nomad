@@ -315,6 +315,7 @@ export interface Trace {
   sick?: boolean;
   // Prints left in mud rather than snow (clues.leaveTracks).
   on?: "mud";
+  keened?: boolean; // a grave-hyena has already keened over this body: the next only stands its vigil (ai.mourns)
   prey?: string;    // a predator's kill: what it was (the crows read its size, and that it was eaten where it fell)
   meat?: number;    // what is left on a body small feeders have been at, in the dead thing's hit points (ai.scavengerFeeds)
   eatenTill?: number; // when the last meal on a body picked clean is done; it leaves the floor after (zone.pruneTraces)

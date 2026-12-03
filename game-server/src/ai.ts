@@ -47,7 +47,7 @@ import {
   HOARD_COVET_RARITY, HOARD_COVET_ODDS, HOARD_COVET_MS, HOARD_COVET_LINES, RARITY_RANK,
   PACK_HOLDERS, PREY_BREAK_ODDS, PREY_WORRY_MULT, HOLD_LINES, BREAK_LINES,
   CANTOR_SING_ODDS, CANTOR_SONG_MS, CANTOR_SONG_LINES, CANTOR_HELD_LINES, CANTOR_END_LINES,
-  DRILL_ODDS, DRILL_RANK, DRILL_SOLDIERS, DRILL_LINES, DRILL_RANK_LINES, DEAD_WORK_ODDS, DEAD_WORK_LINES, BONE_DROP_ODDS, BONE_DROP_LINES, BONE_DROP_SOUND, GHOST_FLOCK_ODDS, GHOST_FLOCK_LINES, MILKER_GOATS, MILKING_ODDS, MILKING_LINES, MILKED_GOAT_LINES, CHAINMAN_COUNT_ODDS, CHAINMAN_LINES,
+  DRILL_ODDS, DRILL_RANK, DRILL_SOLDIERS, DRILL_LINES, DRILL_RANK_LINES, DEAD_WORK_ODDS, DEAD_WORK_LINES, GHOST_FLOCK_ODDS, GHOST_FLOCK_LINES, MILKER_GOATS, MILKING_ODDS, MILKING_LINES, MILKED_GOAT_LINES, CHAINMAN_COUNT_ODDS, CHAINMAN_LINES,
   SUMMER_PEOPLE, SUMMER_DANCE_ODDS, SUMMER_DANCE_MS, SUMMER_DANCE_BEGIN_LINES, SUMMER_DANCE_JOIN_LINES, SUMMER_DANCE_DOG_LINE, SUMMER_DANCE_END_LINES, SUMMER_DANCE_SOUNDS, WITNESSED_ODDS, WITNESSED_LINES, PAIR_LINES, PRESENCE_ODDS, PRESENCE_ROOM_MS, PRESENCE_LINES, PRESENCE_OWN, PRESENCE_HANGING, FOLK, CUTTHROATS,
   ALARM_CALLERS, ALARM_CALL_WORDS, ALARM_HEEDS, WINDS_UP, WINDUP_MS, LORE_LINE, ALARM_AVOID_MS, ALARM_DRAW_ODDS, PACK_CALLERS, PACK_CALL_ODDS,
   CROUCH_SETTLE_ODDS, CROUCH_SETTLE,
@@ -165,6 +165,11 @@ export async function arrivalHabits(z: ZoneDO, creature: Creature, tmpl: MobTemp
       owl.asleep = false;
       owl.sleepUntil = undefined;
       const ot = world.mobTemplates.get(owl.templateId)!;
+      // A CROWD ONLY OF REAL CROWS (2026-12-03): one crow alone once raised "crows
+      // from every side". The crowd is the crows awake here; the ones called from
+      // off are only heard answering; and the owl goes only if it has somewhere to go.
+      const crowsHere = others.filter((c) => CROWS.has(c.templateId) && !c.target && !c.asleep).length;
+      let called = 0;
       for (const c of z.creatures.values()) {
         if (c.id === creature.id || !CROWS.has(c.templateId) || c.target || c.asleep) continue;
         const d = z.roomDist(c.roomId, here);
@@ -172,13 +177,17 @@ export async function arrivalHabits(z: ZoneDO, creature: Creature, tmpl: MobTemp
         // The curious walk follows one door, so aim it at the next room on the
         // way: a crow next door arrives, one further off closes the distance.
         const step = (world.exits.get(c.roomId) ?? []).find((e) => z.roomDist(e.to_room, here) < d);
-        if (step) c.curious = step.to_room;
+        if (step) { c.curious = step.to_room; called++; }
       }
       if (!silent) {
-        z.roomFeed(here, `${cap(tmpl.name)} finds ${ot.name} on its roost and goes up shouting, and the crows come from every side to shout with it. The owl sits it out as long as it can, and then it goes.`, undefined, false);
-        z.roomSound(here, "Crows {dir}, a great many of them, all shouting at the same tree.", undefined, undefined, false, { mob: tmpl.id, act: "call" });
+        const crowd = crowsHere > 0
+          ? `, and the other crows here go up with it${called ? " and more come shouting in from off in the trees" : ""}`
+          : called ? ", and somewhere off in the trees other crows answer it" : ", alone, over and over";
+        z.roomFeed(here, `${cap(tmpl.name)} finds ${ot.name} on its roost and goes up shouting${crowd}. The owl sits it out as long as it can.`, undefined, false);
+        z.roomSound(here, crowsHere > 0 ? "Crows {dir}, a great many of them, all shouting at the same tree." : "A crow {dir}, shouting and shouting at one tree.", undefined, undefined, false, { mob: tmpl.id, act: "call" });
       }
       await creatureMoves(z, owl, now, "flee", silent);
+      if (!silent && owl.roomId === here && owl.hp > 0) z.roomFeed(here, `${cap(ot.name)} hunches deeper on its roost and stays where it is; there is nowhere it means to go.`, undefined, false);
     }
   }
   // A hunter coming in shuts the hedgehog up, and the quiet is a tell.
@@ -3316,12 +3325,19 @@ export function mourns(z: ZoneDO, creature: Creature, now: number): void {
     if (!list) return;
     const tmpl = z.world!.mobTemplates.get(creature.templateId)!;
     const kin = list.find(
-      (tr) => CORPSE_TRACES.has(tr.kind) && tr.label === tmpl.name && now - tr.at < MOURN_FRESH_MS,
+      (tr) => CORPSE_TRACES.has(tr.kind) && tr.label === tmpl.name && now - tr.at < MOURN_FRESH_MS && tr.at !== creature.mournedAt,
     );
-    if (!kin || creature.mournedAt === kin.at) return;
+    if (!kin) return;
     creature.mournedAt = kin.at;
     creature.nextWanderAt = Math.max(creature.nextWanderAt, now + MOURN_VIGIL_MS); // holds its vigil
     const dead = tmpl.name.replace(/^(a|an|the)\s+/i, "");
+    // ONE KEENING A BODY (2026-12-03): the record was on each hyena, so two kin each
+    // gave the whole grief over one body. The body keeps it now; the next only stands by.
+    if (kin.keened) {
+      z.roomFeed(creature.roomId, `${cap(tmpl.name)} comes to the dead ${dead} and stands over it a while, head low, and makes no sound.`, undefined, false);
+      return;
+    }
+    kin.keened = true;
     z.fxPose(creature.roomId, creature.templateId, "laugh");
     z.roomFeed(creature.roomId, pick([
       `${cap(tmpl.name)} noses at the dead ${dead}, throws its head back, and laughs — a high, broken sound with no mirth anywhere in it.`,
@@ -3751,19 +3767,6 @@ export function drill(z: ZoneDO, creature: Creature, now: number): void {
     z.roomFeed(creature.roomId, pick(lines), undefined, false, "amb");
   }
 
-  // THE BONE-DROP. The lammergeier's whole trade, witnessed: up, let go, the
-  // rock does the work, down for the marrow. Audible from next door, like the
-  // howl — you hear the mountain's anvil before you find the bird that rang it.
-  export function boneDrop(z: ZoneDO, creature: Creature, now: number): void {
-    void now;
-    if (creature.templateId !== "bone-breaker" && creature.templateId !== "the-bone-dropper") return;
-    if (creature.asleep || creature.target) return;
-    if (!playerPresent(z, creature.roomId)) return;
-    if (!chance(BONE_DROP_ODDS)) return;
-    z.roomFeed(creature.roomId, pick(BONE_DROP_LINES), undefined, false, "amb");
-    z.roomSound(creature.roomId, BONE_DROP_SOUND, undefined, undefined, false, { act: "impact" });
-  }
-
   // THE GHOST-FLOCK. The summer people tend a flock that is not there, and the
   // dog herds nothing around a fold with no sheep in it. One idle roll each,
   // witnessed only — the mountain's first people, still keeping their end of it.
@@ -4100,7 +4103,7 @@ export function lurkerDrifts(z: ZoneDO, creature: Creature, now: number): void {
   // always, and this only reaches idle, targetless rats. In a cold snap the
   // odds triple — everything warm looks like a bed — and the warm weight
   // against your ribs waives the cold's rest penalty (zone's heal tick).
-const CUDDLERS = new Set(["rat", "fleet-rat", "albino-rat"]);
+const CUDDLERS = new Set(["rat"]); // only the plain scabby rat: the albino hunts rats, the fleet rat runs (2026-12-03)
 export function ratCuddles(z: ZoneDO, creature: Creature, now: number): void {
     if (!CUDDLERS.has(creature.templateId)) return; // the plain rats; never the rat king or the fever rat
     // Already settled: hold on as long as the bed holds still.

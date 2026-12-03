@@ -16168,12 +16168,16 @@ function fxRun() {
 // THE FLOOR BAG THROWS ONE (rome, 2026-10-12): it is a thing standing on the
 // ground in your light like any animal, so it goes in after the living - one
 // picture, one frame, keyed apart from the creatures by "loot:".
+// THE MITES THROW NONE (rome, 2026-12-03): a swarm spread thin over the stone is no
+// body standing in the light.
+var FX_NO_SHADOW = { "stone-mites": 1, "red-mites": 1 };
 function fxMobs(box) {
   var gl = fxGl, out = [];
   if (!mobsEl) return out;
   var els = [].slice.call(mobsEl.querySelectorAll(".mob:not(.dead)")).concat([].slice.call(mobsEl.querySelectorAll(".mob[data-loot]")));
   for (var i = 0; i < els.length && out.length < FX_MOBS; i++) {
     var el = els[i], loot = el.dataset.loot, id = loot ? "loot:" + loot : el.dataset.sheet || el.dataset.id;
+    if (!loot && (FX_NO_SHADOW[el.dataset.id] || FX_NO_SHADOW[el.dataset.sheet])) continue;
     var spec = loot ? { n: 1 } : id && MOB_ANIM[id];
     if (!spec) continue;
     var tx = fxMobTex[id];

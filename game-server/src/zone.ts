@@ -121,6 +121,7 @@ import * as caveShift from "./cave-shift";
 import * as ratnest from "./ratnest";
 import * as worldwork from "./worldwork";
 import * as cavework from "./cavework";
+import * as beats from "./beats";
 import * as wildTraits from "./wild-traits";
 import type { WorksPlan } from "./works";
 import { MAP_QUARTERS, QUARTER_AMBIENCE, QUARTER_DARK, DOOR_ARC_LINES, DOOR_BOARD_TOP, SIGNPOSTS, WAYSTONES, waystoneLine, wayFar } from "./detail";
@@ -6154,8 +6155,7 @@ export class ZoneDO implements DurableObject {
         await ai.rivalsFight(this, creature, now);
         // The crossing's dead go through the last motion of the job they died at.
         ai.deadAtWork(this, creature, now);
-        // The lammergeier rings the mountain's anvil for its marrow.
-        ai.boneDrop(this, creature, now);
+        // (The lammergeier's bone drop is in beats.ts now: it drops a bone that is there.)
         // The summer people keep a flock that is not there.
         ai.ghostFlock(this, creature, now);
         // The chainman counts the chain.
@@ -6166,6 +6166,8 @@ export class ZoneDO implements DurableObject {
         ai.mobHabit(this, creature, now);
         // ...and, now and then, what it is about while you stand there.
         ai.mobPresence(this, creature, now);
+        // ...and the small things the animals do (beats.ts).
+        beats.act(this, creature, now);
         // ...and the rag-and-bone man decides he likes the look of your pack.
         ai.hoarderCovets(this, creature, now);
         // A brood-mother swells the nest while she's left alone.
@@ -8469,6 +8471,7 @@ export class ZoneDO implements DurableObject {
     lines.push(...caveShift.lookLines(this, room.id));
     lines.push(...worldwork.lookLines(this, room.id)); // the bear's marks, the boars' rooting (worldwork.ts)
     lines.push(...cavework.lookLines(this, room.id)); // silk across a way, a crawl's mouth (cavework.ts)
+    lines.push(...beats.lookLines(this, room.id)); // a shed skin, and the other things animals leave (beats.ts)
     // A tide-drowned room keeps its floor to itself: whatever lies here lies
     // under black water, unseen until someone goes down after it (cmdDive).
     if (indoors) {

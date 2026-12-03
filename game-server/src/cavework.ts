@@ -180,8 +180,9 @@ function tickWork(z: ZoneDO, w: Work, now: number, blocked: Blocked[]): void {
     if (open(z, s.a, s.b)) z.roomFeed(s.a, `The silk across the way ${dirOf(z, s.a, s.b)} has gone grey and slack, and falls in rags.`, undefined, false);
     z.refreshRoomCtx(s.a); z.refreshRoomCtx(s.b);
   }
+  // only a spider awake and free spins: not one asleep, nor one in a hunter's grip (2026-12-03)
   for (const c of z.creatures.values()) {
-    if (!SPIDERS.has(c.templateId) || c.hp <= 0 || c.target || w.silk.length >= SILK_CAP || !chance(SPIN_ODDS)) continue;
+    if (!SPIDERS.has(c.templateId) || c.hp <= 0 || c.target || c.asleep || c.heldBy || w.silk.length >= SILK_CAP || !chance(SPIN_ODDS)) continue;
     const ways = (world.exits.get(c.roomId) ?? []).filter((e) => !e.key_item && !(e as Row).crawl
       && z.regionOf(e.to_room) === "cave" && !w.silk.some((s) => same(s, c.roomId, e.to_room)));
     if (!ways.length) continue;
