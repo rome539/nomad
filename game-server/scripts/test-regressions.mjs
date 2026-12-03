@@ -11863,25 +11863,44 @@ try {
     assert.match(zone, /chronicle\.slain\(this, killer, tmpl, creature\.roomId\);[^\n]*\n\s*badges\.bossFell\(this, killer, creature, /, 'awarded where the boss goes on the record');
   });
 
-  await checkAsync('Old Blood goes once to every wanderer who had put a boss down, and never again (2026-12-03)', async () => {
+  await checkAsync('Old Blood is every wanderer\'s badge: all who walked get it in one run, a new one on arrival, once each (2026-12-03)', async () => {
     const env0 = { GAME_SK_HEX: '11'.repeat(32), RELAYS: '' };
     const keys = Array.from({ length: 250 }, (_, i) => i.toString(16).padStart(64, '0'));
-    const held = new Map(); const events = new Set();
+    const held = new Set(); const events = new Set(); let inserts = 0;
     const prep = (sql) => ({ bind: (...v) => ({
-      first: async () => (sql.includes('FROM badge_awards') ? ([...held.values()].includes(v[0]) ? { 1: 1 } : null) : null),
-      run: async () => { if (sql.startsWith('INSERT OR IGNORE')) held.set(v[0] + v[1], v[1]); if (sql.startsWith('UPDATE badge_awards')) events.add(v[0]); return { meta: { changes: 1 } }; },
-    }), all: async () => ({ results: sql.includes('boss_kills > 0') ? [...keys.map((pubkey) => ({ pubkey })), { pubkey: 'guest-not-a-key' }] : [] }) });
+      run: async () => {
+        if (sql.startsWith('INSERT OR IGNORE')) { inserts++; if (held.has(v[0])) return { meta: { changes: 0 } }; held.add(v[0]); return { meta: { changes: 1 } }; }
+        if (sql.startsWith('UPDATE badge_awards')) events.add(v[0]);
+        return { meta: { changes: 0 } };
+      },
+      all: async () => ({ results: [...keys, 'guest-not-a-key'].filter((k) => !held.has(k)).map((pubkey) => ({ pubkey })) }),
+    }) });
     const DB = { prepare: prep, batch: async (st) => Promise.all(st.map((x) => x.run())) };
     const env = { ...env0, DB };
-    assert.deepEqual(await T_badges.awardOldBlood(env), { given: 250 }, 'every past boss killer with a real key');
-    assert.equal(held.size, 250);
+    held.add(keys[0]); // one already holds it from the first run
+    assert.deepEqual(await T_badges.awardOldBlood(env), { given: 249 }, 'everyone who does not hold it yet, real keys only');
     assert.equal(events.size, 3, '100 wanderers to an award event');
-    assert.deepEqual(await T_badges.awardOldBlood(env), { error: 'already_given' }, 'the second run refuses');
+    assert.deepEqual(await T_badges.awardOldBlood(env), { given: 0 }, 'a rerun names no one twice');
+    assert.equal(T_badges.OLD_BLOOD.description, 'Walked NOMAD (nomadmud.com).', 'no boss in its words');
+    // a new wanderer on arrival
+    const nu = 'f'.repeat(64);
+    const z = { env };
+    const run = async (pk) => { const ps = []; T_badges.welcome(z, pk, (p) => ps.push(p)); await Promise.all(ps); return ps.length; };
+    events.clear();
+    await run(nu);
+    assert.ok(held.has(nu) && events.size === 1, 'a new wanderer gets it on arrival');
+    const before = inserts;
+    assert.equal(await run(nu), 0, 'the same wanderer again this wake: not even a check');
+    assert.equal(inserts, before);
+    assert.equal(await run('not-a-key'), 0);
     assert.deepEqual(await T_badges.awardOldBlood({ DB }), { error: 'no_game_key' });
     for (const f of ['old-blood.png', 'old-blood-256.png']) assert.ok(existsSync(new URL(`../public/badge/${f}`, import.meta.url)), f);
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zone, /this\.sessions\.set\(pubkey, session\);\n\s*badges\.welcome\(this, pubkey, /, 'given where a wanderer steps in');
     const idx = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8');
     assert.match(idx, /pathname === "\/admin\/award-old-blood"\) \{\n\s*const token = env\.ADMIN_TOKEN\?\.trim\(\);\n\s*if \(!token \|\| !timingSafeEqual/, 'behind the admin token');
   });
+
 
   console.log(`\n${passed} regression checks pass`);
 } finally {

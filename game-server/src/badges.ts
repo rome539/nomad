@@ -27,31 +27,35 @@ export const BOSS_BADGES: Record<string, string> = {
   "stone-sleeper": "the Stone-Sleeper",
 };
 
-// OLD BLOOD: one badge, given once, at the ship that brought badges in, to
-// every wanderer who had already put a boss down (players.boss_kills, which
-// counts assists). The game kept no record of WHICH boss, so they get this
-// instead of guessing. Never given again after that one run (awardOldBlood).
+// The definitions this isolate has already put out (a replaceable event: sent
+// again after each wake, harmless).
+const defined = new Set<string>();
+
+// OLD BLOOD: the one badge every wanderer has, so a wanderer with no boss
+// badge still has one to wear (rome, 2026-12-03). Everyone who ever walked in
+// got it in one run (awardOldBlood); a new wanderer gets it on first arrival
+// (welcome). badge_awards keeps it to once each.
 export const OLD_BLOOD = {
   d: "old-blood",
   name: "Old Blood",
-  description: "Put a boss down in NOMAD (nomadmud.com) before the badges were struck.",
+  description: "Walked NOMAD (nomadmud.com).",
   image: `${SITE}/badge/old-blood.png`,
   thumb: `${SITE}/badge/old-blood-256.png`,
 };
 const AWARD_CHUNK = 100; // wanderers named in one kind 8
 
-// The one run. Refuses if any Old Blood was ever given, so a second call (or a
-// boss killed since) can never widen it. Returns how many got it.
+// Every wanderer who doesn't hold it yet. Safe to run again: it only names
+// the ones not yet given it. Puts the definition out each run (new words reach
+// the ones who already hold it). Returns how many got it this run.
 export async function awardOldBlood(env: Env): Promise<{ given: number } | { error: string }> {
   if (!isGameKeyConfigured(env)) return { error: "no_game_key" };
-  const done = await env.DB.prepare("SELECT 1 FROM badge_awards WHERE badge = ? LIMIT 1").bind(OLD_BLOOD.d).first();
-  if (done) return { error: "already_given" };
-  const rows = (await env.DB.prepare("SELECT pubkey FROM players WHERE boss_kills > 0").all<{ pubkey: string }>()).results ?? [];
+  const rows = (await env.DB.prepare("SELECT pubkey FROM players WHERE pubkey NOT IN (SELECT pubkey FROM badge_awards WHERE badge = ?)").bind(OLD_BLOOD.d).all<{ pubkey: string }>()).results ?? [];
   const keys = [...new Set(rows.map((r) => r.pubkey).filter((k) => /^[0-9a-f]{64}$/.test(k)))];
+  await publishEvent(env, signBadgeDefinition(env, OLD_BLOOD));
+  defined.add(OLD_BLOOD.d);
   if (!keys.length) return { given: 0 };
   const now = Date.now();
   await env.DB.batch(keys.map((k) => env.DB.prepare("INSERT OR IGNORE INTO badge_awards (pubkey, badge, at) VALUES (?, ?, ?)").bind(k, OLD_BLOOD.d, now)));
-  await publishEvent(env, signBadgeDefinition(env, OLD_BLOOD));
   for (let i = 0; i < keys.length; i += AWARD_CHUNK) {
     const part = keys.slice(i, i + AWARD_CHUNK);
     const ev = signBadgeAward(env, OLD_BLOOD.d, part);
@@ -59,6 +63,26 @@ export async function awardOldBlood(env: Env): Promise<{ given: number } | { err
     await env.DB.prepare(`UPDATE badge_awards SET event_id = ? WHERE badge = ? AND pubkey IN (${part.map(() => "?").join(",")})`).bind(ev.id, OLD_BLOOD.d, ...part).run();
   }
   return { given: keys.length };
+}
+
+// The wanderers this isolate already knows hold Old Blood: one check per
+// wanderer per wake, never a write for someone who has it.
+const welcomed = new Set<string>();
+
+// A wanderer stepped in. Gives Old Blood if they don't hold it. Never throws.
+export function welcome(z: ZoneDO, pubkey: string, defer: (p: Promise<unknown>) => void): void {
+  if (welcomed.has(pubkey) || !/^[0-9a-f]{64}$/.test(pubkey) || !isGameKeyConfigured(z.env)) return;
+  welcomed.add(pubkey);
+  defer(giveOldBlood(z.env, pubkey).catch((e) => console.log("old blood failed", String(e))));
+}
+
+async function giveOldBlood(env: Env, pubkey: string): Promise<void> {
+  const r = await env.DB.prepare("INSERT OR IGNORE INTO badge_awards (pubkey, badge, at) VALUES (?, ?, ?)").bind(pubkey, OLD_BLOOD.d, Date.now()).run();
+  if (!r.meta.changes) return;
+  if (!defined.has(OLD_BLOOD.d)) { await publishEvent(env, signBadgeDefinition(env, OLD_BLOOD)); defined.add(OLD_BLOOD.d); }
+  const ev = signBadgeAward(env, OLD_BLOOD.d, [pubkey]);
+  await publishEvent(env, ev);
+  await env.DB.prepare("UPDATE badge_awards SET event_id = ? WHERE badge = ? AND pubkey = ?").bind(ev.id, OLD_BLOOD.d, pubkey).run();
 }
 
 export function badgeD(templateId: string): string { return `slayer-${templateId}`; }
@@ -82,10 +106,6 @@ export function fightersOf(killer: Session, hurtBy: readonly string[] | undefine
   for (const k of [killer.pubkey, ...(hurtBy ?? [])]) if (/^[0-9a-f]{64}$/.test(k)) keys.add(k);
   return [...keys];
 }
-
-// The definitions this isolate has already put out (a replaceable event: sent
-// again after each wake, harmless).
-const defined = new Set<string>();
 
 // A boss fell for good. Never throws; the
 // relay work runs after the reply (waitUntil).

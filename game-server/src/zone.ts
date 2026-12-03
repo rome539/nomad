@@ -1691,6 +1691,7 @@ export class ZoneDO implements DurableObject {
     // torch out, and the torch is spent into the flame when it is lit).
     if (!displaced) await light.restoreFlame(this, session);
     this.sessions.set(pubkey, session);
+    badges.welcome(this, pubkey, (p) => this.state.waitUntil(p)); // every wanderer holds Old Blood (badges.ts)
     this.syncExhaustion(session);
     await this.checkpointBody(session);
     this.refreshRoomCtx(session.roomId); // the room sees a nomad step in

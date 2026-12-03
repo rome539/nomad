@@ -211,9 +211,8 @@ const worker = {
         return json({ published: true, id: ev.id, pubkey: ev.pubkey, relays: relayList(env) });
       }
 
-      // Keeper-only, ONCE: give the Old Blood badge to every wanderer who had
-      // put a boss down before the badges came in (badges.ts awardOldBlood).
-      // Refuses after the first run. Run at the ship that brings badges.
+      // Keeper-only: give the Old Blood badge to every wanderer who doesn't hold
+      // it yet, and put its words out again (badges.ts awardOldBlood). Safe to rerun.
       if (m === "POST" && pathname === "/admin/award-old-blood") {
         const token = env.ADMIN_TOKEN?.trim();
         if (!token || !timingSafeEqual(req.headers.get("x-admin-token") ?? "", token)) {
