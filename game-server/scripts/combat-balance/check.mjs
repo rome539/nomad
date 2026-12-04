@@ -94,7 +94,7 @@ try {
    const equippedWeight=z.wornWeight(p),initialFatigueRate=equippedFatigueRate(equippedWeight);
    {
     const items=p.items,loadBefore=z.loadOf(p);
-    p.items=[...items,...Array.from({length:R.BURDEN_FREE_IRON+5},(_,i)=>({...items[0],rowId:'pack-probe-'+i,equipped:false}))];
+    p.items=[...items,...Array.from({length:8},(_,i)=>({...items[0],rowId:'pack-probe-'+i,equipped:false}))];
     assert.equal(z.wornWeight(p),equippedWeight,'Unequipped pack gear must not alter exhaustion weight');
     assert.equal(equippedFatigueRate(z.wornWeight(p)),equippedFatigueRate(equippedWeight));
     assert.ok(z.loadOf(p)>loadBefore,'Probe must actually increase existing pack burden');p.items=items;

@@ -64,6 +64,14 @@ try {
       const bird = [...z.creatures.values()].find((c) => c.aloft === undefined && !z.world.mobTemplates.get(c.templateId).is_boss);
       bird.aloft = now + 3_600_000;
       inAir.add(bird.id);
+      // SLEEPERS (2026-12-04): one wakes part way through the gap, one sleeps past it.
+      const sleepers = new Map(), sleptIn = new Map();
+      const plain = [...z.creatures.values()].filter((c) => !inAir.has(c.id) && !z.world.mobTemplates.get(c.templateId).is_boss);
+      for (const [c, due] of [[plain[1], true], [plain[2], false]]) {
+        c.asleep = true;
+        c.sleepUntil = due ? z.savedAt + Math.floor(gap / 2) : now + 3_600_000;
+        sleepers.set(c.id, due); sleptIn.set(c.id, c.roomId);
+      }
       steps = 0;
       const started = performance.now();
       await z.catchUp();
@@ -74,6 +82,12 @@ try {
       for (const c of z.creatures.values()) {
         assert.ok(z.world.rooms.has(c.roomId));
         if (gap > 0 && !inAir.has(c.id)) { assert.equal(c.target, null); if (c.hp > 1) healed++; else hurt++; }
+      }
+      for (const [id, due] of sleepers) {
+        const c = z.creatures.get(id);
+        if (!c || gap === 0) continue;
+        if (due) assert.ok(!c.asleep, `a sleeper whose sleep ran out in the gap wakes (${c.templateId})`);
+        else { assert.ok(c.asleep, 'a sleeper still due to sleep stays asleep'); assert.equal(c.roomId, sleptIn.get(id), 'and does not walk in its sleep'); }
       }
       // the night replay hunts and fights now (2026-12-04), so a few end it hurt
       if (gap > 0) assert.ok(healed > 0.9 * (healed + hurt), `the gap heals the world: ${healed} healed, ${hurt} still hurt`);

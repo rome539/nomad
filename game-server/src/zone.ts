@@ -132,7 +132,7 @@ import { FORGE_STOCK,
   GROUND_ROOTED,
   WEAPON_WEAR, ARMOR_WEAR, SEALED_WEAR_MULT, GEAR_WORN_AT, GEAR_FAILING_AT, ARMOR_K, RUST_PER_TICK, PACK_RUST_FLOOR, FLOOR_RUST_PER_HOUR, FLOOR_RUST_STEP_MS, materialDamp, MATERIAL_STONE, MATERIAL_BONE, MATERIAL_WOOD, MATERIAL_HIDE, MATERIAL_CLOTH, WOUNDED_FRACTION, WOUNDED_DMG_MULT,
   WOUNDED_FUMBLE_BONUS, WOUNDED_DROP_ODDS, AUTO_EAT_FRACTION, AMBUSH_MULT, THROW_DMG_MIN, THROW_DMG_MAX,
-  THROW_COOLDOWN_MS, THROW_SHATTER, THROW_SHATTER_HOLLOW, THROW_TOUGH, WEAPON_WEAR_HOLLOW, DODGE_MAX, DODGE_ZERO_AT, POISE_PER_WEIGHT, POISE_CAP, BURDEN_FREE_IRON, LOOSE_IRON_KG, QUICK_LOAD, BALANCE_KG,
+  THROW_COOLDOWN_MS, THROW_SHATTER, THROW_SHATTER_HOLLOW, THROW_TOUGH, WEAPON_WEAR_HOLLOW, DODGE_MAX, DODGE_ZERO_AT, POISE_PER_WEIGHT, POISE_CAP, PACK_WEIGHT_SHARE, PACK_QUIET_KG, QUICK_LOAD, BALANCE_KG,
   STANCE, RECKLESS_MISS, SHIELD_DRAG_FREE, SHIELD_DRAG_PER_BLOCK, GUARDED_BLOCK_BONUS, GUARDED_WOUND_ODDS, STAGGER_BONUS, PACK_CAP, PACK_FOOD_CAP, PADDED_STUN_MULT, WARDHIDE_WOUND_ODDS, wardAt, BLEED_ODDS,
   TRIP_ODDS, TRIP_HOLD_MS, POCKETED_BONUS,
   HOBBLE_ODDS, HOBBLE_FLEE_MS, VITALS_PVE, VITALS_ARMOR_FULL, findsVitals, BIG_VITALS, BODY_HOLD_MS, VITALS_CREATURE, RAT_KING,
@@ -1130,7 +1130,7 @@ export class ZoneDO implements DurableObject {
     // THEN drop the blob. A crash between the two leaves both, and the next
     // wake prefers the rows.
     if (legacyBlob) {
-      await this.persist();
+      await this.persist(true); // the night is not replayed yet: its clock stays (as the wake's own save)
       await this.state.storage.delete("sim");
     }
     return world;
@@ -1222,7 +1222,16 @@ export class ZoneDO implements DurableObject {
         // runs, on the replay's clock; a beast that hunted or fought this sweep
         // does not also wander off in it.
         if (c.hp <= 0 || !this.creatures.has(c.id)) continue; // killed earlier in this sweep
-        const hunts = !tmpl.is_boss && c.templateId !== ESCAPE_TMPL && !c.asleep; // as the slow clock: bosses are the fast beat's, and the sleeping hunt nothing
+        // A SLEEPER WAKES BEFORE IT WALKS (2026-12-04), by the day clock's own check
+        // (slowEcology): still asleep, it neither hunts nor wanders this sweep; its
+        // sleep run out, it wakes first. Before, a sleeper whose time ran out in the
+        // gap wandered off still marked asleep.
+        if (c.asleep) {
+          if (t < (c.sleepUntil ?? 0)) continue;
+          c.asleep = false;
+          c.sleepUntil = undefined;
+        }
+        const hunts = !tmpl.is_boss && c.templateId !== ESCAPE_TMPL; // as the slow clock: bosses are the fast beat's (the sleeping were passed over above)
         // ONE STEP IS MANY BEATS (2026-12-04). The day clock gives a hunter a try
         // every 30 seconds (SLOW_ECOLOGY_MS); a replay step covers up to ~10 minutes,
         // so it gets the tries those minutes hold, each with its bites: a caught
@@ -4095,8 +4104,8 @@ export class ZoneDO implements DurableObject {
         continue;
       }
       // TROPHIES RIDE FREE IN THE PACK (rome, 2026-11-14): what you cut off a kill is
-      // carried for barter, not packed, and it took a slot a kind. (Trophies weigh nothing
-      // either: the load is worn gear and loose iron, loadOf.)
+      // carried for barter, not packed, and it took a slot a kind. (They do weigh, at
+      // half, since 2026-12-04: packWeight.)
       if (store === "pack" && this.isTrophy(c.itemId)) continue;
       if (this.stackable(c.itemId, c.serial, c.journalId)) {
         if (store !== "vault") kinds.add(c.itemId); // one slot per KIND; free in the deep keep
@@ -9131,26 +9140,28 @@ export class ZoneDO implements DurableObject {
     return 1 - Math.max(0, block - SHIELD_DRAG_FREE) * SHIELD_DRAG_PER_BLOCK;
   }
 
-  // The pack's iron: loose (unworn) gear pieces the pack hauls. Trophies, food
-  // and cigs stack silent forever; weapons/armor/shields are the iron.
-  private looseIron(session: Session): number {
-    let iron = 0;
+  // THE PACK WEIGHS HALF (2026-12-04): everything carried and not worn, gear and
+  // trophies alike, at PACK_WEIGHT_SHARE of its own kilos (a balanced or cumbersome
+  // piece as it would wear). Food is free. Lockbox and vault are not on you.
+  public packWeight(session: Session): number {
+    let kg = 0;
     for (const c of session.items) {
       if (c.equipped) continue;
-      const t = this.world!.itemTemplates.get(c.itemId);
-      if (t && t.slot !== "") iron++;
+      const tmpl = this.world!.itemTemplates.get(c.itemId);
+      if (!tmpl || tmpl.edible) continue;
+      kg += this.effectiveWeight({ carried: c, tmpl });
     }
-    return iron;
+    return kg * PACK_WEIGHT_SHARE;
   }
-  // Past BURDEN_FREE_IRON loose pieces you're burdened — the mule's tax.
+  // A pack loading you past PACK_QUIET_KG rides heavy and loud — the mule's tax.
   public burdened(session: Session): boolean {
-    return this.looseIron(session) > BURDEN_FREE_IRON;
+    return this.packWeight(session) > PACK_QUIET_KG;
   }
-  // THE LOAD LAW, one number (rome, 2026-07-19): worn armor/weapon/shield weight
-  // + loose pack-iron past its free allowance. Dodge, noise, and the parting-cut
-  // all read this — light is quick/quiet/free-to-leave, heavy is none of those.
+  // THE LOAD LAW, one number (2026-07-19): worn armor/weapon/shield weight + the
+  // pack at half its kilos. Dodge, noise, and the parting-cut all read this —
+  // light is quick/quiet/free-to-leave, heavy is none of those.
   public loadOf(session: Session): number {
-    return this.wornWeight(session) + Math.max(0, this.looseIron(session) - BURDEN_FREE_IRON) * LOOSE_IRON_KG;
+    return this.wornWeight(session) + this.packWeight(session);
   }
   // Poise rides WORN mass alone (a loaded pack doesn't help you keep your feet):
   // the fraction (0..POISE_CAP) a control effect is reduced by. Combined with the
@@ -9486,7 +9497,7 @@ export class ZoneDO implements DurableObject {
         armor,
         mitigate: Math.round((100 * armor) / (armor + ARMOR_K)),
         block: Math.round(100 * this.equippedBlock(session)),
-        weight: this.wornWeight(session),
+        weight: Math.round(this.loadOf(session) * 10) / 10, // "kg on you": the whole load, pack at half (2026-12-04)
       },
       traits,
       lit: this.carriesLight(session),

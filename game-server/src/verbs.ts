@@ -1530,9 +1530,10 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   ai.shadowFollow(z, session, from, session.roomId, Date.now()); // a wolf testing you comes after
   session.movedAt = Date.now();
   // Charge only a completed step, after every blocked-exit/failed-flight check.
-  // The same equipped weight as combat includes balanced/cumbersome, never pack.
+  // THE PACK TIRES THE WALK TOO (2026-12-04): a step costs the whole load, worn
+  // plus the pack at half (loadOf, packWeight); the fight's exertion stays worn only.
   z.syncExhaustion(session, session.movedAt);
-  exhaustion.walk(session.exhaustion!, z.wornWeight(session), session.movedAt, z.wearsTrait(session, SIG.untiring) ? SIG_WALK_MULT : 1); // SIGNATURE: the carrier's mile
+  exhaustion.walk(session.exhaustion!, z.loadOf(session), session.movedAt, z.wearsTrait(session, SIG.untiring) ? SIG_WALK_MULT : 1); // SIGNATURE: the carrier's mile
   if (!z.wearsTrait(session, SIG.trackless)) z.addTrace(session.roomId, { kind: "passage", at: Date.now() }); // SIGNATURE: the snow road
   // Standing in your own doorway IS the upkeep (mig 162). No rent, no chore —
   // walking home is the whole of it, and it writes at most once an hour.

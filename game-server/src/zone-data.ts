@@ -473,12 +473,15 @@ export const ENTRY_STEALTH_MIN = 0.25;  // the lightest tread still wakes a slee
 // mass, while a LIGHT build buys back a specific resist by slotting its trait.
 export const POISE_PER_WEIGHT = 0.025; // CC-resist fraction per kilo of worn weight (30×0.025 = cap)...
 export const POISE_CAP = 0.75;        // ...capped here — never full immunity
-// The pack's iron is the OTHER half of the load. Loose gear past BURDEN_FREE_IRON
-// counts into loadOf (dodge/noise/parting all feel it); `drop` is the valve —
-// shed the iron mid-chase and you're the naked sprinter again. Your life or your
-// haul: nobody gets to be rich, armed, AND silent.
-export const BURDEN_FREE_IRON = 3;  // loose gear pieces the pack carries quiet before it counts as load
-export const LOOSE_IRON_KG = 3;     // ...and each piece past that counts this many kilos of load
+// The pack is the OTHER half of the load (dodge/noise/parting all feel it); `drop`
+// is the valve — shed the haul mid-chase and you're the naked sprinter again. Your
+// life or your haul: nobody gets to be rich, armed, AND silent.
+// THE PACK WEIGHS HALF (2026-12-04). Was: the first 3 loose gear pieces free, then
+// a flat 3 kg each whatever the piece, and trophies nothing. Now everything in the
+// pack, gear and trophies alike, counts its own kilos at half (a pack rides better
+// than a body wears), on top of the worn weight. Food stays free.
+export const PACK_WEIGHT_SHARE = 0.5; // the share of a packed thing's kilos that counts as load
+export const PACK_QUIET_KG = 3;       // a pack loading you past this many kilos rides heavy and loud (burdened)
 export const QUICK_LOAD = 6;        // under this many kilos a delver reads as nimble: a foe's miss is your footwork, not its stumble
 export const BALANCE_KG = 3;        // a balanced piece carries this many kilos lighter, a cumbersome one this many heavier
 

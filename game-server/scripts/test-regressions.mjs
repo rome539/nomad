@@ -9819,7 +9819,7 @@ try {
     // each signature is read where it acts
     const src = ['zone', 'verbs', 'pvp', 'cough', 'styles', 'ai', 'chase', 'den', 'legendary'].map((f) => readFileSync(new URL(`../src/${f}.ts`, import.meta.url), 'utf8')).join('\n');
     for (const [k] of Object.entries(SIG)) assert.ok(new RegExp(`SIG\\.${k}\\b`).test(src), `SIG.${k} is used where it acts`);
-    assert.match(src, /exhaustion\.walk\(session\.exhaustion!, z\.wornWeight\(session\), session\.movedAt, z\.wearsTrait\(session, SIG\.untiring\) \? SIG_WALK_MULT : 1\)/, "the carrier's mile halves a step");
+    assert.match(src, /exhaustion\.walk\(session\.exhaustion!, z\.loadOf\(session\), session\.movedAt, z\.wearsTrait\(session, SIG\.untiring\) \? SIG_WALK_MULT : 1\)/, "the carrier's mile halves a step");
     assert.match(src, /if \(n >= this\.dogpileCap\(this\.sessions\.get\(pubkey\)\)\) return false;/, 'the turnpike lets two past');
   });
 
@@ -11097,6 +11097,13 @@ try {
     // it saw no night and replayed none.
     assert.match(zoneSrc, /if \(addedSpawn \|\| freshDens\.length\) await this\.persist\(true\);/, 'the wake saves without moving the clock');
     assert.match(zoneSrc, /if \(!keepClock\) this\.savedAt = Date\.now\(\);/, 'a kept clock is not stamped');
+    // AN OLD SAVE KEEPS ITS NIGHT TOO (2026-12-04, from an outside review): turning a
+    // legacy blob into rows saved with the clock stamped now, and the replay after it
+    // replayed zero sweeps.
+    assert.match(zoneSrc, /if \(legacyBlob\) \{\s*await this\.persist\(true\);/, 'the old-save conversion keeps the clock');
+    // A SLEEPER WAKES BEFORE IT WALKS (2026-12-04, same review): a sleeper whose time
+    // ran out in the gap wandered off still asleep (scripts/test-catchup.mjs checks it live).
+    assert.match(cu, /if \(c\.asleep\) \{\s*if \(t < \(c\.sleepUntil \?\? 0\)\) continue;\s*c\.asleep = false;\s*c\.sleepUntil = undefined;/, 'the replay wakes a sleeper by the day clock\'s check');
     // THE NIGHT HUNTS TOO (2026-12-04): the replay ran births and arrivals but never
     // the hunts and fights the slow clock runs, so a quiet night only ever added; and
     // a replay step (up to ~10 minutes) must give the tries and the bites the slow
@@ -11998,6 +12005,25 @@ try {
     assert.match(idx, /pathname === "\/admin\/award-old-blood"\) \{\n\s*const token = env\.ADMIN_TOKEN\?\.trim\(\);\n\s*if \(!token \|\| !timingSafeEqual/, 'behind the admin token');
   });
 
+
+  check('the pack weighs half: gear and trophies at half their own kilos, food free, the lockbox not on you (2026-12-04)', () => {
+    const z = new ZoneDO({}, {});
+    const T = (id, slot, weight, extra = {}) => [id, { id, slot, weight, edible: 0, traits: '', ...extra }];
+    z.world = { itemTemplates: new Map([T('tower', 'shield', 8), T('knife', 'weapon', 0), T('bear-pelt', '', 4), T('feather', '', 0), T('roast', '', 3, { edible: 1 }), T('maul', 'weapon', 3)]) };
+    const it = (itemId, equipped = false, rolled) => ({ rowId: itemId + Math.random(), itemId, equipped, rolledMap: rolled && new Map([[rolled, 1]]) });
+    const s = { items: [it('tower'), it('tower'), it('knife'), it('bear-pelt'), it('feather'), it('roast'), it('maul', true)] };
+    assert.equal(z.packWeight(s), (8 + 8 + 0 + 4) / 2, 'each piece its own kilos at half; the worn maul and the food are not the pack');
+    assert.equal(z.burdened(s), true);
+    assert.equal(z.burdened({ items: [it('bear-pelt'), it('knife')] }), false, 'a light pack rides quiet');
+    assert.equal(z.packWeight({ items: [it('maul', false, 'cumbersome')] }), 3, 'a cumbersome piece packs as heavy as it wears');
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zone, /return this\.wornWeight\(session\) \+ this\.packWeight\(session\);/, 'the load is worn plus the pack');
+    assert.ok(!/BURDEN_FREE_IRON|LOOSE_IRON_KG/.test(zone), 'the flat 3 kg a piece is gone');
+    assert.match(zone, /weight: Math\.round\(this\.loadOf\(session\) \* 10\) \/ 10,/, 'the sheet\'s "kg on you" is the whole load');
+    assert.match(readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8'), /exhaustion\.walk\(session\.exhaustion!, z\.loadOf\(session\),/, 'a step tires by the whole load, the pack included');
+    const mig = readFileSync(new URL('../migrations/426_the_pack_weighs_half.sql', import.meta.url), 'utf8');
+    assert.match(mig, /weight = 4 +WHERE id IN \('bear-pelt'/, 'the bear pelt weighs what the bearskin mantle does');
+  });
 
   check('the privacy gate gives git room, so a long history never reads as could-not-complete (2026-12-03)', () => {
     const src = readFileSync(new URL('./check-privacy.mjs', import.meta.url), 'utf8');
