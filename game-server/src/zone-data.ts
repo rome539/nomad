@@ -482,6 +482,7 @@ export const POISE_CAP = 0.75;        // ...capped here — never full immunity
 // than a body wears), on top of the worn weight. Food stays free.
 export const PACK_WEIGHT_SHARE = 0.5; // the share of a packed thing's kilos that counts as load
 export const PACK_QUIET_KG = 3;       // a pack loading you past this many kilos rides heavy and loud (burdened)
+export const ARMOR_PLATE_KG = 9;    // worn armor this heavy is heard as plate on the move, lighter as mail (the walking cue)
 export const QUICK_LOAD = 6;        // under this many kilos a delver reads as nimble: a foe's miss is your footwork, not its stumble
 export const BALANCE_KG = 3;        // a balanced piece carries this many kilos lighter, a cumbersome one this many heavier
 

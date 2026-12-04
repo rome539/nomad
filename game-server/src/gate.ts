@@ -3671,13 +3671,13 @@ export function wallStudy(z: ZoneDO, session: Session): void {
     const room = world.rooms.get(id)!;
     const exits = (world.exits.get(id) ?? [])
       .filter((e) => shown.has(e.to_room))
-      .map((e) => ({ dir: e.dir, to: e.to_room, toName: world.rooms.get(e.to_room)?.name ?? e.to_room }));
+      .map((e) => ({ dir: e.dir, to: e.to_room })); // light, as lore.mapRow
     // The wall chart is the WORST case for island-packing — the shallow ring
     // around eight gates in three bands is eight neighbourhoods that never
     // touch — so it wants the canonical grid most of all.
     const at = worldGrid(z).at.get(id);
-    (regions[mapRegionOf(z, id)] ?? regions.upper).rooms.push({
-      id, name: room.name, exits, here: id === session.roomId,
+    (regions[mapRegionOf(z, id)] ?? regions.upper).rooms.push(lore.mapRow({
+      id, name: room.name, exits, here: id === session.roomId ? 1 : 0,
       gate: world.entryRooms.has(id) ? 1 : 0, // a door draws as a door on the wall too
       safe: world.safeRooms.has(id) && !world.entryRooms.has(id) ? 1 : 0, // ...and a bolthole as a bolthole
       band: MAP_BAND_OF[mapRegionOf(z, id)] ?? 1,
@@ -3686,7 +3686,7 @@ export function wallStudy(z: ZoneDO, session: Session): void {
       // (was WOOD_QUARTERS, which is a subset: the wall never captioned the east
       // road's four, the Crossing's seven or the open ground's four.)
       x: at?.x, y: at?.y, z: at?.z, // ...and on its floor, as the surveyor's map has it
-    });
+    }));
   }
   try {
     session.ws.send(JSON.stringify({

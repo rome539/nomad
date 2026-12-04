@@ -559,7 +559,7 @@ try {
     const { z, me, frames } = floorWorld();
     await cmdMap(z, me, '');
     const rooms = Object.fromEntries(frames.at(-1).regions.flatMap((r) => r.rooms).map((r) => [r.id, r]));
-    assert.equal(rooms.door.z, 0);
+    assert.equal(rooms.door.z ?? 0, 0, 'the ground floor (left off the frame since 2026-12-04; the page reads it as 0)');
     assert.equal(rooms.hallA.z, -1);
     assert.equal(rooms.drain.z, -2);
     assert.ok(rooms.hallA.here);
@@ -5329,6 +5329,28 @@ try {
     assert.equal(step('the-rope-stage', 'crossing', { ...dry, rain: 2 }), 'wood', 'boards do not go to mud in the rain');
     assert.equal(roomSound.soundscapeOf({ roomId: 'the-listening-stand', band: 'wood', open: false, inside: true, floor: 'leaves' }, dry).ground, '', 'behind the gatehouse door is the plain step');
   });
+  check('the cave steps on its own floors, not one plain step for all of it (2026-12-04)', () => {
+    const dry = { rain: 0, windUp: false, snow: false, mud: false, seaUp: false, runUp: false };
+    const step = (id) => roomSound.soundscapeOf(roomSound.placeOfRow({ id, region: 'cave', description: '' }), dry).ground;
+    assert.equal(step('the-loose-stones'), 'scree');
+    assert.equal(step('the-sand-floor'), 'grass', 'sand is a soft step');
+    assert.equal(step('the-rapids'), 'wet');
+    assert.equal(step('the-guano-slope'), 'mud');
+    assert.equal(step('the-fern-hole'), 'leaves');
+    assert.equal(step('the-first-flags'), '', 'dressed stone keeps the plain step');
+    const kinds = new Set(Object.values(roomSound.CAVE_FLOOR));
+    assert.ok(kinds.size >= 5, 'more than one sound underground');
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    for (const k of kinds) assert.ok(pub.includes(`ground === "${k}"`), 'the page plays the ' + k + ' step');
+    assert.equal(roomSound.soundscapeOf(roomSound.placeOfRow({ id: 'the-hall-floor', region: '', description: '' }), dry).ground, '', 'a roofed room outside the cave is still the plain step');
+  });
+  check('your own armor is heard on the move with sound on: plate past a mail coat\'s weight, mail under it (2026-12-04)', () => {
+    const verbsSrc = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
+    assert.ok(verbsSrc.includes('loudest === "armor" ? `amb sfx-${armorWt >= ARMOR_PLATE_KG ? "platewalk" : "mailwalk"}` : "amb"'));
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.ok(/platewalk: function \(t, o\) \{ armourTravel\(/.test(pub) && /mailwalk: function \(t, o\) \{ armourTravel\(/.test(pub), 'the page has both');
+    assert.ok(pub.includes('if (guideActive() && /(?:^| )amb(?: |$)/.test(f.cls || "")) return;'), 'an ambient line with a cue is still ambient to the guide');
+  });
   check('the cave has its own air: every cave room is on a ground with a sound, and the page plays every kind (2026-11-25)', () => {
     const ids = [];
     for (const f of readdirSync(new URL('../regions/', import.meta.url)).filter((f) => /^the-cave-\d\.rooms$/.test(f))) {
@@ -9166,7 +9188,7 @@ try {
     assert.equal(f.t, 'map'); assert.equal(f.trail, 1, 'the window is told it is the trail');
     assert.deepEqual(shownOf(f).map((r) => r.id).sort(), ['r50', 'r51', 'r52'], 'it holds the rooms walked and nothing ahead');
     for (const r of shownOf(f)) for (const e of r.exits) assert.ok(['r50', 'r51', 'r52'].includes(e.to), 'no passage to ground not walked');
-    assert.deepEqual(f.reveal, [], 'it is not kept, so it lights no room names');
+    assert.ok(!f.revealAll && !(f.reveal ?? []).length, 'it is not kept, so it lights no room names');
     assert.match(said.at(-1), /3 rooms, since you last left a gatehouse/);
     assert.equal(trailMod.size(z, me), 3);
     // with a map in the pack it is kept all the same, and `map` still opens the map
@@ -12023,6 +12045,50 @@ try {
     assert.match(readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8'), /exhaustion\.walk\(session\.exhaustion!, z\.loadOf\(session\),/, 'a step tires by the whole load, the pack included');
     const mig = readFileSync(new URL('../migrations/426_the_pack_weighs_half.sql', import.meta.url), 'utf8');
     assert.match(mig, /weight = 4 +WHERE id IN \('bear-pelt'/, 'the bear pelt weighs what the bearskin mantle does');
+  });
+
+  check('a heavy pack is named for what is in it: iron when gear is most of it, a haul when pelts are, and the heaviest part makes the walking sound (2026-12-04)', () => {
+    const z = new ZoneDO({}, {});
+    const T = (id, slot, weight) => [id, { id, slot, weight, edible: 0, traits: '' }];
+    z.world = { itemTemplates: new Map([T('tower', 'shield', 8), T('lion-pelt', '', 8), T('bear-pelt', '', 4), T('knife', 'weapon', 0)]) };
+    const it = (itemId) => ({ rowId: itemId + Math.random(), itemId, equipped: false });
+    const furs = { items: [it('lion-pelt'), it('bear-pelt'), it('knife')] };
+    assert.equal(z.burdened(furs), true);
+    assert.equal(z.packIsIron(furs), false, 'a pack of furs is no iron');
+    assert.equal(z.packIsIron({ items: [it('tower'), it('bear-pelt')] }), true, 'a tower shield over a pelt is iron');
+    const verbsSrc = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
+    assert.match(verbsSrc, /const loudest = armorWt > 0 && armorWt >= packWt && armorWt >= heldWt \? "armor"/, 'armor speaks only when it is the heaviest part');
+    assert.ok(verbsSrc.includes('"Your pack creaks and shifts under its load — that carried far."'));
+    assert.ok(verbsSrc.includes('" The pack takes it and sags — too heavy now to slip a blow, and it won\'t ride quiet."'));
+    assert.ok(verbsSrc.includes('const iron = folk.some((s) => z.burdened(s) && z.packIsIron(s));'), 'a pressed ear hears clinking only from iron');
+    for (const line of ["Their pack rides heavy and stuffed — loose iron they aren't wearing", "Your pack rides heavy and stuffed — loose iron you aren't wearing", 'The loose iron rides heavy and loud']) {
+      const at = verbsSrc.indexOf(line);
+      assert.ok(at > 0 && /packIsIron\((session|other)\)\s*\?\s*\[?\s*$/.test(verbsSrc.slice(at - 80, at - 1)), 'iron words only behind the iron check: ' + line);
+    }
+  });
+
+  check('the keeper\'s barter opens as wide in classic as in compact (2026-12-04)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const compact = pub.match(/:is\(#bench,#trade,#forge\) \.bbox\{width:min\((\d+)px,96vw\)/)[1];
+    const classic = pub.match(/#trade \.bbox \{\s*background: var\(--panel\);[^}]*?width: min\((\d+)px, 96vw\)/)[1];
+    assert.equal(classic, compact);
+  });
+
+  check('the map travels light: no far-room names, no zero flags, the sky\'s band 0 and the zero line kept (2026-12-04)', async () => {
+    const lore = readFileSync(new URL('../src/lore.ts', import.meta.url), 'utf8');
+    const gate = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.ok(!/toName/.test(lore) && !/toName/.test(gate), 'no exit carries the far room\'s name');
+    assert.match(lore, /rooms\.push\(mapRow\(\{/);
+    assert.match(gate, /rooms\.push\(lore\.mapRow\(\{/);
+    assert.match(lore, /revealAll: detailed && !trail \? 1 : 0,/);
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.ok(pub.includes('if (detailed && f.revealAll) {'), 'the page lights every room on a true map');
+    const src = lore.slice(lore.indexOf('export function mapRow'), lore.indexOf('function sendMap'));
+    const js = src.replace(/export function mapRow\(r: Record<string, any>\): Record<string, any> \{/, 'function mapRow(r) {').replace(/const out: Record<string, any> = \{\};/, 'const out = {};');
+    const mapRow = new Function(js + '; return mapRow;')();
+    assert.deepEqual(mapRow({ id: 'a', name: 'A', exits: [], here: 0, gate: 1, safe: 0, home: 0, hold: 0, hamlet: 0, band: 0, q: undefined, x: 0, y: 5, z: 0 }),
+      { id: 'a', name: 'A', exits: [], gate: 1, band: 0, x: 0, y: 5 });
+    assert.deepEqual(mapRow({ id: 'b', name: 'B', exits: [], band: 1, x: 3, y: 0, z: 2 }), { id: 'b', name: 'B', exits: [], x: 3, y: 0, z: 2 }, 'the halls\' band is the page\'s default');
   });
 
   check('the privacy gate gives git room, so a long history never reads as could-not-complete (2026-12-03)', () => {

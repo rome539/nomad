@@ -178,10 +178,21 @@ const FLOOR_SAYS: [string, RegExp][] = [
   ["scree", /\b(scree|gravel|shingle|loose stone)\b/i],
   ["grass", /\b(turf|grass|heather|moss)\b/i],
 ];
+// THE CAVE HAS FLOORS TOO (2026-12-04). Under a roof every step was the plain
+// one, so the whole cave sounded alike. Its grounds (zone-data CAVE_RULES) say
+// what is underfoot: loose stone and rubble, sand, the wet, guano, roots and
+// leaf-fall at the mouths, silk. Dressed stone and dry rock keep the plain step.
+export const CAVE_FLOOR: Record<string, string> = {
+  "cave-mouths": "leaves", "cave-roots": "grass", "cave-gallery": "grass", "cave-silk": "grass",
+  "cave-rough": "scree", "cave-bones": "scree", "cave-ledge": "scree", "cave-hollow": "scree",
+  "cave-workings": "scree", "stone-buried": "scree",
+  "cave-wet": "mud", "cave-roost": "mud",
+  "cave-dripstone": "wet", "cave-dark-river": "wet", "cave-glow-river": "wet", "stone-drowned": "wet",
+};
 const floorSeen = new Map<string, string>();
 export function floorOf(roomId: string, desc: string, band: string, open: boolean): string {
   if (roomId in FLOOR_BY_ROOM) return FLOOR_BY_ROOM[roomId];
-  if (!open) return "";
+  if (!open) return band === "cave" ? CAVE_FLOOR[terrainOf(roomId, desc, band)] ?? "" : "";
   let f = floorSeen.get(roomId);
   if (f !== undefined) return f;
   const t = terrainOf(roomId, desc, band);

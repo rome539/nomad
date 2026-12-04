@@ -598,7 +598,7 @@ export const PAGE = `<!doctype html>
   #trade.open { display: flex; }
   #trade .bbox {
     background: var(--panel); border: 1px solid var(--border2); border-radius: 10px;
-    padding: 14px 14px 0; width: min(780px, 96vw); min-width: 0; max-height: 90vh;
+    padding: 14px 14px 0; width: min(860px, 96vw); min-width: 0; max-height: 90vh;
     display: flex; flex-direction: column; gap: 10px;
   }
   #trade .bhead { flex: 0 0 auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -4200,6 +4200,9 @@ var ACTION_SOUNDS = {
   wings: function (t, o) { MOVES.wings(t, o, 3, .2); },
   bigwings: function (t, o) { MOVES.bigwings(t, o, 3, .5); },
   metal: function (t, o) { VOX.ring(t, .4, o); VOX.ring(t + .21, .2, o); },
+  // your own armor as you walk (2026-12-04): two strides of the armoured tread
+  platewalk: function (t, o) { armourTravel(t, o, 2, .3, "plate"); },
+  mailwalk: function (t, o) { armourTravel(t, o, 2, .3, "mail"); },
   impact: function (t, o) { VOX.step(t, .7, o); VOX.clicks(t + .08, { f: 850, k: 4, gap: .07, q: .8, d: .04, g: .13 }, o); },
   murmur: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 1000, d: .8, g: .3, a: .15 }, o); VOX.voc(t + .1, { w: "triangle", f: [[0, 110], [.25, 135], [.6, 85]], d: .65, fm: [[650, 1.2]], n: 1.2, g: .2, a: .08 }, o); },
   breathing: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 550, d: .85, g: .25, a: .25 }, o); },
@@ -5200,7 +5203,7 @@ var SND_RANK = {
   rubble: 5, stoneshift: 4, scurry: 2, keys: 3, keyunlock: 4, lastkey: 4, whistle: 3, bell: 3, wetbell: 3, dice: 3, handle: 2, box: 3, eat: 3, bandage: 3, ignite: 3,
   vital: 10, death: 9, swell: 8, boom: 7, grind: 6, forge: 6, grab: 5, crit: 5, hit: 4, crack: 4,
   clang: 4, latch: 4, chime: 3, squink: 3, thud: 3, page: 3, unfurl: 3, clink: 3,
-  step: 2, whiff: 2, scratch: 2, tick: 1,
+  step: 2, whiff: 2, scratch: 2, tick: 1, platewalk: 2, mailwalk: 2,
 };
 // Fire a single named voice now (for client-driven moments — opening a modal —
 // that don't ride the print() path).
@@ -6425,7 +6428,7 @@ async function connect() {
     // During the first walk the world holds its tongue: the feed (others'
     // deeds, sounds through walls) and the ambient weather stay out of the
     // lesson text. Other output stays in history, hidden by tutorial mode.
-    if (f.kind === 24912) { if (guideActive() && f.cls === "amb") return; print(f.text, f.cls, f.who, f.sp, !!(f.sounds && f.sounds.length)); if (Array.isArray(f.sounds)) f.sounds.slice(0, 4).forEach(function (cue, i) { heardSound(cue, i * .8); }); }
+    if (f.kind === 24912) { if (guideActive() && /(?:^| )amb(?: |$)/.test(f.cls || "")) return; print(f.text, f.cls, f.who, f.sp, !!(f.sounds && f.sounds.length)); if (Array.isArray(f.sounds)) f.sounds.slice(0, 4).forEach(function (cue, i) { heardSound(cue, i * .8); }); }
     else if (f.kind === 24913) { if (guideActive()) return; print(f.text, f.cls || "feed", f.who, f.sp, !!(f.act || f.far)); if (f.act) heardSound(f); if (f.far) farSound(f.far); }
     else if (f.t === "invite") showInvite(f);
     else if (f.t === "invite-used") dropInvite();
@@ -9824,6 +9827,11 @@ function renderMap(f) {
   // A true map is knowledge kept: its rooms light gold on the HUD hereafter.
   if (detailed && Array.isArray(f.reveal)) {
     for (var i = 0; i < f.reveal.length; i++) knownRooms[f.reveal[i]] = 1;
+  }
+  // ...or every room the paper holds, read off the rooms themselves (2026-12-04)
+  if (detailed && f.revealAll) {
+    var rg = f.regions || [];
+    for (var ri = 0; ri < rg.length; ri++) for (var rj = 0; rj < (rg[ri].rooms || []).length; rj++) knownRooms[rg[ri].rooms[rj].name] = 1;
   }
   wireMap();
   mapGraph = buildMapGraph(f);

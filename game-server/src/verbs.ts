@@ -58,7 +58,7 @@ import {
   SING_SONG_SELF, SING_SONG_ROOM, SING_SELF, SING_ROOM,
   REST,
   PACK_CAP, LOCKBOX_CAP, VAULT_CAP, SEIZE_BREAK_ODDS, SLICK_BREAK_BONUS, MOB_WEAKGRIP_MULT, GEAR_WORN_AT, GEAR_FAILING_AT,
-  PARTING_PER_WEIGHT, PARTING_CAP, NOISE_FLOOR, NOISE_PER_WEIGHT, NOISE_CAP, LOUD_SELF_COOLDOWN_MS, ENTRY_STEALTH_MIN, DODGE_ZERO_AT, FISHING_ROOMS, FISHING_SURFACE, FISHING_BECK, FISHING_CROSSING, CROSSING_TRAPS, SEA_EEL_ODDS, CROSSING_TRAP_EEL, BECK_EEL_ODDS, TRAP_EEL_ODDS, FISH_ODDS, PALE_EEL_ODDS, FISH_COOLDOWN_MS,
+  PARTING_PER_WEIGHT, PARTING_CAP, NOISE_FLOOR, NOISE_PER_WEIGHT, NOISE_CAP, LOUD_SELF_COOLDOWN_MS, ARMOR_PLATE_KG, ENTRY_STEALTH_MIN, DODGE_ZERO_AT, FISHING_ROOMS, FISHING_SURFACE, FISHING_BECK, FISHING_CROSSING, CROSSING_TRAPS, SEA_EEL_ODDS, CROSSING_TRAP_EEL, BECK_EEL_ODDS, TRAP_EEL_ODDS, FISH_ODDS, PALE_EEL_ODDS, FISH_COOLDOWN_MS,
   RAIN_BITE_MULT, SNOW_LOAD_KG, LAMPREY_ODDS, EEL_SURFACE_ODDS, JUNK_SNAG_ODDS, FISH_POOL_CATCHES, FISH_POOL_REST_MS, EEL_RUN_FISH_MULT, EEL_RUN_FLOOD_MULT, SNOW_NOISE_MULT,
   FOUL_KEY_ODDS, FOUL_TIN_ODDS, RIDDLE_DOOR_KEY, MOON_DOOR_KEY, TIDE_DOOR_KEY, BELL_DOOR_KEY, RIDDLE_ROTATE_MS, RIDDLES, RIDDLE_ASK, RIDDLE_OPEN_LINE, RIDDLE_WRONG, RIDDLE_MOCK, RIDDLE_MOCK_AFTER, RIDDLE_WINDOW_MS,
   tideSiltLine, RING_CD_MS,
@@ -587,7 +587,9 @@ export function describePlayer(z: ZoneDO, session: Session, other: Session): str
   // The loot tell — and, in the same breath, the weakness. A man over the
   // burden line is worth robbing AND cannot slip a blow or break away clean.
   if (z.burdened(other)) {
-    out.push("Their pack rides heavy and stuffed — loose iron they aren't wearing, and it won't ride quiet.");
+    out.push(z.packIsIron(other)
+      ? "Their pack rides heavy and stuffed — loose iron they aren't wearing, and it won't ride quiet."
+      : "Their pack rides heavy and stuffed — a haul they aren't wearing, and it won't ride quiet.");
   }
 
   // Blood on the hands is a close read, and the downpour takes it — you cannot
@@ -1109,7 +1111,9 @@ export function selfExamine(z: ZoneDO, session: Session): string {
       ? "A hooded lantern swings at your side, its bead of light steady."
       : "A torch burns in your hand, and your shadow swings on the wall behind you.");
   }
-  if (z.burdened(session)) parts.push("Your pack rides heavy and stuffed — loose iron you aren't wearing, and it won't ride quiet.");
+  if (z.burdened(session)) parts.push(z.packIsIron(session)
+    ? "Your pack rides heavy and stuffed — loose iron you aren't wearing, and it won't ride quiet."
+    : "Your pack rides heavy and stuffed — a haul you aren't wearing, and it won't ride quiet.");
   return parts.join(" ") + pvp.bloodClause(z, session.pubkey, true);
 }
 
@@ -1444,7 +1448,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   // loose iron drags the same — stripping down buys nothing while you're
   // still hauling the armory. `drop` it, or pay the toll.
   const partingOdds = z.wearsTrait(session, SIG.unparted) ? 0 : Math.min(PARTING_CAP, moveLoad(z, session) * PARTING_PER_WEIGHT); // SIGNATURE: the great shell
-  const dragLine = z.wornWeight(session) > 0 ? "The mail drags at you" : "The pack's iron drags at you";
+  const dragLine = z.wornWeight(session) > 0 ? "The mail drags at you" : z.packIsIron(session) ? "The pack's iron drags at you" : "The pack's haul drags at you";
   if (wasFighting && partingOdds > 0 && chance(partingOdds)) {
     const striker = [...z.creatures.values()].find(
       (c) => c.roomId === session.roomId && (c.target === session.pubkey || c.id === session.target)
@@ -1597,11 +1601,21 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     // delver with no armor gets told his "armor rings" (Lunapilot, 2026-07-20).
     // Worn plate is one sound; the weapon and shield in your hands are another;
     // a loaded pack is another; a naked delver is a turned stone.
+    // THE HEAVIEST PART SPEAKS (2026-12-04): the pack counts now, so a light
+    // coat under a full pack is the pack's sound, and a pack of furs is no iron.
     const armorWt = z.wornArmorWeight(session);          // helm/body/cloak/feet
     const heldWt = z.wornWeight(session) - armorWt;      // the weapon + shield in hand
-    z.roomSound(session.roomId, armorWt > 0
+    const packWt = z.packWeight(session);                // the pack, at the half it counts
+    const loudest = armorWt > 0 && armorWt >= packWt && armorWt >= heldWt ? "armor"
+      : packWt > 0 && packWt >= heldWt ? (z.packIsIron(session) ? "iron" : "haul")
+      : heldWt > 0 ? "held" : "bare";
+    z.roomSound(session.roomId, loudest === "armor"
       ? "The clank and grind of armor plate, {dir} — someone moving heavy and unhurried."
-      : "The knock and shift of loose iron, {dir} — someone moving under a load.");
+      : loudest === "haul"
+        ? "The creak and shift of a heavy pack, {dir} — someone moving under a load."
+        : loudest === "bare"
+          ? "A stone knocked loose, {dir} — someone moving."
+          : "The knock and shift of loose iron, {dir} — someone moving under a load.");
     z.creatureNoise(session.roomId);
     // You hear your OWN racket too — the noise the load law makes was invisible to
     // the person making it, so a heavy delver watched things wander in for no
@@ -1611,13 +1625,18 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     if (now - (session.loudSelfAt ?? 0) >= LOUD_SELF_COOLDOWN_MS) {
       session.loudSelfAt = now;
       const foot = footfall(z.regionOf(session.roomId));
-      z.send(session, armorWt > 0
+      z.send(session, loudest === "armor"
         ? "Your armor rings as you go — that carried far."
-        : heldWt > 0
+        : loudest === "held"
           ? "The gear in your hands knocks and shifts as you go — that carried far."
-          : z.burdened(session)
+          : loudest === "iron"
             ? "The iron in your pack knocks and shifts — that carried far."
-            : `${foot} — a small sound, but it carried.`, "amb");
+            : loudest === "haul"
+              ? "Your pack creaks and shifts under its load — that carried far."
+              : `${foot} — a small sound, but it carried.`,
+        // ...and with sound on you hear it (2026-12-04): your own armor on the move,
+        // plate's grind past a mail coat's weight (ARMOR_PLATE_KG), mail's rustle under it
+        loudest === "armor" ? `amb sfx-${armorWt >= ARMOR_PLATE_KG ? "platewalk" : "mailwalk"}` : "amb");
     }
   }
   z.refreshRoomCtx(from);
@@ -2390,7 +2409,9 @@ export async function cmdGet(z: ZoneDO, session: Session, arg: string, fromDive 
   }
   // The burden line, announced the moment you cross it: the world telegraphs.
   const nowLoud = !wasBurdened && z.burdened(session)
-    ? " The pack takes it with a clank — too much loose iron now to slip a blow, and it won't ride quiet."
+    ? (z.packIsIron(session)
+      ? " The pack takes it with a clank — too much loose iron now to slip a blow, and it won't ride quiet."
+      : " The pack takes it and sags — too heavy now to slip a blow, and it won't ride quiet.")
     : "";
   // The piece's OWN name, roll and all (rome, 2026-10-18: "Sodden warden's plate"
   // clattered free and "warden's plate" came up off the floor).
@@ -2828,7 +2849,9 @@ export async function cmdInventory(z: ZoneDO, session: Session): Promise<void> {
   const world = z.world!;
   // The standing read on the burden law — the pack tells you when it's loud.
   const loud = z.burdened(session)
-    ? ["The loose iron rides heavy and loud — you won't slip a blow under this load, and moving carries."]
+    ? [z.packIsIron(session)
+      ? "The loose iron rides heavy and loud — you won't slip a blow under this load, and moving carries."
+      : "The pack rides heavy and loud — you won't slip a blow under this load, and moving carries."]
     : [];
   const kit = kitWarnLines(z, session);
   const counts = await lore.copyCounts(z, session, session.items);
@@ -3466,13 +3489,14 @@ function heardIn(z: ZoneDO, roomId: string, cues?: ListenCue[], dir = ""): strin
     // A full pack betrays its owner even standing still — loose iron can't
     // hold its breath. The other half of the burden law: the fat run is loud.
     const heavy = folk.some((s) => z.burdened(s));
-    if (!audible.length) cues?.push({ act: heavy ? "metal" : "breathing", dir });
+    const iron = folk.some((s) => z.burdened(s) && z.packIsIron(s)); // a pack of furs creaks, it does not clink
+    if (!audible.length) cues?.push({ act: iron ? "metal" : "breathing", dir });
     parts.push(folk.length > 1
-      ? "more than one set of human lungs, all keeping still" + (heavy ? " — and the soft clink of loose iron among them" : "")
+      ? "more than one set of human lungs, all keeping still" + (iron ? " — and the soft clink of loose iron among them" : heavy ? " — and the creak of a heavy pack among them" : "")
       : folk[0].resting
         ? "slow, even breathing — sleep, or something near it"
         : heavy
-          ? "metal shifting under cloth — someone keeping still under a heavy load"
+          ? (iron ? "metal shifting under cloth — someone keeping still under a heavy load" : "a pack's straps creaking — someone keeping still under a heavy load")
           : "the small sounds of someone keeping still: cloth, a held breath");
   }
   if (parts.length > 0) return parts.join("; and ");

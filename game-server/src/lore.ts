@@ -440,6 +440,24 @@ export function sendTrailMap(z: ZoneDO, session: Session, rooms: Set<string>): v
   sendMap(z, session, null, true, rooms);
 }
 
+// THE MAP TRAVELS LIGHT (2026-12-04: a full map took seconds to open). The frame
+// was ~690 KB for the whole world, sent each time it is unrolled: every exit
+// carried the far room's name, which the page never reads, and every room every
+// flag even at 0. A flag the page reads as false, a floor of 0 and the halls'
+// band (1) are left off; the page already reads a missing one that way.
+export function mapRow(r: Record<string, any>): Record<string, any> {
+  const out: Record<string, any> = {};
+  for (const k in r) {
+    const v = r[k];
+    if (k === "band") { if (v !== 1 && v !== undefined) out.band = v; continue; } // the sky's band is 0, and a missing one reads as 1
+    if (v === undefined || v === null || v === 0 || v === false || v === "") continue;
+    out[k] = v;
+  }
+  if (r.x === 0) out.x = 0; // a square on the zero line is still a square
+  if (r.y === 0) out.y = 0;
+  return out;
+}
+
 function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detailed: boolean, trail?: Set<string>): void {
   const world = z.world!;
   // A FINISHED CHART IS ALREADY EVERYWHERE. It carries no ink of its own — the
@@ -508,21 +526,21 @@ function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detai
   for (const id of shown) {
     const room = world.rooms.get(id)!;
     const realExits = world.exits.get(id) ?? [];
-    const exits: { dir: string; to: string; toName: string }[] = [];
+    const exits: { dir: string; to: string }[] = [];
     for (const e of realExits) {
       // Either kind of copy draws only passages between halls it holds — a door
       // into somewhere not on the paper mustn't leak the far room's name. (The
       // room's own prose still names its exits.)
       if (!shown.has(e.to_room)) continue;
-      exits.push({ dir: e.dir, to: e.to_room, toName: world.rooms.get(e.to_room)?.name ?? e.to_room });
+      exits.push({ dir: e.dir, to: e.to_room }); // (the far room's name rode here too, unread: 2026-12-04)
     }
     // A band with no frame of its own falls in with the halls rather than
     // throwing the whole map away over one unlabelled room.
     // Every copy carries the room's canonical position (worldGrid), so islands
     // sit where they really are: a crude map is true now, as far as it goes.
     const at = worldGrid(z).at.get(id);
-    (regions[mapRegionOf(z, id)] ?? regions.upper).rooms.push({
-      id, name: room.name, exits, here: id === session.roomId,
+    (regions[mapRegionOf(z, id)] ?? regions.upper).rooms.push(mapRow({
+      id, name: room.name, exits, here: id === session.roomId ? 1 : 0,
       gate: world.entryRooms.has(id) ? 1 : 0,
       // A HIDEAWAY IS THE OTHER KIND OF SAFETY, and the map was silent about it
       // (rome, 2026-08-06). A gate is where you BANK; a bolthole is where you
@@ -557,7 +575,7 @@ function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detai
       // never charted would be telling you a place exists.
       q: HAMLET_CAPTIONS[id] ?? MAP_QUARTERS[id],
       x: at?.x, y: at?.y, z: at?.z,
-    });
+    }));
   }
   try {
     session.ws.send(JSON.stringify({
@@ -565,7 +583,9 @@ function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detai
       // A true map is knowledge you keep: its rooms light gold on the HUD. A
       // crude one reveals nothing it can be trusted on.
       // The trail is not kept, so it lights nothing.
-      reveal: detailed && !trail ? [...shown].map((id) => world.rooms.get(id)!.name) : [],
+      // (every room on the paper, so the page reads their names off the rooms it
+      // was sent instead of a second list of them: 2026-12-04)
+      revealAll: detailed && !trail ? 1 : 0,
       bands: worldGrid(z).bands,
       regions: Object.values(regions).filter((r) => r.rooms.length),
     }));

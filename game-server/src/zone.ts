@@ -9153,6 +9153,19 @@ export class ZoneDO implements DurableObject {
     }
     return kg * PACK_WEIGHT_SHARE;
   }
+  // WHAT THE PACK'S WEIGHT IS (2026-12-04): iron when spare gear is most of its
+  // kilos, a haul (pelts, bell metal, salt, the spoils) when the rest is. Since
+  // trophies weigh, a pack of furs must not be told it clanks.
+  public packIsIron(session: Session): boolean {
+    let gear = 0, rest = 0;
+    for (const c of session.items) {
+      if (c.equipped) continue;
+      const tmpl = this.world!.itemTemplates.get(c.itemId);
+      if (!tmpl || tmpl.edible) continue;
+      if (tmpl.slot !== "") gear += this.effectiveWeight({ carried: c, tmpl }); else rest += this.effectiveWeight({ carried: c, tmpl });
+    }
+    return gear >= rest;
+  }
   // A pack loading you past PACK_QUIET_KG rides heavy and loud — the mule's tax.
   public burdened(session: Session): boolean {
     return this.packWeight(session) > PACK_QUIET_KG;
