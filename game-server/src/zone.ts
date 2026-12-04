@@ -751,11 +751,23 @@ export class ZoneDO implements DurableObject {
   // until the database refused everyone, logins too. Whoever comes during a wake
   // now waits on the one already running; a wake that fails lets the next try.
   private waking: Promise<World> | null = null;
+  // THE WHOLE WORLD OR NONE OF IT (2026-12-03). `world` is set as soon as the
+  // map is read, before the dens, the record and the saved creatures and floor
+  // are restored. A wake that failed in between (a database error) left the map
+  // set, so the next comer and the tick took the world as awake: the tick ran a
+  // world with nothing restored and saved it, and an empty floor ledger lays
+  // every ground spawn again at the next wake. Awake now means the wake
+  // FINISHED; a failed wake drops the half-built world and the next one starts
+  // over from the save.
+  private worldReady = false;
 
   private init(zone: string): Promise<World> {
     if (this.waking) return this.waking;
-    if (this.world) return Promise.resolve(this.world);
-    const wake = this.wakeWorld(zone).finally(() => { if (this.waking === wake) this.waking = null; });
+    if (this.world && this.worldReady) return Promise.resolve(this.world);
+    this.worldReady = false;
+    const wake = this.wakeWorld(zone)
+      .then((w) => { this.worldReady = true; return w; }, (e) => { this.world = null; this.worldReady = false; throw e; })
+      .finally(() => { if (this.waking === wake) this.waking = null; });
     this.waking = wake;
     return wake;
   }
@@ -1389,6 +1401,7 @@ export class ZoneDO implements DurableObject {
     simstore.clearSim(this.state.storage, this.sim); // the rows go the way the blob went
     await this.state.storage.delete("sim");
     this.world = null; // force loadWorld + the first-light branch on the re-init below
+    this.worldReady = false;
     this.creatures.clear();
     this.ground.clear();
     this.groundInstances.clear();
@@ -2140,7 +2153,7 @@ export class ZoneDO implements DurableObject {
     for (const ws of sockets) {
       const pubkey = this.wsPubkey(ws);
       if (!pubkey || this.sessions.has(pubkey)) continue;
-      if (!this.world) await this.init("door");
+      if (!this.worldReady) await this.init("door"); // the whole world, not just its map
       const { row } = await getOrCreatePlayer(this.env.DB, pubkey, this.randomGate());
       const items = await loadInventory(this.env.DB, pubkey);
       const rebuilt = this.buildSession(ws, row, items);
@@ -2188,7 +2201,7 @@ export class ZoneDO implements DurableObject {
     // still owe the same disconnect deadline; a restart cannot free them early.
     for (const body of [...this.bodyJournal.values()]) {
       if (this.sessions.has(body.pubkey)) continue;
-      if (!this.world) await this.init("door");
+      if (!this.worldReady) await this.init("door"); // the whole world, not just its map
       const { row } = await getOrCreatePlayer(this.env.DB, body.pubkey, this.randomGate());
       // A copy older than the last real save is not this body any more: drop it
       // rather than stand it up and write its old room back over the save.
@@ -4646,7 +4659,7 @@ export class ZoneDO implements DurableObject {
       lastMark = at;
     };
     // A cold start with a pending alarm rebuilds the world first.
-    if (!this.world) { await this.init("door"); mark("init"); }
+    if (!this.worldReady) { await this.init("door"); mark("init"); } // never tick a half-woken world
     // The alarm can wake a hibernated DO whose sessions are gone but whose
     // sockets live on — rebuild them so the tick sees the connected players
     // (and doesn't mistake a full world for an empty one).

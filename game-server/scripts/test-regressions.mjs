@@ -11305,6 +11305,43 @@ try {
     assert.equal(loads, 2, 'still two loads in all');
   });
 
+  await checkAsync('a wake that fails after the map is read is thrown away whole, and nothing runs on the half-woken world (2026-12-03)', async () => {
+    const z = new ZoneDO({}, {});
+    const W1 = { rooms: new Map(), half: true }, W2 = { rooms: new Map() };
+    let loads = 0, release;
+    z.wakeWorld = async () => {
+      loads++;
+      await new Promise((r) => { release = r; });
+      if (loads === 1) { z.world = W1; throw new Error('D1 DB is overloaded'); } // the map read, then the database failed
+      z.world = W2; return W2;
+    };
+    const first = z.init('door').then(() => 'ok', () => 'failed');
+    await new Promise((r) => setTimeout(r, 5));
+    release();
+    assert.equal(await first, 'failed');
+    assert.equal(z.world, null, 'the half-built world is dropped');
+    const second = z.init('door');
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal(loads, 2, 'the next comer wakes it again from the start, not skipping past the map');
+    release();
+    assert.equal(await second, W2);
+    assert.equal(await z.init('door'), W2, 'awake once the wake finished');
+    assert.equal(loads, 2);
+    // while a wake is in flight the world is not awake, even with the map set
+    let hold;
+    z.wakeWorld = async () => { loads++; z.world = W1; await new Promise((r) => { hold = r; }); return W1; };
+    z.world = null; z.worldReady = false;
+    const third = z.init('door');
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal(z.worldReady, false, 'map set mid-wake is not awake');
+    hold(); await third;
+    assert.equal(z.worldReady, true);
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.equal((zone.match(/if \(!this\.world\) (\{ )?await this\.init\(/g) ?? []).length, 0, 'no path takes a set map for an awake world');
+    assert.equal((zone.match(/if \(!this\.worldReady\) (\{ )?await this\.init\(/g) ?? []).length, 3, 'the two door paths and the tick wait for the whole world');
+    assert.match(zone, /this\.world = null; \/\/ force loadWorld[^\n]*\n\s*this\.worldReady = false;/, 'a reseed is not awake either');
+  });
+
   check('a sleeping or held spider spins no silk, a lone crow raises no crowd, one hyena keens a body, the rare fishers fish, and only the plain rat curls up (2026-12-03)', () => {
     // THE SPIDER: asleep or in a grip it spins nothing; awake and free it does
     let spinAt = 2e13; // the cave's look clock is one for the whole module (an earlier check runs it to 9e12): always forward
