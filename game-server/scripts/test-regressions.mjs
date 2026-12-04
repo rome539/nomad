@@ -12104,6 +12104,14 @@ try {
     assert.match(groupsSrc, /if \(SCAVENGERS\.has\(line\) && !GRAZERS\.has\(line\)\) return food;/, 'and its herd homes by the grass');
   });
 
+  check('the trophy audit: otter pelt and glutton skull weigh, the lion matches the bear, the odd ones put right, and the hare and rat skins stay light (2026-12-04)', () => {
+    const mig = readFileSync(new URL('../migrations/427_the_big_trophies_weigh.sql', import.meta.url), 'utf8');
+    assert.match(mig, /SET weight = 4 WHERE id = 'lion-pelt';/);
+    assert.match(mig, /SET weight = 1 WHERE id IN \('otter-pelt', 'glutton-skull', 'white-hide', 'gaunt-pelt', 'gulper-jaw', 'warden-lantern'\);/);
+    assert.match(mig, /SET weight = 0 WHERE id = 'wolf-skull';/);
+    assert.doesNotMatch(mig, /winter-pelt|pale-pelt/);
+  });
+
   check('inv and the pack modal say what you weigh, worn and from the pack (2026-12-04)', () => {
     const verbsSrc = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
     const inv = verbsSrc.slice(verbsSrc.indexOf('export async function cmdInventory'), verbsSrc.indexOf('export const WHO_PLACES_KEYS'));
