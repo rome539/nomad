@@ -980,6 +980,9 @@ export const SIM_RADIUS = 2;
 // empty or just that corner of it. Creatures entering a bubble are therefore
 // at most this stale — imperceptible, and no per-creature bookkeeping needed.
 export const SLOW_ECOLOGY_MS = 30_000;
+// The night replay's hunting tries per step, at most: a 10-hour night's 10-minute
+// steps hold 20 of the slow clock's beats, and a long sleep gets no more (2026-12-04).
+export const CATCHUP_HUNT_BEATS_MAX = 20;
 export const CREATURE_HEAL_PER_MIN = 1;
 // 0..100, counted in REAL wall-clock minutes (the tick advances it by elapsed,
 // not by beats). Was 2 (rome, 2026-07-31: "restless in 25 mins seems too

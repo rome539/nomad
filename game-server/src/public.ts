@@ -10689,6 +10689,15 @@ async function keyRecover(name, fromDoor) {
   keySaveBusy = true;
   try {
     var epoch = identityEpoch, choice = identityChoice;
+    // A name no wanderer has is told so before any password is asked (rome,
+    // 2026-12-03: "darkwolf" was asked for a password as if it were someone).
+    // /keysave/name says only whether a name is in use, which the world shows
+    // anyway; whether that wanderer has a save stays hidden (/keysave/salt).
+    var nr = await ksPost("/keysave/name", { name: name });
+    if (nr.ok) {
+      var nj = await nr.json();
+      if (nj.ok && nj.free) { say("No wanderer is called that."); return; }
+    }
     // At the door's menu it is asked on the command line, as a new one's is (doorPwAsk).
     // Typed ('login <name>', or the door's menu): asked on the command line. The
     // title screen's link has no line to ask on, so it keeps its box.

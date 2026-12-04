@@ -167,7 +167,7 @@ import { FORGE_STOCK,
   DEEP_ROOMS, WARRENS_ROOMS, AMBIENCE, ROOM_AMBIENCE, MOTES, MOTES_ODDS, AMBIENT_COOLDOWN_MS, AMBIENT_ODDS, RECONNECT_GRACE_MS, SEAMLESS_RECONNECT_MS,
   GATEHOUSE_AMBIENT_COOLDOWN_MS, GATEHOUSE_AMBIENT_ODDS, GATEHOUSE_AMBIENT_CEILING_MS, KEEPER_DELAY_MIN_MS, KEEPER_DELAY_MAX_MS,
   DEEP_HEART, DEEP_DOOR_KEY, SURFACE_INTERVAL_MS, HEART_ROT_SEC, ALTAR_ROOMS,
-  SIM_RADIUS, SLOW_ECOLOGY_MS, ESCAPE_TMPL,
+  SIM_RADIUS, SLOW_ECOLOGY_MS, CATCHUP_HUNT_BEATS_MAX, ESCAPE_TMPL,
   LB_GENRES, LB_BOSS_PTS, LB_PVP_PTS, LB_ACCOUNT_PTS, LB_CHART_PTS,
   TRAIT_POOL, TRAIT_ROLL_ODDS, KEEN_BARE_BLEED_ODDS, WEAPON_CLASS_TRAIT, TRAIT_MATERIAL, materialOf, traitAdj, traitTell, playerBleedOdds,
   POSES, GUARD_SPOIL_ODDS, GUARD_SPOIL,
@@ -1072,7 +1072,7 @@ export class ZoneDO implements DurableObject {
       // creatures die and are replaced at the ordinary odds.
       //
       // Anything like this again belongs in a migration, run once, by hand.
-      if (addedSpawn || freshDens.length) await this.persist();
+      if (addedSpawn || freshDens.length) await this.persist(true); // the night is not replayed yet: its clock stays
     } else {
       // First light: seed the world from D1 templates.
       const now = Date.now();
@@ -1140,7 +1140,24 @@ export class ZoneDO implements DurableObject {
   // savedAt to now in coarse steps. No players were here, so no combat —
   // creatures healed, got hungry, wandered, ate what was lying around,
   // and the dungeon slowly refilled.
-  private catchUp(): void {
+  // ONE REPLAY, WHOLE OR NOT AT ALL (2026-12-04). The replay awaits each move now,
+  // so it is no longer one synchronous stretch: anything that comes in while it runs
+  // (a second login, the alarm's tick) waits on the one replay instead of starting
+  // its own or ticking a world that is half way through the night. A replay that
+  // fails part way has already changed the world but not moved its clock, so a
+  // retry would replay the same hours again on top of what is already there: the
+  // half-replayed world is dropped, and the next comer wakes it again from the save.
+  private catchingUp: Promise<void> | null = null;
+  private runCatchUp(): Promise<void> {
+    if (this.catchingUp) return this.catchingUp;
+    const run = this.catchUp()
+      .catch((e) => { this.world = null; this.worldReady = false; throw e; })
+      .finally(() => { if (this.catchingUp === run) this.catchingUp = null; });
+    this.catchingUp = run;
+    return run;
+  }
+
+  private async catchUp(): Promise<void> {
     const world = this.world;
     if (!world) return;
     const now = Date.now();
@@ -1163,6 +1180,8 @@ export class ZoneDO implements DurableObject {
     // charges from.
     this.lastFloorRustAt = t;
 
+    this.replaying = true; // the night's hunts are said to empty rooms; none of it goes to the relays
+    try {
     while (t < now) {
       const step = Math.min(stepMs, now - t);
       t += step;
@@ -1197,10 +1216,41 @@ export class ZoneDO implements DurableObject {
         // maze. So: is_boss still means "does not idly wander", and a boss that
         // has a PATROLS route is exempt, because its route IS where it lives.
         // No existing boss has a route, so nothing else changes.
-        if (c.nextWanderAt <= t && (!bossStands(tmpl) || PATROLS[tmpl.id]) && c.hp >= tmpl.max_hp * FLEE_BELOW
+        // THE NIGHT HUNTS TOO (2026-12-04). The replay only ever added: births,
+        // herds, arrivals, regrowth, while the hunting and the fights stayed in
+        // the slow clock alone (2026-07-19). The same kill beats the slow clock
+        // runs, on the replay's clock; a beast that hunted or fought this sweep
+        // does not also wander off in it.
+        if (c.hp <= 0 || !this.creatures.has(c.id)) continue; // killed earlier in this sweep
+        const hunts = !tmpl.is_boss && c.templateId !== ESCAPE_TMPL && !c.asleep; // as the slow clock: bosses are the fast beat's, and the sleeping hunt nothing
+        // ONE STEP IS MANY BEATS (2026-12-04). The day clock gives a hunter a try
+        // every 30 seconds (SLOW_ECOLOGY_MS); a replay step covers up to ~10 minutes,
+        // so it gets the tries those minutes hold, each with its bites: a caught
+        // animal is finished over a few bites, one a beat (worryPrey), and a step
+        // that gave one bite and then ten minutes' healing let almost every caught
+        // animal live. The tries stop at the first hunt or fight, as a beat does.
+        // capped (CATCHUP_HUNT_BEATS_MAX): a long sleep's steps are hours wide, and
+        // 600 tries a beast would cost the first login its CPU (as 2026-10-01)
+        const beats = Math.max(1, Math.min(CATCHUP_HUNT_BEATS_MAX, Math.round(step / SLOW_ECOLOGY_MS)));
+        let hunted = false;
+        for (let k = 0; hunts && !hunted && k < beats && c.hp > 0 && this.creatures.has(c.id); k++) {
+          const at = t - step + Math.round((k + 1) * step / beats);
+          hunted = (await ai.worryPrey(this, c, at)) || await ai.predation(this, c, at) || await ai.rivalsFight(this, c, at) || await groups.holdGround(this, c, at) || await groups.holdBody(this, c, at) || await groups.mobEagle(this, c, at) || await groups.holdLand(this, c, at);
+          for (let b = k + 1; hunted && c.holding && c.hp > 0 && b < beats; b++) {
+            if (!(await ai.worryPrey(this, c, t - step + Math.round((b + 1) * step / beats)))) break;
+          }
+        }
+        c.target = null; // nobody to fight out here once the beat is done
+        if (!hunted && c.nextWanderAt <= t && (!bossStands(tmpl) || PATROLS[tmpl.id]) && c.hp >= tmpl.max_hp * FLEE_BELOW
             && !BROODERS.has(c.templateId) && (!DROWNERS.has(c.templateId) || WALKING_DEAD.has(c.templateId)) && !SENTINELS.has(c.templateId) && (!AGGRESSIVE.has(c.templateId) || ai.walksAnyway(c)) && !ROOTED.has(c.templateId)) {
           // Silent catch-up runs with no one connected, so no ambush fires here.
-          void ai.creatureMoves(this, c, t, "wander", true);
+          // AWAITED, ONE CREATURE AT A TIME (2026-12-04). This was `void`: every move
+          // parks at its first await (arrivalHabits), so a long catch-up left every
+          // move of every sweep (60 sweeps x ~900 creatures, ~45,000) parked in memory
+          // at once until the loop ended. Measured on the local world: ~165 MB held
+          // after a 10-hour gap. That is what put the world server over its 128 MB at
+          // the first login after the nights of 12-03 and 12-04.
+          await ai.creatureMoves(this, c, t, "wander", true);
         }
       }
       this.applyRot(t, true);
@@ -1213,6 +1263,7 @@ export class ZoneDO implements DurableObject {
       ai.rangePack(this, t); // the coyotes keep choosing ground while the world sleeps, and the wander above walks them to it
       verbs.noteCensus(this, t); // the census's hourly reading, through the gap too (saved by the next live tick)
     }
+    } finally { this.replaying = false; }
     this.rustFloors(now, true); // the gap's whole weather on the floors, in one pass
     this.pruneTraces(now);
     this.noteCreaturesChanged(); // the whole world just moved, offline
@@ -1288,9 +1339,12 @@ export class ZoneDO implements DurableObject {
   private simDirty = false;
   public markSimDirty(): void { this.simDirty = true; }
 
-  public async persist(): Promise<void> {
+  // keepClock: a save made while waking, before the night is replayed, keeps the
+  // world's clock where the save left it (2026-12-04): stamping it now told the
+  // replay that follows there was no night to replay.
+  public async persist(keepClock = false): Promise<void> {
     this.simDirty = false; // whatever was dirty is being written now
-    this.savedAt = Date.now();
+    if (!keepClock) this.savedAt = Date.now();
     const state: SimState = {
       savedAt: this.savedAt,
       creatures: [...this.creatures.values()],
@@ -1612,7 +1666,7 @@ export class ZoneDO implements DurableObject {
     // is parked the alarm keeps ticking the world, so it was never truly dark.
     if (this.state.getWebSockets().length === 0 && this.sessions.size === 0) {
       const now = Date.now(), from = Math.max(this.savedAt, now - CATCHUP_CAP_MS);
-      this.catchUp();
+      await this.runCatchUp();
       // ...and the sky, which catchUp never moved (see WEATHER_REPLAY_STEP_MS).
       if (this.world && from < now) await events.replayWeather(this, from, now);
     }
@@ -4659,6 +4713,7 @@ export class ZoneDO implements DurableObject {
       lastMark = at;
     };
     // A cold start with a pending alarm rebuilds the world first.
+    if (this.catchingUp) { try { await this.catchingUp; } catch {} } // never tick a world half way through its night (runCatchUp)
     if (!this.worldReady) { await this.init("door"); mark("init"); } // never tick a half-woken world
     // The alarm can wake a hibernated DO whose sessions are gone but whose
     // sockets live on — rebuild them so the tick sees the connected players

@@ -66,14 +66,17 @@ try {
       inAir.add(bird.id);
       steps = 0;
       const started = performance.now();
-      z.catchUp();
+      await z.catchUp();
       assert.equal(steps, Math.min(Math.ceil(gap / SIM_STEP_MS), CATCHUP_MAX_STEPS));
       assert.equal(z.savedAt, now);
       assert.equal(z.lastEcologyAt, now);
+      let healed = 0, hurt = 0;
       for (const c of z.creatures.values()) {
         assert.ok(z.world.rooms.has(c.roomId));
-        if (gap > 0 && !inAir.has(c.id)) { assert.equal(c.target, null); assert.ok(c.hp > 1); }
+        if (gap > 0 && !inAir.has(c.id)) { assert.equal(c.target, null); if (c.hp > 1) healed++; else hurt++; }
       }
+      // the night replay hunts and fights now (2026-12-04), so a few end it hurt
+      if (gap > 0) assert.ok(healed > 0.9 * (healed + hurt), `the gap heals the world: ${healed} healed, ${hurt} still hurt`);
       bird.aloft = undefined;
       console.log(`PASS: ${gap / 3_600_000}h offline, ${steps} sweeps, ${Math.round(performance.now() - started)}ms; clock and creatures valid.`);
     }
@@ -88,8 +91,48 @@ try {
     console.log('PASS: the den list carries dens and nothing else.');
     assert.ok(restored.creatures.size > 0);
     restored.applyRot = () => assert.fail('A saved catch-up must not replay after restart');
-    restored.catchUp();
+    await restored.catchUp();
     console.log('PASS: completed catch-up survives restart without replaying the gap.');
+
+    // A REPLAY THAT FAILS PART WAY (2026-12-04). The replay awaits each move now; one
+    // that throws on sweep two has already changed the world without moving its
+    // clock, so a retry on that world would replay sweep one twice. The half-replayed
+    // world is dropped, the retry wakes from the save, and the gap is replayed once.
+    {
+      const GAP = 8 * 3_600_000;
+      delete restored.applyRot;
+      // the save is written a minute on (its meta row is written at most once a
+      // minute, simstore), and the next comer arrives eight hours after it
+      const saveAt = now + 61_000, wakeAt = saveAt + GAP;
+      Date.now = () => saveAt;
+      await restored.persist();
+      Date.now = () => wakeAt;
+      const snap = (w) => [...w.creatures.values()].map((c) => `${c.id}@${c.roomId}:${Math.round(c.hp)}:${Math.round(c.hunger)}`).sort().join('|');
+      const a = new ZoneDO(state, env);
+      await a.init('door');
+      const before = snap(a);
+      assert.equal(a.savedAt, saveAt);
+      const rot = a.applyRot.bind(a);
+      let sweeps = 0;
+      a.applyRot = (...x) => { if (++sweeps === 2) throw new Error('forced failure on sweep two'); return rot(...x); };
+      await assert.rejects(a.runCatchUp(), /sweep two/);
+      assert.equal(a.world, null, 'the half-replayed world is dropped');
+      assert.equal(a.worldReady, false, 'and is not taken as awake');
+      delete a.applyRot;
+      await a.init('door');
+      assert.equal(a.savedAt, saveAt, 'the retry starts from the save\'s clock');
+      assert.equal(snap(a), before, 'and from the save\'s creatures, not the half-replayed ones');
+      let n = 0;
+      const rot2 = a.applyRot.bind(a);
+      a.applyRot = (...x) => { n++; return rot2(...x); };
+      const p1 = a.runCatchUp(), p2 = a.runCatchUp();
+      assert.equal(p1, p2, 'a second comer waits on the one replay');
+      await p1;
+      assert.equal(n, Math.min(Math.ceil(GAP / SIM_STEP_MS), CATCHUP_MAX_STEPS), 'the gap is replayed once');
+      assert.equal(a.savedAt, wakeAt);
+      Date.now = () => now;
+      console.log(`PASS: a replay failing on sweep two is thrown away; the retry starts from the save and replays the gap once (${n} sweeps).`);
+    }
 
     // THE SKY MOVES WHILE THE WORLD SLEEPS. A settled rain over the road and
     // ten hours with nobody on: it should still be falling about as often as

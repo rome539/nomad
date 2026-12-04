@@ -8514,7 +8514,7 @@ try {
       assert.equal(await holdGround(lynx, lynx.wolf, now, flee), false, 'a lynx is not run off');
     } finally { crypto.getRandomValues = real; }
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.equal((zone.match(/groups\.holdGround\(this, /g) ?? []).length, 2, 'near and far, both worlds');
+    assert.equal((zone.match(/groups\.holdGround\(this, /g) ?? []).length, 3, 'near, far, and the night replay (2026-12-04)');
   });
 
   check('mountain animals settle only on their own kind of ground, and every room has a kind', () => {
@@ -11074,6 +11074,40 @@ try {
     assert.equal(T_routeDist(z1, wolf, 'the-wet-passage', goal), d0, 'and the way round counts the same after');
     const aiSrc = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
     assert.match(aiSrc, /const walk = \(a: string, b: string\) => routeDist\(z, creature, a, b\);/, 'the steps steer by the same ways');
+    // THE WAKE THAT RAN OUT OF MEMORY (2026-12-04): the catch-up fired every creature's
+    // move without waiting (`void`), each parked at its first await, so a 10-hour gap
+    // held ~45,000 moves in memory at once (~165 MB) and the first login after the
+    // nights of 12-03 and 12-04 put the world server over 128 MB. Each move is awaited.
+    const zoneSrc = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    const cu = zoneSrc.slice(zoneSrc.indexOf('private async catchUp(): Promise<void> {'), zoneSrc.indexOf('this.rustFloors(now, true);'));
+    assert.ok(cu.length > 100, 'catchUp is async');
+    assert.match(cu, /await ai\.creatureMoves\(this, c, t, "wander", true\);/, 'each catch-up move is awaited');
+    assert.ok(!/void ai\.creatureMoves/.test(cu), 'no catch-up move is left parked');
+    assert.match(zoneSrc, /await this\.runCatchUp\(\);/, 'and the wake waits for the catch-up');
+    // ONE REPLAY, WHOLE OR NOT AT ALL (2026-12-04, from an outside review): a replay
+    // that fails part way has changed the world without moving its clock, so it is
+    // thrown away and the next comer wakes from the save; and while one runs, a
+    // second comer or the tick waits on it (scripts/test-catchup.mjs forces the failure).
+    assert.match(zoneSrc, /const run = this\.catchUp\(\)\s*\.catch\(\(e\) => \{ this\.world = null; this\.worldReady = false; throw e; \}\)/, 'a failed replay drops the half-replayed world');
+    assert.match(zoneSrc, /if \(this\.catchingUp\) return this\.catchingUp;/, 'a second comer waits on the one replay');
+    assert.match(zoneSrc, /if \(this\.catchingUp\) \{ try \{ await this\.catchingUp; \} catch \{\} \}/, 'the tick waits for the replay');
+    assert.ok(!/await this\.catchUp\(\)/.test(zoneSrc), 'nothing runs the replay around the guard');
+    // A WAKE'S OWN SAVE KEEPS THE CLOCK (2026-12-04): a wake that culled, rehomed or
+    // filled a new den saved at once and stamped the clock now, so the replay after
+    // it saw no night and replayed none.
+    assert.match(zoneSrc, /if \(addedSpawn \|\| freshDens\.length\) await this\.persist\(true\);/, 'the wake saves without moving the clock');
+    assert.match(zoneSrc, /if \(!keepClock\) this\.savedAt = Date\.now\(\);/, 'a kept clock is not stamped');
+    // THE NIGHT HUNTS TOO (2026-12-04): the replay ran births and arrivals but never
+    // the hunts and fights the slow clock runs, so a quiet night only ever added; and
+    // a replay step (up to ~10 minutes) must give the tries and the bites the slow
+    // clock's 30-second beats give over those minutes, or almost no catch ends in a kill.
+    for (const beat of ['worryPrey', 'predation', 'rivalsFight']) assert.ok(cu.includes('await ai.' + beat + '(this, c, at)'), 'the night replay runs ' + beat);
+    for (const beat of ['holdGround', 'holdBody', 'mobEagle', 'holdLand']) assert.ok(cu.includes('await groups.' + beat + '(this, c, at)'), 'the night replay runs ' + beat);
+    assert.match(cu, /const beats = Math\.max\(1, Math\.min\(CATCHUP_HUNT_BEATS_MAX, Math\.round\(step \/ SLOW_ECOLOGY_MS\)\)\);/, 'a step holds the slow clock\'s beats, capped for a long sleep');
+    assert.match(cu, /for \(let b = k \+ 1; hunted && c\.holding && c\.hp > 0 && b < beats; b\+\+\)/, 'a hold is bitten through on the beats left');
+    assert.match(cu, /if \(!hunted && c\.nextWanderAt <= t/, 'a beast that hunted does not also wander in the same sweep');
+    assert.match(cu, /this\.replaying = true;[\s\S]*finally \{ this\.replaying = false; \}/, 'nothing the night says reaches the relays');
+    assert.match(cu, /this\.replaying = true;[\s\S]*finally \{ this\.replaying = false; \}/, 'nothing the night says reaches the relays');
 
     // THE CRAWL FALLS IN: the fall stays
     const LATE = 9e12; // past every earlier test's look clock (cavework keeps one for the whole cave)
@@ -11340,6 +11374,18 @@ try {
     assert.equal((zone.match(/if \(!this\.world\) (\{ )?await this\.init\(/g) ?? []).length, 0, 'no path takes a set map for an awake world');
     assert.equal((zone.match(/if \(!this\.worldReady\) (\{ )?await this\.init\(/g) ?? []).length, 3, 'the two door paths and the tick wait for the whole world');
     assert.match(zone, /this\.world = null; \/\/ force loadWorld[^\n]*\n\s*this\.worldReady = false;/, 'a reseed is not awake either');
+  });
+
+  check('bring it back says a name no wanderer has is no one, before asking any password (2026-12-03)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const kr = pub.slice(pub.indexOf('async function keyRecover('), pub.indexOf('var sr = await ksPost("/keysave/salt"', pub.indexOf('async function keyRecover(')));
+    const nameAt = kr.indexOf('await ksPost("/keysave/name", { name: name })'), pwAt = kr.indexOf('askSecret(');
+    assert.ok(nameAt > 0 && pwAt > nameAt, 'the name is asked about before the password');
+    assert.match(kr, /if \(nj\.ok && nj\.free\) \{ say\("No wanderer is called that\."\); return; \}/);
+    const ks = readFileSync(new URL('../src/keysave.ts', import.meta.url), 'utf8');
+    const route = ks.slice(ks.indexOf('export async function handleKeySaveName'), ks.indexOf('export const KEYSAVE_ROUTES'));
+    assert.match(route, /SELECT 1 AS x FROM players WHERE name = \? COLLATE NOCASE/, 'the name route reads only whether a wanderer has the name');
+    assert.doesNotMatch(route, /key_saves/, 'never whether it has a save');
   });
 
   check('a sleeping or held spider spins no silk, a lone crow raises no crowd, one hyena keens a body, the rare fishers fish, and only the plain rat curls up (2026-12-03)', () => {
