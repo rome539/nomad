@@ -2682,7 +2682,7 @@ try {
   // a new home is drawn by the grass left near it, not by how many rooms.
   check('a grazer draws its home by the grass left, so eaten ground stops pulling', () => {
     const g = readFileSync(new URL('../src/groups.ts', import.meta.url), 'utf8');
-    assert.match(g, /food\.set\(r, SCAVENGERS\.has\(line\) \? 1 : grass\.left\(z, r, now\) \/ GRASS_BITES\)/);
+    assert.match(g, /food\.set\(r, SCAVENGERS\.has\(line\) && !GRAZERS\.has\(line\) \? 1 : grass\.left\(z, r, now\) \/ GRASS_BITES\)/);
   });
   // 2026-11-08: every herd of a line ended up in two or three homes at the foot.
   check('herds keep apart, and a herd near full takes no newcomer; packs as before', () => {
@@ -3330,7 +3330,7 @@ try {
     assert.ok(!/CARRION_ROOMS\.has\(creature\.roomId\)/.test(a), 'nothing gnaws the bone floor');
     const fl = readFileSync(new URL('../src/flight.ts', import.meta.url), 'utf8');
     assert.ok(!/CARRION_ROOMS\.has\(room\)/.test(fl), 'no bird flies to a bone floor for food');
-    assert.match(readFileSync(new URL('../src/groups.ts', import.meta.url), 'utf8'), /SCAVENGERS\.has\(line\) \? CARRION_ROOMS/, 'and it homes by its roost');
+    assert.match(readFileSync(new URL('../src/groups.ts', import.meta.url), 'utf8'), /SCAVENGERS\.has\(line\) && !GRAZERS\.has\(line\) \? CARRION_ROOMS/, 'and it homes by its roost');
     assert.ok(herds.feedsAt('carrion-vulture', 'the-deer-lawn'), 'and where the grazers die');
     assert.ok(herds.feedsAt('stone-adder', 'the-ramp-head'), 'an adder lies on the warm rock');
     assert.ok(!herds.feedsAt('stone-adder', 'the-deer-lawn'), 'not on the grass');
@@ -12089,6 +12089,19 @@ try {
     assert.deepEqual(mapRow({ id: 'a', name: 'A', exits: [], here: 0, gate: 1, safe: 0, home: 0, hold: 0, hamlet: 0, band: 0, q: undefined, x: 0, y: 5, z: 0 }),
       { id: 'a', name: 'A', exits: [], gate: 1, band: 0, x: 0, y: 5 });
     assert.deepEqual(mapRow({ id: 'b', name: 'B', exits: [], band: 1, x: 3, y: 0, z: 2 }), { id: 'b', name: 'B', exits: [], x: 3, y: 0, z: 2 }, 'the halls\' band is the page\'s default');
+  });
+
+  check('the cave\'s spiders, polecats, hogs and crayfish eat the dead, go bold on them and drag the gear, and keep the rest of their ways (2026-12-04)', () => {
+    for (const id of ['cave-spider', 'giant-cave-spider', 'polecat', 'the-black-polecat', 'stone-hog', 'cave-crayfish', 'the-blue-crayfish']) {
+      assert.ok(CAVE_TEST_SCAVENGERS.has(id), id + ' eats the dead');
+      assert.equal(deadEatsAt(id), deadEatsAt('mole-hound'), id + ' eats them as it goes, as a scavenger does');
+    }
+    const aiSrc = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    assert.match(aiSrc, /if \(SCAVENGERS\.has\(tmpl\.id\) && !CARRION_TOO\.has\(tmpl\.id\)\) return "scavenger";/, 'each keeps its own kind');
+    assert.match(aiSrc, /if \(SCAVENGERS\.has\(tmpl\.id\) && !PACK_CALLERS\.has\(tmpl\.id\) && !CARRION_TOO\.has\(tmpl\.id\)\) continue;/, 'and sets on a fight as it did');
+    assert.match(aiSrc, /\} else if \(SCAVENGERS\.has\(tmpl\.id\) && \(!GRAZERS\.has\(tmpl\.id\) \|\| deadScent\(z, creature, tmpl, exits\)\)\) \{/, 'a hog with no body to follow walks to its grass');
+    const groupsSrc = readFileSync(new URL('../src/groups.ts', import.meta.url), 'utf8');
+    assert.match(groupsSrc, /if \(SCAVENGERS\.has\(line\) && !GRAZERS\.has\(line\)\) return food;/, 'and its herd homes by the grass');
   });
 
   check('the privacy gate gives git room, so a long history never reads as could-not-complete (2026-12-03)', () => {

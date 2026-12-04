@@ -39,7 +39,7 @@ import * as groups from "./groups";
 import * as squads from "./squads";
 import { underCover, MAP_QUARTERS } from "./detail";
 import {
-  tiedHome, FORGET_MS, FORGET_DEFAULT, GRUDGE_MAX, SCAVENGERS, DRINKERS, AGGRO_SCAVENGERS, SCAVENGER_BOLD_AT, SCAVENGER_CARRY_CAP, SCOOP_GRACE_MS, SCOOP_NOSE_MS, SCENT_FRESH_MS, SCENT_HEED_ODDS,
+  tiedHome, FORGET_MS, FORGET_DEFAULT, GRUDGE_MAX, SCAVENGERS, CARRION_TOO, DRINKERS, AGGRO_SCAVENGERS, SCAVENGER_BOLD_AT, SCAVENGER_CARRY_CAP, SCOOP_GRACE_MS, SCOOP_NOSE_MS, SCENT_FRESH_MS, SCENT_HEED_ODDS,
   HOARDERS, HOARD_CARRY_CAP, HOARD_KEEP, HOARD_DEN_MS, HOARD_TRAIL_MS, HOARD_SPOOK_MS,
   CUDDLE_ODDS, CUDDLE_COLD_MULT, MOURN_FRESH_MS, MOURN_VIGIL_MS, MURMUR_ODDS, MURMUR_BLOOD_ODDS, MURMUR_COOLDOWN_MS,
   BLOOD_MOON_HOLLOW_DMG_MULT, BLOOD_MOON_EYES_READ, BLOOD_MOON_EYES_ROOM, BLOOD_MOON_WAKERS, BLOOD_MOON_WAKE_TELLS,
@@ -278,7 +278,7 @@ function mobFamily(tmpl: MobTemplate): string | null {
   if (DROWNERS.has(tmpl.id)) return "drowner";
   if (LURKERS.has(tmpl.id)) return "lurker";
   if (THIEVES.has(tmpl.id)) return "thief";
-  if (SCAVENGERS.has(tmpl.id)) return "scavenger";
+  if (SCAVENGERS.has(tmpl.id) && !CARRION_TOO.has(tmpl.id)) return "scavenger"; // the ones that eat the dead besides keep their own kind
   if (GRAZERS.has(tmpl.id) || RUNNERS.has(tmpl.id)) return "runner";
   if (PREYS_ON.has(tmpl.id)) return "hunter"; // the toothed things that prey on others
   // VERMIN AND COILS LAST, and they catch FAR less than the size of those sets
@@ -540,7 +540,7 @@ export function joinSameRoomFight(z: ZoneDO, roomId: string): void {
       // elbow watched. PACK_CALLERS ∩ SCAVENGERS is precisely the two wolves —
       // the dogs aren't carrion, the hyenas don't call — so the hyena keeps its
       // rule and the wolf gets a wolf's.
-      if (SCAVENGERS.has(tmpl.id) && !PACK_CALLERS.has(tmpl.id)) continue;
+      if (SCAVENGERS.has(tmpl.id) && !PACK_CALLERS.has(tmpl.id) && !CARRION_TOO.has(tmpl.id)) continue; // (and those that only eat the dead besides set on a fight as they did)
       // ...and nothing walks away from a kill it already has in its teeth. A
       // wolf with a deer down keeps the deer; the fight in the room is not its
       // business (creature-on-creature holds don't set `target`, so the guard
@@ -1860,11 +1860,11 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       const toward = exits.find((e) => e.to_room === creature.curious) ?? (squads.ledBy(z, creature) ? squadCross(creature.curious) : undefined);
       if (toward) { exit = toward; investigating = true; }
       creature.curious = null; // one look is all it owes the noise
-    } else if (SCAVENGERS.has(tmpl.id)) {
+    } else if (SCAVENGERS.has(tmpl.id) && (!GRAZERS.has(tmpl.id) || deadScent(z, creature, tmpl, exits))) {
       // Follows the scent of the dead: toward a room that holds corpse-litter.
-      const scent = exits.find((e) =>
-        (z.traces.get(e.to_room) ?? []).some(edibleBody),
-      ) ?? (creature.hunger >= deadEatsAt(tmpl.id) ? towardBody(z, creature, tmpl, exits) : undefined);
+      // (A grazer that eats the dead besides follows it only when there is one to
+      // follow; with none, it walks to its grass like any grazer, below.)
+      const scent = deadScent(z, creature, tmpl, exits);
       if (scent) exit = scent;
       creature.curious = null;
     } else if (creature.hunger >= HUNGRY_AT && !HOLLOW.has(tmpl.id)) {
@@ -2226,6 +2226,11 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
 // ready to eat walks toward the nearest body with meat on it within
 // TERRITORY_RADIUS rooms, of any age, one step a wander; the grave-hyena still
 // passes over its own kind.
+/** The way toward the dead from here: a room next door with a body in it, or, hungry, the nearest one. */
+function deadScent<E extends { to_room: string }>(z: ZoneDO, creature: Creature, tmpl: MobTemplate, exits: E[]): E | undefined {
+  return exits.find((e) => (z.traces.get(e.to_room) ?? []).some(edibleBody))
+    ?? (creature.hunger >= deadEatsAt(tmpl.id) ? towardBody(z, creature, tmpl, exits) : undefined);
+}
 export function towardBody<E extends { to_room: string }>(z: ZoneDO, c: Creature, tmpl: MobTemplate, exits: E[]): E | undefined {
   const spareKin = c.templateId === "grave-hyena";
   for (const [room, d] of z.nearby(c.roomId, TERRITORY_RADIUS)) {

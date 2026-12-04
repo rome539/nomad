@@ -3260,6 +3260,11 @@ export const RARITY_RANK: Record<string, number> = { common: 0, uncommon: 1, rar
 // SCAVENGERS roam the dungeon eating its dead (blood/remains litter), healing
 // and — past BOLD — losing their nerve entirely: they stop fleeing and hit harder.
 export const SCAVENGERS = new Set([
+  // THE CAVE'S DEAD FEED MORE MOUTHS (2026-12-04): the spiders went hungry with the
+  // dead lying round them, for they only ever ate what they caught. The spiders,
+  // the polecats, the hogs and the crayfish eat the dead too now, go bold on them,
+  // and drag off the gear lying by them, as every scavenger does (CARRION_TOO).
+  "cave-spider", "giant-cave-spider", "polecat", "the-black-polecat", "stone-hog", "cave-crayfish", "the-blue-crayfish",
   // the cave's creatures (mig 409, 2026-11-24)
   "cave-cougar", "the-white-cougar", "mole-hound", "the-lead-hound", "stone-brood", "the-old-brood",
   // mig 247, the mountain's rare blood: the-blue-fox, the-bone-dropper, the-old-glutton
@@ -3398,6 +3403,12 @@ export const SCOOP_NOSE_MS = 8_000;
 // was for — what it takes goes somewhere — so the pocket comes off and the pool
 // stays. It keeps its theft, its murder-call and its scooping: a raven caches,
 // it does not haul a sack.
+// ...THE ONES THAT EAT THE DEAD BESIDES (2026-12-04): on SCAVENGERS for the eating,
+// the going bold and the dragging, and nothing else of a scavenger's. Each keeps
+// its own kind (the traits it is born with), still sets on a fight in its room as
+// it did, and a grazer among them still walks to its grass and homes by it when
+// there is no body to follow.
+export const CARRION_TOO = new Set(["cave-spider", "giant-cave-spider", "polecat", "the-black-polecat", "stone-hog", "cave-crayfish", "the-blue-crayfish"]);
 export const HOARDERS = new Set(["rag-and-bone"]);
 export const HOARD_CARRY_CAP = 8;   // the deep pocket (a hyena's jaws hold 3)
 // The den is a TELL, not the prize (rome: "carries it, den is a bonus"). Above
