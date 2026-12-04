@@ -12104,6 +12104,17 @@ try {
     assert.match(groupsSrc, /if \(SCAVENGERS\.has\(line\) && !GRAZERS\.has\(line\)\) return food;/, 'and its herd homes by the grass');
   });
 
+  check('inv and the pack modal say what you weigh, worn and from the pack (2026-12-04)', () => {
+    const verbsSrc = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
+    const inv = verbsSrc.slice(verbsSrc.indexOf('export async function cmdInventory'), verbsSrc.indexOf('export const WHO_PLACES_KEYS'));
+    assert.match(inv, /On you: \$\{r1\(z\.loadOf\(session\)\)\} kg \(\$\{r1\(z\.wornWeight\(session\)\)\} worn, \$\{r1\(z\.packWeight\(session\)\)\} from the pack\)/, 'the line reads the load law');
+    assert.equal((inv.match(/\.\.\.kg\b/g) || []).length, 3, 'in the fight, out in the world and at the gate');
+    const gateSrc = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.match(gateSrc, /loadKg: Math\.round\(z\.loadOf\(session\) \* 10\) \/ 10, wornKg: Math\.round\(z\.wornWeight\(session\) \* 10\) \/ 10, packKg: Math\.round\(z\.packWeight\(session\) \* 10\) \/ 10/, 'the modal is sent the same numbers');
+    const pubSrc = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.match(pubSrc, /kgEl\.textContent = state\.loadKg \+ " kg";/, 'and shows them on the pack line');
+  });
+
   check('the privacy gate gives git room, so a long history never reads as could-not-complete (2026-12-03)', () => {
     const src = readFileSync(new URL('./check-privacy.mjs', import.meta.url), 'utf8');
     const calls = src.match(/execFileSync\('git'[^\n]*/g);

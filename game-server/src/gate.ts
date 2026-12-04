@@ -2459,6 +2459,8 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
       vaultUsed: z.slotsUsed(vault, "vault"),
       // The pack's food is a COUNT cap of its own, sitting apart from the slots.
       packFood: z.packFood(session), packFoodCap: PACK_FOOD_CAP,
+      // What you weigh (2026-12-04): the whole load, the worn part and the pack's share.
+      loadKg: Math.round(z.loadOf(session) * 10) / 10, wornKg: Math.round(z.wornWeight(session) * 10) / 10, packKg: Math.round(z.packWeight(session) * 10) / 10,
     };
     try { session.ws.send(JSON.stringify(payload)); } catch {}
   }

@@ -8099,6 +8099,17 @@ function renderBench(state) {
   var packRows = (state.pack || []).slice();
   if (state.torchInHand) packRows.unshift({ row: "", name: "a torch, burning in your hand", torchHand: true, lit: true, lite: "douse", slot: "", n: 1, rarity: "common", description: "" });
   fillBenchCol(bpack, "Your pack", packRows, state.packCap || 0, "pack", state.packUsed, state.packFood, state.packFoodCap, others);
+  // What you weigh, on the pack's line (2026-12-04): the whole load, with the
+  // worn part and the pack's share on hover — the same numbers 'inv' prints.
+  if (typeof state.loadKg === "number") {
+    var kgCnts = bpack.querySelector(".cnts");
+    if (kgCnts) {
+      var kgEl = document.createElement("span"); kgEl.className = "cnt kg";
+      kgEl.textContent = state.loadKg + " kg";
+      kgEl.title = "On you: " + state.loadKg + " kg (" + state.wornKg + " worn, " + state.packKg + " from the pack)";
+      kgCnts.insertBefore(kgEl, kgCnts.firstChild);
+    }
+  }
   // ...and every store's line carries the others, so the box and the vault say
   // how full the pack is too (rome, 2026-10-31).
   var packCnt = ["pack", typeof state.packUsed === "number" ? state.packUsed : packRows.length, state.packCap || 0];
