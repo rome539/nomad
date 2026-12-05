@@ -12,6 +12,9 @@ const src = readFileSync(root + "src/public.ts", "utf8");
 const list = readFileSync(root + "src/badges.ts", "utf8").match(/BOSS_BADGES[^{]*\{([\s\S]*?)\n\};/)[1];
 const ids = [...list.matchAll(/^\s*"([a-z-]+)":/gm)].map((m) => m[1]);
 mkdirSync(pub + "badge", { recursive: true });
+// A badge drawn from another frame than the standing one, by the frame's name
+// in the strip's MOB_ANIM row (rome, 2026-12-04: the hound asleep on its stair).
+const BADGE_FRAME = { "three-hound": "rest" };
 
 for (const id of ids) {
   const m = src.match(new RegExp(`\\n\\s*"${id}":\\s*\\{\\s*n:\\s*(\\d+)`));
@@ -20,7 +23,13 @@ for (const id of ids) {
   const file = pub + "mob/" + id + ".webp";
   const meta = await sharp(file).metadata();
   const fw = Math.floor(meta.width / n);
-  const frame = await sharp(file).extract({ left: 0, top: 0, width: fw, height: meta.height }).png().toBuffer();
+  let at = 0;
+  if (BADGE_FRAME[id]) {
+    const row = src.match(new RegExp(`\\n\\s*"${id}":\\s*\\{[^\\n]*?f:\\s*(\\{[^}]*\\})`));
+    at = row ? JSON.parse(row[1])[BADGE_FRAME[id]] : undefined;
+    if (typeof at !== "number") throw new Error(`no ${BADGE_FRAME[id]} frame for ${id}`);
+  }
+  const frame = await sharp(file).extract({ left: at * fw, top: 0, width: fw, height: meta.height }).png().toBuffer();
   const cut = await sharp(frame).trim().toBuffer({ resolveWithObject: true });
   const side = Math.ceil(Math.max(cut.info.width, cut.info.height) * 1.12);
   const square = await sharp({ create: { width: side, height: side, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
@@ -28,7 +37,7 @@ for (const id of ids) {
     .png().toBuffer();
   await sharp(square).resize(1024, 1024).png({ palette: true, quality: 90, compressionLevel: 9 }).toFile(pub + "badge/" + id + ".png");
   await sharp(square).resize(256, 256).png({ palette: true, quality: 90, compressionLevel: 9 }).toFile(pub + "badge/" + id + "-256.png");
-  console.log(id, `${n} frames, cut ${cut.info.width}x${cut.info.height}`);
+  console.log(id, `frame ${at} of ${n}, cut ${cut.info.width}x${cut.info.height}`);
 }
 
 // Old blood (badges.ts OLD_BLOOD): the wanderer with the torch, from the cards.

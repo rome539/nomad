@@ -678,7 +678,7 @@ export const PAGE = `<!doctype html>
   #trade .bitem button:disabled { color: var(--dim); border-color: var(--line); cursor: default; }
   /* Shelf sections + one-line rows: name, stat tags in the chip colours (red
      bites, steel guards, gold gains, dim weighs), price right, buy inline. */
-  #trade .tsech, #bench .tsech {
+  #trade .tsech, #bench .tsech, #forge .tsech {
     color: var(--dim); font-size: 10px; letter-spacing: 0.2em;
     margin: 12px 0 2px; padding-bottom: 3px; border-bottom: 1px solid rgba(255,255,255,0.07);
   }
@@ -8800,7 +8800,17 @@ function paintRead(read) {
     restorePosition();
     return;
   }
-  lastRead.forEach(function (it) { freadEl.appendChild(forgeSheetNode(it)); });
+  // PACK, THEN LOCKBOX, THEN VAULT, EACH UNDER ITS OWN HEAD (rome, 2026-12-04:
+  // one unbroken list read as random). The server sends them in that order.
+  [["pack", "YOUR PACK"], ["lockbox", "LOCKBOX"], ["vault", "VAULT"]].forEach(function (sec) {
+    var rows = lastRead.filter(function (it) { return it.where === sec[0]; });
+    if (!rows.length) return;
+    var sh = document.createElement("div");
+    sh.className = "tsech";
+    sh.textContent = sec[1];
+    freadEl.appendChild(sh);
+    rows.forEach(function (it) { freadEl.appendChild(forgeSheetNode(it)); });
+  });
   restorePosition();
 }
 

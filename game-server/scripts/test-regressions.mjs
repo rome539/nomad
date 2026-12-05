@@ -11949,7 +11949,9 @@ try {
       assert.ok(existsSync(new URL(`../public/badge/${id}.png`, import.meta.url)), `${id} picture`);
       assert.ok(existsSync(new URL(`../public/badge/${id}-256.png`, import.meta.url)), `${id} thumb`);
     }
-    assert.equal(Object.keys(T_badges.BOSS_BADGES).length, 10);
+    assert.equal(Object.keys(T_badges.BOSS_BADGES).length, 11);
+    assert.equal(T_badges.BOSS_BADGES['three-hound'], 'the Three-Headed Hound', 'the stair\'s hound gives a badge (2026-12-04)');
+    assert.match(readFileSync(new URL('./make-badge-art.mjs', import.meta.url), 'utf8'), /const BADGE_FRAME = \{ "three-hound": "rest" \};/, 'its badge is the hound asleep');
     for (const out of ['the-great-crab', 'the-great-devil-crab', 'fever-rat', 'the-old-grey']) assert.ok(!T_badges.BOSS_BADGES[out], `${out} gives no badge`);
     const def = T_signBadgeDefinition(env0, T_badges.badgeDef('rat-king'));
     assert.ok(verifyEvent(def));
@@ -12102,6 +12104,14 @@ try {
     assert.match(aiSrc, /\} else if \(SCAVENGERS\.has\(tmpl\.id\) && \(!GRAZERS\.has\(tmpl\.id\) \|\| deadScent\(z, creature, tmpl, exits\)\)\) \{/, 'a hog with no body to follow walks to its grass');
     const groupsSrc = readFileSync(new URL('../src/groups.ts', import.meta.url), 'utf8');
     assert.match(groupsSrc, /if \(SCAVENGERS\.has\(line\) && !GRAZERS\.has\(line\)\) return food;/, 'and its herd homes by the grass');
+  });
+
+  check('the forge\'s inspect & mend list is headed pack, then lockbox, then vault (2026-12-04)', () => {
+    const pubSrc = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.match(pubSrc, /\[\["pack", "YOUR PACK"\], \["lockbox", "LOCKBOX"\], \["vault", "VAULT"\]\]\.forEach/);
+    assert.match(pubSrc, /#trade \.tsech, #bench \.tsech, #forge \.tsech \{/);
+    const gateSrc = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.match(gateSrc, /benchSheet\(z, c, "pack"[\s\S]{0,120}benchSheet\(z, c, "lockbox"[\s\S]{0,120}benchSheet\(z, c, "vault"/);
   });
 
   check('the trophy audit: otter pelt and glutton skull weigh, the lion matches the bear, the odd ones put right, and the hare and rat skins stay light (2026-12-04)', () => {

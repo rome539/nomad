@@ -25,6 +25,8 @@ export const BOSS_BADGES: Record<string, string> = {
   "the-pale-drake": "the Pale Drake",
   "rat-king": "the Rat King",
   "stone-sleeper": "the Stone-Sleeper",
+  // the stair's keeper (rome, 2026-12-04): not a boss by the book, but a badge all the same
+  "three-hound": "the Three-Headed Hound",
 };
 
 // The definitions this isolate has already put out (a replaceable event: sent
