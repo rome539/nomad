@@ -4200,12 +4200,25 @@ var ACTION_SOUNDS = {
   wings: function (t, o) { MOVES.wings(t, o, 3, .2); },
   bigwings: function (t, o) { MOVES.bigwings(t, o, 3, .5); },
   metal: function (t, o) { VOX.ring(t, .4, o); VOX.ring(t + .21, .2, o); },
+  // steel on steel next door (2026-12-04): four quick strikes, each a bright
+  // edge-on-edge ring over the iron's body, uneven like a real exchange
+  clash: function (t, o) {
+    [0, .26, .41, .78].forEach(function (d, i) {
+      var at = t + d + Math.random() * .06, g = i === 2 ? .22 : .34;
+      VOX.hiss(at, { type: "bandpass", f: 2600 + Math.random() * 500, q: 9, d: .16, g: g, a: .002 }, o);
+      VOX.ring(at, g, o);
+    });
+  },
   // your own armor as you walk (2026-12-04): two strides of the armoured tread
   platewalk: function (t, o) { armourTravel(t, o, 2, .3, "plate"); },
   mailwalk: function (t, o) { armourTravel(t, o, 2, .3, "mail"); },
   impact: function (t, o) { VOX.step(t, .7, o); VOX.clicks(t + .08, { f: 850, k: 4, gap: .07, q: .8, d: .04, g: .13 }, o); },
   murmur: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 1000, d: .8, g: .3, a: .15 }, o); VOX.voc(t + .1, { w: "triangle", f: [[0, 110], [.25, 135], [.6, 85]], d: .65, fm: [[650, 1.2]], n: 1.2, g: .2, a: .08 }, o); },
   breathing: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 550, d: .85, g: .25, a: .25 }, o); },
+  // THE CAVE'S WATER (2026-12-04): rising, a slow low swell coming up with water
+  // working in at the walls; going down, a long falling draw and the last drips.
+  floodrise: function (t, o) { SND._burst(t, { type: "lowpass", freq: 300, sweep: 700, dur: 2.6, gain: 0.5 * SCAPE_VOL, atk: 1.1, out: o }); VOX.bubbles(t + 0.4, 14, 2.0, o); },
+  flooddrain: function (t, o) { SND._burst(t, { type: "lowpass", freq: 900, sweep: 220, dur: 2.2, gain: 0.45 * SCAPE_VOL, atk: 0.2, out: o }); VOX.bubbles(t + 0.2, 6, 1.2, o); for (var i = 0; i < 3; i++) VOX.splash(t + 1.6 + i * 0.45 + Math.random() * 0.2, 0.06, o); },
   rubble: function (t, o) { SND._burst(t, { freq: 450, sweep: 120, dur: 1.6, gain: 0.3 * SCAPE_VOL, atk: 0.08, out: o }); VOX.clicks(t + 0.15, { f: 850, k: 14, gap: 0.045, slow: 1.08, q: 1.2, d: 0.055, g: 0.13 }, o); },
   stoneshift: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 380, q: 1.4, d: 1.1, g: 0.4, a: 0.15 }, o); VOX.clicks(t + 0.25, { f: 550, k: 4, gap: 0.14, q: 1.1, d: 0.08, g: 0.1 }, o); },
   scurry: function (t, o) { MOVES.scurry(t, o, 6, 0.12); },
@@ -5200,7 +5213,7 @@ function sndFor(line, c) {
 // A combat round can print several lines at once; stagger their voices a
 // hair and let at most four speak, biggest first.
 var SND_RANK = {
-  rubble: 5, stoneshift: 4, scurry: 2, keys: 3, keyunlock: 4, lastkey: 4, whistle: 3, bell: 3, wetbell: 3, dice: 3, handle: 2, box: 3, eat: 3, bandage: 3, ignite: 3,
+  rubble: 5, stoneshift: 4, floodrise: 4, flooddrain: 4, scurry: 2, keys: 3, keyunlock: 4, lastkey: 4, whistle: 3, bell: 3, wetbell: 3, dice: 3, handle: 2, box: 3, eat: 3, bandage: 3, ignite: 3,
   vital: 10, death: 9, swell: 8, boom: 7, grind: 6, forge: 6, grab: 5, crit: 5, hit: 4, crack: 4,
   clang: 4, latch: 4, chime: 3, squink: 3, thud: 3, page: 3, unfurl: 3, clink: 3,
   step: 2, whiff: 2, scratch: 2, tick: 1, platewalk: 2, mailwalk: 2,
@@ -11471,7 +11484,7 @@ var thrKnown = localStorage.getItem("nomad_name");
 // the plates and the skies are untouched. BUMP THE ONE YOU REPLACED — and only
 // when a filename that already exists gets new content, since a new filename
 // needs no bust at all.
-var MOB_V  = "143";      // /mob/      strips and their eye layers
+var MOB_V  = "148";      // /mob/      strips and their eye layers
 var LOOT_V = "2";       // /loot/     the four floor bags and the four chests
 var BG_V   = "89";      // /room-bg/  the room plates - 91MB, the expensive one
 var SKY_V  = "76";      // /sky/      the ten skies
@@ -13473,6 +13486,10 @@ var MOB_LINE = {
 // lowest drawn pixel of the eating frame against the idle one. Every four-legged
 // strip measured 0.
 var FRAME_DROP = { "forgotten-king": { death: 0.03 },
+  // THE REDRAWN DRAKES (2026-12-05): the ground poses were drawn higher in their cells
+  // than the alert they stand on, measured off the built strips.
+  "the-drake": { bite: 0.020, "move-a": 0.034, "move-b": 0.067, feed: 0.067, rest: 0.094, death: 0.101 },
+  "the-pale-drake": { bite: 0.061, "move-a": 0.058, "move-b": 0.090, feed: 0.090, rest: 0.145, death: 0.168 },
   "tawny-owl": { feed: 0.248 },
   "ptarmigan": { graze: 0.167 }, "capercaillie": { graze: 0.116, death: 0.139, "alert-alarm": -0.102 }, // its death was drawn 13.9% up its cell and it died in the air; its call 10.2% down, and it sank when it called (2026-11-19)
   "black-backed-gull": { feed: 0.134 },
@@ -17133,7 +17150,7 @@ var MOB_ANIM = {
   "the-bone-dropper":     { n: 8, aspect: 1.172, f: {"idle":0,"glide":1,"landing":2,"feed":3,"attack":4,"death":5,"rest":6,"up":7,"down":1} },
   "the-butter-wife":      { n: 6, aspect: 1.209, f: {"idle":0,"listen":1,"move-a":2,"move-b":3,"attack":4,"death":5} },
   "the-dancer":           { n: 8, aspect: 1.246, f: {"idle":0,"alert":1,"feed":2,"move-a":3,"move-b":4,"twisting-leap":5,"attack":6,"death":7} },
-  "the-drake":            { n: 14, aspect: 1.483, f: {"idle":0,"alert":1,"bite":2,"sweep":3,"inhale":4,"breath":5,"takeoff":6,"up":7,"glide":8,"down":9,"dive":10,"landing":11,"hit":12,"death":13} },
+  "the-drake":            { n: 12, aspect: 1.263, f: {"alert":0,"bite":1,"takeoff":2,"up":3,"glide":4,"down":5,"landing":6,"move-a":7,"move-b":8,"feed":9,"rest":10,"death":11,"idle":0} },
   "the-gravid-adder":     { n: 8, aspect: 1.774, f: {"idle":0,"watch":1,"rest":2,"bask":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "the-herd":             { n: 6, aspect: 1.014, f: {"idle":0,"keep-the-line":1,"move-a":2,"move-b":3,"attack":4,"death":5} },
   "the-last-dog":         { n: 8, aspect: 1.231, f: {"idle":0,"alert":1,"call-uphill":2,"move-a":3,"move-b":4,"attack":5,"recover":6,"death":7} },
@@ -17141,7 +17158,7 @@ var MOB_ANIM = {
   "the-old-glutton":      { n: 8, aspect: 1.236, f: {"idle":0,"alert":1,"rest":2,"feed":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "the-old-raven":        { n: 8, aspect: 1.165, f: {"idle":0,"glide":1,"landing":2,"rest":3,"attack":4,"death":5,"feed":6,"up":7,"down":1} },
   "the-one-who-stayed":   { n: 9, aspect: 1.055, f: {"idle":0,"advance":1,"look-down-the-hill":2,"tend-the-fire":3,"move-a":4,"move-b":5,"attack":6,"sweep":7,"death":8} },
-  "the-pale-drake":       { n: 14, aspect: 1.523, f: {"idle":0,"alert":1,"bite":2,"sweep":3,"inhale":4,"breath":5,"takeoff":6,"up":7,"glide":8,"down":9,"dive":10,"landing":11,"hit":12,"death":13} },
+  "the-pale-drake":       { n: 12, aspect: 1.216, f: {"alert":0,"bite":1,"takeoff":2,"up":3,"glide":4,"down":5,"landing":6,"move-a":7,"move-b":8,"feed":9,"rest":10,"death":11,"idle":0} },
   "the-raiding-fox":      { n: 8, aspect: 1.423, f: {"idle":0,"rest":1,"feed":2,"move-a":3,"move-b":4,"snatch-escape":5,"attack":6,"death":7} },
   "the-tom":              { n: 8, aspect: 1.117, f: {"idle":0,"alert":1,"rest":2,"feed":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "wildcat":              { n: 8, aspect: 1.223, f: {"idle":0,"alert":1,"rest":2,"feed":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
@@ -17399,6 +17416,10 @@ var AIR_SHRINK = 0.25;      // and shrinks, because it is further away
 var BREATH = 0.003;         // the resting scale pulse: three parts in a thousand
 var TRAVEL_MS = 2600;       // how long a creature walks once it starts
 var ROOTED = { "the-milker": 1, "the-butter-wife": 1 };   // they work in place
+// THE DRAKES FLY AND WALK ONLY ON THE GROUND (rome, 2026-12-05). Their 12-frame
+// sheet has a walk, and the travel and flee branches take a walk before wings, so
+// without this they never flew again and fled walking in the air.
+var FLY_THEN_WALK = { "the-drake": 1, "the-pale-drake": 1 };
 // ...and a creature that must never be drawn goes here. See the note in
 // paintMobs. Empty since the quicksand stopped being a creature (2026-09-30).
 var UNSEEN = {};
@@ -18188,7 +18209,9 @@ function poseAt(a, now) {
     // IT HAS YOU. It does not wander, it does not cut to its calm pose - it
     // holds the alert it was drawn with and closes, slowly, on a breath that is
     // too long to be comfortable. The nearest thing this driver has to menace.
-    name = a.watch;
+    // THE DRAKES WALK IT DOWN (rome, 2026-12-05): they fly in, and once down
+    // they hunt on foot, a slow heavy stride.
+    name = FLY_THEN_WALK[a.id] && f["move-a"] !== undefined ? (Math.floor(t * GAIT_HZ_SLOW) % 2 ? "move-a" : "move-b") : a.watch;
     x = Math.sin(t * 0.55) * SWAY * 0.42;
     s *= 1 + Math.sin(t * 0.8) * BREATH * 2.2;
   } else if (a.state === "fight") {
@@ -18205,7 +18228,7 @@ function poseAt(a, now) {
     // reading as flight about half a second in. Nothing else owns the frame, so
     // nothing else takes this path.
     name = (f["snatch-escape"] !== undefined && t < 0.55) ? "snatch-escape"
-         : f["move-a"] !== undefined ? (Math.floor(t * GAIT_HZ * 1.6) % 2 ? "move-a" : "move-b")
+         : f["move-a"] !== undefined && !FLY_THEN_WALK[a.id] ? (Math.floor(t * GAIT_HZ * 1.6) % 2 ? "move-a" : "move-b") // a drake flees on its wings, never walking in the air
          : f.up !== undefined ? (Math.floor(t * WINGBEAT_HZ_FAST) % 2 ? "up" : "down") : "idle";
     x = -SWAY * Math.min(1, t / 1.2) * 1.5;
     if (f.up !== undefined) air = lift * Math.min(1, t / 1.2);
@@ -18244,7 +18267,7 @@ function poseAt(a, now) {
     name = a.sleep;
     s *= 1 + Math.sin(t * 0.9) * BREATH * 1.8;
   } else if (a.phase === "travel") {
-    if (f["move-a"] !== undefined) {
+    if (f["move-a"] !== undefined && !FLY_THEN_WALK[a.id]) {
       var hz = a.id === "the-old-glutton" ? GAIT_HZ_SLOW : GAIT_HZ;
       name = Math.floor(t * hz) % 2 ? "move-a" : "move-b";
       if (!ROOTED[a.id]) {

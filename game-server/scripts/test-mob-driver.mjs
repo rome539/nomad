@@ -113,6 +113,24 @@ t("a blow lands the instant it happens, not on the spread",a.t===0);
 t("...and it is big enough to see",Math.abs(p.x)>0.05,"knocked back "+(Math.abs(p.x)*100).toFixed(1)+"% of its width");
 t("...and twists with it",Math.abs(a.rot)>0.02,(Math.abs(a.rot)*57.3).toFixed(1)+" degrees");
 
+// THE DRAKES FLY BETWEEN ROOMS AND WALK WHEN THEY HUNT (rome, 2026-12-05): the
+// redrawn drakes have a walk, and the travel branch took the walk first, so they
+// never flew again.
+for (const id of ["the-drake", "the-pale-drake"]) {
+  const d = mk(id); d.phase = "travel";
+  const seen = new Set();
+  for (let s = 0; s < 2.6; s += 0.05) { d.t = s; seen.add(inv[id][ctx.poseAt(d, Date.now()).k]); }
+  t(id + " flies when it travels", seen.has("takeoff") && seen.has("glide") && seen.has("landing") && !seen.has("move-a"), [...seen].join(","));
+  const h = mk(id); h.state = "hunt"; h.phase = "";
+  const hs = new Set();
+  for (let s = 0; s < 3; s += 0.1) { h.t = s; hs.add(inv[id][ctx.poseAt(h, Date.now()).k]); }
+  t(id + " walks when it hunts", hs.has("move-a") && hs.has("move-b"), [...hs].join(","));
+  const r = mk(id); r.state = "flee"; r.phase = "";
+  const rs = new Set();
+  for (let s = 0; s < 3; s += 0.1) { r.t = s; rs.add(inv[id][ctx.poseAt(r, Date.now()).k]); }
+  t(id + " flees on its wings, never walking in the air", rs.has("up") && !rs.has("move-a") && !rs.has("move-b"), [...rs].join(","));
+}
+
 a=mk("hill-wolf");ctx.set([a]);ctx.applyState(["rest"]);
 t("asleep flagged",a.asleep===true);
 t("a sleeping wolf curls up",inv["hill-wolf"][ctx.poseAt(a,Date.now()).k]==="rest");
@@ -158,41 +176,21 @@ a=mk("cave-lion");ctx.set([a]);ctx.mobBeat(null,["cave-lion"],["cave-lion"]);
 t("the killing blow reads as death, not a flinch",a.phase==="death");ctx.clr();
 
 
-// THE DRAKE HAS THREE BLOWS AND USES ALL OF THEM (2026-09-08). The strike
-// lookup used to break on the first match, so bite was the only one it could
-// ever throw and sweep and breath sat in the sheet unused.
+// THE DRAKE STRIKES WITH ITS BITE (2026-12-05 redraw: one blow, the lunging bite;
+// sweep, inhale and breath are no longer drawn).
 {
-  const thrown = new Set();
-  for (let n = 0; n < 200; n++) {
-    a = mk("the-drake"); ctx.set([a]); ctx.mobBeat(["the-drake"], null, null);
-    into(a, ctx.ATTACK_S * 0.50);
-    if (a.phase === "attack") thrown.add(inv["the-drake"][ctx.poseAt(a, Date.now()).k]);
-  }
-  t("the drake throws every blow it was drawn", ["bite","sweep","breath"].every((k)=>thrown.has(k)),
-    "saw: " + [...thrown].join(" "));
-  // and the breath is a longer, different shape than a lunge: it holds the
-  // windup frame well past the point a bite would already have landed.
   a = mk("the-drake"); ctx.set([a]); ctx.mobBeat(["the-drake"], null, null);
-  a.blow = "breath"; into(a, ctx.ATTACK_S * 0.25);
-  t("the breath draws in first", inv["the-drake"][ctx.poseAt(a, Date.now()).k]==="inhale",
-    "pose=" + inv["the-drake"][ctx.poseAt(a, Date.now()).k]);
-  a.t = ctx.ATTACK_S * 0.55;
-  t("...and then lets go", inv["the-drake"][ctx.poseAt(a, Date.now()).k]==="breath",
-    "pose=" + inv["the-drake"][ctx.poseAt(a, Date.now()).k]);
-  // a bite at the same instant is already back on its guard
-  a = mk("the-drake"); ctx.set([a]); ctx.mobBeat(["the-drake"], null, null);
-  a.blow = "bite"; a.t = ctx.ATTACK_S * 0.25;
-  t("a bite at that moment has already landed", inv["the-drake"][ctx.poseAt(a, Date.now()).k]==="bite",
+  into(a, ctx.ATTACK_S * 0.50);
+  t("the drake strikes with its bite", a.phase === "attack" && inv["the-drake"][ctx.poseAt(a, Date.now()).k] === "bite",
     "pose=" + inv["the-drake"][ctx.poseAt(a, Date.now()).k]);
 }
-// AND THE FLIGHT HAS ITS TWO ENDS. takeoff at the very start, dive on the way
-// down, both drake-only; a bird still climbs out on the beat and glides home.
+// AND THE FLIGHT HAS ITS TWO ENDS. takeoff at the very start, landing at the
+// end (no dive since the 2026-12-05 redraw); a bird still climbs out on the beat and glides home.
 {
   const arc = (id, at) => { const b = mk(id); b.phase="travel"; b.t = 2.6*at;
     return inv[id][ctx.poseAt(b, Date.now()).k]; };
   t("the drake shoves off the ground", arc("the-drake",0.05)==="takeoff", arc("the-drake",0.05));
   t("...glides", arc("the-drake",0.45)==="glide", arc("the-drake",0.45));
-  t("...stoops before it lands", arc("the-drake",0.70)==="dive", arc("the-drake",0.70));
   t("...and puts them out at the end", arc("the-drake",0.92)==="landing", arc("the-drake",0.92));
   // BY FRAME, NOT BY NAME. The down-beat shares the glide's drawing, so asking
   // for the name back gets "glide" - correct behaviour, wrong question.
@@ -220,7 +218,7 @@ t("the killing blow reads as death, not a flinch",a.phase==="death");ctx.clr();
     w0.phase !== "travel" && w2.phase !== "travel", w0.phase + "/" + w2.phase);
 }
 a=mk("the-pale-drake");ctx.set([a]);ctx.mobBeat(null,["the-pale-drake"],null);into(a,0.1);
-t("the drake uses its own drawn recoil",inv["the-pale-drake"][ctx.poseAt(a,Date.now()).k]==="hit","pose="+inv["the-pale-drake"][ctx.poseAt(a,Date.now()).k]);
+t("the drake, with no hit drawn, recoils on its alert",a.phase==="hit"&&inv["the-pale-drake"][ctx.poseAt(a,Date.now()).k]==="alert","pose="+inv["the-pale-drake"][ctx.poseAt(a,Date.now()).k]);
 a=mk("hill-wolf");ctx.set([a]);ctx.mobBeat(null,["hill-wolf"],null);into(a,0.1);
 t("everything else still flinches on idle",inv["hill-wolf"][ctx.poseAt(a,Date.now()).k]==="idle");
 

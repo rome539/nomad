@@ -238,8 +238,11 @@ function mayFill(z: ZoneDO, room: string, w: Ways): boolean {
 function side(dir: string | undefined): string {
   return !dir ? "nearby" : dir === "up" ? "overhead" : dir === "down" ? "underfoot" : "to the " + dir;
 }
-function tell(z: ZoneDO, room: string, line: string): void {
-  z.roomFeed(room, line, undefined, false, "evt sfx-stoneshift");
+// Each line plays its own sound in the room (rome, 2026-12-04): the stone's grind
+// for the slabs and the shifting rooms, the rockfall for the roof coming down,
+// and the water for the water.
+function tell(z: ZoneDO, room: string, line: string, sfx: "stoneshift" | "rubble" | "floodrise" | "flooddrain" = "stoneshift"): void {
+  z.roomFeed(room, line, undefined, false, `evt sfx-${sfx}`);
 }
 
 // ---- A RESTART -----------------------------------------------------------------
@@ -328,7 +331,7 @@ function falls(z: ZoneDO, w: Ways, now: number): string[] | undefined {
   closeWay(z, a, b);
   w.falls.push({ a, b, at: now });
   for (const [room, dir] of [[a, dirA], [b, dirB]] as const) {
-    tell(z, room, `With a crack like a beam going, the roof ${side(dir)} comes down, and rock pours into the way until it is choked to the roof.`);
+    tell(z, room, `With a crack like a beam going, the roof ${side(dir)} comes down, and rock pours into the way until it is choked to the roof.`, "rubble");
     z.roomSound(room, "Rock comes down {dir}, a long roar of it, and then the grit trickling after.", undefined, undefined, true, { act: "rubble" });
   }
   return [a, b];
@@ -405,10 +408,10 @@ function water(z: ZoneDO, w: Ways, now: number): void {
   const drained = w.shut.filter((r) => !keep.includes(r));
   w.shut = keep;
   for (const r of filled) {
-    tell(z, r, "The water comes up the last of the way to the roof. There is air only where you came in; the way out is the way you came.");
+    tell(z, r, "The water comes up the last of the way to the roof. There is air only where you came in; the way out is the way you came.", "floodrise");
     for (const c of z.creatures.values()) if (c.roomId === r && !BREATHES_WATER.has(c.templateId)) c.nextWanderAt = Math.min(c.nextWanderAt, now);
   }
-  for (const r of drained) tell(z, r, "The water drops away from the roof, and there is air over it again.");
+  for (const r of drained) tell(z, r, "The water drops away from the roof, and there is air over it again.", "flooddrain");
   if (w.level !== was) {
     // ONLY WHERE IT MOVES (2026-12-01): the wet rooms stop at the knee while the
     // low ways go on up, and every one of them was told rising, then going down,
@@ -420,7 +423,7 @@ function water(z: ZoneDO, w: Ways, now: number): void {
     const depth = (_r: string, l: number) => Math.min(l, 2);
     for (const r of [...FLOOD_RISE_ROOMS, ...FLOOD_SHUT_ROOMS]) {
       if (filled.includes(r) || drained.includes(r) || depth(r, w.level) === depth(r, was)) continue;
-      tell(z, r, line);
+      tell(z, r, line, w.level > was ? "floodrise" : "flooddrain");
     }
   }
 }

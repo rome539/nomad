@@ -15,6 +15,7 @@ import type { Creature, Session } from "./zone-types";
 import {
   STARVE_HUNTERS, SMALL_HUNTERS, HOLLOW, SENTINELS, DROWNERS, AGGRESSIVE, HUNGRY_AT,
   MAN_HUNTER_BIRTH_ODDS, MAN_HUNTER_SCENT_ROOMS, MAN_HUNTER_CHECK_MS,
+  SUMMIT_BOSSES, DRAKE_MAN_EATER_ODDS,
 } from "./zone-data";
 import * as chronicle from "./chronicle";
 
@@ -26,6 +27,7 @@ export function canManHunt(templateId: string): boolean {
 
 /** The birth roll: the time it was marked, or undefined. `roll` is the dice (Math.random by default). */
 export function bornManHunter(templateId: string, now: number, roll = Math.random()): number | undefined {
+  if (SUMMIT_BOSSES.has(templateId)) return roll < DRAKE_MAN_EATER_ODDS ? now : undefined; // one drake in four
   return canManHunt(templateId) && roll < MAN_HUNTER_BIRTH_ODDS ? now : undefined;
 }
 
@@ -70,7 +72,7 @@ export function seek(z: ZoneDO, now: number): void {
     if (c.manHunting) { c.manHunting = undefined; c.walkingTo = undefined; }
   }
   for (const c of z.creatures.values()) {
-    if (!c.manHunter) continue;
+    if (!c.manHunter || SUMMIT_BOSSES.has(c.templateId)) continue; // a man-eating drake hunts from the air, not by walking to you
     const idle = c.hp > 0 && !c.target && !c.asleep && !c.heldBy && !c.holding && c.aloft === undefined && c.hunger >= HUNGRY_AT;
     let goal: Session | undefined;
     if (idle) {

@@ -22,7 +22,7 @@ import {
   MAP_ITEMS, DETAILED_MAP, CRUDE_MAP, FULL_MAP, CRUDE_FILL_MIN, CRUDE_FILL_MAX,
   GROUNDS_ROOMS, OVERWORKS_ROOMS, WARRENS_ROOMS, JOURNAL_ITEM, MOB_TRAIT_DOES, MOB_TRAITS, MOB_FAMILY_NAME,
   THIEVES, RUNNERS, BROODERS, SENTINELS, DROWNERS, LURKERS, ROOTED, FIREKEEPERS, CORRODERS,
-  REVENANTS, AGGRO_SCAVENGERS, SCAVENGERS, PATROLS, LISTENERS, HOLLOW,
+  REVENANTS, AGGRO_SCAVENGERS, SCAVENGERS, trueScavenger, PATROLS, LISTENERS, HOLLOW,
   MILESTONES, MILESTONE_CAP, MILESTONE_SHOW, MAP_BAND_OF, HAMLET_ROOMS, HAMLET_CAPTIONS,
   GATE_TELLINGS, DOOR_TELLINGS, DOOR_TELLING_ODDS, ARC_TELLINGS, ARC_TELLING_ODDS, ARC_BAND,
 } from "./zone-data";
@@ -612,7 +612,7 @@ function creatureNature(id: string): string {
   if (CORRODERS.has(id)) return "It does not want your blood. Its touch is rust — every blow blooms green on what you WEAR, and it will patiently eat you out of your kit. Fight it naked or fight it fast.";
   if (REVENANTS.has(id)) return "It does not stay down — put it to nothing and it rises again, weaker, to come once more.";
   if (AGGRO_SCAVENGERS.has(id)) return "A scavenger that guards its kills — walk in on one feeding and it turns on you.";
-  if (SCAVENGERS.has(id)) return "A scavenger. It roams the dark eating the dead, and grows bold as it gorges.";
+  if (trueScavenger(id)) return "A scavenger. It roams the dark eating the dead, and grows bold as it gorges.";
   if (PATROLS[id]) return "It walks an endless round of the halls and never breaks stride.";
   if (LISTENERS.has(id)) return "Hollow and blind, but it HEARS — a still, quiet wanderer it lets pass.";
   if (HOLLOW.has(id)) return "Hollow — nothing inside. It does not bleed, hunger, or tire.";

@@ -77,6 +77,7 @@ import {
   LANTERN_ITEM, LANTERN_FAT_MS, SLOT_WORD, isLantern, lumpMs,
   RANGERS, HUNGRY_AT, PATROLS, patrolRoute,
   HARMONICA_ID, HARMONICA_TUNES, HARMONICA_WAKE,
+  STEEL_FIGHTERS, materialOf,
 } from "./zone-data";
 import { gatehouseFeed, inStock, throughTheDoor, worksBar, boxToHand, benchStore } from "./gate";
 
@@ -3458,6 +3459,28 @@ const LISTEN_DIRS: Record<string, string> = {
   w: "west", west: "west", u: "up", up: "up", d: "down", down: "down",
 };
 
+// STEEL ON STEEL (rome, 2026-12-04): a fight in this room where a wanderer's
+// steel blade meets steel on the other side - one of the STEEL_FIGHTERS, or a
+// wanderer with a steel blade or steel worn on them.
+function steelWorn(z: ZoneDO, s: Session, weaponOnly: boolean): boolean {
+  return s.items.some((c) => {
+    if (!c.equipped) return false;
+    const slot = z.world!.itemTemplates.get(c.itemId)?.slot ?? "";
+    return (weaponOnly ? slot === "weapon" : slot !== "") && materialOf(c.itemId) === "steel";
+  });
+}
+export function steelFight(z: ZoneDO, roomId: string): boolean {
+  for (const s of z.sessions.values()) {
+    if (s.roomId !== roomId || z.outOfWorld(s) || !steelWorn(z, s, true)) continue;
+    const foe = s.target ? z.creatures.get(s.target) : undefined;
+    if (foe && foe.roomId === roomId && STEEL_FIGHTERS.has(foe.templateId)) return true;
+    for (const c of z.creatures.values()) if (c.roomId === roomId && c.target === s.pubkey && STEEL_FIGHTERS.has(c.templateId)) return true;
+    const other = s.pvpTarget ? [...z.sessions.values()].find((o) => o.pubkey === s.pvpTarget && o.roomId === roomId) : undefined;
+    if (other && steelWorn(z, other, false)) return true;
+  }
+  return false;
+}
+
 type ListenCue = { mob?: string; act: string; dir: string };
 function heardIn(z: ZoneDO, roomId: string, cues?: ListenCue[], dir = ""): string {
   const world = z.world!;
@@ -3465,6 +3488,7 @@ function heardIn(z: ZoneDO, roomId: string, cues?: ListenCue[], dir = ""): strin
   const fighting =
     [...z.creatures.values()].some((c) => c.roomId === roomId && c.target) ||
     [...z.sessions.values()].some((s) => s.roomId === roomId && !z.outOfWorld(s) && z.inCombat(s));
+  if (fighting && steelFight(z, roomId)) { cues?.push({ act: "clash", dir }); return "steel ringing on steel — blows landing, and breathing that breaks"; }
   if (fighting) { cues?.push({ act: "fight", dir }); return "the sounds of a fight — blows landing, and breathing that breaks"; }
   // The loudest standing thing: a bespoke voice if it has one, else its
   // family's register. More than one audible and the ear can tell.

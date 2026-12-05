@@ -1215,8 +1215,8 @@ if (given.length) {
   if (!why.length) console.error("    (in no set that wants a frame)");
 }
 
-const COLS = { 4: 2, 6: 3, 8: 4, 9: 3, 12: 4 }[poses.length];
-if (!COLS) { console.error(poses.length + " poses — the cutter takes 4, 6, 8, 9 or 12"); process.exit(2); }
+const COLS = { 4: 2, 6: 3, 8: 4, 9: 3, 12: 4, 14: 4, 16: 4, 18: 6 }[poses.length]; // 16 = 4x4 and 14 = 4x4 with two empty cells, 18 = 6x3: the drakes on one sheet, so every frame is one animal (2026-12-05)
+if (!COLS) { console.error(poses.length + " poses — the cutter takes 4, 6, 8, 9, 12, 16 or 18"); process.exit(2); }
 const ROWS = Math.ceil(poses.length / COLS);
 const W = COLS * 512, H = ROWS * 512;
 

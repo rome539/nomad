@@ -39,7 +39,7 @@ import * as groups from "./groups";
 import * as squads from "./squads";
 import { underCover, MAP_QUARTERS } from "./detail";
 import {
-  tiedHome, FORGET_MS, FORGET_DEFAULT, GRUDGE_MAX, SCAVENGERS, CARRION_TOO, DRINKERS, AGGRO_SCAVENGERS, SCAVENGER_BOLD_AT, SCAVENGER_CARRY_CAP, SCOOP_GRACE_MS, SCOOP_NOSE_MS, SCENT_FRESH_MS, SCENT_HEED_ODDS,
+  tiedHome, FORGET_MS, FORGET_DEFAULT, GRUDGE_MAX, SCAVENGERS, CARRION_TOO, trueScavenger, boldFromKills, eatsCarrion, haulsLoot, HYENA_LINE, DRINKERS, AGGRO_SCAVENGERS, SCAVENGER_BOLD_AT, SCAVENGER_CARRY_CAP, SCOOP_GRACE_MS, SCOOP_NOSE_MS, SCENT_FRESH_MS, SCENT_HEED_ODDS,
   HOARDERS, HOARD_CARRY_CAP, HOARD_KEEP, HOARD_DEN_MS, HOARD_TRAIL_MS, HOARD_SPOOK_MS,
   CUDDLE_ODDS, CUDDLE_COLD_MULT, MOURN_FRESH_MS, MOURN_VIGIL_MS, MURMUR_ODDS, MURMUR_BLOOD_ODDS, MURMUR_COOLDOWN_MS,
   BLOOD_MOON_HOLLOW_DMG_MULT, BLOOD_MOON_EYES_READ, BLOOD_MOON_EYES_ROOM, BLOOD_MOON_WAKERS, BLOOD_MOON_WAKE_TELLS,
@@ -59,7 +59,7 @@ import {
   PREYS_ON, PACK_PREY, PREDATION_ODDS, STARVE_HUNTERS, SMALL_HUNTERS, ECO_LINES, ECO_SLOWEST, CARRION_ROOMS, HUNTS_NOT_CARRION,
   SUMMIT_BOSS, SUMMIT_BOSSES, DRAKE_ROUSED_MS, DRAKE_WINDUP_MS, DRAKE_BREATH_EVERY_MS, DRAKE_BREATH_MIN, DRAKE_BREATH_MAX,
   DRAKE_AIR_MS, DRAKE_AIR_EVERY_MS, DRAKE_AIR_AT, DRAKE_DIVE_MIN, DRAKE_DIVE_MAX, ARMOR_K,
-  DRAKE_RANGE, DRAKE_TURN_MIN, DRAKE_PREY_MIN_HP, DRAKE_OVER, DRAKE_HUNT_WAIT_MS, DRAKE_HUNGER_MULT, SLOW_EATERS,
+  DRAKE_RANGE, DRAKE_TURN_MIN, DRAKE_PREY_MIN_HP, DRAKE_OVER, DRAKE_HUNT_WAIT_MS, DRAKE_HUNGER_MULT, SLOW_EATERS, DRAKE_AFIELD_MS, DRAKE_HOME_LEG_MS, LIVING_PEOPLE,
   STANCE, WOUNDED_FRACTION, WOUNDED_DMG_MULT, DEEP_HEART, KINGS_ROOMS_DEEP,
   WARY_BOLT_ODDS, SCAVENGER_HEAL, bodyOf, CORPSE_TRACES, DEN_MOVES, CROWS, CROW_ROUSE_RADIUS, CROW_CALL_ODDS, KILL_TAKERS, KILL_FRESH_MS, MOBBED_OWLS, OWL_MOB_REARM_MS, NOISE_COVER, CAVE_DWELLERS, DEFENDS_CAVE, HUNTS_WHEN_HUNGRY, CAVE_HOLD_MIN_MS, CAVE_HOLD_MAX_MS, DIRE_ROUSE_MS, HOLLOW, CORRODERS, LISTENERS, LURKERS, ROOTED, PROVISIONED, DROWNERS, VERMIN, FORAGE_ROOMS, FORAGE_HEAL, FORAGE_RAIN_MULT, MAST_FORAGE_MULT, WRACK_FORAGE_MULT, GRAZERS, MOB_TRAIT_ODDS, MOB_BAD_SHARE, FLIGHT_BATS, NOT_UNDERGROUND, MOB_ARMOR_TOP, MOB_TRAIT_HP, MOB_TRAIT_DMG, MOB_BRINE_SLOW_MULT, MOB_TRAIT_TELL, MOB_TRAITS, MOB_HELD_RECHECK_MS, MOB_STARVELING_MULT, MOB_BONE_CRACKER_MULT, MOB_BOLTHOLE_MULT, MOB_HALFBLIND_MULT,
   HEARTH_DRAW_EVERY_MS, HEARTH_DRAW_ODDS,
@@ -278,7 +278,7 @@ function mobFamily(tmpl: MobTemplate): string | null {
   if (DROWNERS.has(tmpl.id)) return "drowner";
   if (LURKERS.has(tmpl.id)) return "lurker";
   if (THIEVES.has(tmpl.id)) return "thief";
-  if (SCAVENGERS.has(tmpl.id) && !CARRION_TOO.has(tmpl.id)) return "scavenger"; // the ones that eat the dead besides keep their own kind
+  if (trueScavenger(tmpl.id)) return "scavenger"; // the ones that eat the dead besides keep their own kind
   if (GRAZERS.has(tmpl.id) || RUNNERS.has(tmpl.id)) return "runner";
   if (PREYS_ON.has(tmpl.id)) return "hunter"; // the toothed things that prey on others
   // VERMIN AND COILS LAST, and they catch FAR less than the size of those sets
@@ -540,7 +540,7 @@ export function joinSameRoomFight(z: ZoneDO, roomId: string): void {
       // elbow watched. PACK_CALLERS ∩ SCAVENGERS is precisely the two wolves —
       // the dogs aren't carrion, the hyenas don't call — so the hyena keeps its
       // rule and the wolf gets a wolf's.
-      if (SCAVENGERS.has(tmpl.id) && !PACK_CALLERS.has(tmpl.id) && !CARRION_TOO.has(tmpl.id)) continue; // (and those that only eat the dead besides set on a fight as they did)
+      if (trueScavenger(tmpl.id) && !PACK_CALLERS.has(tmpl.id)) continue; // (and those that only eat the dead besides set on a fight as they did)
       // ...and nothing walks away from a kill it already has in its teeth. A
       // wolf with a deer down keeps the deer; the fight in the room is not its
       // business (creature-on-creature holds don't set `target`, so the guard
@@ -937,7 +937,7 @@ export function creatureTell(z: ZoneDO, creature: Creature, viewer: string): str
         : "padding toward water, tongue lolling";
     }
     if (creature.curious && creature.curious !== creature.roomId) {
-      return SCAVENGERS.has(creature.templateId)
+      return trueScavenger(creature.templateId)
         ? "casting after a scent, nose to the ground"
         : "moving toward something only it has heard";
     }
@@ -1416,7 +1416,7 @@ export function lionStalks(z: ZoneDO, creature: Creature): string | undefined {
 }
 
 function huntGround(z: ZoneDO, creature: Creature, now: number): string | undefined {
-  const prey = PREYS_ON.get(creature.templateId);
+  const prey = withPeople(creature, PREYS_ON.get(creature.templateId));
   if (!prey?.size || (creature.hunger ?? 0) < HUNGRY_AT) {
     creature.huntFor = undefined;
     return undefined;
@@ -1529,7 +1529,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // Every gate is the dungeon's threshold — cold air and the way out. No
     // ordinary creature holds a doorway, so a respawn is never spawn-camped
     // where it appears. (The boss may go anywhere; it fears nothing.)
-    if (!bossStands(tmpl)) {
+    if (!bossStands(tmpl) || drakeAfield(creature) !== undefined) {
       const inner = exits.filter((e) => !world.entryRooms.has(e.to_room));
       if (inner.length) exits = inner; // never strand a creature with no exits
     }
@@ -1622,7 +1622,12 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       const inside = exits.filter((e) => z.regionOf(e.to_room) === "cave");
       if (inside.length) exits = inside;
     }
-    if (mode === "wander" && !CAVE_WALKERS.has(tmpl.id) && !whiteroe.roams(creature) && creature.home && !bossStands(tmpl) && !patrolRoute(tmpl.id, creature.home) && creature.drift === undefined && !chaseTo) {
+    // THE DRAKE DOWN FROM THE SKY keeps to the country it landed in (rome, 2026-12-05).
+    if (mode === "wander" && drakeAfield(creature) !== undefined) {
+      const here = exits.filter((e) => z.regionOf(e.to_room) === z.regionOf(creature.roomId) && OUTDOOR_ROOMS.has(e.to_room));
+      if (here.length) exits = here;
+    }
+    if (mode === "wander" && !CAVE_WALKERS.has(tmpl.id) && !whiteroe.roams(creature) && creature.home && (!bossStands(tmpl) || drakeAfield(creature) !== undefined) && !patrolRoute(tmpl.id, creature.home) && creature.drift === undefined && !chaseTo) {
       // A HUNGRY THING LEAVES. Where the territory pull is anchored: normally
       // the den, but a hunter whose own ground has nothing left to eat walks to
       // where the food is instead (huntGround). Everything below is unchanged —
@@ -1735,7 +1740,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // SCENT_FRESH_MS, and the hyena drifts toward it instead of wandering blind
     // — odds-gated so it's a drift, not a magnet. Sets `curious`, and the
     // curious walk below does the moving: one sniff is one look, like a noise.
-    if (mode === "wander" && !creature.curious && !creature.target && SCAVENGERS.has(creature.templateId)) {
+    if (mode === "wander" && !creature.curious && !creature.target && trueScavenger(creature.templateId)) { // the nose is a scavenger's own; eating the dead besides does not give it (2026-12-05)
       const bloody = exits.filter((e) => {
         const list = z.traces.get(e.to_room) ?? [];
         return list.some((t) => (t.kind === "drip" || t.kind === "blood") && now - t.at < SCENT_FRESH_MS);
@@ -1802,7 +1807,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // tree-line IS the storm's telegraph: watch the grounds empty and you know
     // what's coming before the first drop. (Scavengers stay out in it; the
     // downpour is their hunting weather — see scavengerBold.)
-    if (mode === "wander" && events.rainDrives(z, creature.roomId) && !SCAVENGERS.has(tmpl.id)) {
+    if (mode === "wander" && events.rainDrives(z, creature.roomId) && !trueScavenger(tmpl.id)) {
       // Indoors, or under a closed canopy. The canopy half is new (2026-08-08):
       // every wood room is OUTDOOR_ROOMS, so out here this filter matched
       // nothing at all and the wood's game stood in the rain because there was
@@ -1844,6 +1849,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
 
     let exit = exits[randInt(0, exits.length - 1)];
     let investigating = false;
+    let deadWay: typeof exits[number] | undefined; // the way to the dead, asked at most once (below)
     // A ROAD SQUAD CROSSES ITS GATE IN ONE STEP (2026-11-13): each road's round runs
     // through a gate no creature stands in, so the step to the room beyond it is
     // taken through it, as a walled-in animal goes home (thresholdStep). Squads only.
@@ -1860,11 +1866,15 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       const toward = exits.find((e) => e.to_room === creature.curious) ?? (squads.ledBy(z, creature) ? squadCross(creature.curious) : undefined);
       if (toward) { exit = toward; investigating = true; }
       creature.curious = null; // one look is all it owes the noise
-    } else if (SCAVENGERS.has(tmpl.id) && (!GRAZERS.has(tmpl.id) || deadScent(z, creature, tmpl, exits))) {
+    } else if (trueScavenger(tmpl.id) || (CARRION_TOO.has(tmpl.id) && (deadWay = deadScent(z, creature, tmpl, exits)))) {
       // Follows the scent of the dead: toward a room that holds corpse-litter.
-      // (A grazer that eats the dead besides follows it only when there is one to
-      // follow; with none, it walks to its grass like any grazer, below.)
-      const scent = deadScent(z, creature, tmpl, exits);
+      // A SCAVENGER WALKS BY IT ALWAYS; ONE THAT EATS THE DEAD BESIDES ONLY WHEN
+      // THERE IS A WAY TO ONE (2026-12-05). With none, the spider, the polecat, the
+      // hog and the crayfish go on below as they always did: hunger, the larder,
+      // their own ways. (This read `!GRAZERS || deadScent`, so a spider or a polecat
+      // with no body near took this branch, went nowhere in particular, and never
+      // reached its hunger.) The scent is asked once, here, and only by those.
+      const scent = CARRION_TOO.has(tmpl.id) ? deadWay : deadScent(z, creature, tmpl, exits);
       if (scent) exit = scent;
       creature.curious = null;
     } else if (creature.hunger >= HUNGRY_AT && !HOLLOW.has(tmpl.id)) {
@@ -2246,7 +2256,7 @@ export function towardBody<E extends { to_room: string }>(z: ZoneDO, c: Creature
  *  at GRAZE_AT, as a grazer does (rome, 2026-11-08: bodies lay uneaten until
  *  something was already starving); vermin and lurkers still wait to be hungry. */
 export function deadEatsAt(templateId: string): number {
-  return SCAVENGERS.has(templateId) ? GRAZE_AT : HUNGRY_AT;
+  return eatsCarrion(templateId) ? GRAZE_AT : HUNGRY_AT;
 }
 
 export function eatsAt(templateId: string): number {
@@ -2421,8 +2431,19 @@ export function woundedPreyHunts(z: ZoneDO, creature: Creature): boolean {
 export function packmates(a: Creature, b: Creature): boolean {
   return !!a.group && a.group === b.group;
 }
+/** What it eats, and the living people besides when it carries the man-eater's mark (rome, 2026-12-05). */
+function withPeople(creature: Creature, eats: Set<string> | null | undefined): Set<string> | null {
+  if (!creature.manHunter) return eats ?? null;
+  return new Set([...(eats ?? []), ...LIVING_PEOPLE]);
+}
 function preyHere(z: ZoneDO, creature: Creature): Set<string> | null {
-  const solo = PREYS_ON.get(creature.templateId);
+  // THE DRAKE ON THE GROUND HUNTS ON FOOT (rome, 2026-12-05): anything in the room it
+  // would have stooped on, until it is fed.
+  if (drakeAfield(creature) !== undefined) {
+    const here = new Set(z.creaturesInRoom(creature.roomId).map((c) => c.templateId).filter((id) => drakeEats(z, id, !!creature.manHunter)));
+    return here.size ? here : null;
+  }
+  const solo = withPeople(creature, PREYS_ON.get(creature.templateId));
   const pack = PACK_PREY.get(creature.templateId);
   if (!pack) return solo ?? null;
   const line = z.variantBase.get(creature.templateId) ?? creature.templateId;
@@ -2610,7 +2631,7 @@ export async function predation(z: ZoneDO, creature: Creature, now: number): Pro
       if (dragged) creature.prey = vt.name;
       else ate(creature, undefined, undefined, fedFrom4 - creature.hunger, undefined, victim.templateId);
       creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(2, Math.round(vt.max_hp / 6)));
-      if (SCAVENGERS.has(creature.templateId)) creature.fed = (creature.fed ?? 0) + 1;
+      if (boldFromKills(creature.templateId)) creature.fed = (creature.fed ?? 0) + 1;
       z.roomFeed(creature.roomId, dragged ? `${cap(tmpl.name)} runs down ${vt.name}, takes it by the neck, and starts to drag it away.`
         : `${cap(tmpl.name)} runs down ${vt.name} and tears into it.`, undefined, false);
       z.roomSound(creature.roomId, "A short, wet scuffle ends somewhere {dir}.", undefined, undefined, false, { mob: creature.templateId, act: "fight" });
@@ -2690,7 +2711,7 @@ export async function worryPrey(z: ZoneDO, creature: Creature, now: number): Pro
     if (dragged) creature.prey = vt.name;
     else ate(creature, undefined, undefined, fedFrom5 - creature.hunger, undefined, victim.templateId);
     creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(2, Math.round(vt.max_hp / 6)));
-    if (SCAVENGERS.has(creature.templateId)) creature.fed = (creature.fed ?? 0) + 1;
+    if (boldFromKills(creature.templateId)) creature.fed = (creature.fed ?? 0) + 1;
     z.roomFeed(creature.roomId, dragged ? `${cap(tmpl.name)} finishes it, takes it by the neck, and starts to drag it away.`
       : `${cap(tmpl.name)} finishes it, and stands over what is left.`, undefined, false);
     z.roomSound(creature.roomId, "A short, wet scuffle ends somewhere {dir}.", undefined, undefined, false, { mob: creature.templateId, act: "fight" });
@@ -2748,7 +2769,7 @@ export function preyFalls(z: ZoneDO, victim: Creature, vt: MobTemplate, by?: str
   // hunting weather: under a downpour every outdoor scavenger turns bold —
   // the hyenas love the storm (rome's living-world layer, 067).
 export function scavengerBold(z: ZoneDO, creature: Creature): boolean {
-    if (!SCAVENGERS.has(creature.templateId)) return false;
+    if (!eatsCarrion(creature.templateId)) return false;
     if ((creature.fed ?? 0) >= SCAVENGER_BOLD_AT) return true;
     // Hunting weather, all three kinds: the rain's noise, the fog's blindness,
     // and the dark itself — an outdoor scavenger is bolder at night same as
@@ -2765,6 +2786,9 @@ export function scavengerBold(z: ZoneDO, creature: Creature): boolean {
     // isDark: the mountain goes dark like everywhere else outside), so the
     // ordinary outdoor test covers it and the extra clause would only say the
     // same thing twice.
+    // ...and the weather is a scavenger's own: one that eats the dead besides goes
+    // bold on what it ate and nothing else (2026-12-05).
+    if (!trueScavenger(creature.templateId)) return false;
     return events.raining(z, creature.roomId) || events.foggy(z, creature.roomId)
       || (OUTDOOR_ROOMS.has(creature.roomId) && z.isDark(creature.roomId));
   }
@@ -2868,6 +2892,7 @@ export function walksAnyway(creature: Creature): boolean {
   if (WALKING_DEAD.has(creature.templateId)) return true; // the crossing's dead walk their ground (zone-data)
   if (CAVE_WALKERS.has(creature.templateId)) return true; // the lamp-man walks the cave
   if (HUNTS_OFF_GROUND.has(creature.templateId) && (creature.hunger ?? 0) >= HUNGRY_AT) return true; // hungry, the brood goes hunting
+  if (drakeAfield(creature) !== undefined) return true; // the drake down where it killed walks that ground (rome, 2026-12-05)
   return !!creature.home && creature.roomId !== creature.home;           // displaced: it goes back
 }
 
@@ -3166,6 +3191,17 @@ export function biteOf(templateId: string, maxHp: number): { bite: number; size:
   return { bite: Math.ceil(size / 2), size };
 }
 
+/** WHO EATS THE DEAD, ASKED ONE WAY BY EVERY CLOCK (2026-12-05). The live beat and the
+ *  slow clock each wrote their own gate, and the slow one barred the gorge (a
+ *  scavenger's first SCAVENGER_BOLD_AT bodies, taken hungry or not) that the live one
+ *  allowed. The hunger rule lives in scavengerFeeds; this only says who comes to it:
+ *  the eaters of the dead, the vermin and the lurkers. The replay does not call it
+ *  (its meals would be stamped on the real clock, not the gap's). */
+export function feedsOnDead(z: ZoneDO, creature: Creature, silent: boolean): void {
+  const id = creature.templateId;
+  if (eatsCarrion(id) || VERMIN.has(id) || LURKERS.has(id)) scavengerFeeds(z, creature, silent);
+}
+
 export function scavengerFeeds(z: ZoneDO, creature: Creature, silent: boolean): void {
     if (fightIn(z, creature.roomId)) return; // no meal starts in the middle of a fight
     // ...nor while it is still eating the last one (rome, 2026-11-18: a raven took a
@@ -3193,7 +3229,7 @@ export function scavengerFeeds(z: ZoneDO, creature: Creature, silent: boolean): 
     // what turns it bold. `fed` only ever climbs and dies with the animal, so
     // that is three corpses in a lifetime, not three per battlefield. After
     // that it eats like everything else in the world: when it is hungry.
-    const gorging = SCAVENGERS.has(creature.templateId) && (creature.fed ?? 0) < SCAVENGER_BOLD_AT;
+    const gorging = eatsCarrion(creature.templateId) && (creature.fed ?? 0) < SCAVENGER_BOLD_AT;
     if (creature.hunger < deadEatsAt(creature.templateId) && !gorging) return;
     const list = z.traces.get(creature.roomId);
     if (!list) return;
@@ -3271,8 +3307,9 @@ export function scavengerFeeds(z: ZoneDO, creature: Creature, silent: boolean): 
       z.fxFed(creature.roomId, creature.templateId);
       // The dire-hyena feeding on a fallen hyena — its own included — is a colder
       // thing than gnawing a rat. Name it when it happens.
-      const hyenaKin = new Set([...SCAVENGERS].map((id) => z.world!.mobTemplates.get(id)?.name));
-      const ownDead = creature.templateId === "dire-hyena" && !!eaten.label && hyenaKin.has(eaten.label);
+      // ...its own: the hyenas and their rare bloods, by line (2026-12-05). This read
+      // every scavenger's name, so a spider or a hog became the dire hyena's kin.
+      const ownDead = creature.templateId === "dire-hyena" && !!deadT && HYENA_LINE.has(z.variantBase?.get(deadT.id) ?? deadT.id);
       // A drowned thing doesn't tear at a body — it takes it under, and the
       // water does the rest. Its own line, and its own quieter sound.
       const drowner = DROWNERS.has(creature.templateId);
@@ -3533,7 +3570,7 @@ export function waters(z: ZoneDO, creature: Creature, now: number): void {
     }
     // One at the hole: if a packmate is drinking or already padding over, wait.
     const busy = [...z.creatures.values()].some(
-      (c) => c.id !== creature.id && SCAVENGERS.has(c.templateId)
+      (c) => c.id !== creature.id && trueScavenger(c.templateId)
         && (c.wateringTo === dest || (c.roomId === dest && !c.target)),
     );
     if (busy) {
@@ -4162,7 +4199,7 @@ export function ratCuddles(z: ZoneDO, creature: Creature, now: number): void {
   // snuffling leaking through the walls. Step back in and it abandons the try.
 export function scavengerScoops(z: ZoneDO, creature: Creature): void {
     const hoarder = HOARDERS.has(creature.templateId);
-    if (!hoarder && !SCAVENGERS.has(creature.templateId)) return;
+    if (!hoarder && !haulsLoot(creature.templateId)) return;
     // Standing in its own den with a full enough pocket, a hoarder sheds one
     // piece onto the pile before it goes looking for more. This runs BEFORE the
     // cap check: a hoarder at capacity is exactly the one that should be
@@ -5176,19 +5213,24 @@ function overhead(z: ZoneDO, band: string, west: boolean, home: string): void {
 // and the drowners are under the water. A boss is not prey to another boss, a
 // hidden lurker is hidden from above as well as from you, and something already
 // held in another animal's jaws is somebody else's kill.
-function stoopTarget(z: ZoneDO, band: string): Creature | null {
-  const world = z.world!;
+function stoopTarget(z: ZoneDO, band: string, manEater = false): Creature | null {
   const found: Creature[] = [];
   for (const c of z.creatures.values()) {
     if (c.aloft !== undefined || c.hidden || c.heldBy) continue;
     if (z.regionOf(c.roomId) !== band || !OUTDOOR_ROOMS.has(c.roomId)) continue;
-    const t = world.mobTemplates.get(c.templateId);
-    if (!t || t.is_boss || t.max_hp < DRAKE_PREY_MIN_HP) continue;
-    const fam = mobFamily(t);
-    if (!fam || fam === "hollow" || fam === "drowner") continue;
-    found.push(c);
+    if (drakeEats(z, c.templateId, manEater)) found.push(c);
   }
   return found.length ? found[randInt(0, found.length - 1)] : null;
+}
+
+/** What the drake takes: an animal worth the trouble (never a boss, the hollow or a drowner), and people if it is a man-eater. */
+function drakeEats(z: ZoneDO, templateId: string, manEater: boolean): boolean {
+  const t = z.world!.mobTemplates.get(templateId);
+  if (!t || t.is_boss) return false;
+  if (LIVING_PEOPLE.has(templateId)) return manEater; // a man-eater takes people too
+  if (t.max_hp < DRAKE_PREY_MIN_HP) return false;
+  const fam = mobFamily(t);
+  return !!fam && fam !== "hollow" && fam !== "drowner";
 }
 
 export function drakePassage(z: ZoneDO, now: number): void {
@@ -5198,6 +5240,14 @@ export function drakePassage(z: ZoneDO, now: number): void {
     if (!SUMMIT_BOSSES.has(creature.templateId)) continue;
     const tmpl = world.mobTemplates.get(creature.templateId);
     if (!tmpl) continue;
+
+    // ---- it is down where it killed, walking that ground ----
+    if (drakeAfield(creature) !== undefined) {
+      if (now < (creature.awayUntil ?? 0) || creature.target || creature.asleep || creature.heldBy || eatingNow(creature, now)) continue;
+      if ([...z.sessions.values()].some((s) => s.target === creature.id)) continue; // never out of a fight
+      drakeGoesHome(z, creature, tmpl, now);
+      continue;
+    }
 
     // ---- it is out ----
     if (creature.aloft !== undefined) {
@@ -5229,11 +5279,11 @@ export function drakePassage(z: ZoneDO, now: number): void {
       // size down except the ring it nests in, and the mountain is home ground
       // that was eaten bare long ago. The last homeward leg is always the
       // mountain, so without this the hungry return would hunt it.
-      const hunting = idx >= turn && creature.prey === undefined && plan[idx] !== DRAKE_RANGE[0];
+      const hunting = !creature.homeward && idx >= turn && creature.prey === undefined && plan[idx] !== DRAKE_RANGE[0];
       // A band gets ONE event, and the stoop is the better one: it only merely
       // passes over if there was nothing down there worth taking.
       if (!(hunting && drakeStoops(z, creature, plan[idx]))) {
-        overhead(z, plan[idx], idx <= turn, creature.roomId);
+        overhead(z, plan[idx], !creature.homeward && idx <= turn, creature.roomId);
       }
       continue;
     }
@@ -5288,25 +5338,76 @@ function strideOf(creature: Creature, now: number): number {
   return Math.max(4_000, Math.round(((creature.aloft ?? now) - now) / legs));
 }
 
-// THE STOOP. It never lands: the room goes dark, the animal is gone, and the
-// weight that took it is already climbing east. preyFalls is the ordinary
-// creature-killed-by-creature path — spoils on the floor, a corpse trace for
-// the scavengers, migration refilling it like any other death — because that is
-// exactly what this is. The kill leaves the world where it was taken and comes
-// back as remains in the ring, which is the carry made true.
+// THE STOOP, AND IT COMES DOWN (rome, 2026-12-05). It used to take the animal
+// without ever touching the ground and carry it home. Now it lands on it: the
+// kill is made in that room (preyFalls, the ordinary creature-killed-by-creature
+// path, so the body is there for the scavengers after it), it eats there, and it
+// stays DRAKE_AFIELD_MS walking the ground round it, hunting on foot, before it
+// flies home (drakeGoesHome). The summit is empty all that time.
 function drakeStoops(z: ZoneDO, creature: Creature, band: string): boolean {
-  const victim = stoopTarget(z, band);
+  const victim = stoopTarget(z, band, !!creature.manHunter);
   if (!victim) return false; // an empty band is an empty band; it goes home hungry
   const world = z.world!;
   const vt = world.mobTemplates.get(victim.templateId)!;
+  const tmpl = world.mobTemplates.get(creature.templateId)!;
   const roomId = victim.roomId;
-  z.roomFeed(roomId, `The whole room goes dark at once — and ${vt.name} is simply not there any more. Something enormous is already climbing away east with it, and it never touched the ground.`);
-  z.roomSound(roomId, "Something screams once {dir}, a long way up, and is cut off.", undefined, undefined, false, { act: "scream" });
-  skySight(z, band, "Something screams a long way off, high up, and stops before it should.", roomId);
+  const now = Date.now();
+  z.roomFeed(roomId, `The whole room goes dark at once, and then something enormous comes down out of it onto ${vt.name}, and the ground takes the weight. ${cap(tmpl.name)} stands over what it killed and eats, and it does not go back up.`);
+  z.roomSound(roomId, "Something screams once {dir}, and then there is a sound like a sail coming down, very large.", undefined, undefined, false, { act: "scream" });
+  skySight(z, band, "Something comes down out of the sky a long way off, and does not go back up.", roomId);
   preyFalls(z, victim, vt, creature.templateId);
-  creature.prey = vt.name;
+  // ONE KILL DOES NOT FILL IT (rome, 2026-12-05): it eats what it took by size,
+  // like any hunter (mealOf), and a deer is a mouthful to it, so it is still
+  // hungry on the ground and goes on killing there until it is fed.
+  const fedFrom = creature.hunger;
+  creature.hunger = Math.max(HUNGER_FLOOR, creature.hunger - mealOf(bodyOf(tmpl.id, tmpl.max_hp), bodyOf(vt.id, vt.max_hp)));
+  ate(creature, undefined, undefined, fedFrom - creature.hunger, undefined, victim.templateId);
+  creature.hp = Math.min(tmpl.max_hp, creature.hp + SCAVENGER_HEAL);
+  creature.home ??= creature.roomId; // the ring it lifted out of: home
+  creature.roomId = roomId;
+  creature.aloft = undefined;
+  creature.flightPlan = undefined;
+  creature.flightIdx = undefined;
+  creature.flightAt = undefined;
+  creature.prey = undefined;
+  creature.awayAt = roomId;
+  creature.awayUntil = now + DRAKE_AFIELD_MS;
+  creature.nextWanderAt = now + randInt(WANDER_MIN_MS, WANDER_MAX_MS);
+  z.creatureNoise(roomId);
+  z.noteCreaturesChanged(); // on the map again, a long way from home
   z.refreshRoomCtx(roomId);
+  z.fxPose(roomId, creature.templateId, "landing");
   return true;
+}
+
+/** The summit's animal down on the ground where it killed: the room it landed in, while its time there lasts. */
+export function drakeAfield(creature: Creature): string | undefined {
+  return SUMMIT_BOSSES.has(creature.templateId) && creature.awayUntil !== undefined && creature.aloft === undefined ? creature.awayAt : undefined;
+}
+
+// ITS TIME ON THE GROUND IS UP, AND IT GOES HOME. Off the map from this beat
+// (aloft), back over every band between here and the mountain, and down into
+// the ring when the last leg is flown (drakeLands).
+function drakeGoesHome(z: ZoneDO, creature: Creature, tmpl: MobTemplate, now: number): void {
+  const from = creature.roomId;
+  const band = z.regionOf(from);
+  const at = DRAKE_RANGE.indexOf(band);
+  const plan = at > 0 ? DRAKE_RANGE.slice(0, at + 1).reverse() : [band, DRAKE_RANGE[0]];
+  creature.awayUntil = undefined;
+  creature.awayAt = undefined;
+  creature.homeward = true;
+  creature.flightPlan = plan;
+  creature.flightIdx = 0;
+  creature.aloft = now + plan.length * DRAKE_HOME_LEG_MS;
+  creature.flightAt = now + DRAKE_HOME_LEG_MS;
+  creature.roomId = creature.home ?? from;
+  releaseHold(z, creature);
+  for (const s of z.sessions.values()) if (s.target === creature.id) s.target = null;
+  z.roomFeed(from, `${cap(tmpl.name)} opens out, and the room is all wind at once. It goes up off the ground without looking at you, and east, home.`);
+  skySight(z, band, "Something huge comes up off the ground a long way off and goes east, toward the mountain.", from);
+  z.creatureNoise(from);
+  z.noteCreaturesChanged(); // off the map from this instant
+  z.refreshRoomCtx(from);
 }
 
 // IT COMES BACK, and if you are still in the ring you are in the ring with it.
@@ -5320,8 +5421,13 @@ function drakeLands(z: ZoneDO, creature: Creature, tmpl: MobTemplate): void {
   creature.flightIdx = undefined;
   creature.flightAt = undefined;
   creature.prey = undefined;
+  const fedAfield = creature.homeward && creature.hunger < HUNGRY_AT;
+  creature.homeward = undefined;
   creature.nextWanderAt = Date.now();
-  if (prey) {
+  if (fedAfield) {
+    skySight(z, "mountain", "It comes back over the mountain slow and heavy, and goes down into the summit.", creature.roomId);
+    z.roomFeed(creature.roomId, `${cap(tmpl.name)} comes down into the ring heavy and slow, fed, and the whole floor takes the weight at once.`);
+  } else if (prey) {
     const fedFrom7 = creature.hunger;
     creature.hunger = 0;
     ate(creature, undefined, undefined, fedFrom7 - creature.hunger);

@@ -158,7 +158,7 @@ import { FORGE_STOCK,
   SHELTER_ROOMS, YEW_ROOM, GIBBET_ROOM,
   WAKE_NOISE, RARITY_RANK,
   HOARDERS, HOARD_CARRY_CAP, HOARD_KEEP, feastCostume,
-  SCAVENGERS, VERMIN, DIRE_ROUSE_MS, STARVE_HUNTS_ODDS, WOUNDED_PREY_ODDS, THIEF_ROB_ODDS, MOON_THIEF_MULT, THIEF_LIFT_ODDS, THIEF_LIFT_DEFAULT, thiefWords, thiefSay, SEIZE_WORDS, BOLD_DMG_MULT, DROWNERS, SEIZE_ODDS, SEIZE_BREAK_ODDS, SEIZE_DMG_MULT, SEIZE_DROWN_ODDS, SEIZE_DROWN_FRACTION, LURKERS, ROOTED, FIREKEEPERS, PACK_CALLERS, MOON_HOWL_ODDS, MOON_KIND_ROOM, WATCH_CALLS, CANTOR_CUT_LINES, REVENANTS,
+  SCAVENGERS, trueScavenger, eatsCarrion, haulsLoot, VERMIN, DIRE_ROUSE_MS, STARVE_HUNTS_ODDS, WOUNDED_PREY_ODDS, THIEF_ROB_ODDS, MOON_THIEF_MULT, THIEF_LIFT_ODDS, THIEF_LIFT_DEFAULT, thiefWords, thiefSay, SEIZE_WORDS, BOLD_DMG_MULT, DROWNERS, SEIZE_ODDS, SEIZE_BREAK_ODDS, SEIZE_DMG_MULT, SEIZE_DROWN_ODDS, SEIZE_DROWN_FRACTION, LURKERS, ROOTED, FIREKEEPERS, PACK_CALLERS, MOON_HOWL_ODDS, MOON_KIND_ROOM, WATCH_CALLS, CANTOR_CUT_LINES, REVENANTS,
   CHAINMAN_TMPL, CHAINMAN_ROLL_MIN_MS, CHAINMAN_ROLL_MAX_MS, CHAINMAN_ODDS, CHAINMAN_STAY_MIN_MS, CHAINMAN_STAY_MAX_MS, CHAINMAN_LEAVES,
   BAD_TRAIT_POOL, BAD_TRAIT_SHARE, SECOND_TRAIT_ODDS, TEMPERED_WEAR_MULT, BRITTLE_WEAR_MULT, GREASED_RUST_MULT, PITTED_RUST_MULT, FLEECED_COLD_MULT, SODDEN_COLD_MULT, CHILL_MEND_MULT,
   REVIVE_FRAC, RISE_LIMIT, PLAYER_HIT, WEAPON_VERBS, PIERCE_TELL, PIERCE_TELL_FLESH, BLUNT_TELL, BLUNT_TELL_BONE, BLEED_TELL, BONE_DRY_TELL, CRIT_FLOURISH, CREATURE_HIT, CREATURE_VITALS, BITERS, BEAKS, COILS, SMALL_BITE, KILL_SMALL, KILL_BIG, MOB_HIT, MOB_VITALS,
@@ -1315,9 +1315,7 @@ export class ZoneDO implements DurableObject {
         const ms = ai.forgetMs(this, tmpl);
         c.grudges = c.grudges.filter((g) => now - g.at < ms);
       }
-      if (c.hunger >= ai.deadEatsAt(c.templateId) && (SCAVENGERS.has(c.templateId) || VERMIN.has(c.templateId) || LURKERS.has(c.templateId))) {
-        ai.scavengerFeeds(this, c, true);
-      }
+      ai.feedsOnDead(this, c, true); // the same who-and-when as the live beat (the gorge included, 2026-12-05)
       if (c.hunger >= ai.eatsAt(c.templateId)) ai.creatureEatsHere(this, c, true, now);
       if (BROODERS.has(c.templateId)) ai.broodBirths(this, c, now);
       // The hoarder works the FAR world too, and mostly there: the scoop refuses
@@ -1327,7 +1325,11 @@ export class ZoneDO implements DurableObject {
       // you're three corridors away. (Not in catchUp: that runs on simulated
       // time and the scoop's grace/telegraph windows read the real clock, so a
       // frozen world would yield one pickup for the whole gap either way.)
-      if (HOARDERS.has(c.templateId)) ai.scavengerScoops(this, c);
+      // ...AND THE SCAVENGERS DRAG GEAR OFF OUT HERE TOO (2026-12-05), for the same
+      // reason: it was the hoarder's alone, so gear that fell beyond the bubble lay
+      // there till someone walked near. Same grace, same nose-first beat, same cap,
+      // on this clock's real time; the replay still does not (as above).
+      if (HOARDERS.has(c.templateId) || haulsLoot(c.templateId)) ai.scavengerScoops(this, c);
       // ...and two crawlers sharing a room out here fight for it too (rome,
       // 2026-10-18: the far world is not frozen, so neither are they).
       const hunted = (await ai.worryPrey(this, c, now)) || await ai.predation(this, c, now) || await ai.rivalsFight(this, c, now) || await groups.holdGround(this, c, now) || await groups.holdBody(this, c, now) || await groups.mobEagle(this, c, now) || await groups.holdLand(this, c, now);
@@ -2876,11 +2878,13 @@ export class ZoneDO implements DurableObject {
   // you as one. (The dire already hunts on sight, so this mostly gives the
   // grave-hyenas their teeth — the lesson is never fight just one.)
   private rousePack(session: Session, struck: Creature): void {
-    if (!SCAVENGERS.has(struck.templateId)) return;
+    // A scavenger's pack, both ends (2026-12-05): strike a spider that eats the dead
+    // and the hyenas in the room are not its pack, nor it theirs.
+    if (!trueScavenger(struck.templateId)) return;
     let roused = 0;
     for (const other of this.creatures.values()) {
       if (other.id === struck.id || other.roomId !== session.roomId) continue;
-      if (!SCAVENGERS.has(other.templateId) || other.target) continue;
+      if (!trueScavenger(other.templateId) || other.target) continue;
       other.target = session.pubkey;
       ai.addGrudge(this, other, session.pubkey);
       roused++;
@@ -6182,13 +6186,13 @@ export class ZoneDO implements DurableObject {
         if (creature.hp >= tmpl.max_hp) creature.phase = 0; // whole again, seated again
         // A scavenger standing on the dead eats first of all — and drags off
         // any gear left lying where a body fell.
-        if (SCAVENGERS.has(creature.templateId)) { ai.scavengerFeeds(this, creature, false); ai.scavengerScoops(this, creature); ai.mourns(this, creature, now); }
+        if (eatsCarrion(creature.templateId)) { ai.feedsOnDead(this, creature, false); if (haulsLoot(creature.templateId)) ai.scavengerScoops(this, creature); ai.mourns(this, creature, now); }
         // The hoarder does the scoop and nothing else in this block: no feeding
         // (it has no appetite — see hungers), no mourning. Just the floor.
         else if (HOARDERS.has(creature.templateId)) ai.scavengerScoops(this, creature);
         // Vermin eat the dead only to survive: a hungry rat gnaws a corpse to sate
         // (no loot-hauling, no mourning, no gorging bold — that's SCAVENGERS only).
-        else if (VERMIN.has(creature.templateId) && creature.hunger >= HUNGRY_AT) ai.scavengerFeeds(this, creature, false);
+        else if (VERMIN.has(creature.templateId)) ai.feedsOnDead(this, creature, false); // hungry only (scavengerFeeds' own gate: HUNGRY_AT for these)
         // The pale hunters feed the same way to survive — a fresh kill in their
         // stretch of dark resets the hunger that would otherwise drive them off
         // their ambush and onto your torchlight. A LONG-quiet corridor (no death
@@ -6199,7 +6203,7 @@ export class ZoneDO implements DurableObject {
         // the exclusivity is enforced HERE, not by the sets remembering to stay
         // apart. Break the chain and the day a lurker joins VERMIN it silently
         // heals twice a beat.
-        else if (LURKERS.has(creature.templateId) && creature.hunger >= HUNGRY_AT) ai.scavengerFeeds(this, creature, false);
+        else if (LURKERS.has(creature.templateId)) ai.feedsOnDead(this, creature, false);
         // A corvid works the sack on TOP of whatever it just ate — carrying is
         // not feeding, so this is deliberately its own statement and not part
         // of the chain above. Gated at the call site like its neighbours (the
@@ -6306,7 +6310,7 @@ export class ZoneDO implements DurableObject {
           // Only when the crouch is what held it — `hunted` also lands here, and
           // a deer that just ate something is not being calmed by anybody.
           ai.crouchHolds(this, creature); // it holds, and now and then it says so
-        } else if (!hunted && !creature.rouseAt && creature.nextWanderAt <= now && !bossStands(tmpl) && !BROODERS.has(creature.templateId) && (!DROWNERS.has(creature.templateId) || WALKING_DEAD.has(creature.templateId)) && !SENTINELS.has(creature.templateId) && (!AGGRESSIVE.has(creature.templateId) || ai.walksAnyway(creature)) && !ROOTED.has(creature.templateId) && !ai.waitingHere(this, creature)) {
+        } else if (!hunted && !creature.rouseAt && creature.nextWanderAt <= now && (!bossStands(tmpl) || ai.drakeAfield(creature) !== undefined) && !BROODERS.has(creature.templateId) && (!DROWNERS.has(creature.templateId) || WALKING_DEAD.has(creature.templateId)) && !SENTINELS.has(creature.templateId) && (!AGGRESSIVE.has(creature.templateId) || ai.walksAnyway(creature)) && !ROOTED.has(creature.templateId) && !ai.waitingHere(this, creature)) {
           // Mid-wind-up (rouseAt) it holds its ground — a thing that's telegraphed
           // a lunge doesn't stroll off before it commits (keeps the thief's rob,
           // the meal-guard's spring, and the starve-lunge from fizzling out).
@@ -8966,7 +8970,7 @@ export class ZoneDO implements DurableObject {
       const t = this.world!.itemTemplates.get(id);
       if (!t) continue;
       // A beast drags everything in its jaws; only something with hands wields or wears.
-      const verb = SCAVENGERS.has(creature.templateId) ? "dragging"
+      const verb = haulsLoot(creature.templateId) ? "dragging"
         : t.slot === "weapon" ? "wielding" : isLantern(t.id) ? "holding up" : t.slot === "" ? "dragging" : "clad in";
       const names = byVerb.get(verb) ?? new Map<string, number>();
       names.set(t.name, (names.get(t.name) ?? 0) + 1);
@@ -10001,7 +10005,7 @@ export class ZoneDO implements DurableObject {
   // the wall. Only lines that name a creature or a plain kind of noise carry it;
   // the rest stay words alone.
   public roomSound(sourceRoomId: string, template: string, excludeRoomId?: string, cls?: string, loud = false,
-    snd?: { mob?: string; act: "pipe" | "idle" | "footstep" | "rustle" | "wings" | "bigwings" | "metal" | "impact" | "murmur" | "scream" | "move" | "flee" | "feed" | "fight" | "call" | "keys" | "whistle" | "harmonica" | "bell" | "wetbell" | "rubble" | "stoneshift" | "scurry" | "cough" }): void {
+    snd?: { mob?: string; act: "pipe" | "idle" | "footstep" | "rustle" | "wings" | "bigwings" | "metal" | "impact" | "murmur" | "scream" | "move" | "flee" | "feed" | "fight" | "clash" | "call" | "keys" | "whistle" | "harmonica" | "bell" | "wetbell" | "rubble" | "stoneshift" | "scurry" | "cough" }): void {
     const world = this.world;
     if (!world) return;
     // A downpour eats sound made under it — half of what happens in the rain
@@ -10075,7 +10079,8 @@ export class ZoneDO implements DurableObject {
     const now = Date.now();
     if ((this.combatNoiseAt.get(roomId) ?? 0) + COMBAT_NOISE_EVERY_MS > now) return;
     this.combatNoiseAt.set(roomId, now);
-    this.roomSound(roomId, "The sounds of a fight echo {dir}.", undefined, undefined, false, { act: "fight" });
+    if (verbs.steelFight(this, roomId)) this.roomSound(roomId, "Steel rings on steel {dir}.", undefined, undefined, false, { act: "clash" });
+    else this.roomSound(roomId, "The sounds of a fight echo {dir}.", undefined, undefined, false, { act: "fight" });
     // A fight in the room is almost unmissable — sleepers here roll the noise
     // odds and mostly come awake (the same WAKE_NOISE law the bones obey).
     for (const c of this.creaturesInRoom(roomId)) {
@@ -10124,7 +10129,7 @@ export class ZoneDO implements DurableObject {
       if (DROWNERS.has(c.templateId)) continue; // it holds its water; noise doesn't move it
       if (SENTINELS.has(c.templateId) || AGGRESSIVE.has(c.templateId)) continue; // a guardian holds its post; noise doesn't draw it off the door
       if (ROOTED.has(c.templateId)) continue; // it IS the ground here; a noise elsewhere is nothing to it
-      if (SCAVENGERS.has(c.templateId)) continue; // hyenas track the scent of the dead, not the din of the living
+      if (trueScavenger(c.templateId)) continue; // hyenas track the scent of the dead, not the din of the living (one that eats the dead besides still comes to look, 2026-12-05)
       if (HOARDERS.has(c.templateId)) continue; // it already ran the other way (spookFromNoise, above) — never also draw it in
       // A RUNNER is not one of the "good majority" whose ears prick up. Its whole
       // nature is bolting, and a deer that walks toward a fight is not a deer

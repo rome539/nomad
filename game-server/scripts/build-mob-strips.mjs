@@ -52,7 +52,7 @@ const HOLLOW_EYES = (() => {
 // of the repo, so a fresh clone has this script but not its input.
 const SOURCES = [
   { dir: path.join(REPO, "output/mountain-mobs"), perCreature: true },
-  { dir: path.join(REPO, "output/drake-moves"),   id: "the-drake" },
+  // output/drake-moves held the first drake (2026-09); the 2026-12-05 redo is cut into mountain-mobs like the rest.
 ];
 // ART THAT DID NOT COME FROM THE STUDIES FOLDER. These creatures ship strips
 // built from separately drawn sheets; the studies hold an older, different-
@@ -79,7 +79,12 @@ const ALIAS = { "down": ["glide", "up"] };
 // One creature's own second name for a drawn frame. The sapper's pick-down cell
 // (work-the-face) is also where his overhead blow lands, so his swing runs
 // alert, attack, then comes off it on that frame (rome, 2026-10-27).
-const OWN_ALIAS = { "the-sapper": { "recover": "work-the-face" } };
+// THE TONE OF A STRIP (rome, 2026-12-05: the redrawn drake came out a bit too bright).
+// sharp modulate() options per creature: brightness and saturation as multipliers.
+const STRIP_TONE = { "the-drake": { brightness: 0.85, saturation: 0.9 } };
+const OWN_ALIAS = { "the-sapper": { "recover": "work-the-face" },
+  // THE DRAKES HAVE NO IDLE DRAWN (rome, 2026-12-05): standing still is the alert.
+  "the-drake": { "idle": "alert" }, "the-pale-drake": { "idle": "alert" } };
 // One creature's names moved onto other drawn frames, read from the frames as
 // cut. The woodward's overhead cell is the wind-up and his flat cell is where
 // the axe comes down (rome, 2026-10-27): his main blow runs alert, wind-up,
@@ -247,7 +252,9 @@ for (const [id, dir] of [...found].sort()) {
   for (const p of drawn.sort()) if (!order.includes(p)) order.push(p);
 
   const files = order.map((p) => path.join(dir, p + ".png"));
-  const raw = await Promise.all(files.map((f) => sharp(f).toBuffer()));
+  // A CREATURE DRAWN TOO BRIGHT IS TONED DOWN HERE (STRIP_TONE), so a rebuild keeps it.
+  const tone = STRIP_TONE[id];
+  const raw = await Promise.all(files.map((f) => tone ? sharp(f).modulate(tone).toBuffer() : sharp(f).toBuffer()));
   const grow = POSE_GROW[id] || {};
   for (let i = 0; i < order.length; i++) if (grow[order[i]]) {
     const m = await sharp(raw[i]).metadata();

@@ -3409,6 +3409,25 @@ export const SCOOP_NOSE_MS = 8_000;
 // it did, and a grazer among them still walks to its grass and homes by it when
 // there is no body to follow.
 export const CARRION_TOO = new Set(["cave-spider", "giant-cave-spider", "polecat", "the-black-polecat", "stone-hog", "cave-crayfish", "the-blue-crayfish"]);
+// WHAT BEING ON SCAVENGERS GIVES, ONE NAME A GIFT (2026-12-05). The set is read for
+// five different things, and the ones that eat the dead besides were getting all
+// five: walking the scent of the dead before hunger, the pack's turning as one,
+// the deaf ear to a fight, a hyena's kin and its storm. Each reader asks the gift
+// it means:
+/** Eats the dead: feeding, the gorge, the bold it brings (a fed count). */
+export const eatsCarrion = (id: string): boolean => SCAVENGERS.has(id);
+/** Drags off gear left lying (scavengerScoops; the hoarder is its own). */
+export const haulsLoot = (id: string): boolean => SCAVENGERS.has(id);
+/** A kill it made counts toward its bold as a body eaten does. All of them,
+ *  the new ones too: rome was told so on 2026-12-04 ("kills count too"). */
+export const boldFromKills = (id: string): boolean => SCAVENGERS.has(id);
+/** A scavenger through and through: the scent of the dead leads its walk, the nose
+ *  for fresh blood, the pack that turns as one, deaf to a fight's din, out in the
+ *  rain, bold in the storm and the dark, a scavenger's name on the page. */
+export const trueScavenger = (id: string): boolean => SCAVENGERS.has(id) && !CARRION_TOO.has(id);
+// THE HYENAS' OWN KIND, by line: what the dire hyena counts as its own dead.
+// Eating the dead does not make a spider a hyena.
+export const HYENA_LINE = new Set(["grave-hyena", "dire-hyena"]);
 export const HOARDERS = new Set(["rag-and-bone"]);
 export const HOARD_CARRY_CAP = 8;   // the deep pocket (a hyena's jaws hold 3)
 // The den is a TELL, not the prize (rome: "carries it, den is a bonus"). Above
@@ -6467,6 +6486,18 @@ export const STARVE_HUNTERS = new Set([
 // learned by killing a nomad. Hungry and idle it walks toward the nearest nomad
 // in its own region within this many rooms, looking again on this clock.
 export const MAN_HUNTER_BIRTH_ODDS = 1 / 25; // about 110 animals can carry it: 3 to 6 born ones alive at a time
+// A MAN-EATER EATS PEOPLE (rome, 2026-12-05): not only the nomads. An animal
+// carrying the mark counts the world's living people as food, the same as any
+// animal on its list: it hunts them in its room, walks to them when hungry, and
+// the drake stoops on them from the air.
+export const LIVING_PEOPLE = new Set([
+  "strand-thief", "the-wrecker", "the-bellfounder", "cutthroat", "road-carrier",
+  "the-herd", "the-milker", "the-butter-wife", "the-one-who-stayed",
+]);
+// ...AND ONE DRAKE IN FOUR IS BORN TO IT (rome, 2026-12-05). The drakes are
+// aggressive and can never learn the mark from a kill; this roll at birth is
+// the only way one comes to it.
+export const DRAKE_MAN_EATER_ODDS = 1 / 4;
 export const MAN_HUNTER_SCENT_ROOMS = 8;
 export const MAN_HUNTER_CHECK_MS = 30_000;
 // SMALL HUNTERS LEAVE YOU ALONE (rome, 2026-11-07). Hunger keeps these on their
@@ -8183,6 +8214,14 @@ export const DRAKE_PREY_MIN_HP = 20;
 // (hunger reaches HUNGRY_AT in 1h40m from full, so a fed animal is limited by
 // its appetite and only a starving one ever feels this at all).
 export const DRAKE_HUNT_WAIT_MS = 30 * 60_000;
+// IT COMES DOWN WHERE IT KILLS (rome, 2026-12-05). The stoop used to snatch and
+// carry home without touching the ground. Now it lands on its kill, eats it
+// there, and walks the ground round it, hunting on foot, for this long; then it
+// flies home to the summit (never out of a fight: it waits until that is over).
+export const DRAKE_AFIELD_MS = 20 * 60_000;
+// ...and the flight home is this long a band, so the shadow goes back over
+// each country it crosses on the way to the summit.
+export const DRAKE_HOME_LEG_MS = 40_000;
 // AND IT DOES NOT EAT ON A RAT'S CLOCK. HUNGER_PER_MIN is one rate for the whole
 // roster, and on it the summit's animal crosses HUNGRY_AT every hour and forty
 // minutes — which would put a passage over the world a dozen times a day and
@@ -11890,6 +11929,15 @@ export const MATERIAL_DAMP: Record<string, number> = {
 };
 // The one lookup, so no caller ever hand-rolls the chain and gets the order
 // wrong. Stone first because it is the only answer that means "stop".
+// THE ONES THAT FIGHT IN STEEL (rome, 2026-12-04). An enemy counts as steel by
+// what it fights with or what it wears, read off its own description: a fight
+// between a wanderer's steel blade and one of these rings through the wall as
+// steel on steel, where any other fight is dull blows.
+export const STEEL_FIGHTERS = new Set([
+  "skeleton", "bone-knight", "cutthroat", "wayman", "the-cook", "the-woodward",
+  "digger", "the-overman", "the-sapper", "the-bellfounder",
+  "warden", "warden-surface", "warden-captain", "the-long-warden", "last-watchman", "rag-and-bone",
+]);
 export function materialOf(itemId: string): string {
   return MATERIAL_STONE.has(itemId) ? "stone"
     : MATERIAL_BONE.has(itemId) ? "bone"
