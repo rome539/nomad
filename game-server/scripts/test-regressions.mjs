@@ -12115,8 +12115,9 @@ try {
   check('inv and the pack modal say what you weigh, worn and from the pack (2026-12-04)', () => {
     const verbsSrc = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
     const inv = verbsSrc.slice(verbsSrc.indexOf('export async function cmdInventory'), verbsSrc.indexOf('export const WHO_PLACES_KEYS'));
-    assert.match(inv, /On you: \$\{r1\(z\.loadOf\(session\)\)\} kg \(\$\{r1\(z\.wornWeight\(session\)\)\} worn, \$\{r1\(z\.packWeight\(session\)\)\} from the pack\)/, 'the line reads the load law');
-    assert.equal((inv.match(/\.\.\.kg\b/g) || []).length, 3, 'in the fight, out in the world and at the gate');
+    assert.match(inv, /: on you \$\{r1\(z\.loadOf\(session\)\)\} kg \(\$\{r1\(z\.wornWeight\(session\)\)\} worn, \$\{r1\(z\.packWeight\(session\)\)\} from the pack\)/, 'the weight reads the load law');
+    assert.equal((inv.match(/keepingLines\(z, session\.items, carry,/g) || []).length, 3, 'on the You carry line, in the fight, out in the world and at the gate');
+    assert.doesNotMatch(inv, /You carry \(\$\{z\.slotsUsed\(session\.items\)\}\/\$\{z\.packCap\(session\)\}\):`/, 'never at the bottom of the list');
     const gateSrc = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
     assert.match(gateSrc, /loadKg: Math\.round\(z\.loadOf\(session\) \* 10\) \/ 10, wornKg: Math\.round\(z\.wornWeight\(session\) \* 10\) \/ 10, packKg: Math\.round\(z\.packWeight\(session\) \* 10\) \/ 10/, 'the modal is sent the same numbers');
     const pubSrc = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');

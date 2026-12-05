@@ -2851,7 +2851,7 @@ export async function cmdInventory(z: ZoneDO, session: Session): Promise<void> {
   // WHAT YOU WEIGH (2026-12-04): the load every dodge, step and blow reads,
   // said in kilos with where they come from.
   const r1 = (n: number) => Math.round(n * 10) / 10;
-  const kg = [`On you: ${r1(z.loadOf(session))} kg (${r1(z.wornWeight(session))} worn, ${r1(z.packWeight(session))} from the pack).`];
+  const carry = `You carry (${z.slotsUsed(session.items)}/${z.packCap(session)}): on you ${r1(z.loadOf(session))} kg (${r1(z.wornWeight(session))} worn, ${r1(z.packWeight(session))} from the pack)`;
   const loud = z.burdened(session)
     ? [z.packIsIron(session)
       ? "The loose iron rides heavy and loud — you won't slip a blow under this load, and moving carries."
@@ -2860,7 +2860,7 @@ export async function cmdInventory(z: ZoneDO, session: Session): Promise<void> {
   const kit = kitWarnLines(z, session);
   const counts = await lore.copyCounts(z, session, session.items);
   if (z.inCombat(session)) {
-    return z.send(session, [...keepingLines(z, session.items, `You carry (${z.slotsUsed(session.items)}/${z.packCap(session)}):`, session, "pack", counts), ...kit, ...kg, ...loud].join("\n"));
+    return z.send(session, [...keepingLines(z, session.items, carry, session, "pack", counts), ...kit, ...loud].join("\n"));
   }
   const atGate = world.entryRooms.has(session.roomId);
   // A gate whose gatehouse is shut for works is not a gate for this purpose:
@@ -2880,9 +2880,8 @@ export async function cmdInventory(z: ZoneDO, session: Session): Promise<void> {
     z.roomFeed(session.roomId, `${session.name} crouches to dig through a lockbox.`, session.pubkey, false);
     return z.send(session, [
       ...(boarded ? [boarded, ""] : []),
-      ...keepingLines(z, session.items, `You carry (${z.slotsUsed(session.items)}/${z.packCap(session)}):`, session, "pack", counts),
+      ...keepingLines(z, session.items, carry, session, "pack", counts),
       ...kit,
-      ...kg,
       ...loud,
       ...keepingLines(z, lockbox, `Lockbox (${z.slotsUsed(lockbox, "lockbox")}/${LOCKBOX_CAP}):`, undefined, undefined, counts),
       "('burn <item>' to destroy it, 'drop <item>' to shed it, 'equip'/'remove' to swap gear.)",
@@ -2892,9 +2891,8 @@ export async function cmdInventory(z: ZoneDO, session: Session): Promise<void> {
   const vault = await loadContainer(z.env.DB, session.pubkey, "vault");
   for (const [row, n] of await lore.copyCounts(z, session, lockbox, vault)) counts.set(row, n);
   const out: string[] = [];
-  out.push(...keepingLines(z, session.items, `You carry (${z.slotsUsed(session.items)}/${z.packCap(session)}):`, session, "pack", counts));
+  out.push(...keepingLines(z, session.items, carry, session, "pack", counts));
   out.push(...kit);
-  out.push(...kg);
   out.push(...loud);
   out.push(...keepingLines(z, lockbox, `Lockbox (${z.slotsUsed(lockbox, "lockbox")}/${LOCKBOX_CAP}):`, undefined, undefined, counts));
   out.push(...keepingLines(z, vault, `The deep keep (${z.slotsUsed(vault, "vault")}/${VAULT_CAP} sealed):`, undefined, "vault", counts)); // fungibles ride free in the vault
