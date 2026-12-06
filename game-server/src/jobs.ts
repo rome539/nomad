@@ -31,7 +31,7 @@
 
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
-import { type CarriedItem, insertLoot, loadContainer, removeItemRow, setContainer, voidMint, mapInkAdd, setItemJournalId } from "./world";
+import { type CarriedItem, insertLoot, loadContainer, removeItemRow, setContainer, voidMint, setItemJournalId } from "./world";
 import { randInt, pick, chance, uuid } from "./rng";
 import * as events from "./events";
 import { cap, nameMatches, isNight, isFullMoon } from "./zone-util";
@@ -60,6 +60,17 @@ export interface Job {
   diff: number;          // 1-5
   pay: JobPay;           // what it is paid in
 }
+/** WHAT A HAND-IN OWES, fixed in one step before anything is taken or paid, and
+ *  saved, so a hand-in that breaks off halfway (a failed write, a restart) is
+ *  finished on the next try exactly as it was promised, and paid once. */
+export interface Settling {
+  to: string;                                          // who handed it in, and is paid
+  said: string;                                        // the keeper's line
+  take: { rowId: string; serial: number | null }[];    // the note and what it was for
+  pay: { itemId: string; n: number; verb: string }[];  // in order
+  map?: string;                                        // a country drawn onto a surveyor's map
+  done: number[];                                      // units of pay already given
+}
 export interface TakenJob {
   job: Job;
   at: number;            // when it was taken
@@ -67,6 +78,7 @@ export interface TakenJob {
   done?: boolean;        // hunt: killed; witness: seen
   also?: boolean;        // witness wager: the second place seen too
   count?: number;        // cull: how many so far
+  settling?: Settling;   // handed in: what is owed, fixed before anything is taken or paid
 }
 
 const DAY_MS = 24 * 3_600_000;
@@ -242,7 +254,7 @@ export function tickJobs(z: ZoneDO, now: number): void {
   }
   // A job held too long lapses: the note is only paper now, and he will burn it.
   for (const [id, t] of z.jobsTaken) {
-    if (now - t.at > JOB_KEEP_MS) { z.jobsTaken.delete(id); z.markSimDirty(); }
+    if (now - t.at > JOB_KEEP_MS && !t.settling) { z.jobsTaken.delete(id); z.markSimDirty(); } // what is owed is never forgotten
   }
   // A witness sees what it came to see: whoever stands there holding the note.
   for (const s of z.sessions.values()) {
@@ -267,7 +279,7 @@ function liveNotes(z: ZoneDO, items: CarriedItem[]): [CarriedItem, TakenJob][] {
   for (const c of items) {
     if (c.itemId !== JOB_NOTE || !c.journalId) continue;
     const t = z.jobsTaken.get(c.journalId);
-    if (t) out.push([c, t]);
+    if (t && !t.settling) out.push([c, t]);
   }
   return out;
 }
@@ -340,9 +352,11 @@ export function progressLine(z: ZoneDO, t: TakenJob): string {
 }
 
 // ---- TAKING, HANDING IN, DROPPING -------------------------------------------------------
-async function heldRows(z: ZoneDO, s: Session, itemId: string): Promise<{ item: CarriedItem; boxed: boolean }[]> {
-  const out = s.items.filter((c) => c.itemId === itemId).map((item) => ({ item, boxed: false }));
-  for (const c of await loadContainer(z.env.DB, s.pubkey, "lockbox")) if (c.itemId === itemId) out.push({ item: c, boxed: true });
+/** Where you hold these, pack then lockbox; `bound` keeps only the ones bound to that note. */
+async function heldRows(z: ZoneDO, s: Session, itemId: string, bound?: string): Promise<{ item: CarriedItem; boxed: boolean }[]> {
+  const mine = (c: CarriedItem) => c.itemId === itemId && (bound === undefined || c.journalId === bound);
+  const out = s.items.filter(mine).map((item) => ({ item, boxed: false }));
+  for (const c of await loadContainer(z.env.DB, s.pubkey, "lockbox")) if (mine(c)) out.push({ item: c, boxed: true });
   return out;
 }
 async function takeAway(z: ZoneDO, s: Session, row: { item: CarriedItem; boxed: boolean }): Promise<void> {
@@ -368,17 +382,14 @@ export async function take(z: ZoneDO, s: Session, job: Job): Promise<string> {
   const note = await z.grantItem(s, JOB_NOTE, { condition: 100, journalId: noteId });
   if (!note) return "Your pack is full. Make room for his note first.";
   if (job.kind === "carry") {
-    if (!(await z.grantItem(s, JOB_PARCEL, { condition: 100 }))) {
+    if (!(await z.grantItem(s, JOB_PARCEL, { condition: 100, journalId: noteId }))) { // this parcel, for this note
       await takeAway(z, s, { item: note, boxed: false });
       return "Your pack is full. Make room for the parcel and his note first.";
     }
   }
   if (job.kind === "fetch") {
-    // each taker's own find, laid where the job says
-    const floor = z.ground.get(job.room!) ?? [];
-    floor.push(JOB_FIND);
-    z.ground.set(job.room!, floor);
-    z.stampFresh(job.room!, JOB_FIND);
+    // each taker's own find, laid where the job says, bound to this note
+    z.dropInstance(job.room!, JOB_FIND, noteId);
     z.refreshRoomCtx(job.room!);
   }
   z.jobsTaken.set(noteId, { job: { ...job }, at: Date.now(), by: s.pubkey, count: job.kind === "cull" ? 0 : undefined });
@@ -402,14 +413,14 @@ export async function drop(z: ZoneDO, s: Session): Promise<string> {
 }
 
 /** Can this job be handed in here, now? Returns the refusal, or null. */
-async function readyHere(z: ZoneDO, s: Session, t: TakenJob): Promise<string | null> {
+async function readyHere(z: ZoneDO, s: Session, t: TakenJob, id: string): Promise<string | null> {
   const j = t.job;
   if (j.kind === "carry") {
     if (s.roomId !== j.to) return `The parcel goes to ${roomName(z, j.to)}.`;
-    if (!(await heldRows(z, s, JOB_PARCEL)).length) return "You haven't got the parcel.";
+    if (!(await heldRows(z, s, JOB_PARCEL, id)).length) return "You haven't got the parcel this note is for.";
     return null;
   }
-  if (j.kind === "fetch") return (await heldRows(z, s, JOB_FIND)).length ? null : `You haven't brought it. It lies at ${roomName(z, j.room)}.`;
+  if (j.kind === "fetch") return (await heldRows(z, s, JOB_FIND, id)).length ? null : `You haven't brought it. It lies at ${roomName(z, j.room)}.`;
   if (j.kind === "gather") {
     const have = (await heldRows(z, s, j.target!)).length;
     return have >= (j.n ?? 1) ? null : `He wants ${j.n}. You have ${have}.`;
@@ -420,6 +431,8 @@ async function readyHere(z: ZoneDO, s: Session, t: TakenJob): Promise<string | n
 }
 
 export async function handIn(z: ZoneDO, s: Session): Promise<string> {
+  // a hand-in that broke off is finished first, exactly as it was promised
+  for (const [id, t] of z.jobsTaken) if (t.settling?.to === s.pubkey) return payOut(z, s, id, t);
   const rows = await heldRows(z, s, JOB_NOTE);
   if (!rows.length) return "You have no note of his to hand in.";
   // old paper first: work that lapsed is only kindling
@@ -430,97 +443,144 @@ export async function handIn(z: ZoneDO, s: Session): Promise<string> {
   if (!live.length) return burnt.trim();
   let first: string | null = null;
   for (const row of live) {
-    const t = z.jobsTaken.get(row.item.journalId!);
-    if (!t) continue;
-    const bar = await readyHere(z, s, t);
+    const id = row.item.journalId!;
+    const t = z.jobsTaken.get(id);
+    if (!t || t.settling) continue;
+    const bar = await readyHere(z, s, t, id);
     if (bar) { first ??= bar; continue; }
-    // settled in one synchronous step after the last check, so two hand-ins race to one payment
-    if (z.jobsTaken.get(row.item.journalId!) !== t) continue;
-    z.jobsTaken.delete(row.item.journalId!);
+    const j = t.job;
+    const cargo = j.kind === "fetch" ? (await heldRows(z, s, JOB_FIND, id)).slice(0, 1)
+      : j.kind === "carry" ? (await heldRows(z, s, JOB_PARCEL, id)).slice(0, 1)
+      : j.kind === "gather" ? (await heldRows(z, s, j.target!)).slice(0, j.n ?? 1) : [];
+    // THE CLAIM, in one synchronous step after the last await: what is owed is fixed
+    // here, so two hand-ins race to one payment and a broken one resumes as promised
+    if (z.jobsTaken.get(id) !== t || t.settling) continue;
+    t.settling = owe(z, s, t, [row, ...cargo].map((r) => ({ rowId: r.item.rowId, serial: r.item.serial })));
     z.markSimDirty();
-    return burnt + await settle(z, s, row, t);
+    await z.persist(true);
+    return burnt + await payOut(z, s, id, t);
   }
   return burnt + (first ?? "The keeper has nothing to say to that note.");
 }
 
-async function settle(z: ZoneDO, s: Session, note: { item: CarriedItem; boxed: boolean }, t: TakenJob): Promise<string> {
+function owe(z: ZoneDO, s: Session, t: TakenJob, take: Settling["take"]): Settling {
+  const world = z.world!;
   const j = t.job;
-  // the wager: the farther gate, or the second place seen
+  // the wager: the farther gate, or the second place seen; paid on top, from his stores
   const bonus = (j.kind === "fetch" && !!j.bonusTo && s.roomId === j.bonusTo) || (j.kind === "witness" && !!j.also && !!t.also);
-  await takeAway(z, s, note);
-  if (j.kind === "fetch") await takeAway(z, s, (await heldRows(z, s, JOB_FIND))[0]);
-  if (j.kind === "carry") await takeAway(z, s, (await heldRows(z, s, JOB_PARCEL))[0]);
-  if (j.kind === "gather") for (const row of (await heldRows(z, s, j.target!)).slice(0, j.n ?? 1)) await takeAway(z, s, row);
-  const tier = Math.min(5, j.diff + (bonus ? 1 : 0));
   const said = j.kind === "witness" ? "You tell the keeper what you saw. He listens to all of it."
     : j.kind === "hunt" || j.kind === "cull" ? "The keeper hears you out and nods."
     : j.kind === "carry" ? "The keeper here takes the parcel, looks at the seal and puts it away."
     : j.kind === "gather" ? "The keeper takes what you gathered and counts it."
     : "The keeper cuts the cord, opens the oilskin and takes his part.";
-  const paid = await pay(z, s, j, tier, bonus);
-  return `${said} He drops his note in the brazier. ${paid}`;
-}
-
-async function pay(z: ZoneDO, s: Session, j: Job, tier: number, bonus: boolean): Promise<string> {
-  const world = z.world!;
-  if (j.pay === "map") {
-    // a surveyor's copy with that country inked on it; the wager's second place
-    // is paid on top, out of his stores
-    const got = await giveMap(z, s, j.region);
-    if (!bonus) return got;
+  const pay: Settling["pay"] = [];
+  let map: string | undefined;
+  if (j.pay === "map") map = j.region;
+  else if (j.pay === "share") {
+    const roll = pick(JOB_FIND_SHARE[j.diff - 1] ?? JOB_FIND_SHARE[0])!;
+    if (roll !== "gear") pay.push({ itemId: roll[0], n: roll[1], verb: "You keep" });
+    else {
+      const stock = world.fenceStock.map((f) => world.itemTemplates.get(f.itemId)).filter((x) => !!x && x.slot !== "" && x.rarity === "uncommon");
+      const g = stock.length ? pick(stock)! : null;
+      pay.push(g ? { itemId: g.id, n: 1, verb: "You keep" } : { itemId: "smoked-haunch", n: 5, verb: "You keep" });
+    }
+  } else {
+    const [food, n] = JOB_FOOD_PAY[j.diff - 1] ?? JOB_FOOD_PAY[0];
+    pay.push({ itemId: food, n, verb: "He pays you" });
+  }
+  if (bonus) {
     const [food, n] = JOB_FOOD_PAY[Math.max(0, j.diff - 2)];
-    return `${got} ${await give(z, s, food, n)}`;
+    pay.push({ itemId: food, n, verb: j.kind === "fetch" ? "For the farther walk he adds" : "For the second place he adds" });
   }
-  if (j.pay === "share") {
-    const roll = pick(JOB_FIND_SHARE[tier - 1] ?? JOB_FIND_SHARE[0])!;
-    if (roll !== "gear") return give(z, s, roll[0], roll[1], "You keep");
-    const stock = world.fenceStock.map((f) => world.itemTemplates.get(f.itemId)).filter((t) => !!t && t.slot !== "" && t.rarity === "uncommon");
-    const t = stock.length ? pick(stock)! : null;
-    if (!t) return give(z, s, "smoked-haunch", 5, "You keep");
-    return give(z, s, t.id, 1, "You keep");
-  }
-  const [food, n] = JOB_FOOD_PAY[tier - 1] ?? JOB_FOOD_PAY[0];
-  return give(z, s, food, n);
+  return { to: s.pubkey, said, take, pay, map, done: [] };
 }
 
-/** A surveyor's copy with every room of a country inked on it. */
-async function giveMap(z: ZoneDO, s: Session, region: string): Promise<string> {
-  const rooms = [...z.world!.rooms].filter(([, r]) => r.region === region).map(([id]) => id);
-  const journalId = "map-" + uuid();
-  for (const r of rooms) await mapInkAdd(z.env.DB, journalId, r);
-  const got = await z.grantItem(s, DETAILED_MAP, { condition: 100, journalId });
-  if (got) return `He draws ${regionWord(region)} onto a surveyor's map and gives it you. It is in your pack.`;
+const paying = new Set<string>(); // hand-ins being paid out right now, so a second frame waits
+
+/** Take what the job was for and pay what is owed. Every step can be run again:
+ *  rows taken are deleted by id, and every unit of pay has its own named row, so a
+ *  retry gives only what the broken try did not. */
+async function payOut(z: ZoneDO, s: Session, id: string, t: TakenJob): Promise<string> {
+  if (paying.has(id)) return "The keeper is still counting it out.";
+  paying.add(id);
+  try {
+    const st = t.settling!;
+    for (const r of st.take) {
+      const i = s.items.findIndex((c) => c.rowId === r.rowId);
+      if (i !== -1) s.items.splice(i, 1);
+      if (r.serial !== null) await voidMint(z.env.DB, r.serial);
+      await removeItemRow(z.env.DB, r.rowId);
+    }
+    const lines: string[] = [];
+    if (st.map) lines.push(await payMap(z, s, id, st.map));
+    let unit = 0;
+    for (const p of st.pay) {
+      const first = unit;
+      unit += p.n;
+      lines.push(await give(z, s, p.itemId, p.n, p.verb, id, first, st));
+    }
+    z.jobsTaken.delete(id);
+    z.markSimDirty();
+    return `${st.said} He drops his note in the brazier. ${lines.join(" ")}`;
+  } finally {
+    paying.delete(id);
+  }
+}
+
+/** Which of these rows are already written. */
+async function rowsThere(z: ZoneDO, ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const res = await z.env.DB.prepare(`SELECT id FROM player_items WHERE id IN (${ids.map(() => "?").join(", ")})`).bind(...ids).all<{ id: string }>();
+  return new Set((res.results ?? []).map((r) => r.id));
+}
+
+/** A surveyor's copy with every room of a country inked on it, the ink written in batches. */
+async function payMap(z: ZoneDO, s: Session, id: string, region: string): Promise<string> {
+  const rooms = [...z.world!.rooms].filter(([, r]) => r.region === region).map(([rid]) => rid);
+  const journalId = "map-" + id, rowId = id + ":map";
+  const ink = z.env.DB.prepare("INSERT OR IGNORE INTO map_ink (map_id, room_id) VALUES (?, ?)");
+  for (let i = 0; i < rooms.length; i += 100) await z.env.DB.batch(rooms.slice(i, i + 100).map((r) => ink.bind(journalId, r)));
+  const drawn = `He draws ${regionWord(region)} onto a surveyor's map`;
+  if ((await rowsThere(z, [rowId])).has(rowId) || z.groundInstances.get(s.roomId)?.some((g) => g.journalId === journalId)) return `${drawn} and gives it you.`;
+  if (await z.grantItem(s, DETAILED_MAP, { condition: 100, journalId, rowId })) return `${drawn} and gives it you. It is in your pack.`;
   // no room in the pack: it goes in the vault, ink and all
   const vault = await loadContainer(z.env.DB, s.pubkey, "vault");
   if (z.hasRoom(vault, DETAILED_MAP, VAULT_CAP, "vault")) {
-    const rowId = uuid();
     await insertLoot(z.env.DB, rowId, s.pubkey, DETAILED_MAP, null, 100);
     await setItemJournalId(z.env.DB, rowId, journalId);
     await setContainer(z.env.DB, rowId, "vault");
-    return `He draws ${regionWord(region)} onto a surveyor's map. Your pack is full, so it goes in the vault.`;
+    return `${drawn}. Your pack is full, so it goes in the vault.`;
   }
   z.dropInstance(s.roomId, DETAILED_MAP, journalId);
   z.refreshRoomCtx(s.roomId);
-  return `He draws ${regionWord(region)} onto a surveyor's map. Pack and vault are full, and it is on the stones at your feet.`;
+  return `${drawn}. Pack and vault are full, and it is on the stones at your feet.`;
 }
 
-/** Into the pack; what the pack will not take goes in the vault; past that, the floor. */
-async function give(z: ZoneDO, s: Session, itemId: string, n: number, verb = "He pays you"): Promise<string> {
+/** Into the pack; what the pack will not take goes in the vault; past that, the
+ *  floor. Unit k of a settlement is the row "<note>:<k>", so a unit already given
+ *  (written, or marked done) is never given again. */
+async function give(z: ZoneDO, s: Session, itemId: string, n: number, verb: string, id: string, first: number, st: Settling): Promise<string> {
   const name = z.world!.itemTemplates.get(itemId)?.name ?? "it";
   let packed = 0, banked = 0, spilled = 0;
+  const ids = Array.from({ length: n }, (_, i) => `${id}:${first + i}`);
+  const there = await rowsThere(z, ids);
   const vault = await loadContainer(z.env.DB, s.pubkey, "vault");
   for (let i = 0; i < n; i++) {
-    if (await z.grantItem(s, itemId, { condition: 100 })) { packed++; continue; }
-    if (z.hasRoom(vault, itemId, VAULT_CAP, "vault")) {
-      const rowId = uuid();
+    const k = first + i, rowId = ids[i];
+    if (st.done.includes(k) || there.has(rowId)) { packed++; continue; }
+    if (await z.grantItem(s, itemId, { condition: 100, rowId })) packed++;
+    else if (z.hasRoom(vault, itemId, VAULT_CAP, "vault")) {
       await insertLoot(z.env.DB, rowId, s.pubkey, itemId, null, 100);
       await setContainer(z.env.DB, rowId, "vault");
       vault.push({ rowId, itemId, serial: null, equipped: false, condition: 100 } as CarriedItem);
-      banked++; continue;
+      banked++;
+    } else {
+      const floor = z.ground.get(s.roomId) ?? [];
+      floor.push(itemId); z.ground.set(s.roomId, floor); z.stampFresh(s.roomId, itemId); z.armStrayDecay(s.roomId);
+      spilled++;
     }
-    const floor = z.ground.get(s.roomId) ?? [];
-    floor.push(itemId); z.ground.set(s.roomId, floor); z.stampFresh(s.roomId, itemId); z.armStrayDecay(s.roomId);
-    spilled++;
+    st.done.push(k);
+    z.markSimDirty();
   }
   if (spilled) z.refreshRoomCtx(s.roomId);
   const what = n > 1 ? `${name} ×${n}` : name;

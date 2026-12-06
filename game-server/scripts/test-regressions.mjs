@@ -5888,6 +5888,24 @@ try {
     const chk = readFileSync(new URL('./check-deploy-assets.mjs', import.meta.url), 'utf8');
     assert.match(chk, /for \(const k of Object\.keys\(fx\)\) for \(const f of \['room-fx\/' \+ k \+ '\.png', 'room-bg\/' \+ k \+ '\.webp'\]\)/, 'and the checker reads the index itself');
   });
+  check('an effects index that will not parse stops the deploy instead of passing it (2026-12-06 review)', () => {
+    const chk = readFileSync(new URL('./check-deploy-assets.mjs', import.meta.url), 'utf8');
+    assert.match(chk, /try \{ fx = JSON\.parse\(fxText\); \} catch \(e\) \{ console\.error\('room-fx\/fx\.json will not parse: ' \+ e\.message\); process\.exit\(1\); \}/);
+    assert.doesNotMatch(chk, /\} catch \{ \/\* fx\.json is itself in the manifest/, 'no blanket catch swallowing a bad index');
+  });
+  check('a job settles only with its own cargo, a broken payout resumes and pays once, and the farther walk is paid on top (2026-12-06 review)', () => {
+    const jobs = readFileSync(new URL('../src/jobs.ts', import.meta.url), 'utf8');
+    assert.match(jobs, /heldRows\(z, s, JOB_PARCEL, id\)\)\.length\) return "You haven't got the parcel this note is for\."/, 'the parcel bound to its note');
+    assert.match(jobs, /heldRows\(z, s, JOB_FIND, id\)\)\.length \? null/, 'the find bound to its note');
+    assert.match(jobs, /grantItem\(s, JOB_PARCEL, \{ condition: 100, journalId: noteId \}\)/);
+    assert.match(jobs, /z\.dropInstance\(job\.room!, JOB_FIND, noteId\)/);
+    assert.match(jobs, /t\.settling = owe\(z, s, t, [^;]+\);\n    z\.markSimDirty\(\);\n    await z\.persist\(true\);/, 'what is owed is fixed and saved before anything is taken');
+    assert.match(jobs, /for \(const \[id, t\] of z\.jobsTaken\) if \(t\.settling\?\.to === s\.pubkey\) return payOut\(z, s, id, t\);/, 'and finished on the next try');
+    assert.match(jobs, /const ids = Array\.from\(\{ length: n \}, \(_, i\) => `\$\{id\}:\$\{first \+ i\}`\);/, 'each unit of pay its own named row');
+    assert.match(jobs, /await z\.env\.DB\.batch\(rooms\.slice\(i, i \+ 100\)/, 'the map inked in batches');
+    assert.match(jobs, /verb: j\.kind === "fetch" \? "For the farther walk he adds"/, 'the farther gate pays on top');
+    assert.doesNotMatch(jobs, /j\.diff \+ \(bonus \? 1 : 0\)/, 'not a tier bump that the top tier swallows');
+  });
 
   await checkAsync('the effects loader: a missing fitting picture never costs the water, a degraded set is tried again, and a slow or failed index is not an empty one for the visit (2026-12-05 audit)', async () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');

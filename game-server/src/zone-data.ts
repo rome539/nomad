@@ -11091,7 +11091,10 @@ export const JOB_NOTE = "job-note";            // the keeper's note: the job its
 /** Instanced paper that is not a hunter's journal: it rides journalId (the
  *  instance rail) but has no pages, so nothing that reads journals may take it
  *  for one. */
-export const NOT_A_BOOK = new Set([DETAILED_MAP, CRUDE_MAP, FULL_MAP, JOB_NOTE]);
+export const NOT_A_BOOK = new Set([DETAILED_MAP, CRUDE_MAP, FULL_MAP, JOB_NOTE, JOB_FIND, JOB_PARCEL]);
+/** The things a job puts in your hands. Each is bound to its note by sharing the
+ *  note's instance id, so a parcel or a find only settles the job it came from. */
+export const JOB_CARRIED = new Set([JOB_NOTE, JOB_FIND, JOB_PARCEL]);
 export const JOB_CULL_FLOOR = 6;               // a country posts a cull only when a hunter's kind is this many on it
 export const JOB_REGION_WORD: Record<string, string> = { road: "the road", out: "the open ground", wood: "the wood", crossing: "the crossing", mountain: "the mountain", cave: "the cave" };
 export const JOB_REGION_DANGER: Record<string, number> = { road: 0, out: 0, wood: 1, crossing: 1, mountain: 1, cave: 2 };

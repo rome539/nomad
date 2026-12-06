@@ -143,7 +143,7 @@ import { FORGE_STOCK,
   HAMMERSTONE_HAUNTS, STONE_GROUND_CAP, STONE_ROLL_MIN_MS, STONE_ROLL_MAX_MS, STONE_MINT_ODDS, STONE_WEAR,
   BRAND_ITEM, BRAND_HAUNTS, BRAND_GROUND_CAP, BRAND_ROLL_MIN_MS, BRAND_ROLL_MAX_MS, BRAND_MINT_ODDS,
   GEAR_ROLL_MIN_MS, GEAR_ROLL_MAX_MS, RELIABLE_GEAR, DICE_REGROW, STRAY_DECAY, WILT_LINES,
-  MAP_ITEMS, NOT_A_BOOK, JOB_NOTE, JOURNAL_ITEM, RATE_CAPACITY, RATE_REFILL_PER_SEC, REST_REGEN_PER_TICK, FIRE_REST_REGEN_PER_TICK, COLD_REST_SKIP, WIND_HEED_MULT, WIND_CHILL_REST_SKIP, FEVER_MEND_MULT, MOB_BLOODTHIRSTY_FLEE_MULT, MOB_BUTTERFINGERS_MULT, MOB_WEAKGRIP_MULT, MOB_SKITTISH_FLEE_MULT, MOB_MARKED_FLEE_MULT, MOB_KEEPS_DROP_MULT, MOB_SHADOW_DMG_MULT, MOB_PATIENT_MULT, MOB_UNDERTOW_MULT, RUT_NOISE_MASK, FLUSH_INTERVAL_MS, PLAYER_SAVE_MAX_MS, SIM_STEP_MS, CATCHUP_CAP_MS, CATCHUP_MAX_STEPS,
+  MAP_ITEMS, NOT_A_BOOK, JOB_NOTE, JOB_FIND, JOB_PARCEL, JOURNAL_ITEM, RATE_CAPACITY, RATE_REFILL_PER_SEC, REST_REGEN_PER_TICK, FIRE_REST_REGEN_PER_TICK, COLD_REST_SKIP, WIND_HEED_MULT, WIND_CHILL_REST_SKIP, FEVER_MEND_MULT, MOB_BLOODTHIRSTY_FLEE_MULT, MOB_BUTTERFINGERS_MULT, MOB_WEAKGRIP_MULT, MOB_SKITTISH_FLEE_MULT, MOB_MARKED_FLEE_MULT, MOB_KEEPS_DROP_MULT, MOB_SHADOW_DMG_MULT, MOB_PATIENT_MULT, MOB_UNDERTOW_MULT, RUT_NOISE_MASK, FLUSH_INTERVAL_MS, PLAYER_SAVE_MAX_MS, SIM_STEP_MS, CATCHUP_CAP_MS, CATCHUP_MAX_STEPS,
   FOOD_LOCKBOX_STACK, FLOOR_ITEMS_BRIEF,
   CREATURE_HEAL_PER_MIN, HUNGER_PER_MIN, SLOW_EATERS, HUNGER_MAX, HUNGRY_AT, WANDER_MIN_MS, WANDER_MAX_MS, 
   FLEE_BELOW, FLEE_CHANCE, COMBAT_NOISE_EVERY_MS, NOISE_HEED_ODDS, DOGPILE_CAP, CROWD_CAP, LINKDEAD_MS, RAIN_NOISE_MASK,
@@ -4227,9 +4227,9 @@ export class ZoneDO implements DurableObject {
   // Mint one item into the pack, if there's room. Returns the row, or null when
   // the pack is full (the caller decides: refuse, or spill to the ground). The
   // single doorway for loot onto the body — cap enforcement lives here.
-  public async grantItem(session: Session, itemId: string, opts?: { condition?: number; kept?: boolean; journalId?: string; rolledTraits?: string; fuel?: number }): Promise<CarriedItem | null> {
+  public async grantItem(session: Session, itemId: string, opts?: { condition?: number; kept?: boolean; journalId?: string; rolledTraits?: string; fuel?: number; rowId?: string }): Promise<CarriedItem | null> {
     if (!this.packRoom(session, itemId)) return null;
-    const rowId = uuid();
+    const rowId = opts?.rowId ?? uuid(); // a caller that must not pay twice names the row (jobs.ts)
     // Gear arrives already used — pristine is rare. `kept` gear (a sealed coffer's)
     // is better preserved than what's stripped off the dead. Non-gear rolls 100.
     const slot = this.world!.itemTemplates.get(itemId)?.slot ?? "";
@@ -8626,6 +8626,8 @@ export class ZoneDO implements DurableObject {
         loose.push(MAP_ITEMS.has(inst.itemId)
           ? `${cap(t.name)} lies here, unrolled and going soft in the damp.`
           : inst.itemId === JOB_NOTE ? `${cap(t.name)} lies here, folded small.`
+          : inst.itemId === JOB_FIND ? `${cap(t.name)} lies here, wrapped tight and tied off.`
+          : inst.itemId === JOB_PARCEL ? `${cap(t.name)} lies here, its seals unbroken.`
           : `${cap(t.name)} lies here, its pages open to the dark.`);
       }
       // The wall of loot becomes a glance you can act on: a count and a nudge to

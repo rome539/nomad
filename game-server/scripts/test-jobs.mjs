@@ -20,18 +20,22 @@ try {
   const { ZoneDO, jobs, JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, DETAILED_MAP, isNight } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
+  const faults = { failPay: null, batches: 0 }; // failPay: a row id prefix whose next insert fails
   const statement = (query, args = []) => ({
     bind: (...values) => statement(query, values),
     all: async () => ({ results: db.prepare(query).all(...args) }),
     first: async () => db.prepare(query).get(...args) ?? null,
-    run: async () => ({ meta: db.prepare(query).run(...args) }),
+    run: async () => {
+      if (faults.failPay && /^INSERT INTO player_items/i.test(query.trim()) && String(args[0]).startsWith(faults.failPay)) { faults.failPay = null; throw new Error('D1 went away'); }
+      return { meta: db.prepare(query).run(...args) };
+    },
   });
   const storage = {
     sql: { exec(query, ...args) { const rows = saved.prepare(query).all(...args); rows.toArray = () => rows; return rows; } },
     get: async () => undefined, delete: async () => {}, transactionSync: fn => fn(), getAlarm: async () => null, setAlarm: async () => {},
   };
   const state = { storage, getWebSockets: () => [], waitUntil: () => {} };
-  const env = { DB: { prepare: statement, batch: async rows => Promise.all(rows.map(row => row.all())) }, RELAYS: '' };
+  const env = { DB: { prepare: statement, batch: async rows => { faults.batches++; return Promise.all(rows.map(row => row.all())); } }, RELAYS: '' };
   const z = new ZoneDO(state, env);
   await z.init('door');
   const now = Date.now();
@@ -78,10 +82,10 @@ try {
     assert.match(await jobs.take(z, me, j), /writes it out on a scrap of paper/);
     assert.equal(has(JOB_NOTE), 1, 'his note is in the pack');
     assert.equal(myJob()?.job.id, j.id, 'and the job is on it');
-    assert.ok(z.ground.get(j.room).includes(JOB_FIND), 'the find lies at its place');
+    assert.ok((z.groundInstances.get(j.room) ?? []).some((g) => g.itemId === JOB_FIND && g.journalId === myNote().journalId), 'the find lies at its place, bound to the note');
     assert.match(await jobs.take(z, me, j), /already carrying a note/, 'one job at a time');
     assert.match(await jobs.handIn(z, me), /haven't brought it/);
-    await z.grantItem(me, JOB_FIND, { condition: 100 });
+    await z.grantItem(me, JOB_FIND, { condition: 100, journalId: myNote().journalId });
     const before = owned();
     assert.match(await jobs.handIn(z, me), /cuts the cord[\s\S]*drops his note in the brazier[\s\S]*You keep/);
     assert.equal(has(JOB_NOTE), 0, 'the note is burnt');
@@ -169,7 +173,7 @@ try {
     const food = () => db.prepare("SELECT count(*) n FROM player_items WHERE pubkey = ? AND item_id IN ('smoked-haunch','dried-meat','hardtack')").get(me.pubkey).n;
     const maps = () => db.prepare("SELECT journal_id FROM player_items WHERE pubkey = ? AND item_id = ?").all(me.pubkey, DETAILED_MAP);
     const before = food(), mapsBefore = maps().length;
-    assert.match(await jobs.handIn(z, me), /draws .* onto a surveyor's map[\s\S]*He pays you/, 'a map of the country, and food for the second place');
+    assert.match(await jobs.handIn(z, me), /draws .* onto a surveyor's map[\s\S]*For the second place he adds/, 'a map of the country, and food for the second place');
     assert.ok(food() > before, 'the food in the pack or the vault');
     const map = maps().at(-1);
     assert.equal(maps().length, mapsBefore + 1, 'one map');
@@ -191,7 +195,7 @@ try {
     const g = board('fetch');
     await jobs.take(z, me, g);
     myJob().job.diff = 5; // the top of the table: always a piece of gear
-    await z.grantItem(me, JOB_FIND, { condition: 100 });
+    await z.grantItem(me, JOB_FIND, { condition: 100, journalId: myNote().journalId });
     const gear = () => db.prepare("SELECT count(*) n FROM player_items p JOIN item_templates t ON t.id = p.item_id WHERE p.pubkey = ? AND t.slot != ''").get(me.pubkey).n;
     const gearBefore = gear();
     assert.match(await jobs.handIn(z, me), /You keep/);
@@ -238,7 +242,7 @@ try {
     me.items.splice(me.items.indexOf(note), 1);
     db.prepare("UPDATE player_items SET pubkey = ? WHERE id = ?").run(other.pubkey, note.rowId);
     other.items.push(note);
-    await z.grantItem(other, JOB_FIND, { condition: 100 });
+    await z.grantItem(other, JOB_FIND, { condition: 100, journalId: note.journalId }); // the note and its find change hands together
     assert.match(await jobs.handIn(z, me), /no note of his/, 'the taker without it has nothing to hand in');
     assert.match(await jobs.handIn(z, other), /You keep/, 'whoever holds it is paid');
     assert.equal(z.jobsTaken.has(note.journalId), false, 'and it is settled');
@@ -260,7 +264,84 @@ try {
     assert.match(src, /killer\.items\.find\(\(c\) => c\.journalId && !NOT_A_BOOK\.has\(c\.itemId\)\)/, 'the kill-logger does not take a note for a journal');
     z.sessions.delete(other.pubkey);
   }
-  console.log('PASS: fetch, carry, hunt, cull, gather and witness each taken, done and paid once; each pays in its own way; the cave has work; jobs lapse and survive a restart; text and window agree; the note is the job.');
+  // THE CARGO IS BOUND TO ITS NOTE: two jobs side by side, the wrong parcel or find refused
+  {
+    while (me.items.some((c) => c.itemId === JOB_NOTE)) await jobs.drop(z, me); // empty hands to start
+    const take = async (kind, test = () => true) => { for (let i = 0; i < 400; i++) { const j = board(kind); if (test(j)) { if (kind === 'carry') at(j.from); else at(gate); const said = await jobs.take(z, me, j); if (/scrap of paper/.test(said)) return j; } } throw new Error('could not take ' + kind); };
+    // an abandoned carry's parcel does not settle another carry
+    const a = await take('carry');
+    const parcelA = me.items.find((c) => c.itemId === JOB_PARCEL);
+    await jobs.drop(z, me);
+    const b = await take('carry');
+    const parcelB = me.items.find((c) => c.itemId === JOB_PARCEL && c !== parcelA);
+    me.items.splice(me.items.indexOf(parcelB), 1);
+    db.prepare("DELETE FROM player_items WHERE id = ?").run(parcelB.rowId);
+    at(b.to);
+    assert.match(await jobs.handIn(z, me), /haven't got the parcel this note is for/, 'an old parcel is not this one');
+    await jobs.drop(z, me);
+    // a find from one fetch does not settle another, even in the lockbox
+    const f1 = await take('fetch');
+    const id1 = myNote().journalId;
+    const note1 = myNote();
+    me.items.splice(me.items.indexOf(note1), 1);
+    db.prepare("UPDATE player_items SET container = 'lockbox' WHERE id = ?").run(note1.rowId); // set aside, still live
+    const f2 = await take('fetch', (j) => j.room !== f1.room);
+    await z.grantItem(me, JOB_FIND, { condition: 100, journalId: id1 }); // the first job's find
+    at(gate);
+    const paidBefore = owned();
+    const said = await jobs.handIn(z, me);
+    assert.match(said, /You keep/, 'the first job is settled by its own find: ' + said);
+    assert.equal(z.jobsTaken.has(id1), false, 'the first job, from the lockbox note');
+    assert.equal(z.jobsTaken.get(myNote().journalId)?.job.id, f2.id, 'the second still open: its find was never brought');
+    assert.match(await jobs.handIn(z, me), /haven't brought it/, 'the first find did not settle the second');
+    assert.ok(owned() > paidBefore);
+    // the bound find survives a restart lying where it was laid
+    await z.persist();
+    const back = new ZoneDO(state, env); await back.init('door');
+    assert.ok((back.groundInstances.get(f2.room) ?? []).some((g) => g.itemId === JOB_FIND && g.journalId === myNote().journalId), 'the find is still there after a restart');
+    await jobs.drop(z, me);
+  }
+  // A FAILED PAYOUT IS FINISHED ON THE NEXT TRY, ONCE, EVEN ACROSS A RESTART
+  {
+    const j = board('cull');
+    at(gate);
+    await jobs.take(z, me, j);
+    const id = myNote().journalId;
+    myJob().count = j.n;
+    faults.failPay = id + ':1'; // the second unit of pay fails
+    await assert.rejects(jobs.handIn(z, me), /D1 went away/);
+    assert.equal(has(JOB_NOTE), 0, 'the note was taken');
+    const units = () => db.prepare("SELECT count(*) n FROM player_items WHERE id LIKE ?").get(id + ':%').n;
+    assert.equal(units(), 1, 'one unit paid before the failure');
+    await z.persist();
+    const back = new ZoneDO(state, env); await back.init('door');
+    assert.ok(back.jobsTaken.get(id)?.settling, 'what is owed survives the restart');
+    const said = await jobs.handIn(back, me);
+    assert.match(said, /He pays you/, 'the retry pays: ' + said);
+    const owedN = Number(said.match(/×(\d+)/)?.[1] ?? 1);
+    assert.equal(units(), owedN, 'exactly what was owed, no more');
+    assert.equal(back.jobsTaken.has(id), false, 'and it is settled');
+    assert.match(await jobs.handIn(back, me), /no note of his/, 'nothing left to pay');
+    z.jobsTaken.delete(id); // the world before the restart is gone; this test goes on with its copy
+  }
+  // THE MAP IS INKED IN BATCHES; THE FARTHER GATE PAYS MORE AT FIVE STARS TOO
+  {
+    let j; for (let i = 0; i < 400 && !(j && j.region === 'mountain'); i++) j = board('witness');
+    at(gate);
+    await jobs.take(z, me, j);
+    myJob().done = true;
+    faults.batches = 0;
+    assert.match(await jobs.handIn(z, me), /draws the mountain onto a surveyor's map/);
+    const rooms = [...z.world.rooms.values()].filter((r) => r.region === 'mountain').length;
+    assert.equal(faults.batches, Math.ceil(rooms / 100), 'the ink in batches, not one write a room');
+    let f; for (let i = 0; i < 400 && !(f && f.bonusTo); i++) f = board('fetch');
+    await jobs.take(z, me, f);
+    myJob().job.diff = 5;
+    await z.grantItem(me, JOB_FIND, { condition: 100, journalId: myNote().journalId });
+    at(f.bonusTo);
+    assert.match(await jobs.handIn(z, me), /You keep[\s\S]*For the farther walk he adds/, 'the longer walk is paid on top');
+  }
+  console.log('PASS: fetch, carry, hunt, cull, gather and witness each taken, done and paid once; each pays in its own way; the cave has work; jobs lapse and survive a restart; text and window agree; the note is the job; cargo is bound to its note; a broken payout resumes and pays once.');
 } finally {
   db.close(); saved.close(); rmSync(dir, { recursive: true, force: true });
 }
