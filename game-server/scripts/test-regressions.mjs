@@ -218,6 +218,36 @@ try {
     return { z, me, d, said, last: () => said.at(-1) ?? '' };
   }
 
+  check('a boarded gate serves nobody outside it: no vault, no seal, no bench work, and the pack crouch there is no shelter; whoever was inside keeps the house (2026-12-05 audit)', () => {
+    const z = new ZoneDO({}, {});
+    z.world = { rooms: new Map([['gate', { id: 'gate' }], ['moor', { id: 'moor' }]]), entryRooms: new Set(['gate']), exits: new Map() };
+    z.works = new Map();
+    z.inGatehouse = new Map();
+    z.inCombat = () => false;
+    const out = { pubkey: 'out', roomId: 'gate', away: true }, inside = { pubkey: 'in', roomId: 'gate', away: true }, field = { pubkey: 'f', roomId: 'moor', away: true };
+    z.inGatehouse.set('in', true);
+    // open: everyone at the gate is served, and the crouch there is shelter
+    assert.equal(z.gateServes(out), true); assert.equal(z.outOfWorld(out), true);
+    assert.equal(z.benchGuard(out, 'bench work'), null);
+    // boarded
+    z.works.set('gate', Date.now() + 3_600_000);
+    assert.equal(z.gateServes(out), false, 'outside the boards: no service');
+    assert.equal(z.outOfWorld(out), false, 'and the pack crouch is out in the world like anywhere');
+    assert.ok(z.benchGuard(out, 'bench work'), 'typed salvage and repair are refused');
+    assert.ok(!/live at the gates/.test(z.benchGuard(out, 'bench work')), 'with the boards, not "go to a gate"');
+    assert.equal(z.gateServes(inside), true, 'already inside: still served');
+    assert.equal(z.outOfWorld(inside), true, 'and still behind the door');
+    assert.equal(z.gateServes(field), false); assert.match(z.gateRefusal(field, 'not here'), /not here/, 'away from a gate the old words');
+    z.works.set('gate', Date.now() - 1);
+    assert.equal(z.gateServes(out), true, 'the works done: open again');
+    const gate = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.equal((gate.match(/if \(key === "vault" && !z\.gateServes\(session\)\) return z\.send\(session, z\.gateRefusal\(session, cfg\.absent\)\);/g) ?? []).length, 2, 'typed vault in and out');
+    assert.match(gate, /if \(!z\.gateServes\(session\)\) \{\n\s+return z\.send\(session, z\.gateRefusal\(session, "The dungeon seals claims only at a gate/, 'the seal');
+    assert.match(gate, /const atGate = z\.gateServes\(session\); \/\/ a boarded gate serves only those already inside/, 'the pack window');
+    assert.match(gate, /atGate: z\.gateServes\(session\),/, 'and the window shows no vault or seal there');
+    assert.match(gate, /if \(key === "vault" && !atGate\) return z\.gateRefusal\(session, "The vault's door opens only at a gate\."\);/, 'taking out of the vault');
+  });
+
   check('the den is dark at night with no light of your own (2026-10-22)', () => {
     // A dark, moonless night on open ground with a den standing on it: the
     // ground outside lights up because somebody lives there, the inside not.
@@ -3772,7 +3802,7 @@ try {
       const itemTemplates = new Map([['maul', { id: 'maul', name: 'a studded maul', slot: 'weapon', traits: '' }], ['tin', { id: 'tin', name: 'a tin of dry cigarettes', slot: '' }], ['sword', { id: 'sword', name: 'a short sword', slot: 'weapon', traits: '' }]]);
       const sent = [];
       const s = { pubkey: 'p', roomId: 'r', items: [] };
-      const z = { env: { DB }, world: { itemTemplates, entryRooms: new Set() }, foodCapped: () => false, torchCapped: () => false, dressingCapped: () => false, packRoom: () => true, packCap: () => 20,
+      const z = { env: { DB }, world: { itemTemplates, entryRooms: new Set() }, gateServes: () => false, gateRefusal: (_s, m) => m, foodCapped: () => false, torchCapped: () => false, dressingCapped: () => false, packRoom: () => true, packCap: () => 20,
         equippedItem: (ss, slot) => { const c = ss.items.find((k) => k.equipped && itemTemplates.get(k.itemId).slot === slot); return c ? { carried: c, tmpl: itemTemplates.get(c.itemId) } : null; },
         hasRoom: () => true, isGear: () => true, stackable: () => false, inCombat: () => false, carriesLight: () => false, send: (_s, m) => sent.push(m), sendCtx: () => {},
         findCarried: (ss, arg) => ss.items.find((c) => itemTemplates.get(c.itemId).name.includes(arg)) ?? null,
@@ -5848,6 +5878,124 @@ try {
     assert.match(cs, /if \(HOLLOW\.has\(c\.templateId\) \|\| SENTINELS\.has\(c\.templateId\) \|\| ROOTED\.has\(c\.templateId\)\) continue;\n\s+c\.asleep = false; c\.sleepUntil = undefined;\n\s+await creatureMoves\(z, c, now, "flee", false\);/, 'the living wake and bolt; the dead do not care');
   });
 
+  check('every plate the effects index names ships its depth map and picture, and the cave\'s night pictures and fog ship too (2026-12-05 audit)', () => {
+    const fx = JSON.parse(readFileSync(new URL('../public/room-fx/fx.json', import.meta.url), 'utf8'));
+    const ship = new Set(JSON.parse(readFileSync(new URL('./deploy-artwork.json', import.meta.url), 'utf8')));
+    for (const k of Object.keys(fx)) for (const f of ['room-fx/' + k + '.png', 'room-bg/' + k + '.webp']) assert.ok(ship.has(f), f + ' is in the manifest');
+    for (const b of ['cave-props', 'cave-foxfire-props', 'cave-foxfire-hall']) {
+      for (const f of ['room-bg/' + b + '-night.webp', 'room-bg/' + b + '-night-torch.webp', 'room-fog/' + b + '-night.webp', 'room-fx/' + b + '-night-torch.png']) assert.ok(ship.has(f), f + ' is in the manifest');
+    }
+    const chk = readFileSync(new URL('./check-deploy-assets.mjs', import.meta.url), 'utf8');
+    assert.match(chk, /for \(const k of Object\.keys\(fx\)\) for \(const f of \['room-fx\/' \+ k \+ '\.png', 'room-bg\/' \+ k \+ '\.webp'\]\)/, 'and the checker reads the index itself');
+  });
+
+  await checkAsync('the effects loader: a missing fitting picture never costs the water, a degraded set is tried again, and a slow or failed index is not an empty one for the visit (2026-12-05 audit)', async () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const src = pub.slice(pub.indexOf('function fxPrepare('), pub.indexOf('// Commit only prepared assets'));
+    // a fake clock and fake downloads, so nothing here waits on real time
+    function world() {
+      let now = 1e12; const timers = [];
+      const W = { files: {}, fetches: 0, index: null, loads: [] };
+      const env = {
+        Date: { now: () => now },
+        setTimeout: (fn, ms) => { const t = { at: now + ms, fn, off: false }; timers.push(t); return t; },
+        clearTimeout: (t) => { if (t) t.off = true; },
+        fetch: () => { W.fetches++; return new Promise((ok, no) => { W.index = { ok, no }; }); },
+        fxLoad: (url) => { const key = url.split('?')[0]; W.loads.push(key); const f = W.files[key];
+          return f === 'slow' ? new Promise(() => {}) : f ? Promise.resolve({ src: key }) : Promise.reject(new Error('404 ' + key)); },
+      };
+      const make = Function(...Object.keys(env), `var stillness = false, viewMode = "image", FX_UNDER_TINT = {}, FX_FLOOD_NEXT = 0.6, fxIndex = null, fxIndexAsked = false, FX_V = 1, BG_V = 1;
+        ${src}
+        return { fxPrepare, setIndex: function (i) { fxIndex = i; }, getIndex: function () { return fxIndex; } };`);
+      const api = make(...Object.values(env));
+      const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+      const tick = async (ms) => { now += ms; await flush(); for (const t of timers.filter((t) => !t.off && t.at <= now)) { t.off = true; t.fn(); } await flush(); };
+      const prep = (scene) => new Promise((ok) => api.fxPrepare(scene, '', ok));
+      return { W, api, tick, flush, prep };
+    }
+    const FX = { 'cave-wet-night-torch': { w: 1 } };
+    const night = '/room-bg/cave-wet-night.webp', map = '/room-fx/cave-wet-night-torch.png', ref = '/room-bg/cave-wet-night-torch.webp';
+
+    // 2. the fitting picture: there, missing, slow, then back
+    {
+      const { W, api, tick, prep } = world(); api.setIndex(FX);
+      W.files = { [night]: 1, [map]: 1, [ref]: 1 };
+      let d = await prep(night); assert.ok(d && d.images[2] && !d.degraded, 'all three: fitted to the torch picture');
+      const b = world(); b.api.setIndex(FX); b.W.files = { [night]: 1, [map]: 1 };
+      d = await b.prep(night); assert.ok(d && d.images[0] && d.images[1] && !d.images[2] && d.degraded, 'the fitting picture 404s: the water still comes, fitted to the visible picture');
+      b.W.files[ref] = 1; b.W.loads.length = 0;
+      d = await b.prep(night); assert.ok(d && d.images[2] && !d.degraded, 'and the next visit asks again and gets it');
+      assert.ok(b.W.loads.includes(ref), 'the degraded set was not kept');
+      const c = world(); c.api.setIndex(FX); c.W.files = { [night]: 1, [map]: 1, [ref]: 'slow' };
+      let got; c.api.fxPrepare(night, '', (x) => { got = x; }); await c.tick(5999); assert.equal(got, undefined, 'it waits a while for the fitting picture');
+      await c.tick(2); assert.ok(got && got.images[1] && !got.images[2] && got.degraded, 'too slow: fitted without it');
+      const e = world(); e.api.setIndex(FX); e.W.files = { [night]: 1, [ref]: 1 };
+      assert.equal(await e.prep(night), null, 'the depth map itself missing still paints plain');
+    }
+    assert.match(pub, /if \(name === fxName && fxReady && !\(fxDegraded && !prepared\.degraded\)\)/, 'the same room again takes up a fitting picture that has come');
+
+    // 3. the index: slow, failed, shared
+    {
+      const { W, api, tick, prep } = world(); W.files = { '/room-bg/cave-camp-night-torch.webp': 1, '/room-fx/cave-camp-night-torch.png': 1 };
+      let a, b2; api.fxPrepare('/room-bg/cave-camp-night-torch.webp', '', (x) => { a = x; }); api.fxPrepare('/room-bg/cave-camp-night-torch.webp', '', (x) => { b2 = x; });
+      assert.equal(W.fetches, 1, 'two paints share one request');
+      await tick(5001); assert.equal(a, null, 'a paint that cannot wait paints plain'); assert.equal(b2, null);
+      W.index.ok({ ok: true, json: () => ({ 'cave-camp-night-torch': { t: 1 } }) }); await tick(0);
+      assert.ok(api.getIndex() && api.getIndex()['cave-camp-night-torch'], 'the late index is kept, not thrown away');
+      const d = await prep('/room-bg/cave-camp-night-torch.webp'); assert.ok(d && d.images[1], 'and the next visit has its effects');
+      assert.equal(W.fetches, 1, 'without asking again');
+    }
+    {
+      const { W, api, tick, prep } = world(); W.files = { '/room-bg/cave-camp-night-torch.webp': 1, '/room-fx/cave-camp-night-torch.png': 1 };
+      const p1 = prep('/room-bg/cave-camp-night-torch.webp'); W.index.no(new Error('offline')); assert.equal(await p1, null, 'a failed fetch paints plain');
+      assert.equal(api.getIndex(), null, 'and is not taken as an empty index');
+      assert.equal(await prep('/room-bg/cave-camp-night-torch.webp'), null, 'straight after, it waits before asking again'); assert.equal(W.fetches, 1);
+      await tick(11000);
+      const p2 = prep('/room-bg/cave-camp-night-torch.webp'); assert.equal(W.fetches, 2, 'then asks again');
+      W.index.ok({ ok: true, json: () => ({ 'cave-camp-night-torch': { t: 1 } }) });
+      const d = await p2; assert.ok(d && d.images[1], 'and recovers');
+    }
+    {
+      const { W, api, prep } = world();
+      const p1 = prep('/room-bg/cave-camp-night-torch.webp'); W.index.ok({ ok: false, status: 503 });
+      assert.equal(await p1, null); assert.equal(api.getIndex(), null, 'an HTTP error is a failure, not an empty index');
+    }
+  });
+
+  await checkAsync('the drawn water moves for whoever stands still while the cave floods: one status per real change, none at the knee-capped top (2026-12-05 audit)', async () => {
+    const exits = new Map(), rooms = new Map();
+    let cur = null;
+    for (const n of [1, 2, 3, 4]) for (const line of readFileSync(new URL('../regions/the-cave-' + n + '.rooms', import.meta.url), 'utf8').split('\n')) {
+      const h = line.match(/^## ([a-z0-9-]+) \|/); if (h) { cur = h[1]; rooms.set(cur, { id: cur }); if (!exits.has(cur)) exits.set(cur, []); continue; }
+      const e = line.match(/^> (\w+) ([a-z0-9-]+)/);
+      if (e && cur) { exits.get(cur).push({ room_id: cur, dir: e[1], to_room: e[2], key_item: null }); if (!exits.has(e[2])) exits.set(e[2], []); if (!rooms.has(e[2])) rooms.set(e[2], { id: e[2] }); }
+    }
+    const FAR = Number.MAX_SAFE_INTEGER;
+    const seen = [], sounds = [];
+    const me = { pubkey: 'me', roomId: 'the-foxfire-hall' }, low = { pubkey: 'low', roomId: 'the-low-roof' }, dry = { pubkey: 'dry', roomId: 'the-breakdown' };
+    const z = { world: { exits, rooms, mobTemplates: new Map() }, creatures: new Map(), openDoors: new Set(),
+      events: new Map([['cave-ways', { phase: 'idle', until: FAR, data: JSON.stringify({ falls: [], nextFallAt: FAR, level: 0, levelAt: 0, shut: [], stone: [], nextStoneAt: FAR, hidden: [] }) }]]),
+      sessions: new Map([['me', me], ['low', low], ['dry', dry]]), outOfWorld: () => false,
+      sendStatus: (s) => seen.push([s.pubkey, caveShift.waterIn(z, s.roomId), caveShift.floodShut(z, s.roomId)]),
+      roomFeed: (room, _l, _a, _b, cls) => { if (room === 'the-foxfire-hall') sounds.push(cls); },
+      bandOf: () => 'wood', roomSound() {}, noteExitsChanged() {} };
+    const STEP = caveShift.WATER_DRAIN_MS + 1;
+    let t = 2_000_000_000_000;
+    const mine = () => seen.filter(([k]) => k === 'me').map(([, d]) => d);
+    z.events.set('rain', { phase: 'active', until: FAR });
+    for (let i = 0; i < 4; i++) await caveShift.tick(z, t += STEP); // 0->1->2->3, and the top holds
+    assert.deepEqual(mine(), [1, 2], 'the hall is shown a hand, then the knee, and nothing more at the top');
+    assert.equal(sounds.length, 2, 'one sound for each real change: ' + sounds.join(', '));
+    assert.deepEqual(seen.filter(([k]) => k === 'low'), [['low', 1, false], ['low', 2, false], ['low', 3, true]], 'the low way is shown full to the roof, from the same saved state as its shut way');
+    assert.ok(!seen.some(([k]) => k === 'dry'), 'a dry room is sent nothing');
+    seen.length = 0; sounds.length = 0;
+    z.events.delete('rain');
+    for (let i = 0; i < 4; i++) await caveShift.tick(z, t += STEP); // 3->2->1->0, and dry holds
+    assert.deepEqual(mine(), [1, 0], 'and going down: the knee stays, then a hand, then dry');
+    assert.equal(sounds.length, 2, 'one sound for each real change going down: ' + sounds.join(', '));
+    assert.deepEqual(seen.filter(([k]) => k === 'low'), [['low', 2, false], ['low', 1, false], ['low', 0, false]], 'the low way opens with its water back at the knee');
+  });
+
   await checkAsync('clearing a fall is the diggers\' first work: the nearest free one goes to it, anywhere in the cave (2026-11-27)', async () => {
     // the upper cave's falls (the Breakdown, the Scree Slope, the Fallen Slab) lay off the round; no digger ever came
     const exits = new Map(), rooms = new Map();
@@ -7378,7 +7526,7 @@ try {
 
   check('the pack window cannot draw a vault piece into the lockbox away from a gate, and the guide says vault food goes off (2026-11-30)', () => {
     const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
-    assert.match(g, /export async function benchStore[^]*?const atGate = z\.world!\.entryRooms\.has\(session\.roomId\);[^]*?if \(src === cfg\.container \|\| \(src === "vault" && !atGate\)\) continue;/, 'the vault is skipped in the field');
+    assert.match(g, /export async function benchStore[^]*?const atGate = z\.gateServes\(session\);[^]*?if \(src === cfg\.container \|\| \(src === "vault" && !atGate\)\) continue;/, 'the vault is skipped in the field');
     const guide = readFileSync(new URL('../src/guide.ts', import.meta.url), 'utf8');
     assert.ok(!/nothing in it ages, rusts or\s+spoils/.test(guide), 'the guide no longer promises fresh food');
     assert.match(guide, /Food\s+still goes off there/, 'it says food goes off');
@@ -7801,7 +7949,7 @@ try {
     const meta = JSON.parse(rows.get('b:meta'));
     assert.ok(!('placedSpawns' in meta) && !('seededDens' in meta), 'and meta without them');
     // Meta moves; the ledgers do not: only meta is written.
-    state.bounties = [['x', 'y']];
+    state.keeperBowl = ['x'];
     written.length = 0;
     saveSim(storage, state, cache);
     assert.ok(written.includes('b:meta') && !written.includes('b:seeded'), 'a meta change leaves the ledgers alone');
@@ -12268,6 +12416,46 @@ try {
     assert.equal(drake.roomId, 'ring', 'and it is the ring it comes down in');
     assert.equal(T_drakeAfield(drake), undefined);
     assert.match(lines.join(' '), /east, home/);
+  });
+
+  check('a drake whose time is up finishes the animal it holds before it flies home; a stale grip does not keep it down (2026-12-05 audit)', () => {
+    const now = 2_000_000_000, DUE = now + 60_000;
+    for (const id of ['the-drake', 'the-pale-drake']) {
+      const setup = (deer) => {
+        const tmpl = { id, name: 'the drake', max_hp: 150 };
+        const drake = { id: 'd1', templateId: id, roomId: 'field', home: 'ring', hp: 150, hunger: 0, awayAt: 'field', awayUntil: DUE };
+        const you = { pubkey: 'you', roomId: 'elsewhere', target: null };
+        const creatures = new Map([['d1', drake]]);
+        if (deer) { creatures.set('h1', deer); drake.holding = 'h1'; }
+        const z = {
+          world: { mobTemplates: new Map([[id, tmpl], ['red-deer', { id: 'red-deer', name: 'a red deer', max_hp: 30 }]]) }, creatures, sessions: new Map([['you', you]]),
+          regionOf: (r) => (r === 'ring' ? 'mountain' : 'road'), roomFeed() {}, roomSound() {}, send() {}, outOfWorld: () => false, shelteredInDen: () => false,
+          creatureNoise() {}, noteCreaturesChanged() {}, refreshRoomCtx() {}, creaturesInRoom: (r) => [...creatures.values()].filter((c) => c.roomId === r),
+        };
+        return { z, drake, you };
+      };
+      const deer = () => ({ id: 'h1', templateId: 'red-deer', roomId: 'field', hp: 20, heldBy: 'd1' });
+      // holding a live deer: down 1 ms before the time and 1 ms after it
+      let { z, drake } = setup(deer());
+      T_drakePassage(z, DUE - 1); assert.equal(drake.aloft, undefined, id + ': down before its time');
+      T_drakePassage(z, DUE + 1); assert.equal(drake.aloft, undefined, id + ': the grip holds past its time');
+      assert.equal(drake.holding, 'h1'); assert.equal(z.creatures.get('h1').heldBy, 'd1', 'both ends of the grip kept');
+      // it lets go (or the deer is killed): then it goes
+      drake.holding = undefined; z.creatures.get('h1').heldBy = undefined;
+      T_drakePassage(z, DUE + 2); assert.ok(drake.aloft > now, id + ': released, it flies home');
+      ({ z, drake } = setup({ ...deer(), hp: 0 }));
+      T_drakePassage(z, DUE + 1); assert.ok(drake.aloft > now, id + ': a dead deer does not keep it down');
+      // stale grips: the other end gone, elsewhere, or not holding back
+      for (const [why, d] of [['gone', null], ['elsewhere', { ...deer(), roomId: 'other' }], ['one-sided', { ...deer(), heldBy: undefined }]]) {
+        ({ z, drake } = setup(d)); if (!d) drake.holding = 'h1';
+        T_drakePassage(z, DUE + 1); assert.ok(drake.aloft > now, id + ': a stale grip (' + why + ') does not strand it');
+        assert.equal(drake.holding, undefined, id + ': and is let go');
+      }
+      // a fight with a player still keeps it down, grip or none
+      let you; ({ z, drake, you } = setup(null)); you.target = 'd1';
+      T_drakePassage(z, DUE + 1); assert.equal(drake.aloft, undefined, id + ': never out of a fight');
+      you.target = null; T_drakePassage(z, DUE + 2); assert.ok(drake.aloft > now, id + ': ordinary expiry: it goes');
+    }
   });
 
   check('a man-eater eats people, not only nomads, and one drake in four is born one (2026-12-05)', () => {

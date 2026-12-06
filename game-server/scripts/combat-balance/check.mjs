@@ -243,7 +243,7 @@ try {
  async function foodChecks({z,p,db,drake,frames}) {
   const foods=[...z.world.itemTemplates.values()].filter(t=>t.edible);
   const expected={2:3,3:5,4:7,5:8,6:10,7:12,8:13,9:15,11:18,12:20,13:22,14:23,15:25,16:27,19:32,20:33,21:35,25:42};
-  const start=now,events=z.events,room=p.roomId,bounties=z.bounties;
+  const start=now,events=z.events,room=p.roomId;
   z.events=new Map();
   let foodId=0;
   async function give(id,age=0){
@@ -284,12 +284,9 @@ try {
    p.hp=hp;const food=await give(id,age);await verbs.cmdEat(z,p,'');
    assert.equal(p.hp,hp+heal,id+' cap/spoilage/fever');consumed(food);
   }
-  z.bounties=[['otter-pelt','dried-meat',2]];
-  await gate.sendBounty(z,p);
-  assert.equal(frames.findLast(f=>f.t==='bounty').board[0].heal,26,'board rounds per meal, not per stack');
-  z.bounties=bounties;z.events=events;p.roomId=room;p.hp=100;now=start;
+  z.events=events;p.roomId=room;p.hp=100;now=start;
   z.lastCombatRound=now;z.lastTickAt=0;p.exhaustion={units:0,at:now,mode:'passive'};
-  console.log('PASS: all 40 foods through manual and automatic eating, D1 saves/removal, HP cap, spoilage, preserved food, fever, bounty healing display.');
+  console.log('PASS: all 40 foods through manual and automatic eating, D1 saves/removal, HP cap, spoilage, preserved food, fever.');
  }
 
  async function equipmentChecks({z,p,db,frames}) {

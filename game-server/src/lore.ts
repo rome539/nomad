@@ -19,7 +19,7 @@ import * as events from "./events"; // the keeper speaks of what is actually run
 import { WOOD_QUARTERS, MAP_QUARTERS, MOB_LORE } from "./detail";
 import { LAST_HAND, LAST_HAND_END, UNMADE, REGION_LABELS } from "./zone-data";
 import {
-  MAP_ITEMS, DETAILED_MAP, CRUDE_MAP, FULL_MAP, CRUDE_FILL_MIN, CRUDE_FILL_MAX,
+  MAP_ITEMS, NOT_A_BOOK, DETAILED_MAP, CRUDE_MAP, FULL_MAP, CRUDE_FILL_MIN, CRUDE_FILL_MAX,
   GROUNDS_ROOMS, OVERWORKS_ROOMS, WARRENS_ROOMS, JOURNAL_ITEM, MOB_TRAIT_DOES, MOB_TRAITS, MOB_FAMILY_NAME,
   THIEVES, RUNNERS, BROODERS, SENTINELS, DROWNERS, LURKERS, ROOTED, FIREKEEPERS, CORRODERS,
   REVENANTS, AGGRO_SCAVENGERS, SCAVENGERS, trueScavenger, PATROLS, LISTENERS, HOLLOW,
@@ -664,7 +664,7 @@ export function accountFull(row: JournalRow | undefined, templateId: string, lev
 async function whereIsJournal(z: ZoneDO, session: Session): Promise<"hand" | "stored" | "none"> {
   // A surveyor-map carries a journalId (its ink-rail, 097) but is not a book —
   // a real journal is a journalId that isn't a map, or the base journal item.
-  if (session.items.some((c) => (c.journalId && !MAP_ITEMS.has(c.itemId)) || c.itemId === JOURNAL_ITEM)) return "hand";
+  if (session.items.some((c) => (c.journalId && !NOT_A_BOOK.has(c.itemId)) || c.itemId === JOURNAL_ITEM)) return "hand";
   for (const key of ["lockbox", "vault"] as const) {
     const held = await loadContainer(z.env.DB, session.pubkey, key);
     if (held.some((c) => c.itemId === JOURNAL_ITEM)) return "stored";
@@ -678,7 +678,7 @@ async function whereIsJournal(z: ZoneDO, session: Session): Promise<"hand" | "st
 async function carriedJournals(z: ZoneDO, session: Session): Promise<CarriedItem[]> {
   // Maps share the journalId rail (097) but are not books — exclude them, or
   // `study`/journal-read would operate on a map.
-  const books = session.items.filter((c) => (c.journalId && !MAP_ITEMS.has(c.itemId)) || c.itemId === JOURNAL_ITEM);
+  const books = session.items.filter((c) => (c.journalId && !NOT_A_BOOK.has(c.itemId)) || c.itemId === JOURNAL_ITEM);
   for (const b of books) {
     if (!b.journalId) {
       b.journalId = "jrn-" + uuid();
@@ -703,7 +703,7 @@ async function carriedJournals(z: ZoneDO, session: Session): Promise<CarriedItem
 // kept offering a page already written) re-reads the cache instead of
 // trusting one read from an empty pack.
 export function journalKey(session: Session): string {
-  return session.items.filter((c) => (c.journalId && !MAP_ITEMS.has(c.itemId)) || c.itemId === JOURNAL_ITEM)
+  return session.items.filter((c) => (c.journalId && !NOT_A_BOOK.has(c.itemId)) || c.itemId === JOURNAL_ITEM)
     .map((c) => c.rowId).sort().join(",");
 }
 

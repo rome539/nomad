@@ -364,10 +364,14 @@ export const GUIDE_PAGE = `<!doctype html>
     <code>offer</code> lays goods on the counter until he is square. He gives no change
     and touches nothing sealed. <code>buy 3 torch</code> buys three. What he is not
     carrying today comes back another day.</dd>
-    <dt><code>bounty</code> / <code>bounty claim &lt;trophy&gt;</code></dt>
-    <dd>The keeper's board of four trophies he pays for in meals he never stocks. It
-    reaches your keeping as well as your pack, pays each wanderer once a posting, and
-    turns over every hour or so.</dd>
+    <dt><code>job</code> (jobs, work, bounty), <code>job take &lt;number&gt;</code>, <code>job hand in</code>, <code>job drop</code>, <code>read note</code></dt>
+    <dd>The work the keeper wants done out in the country, the cave included: fetch
+    something, hunt a beast, carry a parcel to another gate, see a place, bring back a
+    few of something, or thin out what has grown too many. One job at a time, settled at
+    a gate. Each kind pays in its own way, and the board says how. The work comes
+    written on the keeper's note, and the note is the job: whoever holds it is paid,
+    so die with it and someone else may finish it. <code>read note</code> or
+    <code>job</code> says what it asks; <code>job drop</code> tears it up.</dd>
     <dt><code>salvage &lt;gear&gt;</code> (scrap)</dt>
     <dd>Break gear down at the vice for scrap iron. The rarer the piece, the bigger the
     pile.</dd>

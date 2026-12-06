@@ -25,7 +25,7 @@ import { hasTrait } from "./world";
 import * as trail from "./trail";
 import {
   LURKERS, DIR_ORDER, TORCH_ITEM, isLantern, lumpMs, wellMs, FAT_ITEM, seesArt,
-  FISHING_ROOMS, TRADE_CHIP, BOUNTY_CHIP, FORGE_CHIP, BENCH_CHIP, DEN_CHIP, MAP_ITEMS, DETAILED_MAP, DROWNERS,
+  FISHING_ROOMS, TRADE_CHIP, BOUNTY_CHIP, FORGE_CHIP, BENCH_CHIP, DEN_CHIP, MAP_ITEMS, NOT_A_BOOK, DETAILED_MAP, DROWNERS,
   SMOKEHOUSE_ROOMS, CURE_RECIPES, COOK_RECIPES, MILESTONES, DEN_BUILDS,
   TOLL_STONES, WHETSTONE_ROOMS, WHET_CAP, COLD_STORE_ROOMS, OSSUARY_ROOM, FORGE_ROOMS, SCRAP_ID, SMELT_SCRAP_PER_IRON,
   WRECK_DIVE_ROOMS, WELL_ROOMS, SPRING_ROOMS, BEACON_ROOM, VANTAGE_ROOMS, GIBBET_ROOM, ALTAR_ROOMS, DEEP_HEART, HEART_FRESH_SEC, CORPSE_TRACES, SENTINELS, FLIERS, CACHE_ART, HOLLOW, FLEE_SHOWN_MS, UNFORCED_KEYS,} from "./zone-data";
@@ -143,7 +143,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
     if (world.fenceStock.length) inside.push(TRADE_CHIP);
     // The bounty board: shown when the keeper has actually posted a trophy he's
     // paying for — a chip for an empty board teaches nothing.
-    if (z.bounties.length) inside.push(BOUNTY_CHIP);
+    if (z.jobBoard.length) inside.push(BOUNTY_CHIP); // the keeper's work board
     // The forge is always here; SMELT only when you actually hold scrap enough to
     // melt a bar — counted across pack + lockbox + vault, cached by refreshGateStock
     // (the verb spends across all three, so the chip must see all three).
@@ -377,7 +377,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
   // written against.
   // A surveyor-map carries a journalId too (its ink rides the journal rail, 097),
   // so "a real journal" is journalId AND not a map — else a map offers `study`.
-  if ((creatureHere || z.traces.has(session.roomId)) && !z.inCombat(session) && session.items.some((c) => c.journalId && !MAP_ITEMS.has(c.itemId))) {
+  if ((creatureHere || z.traces.has(session.roomId)) && !z.inCombat(session) && session.items.some((c) => c.journalId && !NOT_A_BOOK.has(c.itemId))) {
     // The cache was read from other books than the ones in hand now (a journal
     // taken out of the lockbox after connecting, picked up, stolen): re-read
     // it, and offer nothing until it is back, rather than offer pages already
@@ -638,7 +638,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
     if (trail.size(z, session) > 1 && !session.items.some((c) => c.itemId === DETAILED_MAP)) suggest.push("trail");
     // A map's journalId is its ink-rail, not a book — only a true journal (has a
     // journalId and isn't a map) offers the `journal` chip (097 overload fix).
-    if (session.items.some((c) => c.journalId && !MAP_ITEMS.has(c.itemId))) suggest.push("journal");
+    if (session.items.some((c) => c.journalId && !NOT_A_BOOK.has(c.itemId))) suggest.push("journal");
     // The 'inventory' chip is the one keeping-place: tapping it opens the
     // pack/lockbox(/vault) modal (the client intercepts BENCH_CHIP), always
     // up out of combat — step aside anywhere to sort, safe from any knife.

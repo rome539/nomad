@@ -80,3 +80,4 @@ game-server/preview/
 # strip and seven do not, so this is also unfinished work, and re-generating a
 # sheet does not reproduce the one that was cut.
 assets/sprites/
+__pycache__/

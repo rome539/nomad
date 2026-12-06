@@ -41,7 +41,7 @@ const cases = [
   ['bench','renderBench',{...bench,den:true}],
   ['trade','renderTrade',{note,stock:items,goods:{pack:items},want:{items,cost:48,paid:0}}],
   ['swap','renderSwap',{note,partner:'A fellow wanderer',pack:items,yourOffer:items.slice(0,3),theirOffer:items}],
-  ['bounty','renderBounty',{note,board:items.map(it=>({...it,food:'smoked venison',meals:2,heal:5,have:true}))}],
+  ['bounty','renderBounty',{note,jobs:items.map((it,i)=>({id:String(i),line:it.name+' lies somewhere out on the far side of the open ground, wanted back',diff:3,pay:'your share of what is in it',done:false,mine:false})),mine:{id:'0',line:items[0].name,progress:'Not seen yet.',pay:'food from his stores'}}],
   ['forge','renderForge',{note,scrap:20,recipes:items,read:[]}],
 ];
 const browser = await puppeteer.launch({executablePath:process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});

@@ -772,16 +772,19 @@ export const PAGE = `<!doctype html>
     padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
   }
   #bounty .byrow:last-child { border-bottom: none; }
-  #bounty .byrow .byarrow { color: var(--dim); }
+  #bounty .bempty { color: var(--dim); font-size: 12px; font-style: italic; padding: 4px 0; }
   #bounty .byrow .byfood { color: var(--heal); font-weight: 600; }
   #bounty .byrow .byheal { color: var(--dim); font-size: 11.5px; }
-  #bounty .byrow .byhave { color: var(--bone); font-size: 11.5px; flex: 1 1 auto; text-align: right; }
   #bounty .byrow button {
     background: transparent; border: 1px solid var(--border); border-radius: 4px;
     color: var(--bone); font: inherit; font-size: 11.5px; padding: 4px 12px; cursor: pointer;
   }
   #bounty .byrow button:hover { color: var(--gold); border-color: var(--gold); }
   #bounty .byrow button:disabled { color: var(--dim); border-color: var(--line); cursor: default; }
+  #bounty .byjobhead { color: var(--gold); font-size: 12.5px; margin-top: 14px; padding-bottom: 4px; border-bottom: 1px solid var(--border2); letter-spacing: .04em; }
+  #bounty .byjob .byjobline { flex: 1 1 100%; color: var(--cream); }
+  #bounty .bymine .byjobline { color: var(--bone); }
+  #bounty .byjob .byfood { font-weight: 400; }
   @media (max-width: 680px) {
     #bounty .bbox { max-height: 92vh; }
     #bounty .byrow button { padding: 8px 16px; font-size: 13px; }
@@ -2623,8 +2626,8 @@ body[data-modal-layout="classic"] .bench-capacity,body[data-modal-layout="classi
     <div class="bbox">
       <div class="bhead">
         <div>
-          <div id="bytitle">The keeper's bounty board</div>
-          <div id="bysub">Trophies in, meals out &#8212; food the keeper never puts on the shelves, from a counter that doesn't sell out. The board turns over every hour or so.</div>
+          <div id="bytitle">The keeper's board</div>
+          <div id="bysub">Work he wants done out in the country. The board turns over every hour or two.</div>
         </div>
         <button id="byclose">step back out</button>
       </div>
@@ -8175,9 +8178,8 @@ function tradeSend(action, row, src, n, w) {
 }
 function closeTrade() { tradeEl.classList.remove("open"); tradeState = null; hideModalChat(); }
 
-// ---- the keeper's bounty board ----
-// The hatch's other business: named trophies, paid in food at ~2x their trade
-// value. One column, a row per bounty — claim trades the trophy in for the meal.
+// ---- the keeper's board ----
+// The work he wants done (jobs.ts). It held trophy bounties until 2026-12-06.
 var bountyEl = document.getElementById("bounty");
 var byboard = document.getElementById("byboard");
 var bynote = document.getElementById("bynote");
@@ -8194,47 +8196,66 @@ function renderBounty(state) {
   var restorePosition = holdScroll(bountyEl);
   setNote(bynote, state.note);
   byboard.textContent = "";
-  if (!state.board || !state.board.length) {
-    var e = document.createElement("div");
-    e.className = "bempty";
-    e.textContent = "\u2014 the board is bare \u2014";
-    byboard.appendChild(e);
-  }
-  state.board.forEach(function (b) {
-    var row = document.createElement("div");
-    row.className = "byrow";
-    var t = document.createElement("span");
-    t.textContent = b.name;
-    if (b.rarity) t.className = rarityClass(b.rarity);
-    row.appendChild(t);
-    var arrow = document.createElement("span");
-    arrow.className = "byarrow";
-    arrow.textContent = "\u2192";
-    row.appendChild(arrow);
-    var f = document.createElement("span");
-    f.className = "byfood";
-    f.textContent = b.meals > 1 ? b.food + " \\u00d7" + b.meals : b.food;
-    row.appendChild(f);
-    var heal = document.createElement("span");
-    heal.className = "byheal";
-    heal.textContent = "(mends " + b.heal + ")";
-    row.appendChild(heal);
-    var have = document.createElement("span");
-    have.className = "byhave";
-    // A posting you've already collected on stays up — it's still live for
-    // everyone else — so it reads as settled rather than disappearing.
-    have.textContent = b.took ? "paid" : b.have ? "you have it" : "";
-    row.appendChild(have);
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = b.took ? "paid" : "claim";
-    btn.disabled = !b.have || !!b.took;
-    btn.addEventListener("click", function () { bountySend("claim", b.id); });
-    row.appendChild(btn);
-    byboard.appendChild(row);
-  });
+  renderJobs(state);
   bountyEl.classList.add("open");
   restorePosition();
+}
+// THE WORK ON THE BOARD (jobs.ts): the same take, hand-in and drop as typed 'job'.
+function jobPips(d) { var f = String.fromCharCode(0x25cf), e = String.fromCharCode(0x25cb), o = ""; for (var i = 0; i < 5; i++) o += i < d ? f : e; return o; }
+function jobButton(label, on, disabled) {
+  var btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = label;
+  btn.disabled = !!disabled;
+  btn.addEventListener("click", on);
+  return btn;
+}
+function renderJobs(state) {
+  if (!state.jobs) return;
+  var head = document.createElement("div");
+  head.className = "byjobhead";
+  head.textContent = "Work the keeper wants done";
+  byboard.appendChild(head);
+  if (state.mine) {
+    var mine = document.createElement("div");
+    mine.className = "byrow byjob bymine";
+    var t = document.createElement("span");
+    t.className = "byjobline";
+    t.textContent = "Your job: " + state.mine.line + (state.mine.progress ? " " + state.mine.progress : "");
+    mine.appendChild(t);
+    var mpay = document.createElement("span");
+    mpay.className = "byfood";
+    mpay.textContent = "pays: " + state.mine.pay;
+    mine.appendChild(mpay);
+    mine.appendChild(jobButton("hand in", function () { bountySend("job-hand"); }));
+    mine.appendChild(jobButton("drop it", function () { bountySend("job-drop"); }));
+    byboard.appendChild(mine);
+  }
+  if (!state.jobs.length) {
+    var e = document.createElement("div");
+    e.className = "bempty";
+    e.textContent = "no work posted just now";
+    byboard.appendChild(e);
+  }
+  state.jobs.forEach(function (j) {
+    var row = document.createElement("div");
+    row.className = "byrow byjob";
+    var line = document.createElement("span");
+    line.className = "byjobline";
+    line.textContent = j.line;
+    row.appendChild(line);
+    var d = document.createElement("span");
+    d.className = "byheal";
+    d.textContent = jobPips(j.diff);
+    d.title = "how hard";
+    row.appendChild(d);
+    var pay = document.createElement("span");
+    pay.className = "byfood";
+    pay.textContent = "pays: " + j.pay;
+    row.appendChild(pay);
+    row.appendChild(jobButton(j.mine ? "yours" : j.done ? "done" : "take it", function () { bountySend("job-take", j.id); }, j.mine || j.done || !!state.mine));
+    byboard.appendChild(row);
+  });
 }
 
 // A stat token wears the chip colours: red bites, steel guards, gold gains,
@@ -15737,7 +15758,7 @@ var mistCanvas = document.getElementById("scene-mist");
 var mistCtx = mistCanvas && mistCanvas.getContext && mistCanvas.getContext("2d");
 var fxMist = false;
 var fxGl = null, fxProg = null, fxU = {}, fxIndex = null, fxIndexAsked = false;
-var fxName = "", fxEntry = null, fxFrame = null, fxStamp = 0, fxT = 0, fxReady = false, fxSeq = 0;
+var fxName = "", fxEntry = null, fxFrame = null, fxStamp = 0, fxT = 0, fxReady = false, fxSeq = 0, fxDegraded = false;
 var fxTex = {}, fxMobTex = {}, fxEmbers = [], fxDust = [];
 var FX_FLOOD = 0; // the water standing in the room, 0 (none) to 1: set from the room's depth (lastSea)
 var FX_FLOOD_NEXT = 0; // ...the depth of the room being painted, taken up when its picture goes up
@@ -16122,16 +16143,32 @@ function fxPrepare(scene, tint, done) {
   var name = parts[1] === "room-bg" && parts[2] ? parts[2].slice(0, parts[2].lastIndexOf(".")) : "";
   if (!name || stillness || viewMode !== "image" || (tint && !FX_UNDER_TINT[tint] && !FX_FLOOD_NEXT)) { done(null); return; }
   if (!fxIndex) {
-    if (!fxPrepare.index) {
+    // THE INDEX IS ASKED FOR ONCE AND WAITED FOR BY EACH PAINT ON ITS OWN CLOCK
+    // (2026-12-05 audit): a slow index used to lose to a five-second timer that
+    // put an empty index in for the whole visit, and the real one was thrown
+    // away when it came. Now a paint that cannot wait paints without effects,
+    // and the index still lands for the next; a failed fetch is tried again
+    // later, each wait longer, never taken as an empty index.
+    var now = Date.now();
+    if (!fxPrepare.index && now >= (fxPrepare.retryAt || 0)) {
       fxIndexAsked = true;
-      fxPrepare.index = new Promise(function (resolve) {
-        var timer = setTimeout(function () { resolve({}); }, 5000);
-        fetch("/room-fx/fx.json?v=" + FX_V).then(function (r) { return r.ok ? r.json() : {}; })
-          .then(function (j) { clearTimeout(timer); resolve(j || {}); })
-          .catch(function () { clearTimeout(timer); resolve({}); });
-      }).then(function (j) { fxIndex = j; });
+      fxPrepare.index = fetch("/room-fx/fx.json?v=" + FX_V)
+        .then(function (r) { if (!r.ok) throw new Error("fx " + r.status); return r.json(); })
+        .then(function (j) { fxIndex = j || {}; fxPrepare.backoff = 0; return true; })
+        .catch(function () {
+          fxPrepare.backoff = Math.min(120000, (fxPrepare.backoff || 5000) * 2);
+          fxPrepare.retryAt = Date.now() + fxPrepare.backoff;
+          fxPrepare.index = null;
+          return false;
+        });
     }
-    fxPrepare.index.then(function () { fxPrepare(scene, tint, done); });
+    if (!fxPrepare.index) { done(null); return; } // failed lately: paint plain, ask again after the wait
+    var waited = false, wait = setTimeout(function () { waited = true; done(null); }, 5000);
+    fxPrepare.index.then(function (ok) {
+      if (waited) return; // this paint went on without effects; the index is there for the next
+      clearTimeout(wait);
+      if (ok && fxIndex) fxPrepare(scene, tint, done); else done(null);
+    });
     return;
   }
   var entry = fxIndex[name], depthName = name;
@@ -16161,7 +16198,9 @@ function fxPrepare(scene, tint, done) {
     if (settled) return;
     settled = true; clearTimeout(timer);
     pending.ready = true; pending.data = data;
-    if (!data && cache.get(name) === pending) cache.delete(name);
+    // a set prepared without its fitting picture is used once and asked for again
+    // next time, so a picture that failed to come once is not lost for the session
+    if ((!data || data.degraded) && cache.get(name) === pending) cache.delete(name);
     var listeners = pending.wait; pending.wait = [];
     listeners.forEach(function (fn) { fn(data); });
   }
@@ -16171,9 +16210,16 @@ function fxPrepare(scene, tint, done) {
   // so dark that floor and wall run together where the torch picture keeps
   // them apart; so the night fits its water against the torch picture, and
   // the two show the same water line.
-  Promise.all([fxLoad(scene + "?v=" + BG_V), fxLoad("/room-fx/" + depthName + ".png?v=" + FX_V),
-    entry.borrowed && depthName !== name ? fxLoad("/room-bg/" + depthName + ".webp?v=" + BG_V) : null])
-    .then(function (images) { finish({ name: name, entry: entry, images: images }); })
+  // The visible picture and its depth map are required; the fitting picture is
+  // only a help (2026-12-05 audit): it gets a shorter wait of its own, and if it
+  // fails or is slow the water is fitted to the visible picture as before.
+  var wantsRef = entry.borrowed && depthName !== name;
+  var ref = !wantsRef ? null : new Promise(function (ok) {
+    var t = setTimeout(function () { ok(null); }, 6000);
+    fxLoad("/room-bg/" + depthName + ".webp?v=" + BG_V).then(function (i) { clearTimeout(t); ok(i); }, function () { clearTimeout(t); ok(null); });
+  });
+  Promise.all([fxLoad(scene + "?v=" + BG_V), fxLoad("/room-fx/" + depthName + ".png?v=" + FX_V), ref])
+    .then(function (images) { finish({ name: name, entry: entry, images: images, degraded: !!(wantsRef && !images[2]) }); })
     .catch(function () { finish(null); });
 }
 // Commit only prepared assets, synchronously with their room image. No network
@@ -16182,9 +16228,11 @@ function fxScene(scene, tint, prepared, cloud) {
   if (!prepared || stillness || viewMode !== "image" || !fxInit()) { fxStop(); return false; }
   fxCloud = cloud || 1;
   var name = prepared.name, entry = prepared.entry, im = prepared.images;
-  if (name === fxName && fxReady) { fxGl.useProgram(fxProg); fxGl.uniform1f(fxU.glintOn, entry.snow && fxSnowGlint ? 1 : 0); fxGl.uniform1f(fxU.handOn, fxHandLit(entry) ? 1 : 0); fxRun(); return true; }
+  // the same picture again keeps its water, unless it was fitted without its
+  // fitting picture and that picture has come now
+  if (name === fxName && fxReady && !(fxDegraded && !prepared.degraded)) { fxGl.useProgram(fxProg); fxGl.uniform1f(fxU.glintOn, entry.snow && fxSnowGlint ? 1 : 0); fxGl.uniform1f(fxU.handOn, fxHandLit(entry) ? 1 : 0); fxRun(); return true; }
   fxStop();
-  fxName = name; fxEntry = entry;
+  fxName = name; fxEntry = entry; fxDegraded = !!prepared.degraded;
   try {
     if (fxTex.plate) fxGl.deleteTexture(fxTex.plate);
     if (fxTex.depth) fxGl.deleteTexture(fxTex.depth);

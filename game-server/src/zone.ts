@@ -114,6 +114,7 @@ import * as rising from "./rising";
 import * as cough from "./cough";
 import * as dice from "./dice";
 import * as works from "./works";
+import * as jobs from "./jobs";
 import * as wanderer from "./wanderer";
 import * as styles from "./styles";
 import * as cave from "./cave";
@@ -142,7 +143,7 @@ import { FORGE_STOCK,
   HAMMERSTONE_HAUNTS, STONE_GROUND_CAP, STONE_ROLL_MIN_MS, STONE_ROLL_MAX_MS, STONE_MINT_ODDS, STONE_WEAR,
   BRAND_ITEM, BRAND_HAUNTS, BRAND_GROUND_CAP, BRAND_ROLL_MIN_MS, BRAND_ROLL_MAX_MS, BRAND_MINT_ODDS,
   GEAR_ROLL_MIN_MS, GEAR_ROLL_MAX_MS, RELIABLE_GEAR, DICE_REGROW, STRAY_DECAY, WILT_LINES,
-  MAP_ITEMS, JOURNAL_ITEM, RATE_CAPACITY, RATE_REFILL_PER_SEC, REST_REGEN_PER_TICK, FIRE_REST_REGEN_PER_TICK, COLD_REST_SKIP, WIND_HEED_MULT, WIND_CHILL_REST_SKIP, FEVER_MEND_MULT, MOB_BLOODTHIRSTY_FLEE_MULT, MOB_BUTTERFINGERS_MULT, MOB_WEAKGRIP_MULT, MOB_SKITTISH_FLEE_MULT, MOB_MARKED_FLEE_MULT, MOB_KEEPS_DROP_MULT, MOB_SHADOW_DMG_MULT, MOB_PATIENT_MULT, MOB_UNDERTOW_MULT, RUT_NOISE_MASK, FLUSH_INTERVAL_MS, PLAYER_SAVE_MAX_MS, SIM_STEP_MS, CATCHUP_CAP_MS, CATCHUP_MAX_STEPS,
+  MAP_ITEMS, NOT_A_BOOK, JOB_NOTE, JOURNAL_ITEM, RATE_CAPACITY, RATE_REFILL_PER_SEC, REST_REGEN_PER_TICK, FIRE_REST_REGEN_PER_TICK, COLD_REST_SKIP, WIND_HEED_MULT, WIND_CHILL_REST_SKIP, FEVER_MEND_MULT, MOB_BLOODTHIRSTY_FLEE_MULT, MOB_BUTTERFINGERS_MULT, MOB_WEAKGRIP_MULT, MOB_SKITTISH_FLEE_MULT, MOB_MARKED_FLEE_MULT, MOB_KEEPS_DROP_MULT, MOB_SHADOW_DMG_MULT, MOB_PATIENT_MULT, MOB_UNDERTOW_MULT, RUT_NOISE_MASK, FLUSH_INTERVAL_MS, PLAYER_SAVE_MAX_MS, SIM_STEP_MS, CATCHUP_CAP_MS, CATCHUP_MAX_STEPS,
   FOOD_LOCKBOX_STACK, FLOOR_ITEMS_BRIEF,
   CREATURE_HEAL_PER_MIN, HUNGER_PER_MIN, SLOW_EATERS, HUNGER_MAX, HUNGRY_AT, WANDER_MIN_MS, WANDER_MAX_MS, 
   FLEE_BELOW, FLEE_CHANCE, COMBAT_NOISE_EVERY_MS, NOISE_HEED_ODDS, DOGPILE_CAP, CROWD_CAP, LINKDEAD_MS, RAIN_NOISE_MASK,
@@ -437,10 +438,11 @@ export class ZoneDO implements DurableObject {
   public glut = new Map<string, number>(); // the keeper's stack of each kind he has bought (gate.glutMult)
   public nextGlutAt = 0;
   public fenceMats = new Map<string, { n: number; at: number }>(); // the keeper's materials (gate.matLeft)
-  // The keeper's bounty board: [trophyId, foodId, count?] currently posted.
-  // Rotates like the fence; survives hibernation (gate.ts owns the churn).
-  public bounties: [string, string, number?][] = [];
-  public nextBountyChurnAt = 0;
+  // THE WORK ON THE BOARD (jobs.ts): what is posted, and who is doing what
+  public jobBoard: jobs.Job[] = [];
+  public nextJobChurnAt = 0;
+  public jobsTaken = new Map<string, jobs.TakenJob>(); // keyed by the keeper's note (its journalId): the note is the job
+  public jobDone = new Map<string, string[]>(); // pubkey -> postings that wanderer has taken off this board
   // The hatch's shelf-rotation clock (gate.tickFence). Lived at module scope
   // until 2026-08-20, which reset it on every isolate/eviction — the shelf
   // could sit unrotated forever. Persisted with the rest of the sim meta now.
@@ -450,10 +452,6 @@ export class ZoneDO implements DurableObject {
   // keeper's bowl is not: it is the house's winnings and it belongs to the world.
   public diceGames = new Map<string, dice.DiceGame>();
   public keeperBowl: string[] = [];
-  // Who has already collected on which posting. A bounty is one meal PER
-  // WANDERER, not one meal in the world — the posting stays up for everybody
-  // else until the board churns, and the churn wipes this clean.
-  public bountyTaken = new Map<string, Set<string>>();
   public bloodOn = new Map<string, number[]>(); // pubkey -> pvp-kill times; the evidence walks around on the murderer (pvp.ts)
   // ms the world next mints a hammerstone into a random haunt (corpse-key
   // pattern — no farmable spot). 0 = schedule on first tick.
@@ -893,11 +891,12 @@ export class ZoneDO implements DurableObject {
       this.fenceMats = new Map(Object.entries(saved.fenceMats ?? {}));
       this.glut = new Map(Object.entries(saved.glut ?? {}));
       this.nextGlutAt = saved.nextGlutAt ?? 0;
-      this.bounties = saved.bounties ?? [];
-      this.nextBountyChurnAt = saved.nextBountyChurnAt ?? 0;
+      this.jobBoard = saved.jobBoard ?? [];
+      this.nextJobChurnAt = saved.nextJobChurnAt ?? 0;
+      this.jobsTaken = new Map(Object.entries(saved.jobsTaken ?? {}));
+      this.jobDone = new Map(Object.entries(saved.jobDone ?? {}));
       this.nextFenceChurnAt = saved.nextFenceChurnAt ?? 0;
       this.keeperBowl = saved.keeperBowl ?? [];
-      this.bountyTaken = new Map(Object.entries(saved.bountyTaken ?? {}).map(([k, v]) => [k, new Set(v)]));
       this.bloodOn = new Map(Object.entries(saved.bloodOn ?? {}));
       this.nextStoneAt = saved.nextStoneAt ?? 0;
       this.nextBrandAt = saved.nextBrandAt ?? 0;
@@ -1203,8 +1202,7 @@ export class ZoneDO implements DurableObject {
         // rate for unobserved time is the sheltered one.
         if (ai.hungers(c.templateId)) {
           c.hunger = Math.min(HUNGER_MAX, c.hunger + HUNGER_PER_MIN * (SLOW_EATERS[c.templateId] ?? 1) * mins);
-          ai.digest(this, c, t);
-          if (c.hunger >= ai.eatsAt(c.templateId)) ai.creatureEatsHere(this, c, true, t, true); // replay: today's cold doesn't shut the gap's grazing
+          ai.digest(this, c, t); // a meal already begun goes on, asleep or not
         } else c.hunger = 0; // clears whatever the old rules already banked, so a live drowner isn't stuck "restless" forever
         // Same "stays put" rule as the live tick: the drowned holds its water and
         // brooders keep their nest, so the offline sim can't drift them out of
@@ -1231,6 +1229,14 @@ export class ZoneDO implements DurableObject {
           c.asleep = false;
           c.sleepUntil = undefined;
         }
+        // ONLY THE LIVING AND AWAKE START A MEAL, AND THE DEAD ARE EATEN TOO (2026-12-05
+        // audit). The replay fed before the checks above, so a sleeper ate the bait off
+        // the floor without waking, and it never ate carrion at all, so a body lying in
+        // the gap fed nothing. Now as the slow clock: the dead first, then the floor,
+        // once a sweep, on the sweep's time. (The loot scoop stays out: its grace is the
+        // real clock's.)
+        ai.feedsOnDead(this, c, true, t); // its own hunger gate, the gorge included (scavengerFeeds)
+        if (ai.hungers(c.templateId) && c.hunger >= ai.eatsAt(c.templateId)) ai.creatureEatsHere(this, c, true, t, true); // replay: today's cold doesn't shut the gap's grazing
         const hunts = !tmpl.is_boss && c.templateId !== ESCAPE_TMPL; // as the slow clock: bosses are the fast beat's (the sleeping were passed over above)
         // ONE STEP IS MANY BEATS (2026-12-04). The day clock gives a hunter a try
         // every 30 seconds (SLOW_ECOLOGY_MS); a replay step covers up to ~10 minutes,
@@ -1378,13 +1384,12 @@ export class ZoneDO implements DurableObject {
       fenceMats: Object.fromEntries(this.fenceMats),
       glut: Object.fromEntries(this.glut),
       nextGlutAt: this.nextGlutAt,
-      bounties: this.bounties,
-      nextBountyChurnAt: this.nextBountyChurnAt,
+      jobBoard: this.jobBoard,
+      nextJobChurnAt: this.nextJobChurnAt,
+      jobsTaken: Object.fromEntries(this.jobsTaken),
+      jobDone: Object.fromEntries([...this.jobDone].filter(([, d]) => d.length)),
       nextFenceChurnAt: this.nextFenceChurnAt,
       keeperBowl: this.keeperBowl,
-      bountyTaken: Object.fromEntries(
-        [...this.bountyTaken].filter(([, took]) => took.size).map(([pk, took]) => [pk, [...took]]),
-      ),
       bloodOn: Object.fromEntries(this.bloodOn),
       nextStoneAt: this.nextStoneAt,
       nextBrandAt: this.nextBrandAt,
@@ -1488,10 +1493,11 @@ export class ZoneDO implements DurableObject {
     this.fenceMats.clear();
     this.glut.clear();
     this.nextGlutAt = 0;
-    this.bounties = [];
-    this.nextBountyChurnAt = 0;
+    this.jobBoard = [];
+    this.nextJobChurnAt = 0;
+    this.jobsTaken.clear();
+    this.jobDone.clear();
     this.nextFenceChurnAt = 0;
-    this.bountyTaken.clear();
     this.keeperBowl = [];
     this.diceGames.clear();
     this.bloodOn.clear();
@@ -2520,7 +2526,7 @@ export class ZoneDO implements DurableObject {
         : session.forging
           ? (v === "forge" || v === "say")
           : session.bountying
-            ? (v === "bounty" || v === "say")
+            ? (v === "bounty" || v === "job" || v === "say")
             : (v === "inventory" || v === "stash" || v === "unstash" || v === "vault" || v === "unvault" || v === "say");
       if (!stay) await this.leaveStep(session); // anything else rejoins the world first
       await this.dispatch(session, stepCmd);
@@ -2536,7 +2542,7 @@ export class ZoneDO implements DurableObject {
         : session.forging
           ? "You're at the forge. Close it to step back into the world."
           : session.bountying
-            ? "You're at the bounty board. Close it to step back into the world."
+            ? "You're at the keeper's board. Close it to step back into the world."
             : this.world!.entryRooms.has(session.roomId)
               ? "You're sorting your kit at the gatehouse. Close the bench to step back into the world."
               : "You're crouched over your lockbox. Close it to get your head up and act.");
@@ -2617,7 +2623,8 @@ export class ZoneDO implements DurableObject {
       case "smelt": return gate.cmdSmelt(this, session, cmd.arg);
       case "repair": return gate.cmdRepair(this, session, cmd.arg);
       case "barter": return gate.cmdBarter(this, session);
-      case "bounty": return gate.cmdBounty(this, session, cmd.arg);
+      case "bounty": return gate.cmdJobs(this, session, cmd.arg); // the old word for the board
+      case "job": return gate.cmdJobs(this, session, cmd.arg);
       case "dice": return dice.cmdDice(this, session, cmd.arg);
       case "roll": return dice.cmdRoll(this, session);
       case "stand": if (cmd.arg && cave.pryRing(this, session, cmd.arg, Date.now())) return; return dice.cmdStand(this, session); // stand on a ring stone (cave.ts)
@@ -3746,9 +3753,7 @@ export class ZoneDO implements DurableObject {
   }
 
   public benchGuard(session: Session, work: string): string | null {
-    if (!this.world!.entryRooms.has(session.roomId)) {
-      return `That's ${work} — the vice and the brazier live at the gates.`;
-    }
+    if (!this.gateServes(session)) return this.gateRefusal(session, `That's ${work} — the vice and the brazier live at the gates.`);
     if (this.inCombat(session)) return "Not while something is trying to kill you.";
     return null;
   }
@@ -3805,7 +3810,7 @@ export class ZoneDO implements DurableObject {
       : mode === "forging"
         ? `${session.name} steps to the bench and stirs the brazier to life.`
         : mode === "bountying"
-          ? `${session.name} steps up to the bounty board and studies what the keeper is paying for.`
+          ? `${session.name} steps up to the keeper's board and studies the work he has posted.`
           : mode === "gatehouse"
             ? `${session.name} pulls the gatehouse door shut behind them.`
             : atGate
@@ -4506,7 +4511,23 @@ export class ZoneDO implements DurableObject {
     // into the gatehouse and made 'in'/'out' lose track of you (rome, 2026-07-19,
     // twice). Trust inGatehouse FIRST so that drift can never un-insulate you;
     // `away && at-a-gate` still covers the pack-crouch at a gate (never inGatehouse).
-    return this.inGatehouse.has(s.pubkey) || (s.away && this.world!.entryRooms.has(s.roomId));
+    return this.inGatehouse.has(s.pubkey) || (s.away && this.gateServes(s));
+  }
+
+  // DOES THIS GATE SERVE YOU (2026-12-05 audit)? A gate boarded for works was shut
+  // to `in` and nothing else: the typed vault, the pack window's vault and seal,
+  // the typed salvage and repair all read "at a gate" off the room alone, and the
+  // pack crouch at a boarded gate counted as behind the door. One answer for all
+  // of them: at a gate whose door is open, or already inside when the boards went
+  // up (they keep the house until they step out). Outside a boarded door the pack
+  // still opens, as anywhere in the world, and is no shelter.
+  public gateServes(s: Session): boolean {
+    if (!this.world!.entryRooms.has(s.roomId)) return false;
+    return this.inGatehouse.has(s.pubkey) || !works.shutForWorks(this, s.roomId);
+  }
+  /** Why a gate does not serve you: the boards, or not being at one. */
+  public gateRefusal(s: Session, absent: string): string {
+    return this.world!.entryRooms.has(s.roomId) ? works.worksRefusal() : absent;
   }
 
   // BEHIND A BARRED DOOR (mig 172). Not the same as outOfWorld — you are still
@@ -5973,9 +5994,7 @@ export class ZoneDO implements DurableObject {
     // The keeper's shelves breathe: restocks come in, and every few hours an
     // off-screen customer buys him out of some one thing.
     gate.tickFence(this, now);
-    // The bounty board churns on the same clock — trophies off the board, a
-    // fresh set pinned up.
-    gate.tickBounty(this, now);
+    jobs.tickJobs(this, now); // and the work board beside it (jobs.ts)
 
     // A gatehouse shuts for works now and then, and opens again when they're
     // done. The gate ROOM is never touched — only what's behind the door.
@@ -7492,6 +7511,7 @@ export class ZoneDO implements DurableObject {
     if (creature.templateId === FEVER_RAT) events.feverLifts(this, creature.home); // its graves' fever goes with it (feverrat.ts)
     chronicle.slain(this, killer, tmpl, creature.roomId); // a boss, or one of the named few, goes on the record
     badges.bossFell(this, killer, creature, (p) => this.state.waitUntil(p)); // everyone who drew its blood gets its NIP-58 badge (badges.ts)
+    jobs.noteKill(this, killer, creature.id, creature.templateId, creature.roomId); // a hunt or a cull the better for it (jobs.ts)
     this.noteCreaturesChanged(); // a throw can kill between beats
     for (const s of this.sessions.values()) {
       if (s.target === creature.id) s.target = null;
@@ -7521,7 +7541,7 @@ export class ZoneDO implements DurableObject {
     // shares the journalId rail (097) but is NOT a book: skip it, or kills would
     // be misfiled to a map instead of your bestiary.
     let completed = false; // this kill finished a journal account (said after the kill line)
-    const jrn = killer.items.find((c) => c.journalId && !MAP_ITEMS.has(c.itemId));
+    const jrn = killer.items.find((c) => c.journalId && !NOT_A_BOOK.has(c.itemId));
     if (jrn?.journalId) {
       await journalBumpKill(this.env.DB, jrn.journalId, tmpl.id, this.regionOf(creature.roomId));
       const row = (await journalLoad(this.env.DB, jrn.journalId)).find((r) => r.templateId === tmpl.id);
@@ -8605,6 +8625,7 @@ export class ZoneDO implements DurableObject {
         if (!t) continue;
         loose.push(MAP_ITEMS.has(inst.itemId)
           ? `${cap(t.name)} lies here, unrolled and going soft in the damp.`
+          : inst.itemId === JOB_NOTE ? `${cap(t.name)} lies here, folded small.`
           : `${cap(t.name)} lies here, its pages open to the dark.`);
       }
       // The wall of loot becomes a glance you can act on: a count and a nudge to

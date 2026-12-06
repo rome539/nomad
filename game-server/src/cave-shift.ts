@@ -279,9 +279,11 @@ export async function tick(z: ZoneDO, now: number): Promise<void> {
   for (const [a, b] of w.stone) closeWay(z, a, b);
   w.hidden = (w.hidden ?? []).filter(([a, b]) => openHidden(z, a, b)); // and the hidden passages it shut, open again
   const fell = falls(z, w, now);
+  const before = floodSeen(z); // the water as the last saved state showed it
   water(z, w, now);
   stone(z, w, now);
   save(z, w);
+  showFlood(z, before);
   if (fell) await scatter(z, fell, now);
 }
 
@@ -430,6 +432,27 @@ function water(z: ZoneDO, w: Ways, now: number): void {
       if (filled.includes(r) || drained.includes(r) || depth(r, w.level) === depth(r, was)) continue;
       tell(z, r, line, w.level > was ? "floodrise" : "flooddrain");
     }
+  }
+}
+
+// THE PICTURE MOVES WITH THE WATER (2026-12-05 audit): the tick told a room the
+// water was rising and played the sound, but the depth rides only on the status
+// frame, so whoever stood still went on seeing the old water until something
+// else sent one. Each room whose depth or shut changed, read from the saved state
+// before and after the tick, gets one status for everyone standing in it.
+// The sounds stay in water(): one per real change, none for a knee-capped 2->3.
+function floodSeen(z: ZoneDO): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const r of [...FLOOD_RISE_ROOMS, ...FLOOD_SHUT_ROOMS]) out.set(r, waterIn(z, r) + (floodShut(z, r) ? "s" : ""));
+  return out;
+}
+function showFlood(z: ZoneDO, before: Map<string, string>): void {
+  const after = floodSeen(z);
+  const moved = new Set([...after].filter(([r, v]) => before.get(r) !== v).map(([r]) => r));
+  if (!moved.size) return;
+  for (const s of z.sessions?.values() ?? []) { // (a test's stand-in zone may have none)
+    if (!moved.has(s.roomId) || z.outOfWorld(s)) continue;
+    z.sendStatus(s);
   }
 }
 

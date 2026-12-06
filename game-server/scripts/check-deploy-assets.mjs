@@ -7,6 +7,14 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = process.argv[2] ? resolve(process.argv[2]) : resolve(here, '../public');
 const required = JSON.parse(readFileSync(resolve(here, 'deploy-artwork.json'), 'utf8'));
+// THE EFFECTS INDEX NAMES ITS OWN FILES (2026-12-05 audit): every plate it lists
+// needs its depth map and its picture in the release, listed here or not, so a
+// plate added to the index can never ship without them.
+try {
+  const fx = JSON.parse(readFileSync(resolve(root, 'room-fx/fx.json'), 'utf8'));
+  const have = new Set(required);
+  for (const k of Object.keys(fx)) for (const f of ['room-fx/' + k + '.png', 'room-bg/' + k + '.webp']) if (!have.has(f)) { have.add(f); required.push(f); }
+} catch { /* fx.json is itself in the manifest: its absence is reported below */ }
 const missing = required.filter(name => {
   try { const s = statSync(resolve(root, name)); return !s.isFile() || !s.size; }
   catch { return true; }

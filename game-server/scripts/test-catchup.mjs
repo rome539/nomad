@@ -181,6 +181,59 @@ try {
     await replayWeather(restored, now - CATCHUP_CAP_MS, now);
     assert.ok(restored.events.get('skyroll').until > now, 'the sky roll is booked past the gap');
     console.log(`PASS: 14 days asleep: the sky rolled on through it, ${Math.round(performance.now() - t0)}ms.`);
+
+    // THE REPLAY FEEDS AS THE SLOW CLOCK DOES (2026-12-05 audit): a sleeper ate the bait
+    // without waking, and nothing ate carrion in the gap at all. One polecat at a time,
+    // alone in the world, so nothing else eats or fights it.
+    {
+      const proto = [...restored.creatures.values()].find((c) => c.templateId === 'polecat');
+      assert.ok(proto, 'the world has a polecat to copy');
+      const lure = [...restored.world.itemTemplates.values()].find((t) => t.lure);
+      assert.ok(lure, 'the world has a lure');
+      const room = proto.roomId, kept = restored.creatures;
+      const keptTraces = restored.traces.get(room), keptGround = restored.ground.get(room);
+      const run = async (gap, set) => {
+        const c = { ...structuredClone(proto), id: 'test-polecat', roomId: room, hp: restored.world.mobTemplates.get('polecat').max_hp,
+          hunger: 90, asleep: false, sleepUntil: undefined, meal: undefined, eatingUntil: undefined, eatingIn: undefined, fed: 3, target: null, holding: undefined, heldBy: undefined, nextWanderAt: FAR, aloft: undefined };
+        restored.creatures = new Map([[c.id, c]]);
+        restored.traces.set(room, []); restored.ground.set(room, []);
+        restored.savedAt = now - gap;
+        set(c);
+        await restored.catchUp();
+        return c;
+      };
+      const body = (at) => ({ kind: 'remains', at, prey: 'red-hind', label: 'a red hind', meat: 20 });
+      try {
+        const STEP = SIM_STEP_MS;
+        // awake, one body: it eats once, on the gap's clock
+        let tr; let c = await run(STEP, (c) => { tr = body(now - STEP - 1000); restored.traces.get(room).push(tr); });
+        assert.equal(c.fed, 4, 'the awake polecat eats the body once');
+        assert.ok(tr.meat < 20, 'and takes meat off it: ' + tr.meat);
+        assert.ok(c.meal && c.meal.from >= now - STEP && c.meal.from <= now, 'its meal is stamped on the replay\'s clock');
+        const fedOnce = c.fed, meatOnce = tr.meat;
+        restored.savedAt = now; await restored.catchUp();
+        assert.equal(c.fed, fedOnce, 'a replay with no gap eats nothing more'); assert.equal(tr.meat, meatOnce);
+        // a body laid after the gap, or rotted before it, is not there to eat
+        c = await run(STEP, (c) => { restored.traces.get(room).push(body(now + 60_000), body(now - STEP - 13 * 3_600_000)); });
+        assert.equal(c.fed, 3, 'no meal off a body that was not lying there at the time');
+        // asleep past the gap, the bait on the floor: it stays asleep and the bait stays
+        c = await run(STEP, (c) => { c.asleep = true; c.sleepUntil = now + 3_600_000; restored.ground.get(room).push(lure.id); restored.traces.get(room).push(body(now - STEP - 1000)); });
+        assert.ok(c.asleep, 'the sleeper sleeps on');
+        assert.ok(restored.ground.get(room).includes(lure.id), 'and the bait is still on the floor');
+        assert.equal(c.fed, 3, 'and nothing was eaten in its sleep');
+        assert.ok(c.hunger >= 90, 'its hunger only climbed: ' + c.hunger);
+        // waking part way through: it eats after it wakes, not before
+        let wake; c = await run(2 * STEP, (c) => { c.asleep = true; wake = now - 2 * STEP + Math.floor(STEP * 1.5); c.sleepUntil = wake; restored.traces.get(room).push(body(now - 2 * STEP - 1000)); });
+        assert.ok(!c.asleep, 'it woke in the gap');
+        assert.equal(c.fed, 4, 'and ate once it was up');
+        assert.ok(c.meal && c.meal.from >= wake, 'at a time after it woke');
+      } finally {
+        restored.creatures = kept;
+        if (keptTraces) restored.traces.set(room, keptTraces); else restored.traces.delete(room);
+        if (keptGround) restored.ground.set(room, keptGround); else restored.ground.delete(room);
+      }
+      console.log('PASS: the replay feeds only the awake, eats the dead on its own clock, once, and leaves a sleeper\'s bait.');
+    }
   } finally { Date.now = realNow; }
 } finally {
   db.close(); saved.close(); rmSync(dir, { recursive: true, force: true });

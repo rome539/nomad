@@ -10,8 +10,8 @@ const root=fileURLToPath(new URL('../',import.meta.url)),temp=await mkdtemp(join
 const db=new DatabaseSync(':memory:'),saved=new DatabaseSync(':memory:');
 try {
  const output=join(temp,'game.mjs');
- await build({stdin:{contents:"export {ZoneDO} from './zone'; export * as world from './world'; export * as gate from './gate'; export {handleLoadout} from './loadouts'; export {selfExamine} from './verbs';",resolveDir:join(root,'src'),loader:'ts'},bundle:true,platform:'node',format:'esm',outfile:output,logLevel:'silent',plugins:[{name:'worker-text',setup(b){b.onLoad({filter:/(?:nip46-bunker|(?:vault|nostr|qrcode)-bundle)\.js$/},async a=>({contents:await readFile(a.path,'utf8'),loader:'text'}));}}]});
- const {ZoneDO,world,gate,handleLoadout,selfExamine}=await import(pathToFileURL(output));
+ await build({stdin:{contents:"export {ZoneDO} from './zone'; export * as world from './world'; export * as gate from './gate'; export * as jobs from './jobs'; export {handleLoadout} from './loadouts'; export {selfExamine} from './verbs';",resolveDir:join(root,'src'),loader:'ts'},bundle:true,platform:'node',format:'esm',outfile:output,logLevel:'silent',plugins:[{name:'worker-text',setup(b){b.onLoad({filter:/(?:nip46-bunker|(?:vault|nostr|qrcode)-bundle)\.js$/},async a=>({contents:await readFile(a.path,'utf8'),loader:'text'}));}}]});
+ const {ZoneDO,world,gate,jobs,handleLoadout,selfExamine}=await import(pathToFileURL(output));
  db.exec(await readFile(join(root,'schema.sql'),'utf8'));
  for(const name of (await readdir(join(root,'migrations'))).filter(n=>n.endsWith('.sql')).sort())db.exec(await readFile(join(root,'migrations',name),'utf8'));
  const statement=(query,args=[])=>({bind:(...values)=>statement(query,values),all:async()=>({results:db.prepare(query).all(...args)}),first:async col=>{const r=db.prepare(query).get(...args);return col?r?.[col]??null:r??null;},run:async()=>({success:true,meta:db.prepare(query).run(...args)})});
@@ -86,7 +86,7 @@ try {
    ['forge','forging',gate.handleForge,{action:'craft',row:'missing-recipe'}],
    ['bounty','bountying',gate.handleBounty,{action:'refresh'}],
  ]) {
-   if(type==='bounty') { next.nextBountyChurnAt=0;gate.tickBounty(next,Date.now());await next.persist(); }
+   if(type==='bounty') { next.nextJobChurnAt=0;jobs.tickJobs(next,Date.now());assert(next.jobBoard.length,'the board has work');await next.persist(); }
    await handler(next,restored,{action:'open'});
    assert.equal(restored[flag],true,type+' opens: '+JSON.stringify(frames.filter(f=>f.text).map(f=>f.text)));
    if(type==='trade') {

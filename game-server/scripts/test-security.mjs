@@ -262,7 +262,7 @@ try {
  const sqliteDB={prepare(query){return {bind(...args){return {async all(){reads++;return {results:sql.prepare(query).all(...args)};},async run(){return {meta:{changes:Number(sql.prepare(query).run(...args).changes)}};}};}};}};
  const item=id=>({rowId:id,itemId:id,serial:null,equipped:false,condition:100});
  const gs=(pk,items=[])=>({pubkey:pk,name:pk,items,roomId:'gate',away:true,ws:{send(){}}});
- const gz=db=>({env:{DB:db},world:{entryRooms:new Set(['gate']),itemTemplates:new Map(['gem','sword'].map(id=>[id,{id,name:id}]))},foodCapped:()=>false,torchCapped:()=>false,dressingCapped:()=>false,packRoom:()=>true,packCap:()=>12,hasRoom:()=>true,inCombat:()=>false,outOfWorld:()=>false,send(){},sendCtx(){},roomFeed(){},tradeLocked:new Set()});
+ const gz=db=>({env:{DB:db},gateServes(s){return this.world.entryRooms.has(s.roomId);},gateRefusal:(_s,m)=>m,world:{entryRooms:new Set(['gate']),itemTemplates:new Map(['gem','sword'].map(id=>[id,{id,name:id}]))},foodCapped:()=>false,torchCapped:()=>false,dressingCapped:()=>false,packRoom:()=>true,packCap:()=>12,hasRoom:()=>true,inCombat:()=>false,outOfWorld:()=>false,send(){},sendCtx(){},roomFeed(){},tradeLocked:new Set()});
  sql.prepare("INSERT INTO player_items(id,item_id,pubkey,container) VALUES ('gem','gem','owner','lockbox')").run();
  const player=gs('owner'), wz=gz(sqliteDB);
  await Promise.all([api.benchTake(wz,player,'gem'),api.benchTake(wz,player,'gem')]);assert.equal(player.items.length,1);

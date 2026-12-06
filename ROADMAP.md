@@ -386,6 +386,15 @@ Directions rome likes and wants held. Design only; no code until he says go.
      Still open: how many towns and where, who the NPCs are and what they do,
      how the harmonicas are won, and how the towns sit with the canon that
      the people went to other lands (these are the ones who stayed).
+  9. **Every new NPC brings its own wants** *(rome, 2026-12-06)*. The
+     keeper's work board (jobs.ts) is data-driven: a new NPC is a new entry
+     in JOB_WANTS naming its kinds of work, its countries and what each kind
+     pays. No country or NPC ships without enough work of its own.
+  10. **The trophy bounties go to a new NPC** *(rome, 2026-12-06)*. They came
+     off the keeper's board when it became work; when the new countries are
+     built, an NPC there takes trophies in for pay. The old table (trophy to
+     meals, paid once per wanderer per posting) is in git history before
+     the jobs ship.
   Still open: the new country's regions and names, where the northern road
   meets the old ground, and the build order. Every new room still needs its
   plates (day, night, night-torch, snow) and creatures at the band's density.

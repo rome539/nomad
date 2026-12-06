@@ -16,6 +16,7 @@ import { BEAST_PATH_KEY } from "./world";
 import * as paths from "./paths";
 import * as clues from "./clues";
 import * as keys from "./keys";
+import * as jobs from "./jobs";
 import * as invites from "./invites";
 import {
   equipCarried, setItemInviteCode, setEquipped, setStance, removeItemRow, insertLoot, setItemJournalId,
@@ -69,7 +70,7 @@ import {
   ARMOR_K, STANCE, WAKE_ENTER, WAKE_EXIT, PLAYER_DMG_MIN, PLAYER_DMG_MAX, REGROW_MIN_MS, REGROW_MAX_MS, ROT_MS,
   BURNER_NOD_ODDS, BURNER_NODS, DEAD_STOCK, CARRION_ROOMS, STOCK_REGROW_MIN_MS, STOCK_REGROW_MAX_MS, GEAR_ROLL_MIN_MS, GEAR_ROLL_MAX_MS, RELIABLE_GEAR, DICE_REGROW,
   RAVEN_SCOOPERS, RAVEN_BARTER_ODDS, RAVEN_BARTER_WAIT_MS,
-  WARREN_SUMP, DROWNERS, HOLLOW, THIEVES, LURKERS, STILL_SOUNDS, DIR_ORDER, LIGHTS_ROOMS, KIT_TELLS, SHIELD_DRAG_FREE, SHIELD_DRAG_PER_BLOCK, REFLECTION_LIE_ODDS, CIGARETTES, FOOD_KEEPS, NATURAL_KEEPS, FOOD_SPOIL_HEAL_MULT, FEVER_MEND_MULT, DETAILED_MAP, FEN_ROOMS, FEN_CARRY_CAP,
+  WARREN_SUMP, DROWNERS, HOLLOW, THIEVES, LURKERS, STILL_SOUNDS, DIR_ORDER, LIGHTS_ROOMS, KIT_TELLS, SHIELD_DRAG_FREE, SHIELD_DRAG_PER_BLOCK, REFLECTION_LIE_ODDS, CIGARETTES, FOOD_KEEPS, NATURAL_KEEPS, FOOD_SPOIL_HEAL_MULT, FEVER_MEND_MULT, DETAILED_MAP, JOB_NOTE, FEN_ROOMS, FEN_CARRY_CAP,
   JOURNAL_ITEM,
   SMOKEHOUSE_ROOM, SMOKEHOUSE_ROOMS, CURE_MS, GATE_CURE_MS, CURE_RECIPES, TORCH_BURN_MS, COOK_RECIPES,
   MILESTONES,
@@ -670,6 +671,7 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   // so from here you get the brief view unless you ask again.
   if (!arg) { z.markWalked(session); return z.send(session, z.describeRoom(session, true, true)); }
   if (await invites.read(z, session, arg)) return;
+  if (await jobs.readNote(z, session, arg)) return; // the keeper's note: the work on it
   const world = z.world!;
 
   if (arg === "self" || arg === "me" || arg === "myself") return z.send(session, selfExamine(z, session));
@@ -4158,7 +4160,7 @@ export async function getInstanced(z: ZoneDO, session: Session, inst: GroundInst
   if (inst.inviteCode) await setItemInviteCode(z.env.DB, rowId, inst.inviteCode);
   let stooped = "";
   if (z.inCombat(session)) { session.staggered = true; stooped = " You stoop for it under the swing — an opening."; }
-  if (inst.inviteCode) {
+  if (inst.inviteCode || inst.itemId === JOB_NOTE) {
     z.send(session, `You take ${tmpl.name}.` + stooped);
   } else if (inst.itemId === DETAILED_MAP) {
     // A surveyor's copy off the stones: the take-line reads the INK, not the

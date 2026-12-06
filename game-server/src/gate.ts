@@ -19,14 +19,15 @@ import { isGameKeyConfigured, signLootEvent } from "./signing";
 import { uuid, randInt, chance, pick } from "./rng";
 import * as events from "./events";
 import * as works from "./works";
+import * as jobs from "./jobs";
 import * as lore from "./lore";
 import { cap, shortName, nameMatches, roundTender, rollShopCondition, heartWord, foodWord, isNight, isBloodMoon, isFullMoon, moonPhase, eclipsePhase, skyBand, halfFrac } from "./zone-util";
 import { SCRAP_ID, IRON_ID, salvageYield, repairCost, stuffCount, forgeCost, STUFF_WORD, SMELT_SCRAP_PER_IRON, NO_SALVAGE, PACK_CAP, PACK_FOOD_CAP, LOCKBOX_CAP, VAULT_CAP, RICH_TENDER, KEEPER_LEARN_SALES, WORTH_MARK_AT, GEAR_FAILING_AT, JOURNAL_ITEM, SALVAGE_YIELD, REPAIR_COST, MATERIAL_READ, WEAPON_CLASS_READ, WEAPON_CLASS_TRAIT, TRAIT_DOES, TRAIT_COUNTED, materialOf, traitAdj, LANTERN_ITEM, LANTERN_MEND_IRON, isLantern, THROW_TOUGH, DEEP_HEART,
   ALTAR_ROOMS, HEART_FRESH_SEC,
   TOLL_STONES, WHETSTONE_ROOMS, WHET_GAIN, WHET_CAP, FORGE_ROOMS, TORCH_BURN_MS,
   FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS, GLUT_FREE, GLUT_FLOOR, GLUT_EASE_MS, GLUT_EASE_SHARE, CIGARETTES, FENCE_LAST_ONE_ODDS, FENCE_CHURN_MIN_MS, FENCE_CHURN_MAX_MS, FENCE_ABSENT_FRACTION, FENCE_ALWAYS, FENCE_MATS, TORCH_ITEM,
-  BOUNTY_TABLE, BOUNTY_BOARD_SIZE, BOUNTY_CHURN_MIN_MS, BOUNTY_CHURN_MAX_MS, DICE_RULES,
-  MAP_ITEMS, FULL_MAP, DETAILED_MAP, SLOT_WORD,
+  DICE_RULES,
+  MAP_ITEMS, NOT_A_BOOK, FULL_MAP, DETAILED_MAP, SLOT_WORD,
   GATEHOUSE_BARRED, GATEHOUSE_NOARG, gatehouseFeast, FEAST_LINES, GATEHOUSE_AMBIENCE, GATEHOUSE_ROOM, GATEHOUSE_BAND_AMBIENCE, DEEP_ROOMS, BOX_WORD, SOUP_ITEM, SOUP_WARM_MS, FOOD_KEEPS , MAP_BAND_OF, DEN_CAP,
   GATEHOUSE_RAIN, GATEHOUSE_AFTER_RAIN, GATEHOUSE_FOG, GATEHOUSE_COLD, GATEHOUSE_CROWS, GATEHOUSE_NIGHT, GATEHOUSE_DAY,
   BOARD_MAX_LEN, BOARD_LIFE_MS, BOARD_CAP,
@@ -347,139 +348,32 @@ export function forceCloseGateUI(session: Session): void {
   }
 }
 
-// ---- the keeper's bounty board ----
-// A different kind of dealing. Barter is a value ledger — anything with barter
-// for anything he stocks. A bounty is the keeper pointing at ONE trophy and
-// offering a meal for it: not a better price than the shelves (see BOUNTY_TABLE
-// on why it can't be), but food he doesn't stock, from a counter that never
-// sells out. The board rotates like the fence; claim by trading the trophy in.
-
-// What this wanderer has already collected off the CURRENT board. Created on
-// demand, wiped whole at every churn — a posting is one meal per person, and
-// the board a delver strips is only stripped for them.
-export function bountyTookOf(z: ZoneDO, pubkey: string): Set<string> {
-  let took = z.bountyTaken.get(pubkey);
-  if (!took) { took = new Set(); z.bountyTaken.set(pubkey, took); }
-  return took;
-}
+// ---- the keeper's board ----
+// Work the keeper wants done (jobs.ts). It held trophy bounties until 2026-12-06;
+// those go to an NPC of the new countries (ROADMAP). The window and the step-out
+// keep their old name, "bounty", in the code and on the wire.
 
 export function bountyGuard(z: ZoneDO, session: Session): string | null {
-  if (!z.world!.entryRooms.has(session.roomId)) return "The keeper keeps his bounties at the gates.";
+  if (!z.world!.entryRooms.has(session.roomId)) return "The keeper keeps his board at the gates.";
   if (z.inCombat(session)) return "Not while something is trying to kill you.";
-  if (!z.bounties.length) return "The board is bare. The keeper hasn't posted anything just now.";
+  if (!z.jobBoard.length) return "The board is bare. The keeper hasn't posted anything just now.";
   return null;
 }
 
-// Take the trophy, pay the meals. Counts run to EIGHT at the top of the board
-// (2026-08-14) — no single food is big enough for a bear's skull, and eight is
-// PACK_FOOD_CAP, so the biggest bounties pay exactly one full stack. Shared by
-// the modal and the typed path so the two can't drift on what a bounty pays.
-// Where a claimable trophy is sitting. "" is the pack; the other two are the
-// keeping. One finder for both the modal's button state and the claim itself,
-// so the board can never offer a trade it then refuses.
-type BountyFrom = "" | "lockbox" | "vault";
-async function findBountyTrophy(
-  z: ZoneDO, session: Session, trophyId: string,
-): Promise<{ item: CarriedItem; from: BountyFrom } | null> {
-  // SEAL OR NO SEAL (rome, 2026-08-15: trophies do not seal). The old pack-only
-  // check filtered on serial === null and I carried that forward into the
-  // keeping, which was wrong twice over. The gate REFUSES to seal a trophy —
-  // cmdClaim says so in as many words, because a trophy is stackable and
-  // stackables carry no title — so the filter guards a state that cannot be
-  // reached honestly. What it CAN do is exactly the bug countLooseIn was written
-  // against: "a stray seal on a fungible (an old barter bug) must not hide it
-  // from the forge or the vice." A trophy that picked one up in some old trade
-  // would have gone invisible to the board and been unclaimable forever.
-  //
-  // So the board takes any copy it finds, and voids a stray mint on the way out
-  // rather than pretending the row is not there.
-  const mine = session.items.find((c) => c.itemId === trophyId);
-  if (mine) return { item: mine, from: "" };
-  for (const key of ["lockbox", "vault"] as const) {
-    const held = await loadContainer(z.env.DB, session.pubkey, key);
-    const hit = held.find((c) => c.itemId === trophyId);
-    if (hit) return { item: hit, from: key };
+// THE WORK BOARD, TYPED (jobs.ts). Your own job is yours to read anywhere; the
+// board itself, taking work on and settling it are at a gate that serves you,
+// through the door like the rest of the gatehouse.
+export async function cmdJobs(z: ZoneDO, session: Session, arg: string): Promise<void> {
+  if (!z.gateServes(session) || /^(drop|abandon|quit|give up)$/i.test(arg.trim())) {
+    return z.send(session, await jobs.cmdJob(z, session, arg, false));
   }
-  return null;
-}
-
-const MEAL_COUNT_WORDS: Record<number, string> = {
-  2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight",
-};
-async function payBounty(z: ZoneDO, session: Session, bounty: [string, string, number?], carried: CarriedItem, from: BountyFrom): Promise<string> {
-  const world = z.world!;
-  const [trophyId, foodId, count] = bounty;
-  const meals = count ?? 1;
-  const trophy = world.itemTemplates.get(trophyId);
-  const food = world.itemTemplates.get(foodId);
-  // THE BOARD REACHES THE KEEPING (rome, 2026-08-15). The trophy comes off
-  // whichever shelf it was actually on: only a pack item lives in session.items,
-  // so the splice is conditional, but the row goes either way. Same reach the
-  // brazier and the hatch have always had — the board was the one counter at the
-  // gate that made you fetch the thing first, which is a walk to a box six feet
-  // away and back, and no decision at all.
-  if (from === "") session.items.splice(session.items.indexOf(carried), 1);
-  if (carried.serial !== null) await voidMint(z.env.DB, carried.serial); // a stray seal, cracked with the row
-  await removeItemRow(z.env.DB, carried.rowId);
-  bountyTookOf(z, session.pubkey).add(trophyId); // paid to YOU; it stays on the board for everyone else
-  // OVERFLOW GOES IN THE KEEP, NOT ON THE FLOOR (rome, 2026-08-22). It used to
-  // spill at your feet, which was wrong in three ways at once: the spill lands
-  // in the GATE ROOM (inside the gatehouse, session.roomId is still the room
-  // outside the door), so a claim made at the bench put the meals out in the
-  // world where anyone walking the threshold could take them; payBounty never
-  // armed the rot timer, so the pile sat there for good; and no food is on
-  // STRAY_DECAY anyway, so it could never have rotted. A man standing at the
-  // counter with the deep keep open at his elbow does not drop his wages on the
-  // stones. The keeper puts them away.
-  //
-  // PACK_FOOD_CAP is 8 and the top bounties pay exactly 8, so hitting this is
-  // ordinary, not an edge: with three meals already on you the whole payment
-  // banks. Fungibles ride free in the vault, so there is almost always room.
-  let banked = 0, spilled = 0;
-  // Read the keep ONCE, not once a meal: a top bounty pays eight, and eight D1
-  // round-trips inside a loop is the kind of thing that stalls this DO's single
-  // thread for everybody in the zone. The rows we add are counted locally.
-  const vault = await loadContainer(z.env.DB, session.pubkey, "vault");
-  for (let i = 0; i < meals; i++) {
-    if (await z.grantItem(session, foodId)) continue;
-    if (z.hasRoom(vault, foodId, VAULT_CAP, "vault")) {
-      const rowId = uuid();
-      await insertLoot(z.env.DB, rowId, session.pubkey, foodId, null, 100);
-      await setContainer(z.env.DB, rowId, "vault");
-      // Count it against the local copy so a non-food bounty could never bank
-      // past VAULT_CAP on a stale read. (Food never can — hasRoom always says
-      // yes for an edible in the keep — but the loop must not depend on that.)
-      vault.push({ rowId, itemId: foodId, serial: null, equipped: false, condition: 100 } as CarriedItem);
-      banked++;
-      continue;
-    }
-    // ...and only if the keep itself will not take it does it reach the stones.
-    // Armed for decay this time, like every other drop in the game.
-    const floor = z.ground.get(session.roomId) ?? [];
-    floor.push(foodId);
-    z.ground.set(session.roomId, floor);
-    z.stampFresh(session.roomId, foodId);
-    z.armStrayDecay(session.roomId);
-    spilled++;
-  }
-  if (spilled) z.refreshRoomCtx(session.roomId);
-  // The count is spoken, not assumed: this line said "two of them" for ANY
-  // count above one, which was true while the top rung paid a pair and became a
-  // lie the moment the board started paying eight.
-  const paid = meals > 1
-    ? `${food?.name ?? "a meal"} — ${MEAL_COUNT_WORDS[meals] ?? String(meals)} of them`
-    : (food?.name ?? "a meal");
-  const took = trophy?.name ?? "it";
-  if (!banked && !spilled) return `The keeper takes ${took} with both hands and lays ${paid} on the counter. Bounty paid.`;
-  // The keep took it. Said plainly, and said WHERE, because a payment you never
-  // see land reads exactly like a payment that never came.
-  if (banked && !spilled) {
-    return banked === meals
-      ? `The keeper takes ${took}, looks at what you are already carrying, and puts ${paid} straight into the deep keep instead. It's there when you want it. Bounty paid.`
-      : `The keeper takes ${took} and lays ${paid} out — more than you can carry, so the rest goes into the deep keep. Bounty paid.`;
-  }
-  if (spilled === meals) return `The keeper takes ${took} — your pack is full and the keep will take no more, so ${paid} goes on the stones at your feet. Bounty paid.`;
-  return `The keeper takes ${took} and lays ${paid} out — more than your pack and your keep together will hold, and the last of it goes on the stones at your feet. Bounty paid.`;
+  if (z.inCombat(session)) return z.send(session, "Not while something is trying to kill you.");
+  const walkedIn = !z.outOfWorld(session);
+  throughTheDoor(z, session);
+  z.enterStep(session, "bountying");
+  if (walkedIn) z.send(session, "You push in out of the cold and step up to the keeper's board.");
+  z.send(session, await jobs.cmdJob(z, session, arg, true));
+  z.sendCtx(session);
 }
 
 export async function handleBounty(z: ZoneDO, session: Session, frame: any): Promise<void> {
@@ -497,29 +391,13 @@ export async function handleBounty(z: ZoneDO, session: Session, frame: any): Pro
   }
   if (!session.bountying) return;
   if (action === "close") return leaveBounty(z, session);
-  if (action === "claim") {
-    const trophyId = String(frame.row ?? "");
-    const bounty = z.bounties.find(([t]) => t === trophyId);
-    if (!bounty) return sendBounty(z, session, "The keeper shakes his head. That bounty has been pulled from the board.");
-    const trophy = z.world!.itemTemplates.get(bounty[0]);
-    const took = bountyTookOf(z, session.pubkey);
-    if (took.has(bounty[0])) {
-      return sendBounty(z, session, `He's already paid you for that one. The posting stands for whoever brings him the next ${trophy?.name ?? "one"}.`);
-    }
-    const found = await findBountyTrophy(z, session, bounty[0]);
-    if (!found) return sendBounty(z, session, `You've nothing like that to trade — the keeper wants ${trophy?.name ?? "it"}, and it isn't on you or in your keeping.`);
-    // ONE PAYMENT PER POSTING, PER WANDERER (2026-08-20). The took-mark used to
-    // land only inside payBounty, AFTER its D1 awaits — two fast claim frames
-    // both passed the check above, both found the same trophy row (the keeping
-    // read races the delete), and the meals were paid twice. The mark lands
-    // before payBounty's first await now; the re-check plus the mark are one
-    // synchronous block, so of any racing frames exactly one proceeds.
-    if (took.has(bounty[0])) {
-      return sendBounty(z, session, `He's already paid you for that one. The posting stands for whoever brings him the next ${trophy?.name ?? "one"}.`);
-    }
-    took.add(bounty[0]);
-    return sendBounty(z, session, await payBounty(z, session, bounty, found.item, found.from));
+  // THE WORK, FROM THE WINDOW: the same take, hand-in and drop as 'job' (jobs.ts)
+  if (action === "job-take") {
+    const job = z.jobBoard.find((j) => j.id === String(frame.row ?? ""));
+    return sendBounty(z, session, job ? await jobs.take(z, session, job) : "That job has come off the board.");
   }
+  if (action === "job-hand") return sendBounty(z, session, await jobs.handIn(z, session));
+  if (action === "job-drop") return sendBounty(z, session, await jobs.drop(z, session));
   return sendBounty(z, session);
 }
 
@@ -528,40 +406,19 @@ export async function leaveBounty(z: ZoneDO, session: Session): Promise<void> {
   try { session.ws.send(JSON.stringify({ v: 0, t: "bounty", open: false })); } catch {}
   if (z.world!.entryRooms.has(session.roomId)) {
     session.stepText = true;
-    z.send(session, "You turn from the bounty board and step back to the hatch.");
+    z.send(session, "You turn from the board and step back to the hatch.");
     await z.sendGateCtx(session);
     return;
   }
   session.away = false;
-  z.roomFeed(session.roomId, `${session.name} turns from the bounty board and steps back.`, session.pubkey, false);
+  z.roomFeed(session.roomId, `${session.name} turns from the board and steps back.`, session.pubkey, false);
   z.send(session, z.enterDescribe(session));
   z.sendCtx(session);
   z.refreshRoomCtx(session.roomId);
 }
 
 export async function sendBounty(z: ZoneDO, session: Session, note?: string): Promise<void> {
-  const world = z.world!;
-  const took = bountyTookOf(z, session.pubkey);
-  // The keeping, read ONCE for the whole board rather than per posting — four
-  // bounties against two containers would otherwise be eight loads of the same
-  // two shelves, on a modal that repaints after every claim.
-  const keeping: CarriedItem[] = [];
-  for (const key of ["lockbox", "vault"] as const) keeping.push(...await loadContainer(z.env.DB, session.pubkey, key));
-  const board = z.bounties.map(([trophyId, foodId, count]) => {
-    const t = world.itemTemplates.get(trophyId);
-    const f = world.itemTemplates.get(foodId);
-    if (!t || !f) return null;
-    // Whether the wanderer actually carries the trophy (the claim needs it in
-    // the pack — sealed title never crosses the counter), and whether the
-    // keeper has already settled this posting with them.
-    // Claimable from anywhere the board can reach, so the button and
-    // findBountyTrophy can never disagree about what is on offer.
-    const have = session.items.some((c) => c.itemId === trophyId)
-      || keeping.some((c) => c.itemId === trophyId);
-    const meals = count ?? 1;
-    return { id: trophyId, name: t.name, rarity: t.rarity, food: f.name, heal: playerFoodHeal(f.heal) * meals, meals, have, took: took.has(trophyId) };
-  }).filter((b) => b !== null);
-  const payload = { v: 0, t: "bounty", open: true, note: note ?? "", board };
+  const payload = { v: 0, t: "bounty", open: true, note: note ?? "", ...(await jobs.boardFrame(z, session)) };
   try { session.ws.send(JSON.stringify(payload)); } catch {}
 }
 
@@ -631,8 +488,7 @@ export function fenceStaple(z: ZoneDO, itemId: string): boolean {
 // The clock lives on the ZoneDO and rides the sim meta (nextFenceChurnAt,
 // 2026-08-20): a module-scope counter reset to 0 in every fresh isolate, so
 // each eviction re-scheduled the shelf's rotation from scratch and a market
-// that hibernated often could go effectively unrotated forever. The bounty
-// board's clock was always persisted; the fence's now keeps it company.
+// that hibernated often could go effectively unrotated forever.
 export function tickFence(z: ZoneDO, now: number): void {
   tickGlut(z, now); // the keeper moves his stacks on, on the same beat as his shelf
   for (const [itemId, at] of z.fenceOut) {
@@ -651,48 +507,6 @@ export function tickFence(z: ZoneDO, now: number): void {
   for (let i = 0; i < need && available.length; i++) {
     const [gone] = available.splice(randInt(0, available.length - 1), 1);
     z.fenceOut.set(gone.itemId, now + randInt(FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS)); // gone "for some time", then back
-  }
-}
-
-// THE BOUNTY BOARD ROTATES like the fence: BOUNTY_BOARD_SIZE trophies are on
-// offer at once, drawn fresh from the table each churn, paid in food at ~2x the
-// trophy's barter. Unlike the fence, the board is PERSISTED (bounties +
-// nextBountyChurnAt ride the sim state), so a restart shows the same bounties
-// — a hunter who saw a wolf-skull up last night can chase it after a deploy.
-export function tickBounty(z: ZoneDO, now: number): void {
-  // A board with nothing on it teaches nothing, so the FIRST tick of a fresh
-  // world posts immediately rather than scheduling and walking away — otherwise
-  // the gate opens bare and stays bare for up to an hour and a half.
-  if (now < z.nextBountyChurnAt) return;
-  z.nextBountyChurnAt = now + randInt(BOUNTY_CHURN_MIN_MS, BOUNTY_CHURN_MAX_MS);
-  const pool = [...BOUNTY_TABLE];
-  const board: [string, string, number?][] = [];
-  for (let i = 0; i < BOUNTY_BOARD_SIZE && pool.length; i++) {
-    board.push(pool.splice(randInt(0, pool.length - 1), 1)[0]);
-  }
-  // Fresh postings, fresh slate: what everyone collected off the old board dies
-  // with it, so the same trophy can pay again next time it comes up.
-  z.bountyTaken.clear();
-  // The board is shared across every gate — one keeper, one set of bounties.
-  // If it actually changed, the gatehouse hears the board go up.
-  const changed = JSON.stringify(board) !== JSON.stringify(z.bounties);
-  const wasBare = z.bounties.length === 0; // nothing to clear on the first posting
-  z.bounties = board;
-  if (changed) {
-    // ONE LINE FOR ONE ACT (rome, 2026-08-14). This posted a line PER BOUNTY —
-    // four identical stems in a row, which is not four events, it is one man
-    // re-doing his board. And every one of them ended "paid in a good meal",
-    // which stopped being true when the board started paying up to eight: the
-    // announcement flattened a bear's skull and a goat's horn to the same
-    // promise. So the payout is not quoted here at all — the modal already
-    // prints the real food and the real count, and it cannot go stale.
-    const names = board
-      .map(([trophyId]) => z.world!.itemTemplates.get(trophyId)?.name)
-      .filter((n): n is string => !!n);
-    if (names.length) {
-      const act = wasBare ? "The keeper pins up a board" : "The keeper clears the board and pins a fresh set";
-      gatehouseFeed(z, `${act}: ${names.join(", ")}. ('bounty' to see what he's paying)`, undefined, "evt");
-    }
   }
 }
 
@@ -869,64 +683,6 @@ export async function offerFistful(
   }
   if (laid <= 1) return line;
   return `You count out ${laid} onto the counter, a fistful of ${t?.name ?? "them"}. ${line}`;
-}
-
-// The bounty board, typed: 'bounty' alone reads the board; 'bounty claim <trophy>'
-// trades the trophy in for the meal (or 'claim <trophy>' while standing at it).
-export async function cmdBounty(z: ZoneDO, session: Session, arg: string): Promise<void> {
-  const bar = bountyGuard(z, session);
-  if (bar) return z.send(session, bar);
-  const shut = worksBar(z, session);
-  if (shut) return z.send(session, shut, "evt");
-  const walkedIn = !z.outOfWorld(session);
-  throughTheDoor(z, session); // the board is inside — the door comes first
-  z.enterStep(session, "bountying");
-  if (walkedIn) z.send(session, "You push in out of the cold and step up to the keeper's bounty board.");
-  const world = z.world!;
-  const claim = /^(claim|give|trade|pay)\s+(.+)/i.exec(arg.trim());
-  if (claim) {
-    const bounty = z.bounties.find(([t]) => {
-      const tt = world.itemTemplates.get(t);
-      return tt ? nameMatches(tt.name, claim[2]) : false;
-    });
-    if (!bounty) return z.send(session, "That isn't on the board. 'bounty' shows what the keeper is paying for.");
-    const trophy = world.itemTemplates.get(bounty[0])!;
-    const took = bountyTookOf(z, session.pubkey);
-    if (took.has(bounty[0])) {
-      return z.send(session, `He's already paid you for that one. The posting stands for whoever brings him the next ${trophy.name}.`);
-    }
-    const found = await findBountyTrophy(z, session, bounty[0]);
-    if (!found) return z.send(session, `The keeper wants ${trophy.name} — you haven't got one loose, in your pack or in your keeping.`);
-    // Same double-claim guard as the modal (see handleBounty): the mark lands
-    // before payBounty's awaits, and the re-check plus the mark are one
-    // synchronous block, so racing frames pay exactly once.
-    if (took.has(bounty[0])) {
-      return z.send(session, `He's already paid you for that one. The posting stands for whoever brings him the next ${trophy.name}.`);
-    }
-    took.add(bounty[0]);
-    // Typed stays typed: the text path prints its line and leaves you standing
-    // at the board in text. Pushing sendBounty here would fling the modal open
-    // over a wanderer who never asked for it.
-    return z.send(session, await payBounty(z, session, bounty, found.item, found.from));
-  }
-  if (!z.bounties.length) return z.send(session, "The board is bare. The keeper hasn't posted anything just now.");
-  const took = bountyTookOf(z, session.pubkey);
-  // Same reach as the modal, and read once for the whole listing.
-  const keeping: CarriedItem[] = [];
-  for (const key of ["lockbox", "vault"] as const) keeping.push(...await loadContainer(z.env.DB, session.pubkey, key));
-  const lines = ["The keeper's bounty board:", ...z.bounties.map(([trophyId, foodId, count]) => {
-    const t = world.itemTemplates.get(trophyId);
-    const f = world.itemTemplates.get(foodId);
-    if (!t || !f) return "";
-    const meals = count ?? 1;
-    const pay = meals > 1 ? `${f.name} ×${meals}` : f.name;
-    const note = took.has(trophyId)
-      ? " — paid"
-      : session.items.some((c) => c.itemId === trophyId) ? " — you have one"
-      : keeping.some((c) => c.itemId === trophyId) ? " — one in your keeping" : "";
-    return `  ${t.name} \u2192 ${pay} (mends ${playerFoodHeal(f.heal) * meals})${note}`;
-  }), "The board reaches your keeping as well as your pack. 'bounty claim <trophy>' pays it in. ('out' steps you back into the world.)"];
-  return z.send(session, lines.join("\n"));
 }
 
 // WHAT ONE COPY FETCHES (rome, 2026-10-23: worn gear should be worth less than
@@ -1851,8 +1607,8 @@ export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promi
   // wanderer does to you is not the dungeon's promise to keep.)
 export async function cmdClaim(z: ZoneDO, session: Session, arg: string): Promise<void> {
     const world = z.world!;
-    if (!world.entryRooms.has(session.roomId)) {
-      return z.send(session, "The dungeon seals claims only at a gate — where you could still walk away.");
+    if (!z.gateServes(session)) {
+      return z.send(session, z.gateRefusal(session, "The dungeon seals claims only at a gate — where you could still walk away."));
     }
     let toSeal: CarriedItem[];
     if (!arg || arg === "all" || arg === "everything") {
@@ -1933,7 +1689,7 @@ export async function sealOne(z: ZoneDO, session: Session, carried: CarriedItem)
 export async function handleBench(z: ZoneDO, session: Session, frame: any): Promise<void> {
     const world = z.world!;
     const action = frame?.action;
-    const atGate = world.entryRooms.has(session.roomId);
+    const atGate = z.gateServes(session); // a boarded gate serves only those already inside
     if (action === "open") {
       // Block a second step-out only when you're crouched OUTSIDE the gatehouse
       // (a dungeon or a gate crouch). Standing inside the gatehouse the bench is
@@ -1988,7 +1744,7 @@ export async function handleBench(z: ZoneDO, session: Session, frame: any): Prom
       : (typeof frame.row === "string" && frame.row ? [frame.row] : []);
     const KNOWN = new Set(["stash", "vault", "seal", "take", "equip", "remove", "burn", "drop", "salvage", "repair", "stow", "fetch"]);
     if (!KNOWN.has(action) || !rows.length) return;
-    const gateOnly = "That's the gatehouse's work — reach a gate for the vault and the seal.";
+    const gateOnly = z.gateRefusal(session, "That's the gatehouse's work — reach a gate for the vault and the seal.");
     const one = async (row: string): Promise<string | undefined> => {
       if (action === "stash") return benchStore(z, session, row, "lockbox");
       if (action === "vault") return atGate ? benchStore(z, session, row, "vault") : gateOnly;
@@ -2269,7 +2025,7 @@ export async function benchStore(z: ZoneDO, session: Session, row: string, key: 
     let fromContainer: "" | "lockbox" | "vault" = "";
     // THE VAULT OPENS ONLY AT A GATE, this way too (2026-11-30): stashing a vault
     // row into the lockbox away from a gate drew it out of the vault in the field.
-    const atGate = z.world!.entryRooms.has(session.roomId);
+    const atGate = z.gateServes(session);
     if (!carried) {
       for (const src of ["lockbox", "vault"] as const) {
         if (src === cfg.container || (src === "vault" && !atGate)) continue;
@@ -2303,12 +2059,12 @@ export async function benchStore(z: ZoneDO, session: Session, row: string, key: 
   }
 
 export async function benchTake(z: ZoneDO, session: Session, row: string): Promise<string | undefined> {
-    const atGate = z.world!.entryRooms.has(session.roomId);
+    const atGate = z.gateServes(session);
     for (const key of ["lockbox", "vault"] as const) {
       const held = await loadContainer(z.env.DB, session.pubkey, key);
       const entry = held.find((c) => c.rowId === row);
       if (entry) {
-        if (key === "vault" && !atGate) return "The vault's door opens only at a gate.";
+        if (key === "vault" && !atGate) return z.gateRefusal(session, "The vault's door opens only at a gate.");
         if (z.foodCapped(session, entry.itemId)) return z.foodFullNote();
         if (z.torchCapped(session, entry.itemId)) return z.torchFullNote();
         if (z.dressingCapped(session, entry.itemId)) return z.dressingFullNote();
@@ -2434,7 +2190,7 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
       inGatehouse: z.inGatehouse.has(session.pubkey) && world.entryRooms.has(session.roomId),
       loadouts: await z.savedLoadouts(session.pubkey),
       sheet: z.sheetFor(session), // the paperdoll: gear worn + the combat math it adds up to
-      atGate: world.entryRooms.has(session.roomId), // vault + seal only shown at a gate
+      atGate: z.gateServes(session), // vault + seal only shown at a gate that serves you (not a boarded one)
       // The shelf's own accounting is unlike every other column's, because its
       // law is unlike theirs: gear on it is UNLIMITED and everything else is
       // capped, so it reports two numbers rather than one out of a ceiling.
@@ -2503,7 +2259,7 @@ export async function cmdStore(z: ZoneDO, session: Session, arg: string, key: "l
     const cfg = storeCfg(z, key);
     // The lockbox rides with you — reach it anywhere. The vault is the bank, bolted
     // into the gatehouse; you can only deposit there at a gate.
-    if (key === "vault" && !world.entryRooms.has(session.roomId)) return z.send(session, cfg.absent);
+    if (key === "vault" && !z.gateServes(session)) return z.send(session, z.gateRefusal(session, cfg.absent));
     const held = await loadContainer(z.env.DB, session.pubkey, cfg.container);
     if (!arg) {
       if (held.length === 0) return z.send(session, cfg.empty);
@@ -2630,7 +2386,7 @@ export async function deathStash(z: ZoneDO, victim: Session): Promise<string[]> 
   const charts = victim.items.filter((c) => MAP_ITEMS.has(c.itemId));
   // The book rail is the journalId minus the maps that share it (097) — same
   // test the kill-logger uses, so a new kind of book is covered the day it exists.
-  const books = victim.items.filter((c) => c.journalId && !MAP_ITEMS.has(c.itemId));
+  const books = victim.items.filter((c) => c.journalId && !NOT_A_BOOK.has(c.itemId));
   if (!charts.length && !books.length) return [];
 
   let chart: CarriedItem | null = null, chartBest = -1;
@@ -2733,7 +2489,7 @@ export async function boxedByName(z: ZoneDO, session: Session, arg: string, key:
 export async function cmdRetrieve(z: ZoneDO, session: Session, arg: string, key: "lockbox" | "vault"): Promise<void> {
     const world = z.world!;
     const cfg = storeCfg(z, key);
-    if (key === "vault" && !world.entryRooms.has(session.roomId)) return z.send(session, cfg.absent);
+    if (key === "vault" && !z.gateServes(session)) return z.send(session, z.gateRefusal(session, cfg.absent));
     const held = await loadContainer(z.env.DB, session.pubkey, cfg.container);
     if (held.length === 0) return z.send(session, cfg.empty);
     if (!arg) return z.send(session, cfg.takeEmpty);

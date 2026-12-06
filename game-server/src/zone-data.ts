@@ -11026,79 +11026,9 @@ export const WANT_TELEGRAPH_MS = 2 * 60_000;
 export const WANT_ACTIVE_MS = 50 * 60_000; // long enough to hunt for
 export const WANT_AFTERMATH_MS = 5 * 60_000;
 
-// ---- the keeper's bounty board (2026-08-11, retuned 2026-08-14) ----
-// The hatch's OTHER business. Where barter is a value ledger (anything with
-// barter for anything he stocks), a bounty is a NAMED trophy the keeper wants,
-// paid in meals. Each bounty is [trophyId, foodId, count?] (count defaults 1).
-//
-// THE BOARD BEATS THE HATCH NOW, AND THAT IS THE RULING (rome, 2026-08-14: a
-// trophy should get you more here than it does in the shop, and right now a
-// pricey one pays a single piece of food). The old board was deliberately held
-// BELOW the shelves — a flat 2.0 heal per point of trophy barter, on the
-// reasoning that its value was access rather than price. Two things were wrong
-// with that in practice:
-//
-//   - 2.0 is not "slightly under the shelves", it is the WORST rate in the
-//     game. It is hardtack exactly, and the bloodroot poultice pays 3.75. So
-//     selling the trophy at the hatch and buying food with the barter beat the
-//     board every single time, for every trophy on it. A side door nobody has a
-//     reason to walk through is a wall.
-//   - The board's top rung was the wolf-skull at 14 barter, and the trophy
-//     ladder now runs to 26. Every genuinely valuable thing a wanderer could
-//     bring in — the bear's skull and pelt, the white hide, the gaunt's pelt,
-//     the ferryman's fare — was not on the board at all, so "a pricey trophy
-//     pays one meal" was literally the best it could do.
-//
-// The rate is now ~4.5 heal per point of trophy barter, which clears the
-// poultice by about a fifth. The board is the best thing you can do with a
-// trophy, full stop, and the hatch keeps the business that actually matters:
-// barter is how you buy GEAR, and the board pays no barter at all. So the
-// choice a trophy poses is real in both directions — eat, or arm yourself.
-//
-// COUNTS RUN TO EIGHT, which is not arbitrary: PACK_FOOD_CAP is 8, so the top
-// bounties pay exactly one full food stack. Anything paid more than once is
-// paid in KEEPING food (FOOD_KEEPS), because a stack of six perishable meals
-// would rot in the pack before it could be eaten and the reward would be a lie.
-//
-// The board ROTATES like the fence: a few trophies are on offer at once, and
-// they cycle over the hour. Claim one by trading the trophy in at the hatch —
-// the keeper keeps the trophy, you keep the meals. A claim is PER WANDERER: the
-// posting stays up for everyone else until it churns, so the first delver to
-// the gate can't strip the board bare for the rest of the world.
-export const BOUNTY_TABLE: [string, string, number?][] = [
-  // the road and the shallow country
-  ["hyena-fang", "hardtack", 2],          //  2b -> heal 8    4.00
-  ["fistful-teeth", "hardtack", 2],       //  2b -> heal 8    4.00
-  ["war-medal", "gull-egg", 2],           //  3b -> heal 12   4.00
-  ["dogs-collar", "gull-egg", 2],         //  3b -> heal 12   4.00
-  ["knucklebone-rosary", "gull-egg", 2],  //  3b -> heal 12   4.00
-  ["otter-pelt", "dried-meat", 2],        //  4b -> heal 16   4.00
-  ["heron-plume", "dried-meat", 2],       //  4b -> heal 16   4.00
-  ["adder-skin", "smoked-haunch", 2],     //  5b -> heal 24   4.80
-  ["raven-feather", "smoked-haunch", 2],  //  5b -> heal 24   4.80
-  ["bitterns-feather", "smoked-haunch", 2],// 5b -> heal 24   4.80
-  ["goat-horn", "smoked-haunch", 2],      //  5b -> heal 24   4.80
-  ["boar-tusk", "smoked-haunch", 2],      //  5b -> heal 24   4.80
-  ["viper-fang", "salt-fish", 2],         //  6b -> heal 28   4.67
-  ["wolf-pelt", "dried-meat", 4],         //  7b -> heal 32   4.57
-  ["hound-fang", "smoked-haunch", 3],     //  8b -> heal 36   4.50
-  ["toll-token", "smoked-haunch", 3],     //  8b -> heal 36   4.50
-  ["conger-jaw", "salt-fish", 3],         //  9b -> heal 42   4.67
-  ["tide-tally", "salt-fish", 3],         //  9b -> heal 42   4.67
-  ["seal-pelt", "smoked-haunch", 4],      // 10b -> heal 48   4.80
-  ["pale-pelt", "salt-fish", 4],          // 12b -> heal 56   4.67
-  // the top of the board — everything here was missing from it entirely, and
-  // between them they are most of what a wanderer risks anything to carry home
-  ["wolf-skull", "smoked-haunch", 5],     // 14b -> heal 60   4.29
-  ["pilots-mark", "salt-fish", 4],        // 14b -> heal 56   4.00
-  ["bell-metal", "salt-fish", 5],         // 16b -> heal 70   4.38
-  ["ferrymans-fare", "salt-fish", 6],     // 18b -> heal 84   4.67
-  ["gaunt-pelt", "smoked-haunch", 7],     // 20b -> heal 84   4.20
-  ["bear-pelt", "salt-fish", 7],          // 22b -> heal 98   4.45
-  ["white-hide", "salt-fish", 8],         // 24b -> heal 112  4.67
-  ["bear-skull", "salt-fish", 8],         // 26b -> heal 112  4.31
-  ["summit-tooth", "salt-fish", 7],       // 22b -> heal 98   4.45  <- the summit's own trophy: the board is what makes a tooth worth carrying down
-];
+// The keeper's trophy bounties came off the board on 2026-12-06 when the board
+// became work (jobs.ts). Trophies still sell at the hatch and go into the forge;
+// the bounties go to an NPC of the new countries when those are built (ROADMAP).
 // ---- the bones: the gatehouse dice game (2026-08-12) ----
 // Push your luck. Two bones to open, one at a time after, and the whole game is
 // the question of when to stop. See dice.ts for the design; these are the only
@@ -11134,9 +11064,59 @@ export const BENCH_OVERHEARD = 0.12;
 export const DICE_STAND = 18;       // the keeper's own rule, followed in the open
 export const DICE_BOWL_CAP = 12;    // his winnings; past this the cheapest one moves on
 
-export const BOUNTY_BOARD_SIZE = 4;        // how many trophies the keeper posts at once
-export const BOUNTY_CHURN_MIN_MS = 45 * 60_000; // the board churns every ~45-90 min
-export const BOUNTY_CHURN_MAX_MS = 90 * 60_000;
+// ---- JOBS ON THE BOARD (2026-12-06, jobs.ts) ----
+export type JobKind = "fetch" | "hunt" | "carry" | "witness" | "gather" | "cull";
+export const JOB_KINDS: JobKind[] = ["fetch", "hunt", "carry", "witness", "gather", "cull"];
+/** WHAT A JOB PAYS, and where it comes from. share: what is inside the find, his
+ *  cut taken; food: out of the stores of the keeper who settles it (for a carry,
+ *  the keeper it was carried TO); map: a surveyor's copy with that country on it,
+ *  for having seen it. Each NPC says what each kind of work pays. */
+export type JobPay = "share" | "food" | "map";
+/** WHO WANTS WHAT. Every NPC that posts work has one of these; a new country's
+ *  NPCs come with their own (rome, 2026-12-06). kinds: how often each kind of work
+ *  is posted (0 or absent: never); regions: the countries it sends you to; pays:
+ *  what each kind of work is paid in; board: how many postings at once. */
+export interface JobWants { id: string; name: string; regions: string[]; kinds: Partial<Record<JobKind, number>>; pays: Record<JobKind, JobPay>; board: number }
+export const JOB_WANTS: JobWants[] = [
+  { id: "keeper", name: "the keeper", regions: ["road", "out", "wood", "crossing", "mountain", "cave"],
+    kinds: { fetch: 3, hunt: 2, carry: 2, witness: 2, gather: 2, cull: 2 },
+    pays: { fetch: "share", hunt: "food", carry: "food", witness: "map", gather: "food", cull: "food" }, board: 4 },
+];
+export const JOB_CHURN_MIN_MS = 60 * 60_000;   // the work board turns over every hour or two
+export const JOB_CHURN_MAX_MS = 120 * 60_000;
+export const JOB_KEEP_MS = 8 * 3_600_000;      // a job taken is yours for eight hours (two days and nights of the world)
+export const JOB_FIND = "job-find";            // what a fetch job sends you for (mig 428)
+export const JOB_PARCEL = "job-parcel";        // what a carry job hands you (mig 428)
+export const JOB_NOTE = "job-note";            // the keeper's note: the job itself, on paper (mig 429, jobs.ts)
+/** Instanced paper that is not a hunter's journal: it rides journalId (the
+ *  instance rail) but has no pages, so nothing that reads journals may take it
+ *  for one. */
+export const NOT_A_BOOK = new Set([DETAILED_MAP, CRUDE_MAP, FULL_MAP, JOB_NOTE]);
+export const JOB_CULL_FLOOR = 6;               // a country posts a cull only when a hunter's kind is this many on it
+export const JOB_REGION_WORD: Record<string, string> = { road: "the road", out: "the open ground", wood: "the wood", crossing: "the crossing", mountain: "the mountain", cave: "the cave" };
+export const JOB_REGION_DANGER: Record<string, number> = { road: 0, out: 0, wood: 1, crossing: 1, mountain: 1, cave: 2 };
+/** Food out of the keeper's stores, by difficulty 1-5: [item, how many]. Keeping
+ *  food only past one meal, as the old bounties paid, so the pay does not rot. */
+export const JOB_FOOD_PAY: [string, number][] = [["hardtack", 2], ["dried-meat", 2], ["smoked-haunch", 3], ["smoked-haunch", 5], ["smoked-haunch", 8]];
+/** WHAT IS IN THE BUNDLE, by difficulty 1-5: one of these is your share once the
+ *  keeper has cut it open. "gear" is a piece of the uncommon kind he stocks:
+ *  something somebody lost out there, never past uncommon. */
+export const JOB_FIND_SHARE: ([string, number] | "gear")[][] = [
+  [["hardtack", 2], ["gull-egg", 2], ["crude-map", 1]],
+  [["dried-meat", 2], ["salt-fish", 2], ["crude-map", 1]],
+  [["smoked-haunch", 3], ["salt-fish", 3], "gear"],
+  [["smoked-haunch", 5], "gear"],
+  ["gear"],
+];
+/** Why a find lies where it does, by country (the keeper's words). */
+export const JOB_FIND_WHY: Record<string, string[]> = {
+  road: ["a carrier's bundle, dropped when something came at him", "a drover's things, left when he ran", "a pedlar's last bundle"],
+  out: ["a bundle a wanderer never came back for", "something a herder buried and could not find again"],
+  wood: ["a woodsman's bundle, left under the trees", "something a forager hung up out of reach and never fetched"],
+  crossing: ["something the tide uncovered and will cover again", "a bundle washed up off the causeway"],
+  mountain: ["a climber's bundle, left above the snow line", "something a shepherd left in the rocks"],
+  cave: ["a digger's bundle, left when the work stopped", "something carried down and never carried up again"],
+};
 // The escaped thing: the Gaunt gets loose from under the keep and walks the
 // world for the window — announced by a cry the whole zone hears, telegraphed
 // room to room by everything else fleeing ahead of it. Kill it for its pelt
@@ -12079,7 +12059,7 @@ export const ROLLED_TELL_MATERIAL: Record<string, Record<string, string>> = {
 // ---- WHAT THE BENCH SHOWS YOU (rome, 2026-08-15) --------------------------
 //
 // THERE IS NO SMITH AT THE GATE and this prose must not invent one. The
-// gatehouse has a keeper — he works the hatch, the barter and the bounties —
+// gatehouse has a keeper — he works the hatch, the barter and the work board —
 // and the forge is unmanned: you push in out of the cold and stir the brazier
 // yourself, and the recipe book is chalked on a slate. So none of this is a
 // person talking. It is what a piece of gear tells YOU once you are somewhere

@@ -28,6 +28,7 @@ export type Verb =
   | "repair"
   | "barter"
   | "bounty"
+  | "job"
   | "dice"
   | "roll"
   | "stand"
@@ -166,7 +167,8 @@ export const VERB_ALIASES: Record<string, Verb> = {
   smelt: "smelt", melt: "smelt",
   repair: "repair", mend: "repair", fix: "repair",
   barter: "barter", trade: "barter", shop: "barter", browse: "barter", fence: "barter",
-  bounty: "bounty", bounties: "bounty", // the keeper's trophy board: trophies in, meals out
+  bounty: "bounty", bounties: "bounty", // the keeper's board, by its old name
+  job: "job", jobs: "job", work: "job", // the keeper's work board (jobs.ts)
   // THE BONES (gatehouse only). 'hold' is already equip's, so the game's word
   // for holding is 'stand' \u2014 which is what you'd say at the table anyway.
   dice: "dice", bones: "dice", gamble: "dice", wager: "dice", bet: "dice",
@@ -483,7 +485,7 @@ export const HELP_TEXT = [
   "  stash / unstash    the lockbox: 8 slots, takes anything",
   "  vault / unvault    the vault: 50 slots, gear is sealed going in",
   "  barter, buy, offer trade with the keeper, in kind",
-  "  bounty             the keeper's board of trophies he pays for in meals",
+  "  bounty             the keeper's board: the work he wants done",
   "  salvage, smelt     break gear down for scrap, and scrap into iron",
   "  forge, repair      make gear, and mend it",
   "  dice               a game on the gatehouse bench",

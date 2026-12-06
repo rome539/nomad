@@ -81,6 +81,7 @@ import {
   RAT_KING, WHITE_ROE, FEVER_RAT, bossStands, FEVER_GRAVES, RAT_KING_RATS, HOARD_HOLE, HOARD_HOLE_CAP,
   EAT_SHOW_MS, MEAL_MIN_MS, EAT_SAY_MIN_MS, EAT_SAY_MAX_MS, EAT_WORDS,
   RIVAL_LINES, DROWNED_GOD, KING_WORDS, GOD_REMEMBERS_MS, HARVEST_MEAL_MULT, PALE_RARE_MULT,
+  TRACE_LIFE_MS,
 } from "./zone-data";
 
   // Roll a spawn's bloodline: usually the ordinary version, rarely the mean
@@ -2285,7 +2286,7 @@ export function creatureEatsHere(z: ZoneDO, creature: Creature, silent: boolean,
       const tmpl = world.mobTemplates.get(creature.templateId)!;
       const fedFrom2 = creature.hunger;
       creature.hunger = Math.min(creature.hunger, Math.max(0, creature.hunger - MEAL_ITEM)); // scraps never eat into a banked meal
-      ate(creature, undefined, "scraps", fedFrom2 - creature.hunger);
+      ate(creature, at, "scraps", fedFrom2 - creature.hunger); // on the caller's clock (the replay's in a catch-up)
       creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(item.heal, 3));
       z.addTrace(creature.roomId, { kind: "scraps", at });
       if (!silent) {
@@ -3195,18 +3196,19 @@ export function biteOf(templateId: string, maxHp: number): { bite: number; size:
  *  slow clock each wrote their own gate, and the slow one barred the gorge (a
  *  scavenger's first SCAVENGER_BOLD_AT bodies, taken hungry or not) that the live one
  *  allowed. The hunger rule lives in scavengerFeeds; this only says who comes to it:
- *  the eaters of the dead, the vermin and the lurkers. The replay does not call it
- *  (its meals would be stamped on the real clock, not the gap's). */
-export function feedsOnDead(z: ZoneDO, creature: Creature, silent: boolean): void {
+ *  the eaters of the dead, the vermin and the lurkers. The replay calls it with the
+ *  sweep's time (`at`, 2026-12-05 audit), so its meals are stamped on the gap's clock
+ *  and it eats only bodies that were lying there, still whole, at that time. */
+export function feedsOnDead(z: ZoneDO, creature: Creature, silent: boolean, at?: number): void {
   const id = creature.templateId;
-  if (eatsCarrion(id) || VERMIN.has(id) || LURKERS.has(id)) scavengerFeeds(z, creature, silent);
+  if (eatsCarrion(id) || VERMIN.has(id) || LURKERS.has(id)) scavengerFeeds(z, creature, silent, at);
 }
 
-export function scavengerFeeds(z: ZoneDO, creature: Creature, silent: boolean): void {
+export function scavengerFeeds(z: ZoneDO, creature: Creature, silent: boolean, at?: number): void {
     if (fightIn(z, creature.roomId)) return; // no meal starts in the middle of a fight
     // ...nor while it is still eating the last one (rome, 2026-11-18: a raven took a
     // fresh bite every beat, and each one said it tore into the dead again).
-    if (eatingNow(creature)) return;
+    if (eatingNow(creature, at ?? Date.now())) return;
     // NOTHING EATS WITH A FULL BELLY, and this is the one place in the ecology
     // that did (rome, 2026-08-25: a grave-hyena stripped a room of bodies).
     //
@@ -3237,7 +3239,9 @@ export function scavengerFeeds(z: ZoneDO, creature: Creature, silent: boolean): 
     // The grave-hyena will not eat its own kind — it keens over them instead
     // (see mourns). It will still strip any other corpse to the bone.
     const spareKin = creature.templateId === "grave-hyena";
-    const idx = list.findIndex((tr) => edibleBody(tr) && !(spareKin && tr.label === tmpl.name));
+    // on the replay's clock: a body laid after this time, or rotted away by it, is not there
+    const lay = (tr: Trace) => at === undefined || (tr.at <= at && at - tr.at < (TRACE_LIFE_MS[tr.kind] ?? 0));
+    const idx = list.findIndex((tr) => edibleBody(tr) && lay(tr) && !(spareKin && tr.label === tmpl.name));
     if (idx === -1) return;
     const eaten = list[idx];
     // A SMALL THING DOES NOT EAT A BIG BODY WHOLE (rome, 2026-11-07: rats were
@@ -3273,7 +3277,7 @@ export function scavengerFeeds(z: ZoneDO, creature: Creature, silent: boolean): 
     const fedFrom6 = creature.hunger;
     creature.hunger = Math.max(HUNGER_FLOOR, creature.hunger - mealOf(size, taken)); // what it took off the body, against its own size
     // A body it took whole, or the share of one it took, goes back if it is cut short.
-    ate(creature, undefined, "carrion", fedFrom6 - creature.hunger, { roomId: creature.roomId, prey: eaten.prey ?? deadT?.id, label: eaten.label, meat: taken, key: bodyKey(eaten), id: eaten.id }, eaten.prey ?? eaten.id);
+    ate(creature, at, "carrion", fedFrom6 - creature.hunger, { roomId: creature.roomId, prey: eaten.prey ?? deadT?.id, label: eaten.label, meat: taken, key: bodyKey(eaten), id: eaten.id }, eaten.prey ?? eaten.id);
     // A body picked clean goes once the last meal on it is done, even if the
     // one eating it is killed or wanders off before digest can see it finish.
     if (eaten.meat === 0 && creature.meal) eaten.eatenTill = Math.max(eaten.eatenTill ?? 0, creature.meal.to);
@@ -5245,6 +5249,12 @@ export function drakePassage(z: ZoneDO, now: number): void {
     if (drakeAfield(creature) !== undefined) {
       if (now < (creature.awayUntil ?? 0) || creature.target || creature.asleep || creature.heldBy || eatingNow(creature, now)) continue;
       if ([...z.sessions.values()].some((s) => s.target === creature.id)) continue; // never out of a fight
+      // NOR OUT OF A KILL (2026-12-05 audit): the time ran out while it had a deer by the
+      // throat and it let go and flew. A grip on a live animal in the same room, held
+      // from both ends, is finished first; a grip whose other end is gone or dead or
+      // elsewhere is stale and does not keep it on the ground (going home lets it go).
+      const held = creature.holding ? z.creatures.get(creature.holding) : undefined;
+      if (held && held.hp > 0 && held.roomId === creature.roomId && held.heldBy === creature.id) continue;
       drakeGoesHome(z, creature, tmpl, now);
       continue;
     }
