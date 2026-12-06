@@ -782,9 +782,9 @@ export const PAGE = `<!doctype html>
   #bounty .byrow button:hover { color: var(--gold); border-color: var(--gold); }
   #bounty .byrow button:disabled { color: var(--dim); border-color: var(--line); cursor: default; }
   #bounty .byjobhead { color: var(--gold); font-size: 12.5px; margin-top: 14px; padding-bottom: 4px; border-bottom: 1px solid var(--border2); letter-spacing: .04em; }
-  #bounty .byjob .byjobline { flex: 1 1 100%; color: var(--cream); }
+  #bounty .byjob .byjobline { flex: 1 1 100%; color: var(--cream); font-size: 13px; } /* the hatch's row size */
   #bounty .bymine .byjobline { color: var(--bone); }
-  #bounty .byjob .byfood { font-weight: 400; }
+  #bounty .byjob .byfood { font-weight: 400; font-size: 12px; }
   @media (max-width: 680px) {
     #bounty .bbox { max-height: 92vh; }
     #bounty .byrow button { padding: 8px 16px; font-size: 13px; }
@@ -2388,13 +2388,18 @@ export const PAGE = `<!doctype html>
 </style>
 <style id="compact-modal-style">
 #bench .bcolh .cnt.other{display:inline}
-:is(#bench,#trade,#forge) .bbox{width:min(860px,96vw);padding:16px 18px 0;gap:10px;border-radius:6px}
-:is(#bench,#trade,#forge) .bhead{display:flex;align-items:center;gap:8px}
-:is(#bench,#trade,#forge) .bhead>div{display:contents}
-:is(#btitle,#ttitle,#ftitle){font:600 16px/1.3 ui-monospace,monospace;letter-spacing:0;color:var(--cream);flex:1}
-:is(#bsub,#tsub,#fsub){display:none}
-:is(#bclose,#tclose,#fclose,#bgear){padding:6px 10px;font:12px ui-monospace,monospace;border:1px solid var(--border);border-radius:3px;min-height:32px;background:none;color:var(--bone)}
+:is(#bench,#trade,#forge,#bounty) .bbox{width:min(860px,96vw);padding:16px 18px 0;gap:10px;border-radius:6px}
+:is(#bench,#trade,#forge,#bounty) .bhead{display:flex;align-items:center;gap:8px}
+:is(#bench,#trade,#forge,#bounty) .bhead>div{display:contents}
+:is(#btitle,#ttitle,#ftitle,#bytitle){font:600 16px/1.3 ui-monospace,monospace;letter-spacing:0;color:var(--cream);flex:1}
+:is(#bsub,#tsub,#fsub,#bysub){display:none}
+:is(#bclose,#tclose,#fclose,#byclose,#bgear){padding:6px 10px;font:12px ui-monospace,monospace;border:1px solid var(--border);border-radius:3px;min-height:32px;background:none;color:var(--bone)}
 #bgear:hover{color:var(--gold);border-color:var(--gold)}
+#bounty .byrow{font:12px/1.4 ui-monospace,monospace}
+#bounty .byrow button{font:12px ui-monospace,monospace;padding:6px 10px;min-height:32px;border-radius:3px}
+#bounty .byrow .byheal{font-size:11px}
+#bounty .byjobhead{font:11px ui-monospace,monospace;color:var(--dim)}
+#bounty .bempty,#bynote{font:12px ui-monospace,monospace}
 #bench #bgear{display:block;width:auto}#bench #bdoll.on{display:none}#bench.showgear #bdoll.on{display:flex}
 :is(#bench,#trade,#forge) .list-sections{display:flex;gap:16px;border-bottom:1px solid var(--line)}
 :is(#bench,#trade,#forge) .list-sections button{flex:0 0 auto;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 0;color:var(--dim);font:12px ui-monospace,monospace}
@@ -7287,9 +7292,9 @@ var TRADE_CHIP = "barter with the keeper";
 // The 'forge' chip opens the forge modal (reads your pack, shows what the bench
 // can make); typing 'forge' still reads the slate. Must match FORGE_CHIP in zone.ts.
 var FORGE_CHIP = "forge";
-// And the bounty board: the chip opens the board modal; typing 'bounty' still
-// reads it as text. Must match BOUNTY_CHIP in zone-data.ts.
-var BOUNTY_CHIP = "bounty";
+// And the keeper's board: the "job" chip opens the board window; typing 'job'
+// still reads it as text. Must match BOUNTY_CHIP in zone-data.ts.
+var BOUNTY_CHIP = "job";
 // The chip's face is shorter than the command it fires. The two self-evident
 // groups — the compass and the stances — shed their verb: a fixed row of
 // north·south·east·west reads as movement without "go" on each, and a cluster

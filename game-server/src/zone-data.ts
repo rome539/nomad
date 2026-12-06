@@ -720,8 +720,8 @@ export const DEN_RAISE_SCRAP = 10;
 // of sending it as text. (Typed 'barter'/'buy'/'offer' still work bare.)
 export const TRADE_CHIP = "barter with the keeper";
 // The bounty board, same trick: the chip opens the board modal. (Typed
-// 'bounty'/'claim' still work bare.)
-export const BOUNTY_CHIP = "bounty";
+// 'bounty' and 'job' still work typed.) The chip reads "job": the board is work.
+export const BOUNTY_CHIP = "job";
 // And the forge: the 'forge' chip opens the forge modal (reads your pack, shows
 // what the bench can make and what you can afford). Typed 'forge' still reads
 // the slate / works one recipe by name.

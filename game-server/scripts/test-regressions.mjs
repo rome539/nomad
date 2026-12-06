@@ -5888,6 +5888,19 @@ try {
     const chk = readFileSync(new URL('./check-deploy-assets.mjs', import.meta.url), 'utf8');
     assert.match(chk, /for \(const k of Object\.keys\(fx\)\) for \(const f of \['room-fx\/' \+ k \+ '\.png', 'room-bg\/' \+ k \+ '\.webp'\]\)/, 'and the checker reads the index itself');
   });
+  check('the keeper\'s board window wears the same type as the hatch, forge and bench (2026-12-06)', () => {
+    const page = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.match(page, /:is\(#btitle,#ttitle,#ftitle,#bytitle\)\{font:600 16px/);
+    assert.match(page, /:is\(#bclose,#tclose,#fclose,#byclose,#bgear\)/);
+    assert.match(page, /#bounty \.byrow\{font:12px\/1\.4 ui-monospace,monospace\}/);
+    assert.match(page, /#bounty \.byrow button\{font:12px ui-monospace,monospace/);
+  });
+  check('the keeper\'s board chip reads "job", not the old "bounty", on the server and in the page (2026-12-06)', () => {
+    const data = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
+    const page = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.match(data, /export const BOUNTY_CHIP = "job";/);
+    assert.match(page, /var BOUNTY_CHIP = "job";/);
+  });
   check('an effects index that will not parse stops the deploy instead of passing it (2026-12-06 review)', () => {
     const chk = readFileSync(new URL('./check-deploy-assets.mjs', import.meta.url), 'utf8');
     assert.match(chk, /try \{ fx = JSON\.parse\(fxText\); \} catch \(e\) \{ console\.error\('room-fx\/fx\.json will not parse: ' \+ e\.message\); process\.exit\(1\); \}/);
@@ -12255,7 +12268,7 @@ try {
 
   check('the keeper\'s barter opens as wide in classic as in compact (2026-12-04)', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
-    const compact = pub.match(/:is\(#bench,#trade,#forge\) \.bbox\{width:min\((\d+)px,96vw\)/)[1];
+    const compact = pub.match(/:is\(#bench,#trade,#forge,#bounty\) \.bbox\{width:min\((\d+)px,96vw\)/)[1];
     const classic = pub.match(/#trade \.bbox \{\s*background: var\(--panel\);[^}]*?width: min\((\d+)px, 96vw\)/)[1];
     assert.equal(classic, compact);
   });
