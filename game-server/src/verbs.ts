@@ -2899,14 +2899,14 @@ export async function cmdInventory(z: ZoneDO, session: Session): Promise<void> {
   out.push(...loud);
   out.push(...keepingLines(z, lockbox, `Lockbox (${z.slotsUsed(lockbox, "lockbox")}/${LOCKBOX_CAP}):`, undefined, undefined, counts));
   out.push(...keepingLines(z, vault, `The deep keep (${z.slotsUsed(vault, "vault")}/${VAULT_CAP} sealed):`, undefined, "vault", counts)); // fungibles ride free in the vault
-  // The front door rule: the keeping is laid out INSIDE the gatehouse — from
-  // the gate room this walks you through the door first (announced, HUD
-  // flipped), never a private step-out at the arch (rome, 2026-07-17).
-  const walkedIn = !z.outOfWorld(session);
-  throughTheDoor(z, session);
-  z.enterStep(session, "sorting"); // lateral to the bench
-  if (walkedIn) out.unshift("You push in out of the cold and lay your kit out on the bench.");
-  out.push("('stash'/'unstash'/'vault' to move things; 'out' steps you back into the world.)");
+  // WHERE YOU STAND, AS THE WINDOW DOES (rome, 2026-12-06): at a gate 'inv' lays
+  // out the pack, the lockbox and the deep keep right there, the same as the
+  // inventory window, which never walks you in. Inside, you are already by the fire.
+  const inside = z.outOfWorld(session);
+  if (!inside) z.roomFeed(session.roomId, `${session.name} crouches by the gate to go through a pack.`, session.pubkey, false);
+  out.push(inside
+    ? "('stash'/'unstash'/'vault' to move things; 'out' steps you back into the world.)"
+    : "('stash'/'unstash'/'vault' to move things.)");
   z.send(session, out.join("\n"));
 }
 

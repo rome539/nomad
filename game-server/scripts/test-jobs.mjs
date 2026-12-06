@@ -14,10 +14,10 @@ const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
   await build({
-    stdin: { contents: "export {ZoneDO} from './zone'; export * as jobs from './jobs'; export {JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, DETAILED_MAP} from './zone-data'; export {isNight, isFullMoon} from './zone-util';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export {ZoneDO} from './zone'; export * as jobs from './jobs'; export {JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, DETAILED_MAP} from './zone-data'; export {isNight, isFullMoon} from './zone-util';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
-  const { ZoneDO, jobs, JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, DETAILED_MAP, isNight } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  const { ZoneDO, jobs, JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, DETAILED_MAP, isNight } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
   const faults = { failPay: null, batches: 0 }; // failPay: a row id prefix whose next insert fails
@@ -45,6 +45,7 @@ try {
 
   // THE BOARD: many boards, every kind turns up, every posting can be done
   const seen = new Map(), regions = new Set();
+  let fights = 0;
   for (let i = 0; i < 120; i++) {
     jobs.postBoard(z, now + i * 1000);
     assert.equal(z.jobBoard.length, 4, 'the keeper posts four');
@@ -52,6 +53,8 @@ try {
     for (const j of z.jobBoard) {
       seen.set(j.kind, (seen.get(j.kind) ?? 0) + 1);
       assert.ok(j.diff >= 1 && j.diff <= 5, 'difficulty 1-5');
+      if (!['hunt', 'cull'].includes(j.kind)) assert.ok(j.diff <= 3, 'a walk is never past three dots: ' + j.kind + ' ' + j.diff);
+      if (j.diff >= 4) fights++;
       regions.add(j.region);
       assert.equal(j.pay, JOB_WANTS[0].pays[j.kind], 'each kind pays in its own way');
       assert.ok(!['deep', 'den', ''].includes(j.region), 'only the countries he wants work in: ' + j.region);
@@ -65,6 +68,7 @@ try {
   }
   for (const k of JOB_KINDS) assert.ok(seen.get(k) > 0, 'every kind is posted at some time: ' + k + ' ' + JSON.stringify([...seen]));
   assert.ok(regions.has('cave'), 'the cave has work too');
+  assert.ok(fights > 0, 'some fights are hard enough for four dots');
   console.log('PASS: 120 boards, every kind posted:', JSON.stringify(Object.fromEntries(seen)));
 
   const board = (kind) => { for (let i = 0; i < 400; i++) { jobs.postBoard(z, now); const j = z.jobBoard.find((x) => x.kind === kind); if (j) return j; } throw new Error('no ' + kind); };
@@ -109,8 +113,38 @@ try {
     me.items.splice(me.items.indexOf(row), 1);
     db.prepare("UPDATE player_items SET container = 'lockbox' WHERE id = ?").run(row.rowId);
     at(j.to);
-    assert.match(await jobs.handIn(z, me), /keeper here takes the parcel[\s\S]*He pays you/, 'handed in from the lockbox, paid by the keeper it went to');
+    assert.match(await jobs.handIn(z, me), /keeper here takes the parcel[\s\S]*He kits you out for the road: a pitch-soaked torch[\s\S]*He adds a linen dressing/, 'handed in from the lockbox, kitted out by the keeper it went to');
     assert.equal(db.prepare("SELECT count(*) n FROM player_items WHERE id = ?").get(row.rowId).n, 0, 'the parcel is gone');
+  }
+  // CARRY KIT: the board says it all; a break mid-payment finishes once; an old note keeps its food
+  {
+    const j = board('carry');
+    assert.equal(j.pay, 'kit');
+    assert.ok(j.diff <= 3, 'a carry is a walk');
+    const kit = JOB_KIT_PAY[j.diff - 1];
+    const line = jobs.boardLines(z, me).find((l) => l.includes(jobs.jobLine(z, j)));
+    assert.match(line, /Pays: .*torch.* and .*, from the keeper there\./, 'the board names the kit: ' + line);
+    at(j.from);
+    await jobs.take(z, me, j);
+    const id = myNote().journalId;
+    faults.failPay = id + ':3'; // breaks off partway through the kit
+    at(j.to);
+    await assert.rejects(jobs.handIn(z, me), /D1 went away/);
+    await z.persist();
+    const back = new ZoneDO(state, env); await back.init('door');
+    assert.match(await jobs.handIn(back, me), /He kits you out/, 'finished on the next try');
+    const units = db.prepare("SELECT count(*) n FROM player_items WHERE id LIKE ?").get(id + ':%').n;
+    const spilled = kit.reduce((a, [, n]) => a + n, 0) - units;
+    assert.ok(units > 0 && spilled >= 0, 'paid, and never more than the kit');
+    assert.equal(back.jobsTaken.has(id), false);
+    for (const k of back.jobsTaken.keys()) if (!z.jobsTaken.has(k)) back.jobsTaken.delete(k);
+    z.jobsTaken.delete(id);
+    const o = board('carry');
+    at(o.from);
+    await jobs.take(z, me, o);
+    myJob().job.pay = 'food'; // a note written before the kit
+    at(o.to);
+    assert.match(await jobs.handIn(z, me), /He pays you/, 'an old note pays what it promised');
   }
   // HUNT: the kill by the one who took it; anyone else's leaves nothing to pay
   {
@@ -173,13 +207,10 @@ try {
     const food = () => db.prepare("SELECT count(*) n FROM player_items WHERE pubkey = ? AND item_id IN ('smoked-haunch','dried-meat','hardtack')").get(me.pubkey).n;
     const maps = () => db.prepare("SELECT journal_id FROM player_items WHERE pubkey = ? AND item_id = ?").all(me.pubkey, DETAILED_MAP);
     const before = food(), mapsBefore = maps().length;
-    assert.match(await jobs.handIn(z, me), /draws .* onto a surveyor's map[\s\S]*For the second place he adds/, 'a map of the country, and food for the second place');
+    assert.equal(j.pay, 'word', 'word for word');
+    assert.match(await jobs.handIn(z, me), /voice dropped low: "[^"]+ sits in [^"]+You didn't hear it here\."[\s\S]*For the second place he adds/, 'where a strongbox sits, and food for the second place');
     assert.ok(food() > before, 'the food in the pack or the vault');
-    const map = maps().at(-1);
-    assert.equal(maps().length, mapsBefore + 1, 'one map');
-    const ink = db.prepare("SELECT count(*) n FROM map_ink WHERE map_id = ?").get(map.journal_id).n;
-    const want = [...z.world.rooms.values()].filter((r) => r.region === j.region).length;
-    assert.equal(ink, want, 'every room of that country is on it');
+    assert.equal(maps().length, mapsBefore, 'no map: nothing to pile up');
   }
   // THE CAVE: no sky to wait on, seen any time; a hard find holds gear; a job lapses
   {
@@ -191,15 +222,15 @@ try {
     await jobs.take(z, me, j);
     at(j.room); jobs.tickJobs(z, now);
     at(gate);
-    assert.match(await jobs.handIn(z, me), /a surveyor's map/);
+    assert.match(await jobs.handIn(z, me), /You didn't hear it here/);
     const g = board('fetch');
     await jobs.take(z, me, g);
-    myJob().job.diff = 5; // the top of the table: always a piece of gear
+    myJob().job.diff = 5; // the top of the table: still provisions, never gear
     await z.grantItem(me, JOB_FIND, { condition: 100, journalId: myNote().journalId });
     const gear = () => db.prepare("SELECT count(*) n FROM player_items p JOIN item_templates t ON t.id = p.item_id WHERE p.pubkey = ? AND t.slot != ''").get(me.pubkey).n;
     const gearBefore = gear();
     assert.match(await jobs.handIn(z, me), /You keep/);
-    assert.ok(gear() > gearBefore, 'a piece of gear somebody lost');
+    assert.equal(gear(), gearBefore, 'the world has gear enough: a job never pays it');
     const k = board('witness');
     await jobs.take(z, me, k);
     const id = myNote().journalId;
@@ -330,6 +361,7 @@ try {
     at(gate);
     await jobs.take(z, me, j);
     myJob().done = true;
+    myJob().job.pay = 'map'; // a note written before the word still pays its map
     faults.batches = 0;
     assert.match(await jobs.handIn(z, me), /draws the mountain onto a surveyor's map/);
     const rooms = [...z.world.rooms.values()].filter((r) => r.region === 'mountain').length;

@@ -8221,7 +8221,11 @@ function renderJobs(state) {
   head.className = "byjobhead";
   head.textContent = "Work the keeper wants done";
   byboard.appendChild(head);
-  if (state.mine) {
+  // YOUR JOB IN ITS OWN PLACE (rome, 2026-12-06): the posting you took becomes your
+  // job where it stands on the board. Only a note for work no longer posted (the
+  // board turned over, or the note came to you from someone else) gets a row of its own.
+  var mineOnBoard = state.mine && state.jobs.some(function (j) { return j.mine; });
+  function mineRow() {
     var mine = document.createElement("div");
     mine.className = "byrow byjob bymine";
     var t = document.createElement("span");
@@ -8234,8 +8238,9 @@ function renderJobs(state) {
     mine.appendChild(mpay);
     mine.appendChild(jobButton("hand in", function () { bountySend("job-hand"); }));
     mine.appendChild(jobButton("drop it", function () { bountySend("job-drop"); }));
-    byboard.appendChild(mine);
+    return mine;
   }
+  if (state.mine && !mineOnBoard) byboard.appendChild(mineRow());
   if (!state.jobs.length) {
     var e = document.createElement("div");
     e.className = "bempty";
@@ -8243,6 +8248,7 @@ function renderJobs(state) {
     byboard.appendChild(e);
   }
   state.jobs.forEach(function (j) {
+    if (j.mine && state.mine) { byboard.appendChild(mineRow()); return; }
     var row = document.createElement("div");
     row.className = "byrow byjob";
     var line = document.createElement("span");
@@ -8258,7 +8264,7 @@ function renderJobs(state) {
     pay.className = "byfood";
     pay.textContent = "pays: " + j.pay;
     row.appendChild(pay);
-    row.appendChild(jobButton(j.mine ? "yours" : j.done ? "done" : "take it", function () { bountySend("job-take", j.id); }, j.mine || j.done || !!state.mine));
+    row.appendChild(jobButton(j.done ? "taken" : "take it", function () { bountySend("job-take", j.id); }, j.done || !!state.mine));
     byboard.appendChild(row);
   });
 }

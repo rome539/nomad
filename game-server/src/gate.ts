@@ -52,6 +52,9 @@ export async function cmdForge(z: ZoneDO, session: Session, arg: string): Promis
   throughTheDoor(z, session); // the brazier is inside — the door comes first
   z.enterStep(session, "forging"); // then a lateral step to the bench
   if (walkedIn) z.send(session, "You push in out of the cold and stir the brazier to life.");
+  // THE READING HALF, TYPED: the forge window's inspect and mend list in text.
+  const insp = /^(inspect|read|mend|mending)\b\s*(.*)$/i.exec(arg);
+  if (insp) return z.send(session, await benchReadLines(z, session, insp[2].trim()));
   if (!arg) {
     const lines = ["The bench's recipe book, chalked on slate:"];
     for (const r of [...world.forgeRecipes].sort((a, b) => a.scrap - b.scrap)) {
@@ -62,7 +65,7 @@ export async function cmdForge(z: ZoneDO, session: Session, arg: string): Promis
     const pools = await z.gatePools(session);
     const iron = z.countLooseIn(pools, IRON_ID);
     const scrap = z.countLooseIn(pools, SCRAP_ID);
-    lines.push(`(You have ${iron} iron and ${scrap} scrap between pack and keeping. 'forge <thing>' works one; 'smelt' casts ${SMELT_SCRAP_PER_IRON} scrap into 1 iron. Salvage feeds the scrap pile. 'out' steps you back into the world.)`);
+    lines.push(`(You have ${iron} iron and ${scrap} scrap between pack and keeping. 'forge <thing>' works one; 'forge inspect' reads your gear and what each mend costs; 'smelt' casts ${SMELT_SCRAP_PER_IRON} scrap into 1 iron. Salvage feeds the scrap pile. 'out' steps you back into the world.)`);
     return z.send(session, lines.join("\n"));
   }
   const recipe = world.forgeRecipes.find((r) => {
@@ -284,6 +287,36 @@ function benchSheet(z: ZoneDO, c: CarriedItem, where: string, have: (id: string)
     canMend: c.condition < 100 && !THROW_TOUGH.has(c.itemId)
       && (isLantern(c.itemId) ? iron >= LANTERN_MEND_IRON : repairCost(t.id, t.rarity).every((o) => have(o.id) >= o.n)),
   };
+}
+
+/** The forge window's inspect and mend list, said in text: every piece of gear in
+ *  the pack, then the lockbox, then the vault, read the same as the window reads
+ *  it (benchSheet), with what its mend costs and whether you can pay it. `want`
+ *  narrows it to pieces by that name. */
+async function benchReadLines(z: ZoneDO, session: Session, want: string): Promise<string> {
+  const pools = await z.gatePools(session);
+  const iron = z.countLooseIn(pools, IRON_ID);
+  const held = new Map<string, number>();
+  const have = (id: string): number => { let n = held.get(id); if (n === undefined) { n = z.countLooseIn(pools, id); held.set(id, n); } return n; };
+  const out: string[] = [];
+  const places: [string, CarriedItem[]][] = [["In your pack:", pools[0]], ["In your lockbox:", pools[1]], ["In your vault:", pools[2]]];
+  for (const [head, items] of places) {
+    const rows: string[] = [];
+    for (const c of items) {
+      const r = benchSheet(z, c, "", have, iron) as null | { name: string; cond: string; sealed: boolean; tags: string[]; stat: string; own: { name: string; does: string }[]; damp: string; tell: string; mend: string; canMend: boolean };
+      if (!r) continue;
+      if (want && !nameMatches(r.name, want)) continue;
+      const facts = [...r.tags, r.stat].filter(Boolean).join(" · ");
+      rows.push(`  ${r.name} — ${r.cond}${r.sealed ? ", sealed" : ""}${facts ? `. ${facts}` : ""}`);
+      for (const o of r.own) rows.push(`      ${o.name}: ${o.does}`);
+      if (r.tell) rows.push(`      ${r.tell}`);
+      if (r.damp) rows.push(`      ${r.damp}`);
+      rows.push(r.mend ? `      Mend: ${r.mend}${r.canMend ? "." : " (you have not got it)."}` : "      Nothing to mend.");
+    }
+    if (rows.length) out.push(head, ...rows);
+  }
+  if (!out.length) return want ? "You have nothing like that to read at the bench." : "You have no gear for the bench to read.";
+  return ["Your gear, read at the bench:", ...out, "('repair <thing>' mends one, where it lies.)"].join("\n");
 }
 
 export async function sendForge(z: ZoneDO, session: Session, note?: string, sfx?: string): Promise<void> {
@@ -806,6 +839,25 @@ export async function offerCore(z: ZoneDO, session: Session, carried: CarriedIte
     trade.settling = false; // the settle didn't happen — a later offer may square it
     return `${line} The keeper re-counts and shakes his head — the counter's short. (${trade.paid} of ${cost}.)`;
   }
+  // THE SHELF IS COUNTED AGAIN AT THE SQUARE (2026-12-06 review). A material is
+  // held back only for your own cart, so two wanderers could each put the last
+  // bar in theirs and both be sold it. Now what is not on the shelf any more
+  // comes out of the cart before a single thing of yours is taken.
+  const gone: string[] = [];
+  for (const itemId of new Set(trade.wants.map((w) => w.itemId))) {
+    const left = matLeft(z, itemId);
+    if (left === null) continue;
+    const mine = trade.wants.filter((w) => w.itemId === itemId);
+    if (mine.length <= left) continue;
+    let drop = mine.length - left;
+    for (let i = trade.wants.length - 1; i >= 0 && drop > 0; i--) if (trade.wants[i].itemId === itemId) { trade.wants.splice(i, 1); drop--; }
+    gone.push(world.itemTemplates.get(itemId)?.name.replace(/^(a|an|some)\s+/i, "") ?? itemId);
+  }
+  if (gone.length) {
+    trade.settling = false;
+    const now = cartCost(trade);
+    return `${line} The keeper turns to the shelf and stops. "Somebody's had the ${gone.join(" and the ")} off me since. That's gone." ${trade.wants.length ? `The rest comes to ${now} in trade. (${trade.paid} on the counter.)` : "There's nothing left on the counter for you, and he pushes your goods back."}`;
+  }
   let cracked = false;
   // Every kind sold counts toward knowing its price (KEEPER_LEARN_SALES).
   const soldKinds = new Map<string, number>();
@@ -870,12 +922,7 @@ export async function offerCore(z: ZoneDO, session: Session, carried: CarriedIte
       continue;
     }
     if (bought.id === BOX_WORD) {
-      const roamers = world.caches.filter((c) => z.cacheRoams(c));
-      const lockedOnes = roamers.filter((c) => z.cacheLocked(c));
-      const mark = lockedOnes.length ? pick(lockedOnes) : pick(roamers);
-      const rn = world.rooms.get(z.cacheRoomId(mark))?.name ?? "a room he won't name twice";
-      const set = z.cacheLocked(mark);
-      z.send(session, `The keeper leans to the hatch, voice dropped low: "${cap(mark.name)} sits in ${rn}${set ? ", lock still set" : " — sprung and bare just now, but iron rests, and it fills where it hides"}. You didn't hear it here."`, "study");
+      z.send(session, jobs.boxWord(z), "study");
       slid.push("a word of the boxes — spoken, and not sold twice");
       continue;
     }

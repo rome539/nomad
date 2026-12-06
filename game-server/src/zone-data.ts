@@ -11069,9 +11069,14 @@ export type JobKind = "fetch" | "hunt" | "carry" | "witness" | "gather" | "cull"
 export const JOB_KINDS: JobKind[] = ["fetch", "hunt", "carry", "witness", "gather", "cull"];
 /** WHAT A JOB PAYS, and where it comes from. share: what is inside the find, his
  *  cut taken; food: out of the stores of the keeper who settles it (for a carry,
- *  the keeper it was carried TO); map: a surveyor's copy with that country on it,
- *  for having seen it. Each NPC says what each kind of work pays. */
-export type JobPay = "share" | "food" | "map";
+ *  the keeper it was carried TO); kit: road supplies from the keeper a parcel
+ *  went to, light and linen and food, so a wanderer can earn the next trip
+ *  without a fight (dot's review, rome 2026-12-06); word: word for word, where a roaming strongbox
+ *  sits right now, spoken and not carried, so nothing piles up (rome, 2026-12-06:
+ *  a map a job pays is a hundred maps in time); map: a surveyor's copy with that
+ *  country on it, kept only for notes written before the word. Each NPC says
+ *  what each kind of work pays. */
+export type JobPay = "share" | "food" | "map" | "word" | "kit";
 /** WHO WANTS WHAT. Every NPC that posts work has one of these; a new country's
  *  NPCs come with their own (rome, 2026-12-06). kinds: how often each kind of work
  *  is posted (0 or absent: never); regions: the countries it sends you to; pays:
@@ -11080,7 +11085,7 @@ export interface JobWants { id: string; name: string; regions: string[]; kinds: 
 export const JOB_WANTS: JobWants[] = [
   { id: "keeper", name: "the keeper", regions: ["road", "out", "wood", "crossing", "mountain", "cave"],
     kinds: { fetch: 3, hunt: 2, carry: 2, witness: 2, gather: 2, cull: 2 },
-    pays: { fetch: "share", hunt: "food", carry: "food", witness: "map", gather: "food", cull: "food" }, board: 4 },
+    pays: { fetch: "share", hunt: "food", carry: "kit", witness: "word", gather: "food", cull: "food" }, board: 4 },
 ];
 export const JOB_CHURN_MIN_MS = 60 * 60_000;   // the work board turns over every hour or two
 export const JOB_CHURN_MAX_MS = 120 * 60_000;
@@ -11101,15 +11106,28 @@ export const JOB_REGION_DANGER: Record<string, number> = { road: 0, out: 0, wood
 /** Food out of the keeper's stores, by difficulty 1-5: [item, how many]. Keeping
  *  food only past one meal, as the old bounties paid, so the pay does not rot. */
 export const JOB_FOOD_PAY: [string, number][] = [["hardtack", 2], ["dried-meat", 2], ["smoked-haunch", 3], ["smoked-haunch", 5], ["smoked-haunch", 8]];
+/** HOW HARD A JOB IS (rome, 2026-12-06): the dots are danger, not distance. A job
+ *  that is only a walk (fetch, carry, witness, gather) tops out at JOB_WALK_TOP;
+ *  only a fight goes past it. A beast's weight is its health times its average
+ *  bite, armor counted, against these bars for 2, 3, 4 and 5 dots. */
+export const JOB_WALK_TOP = 3;
+export const JOB_FIGHT_BARS = [60, 200, 400, 800];
+/** WHAT A CARRY PAYS, by difficulty 1-3 (a walk goes no higher): the keeper it
+ *  went to kits you out for the road. [item, how many], all of it paid. */
+export const JOB_KIT_PAY: [string, number][][] = [
+  [["torch", 2], ["linen-dressing", 2], ["hardtack", 2]],
+  [["torch", 3], ["linen-dressing", 2], ["bloodroot-poultice", 1], ["dried-meat", 2]],
+  [["torch", 4], ["linen-dressing", 3], ["bloodroot-poultice", 1], ["smoked-haunch", 3]],
+];
 /** WHAT IS IN THE BUNDLE, by difficulty 1-5: one of these is your share once the
- *  keeper has cut it open. "gear" is a piece of the uncommon kind he stocks:
- *  something somebody lost out there, never past uncommon. */
-export const JOB_FIND_SHARE: ([string, number] | "gear")[][] = [
-  [["hardtack", 2], ["gull-egg", 2], ["crude-map", 1]],
-  [["dried-meat", 2], ["salt-fish", 2], ["crude-map", 1]],
-  [["smoked-haunch", 3], ["salt-fish", 3], "gear"],
-  [["smoked-haunch", 5], "gear"],
-  ["gear"],
+ *  keeper has cut it open. Never gear: the world has gear enough (rome, 2026-12-06).
+ *  Never the crude map either: it went in 395, and only copies already held remain. */
+export const JOB_FIND_SHARE: [string, number][][] = [
+  [["hardtack", 2], ["gull-egg", 2], ["torch", 1]],
+  [["dried-meat", 2], ["salt-fish", 2], ["torch", 1]],
+  [["smoked-haunch", 3], ["salt-fish", 3]],
+  [["smoked-haunch", 5]],
+  [["smoked-haunch", 8]],
 ];
 /** Why a find lies where it does, by country (the keeper's words). */
 export const JOB_FIND_WHY: Record<string, string[]> = {

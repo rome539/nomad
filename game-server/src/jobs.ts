@@ -31,7 +31,7 @@
 
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
-import { type CarriedItem, insertLoot, loadContainer, removeItemRow, setContainer, voidMint, setItemJournalId } from "./world";
+import { type CarriedItem, type MobTemplate, insertLoot, loadContainer, removeItemRow, setContainer, voidMint, setItemJournalId } from "./world";
 import { randInt, pick, chance, uuid } from "./rng";
 import * as events from "./events";
 import { cap, nameMatches, isNight, isFullMoon } from "./zone-util";
@@ -39,6 +39,7 @@ import {
   DETAILED_MAP, VAULT_CAP, JOB_NOTE, SEA_ROOMS, INDOOR_ROOMS, DARK_ROOMS, PREYS_ON, HOLLOW,
   JOB_KINDS, JOB_WANTS, JOB_CHURN_MIN_MS, JOB_CHURN_MAX_MS, JOB_KEEP_MS, JOB_FIND, JOB_PARCEL,
   JOB_REGION_WORD, JOB_REGION_DANGER, JOB_FOOD_PAY, JOB_FIND_SHARE, JOB_CULL_FLOOR, JOB_FIND_WHY,
+  JOB_WALK_TOP, JOB_FIGHT_BARS, JOB_KIT_PAY,
   type JobKind, type JobPay, type JobWants,
 } from "./zone-data";
 
@@ -68,7 +69,8 @@ export interface Settling {
   said: string;                                        // the keeper's line
   take: { rowId: string; serial: number | null }[];    // the note and what it was for
   pay: { itemId: string; n: number; verb: string }[];  // in order
-  map?: string;                                        // a country drawn onto a surveyor's map
+  map?: string;                                        // a country drawn onto a surveyor's map (notes from before the word)
+  word?: boolean;                                      // word of a strongbox, spoken
   done: number[];                                      // units of pay already given
 }
 export interface TakenJob {
@@ -102,6 +104,15 @@ function roomName(z: ZoneDO, id: string | undefined): string {
 function regionWord(region: string): string { return JOB_REGION_WORD[region] ?? "the open country"; }
 function distTier(d: number): number { return d <= 8 ? 1 : d <= 16 ? 2 : d <= 26 ? 3 : d <= 40 ? 4 : 5; }
 function clampDiff(n: number): number { return Math.max(1, Math.min(5, Math.round(n))); }
+/** A walk is never past JOB_WALK_TOP dots, however far or wild the ground. */
+function walkDiff(n: number): number { return Math.min(JOB_WALK_TOP, clampDiff(n)); }
+/** How hard a beast is to kill: health times average bite, armor counted, on the bars. */
+function fightTier(t: MobTemplate): number {
+  const weight = t.max_hp * (1 + t.armor / 4) * (t.dmg_min + t.dmg_max) / 2;
+  return 1 + JOB_FIGHT_BARS.filter((b) => weight >= b).length;
+}
+/** Underground a fight is one harder: the dark, and nowhere to run. */
+function fightDanger(region: string): number { return (JOB_REGION_DANGER[region] ?? 0) >= 2 ? 1 : 0; }
 /** The rooms of a region a job may send you to: not a gate, not a safe room. */
 function openRooms(z: ZoneDO, region: string): string[] {
   const w = z.world!;
@@ -140,7 +151,7 @@ const MAKERS: Record<JobKind, Maker> = {
       if (Number.isFinite(d) && d <= near.d + 15 && d > far) { far = d; bonusTo = g; }
     }
     const danger = JOB_REGION_DANGER[region] ?? 0;
-    return { id: newId(z), by: w.id, kind: "fetch", region, room, bonusTo, pay: w.pays.fetch, diff: clampDiff(distTier(near.d) + danger) };
+    return { id: newId(z), by: w.id, kind: "fetch", region, room, bonusTo, pay: w.pays.fetch, diff: walkDiff(distTier(near.d) + danger) };
   },
   hunt(z, w, region) {
     const world = z.world!;
@@ -154,8 +165,8 @@ const MAKERS: Record<JobKind, Maker> = {
     const near = nearestGate(z, c.roomId);
     if (!near) return null;
     const t = world.mobTemplates.get(c.templateId)!;
-    const tough = t.max_hp < 30 ? 0 : t.max_hp < 60 ? 1 : 2;
-    return { id: newId(z), by: w.id, kind: "hunt", region, target: c.id, name: t.name, pay: w.pays.hunt, diff: clampDiff(distTier(near.d) + tough) };
+    const diff = clampDiff(fightTier(t) + fightDanger(region));
+    return { id: newId(z), by: w.id, kind: "hunt", region, target: c.id, name: t.name, pay: w.pays.hunt, diff };
   },
   carry(z, w, region) {
     // a parcel taken up at a gate of this country, to any gate a fair walk off
@@ -165,7 +176,7 @@ const MAKERS: Record<JobKind, Maker> = {
     const to = gates(z).filter((g) => g !== from && Number.isFinite(z.roomDist(from, g)) && z.roomDist(from, g) >= 10 && z.roomDist(from, g) <= 70);
     if (!to.length) return null;
     const dest = pick(to);
-    return { id: newId(z), by: w.id, kind: "carry", region, from, to: dest, pay: w.pays.carry, diff: clampDiff(distTier(z.roomDist(from, dest)) - 1 + (JOB_REGION_DANGER[region] ?? 0)) };
+    return { id: newId(z), by: w.id, kind: "carry", region, from, to: dest, pay: w.pays.carry, diff: walkDiff(distTier(z.roomDist(from, dest)) - 1 + (JOB_REGION_DANGER[region] ?? 0)) };
   },
   witness(z, w, region, now) {
     const rooms = openRooms(z, region).filter((r) => (nearestGate(z, r)?.d ?? 0) >= 4);
@@ -182,7 +193,7 @@ const MAKERS: Record<JobKind, Maker> = {
     const others = rooms.filter((r) => r !== room);
     const also = others.length && chance(0.5) ? pick(others) : undefined;
     const d = nearestGate(z, room)!.d;
-    return { id: newId(z), by: w.id, kind: "witness", region, room, also, cond, pay: w.pays.witness, diff: clampDiff(distTier(d) + (JOB_REGION_DANGER[region] ?? 0) + (cond === undefined || cond === "night" ? 0 : 1)) };
+    return { id: newId(z), by: w.id, kind: "witness", region, room, also, cond, pay: w.pays.witness, diff: walkDiff(distTier(d) + (JOB_REGION_DANGER[region] ?? 0) + (cond === undefined || cond === "night" ? 0 : 1)) };
   },
   gather(z, w, region) {
     const world = z.world!;
@@ -201,7 +212,7 @@ const MAKERS: Record<JobKind, Maker> = {
     const [item, at] = pick(kinds);
     const n = Math.min(3, at.length);
     const far = Math.max(...at.map((r) => nearestGate(z, r)?.d ?? 0));
-    return { id: newId(z), by: w.id, kind: "gather", region, target: item, n, pay: w.pays.gather, diff: clampDiff(distTier(far) + (JOB_REGION_DANGER[region] ?? 0)) };
+    return { id: newId(z), by: w.id, kind: "gather", region, target: item, n, pay: w.pays.gather, diff: walkDiff(distTier(far) + (JOB_REGION_DANGER[region] ?? 0)) };
   },
   cull(z, w, region) {
     const world = z.world!;
@@ -217,7 +228,8 @@ const MAKERS: Record<JobKind, Maker> = {
     const [target] = many[0];
     const t = world.mobTemplates.get(target)!;
     const n = randInt(2, 3);
-    return { id: newId(z), by: w.id, kind: "cull", region, target, n, pay: w.pays.cull, diff: clampDiff(1 + (t.max_hp < 30 ? 0 : t.max_hp < 60 ? 1 : 2) + (JOB_REGION_DANGER[region] ?? 0) + (n - 2)) };
+    const diff = clampDiff(fightTier(t) + fightDanger(region) + (n - 2));
+    return { id: newId(z), by: w.id, kind: "cull", region, target, n, pay: w.pays.cull, diff };
   },
 };
 
@@ -336,8 +348,14 @@ export function jobLine(z: ZoneDO, j: Job): string {
 }
 function pips(d: number): string { return "●".repeat(d) + "○".repeat(5 - d); }
 /** What the pay is, said on the board before you take it. */
-function payWord(j: Job): string {
+function kitOf(j: Job): [string, number][] { return JOB_KIT_PAY[Math.min(j.diff, JOB_KIT_PAY.length) - 1] ?? JOB_KIT_PAY[0]; }
+function payWord(z: ZoneDO, j: Job): string {
   if (j.pay === "share") return "your share of what is in it";
+  if (j.pay === "word") return "word of where a strongbox sits";
+  if (j.pay === "kit") {
+    const names = kitOf(j).map(([id, n]) => { const nm = z.world!.itemTemplates.get(id)?.name ?? id; return n > 1 ? `${nm} ×${n}` : nm; });
+    return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}, from the keeper there`;
+  }
   if (j.pay === "map") return `a map of ${regionWord(j.region)}`;
   return j.kind === "carry" ? "food, from the keeper there" : j.kind === "gather" ? "your cut, in food" : "food from his stores";
 }
@@ -475,15 +493,14 @@ function owe(z: ZoneDO, s: Session, t: TakenJob, take: Settling["take"]): Settli
     : "The keeper cuts the cord, opens the oilskin and takes his part.";
   const pay: Settling["pay"] = [];
   let map: string | undefined;
-  if (j.pay === "map") map = j.region;
+  let word = false;
+  if (j.pay === "word") word = true;
+  else if (j.pay === "map") map = j.region;
   else if (j.pay === "share") {
-    const roll = pick(JOB_FIND_SHARE[j.diff - 1] ?? JOB_FIND_SHARE[0])!;
-    if (roll !== "gear") pay.push({ itemId: roll[0], n: roll[1], verb: "You keep" });
-    else {
-      const stock = world.fenceStock.map((f) => world.itemTemplates.get(f.itemId)).filter((x) => !!x && x.slot !== "" && x.rarity === "uncommon");
-      const g = stock.length ? pick(stock)! : null;
-      pay.push(g ? { itemId: g.id, n: 1, verb: "You keep" } : { itemId: "smoked-haunch", n: 5, verb: "You keep" });
-    }
+    const [item, n] = pick(JOB_FIND_SHARE[j.diff - 1] ?? JOB_FIND_SHARE[0])!;
+    pay.push({ itemId: item, n, verb: "You keep" });
+  } else if (j.pay === "kit") {
+    kitOf(j).forEach(([item, n], i) => pay.push({ itemId: item, n, verb: i === 0 ? "He kits you out for the road:" : "He adds" }));
   } else {
     const [food, n] = JOB_FOOD_PAY[j.diff - 1] ?? JOB_FOOD_PAY[0];
     pay.push({ itemId: food, n, verb: "He pays you" });
@@ -492,7 +509,7 @@ function owe(z: ZoneDO, s: Session, t: TakenJob, take: Settling["take"]): Settli
     const [food, n] = JOB_FOOD_PAY[Math.max(0, j.diff - 2)];
     pay.push({ itemId: food, n, verb: j.kind === "fetch" ? "For the farther walk he adds" : "For the second place he adds" });
   }
-  return { to: s.pubkey, said, take, pay, map, done: [] };
+  return { to: s.pubkey, said, take, pay, map, word, done: [] };
 }
 
 const paying = new Set<string>(); // hand-ins being paid out right now, so a second frame waits
@@ -513,6 +530,7 @@ async function payOut(z: ZoneDO, s: Session, id: string, t: TakenJob): Promise<s
     }
     const lines: string[] = [];
     if (st.map) lines.push(await payMap(z, s, id, st.map));
+    if (st.word) lines.push(boxWord(z));
     let unit = 0;
     for (const p of st.pay) {
       const first = unit;
@@ -525,6 +543,20 @@ async function payOut(z: ZoneDO, s: Session, id: string, t: TakenJob): Promise<s
   } finally {
     paying.delete(id);
   }
+}
+
+/** A WORD OF THE BOXES: the room a roaming strongbox sits in right now, a locked
+ *  one when any is. The keeper sells it at the hatch, and pays it for word
+ *  brought in. Spoken, so it is true only now and never piles up. */
+export function boxWord(z: ZoneDO): string {
+  const world = z.world!;
+  const roamers = world.caches.filter((c) => z.cacheRoams(c));
+  if (!roamers.length) return "He has no word of the boxes just now, and says so.";
+  const lockedOnes = roamers.filter((c) => z.cacheLocked(c));
+  const mark = lockedOnes.length ? pick(lockedOnes) : pick(roamers);
+  const rn = world.rooms.get(z.cacheRoomId(mark))?.name ?? "a room he won't name twice";
+  const set = z.cacheLocked(mark);
+  return `The keeper leans to the hatch, voice dropped low: "${cap(mark.name)} sits in ${rn}${set ? ", lock still set" : " — sprung and bare just now, but iron rests, and it fills where it hides"}. You didn't hear it here."`;
 }
 
 /** Which of these rows are already written. */
@@ -592,7 +624,7 @@ async function give(z: ZoneDO, s: Session, itemId: string, n: number, verb: stri
 // ---- WHAT THE BOARD SHOWS, IN TEXT AND IN THE WINDOW ----------------------------------------
 export function boardLines(z: ZoneDO, s: Session): string[] {
   const done = new Set(z.jobDone.get(s.pubkey) ?? []);
-  const lines = z.jobBoard.map((j, i) => `  ${i + 1}. ${jobLine(z, j)} ${pips(j.diff)} Pays: ${payWord(j)}.${done.has(j.id) ? " (taken)" : ""}`);
+  const lines = z.jobBoard.map((j, i) => `  ${i + 1}. ${jobLine(z, j)} ${pips(j.diff)} Pays: ${payWord(z, j)}.${done.has(j.id) ? " (taken)" : ""}`);
   return lines.length ? ["Work the keeper wants done:", ...lines] : ["The keeper has no work posted just now."];
 }
 /** The notes you hold, in the pack and (at a gate) the lockbox. */
@@ -613,8 +645,8 @@ export async function boardFrame(z: ZoneDO, s: Session) {
   const held = await heldNotes(z, s, true);
   const t = held[0]?.[1];
   return {
-    jobs: z.jobBoard.map((j) => ({ id: j.id, line: jobLine(z, j), diff: j.diff, pay: payWord(j), done: done.has(j.id), mine: held.some(([, h]) => h.job.id === j.id) })),
-    mine: t ? { id: t.job.id, line: jobLine(z, t.job), progress: progressLine(z, t), pay: payWord(t.job) } : null,
+    jobs: z.jobBoard.map((j) => ({ id: j.id, line: jobLine(z, j), diff: j.diff, pay: payWord(z, j), done: done.has(j.id), mine: held.some(([, h]) => h.job.id === j.id) })),
+    mine: t ? { id: t.job.id, line: jobLine(z, t.job), progress: progressLine(z, t), pay: payWord(z, t.job) } : null,
   };
 }
 

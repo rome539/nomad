@@ -377,9 +377,10 @@ export const GUIDE_PAGE = `<!doctype html>
     pile.</dd>
     <dt><code>smelt</code></dt>
     <dd>Five scrap iron into one bar of iron at the brazier.</dd>
-    <dt><code>forge [item]</code> (craft)</dt>
+    <dt><code>forge [item]</code> (craft), <code>forge inspect [gear]</code></dt>
     <dd>Work scrap and iron, and the odd trophy, into gear. <code>forge</code> alone
-    reads the recipe book.</dd>
+    reads the recipe book. <code>forge inspect</code> reads your gear in pack, lockbox
+    and vault, and what each mend costs.</dd>
     <dt><code>repair &lt;gear&gt;</code> (mend)</dt>
     <dd>Spend scrap iron to hammer out wear. Gear wears with every blow, from sound to
     worn, battered, failing and then gone for good; mend it before it fails.</dd>

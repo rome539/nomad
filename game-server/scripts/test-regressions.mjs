@@ -462,6 +462,20 @@ try {
     assert.match(src, /for \(const \[itemId, n\] of soldKinds\) if \(!CIGARETTES\.has\(itemId\)\) z\.glut\.set/);
     assert.match(src, /export function tickFence\(z: ZoneDO, now: number\): void \{\n  tickGlut\(z, now\);/);
   });
+  await checkAsync('the last bar on the shelf is sold once: a cart squared after somebody else took it loses that bar, and none of its goods (2026-12-06 review)', async () => {
+    const z = worthZone();
+    z.glut = new Map();
+    z.world.itemTemplates.set('iron', { id: 'iron', name: 'a bar of forge iron', slot: '', barter: 0 });
+    z.isGear = () => false;
+    z.fenceMats = new Map([['iron', { n: 0, at: Date.now() }]]); // the other cart squared first
+    const tin = { rowId: 'r1', itemId: 'tin', condition: 100, serial: null, equipped: false };
+    const session = { pubkey: 'p', items: [tin], buying: { escrow: [], paid: 0, wants: [{ itemId: 'iron', cost: 10 }] } };
+    const line = await offerCore(z, session, tin, '');
+    assert.match(line, /Somebody's had the bar of forge iron off me since/);
+    assert.equal(session.items.length, 1, 'your goods are not taken');
+    assert.equal(session.buying.wants.length, 0, 'the bar is out of the cart');
+    assert.equal(session.buying.settling, false, 'and the counter is free again');
+  });
   check('the rough mark is one to four pips by band', () => {
     assert.deepEqual([0.1, 1.9, 2, 4.9, 5, 14.9, 15, 20].map(worthMark), [1, 1, 2, 2, 3, 3, 4, 4]);
     assert.equal(worthPips(3), '\u25cf\u25cf\u25cf\u25cb');
@@ -860,6 +874,23 @@ try {
     assert.match(out, /You carry[\s\S]*a knife/, 'the pack is listed');
     assert.match(out, /Lockbox \(1\/\d+\):\n  a pale pelt/, 'and the lockbox under it, away from a gate');
     assert.doesNotMatch(out, /deep keep/, 'the deep keep stays at the gates');
+  });
+  await checkAsync('the typed inventory at a gate shows the deep keep where you stand, as the window does, and never walks you in (2026-12-06)', async () => {
+    const z = new ZoneDO({}, {});
+    const { db, D1 } = sqliteD1(); z.env = { DB: D1 };
+    z.world = new Proxy({ itemTemplates: new Map([['knife', { id: 'knife', name: 'a knife', slot: 'weapon', rarity: 'common' }],
+      ['pale-pelt', { id: 'pale-pelt', name: 'a pale pelt', slot: '', rarity: 'rare' }]]),
+      rooms: new Map([['gate', { id: 'gate', name: 'The Gate' }]]), entryRooms: new Set(['gate']) },
+      { get: (t, k) => k in t ? t[k] : (typeof k === 'string' ? (t[k] = new Map()) : undefined) });
+    const me = { pubkey: 'me', name: 'Rome', roomId: 'gate', items: [{ rowId: 'r1', itemId: 'knife', serial: null, equipped: true, condition: 100 }] };
+    z.sessions.set('me', me);
+    db.prepare("INSERT INTO player_items(id, item_id, pubkey, equipped, container) VALUES ('r1', 'knife', 'me', 1, ''), ('r2', 'pale-pelt', 'me', 0, 'vault')").run();
+    const said = []; z.send = (_s, t) => said.push(t); z.roomFeed = () => {}; z.sendStatus = () => {};
+    await cmdInventory(z, me);
+    const out = said.join('\n');
+    assert.match(out, /The deep keep \(\d+\/\d+ sealed\):[\s\S]*pale pelt/, 'the deep keep is laid out at the gate');
+    assert.ok(!me.away && !z.inGatehouse.has('me'), 'and you are still standing at the gate');
+    assert.doesNotMatch(out, /push in out of the cold/, 'no walk through the door');
   });
   check('a keeper speaks only of what is on his own ground (2026-11-02)', () => {
     // (the fever rat's own faded keeper lines were taken out, 2026-11-11)
@@ -5888,6 +5919,17 @@ try {
     const chk = readFileSync(new URL('./check-deploy-assets.mjs', import.meta.url), 'utf8');
     assert.match(chk, /for \(const k of Object\.keys\(fx\)\) for \(const f of \['room-fx\/' \+ k \+ '\.png', 'room-bg\/' \+ k \+ '\.webp'\]\)/, 'and the checker reads the index itself');
   });
+  check('the job you took becomes your job in its own place on the board, not a second row on top (2026-12-06)', () => {
+    const page = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.match(page, /if \(state\.mine && !mineOnBoard\) byboard\.appendChild\(mineRow\(\)\);/, 'on top only for a note whose work is no longer posted');
+    assert.match(page, /if \(j\.mine && state\.mine\) \{ byboard\.appendChild\(mineRow\(\)\); return; \}/, 'otherwise in the posting\'s place');
+  });
+  check('the forge window\'s inspect and mend list has its typed twin, forge inspect (2026-12-06)', () => {
+    const gate = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.match(gate, /const insp = \/\^\(inspect\|read\|mend\|mending\)\\b/, 'forge inspect is read');
+    assert.match(gate, /const r = benchSheet\(z, c, "", have, iron\)/, 'off the same sheet the window reads');
+    assert.match(gate, /\["In your pack:", pools\[0\]\], \["In your lockbox:", pools\[1\]\], \["In your vault:", pools\[2\]\]/, 'in the window\'s order');
+  });
   check('the keeper\'s board window wears the same type as the hatch, forge and bench (2026-12-06)', () => {
     const page = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.match(page, /:is\(#btitle,#ttitle,#ftitle,#bytitle\)\{font:600 16px/);
@@ -5918,6 +5960,36 @@ try {
     assert.match(jobs, /await z\.env\.DB\.batch\(rooms\.slice\(i, i \+ 100\)/, 'the map inked in batches');
     assert.match(jobs, /verb: j\.kind === "fetch" \? "For the farther walk he adds"/, 'the farther gate pays on top');
     assert.doesNotMatch(jobs, /j\.diff \+ \(bonus \? 1 : 0\)/, 'not a tier bump that the top tier swallows');
+  });
+  check('job dots are danger, not distance: a walk tops out at three, and no job pays gear (2026-12-06)', () => {
+    const jobs = readFileSync(new URL('../src/jobs.ts', import.meta.url), 'utf8');
+    const data = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
+    assert.match(data, /export const JOB_WALK_TOP = 3;/);
+    assert.doesNotMatch(data, /JOB_GEAR_RARITY|"gear"\]/, 'no gear in any job pay');
+    for (const k of ['fetch', 'carry', 'witness', 'gather']) assert.match(jobs, new RegExp(`kind: "${k}"[^\\n]*diff: walkDiff\\(`), k + ' is a walk');
+    assert.doesNotMatch(jobs, /distTier\(near\.d\) \+ tough/, 'a hunt is not graded by the walk to it');
+    assert.match(jobs, /const diff = clampDiff\(fightTier\(t\) \+ fightDanger\(region\)\);/);
+    assert.doesNotMatch(jobs, /fenceStock|fightGear/, 'the bundle and the fights pay provisions, never gear');
+  });
+  check('a carry job pays road supplies from the keeper it went to, so a wanderer earns the next trip without a fight (2026-12-06 review)', () => {
+    const data = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
+    assert.match(data, /carry: "kit"/);
+    assert.match(data, /\[\["torch", 2\], \["linen-dressing", 2\], \["hardtack", 2\]\]/);
+    assert.match(data, /\[\["torch", 4\], \["linen-dressing", 3\], \["bloodroot-poultice", 1\], \["smoked-haunch", 3\]\]/);
+  });
+  check('a fetch bundle never pays the crude map retired in 395; a torch in its place (2026-12-06 review)', () => {
+    const data = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
+    const share = data.slice(data.indexOf('export const JOB_FIND_SHARE'), data.indexOf('];', data.indexOf('export const JOB_FIND_SHARE')));
+    assert.doesNotMatch(share, /crude-map/);
+    assert.match(share, /\["torch", 1\]/);
+  });
+  check('a witness job pays word of where a strongbox sits, spoken, not a map that piles up; the hatch and the job share one telling (2026-12-06)', () => {
+    const jobs = readFileSync(new URL('../src/jobs.ts', import.meta.url), 'utf8');
+    const data = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
+    const gate = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.match(data, /witness: "word"/);
+    assert.match(jobs, /if \(st\.word\) lines\.push\(boxWord\(z\)\);/);
+    assert.match(gate, /z\.send\(session, jobs\.boxWord\(z\), "study"\);/);
   });
 
   await checkAsync('the effects loader: a missing fitting picture never costs the water, a degraded set is tried again, and a slow or failed index is not an empty one for the visit (2026-12-05 audit)', async () => {
