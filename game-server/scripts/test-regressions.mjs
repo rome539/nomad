@@ -11869,12 +11869,12 @@ try {
         const r = mob('r1', 'scarp-raven', 'the-kill-ledge', { hunger: 60 });
         z.creatures = new Map([['r1', r]]);
         z.traces.set('the-kill-ledge', [{ kind: 'remains', label: 'a mountain hare', at: now }]);
-        B.act(z, r, now); r.hunger = 30; B.act(z, r, now + 60_000);
-        r.roomId = 'the-scarp-top';
-        B.act(z, r, now + 3_600_000); assert.ok(!r.curious, 'not back at once');
+        r.eatingOn = 'carrion'; r.eatingIn = 'the-kill-ledge'; r.eatingUntil = now + 60_000; B.act(z, r, now);
+        r.roomId = 'the-scarp-top'; r.eatingUntil = undefined;
+        B.act(z, r, now + 3_600_000); assert.ok(!r.walkingTo, 'not back at once');
         z.traces.set('the-kill-ledge', []);
-        B.act(z, r, now + 4 * 3_600_000); assert.equal(r.curious, 'the-kill-ledge', 'hours later it goes back to look, by the ordinary walk');
-        r.roomId = 'the-kill-ledge'; r.curious = null;
+        B.act(z, r, now + 4 * 3_600_000); assert.equal(r.walkingTo, 'the-kill-ledge', 'hours later it goes back to look, by the ordinary walk');
+        r.roomId = 'the-kill-ledge';
         B.act(z, r, now + 4 * 3_600_000 + 60_000);
         assert.match(fed.at(-1)[1], /walks a slow circle round bare ground/, 'finds the place bare, and goes');
         const n = fed.length; B.act(z, r, now + 5 * 3_600_000); assert.equal(fed.length, n, 'once');
@@ -11884,6 +11884,80 @@ try {
       assert.match(zs, /lines\.push\(\.\.\.beats\.lookLines\(this, room\.id\)\);/, 'and the room shows what it left');
       assert.match(readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8'), /beats\.tuneHeard\(z, session\.roomId, Date\.now\(\)\);/, 'the tune reaches the reeds');
     } finally { crypto.getRandomValues = grv; Object.assign(T_beats.wx, wx0); }
+  });
+
+  check('four habits that broke on the move (2026-12-06): two dead kin, a late or walled-off boom, a raven far from its kill, a salamander walking into a flood', () => {
+    const B = T_beats;
+    const wx0 = { ...B.wx };
+    const mob = (id, templateId, roomId, extra = {}) => ({ id, templateId, roomId, hp: 10, hunger: 10, grudges: [], nextWanderAt: 0, ...extra });
+    const mkz = (rooms, exits, tmpls) => {
+      const z = new ZoneDO({}, {});
+      const fed = [];
+      z.roomFeed = (r, t) => fed.push([r, t]); z.roomSound = () => {}; z.refreshRoomCtx = () => {}; z.fxPose = () => {}; z.reachable = () => true;
+      z.world = { rooms: new Map(rooms.map((id) => [id, { id, region: 'r', name: id }])), exits: new Map(exits), itemTemplates: new Map(),
+        mobTemplates: new Map(tmpls.map((id) => [id, { id, name: 'a ' + id.replace(/-/g, ' '), max_hp: 10 }])) };
+      z.regionOf = () => 'r';
+      return { z, fed };
+    };
+    const now = 5e12;
+    try {
+      // the hyena: two kin dead in one room, each stood over once, then it goes
+      {
+        const { z, fed } = mkz(['the-pit'], [['the-pit', []]], ['grave-hyena']);
+        const h = mob('h1', 'grave-hyena', 'the-pit');
+        z.creatures = new Map([['h1', h]]); z.sessions = new Map();
+        z.traces.set('the-pit', [{ kind: 'remains', label: 'a grave hyena', at: now - 1000 }, { kind: 'remains', label: 'a grave hyena', at: now - 2000 }]);
+        for (let i = 0; i < 12; i++) { h.nextWanderAt = 0; T_mourns(z, h, now + i * 1000); }
+        assert.equal(fed.length, 2, 'one moment for each body, never back and forth');
+        assert.equal(h.nextWanderAt, 0, 'and its next move is left alone after');
+      }
+      // the bittern: late, moved, or behind a shut keyed door, it gives no answer
+      {
+        B.wx.dusk = () => true;
+        const exits = [['the-causeway', [{ dir: 'north', to_room: 'the-reed-bed' }]], ['the-reed-bed', [{ dir: 'south', to_room: 'the-causeway' }]], ['the-far-pool', []]];
+        let t = mkz(['the-reed-bed', 'the-causeway', 'the-far-pool'], exits, ['bittern']);
+        let b = mob('b1', 'bittern', 'the-reed-bed'); t.z.creatures = new Map([['b1', b]]); t.z.sessions = new Map();
+        B.tuneHeard(t.z, 'the-causeway', now); B.act(t.z, b, now + 3_600_000); assert.equal(t.fed.length, 0, 'an hour late, no boom');
+        t = mkz(['the-reed-bed', 'the-causeway', 'the-far-pool'], exits, ['bittern']);
+        b = mob('b1', 'bittern', 'the-reed-bed'); t.z.creatures = new Map([['b1', b]]); t.z.sessions = new Map();
+        B.tuneHeard(t.z, 'the-causeway', now); b.roomId = 'the-far-pool'; B.act(t.z, b, now + 10_000); assert.equal(t.fed.length, 0, 'not from another room');
+        t = mkz(['the-reed-bed', 'the-causeway', 'the-far-pool'], exits, ['bittern']);
+        b = mob('b1', 'bittern', 'the-reed-bed'); t.z.creatures = new Map([['b1', b]]); t.z.sessions = new Map();
+        B.tuneHeard(t.z, 'the-causeway', now); B.wx.dusk = () => false; B.act(t.z, b, now + 10_000); assert.equal(t.fed.length, 0, 'not once dusk is over');
+        B.wx.dusk = () => true;
+        const locked = [['the-causeway', [{ dir: 'north', to_room: 'the-reed-bed', key_item: 'k' }]], ['the-reed-bed', [{ dir: 'south', to_room: 'the-causeway', key_item: 'k' }]]];
+        t = mkz(['the-reed-bed', 'the-causeway'], locked, ['bittern']);
+        b = mob('b1', 'bittern', 'the-reed-bed'); t.z.creatures = new Map([['b1', b]]); t.z.sessions = new Map();
+        B.tuneHeard(t.z, 'the-causeway', now); B.act(t.z, b, now + 10_000); assert.equal(t.fed.length, 0, 'a shut keyed door stops the tune');
+        t.z.openDoors.add('the-reed-bed:south'); B.tuneHeard(t.z, 'the-causeway', now + 20_000); B.act(t.z, b, now + 30_000); assert.equal(t.fed.length, 1, 'opened, it answers');
+      }
+      // the raven: a meal taken before its first beat, and a kill two rooms off
+      {
+        const rooms = ['the-kill-ledge', 'the-scarp-mid', 'the-scarp-top'];
+        const ex = [['the-kill-ledge', [{ dir: 'up', to_room: 'the-scarp-mid' }]], ['the-scarp-mid', [{ dir: 'down', to_room: 'the-kill-ledge' }, { dir: 'up', to_room: 'the-scarp-top' }]], ['the-scarp-top', [{ dir: 'down', to_room: 'the-scarp-mid' }]]];
+        const { z, fed } = mkz(rooms, ex, ['scarp-raven']);
+        const r = mob('r1', 'scarp-raven', 'the-kill-ledge', { eatingOn: 'carrion', eatingIn: 'the-kill-ledge', eatingUntil: now + 60_000 });
+        z.creatures = new Map([['r1', r]]); z.sessions = new Map();
+        B.act(z, r, now); // its first beat, the meal already booked
+        r.roomId = 'the-scarp-top'; r.eatingUntil = undefined;
+        B.act(z, r, now + 4 * 3_600_000);
+        assert.equal(r.walkingTo, 'the-kill-ledge', 'two rooms off, it walks back by the ordinary road');
+        r.walkingTo = undefined; r.roomId = 'the-kill-ledge';
+        B.act(z, r, now + 4 * 3_600_000 + 60_000);
+        assert.match(fed.at(-1)[1], /walks a slow circle round bare ground/, 'and finds the place bare');
+      }
+      // the salamander: into a pool already flooded is no rise
+      {
+        const { z, fed } = mkz(['the-silt-banks', 'the-salamander-pools'], [['the-silt-banks', []], ['the-salamander-pools', []]], ['pale-salamander']);
+        const s1 = mob('s1', 'pale-salamander', 'the-silt-banks'); z.creatures = new Map([['s1', s1]]);
+        z.sessions = new Map([['W', { pubkey: 'W', name: 'W', roomId: 'the-salamander-pools', hp: 50, target: null }]]);
+        B.wx.poolWater = (_z, room) => (room === 'the-salamander-pools' ? 2 : 0);
+        B.act(z, s1, now); s1.roomId = 'the-salamander-pools'; B.act(z, s1, now + 1000);
+        assert.equal(fed.length, 0, 'walking into risen water says nothing of it rising');
+        B.wx.poolWater = () => 3; B.act(z, s1, now + 2000);
+        assert.match(fed.at(-1)[1], /As the water comes up/, 'a real rise in its own pool still does');
+      }
+    } finally { Object.assign(B.wx, wx0); }
   });
 
   check('the animals\' small beats, batch 2: the hounds at the drip, the warden\'s notch, the salamander\'s lip, the polecat\'s crawl, the bone on the rock (2026-12-03)', () => {

@@ -184,7 +184,7 @@ export interface Creature {
   eyeing?: string; // scavenger: the floor gear it has declared intent on (the nose-first telegraph)
   eyeingAt?: number; // ms epoch the snatch lands, if nobody comes back to interrupt
   cuddling?: string; // rat-kind: pubkey of the resting wanderer it has curled up against (cleared the moment they rise)
-  mournedAt?: number; // grave-hyena: the `at` of the kin-corpse it last keened over, so each body is mourned once
+  mourned?: number[]; // grave-hyena: the `at` of every kin-corpse it has stood over, so two bodies never pull it back and forth (2026-12-06)
   murmuredAt?: number; // HOLLOW: last time it breathed a name into the dark (the cooldown anchor)
   gorged?: boolean; // this sleep began on a corpse it had just eaten — the only state that earns the bones line
   eatingOn?: "kill" | "carrion" | "scraps" | "graze"; // what the meal is, for the look

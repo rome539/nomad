@@ -3371,10 +3371,12 @@ export function mourns(z: ZoneDO, creature: Creature, now: number): void {
     if (!list) return;
     const tmpl = z.world!.mobTemplates.get(creature.templateId)!;
     const kin = list.find(
-      (tr) => CORPSE_TRACES.has(tr.kind) && tr.label === tmpl.name && now - tr.at < MOURN_FRESH_MS && tr.at !== creature.mournedAt,
+      (tr) => CORPSE_TRACES.has(tr.kind) && tr.label === tmpl.name && now - tr.at < MOURN_FRESH_MS && !creature.mourned?.includes(tr.at),
     );
     if (!kin) return;
-    creature.mournedAt = kin.at;
+    // EVERY BODY IT HAS STOOD OVER (2026-12-06): it kept only the last, so two dead
+    // kin in one room pulled it from one to the other, a vigil a beat, for good.
+    creature.mourned = [...(creature.mourned ?? []).filter((t) => now - t < MOURN_FRESH_MS), kin.at];
     creature.nextWanderAt = Math.max(creature.nextWanderAt, now + MOURN_VIGIL_MS); // holds its vigil
     const dead = tmpl.name.replace(/^(a|an|the)\s+/i, "");
     // ONE KEENING A BODY (2026-12-03): the record was on each hyena, so two kin each

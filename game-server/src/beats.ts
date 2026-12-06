@@ -136,22 +136,32 @@ function adderBeat(z: ZoneDO, c: Creature, now: number): void {
 // answer a room an hour.
 export const BITTERN = "bittern";
 const BOOM_AFTER_MS = 6_000;
+const BOOM_LATE_MS = 60_000; // an answer not given within a minute is not given (2026-12-06)
 const BOOM_AGAIN_MS = HOUR;
-const booms = new WeakMap<ZoneDO, Map<string, number>>(); // bittern id -> when it booms
+type Boom = { at: number; room: string; tune: string };
+const booms = new WeakMap<ZoneDO, Map<string, Boom>>(); // bittern id -> its answer, owed
+// Heard where sound carries: the same room, or next door through a way that is not
+// a shut keyed door (roomSound's own rule).
+function hears(z: ZoneDO, listener: string, source: string): boolean {
+  if (listener === source) return true;
+  return (z.world!.exits.get(listener) ?? []).some((e) => e.to_room === source && (!e.key_item || z.openDoors.has(`${listener}:${e.dir}`)));
+}
 export function tuneHeard(z: ZoneDO, roomId: string, now: number): void {
   if (!wx.dusk(now) || !z.world) return;
-  const near = new Set([roomId, ...(z.world.exits.get(roomId) ?? []).map((e) => e.to_room)]);
-  const b = [...z.creatures.values()].find((c) => c.templateId === BITTERN && near.has(c.roomId) && idle(c) && ready(z, "boom:" + c.roomId, now));
+  const b = [...z.creatures.values()].find((c) => c.templateId === BITTERN && hears(z, c.roomId, roomId) && idle(c) && ready(z, "boom:" + c.roomId, now));
   if (!b) return;
   rest(z, "boom:" + b.roomId, now + BOOM_AGAIN_MS);
   let m = booms.get(z);
   if (!m) { m = new Map(); booms.set(z, m); }
-  m.set(b.id, now + BOOM_AFTER_MS);
+  m.set(b.id, { at: now + BOOM_AFTER_MS, room: b.roomId, tune: roomId });
 }
 function bitternBeat(z: ZoneDO, c: Creature, now: number): void {
-  const at = booms.get(z)?.get(c.id);
-  if (at === undefined || at > now) return;
+  const owed = booms.get(z)?.get(c.id);
+  if (!owed || owed.at > now) return;
   booms.get(z)!.delete(c.id);
+  // AN ANSWER IS NOW OR NEVER (2026-12-06): one owed and not given could come an hour
+  // late from another room. Still dusk, still where it heard it, still in earshot.
+  if (now - owed.at > BOOM_LATE_MS || !wx.dusk(now) || c.roomId !== owed.room || !hears(z, c.roomId, owed.tune)) return;
   z.roomFeed(c.roomId, "In the quiet the tune leaves, something in the reeds booms once: low and hollow, like breath blown across the mouth of a jar.", undefined, false);
   z.roomSound(c.roomId, "A deep, hollow boom comes {dir}, out of the reeds, once.", undefined, undefined, false, { mob: c.templateId, act: "call" });
 }
@@ -174,33 +184,43 @@ function hedgehogBeat(z: ZoneDO, c: Creature, now: number): void {
 }
 
 // ---- THE SCARP RAVEN: back to where the kill was --------------------------------
-// A raven that has fed on a body remembers the room. Some hours later, if it is next
-// door or there, it goes to look once; finding the place bare, it walks a circle and
-// goes. It never finds anything new, and the walk is the ordinary one.
+// A raven that has fed on a body remembers the room. Some hours later, if it is within
+// a few rooms of it, it walks back once by the ordinary road; finding the place bare,
+// it walks a circle and goes. It never finds anything new.
+// THE MEAL IS THE REAL ONE (2026-12-06): it was guessed from hunger falling beside a
+// body, so a meal taken before its first beat was never known, and it only turned back
+// from next door. The carrion meal the scavenger code books is read now, and the walk
+// home is walkingTo, which closes any distance a room a step.
 export const RAVENS = new Set(["scarp-raven", "the-old-raven"]);
 const RETURN_AFTER_MS = 3 * HOUR;
 const FORGET_MS = 12 * HOUR;
-type Kill = { room: string; at: number; lastHunger: number; going?: boolean };
+const RETURN_RANGE = 6; // rooms: further off than this, it has forgotten the place
+type Kill = { room: string; at: number; meal: number; going?: boolean };
 const kills = new WeakMap<Creature, Kill>();
 function ravenBeat(z: ZoneDO, c: Creature, now: number): void {
-  const k = kills.get(c);
-  const body = (z.traces.get(c.roomId) ?? []).some((t) => CORPSE_TRACES.has(t.kind) && now - t.at < 2 * HOUR);
-  // fed on a body here: its hunger went down beside the dead
-  if (body && k?.room !== c.roomId && k && c.hunger < k.lastHunger) { kills.set(c, { room: c.roomId, at: now, lastHunger: c.hunger }); return; }
-  if (!k) { kills.set(c, { room: "", at: 0, lastHunger: c.hunger }); return; }
-  k.lastHunger = c.hunger;
-  if (!k.room) return;
+  let k = kills.get(c);
+  if (c.eatingOn === "carrion" && c.eatingIn && c.eatingUntil && c.eatingUntil !== k?.meal) {
+    kills.set(c, { room: c.eatingIn, at: now, meal: c.eatingUntil });
+    return;
+  }
+  if (!k?.room) return;
   if (now - k.at > FORGET_MS) { k.room = ""; return; }
   if (now - k.at < RETURN_AFTER_MS) return;
   if (c.roomId === k.room) {
-    if (!k.going) return; // never left: nothing to come back to
+    const room = k.room;
     k.room = "";
+    if (!k.going) return; // never left: nothing to come back to
+    if (c.walkingTo === room) c.walkingTo = undefined;
+    const body = (z.traces.get(room) ?? []).some((t) => CORPSE_TRACES.has(t.kind) && now - t.at < 2 * HOUR);
     if (body) return; // something died here since: that is a meal, not a memory
     z.roomFeed(c.roomId, `${cap(nameOf(z, c))} drops onto the place where the kill lay, walks a slow circle round bare ground, looks, and goes up again.`, undefined, false);
     return;
   }
   k.going = true;
-  if (waysOut(z, c.roomId).some((e) => e.to_room === k.room)) c.curious = k.room;
+  if (c.walkingTo) return; // already on its way (here or on some other road)
+  const d = z.roomDist(c.roomId, k.room);
+  if (d <= RETURN_RANGE) c.walkingTo = k.room;
+  else k.room = ""; // flown too far: the place is gone from it
 }
 
 // ---- THE MOLE HOUNDS: both stop at the drip ---------------------------------------
@@ -244,11 +264,14 @@ function wardenBeat(z: ZoneDO, c: Creature, now: number): void {
 // its gills flat; when the water goes down again it slides back. The rise is the cave's
 // real water. A pose, so only for someone there to see it.
 const SALAMANDERS = new Set(["pale-salamander", "the-old-white"]);
-const poolSeen = new WeakMap<Creature, number>();
+// THE WATER OF ITS OWN ROOM (2026-12-06): walking from a dry room into a flooded one
+// read as the flood rising. A level seen in another room is no "before".
+const poolSeen = new WeakMap<Creature, { room: string; level: number }>();
 function salamanderBeat(z: ZoneDO, c: Creature): void {
   const level = wx.poolWater(z, c.roomId);
-  const before = poolSeen.get(c);
-  poolSeen.set(c, level);
+  const seen = poolSeen.get(c);
+  poolSeen.set(c, { room: c.roomId, level });
+  const before = seen?.room === c.roomId ? seen.level : undefined;
   if (before === undefined || before === level || !playerPresent(z, c.roomId)) return;
   if (level > before) z.roomFeed(c.roomId, `As the water comes up, ${nameOf(z, c)} climbs onto a lip of drowned stone and folds its gills flat against its neck, and waits.`, undefined, false);
   else if (level === 0) z.roomFeed(c.roomId, `With the water gone down, ${nameOf(z, c)} slides off its lip of stone and its gills open out again, pink and feathery.`, undefined, false);
