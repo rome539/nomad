@@ -73,6 +73,11 @@ export const FLOOD_RISE_ROOMS = new Set([
   "the-bone-spill", "the-claw-floor", "the-cougars-larder", "the-gnaw-hole", "the-gnawed-floor", "the-kill-hole", "the-rat-run", "the-rat-shelf",
   // the black pools
   "the-deep-pool", "the-sump-mouth", "the-under-pool",
+  // the foxfire and its halls, the mouths and the propped ways (rome, 2026-12-05)
+  "the-weeping-wall", "the-seep-hall", "the-shaft-foot", "the-wet-ledge", "the-glow-crawl", "the-pale-pools", "the-foxfire-hall",
+  "the-blue-passage", "the-lit-steps", "the-spring-gallery",
+  "the-ditch-sink", "the-root-fall", "the-heave", "the-break-pool", "the-spring-throat", "the-fern-hole",
+  "the-propped-way", "the-sagging-props", "the-crushed-props",
 ]);
 export const WATER_TOP = 3;
 export const WATER_RISE_MS = 10 * 60_000;   // a level every ten minutes while it rains

@@ -14,7 +14,7 @@ const ids = [...list.matchAll(/^\s*"([a-z-]+)":/gm)].map((m) => m[1]);
 mkdirSync(pub + "badge", { recursive: true });
 // A badge drawn from another frame than the standing one, by the frame's name
 // in the strip's MOB_ANIM row (rome, 2026-12-04: the hound asleep on its stair).
-const BADGE_FRAME = { "three-hound": "rest" };
+const BADGE_FRAME = { "three-hound": "rest", "the-drake": "bite", "the-pale-drake": "bite" };
 
 for (const id of ids) {
   const m = src.match(new RegExp(`\\n\\s*"${id}":\\s*\\{\\s*n:\\s*(\\d+)`));

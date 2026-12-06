@@ -5935,6 +5935,20 @@ try {
     assert.ok(closed > 1000, 'the floor still moves: ' + closed);
   });
 
+  check('the foxfire, its halls, the mouths and the propped ways flood with the rest, and the risen water takes each cave picture\'s own colour (2026-12-05)', () => {
+    const fake = { events: new Map([['cave-ways', { data: JSON.stringify({ level: 2, shut: [], falls: [], stone: [] }) }]]), world: { rooms: new Map() } };
+    for (const r of ['the-seep-hall', 'the-foxfire-hall', 'the-pale-pools', 'the-weeping-wall', 'the-heave', 'the-break-pool', 'the-propped-way', 'the-crushed-props'])
+      assert.equal(caveShift.waterIn(fake, r), 2, r + ' floods to the knee');
+    const roomIds = new Set();
+    for (const n of [1, 2, 3, 4]) for (const m of readFileSync(new URL('../regions/the-cave-' + n + '.rooms', import.meta.url), 'utf8').matchAll(/^## ([a-z0-9-]+) \|/gm)) roomIds.add(m[1]);
+    for (const r of [...caveShift.FLOOD_RISE_ROOMS, ...caveShift.FLOOD_SHUT_ROOMS]) assert.ok(roomIds.has(r), r + ' is a cave room');
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const fg = Function('return ' + pub.match(/var FLOOD_GROUND = (\{[\s\S]*?\n\});/)[1].replace(/\/\/[^\n]*/g, ''))();
+    for (const p of ['cave-black-pool', 'cave-dark-river', 'cave-glow-lake', 'cave-glow-river']) assert.ok(fg[p] && fg[p].water, p + ' reads its own water');
+    for (const p of ['cave-foxfire', 'cave-foxfire-hall', 'cave-foxfire-props']) assert.ok(fg[p] && fg[p].col, p + ' takes the foxfire colour');
+    assert.match(pub, /own = hw && hw\.col \? hw\.col\.slice\(\) : hwAt \?/, 'a set colour is used before any read off the picture');
+  });
+
   check('the stone-broods fight for their ground as the pale crawlers do (2026-11-27)', () => {
     const zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
     assert.match(zd, /export const RAT_RIVALS = new Set\(\[[^\]]*"stone-brood"[^\]]*\]\)/, 'a rival of its own kind');
@@ -11955,7 +11969,7 @@ try {
     }
     assert.equal(Object.keys(T_badges.BOSS_BADGES).length, 11);
     assert.equal(T_badges.BOSS_BADGES['three-hound'], 'the Three-Headed Hound', 'the stair\'s hound gives a badge (2026-12-04)');
-    assert.match(readFileSync(new URL('./make-badge-art.mjs', import.meta.url), 'utf8'), /const BADGE_FRAME = \{ "three-hound": "rest" \};/, 'its badge is the hound asleep');
+    assert.match(readFileSync(new URL('./make-badge-art.mjs', import.meta.url), 'utf8'), /const BADGE_FRAME = \{ "three-hound": "rest", "the-drake": "bite", "the-pale-drake": "bite" \};/, 'its badge is the hound asleep');
     for (const out of ['the-great-crab', 'the-great-devil-crab', 'fever-rat', 'the-old-grey']) assert.ok(!T_badges.BOSS_BADGES[out], `${out} gives no badge`);
     const def = T_signBadgeDefinition(env0, T_badges.badgeDef('rat-king'));
     assert.ok(verifyEvent(def));

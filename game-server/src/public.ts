@@ -11490,7 +11490,7 @@ var BG_V   = "93";      // /room-bg/  the room plates - 91MB, the expensive one
 var SKY_V  = "76";      // /sky/      the ten skies
 var CARD_V = "30";      // /card-bg/ and /door-bg/  the threshold paintings
 var FOG_V  = "46";        // /room-fog/ fog masks by distance (scripts/plate-fog.py)
-var FX_V   = "85";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
+var FX_V   = "86";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
 var BUILD = "__BUILD__";        // stamped at serve time; compared against the world's
 
 // ---------------------------------------------------------------------------
@@ -15775,7 +15775,19 @@ var FLOOD_GROUND = {
   "scree": { shore: [.78, .35] }, // the slope climbs to the ridge: the water lies level and rises up the screen with the level, not up the hill
   "the-frost-heaved-paving": { shore: [.74, .3] },
   "staithe": { box: [.101, .147, .474, .56], water: [.7, .6] }, // between the frame poles: the two posts there stand clear of the water like the posts beside them (the depth map blurs them into the frame); the sea between them floods
-  "ferry": { water: [0.5, 0.422], stand: [.518, .14] } // posts and rope stand on the deck's far edge; past it, open sea
+  "ferry": { water: [0.5, 0.422], stand: [.518, .14] }, // posts and rope stand on the deck's far edge; past it, open sea
+  // THE CAVE'S RISEN WATER TAKES THE CAVE'S OWN (rome, 2026-12-05): the black
+  // pool's black, the dark river's, the glow-worm water of the lake and the
+  // river, each read off its own picture; and in the foxfire the water is black
+  // at every light (col: one colour, never read off the picture; the foxfire
+  // water is black).
+  "cave-black-pool": { water: [0.5, 0.62] },
+  "cave-dark-river": { water: [0.6, 0.66] },
+  "cave-glow-lake": { water: [0.6, 0.65] },
+  "cave-glow-river": { water: [0.5, 0.6] },
+  "cave-foxfire": { col: [.01, .01, .012] },
+  "cave-foxfire-hall": { col: [.01, .01, .012] },
+  "cave-foxfire-props": { col: [.01, .01, .012] }
 };
 function floodGround(name) { var m = /^(.*?)-(day|night|snow|fog|rain|night-torch)/.exec(name || ""); return m && FLOOD_GROUND[m[1]] || null; }
 var FX_FLOOD_PANEL = -1; // the preview panel's slider, -1 while it is down (the game's depth rules)
@@ -16153,7 +16165,14 @@ function fxPrepare(scene, tint, done) {
     var listeners = pending.wait; pending.wait = [];
     listeners.forEach(function (fn) { fn(data); });
   }
-  Promise.all([fxLoad(scene + "?v=" + BG_V), fxLoad("/room-fx/" + depthName + ".png?v=" + FX_V)])
+  // A BORROWED DEPTH MAP IS FITTED TO THE PICTURE IT WAS MADE FOR (rome,
+  // 2026-12-05: the wet ways flooded one way by night and another by torch).
+  // The fitting groups the picture's pixels by colour, and the plain night is
+  // so dark that floor and wall run together where the torch picture keeps
+  // them apart; so the night fits its water against the torch picture, and
+  // the two show the same water line.
+  Promise.all([fxLoad(scene + "?v=" + BG_V), fxLoad("/room-fx/" + depthName + ".png?v=" + FX_V),
+    entry.borrowed && depthName !== name ? fxLoad("/room-bg/" + depthName + ".webp?v=" + BG_V) : null])
     .then(function (images) { finish({ name: name, entry: entry, images: images }); })
     .catch(function () { finish(null); });
 }
@@ -16173,7 +16192,7 @@ function fxScene(scene, tint, prepared, cloud) {
     // (the floor table rides in the snapped depth's second channel: texture unit
     // 6 is where creature strips are uploaded, and a table kept there was
     // overwritten the moment a creature came on screen)
-    var hg = floodGround(name), fl = fxFloorLut(im[1], im[0], hg && !hg.wedge && !hg.keepLut && hg.hz), gl2 = fxGl;
+    var fitTo = im[2] || im[0], hg = floodGround(name), fl = fxFloorLut(im[1], fitTo, hg && !hg.wedge && !hg.keepLut && hg.hz), gl2 = fxGl;
     // THE CAUSEWAY KEEPS ITS OWN HORIZON (the depth map's, pulled back a hair so
     // the far landscape stays dry - rome, 2026-11-10); every other ground's water
     // runs to the picture's skyline, and down there nothing on the floor can be
@@ -16190,7 +16209,7 @@ function fxScene(scene, tint, prepared, cloud) {
     fxTex.even = hg && hg.even || 0; fxTex.wedge = hg && hg.wedge || null; fxTex.stand = hg && hg.stand || null; fxTex.walls = hg && hg.walls || null; fxTex.box = hg && hg.box || null; fxTex.dim = hg && hg.dim ? 1 : 0;
     fxTex.shore = hg && hg.shore || null; fxTex.most = hg && hg.most || 0; fxTex.scale = hg && hg.scale || 0; fxTex.low = hg && hg.low || null; fxTex.rock = hg && hg.rock || null;
     if (fxTex.snap) gl2.deleteTexture(fxTex.snap);
-    var sd = fxSnapDepth(im[0], im[1], fl.lut);
+    var sd = fxSnapDepth(fitTo, im[1], fl.lut);
     fxTex.snap = gl2.createTexture(); gl2.activeTexture(gl2.TEXTURE0 + 7); gl2.bindTexture(gl2.TEXTURE_2D, fxTex.snap);
     gl2.texImage2D(gl2.TEXTURE_2D, 0, gl2.RGBA, sd.w, sd.h, 0, gl2.RGBA, gl2.UNSIGNED_BYTE, sd.data);
     gl2.texParameteri(gl2.TEXTURE_2D, gl2.TEXTURE_MIN_FILTER, gl2.NEAREST); gl2.texParameteri(gl2.TEXTURE_2D, gl2.TEXTURE_MAG_FILTER, gl2.NEAREST);
@@ -16214,7 +16233,7 @@ function fxScene(scene, tint, prepared, cloud) {
     // THE ROOM'S OWN WATER (rome, 2026-11-11: the flood should be the colour of
     // the water already painted in the room): read off the picture at a spot of
     // open water, so it holds at every hour.
-    var hw = floodGround(name), hwAt = hw && (/-night/.test(name) && hw.waterNight || hw.water), own = hwAt ? fxWaterColour(im[0], hwAt) : null; // waterNight: a night plate's own spot, where the day's spot falls on a bright reflection
+    var hw = floodGround(name), hwAt = hw && (/-night/.test(name) && hw.waterNight || hw.water), own = hw && hw.col ? hw.col.slice() : hwAt ? fxWaterColour(im[0], hwAt) : null; // waterNight: a night plate's own spot, where the day's spot falls on a bright reflection
     fxGl.uniform1f(fxU.floodOwn, own ? 1 : 0); fxOwnWater = !!own;
     if (own && hw.lift) own = own.map(function (c) { return Math.min(1, c * hw.lift); });
     if (own) fxGl.uniform3fv(fxU.floodCol, own);
