@@ -5971,6 +5971,15 @@ try {
     assert.match(jobs, /const diff = clampDiff\(fightTier\(t\) \+ fightDanger\(region\)\);/);
     assert.doesNotMatch(jobs, /fenceStock|fightGear/, 'the bundle and the fights pay provisions, never gear');
   });
+  check('the drake comes back on what it eats: about 10 hours in a usual world, 5 full, 20 bare, not a fixed 20 (2026-12-06)', () => {
+    const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    const mig = readFileSync(new URL('../migrations/431_the_drake_comes_back_on_what_it_eats.sql', import.meta.url), 'utf8');
+    assert.match(ai, /if \(templateId === SUMMIT_BOSS\) return drakeDrag\(z, capsBand, aliveBand\);/);
+    assert.match(ai, /if \(LIVING_PEOPLE\.has\(line\) \|\| !drakeEats\(z, line, false\)\) continue;\n    for \(const band of DRAKE_RANGE\)/);
+    assert.match(mig, /SET respawn_secs = 1800 WHERE id IN \('the-drake', 'the-pale-drake'\)/);
+    const hours = (share) => 1800 * 10 * (1 + (1 - share) * 3) / 3600;
+    assert.equal(hours(1), 5); assert.equal(Math.round(hours(2 / 3)), 10); assert.equal(hours(0), 20);
+  });
   check('a carry job pays road supplies from the keeper it went to, so a wanderer earns the next trip without a fight (2026-12-06 review)', () => {
     const data = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
     assert.match(data, /carry: "kit"/);

@@ -29,7 +29,7 @@ import type { MobTemplate } from "./world";
 import { ROOM_FEATURES } from "./detail";
 import { chance, pick } from "./rng";
 import { cap } from "./zone-util";
-import { RAT_KING, WHITE_ROE, FEVER_RAT, MIGRATION_FACTOR } from "./zone-data";
+import { RAT_KING, WHITE_ROE, FEVER_RAT, MIGRATION_FACTOR, SUMMIT_BOSSES } from "./zone-data";
 
 export type Kind = "slain" | "killed" | "died" | "den-raised" | "den-left" | "den-fell" | "boarded" | "opened" | "fever" | "fever-lifted" | "man-hunter" | "nest";
 export interface Entry { at: number; region: string; room: string; kind: Kind; who: string; what: string; notable: boolean }
@@ -83,7 +83,7 @@ const KEEPER_KEEPS = 200;           // notable rows held in memory, newest kept
 // back within hours, so a fortnight of "the old grey is dead" made no sense).
 // The clock is how long it stays dead (respawn_secs x MIGRATION_FACTOR, the
 // boss's fixed return: about 7 hours for the old grey, 2 for the Forgotten King,
-// 20 for the drake). The name is exact for the first third of it, half a name
+// about 10 for the drake, on what it eats). The name is exact for the first third of it, half a name
 // for the second, gone for the last; once it is back on its feet, or the clock
 // has run, he stops. One piece of news per creature: only its latest kill.
 // A creature that comes back by its own rules (the rat king, the fever rat:
@@ -91,7 +91,8 @@ const KEEPER_KEEPS = 200;           // notable rows held in memory, newest kept
 export const KEEPER_SLAIN_DEFAULT_MS = 6 * 3600_000;
 export function slainClock(z: ZoneDO | null, what: string): number {
   for (const t of z?.world?.mobTemplates?.values() ?? []) {
-    if (t.name === what) return (t.respawn_secs || 0) > 0 ? t.respawn_secs * MIGRATION_FACTOR * 1000 : KEEPER_SLAIN_DEFAULT_MS;
+    // the drake comes back on what it eats (ai.drakeDrag): twice its clock in a world as it usually is
+    if (t.name === what) return (t.respawn_secs || 0) > 0 ? t.respawn_secs * MIGRATION_FACTOR * 1000 * (SUMMIT_BOSSES.has(t.id) ? 2 : 1) : KEEPER_SLAIN_DEFAULT_MS;
   }
   return KEEPER_SLAIN_DEFAULT_MS;
 }

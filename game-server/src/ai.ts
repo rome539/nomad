@@ -4728,6 +4728,7 @@ function ecologyDrag(
   z: ZoneDO, templateId: string, caps: Map<string, number>, alive: Map<string, number>,
   capsBand: Map<string, Map<string, number>>, aliveBand: Map<string, Map<string, number>>,
 ): number {
+  if (templateId === SUMMIT_BOSS) return drakeDrag(z, capsBand, aliveBand);
   if (!ECO_LINES.has(templateId) || HOLLOW.has(templateId)) return 1;
   const share = (line: string): number => {
     const cap = caps.get(line) ?? 0;
@@ -4786,6 +4787,25 @@ function ecologyDrag(
   // back; one barely touched refills at its own pace. This is what gives
   // overhunting a tail longer than the afternoon that caused it.
   return 1 + (1 - share(templateId)) * (ECO_SLOWEST - 1);
+}
+
+/** THE DRAKE COMES BACK ON WHAT IT EATS (rome, 2026-12-06). It was a fixed 20
+ *  hours. Now it is the hunters' rule, on its own table: everything it would
+ *  stoop on (drakeEats, people aside) over every country it flies, standing
+ *  against what those countries hold. A world as it usually is (two thirds
+ *  standing) brings it back in about 10 hours; a full one in 5, a bare one 20. */
+function drakeDrag(z: ZoneDO, capsBand: Map<string, Map<string, number>>, aliveBand: Map<string, Map<string, number>>): number {
+  let held = 0, room = 0;
+  for (const [line, byBand] of capsBand) {
+    if (LIVING_PEOPLE.has(line) || !drakeEats(z, line, false)) continue;
+    for (const band of DRAKE_RANGE) {
+      const cap_ = byBand.get(band) ?? 0;
+      if (!cap_) continue;
+      room += cap_;
+      held += Math.min(cap_, aliveBand.get(line)?.get(band) ?? 0);
+    }
+  }
+  return room > 0 ? 1 + (1 - held / room) * (ECO_SLOWEST - 1) : ECO_SLOWEST;
 }
 
 /**
