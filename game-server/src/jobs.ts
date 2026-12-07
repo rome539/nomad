@@ -184,6 +184,9 @@ const MAKERS: Record<JobKind, Maker> = {
   hunt(z, w, region) {
     const world = z.world!;
     const taken = new Set(allPosted(z).filter((j) => j.kind === "hunt").map((j) => j.target)); // one beast on one board
+    // ONE RACE PER BEAST (dot, 2026-12-07): a board that came down left its notes
+    // out there; while any is live its beast is still theirs, and no other board posts it.
+    for (const t of z.jobsTaken.values()) if (t.job.kind === "hunt") taken.add(t.job.target);
     const live = [...z.creatures.values()].filter((c) => {
       const t = world.mobTemplates.get(c.templateId);
       return !!t && !t.is_boss && c.hp > 0 && c.aloft === undefined && z.variantBase.has(c.templateId)
@@ -457,7 +460,7 @@ export async function take(z: ZoneDO, s: Session, job: Job): Promise<string> {
   if (liveNotes(z, s.items).length) return "You are already carrying a note of his. Finish that work, or drop it, first.";
   if (!boardHere(z, s).some((j) => j.id === job.id)) return "That job has come off the board.";
   if (doneOf(z, s).includes(job.id)) return "You have taken that one already. It stands for someone else.";
-  if (job.kind === "hunt" && !z.creatures.has(job.target!)) return "He crosses that one off. It is dead already.";
+  if (crossedOff(z, job)) return "He has crossed that one off. It is dead already.";
   if (job.kind === "carry" && s.roomId !== job.from) return `The parcel is taken up at ${roomName(z, job.from)}, not here.`;
   if (!z.packRoom(s, JOB_NOTE)) return "Your pack is full. Make room for his note first.";
   const noteId = "job-" + uuid();
@@ -495,6 +498,7 @@ export async function drop(z: ZoneDO, s: Session): Promise<string> {
   return "You tear the keeper's note across and across, and let the pieces go.";
 }
 
+function lostHunt(z: ZoneDO, t: TakenJob): boolean { return t.job.kind === "hunt" && !t.done && !z.creatures.has(t.job.target!); }
 /** Can this job be handed in here, now? Returns the refusal, or null. */
 async function readyHere(z: ZoneDO, s: Session, t: TakenJob, id: string): Promise<string | null> {
   const j = t.job;
@@ -529,6 +533,14 @@ export async function handIn(z: ZoneDO, s: Session): Promise<string> {
     const id = row.item.journalId!;
     const t = z.jobsTaken.get(id);
     if (!t || t.settling) continue;
+    if (lostHunt(z, t)) {
+      // SOMEONE ELSE GOT THERE FIRST (dot, 2026-12-07): the keeper closes the note
+      // unpaid, so the hand that lost the race is free for other work.
+      if (z.jobsTaken.get(id) !== t) continue;
+      z.jobsTaken.delete(id); z.markSimDirty();
+      await takeAway(z, s, row);
+      return burnt + "He reads the note and shakes his head. That one is dead, and not by your hand. He crosses it off and drops the note in the brazier. There is nothing to pay.";
+    }
     const bar = await readyHere(z, s, t, id);
     if (bar) { first ??= bar; continue; }
     const j = t.job;
@@ -692,9 +704,12 @@ export function boardLines(z: ZoneDO, s: Session): string[] {
   const board = boardHere(z, s);
   const b = z.jobBoards.get(boardKeyAt(z, s.roomId));
   if (b) b.seen[s.pubkey] = board.map((j) => j.id); // 'job take 1' is the first of THESE
-  const lines = board.map((j, i) => `  ${i + 1}. ${jobLine(z, j)} ${pips(j.diff)} Pays: ${payWord(z, j)}.${done.has(j.id) ? " (taken)" : ""}`);
+  const lines = board.map((j, i) => `  ${i + 1}. ${jobLine(z, j)} ${pips(j.diff)} Pays: ${payWord(z, j)}.${crossedOff(z, j) ? " (crossed off)" : done.has(j.id) ? " (taken)" : ""}`);
   return lines.length ? ["Work the keeper wants done:", ...lines] : ["The keeper has no work posted just now."];
 }
+/** A hunt whose beast is dead: it stays where it stands on the board, so the numbers
+ *  under it do not move, but it can no longer be taken (dot, 2026-12-07). */
+function crossedOff(z: ZoneDO, j: Job): boolean { return j.kind === "hunt" && !z.creatures.has(j.target!); }
 /** The notes you hold, in the pack and (at a gate) the lockbox. */
 async function heldNotes(z: ZoneDO, s: Session, box: boolean): Promise<[CarriedItem, TakenJob][]> {
   return liveNotes(z, box ? (await heldRows(z, s, JOB_NOTE)).map((r) => r.item) : s.items);
@@ -714,7 +729,7 @@ export async function boardFrame(z: ZoneDO, s: Session) {
   const held = await heldNotes(z, s, true);
   const t = held[0]?.[1];
   return {
-    jobs: board.map((j) => ({ id: j.id, line: jobLine(z, j), diff: j.diff, pay: payWord(z, j), done: done.has(j.id), mine: held.some(([, h]) => h.job.id === j.id) })),
+    jobs: board.map((j) => ({ id: j.id, line: jobLine(z, j), diff: j.diff, pay: payWord(z, j), done: done.has(j.id), gone: crossedOff(z, j), mine: held.some(([, h]) => h.job.id === j.id) })),
     mine: t ? { id: t.job.id, line: jobLine(z, t.job), progress: progressLine(z, t), pay: payWord(z, t.job) } : null,
   };
 }

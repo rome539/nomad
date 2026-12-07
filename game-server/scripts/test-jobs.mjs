@@ -99,11 +99,31 @@ try {
     let h; for (let i = 0; i < 400 && !h; i++) h = jobs.postBoard(z, key(me.roomId), now).find((j) => j.kind === 'hunt');
     assert.match(await jobs.take(z, me, h), /writes it out/, 'one takes the hunt');
     assert.match(await jobs.take(z, them, h), /writes it out/, 'and another the same one: whoever kills it first');
+    // ONE RACE PER BEAST (dot, 2026-12-07): its board comes down, the notes are still
+    // out, and no country's next board posts the same beast as new work
+    const hBoard = z.jobBoards.get(key(me.roomId));
+    z.jobBoards.clear();
+    for (let i = 0; i < 60; i++) for (const k of byKey.keys()) assert.ok(!jobs.postBoard(z, k, now).some((j) => j.kind === 'hunt' && j.target === h.target), 'a beast a live note is on is posted nowhere else');
+    z.jobBoards.clear(); z.jobBoards.set(key(me.roomId), hBoard);
     const c = z.creatures.get(h.target);
     jobs.noteKill(z, me, c.id, c.templateId, c.roomId);
-    const theirs = z.jobsTaken.get(them.items.find((x) => x.itemId === JOB_NOTE).journalId);
+    z.creatures.delete(c.id);
+    const theirNote = them.items.find((x) => x.itemId === JOB_NOTE);
+    const theirs = z.jobsTaken.get(theirNote.journalId);
     assert.ok(!theirs.done, 'the other note is not done by my kill');
-    await jobs.drop(z, me); await jobs.drop(z, them);
+    // a dead beast's posting is crossed off where it stands, and the numbers under it stay
+    const lines = jobs.boardLines(z, them);
+    const n = hBoard.jobs.findIndex((j) => j.id === h.id);
+    assert.match(lines[n + 1], new RegExp('^  ' + (n + 1) + '\\. .*\\(crossed off\\)$'), 'crossed off in its own place: ' + lines[n + 1]);
+    assert.equal(lines.length, hBoard.jobs.length + 1, 'nothing comes off the list');
+    assert.ok((await jobs.boardFrame(z, them)).jobs.find((j) => j.id === h.id).gone, 'the window shows it crossed off too');
+    assert.match(await jobs.take(z, { ...them, pubkey: 'third', items: [] }, h), /crossed that one off/, 'and nobody can take it');
+    // the one who lost the race hands the note in: closed, unpaid, and free for new work
+    const before = them.items.length;
+    assert.match(await jobs.handIn(z, them), /not by your hand.*nothing to pay/, 'the keeper closes the losing note');
+    assert.ok(!them.items.some((x) => x.itemId === JOB_NOTE) && !z.jobsTaken.has(theirNote.journalId), 'the note is burnt');
+    assert.equal(them.items.length, before - 1, 'and nothing paid');
+    await jobs.drop(z, me);
     // 'JOB TAKE 1' IS THE FIRST OF WHAT YOU READ: the board turns over, and it asks again
     z.jobBoards.clear();
     const read = await jobs.cmdJob(z, me, '', true);
@@ -208,10 +228,9 @@ try {
     const k = board('hunt');
     await jobs.take(z, me, k);
     const saved = z.creatures.get(k.target); z.creatures.delete(k.target);
-    assert.match(await jobs.handIn(z, me), /not by the hand that held this note/, 'someone else killed it');
+    assert.match(await jobs.handIn(z, me), /not by your hand.*nothing to pay/, 'someone else killed it: closed unpaid');
     z.creatures.set(saved.id, saved);
-    assert.match(await jobs.drop(z, me), /tear the keeper's note/);
-    assert.equal(has(JOB_NOTE), 0, 'torn up');
+    assert.equal(has(JOB_NOTE), 0, 'burnt');
   }
   // CULL: counted kills of that kind in that country
   {

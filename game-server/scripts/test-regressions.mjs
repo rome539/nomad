@@ -11898,6 +11898,16 @@ try {
     assert.match(store, /const B_JOBS_PREFIX = "b:jobs:";/, 'each board its own row');
   });
 
+  check('a hunt is one race: no board reposts a beast a live note is on; a dead one is crossed off in place; the loser\'s note is closed unpaid (2026-12-07)', () => {
+    const j = readFileSync(new URL('../src/jobs.ts', import.meta.url), 'utf8');
+    assert.match(j, /for \(const t of z\.jobsTaken\.values\(\)\) if \(t\.job\.kind === "hunt"\) taken\.add\(t\.job\.target\);/, 'a live note keeps its beast off every other board');
+    assert.match(j, /\$\{crossedOff\(z, j\) \? " \(crossed off\)" :/, 'the text board marks it in its place');
+    assert.match(j, /gone: crossedOff\(z, j\)/, 'and so does the window');
+    assert.match(j, /if \(lostHunt\(z, t\)\) \{/, 'the keeper closes a lost hunt at hand-in');
+    const page = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.ok(page.includes('jobButton(j.gone ? "crossed off"'), 'the window\'s row cannot be taken');
+  });
+
   check('the forge rows keep their last word whole in every browser: no zero track, the state sized to its words (2026-12-06)', () => {
     const page = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.ok(page.includes('#forge .mud-row{grid-template-columns:minmax(0,1fr) max-content!important}'), 'two tracks, the state as wide as its words');

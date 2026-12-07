@@ -785,6 +785,7 @@ export const PAGE = `<!doctype html>
   #bounty .byjob .byjobline { flex: 1 1 100%; color: var(--cream); font-size: 13px; } /* the hatch's row size */
   #bounty .bymine .byjobline { color: var(--bone); }
   #bounty .byjob .byfood { font-weight: 400; font-size: 12px; }
+  #bounty .byjob.bygone .byjobline { text-decoration: line-through; opacity: .55; } /* a hunt whose beast is dead: crossed off, in its place */
   @media (max-width: 680px) {
     #bounty .bbox { max-height: 92vh; }
     #bounty .byrow button { padding: 8px 16px; font-size: 13px; }
@@ -8279,7 +8280,8 @@ function renderJobs(state) {
     pay.className = "byfood";
     pay.textContent = "pays: " + j.pay;
     row.appendChild(pay);
-    row.appendChild(jobButton(j.done ? "taken" : "take it", function () { bountySend("job-take", j.id); }, j.done || !!state.mine));
+    if (j.gone) row.classList.add("bygone");
+    row.appendChild(jobButton(j.gone ? "crossed off" : j.done ? "taken" : "take it", function () { bountySend("job-take", j.id); }, j.gone || j.done || !!state.mine));
     byboard.appendChild(row);
   });
 }
