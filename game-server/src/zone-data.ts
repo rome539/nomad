@@ -4301,7 +4301,9 @@ export const WATER_ROOMS = new Set(["the-sally-ditch", "the-black-fen", "the-dro
   // the Saltings' one sweet water, in the slack between the dunes;
   "the-dune-slack",
   // and the two lanes: the drovers' spring and dewpond, and the beck ford under the scarp.
-  "the-drovers-spring", "the-dewpond", "the-beck-ford"]);
+  "the-drovers-spring", "the-dewpond", "the-beck-ford",
+  // the wagonway's beck, under its culvert (mig 433).
+  "the-wagon-culvert"]);
 // WHO DRINKS. Was the scavengers alone, which left the wood's waters — the
 // Black Pool, the Brown Water, the Drinking Pool, eleven wet rooms of fen —
 // as ambush ground with nothing to ambush. Prey drinks too, and now the two
@@ -9697,6 +9699,14 @@ export const ROAD_RULES: [string, RegExp][] = [
   ["road-moor", /^the-(long-rise|open-stretch|sheep-trod|hill-gate|stony-rise|tops|sheepwalk|boundary-dyke|west-brow|peat-track|heather-bench|turf-stack-ruin|moor-gate)$/],
   ["road-oaks", /^the-(gap-in-the-trees|wood-gate|first-oaks|wood-bank|hanger|holly-scarp|spring-line-oaks|seep-edge)$/],
   ["road-gill", /^the-(shallow-ford|drowned-ford|stepping-stones|beck-mouth|cattle-drink|hatchpool|force|gill-foot|gill-pot|rowan-gill|gill-narrows|shepherds-ford|beck-gully|gully-steps|beck-ford|alder-gill|gully-mouth)$/],
+  // THE WAGONWAY (mig 433): stone blocks with the grass between them, then the moor's
+  // brow, then the shore. First among the old lines so its own ids win.
+  ["the-frost-heaved-paving", /^the-(wagonway-foot|rail-bed|wagon-cutting|wagon-culvert|sleeper-stack|embankment|passing-loop|brake-bank)$/],
+  ["marsh", /^the-floated-way$/],
+  ["the-cart-ruts", /^the-overturned-wagon$/],
+  ["the-kept-road", /^the-weigh-house$/],
+  ["cairn", /^the-sea-brow$/],
+  ["shore-road", /^the-(stone-yard|staithe-road|staithe)$/],
   // Twenty-six of these rooms are not in any regions/*.rooms file - they were
   // hand-authored in migration 225 and carry region 'road' in the world table,
   // so a survey of the region sources alone MISSES them and the catch-all below

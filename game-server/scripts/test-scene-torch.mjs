@@ -627,9 +627,11 @@ t("...and the frost-heaved stretch", strip(sceneEl.style.backgroundImage) === "/
   const named = [...new Set(rules.map((r) => r[0]))];
   // The road's own pictures: its three ages, and the four grounds painted for it on 2026-10-27.
   const ROAD_OWN = ["the-kept-road", "the-frost-heaved-paving", "the-cart-ruts", "road-oaks", "road-hedges", "road-moor", "road-gill"];
-  const ALLOWED_BORROW = ["alder", "cairn", "fold", "reed", "marsh", "scree"];
+  // ...and a seventh, rome's yes 2026-12-07: shore-road, a paved way along a pebble
+  // shore, for the Wagonway's three rooms on the shore (Stone Yard, Staithe Road, Staithe).
+  const ALLOWED_BORROW = ["alder", "cairn", "fold", "reed", "marsh", "scree", "shore-road"];
   const foreign = named.filter((n) => !ROAD_OWN.includes(n) && !ALLOWED_BORROW.includes(n));
-  t("the road borrows only the six grounds that are the same country",
+  t("the road borrows only the seven grounds that are the same country",
     foreign.length === 0, foreign.length ? "also wears " + foreign.join(" ") : named.join(" "));
 }
 // A ground with no plate in a band that HAS plates falls to that band's own

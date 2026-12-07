@@ -4539,6 +4539,17 @@ export function seaShut(z: ZoneDO, roomId: string): boolean {
   return TIDE_SHUT.has(roomId) && seaUnder(z, roomId);
 }
 
+/**
+ * A WAY YOU CANNOT TAKE FOR WATER: the room it goes to is full to the roof
+ * (cave-shift) or the sea is over it (seaShut). ONE TEST for the step and the
+ * compass (2026-12-07: the compass offered a flooded way the step refused). It
+ * tests the room you go to, never the one you stand in, so a flooded room is
+ * always walked out of.
+ */
+export function wayUnderWater(z: ZoneDO, toRoom: string): boolean {
+  return caveShift.floodShut(z, toRoom) || seaShut(z, toRoom);
+}
+
 /** Will it be, before this tide turns? The tide marks read this. */
 export function seaWillCover(z: ZoneDO, roomId: string): boolean {
   const rank = SEA_ROOMS.get(roomId);

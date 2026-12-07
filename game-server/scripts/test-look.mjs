@@ -16,10 +16,10 @@ const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
   await build({
-    stdin: { contents: "export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as gate from './gate'; export {parse} from './parser'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
-  const { ZoneDO, verbs, chips, den, gate, parse, LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  const { ZoneDO, verbs, chips, den, gate, events, ai, parse, LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
   const statement = (query, args = []) => ({
@@ -36,7 +36,7 @@ try {
   const z = new ZoneDO({ storage, getWebSockets: () => [], waitUntil: () => {} }, env);
   await z.init('door');
   const told = [];
-  const mk = (pubkey, name, roomId) => ({ pubkey, name, roomId, items: [], away: false, hp: 100, maxHp: 100, ws: { send: (m) => told.push(JSON.parse(m).text ?? '') } });
+  const mk = (pubkey, name, roomId) => ({ pubkey, name, roomId, items: [], visited: new Set(), away: false, hp: 100, maxHp: 100, ws: { send: (m) => told.push(JSON.parse(m).text ?? '') } });
   const me = mk('looker', 'Looker', 'gate');
   z.sessions.set(me.pubkey, me);
   z.litFor = () => true; // daylight for every look below unless a test says otherwise
@@ -82,6 +82,8 @@ try {
     assert.match(inside, /Streeter — at your door/, 'the shutter shows who waits at the door');
     assert.match(await look(me, 'shelf'), /plank shelf/, 'the shelf the room names answers');
     assert.match(await look(me, 'hearth'), /ring of stones/, 'and the hearth it has');
+    assert.match(await look(me, 'floor'), /rush mat/, "'look floor' is the mat");
+    assert.match(await look(me, parse('look down').arg), /rush mat/, "and so is 'look down'");
     assert.doesNotMatch(await look(me, 'larder'), /boxed in/, 'and not a larder it was never given');
     assert.doesNotMatch(await look(me, 'streeter'), /Streeter/, 'the street is not looked at through the wall');
     assert.doesNotMatch(await look(me, t.name), /hp|wounded|unhurt|is here/i, 'nor its beast');
@@ -161,6 +163,57 @@ try {
     me.roomId = 'gate';
   }
 
+  // 1c. THE COMPASS OFFERS WHAT THE STEP TAKES (2026-12-07): a way under water is
+  // no button, by the same test the step uses, cave flood and sea alike, both water
+  // states; and a room under water is always walked out of.
+  {
+    const offers = (s) => { let got = []; const was = s.ws.send; s.ws.send = (m) => { const o = JSON.parse(m); if (o.t === 'ctx') got = o.suggest ?? []; }; chips.sendCtx(z, s); s.ws.send = was; return got; };
+    const pairs = [['cave-ways', 'the-silted-pipe', (on) => JSON.stringify({ shut: on ? ['the-silted-pipe'] : [] })]];
+    const sea = [...['the-flashes', 'the-drain-cut', 'the-wet-carr']].find((r) => [...world.exits.values()].some((es) => es.some((e) => e.to_room === r)));
+    for (const [key, shut, data] of pairs) {
+      const from = [...world.exits.entries()].find(([, es]) => es.some((e) => e.to_room === shut))[0];
+      const dir = world.exits.get(from).find((e) => e.to_room === shut).dir;
+      const before = z.events.get(key);
+      me.roomId = from;
+      z.events.set(key, { ...(before ?? {}), data: data(true) });
+      assert.ok(!offers(me).includes(`go ${dir}`), `flooded, the compass does not offer ${dir}`);
+      told.length = 0; await verbs.cmdGo(z, me, dir);
+      assert.equal(me.roomId, from, 'and the step refuses it');
+      z.events.set(key, { ...(before ?? {}), data: data(false) });
+      assert.ok(offers(me).includes(`go ${dir}`), `drained, it offers ${dir} again`);
+      // standing in the flooded room, the way back out is offered and taken
+      me.roomId = shut;
+      z.events.set(key, { ...(before ?? {}), data: data(true) });
+      const back = world.exits.get(shut).find((e) => e.to_room === from).dir;
+      assert.ok(offers(me).includes(`go ${back}`), 'the way out of the water is offered');
+      told.length = 0; await verbs.cmdGo(z, me, back);
+      assert.equal(me.roomId, from, 'and walked: ' + told.join(' | '));
+      if (before) z.events.set(key, before); else z.events.delete(key);
+    }
+    {
+      const from = [...world.exits.entries()].find(([, es]) => es.some((e) => e.to_room === sea))[0];
+      const dir = world.exits.get(from).find((e) => e.to_room === sea).dir;
+      const before = z.events.get('sea');
+      me.roomId = from;
+      z.events.set('sea', { ...(before ?? {}), phase: 'active', data: 'S' });
+      assert.ok(events.seaShut(z, sea), 'the sea is over ' + sea);
+      assert.ok(!offers(me).includes(`go ${dir}`), `under the sea, the compass does not offer ${dir}`);
+      told.length = 0; await verbs.cmdGo(z, me, dir);
+      assert.equal(me.roomId, from, 'and the step refuses it');
+      me.roomId = sea;
+      const back = world.exits.get(sea).find((e) => e.to_room === from)?.dir;
+      if (back && !events.seaShut(z, from)) {
+        assert.ok(offers(me).includes(`go ${back}`), 'out of the sea is offered');
+        told.length = 0; await verbs.cmdGo(z, me, back);
+        assert.equal(me.roomId, from, 'and walked out: ' + told.join(' | '));
+      }
+      me.roomId = from;
+      if (before) z.events.set('sea', before); else z.events.delete('sea');
+      if (!events.seaShut(z, sea)) assert.ok(offers(me).includes(`go ${dir}`), `the sea out, it offers ${dir} again`);
+    }
+    me.roomId = 'gate';
+  }
+
   // 6b. THE FOUR BETWEEN: a landmark exactly on a diagonal is seen looking that way
   {
     const { inLookArc, LOOK_DIAGONALS } = verbs;
@@ -202,12 +255,47 @@ try {
     z.inGatehouse.delete(me.pubkey); z.inGatehouse.delete(other.pubkey); z.sessions.delete(other.pubkey);
   }
 
+  // 7. A FED HUNTER OVER ITS OWN KILL KILLS NO MORE; A FULL ROOM TAKES NO MORE (2026-12-07)
+  {
+    const at = 'the-in-field';
+    for (const c of [...z.creatures.values()]) if (c.roomId === at) z.creatures.delete(c.id);
+    const mkc = (id, templateId, extra = {}) => { const t = world.mobTemplates.get(templateId); z.creatures.set(id, { id, templateId, roomId: at, hp: t.max_hp, maxHp: t.max_hp, hunger: 0, grudges: [], nextWanderAt: 0, target: null, home: at, ...extra }); return z.creatures.get(id); };
+    const coy = mkc('coy', 'coyote');
+    for (let i = 0; i < 4; i++) mkc('rat' + i, 'rat');
+    z.byRoomValid = false;
+    const before = z.traces.get(at);
+    z.traces.set(at, [{ kind: 'blood', at: Date.now(), label: 'a scabby rat', prey: 'rat' }]);
+    const r = Math.random; Math.random = () => 0; // every roll would go its way
+    try {
+      for (let i = 0; i < 20; i++) assert.equal(await ai.predation(z, coy, Date.now()), false, 'a fed coyote over its own kill does not run down the next rat');
+    } finally { Math.random = r; }
+    assert.equal([...z.creatures.values()].filter((c) => c.roomId === at && c.templateId === 'rat').length, 4, 'and the rats are all alive');
+    if (before) z.traces.set(at, before); else z.traces.delete(at);
+    // a brood-mother in a room of five gives birth to nothing
+    z.creatures.delete('coy');
+    const mother = mkc('mum', 'brood-rat', { nextBirthAt: 1 });
+    z.byRoomValid = false;
+    const n = z.creaturesInRoom(at).length;
+    assert.ok(n >= 5, 'five in the room: ' + n);
+    ai.broodBirths(z, mother, Date.now());
+    z.byRoomValid = false;
+    assert.equal(z.creaturesInRoom(at).length, n, 'no pup is born into a full room');
+    // and one rat out of the room fills it again only when there is room
+    z.creatures.delete('rat0'); z.creatures.delete('rat1'); z.byRoomValid = false;
+    mother.nextBirthAt = 1;
+    ai.broodBirths(z, mother, Date.now());
+    z.byRoomValid = false;
+    assert.equal(z.creaturesInRoom(at).length, n - 1, 'with room, she has one');
+    for (const c of [...z.creatures.values()]) if (c.roomId === at) z.creatures.delete(c.id);
+    z.byRoomValid = false;
+  }
+
   // 6. LOOK UP, LOOK DOWN
   assert.deepEqual(parse('look up'), { verb: 'look', arg: 'sky' });
   assert.deepEqual(parse('look down'), { verb: 'look', arg: 'ground' });
   assert.equal(parse('go up').arg, 'up', 'going up is still going up');
 
-  console.log('PASS: one rule for who is seen; a den is its house; no water made up; a body and a parcel the room names answer; look up and down');
+  console.log('PASS: one rule for who is seen; a den is its house; no water made up; a body and a parcel the room names answer; look up and down; a fed hunter stops at its kill; a full room takes no more');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

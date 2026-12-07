@@ -27,6 +27,7 @@ export const ROAD_GROUND: Record<string, string[]> = {
     "the-sixth-milestone", "the-smithy-ruin", "the-sunken-lane", "the-third-hairpin", "the-third-milestone",
     "the-thorn-gap", "the-toll-stone", "the-tollkeepers-ruin", "the-track", "the-verge-shrine", "the-weed-paving",
     "the-weighbridge", "the-wind-row",
+    "the-wagonway-foot", "the-rail-bed", "the-passing-loop", "the-embankment", "the-brake-bank", "the-staithe-road", "the-staithe",
   ],
   lane: [
     "the-bank-and-ditch", "the-beck-lane", "the-beck-stair", "the-blackthorn-lane", "the-coffin-stone",
@@ -52,6 +53,7 @@ export const ROAD_GROUND: Record<string, string[]> = {
     "the-thorn-drop", "the-tinkers-camp", "the-top-wall", "the-tops", "the-turf-stack-ruin", "the-under-scarp",
     "the-wall-end", "the-waste-foot", "the-watershed", "the-west-brow", "the-wether-fold", "the-wether-slope",
     "the-wind-scoured-ridge", "the-wood-bank",
+    "the-sleeper-stack", "the-overturned-wagon", "the-sea-brow", "the-stone-yard",
   ],
   crag: [
     "the-beck-gully", "the-beck-mouth", "the-beggars-hollow", "the-chalk-cut", "the-crag-foot", "the-cut-bank",
@@ -60,6 +62,7 @@ export const ROAD_GROUND: Record<string, string[]> = {
     "the-holly-scarp", "the-quarry-turn", "the-raven-rock", "the-rope-post", "the-rowan-gill", "the-scarp-foot",
     "the-scarp-spring", "the-scarp-top", "the-scree-run", "the-scree-turn", "the-second-hairpin",
     "the-shelter-stone", "the-third-hairpin", "the-thorn-drop", "the-under-scarp",
+    "the-wagon-cutting",
   ],
   water: [
     "the-alder-gill", "the-beck-ford", "the-beck-head", "the-beck-lane", "the-beck-mouth", "the-bittern-pool",
@@ -71,6 +74,7 @@ export const ROAD_GROUND: Record<string, string[]> = {
     "the-osier-landing", "the-otter-holt", "the-plank-bridge", "the-plank-crossing", "the-rowan-gill",
     "the-scarp-spring", "the-shallow-ford", "the-shepherds-ford", "the-stepping-stones", "the-tail-race",
     "the-trap-line",
+    "the-wagon-culvert",
   ],
   wet: [
     "the-bittern-pool", "the-cattle-causey", "the-causey-foot", "the-dead-alders", "the-ditch-end",
@@ -82,6 +86,7 @@ export const ROAD_GROUND: Record<string, string[]> = {
     "the-spring-line", "the-spring-line-oaks", "the-sunken-alders", "the-turf-road", "the-turf-stack-ruin",
     "the-turf-stacks", "the-tussock-ford", "the-waste-foot", "the-wet-furlong", "the-wet-margin",
     "the-willow-holt-edge", "the-willow-landing", "the-withy-beds",
+    "the-floated-way",
   ],
   wood: [
     "the-alder-gill", "the-dead-alders", "the-elm-avenue", "the-fallen-avenue", "the-first-oaks",
@@ -92,6 +97,7 @@ export const ROAD_GROUND: Record<string, string[]> = {
   built: [
     "the-carters-rest", "the-drowned-mill", "the-herds-hut", "the-mill-loft", "the-oak-hollow", "the-peat-house",
     "the-roadwarden-post", "the-shepherds-bothy", "the-wayside-shelter", "the-well-house", "the-winding-house",
+    "the-weigh-house",
   ],
   graves: [
     "the-grave-drain", "the-grave-verge", "the-roadside-graves",

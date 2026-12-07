@@ -1,0 +1,93 @@
+# THE WAGONWAY (2026-12-07). The south road runs on to the shore.
+#
+# The east road met the Crossing by one way, the Far Shore Stone down into the
+# Shore Descent, and the long south road along the beck stopped dead at the
+# Winding House. It goes on now: what came down the incline went on to the
+# water, along a level wagonway east across the moor's foot and down a last short
+# bank to a staithe on the shore, beside the Shellfish Scars. Fifteen rooms,
+# drawn true on the Winding House's own row. No creature has a home on it.
+
+!region road
+
+## the-winding-house | attachment: the wagonway leaves the drum house
+!existing
+> east the-wagonway-foot
+
+## the-shellfish-scars | attachment: the staithe is at the shore
+!existing
+> west the-staithe
+
+## the-wagonway-foot | The Wagonway Foot
+Out of the drum house's lee the ground levels, and two lines of stone blocks run away east across it, a stride apart, each block with two holes drilled in the top where an iron chair was pinned. The iron is gone. The blocks go on without it, straight as a rule, toward the sea.
+> west the-winding-house
+> east the-rail-bed
+
+## the-rail-bed | The Rail Bed
+The wagonway runs on a raised bed of packed shale with a ditch either side, and it is drier than anything around it. The stone blocks are sunk in it to their shoulders. Grass grows between them in a stripe down the middle, where the horse walked.
+> west the-wagonway-foot
+> east the-wagon-cutting
+
+## the-wagon-cutting | The Wagon Cutting
+The way goes through a low rise in a cutting dug by hand, its sides sheer for the first few feet and then slumped back into turf. Pick marks still show in the rock at the bottom. It is out of the wind in here and the sound of your feet comes back off both walls.
+> west the-rail-bed
+> east the-wagon-culvert
+
+## the-wagon-culvert | The Wagon Culvert
+A beck goes under the wagonway here through a stone culvert, arched and lined and still sound, and comes out the far side brown and quick over a stony bed. The water is good. The bank down to it is trodden into steps by everything that comes to drink.
+> west the-wagon-cutting
+> east the-weigh-house
+
+## the-weigh-house | The Weigh House
+A small square building beside the track with its roof gone and its door frame still standing, and in front of it an iron plate let into the ground, rusted to a brown crust. Loads were stood on the plate and the house told you what they weighed. A tally is scratched into the door post, a great many strokes long.
+> west the-wagon-culvert
+> east the-sleeper-stack
+
+## the-sleeper-stack | The Sleeper Stack
+Spare blocks for the wagonway lie stacked beside it in a long low pile, drilled and dressed and never laid, gone green with moss. Something has dug in under the end of the stack where the stones keep the rain off.
+> west the-weigh-house
+> east the-embankment
+
+## the-embankment | The Embankment
+The ground falls away on both sides and the wagonway goes on level across the dip on a bank of rubble faced with turf, twice a man's height at the middle. From the top of it you can see a long way. The sides are steep and slippery and the bottom is wet.
+> west the-sleeper-stack
+> east the-floated-way
+
+## the-floated-way | The Floated Way
+A soft hollow the builders could not drain, so they floated the track over it on bundles of brushwood laid crossways, and the bundles are still there under the turf. The ground gives underfoot like a mattress. Off the line of the track it gives a great deal more.
+> west the-embankment
+> east the-passing-loop
+
+## the-passing-loop | The Passing Loop
+The wagonway splits in two for a stretch and comes back together, so a loaded wagon going down and an empty coming up could pass. A post stands at each end of the loop with a notch worn in it where somebody leaned and waited for the other one to come through.
+> west the-floated-way
+> east the-overturned-wagon
+
+## the-overturned-wagon | The Overturned Wagon
+A wagon lies on its side off the track where it came off, a long time ago, its timbers grey and split and its iron tyres rusted through. Whatever it carried went down the bank and is still there, a spill of squared stone in the bracken. Nobody came back for the wagon or the load.
+> west the-passing-loop
+> east the-sea-brow
+
+## the-sea-brow | The Sea Brow
+The moor ends at a brow and the water is suddenly right there below, grey and wide and going on further than the eye wants it to, with the shore a pale line at the bottom of the slope. The wind comes straight up off it and smells of salt and weed.
+> west the-overturned-wagon
+> east the-brake-bank
+
+## the-brake-bank | The Brake Bank
+The wagonway drops off the brow on a short steep bank of its own, with the stump of a brake post at the top where a rope was taken round and the loads let down to the shore slowly. The blocks on the slope are worn smooth on one side by the wheels skidding.
+> west the-sea-brow
+> east the-stone-yard
+
+## the-stone-yard | The Stone Yard
+A flat yard at the foot of the bank, cleared and levelled, where squared blocks stand in rows waiting to go aboard, each one marked with a mason's sign on its face. The rows are still straight. Thrift and sea campion grow in the joints between them.
+> west the-brake-bank
+> east the-staithe-road
+
+## the-staithe-road | The Staithe Road
+The last of the wagonway runs across the top of the shore on a bed of beach stones, with the wrack line just below it and the tide's own sound close on the right. The blocks here are crusted white with salt. Gulls stand on them and do not move for you.
+> west the-stone-yard
+> east the-staithe
+
+## the-staithe | The Staithe
+The wagonway ends on a stone staithe built out over the shore, a loading stage high enough that a boat at high water lay right under its edge and a wagon could be tipped straight into her. Its face is green and barnacled to the tide line. East of it the rock runs out flat into the shallows, cut all over where stone was taken.
+> west the-staithe-road
+> east the-shellfish-scars

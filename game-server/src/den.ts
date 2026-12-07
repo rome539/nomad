@@ -1436,7 +1436,7 @@ export async function lookInside(z: ZoneDO, session: Session, arg: string): Prom
   }
   const parts: [RegExp, boolean, string][] = [
     [/^(bed|frame bed|hides?|bunk)$/, true, "A frame bed of lashed poles with hides thrown over it. It smells of smoke and of whoever slept in it last."],
-    [/^(mat|rush mat|rushes|floor|earth floor)$/, true, "A rush mat over beaten earth, worn through where the door swings."],
+    [/^(mat|rush mat|rushes|floor|earth floor|ground|earth)$/, true, "A rush mat over beaten earth, worn through where the door swings."],
     [/^(walls?|timber|split timber)$/, true, "Split timber, the gaps stopped with moss and clay. The weather finds its way in here and there, and not far."],
     [/^(roof|ceiling)$/, true, "Poles and thatch overhead, black from the inside."],
     [/^(door|bar)$/, true, d.barred ? "The door is shut and the bar is down across it." : "The door stands on its leather hinges, the bar leaning beside it."],

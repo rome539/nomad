@@ -1454,6 +1454,7 @@ try {
     const now = Date.now();
     const z = { world: { mobTemplates: new Map([['rat', { id: 'rat', name: 'a scabby rat', max_hp: 11 }], ['brood-rat', { id: 'brood-rat', name: 'a brood-mother' }]]) },
       creatures: new Map(), conditions: new Map([['den', { kind: 'murrain', line: 'rat', since: now }]]), regionOf: () => 'den',
+      creaturesInRoom(r) { return [...this.creatures.values()].filter((c) => c.roomId === r); },
       noteCreaturesChanged() {}, roomFeed() {}, roomSound() {}, refreshRoomCtx() {} };
     const mother = { id: 'm', templateId: 'brood-rat', roomId: 'nest', home: 'nest', hp: 30, grudges: [], target: null, nextBirthAt: now - 1 };
     z.creatures.set('m', mother);
@@ -5778,6 +5779,7 @@ try {
     const z = { world: { mobTemplates: new Map([['cave-bat', { id: 'cave-bat', name: 'a cave bat', max_hp: 9 }], ['the-bat-mother', { id: 'the-bat-mother', name: 'the bat-mother' }]]) },
       variantBase: new Map([['the-bat-mother', 'cave-bat'], ['brood-rat', 'rat']]),
       creatures: new Map(), conditions: new Map(), regionOf: () => 'cave', feed: [],
+      creaturesInRoom(r) { return [...this.creatures.values()].filter((c) => c.roomId === r); },
       noteCreaturesChanged() {}, roomFeed(_r, t) { this.feed.push(t); }, roomSound() {}, refreshRoomCtx() {} };
     const mother = { id: 'm', templateId: 'the-bat-mother', roomId: 'the-north-roost', home: 'the-north-roost', hp: 16, grudges: [], target: null, nextBirthAt: now - 1 };
     z.creatures.set('m', mother);
@@ -5787,6 +5789,9 @@ try {
     assert.equal(pups[0].templateId, 'cave-bat', 'a cave bat, her own line, never a rat');
     assert.equal(pups[0].home, 'the-north-roost', 'born to her roost');
     assert.match(z.feed[0], /young bat drops from her fur/, 'told as a bat, not a rat');
+    for (let i = 0; i < 10; i++) { mother.nextBirthAt = now - 1; broodBirths(z, mother, now); }
+    assert.equal(z.creatures.size, 5, 'never more than five in the roost (2026-12-07)');
+    for (const c of z.creatures.values()) if (c.id !== 'm') c.roomId = 'out-flying';
     for (let i = 0; i < 10; i++) { mother.nextBirthAt = now - 1; broodBirths(z, mother, now); }
     assert.equal(z.creatures.size, 7, 'six young at most, as the brood rat');
     const zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
@@ -11922,6 +11927,25 @@ try {
     assert.match(v, /const floorInst = /, 'one-of-a-kind floor things answer look');
     assert.match(readFileSync(new URL('../src/parser.ts', import.meta.url), 'utf8'), /return \{ verb, arg: restWords\[0\] === "up" \? "sky" : "ground" \};/, 'look up and down');
     assert.match(readFileSync(new URL('../scripts/test-look.mjs', import.meta.url), 'utf8'), /PASS: one rule for who is seen/, 'and the world test runs them');
+  });
+  check('the compass offers no way the step refuses for water, cave flood or sea, and a flooded room is walked out of; look down in a den is its floor (2026-12-07)', () => {
+    const c = readFileSync(new URL('../src/chips.ts', import.meta.url), 'utf8');
+    const v = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
+    assert.match(readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8'), /export function wayUnderWater\(z: ZoneDO, toRoom: string\): boolean \{\n  return caveShift\.floodShut\(z, toRoom\) \|\| seaShut\(z, toRoom\);/, 'one test for water over a way');
+    assert.match(c, /!shutWays\.has\(e\.dir\) && !events\.wayUnderWater\(z, e\.to_room\)/, 'the compass asks it');
+    assert.match(c, /knownPathsHere\(z, session\)\) if \(!events\.wayUnderWater\(z, e\.to_room\)\)/, 'animal paths too');
+    assert.match(v, /if \(events\.wayUnderWater\(z, exit\.to_room\)\) \{/, 'the step asks the same');
+    assert.match(readFileSync(new URL('../src/den.ts', import.meta.url), 'utf8'), /\|earth floor\|ground\|earth\)\$\//, "the den's floor answers 'ground'");
+    const t = readFileSync(new URL('../scripts/test-look.mjs', import.meta.url), 'utf8');
+    assert.match(t, /the way out of the water is offered/, 'and the world test walks it');
+    assert.match(t, /and so is 'look down'/, 'and looks down in a lit den');
+  });
+  check('a fed hunter over its own kill eats it and kills no more; no room holds more than five by birth or by wandering (2026-12-07)', () => {
+    const a = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    assert.match(a, /const corpseHere = !!traces && traces\.some\(\(t\) => edibleBody\(t\) && !t\.prey\);/, "a hunter's own kill does not set it off again");
+    assert.match(a, /if \(count >= BROOD_CAP\) return;\n[^]*?if \(creaturesIn\(z, mother\.roomId\) >= CROWD_CAP\) return;/, 'no birth into a full room');
+    assert.match(a, /if \(!uncrowded\.length && exits\.length\) return;/, 'no wandering into a full room');
+    assert.match(readFileSync(new URL('../scripts/test-look.mjs', import.meta.url), 'utf8'), /a fed coyote over its own kill does not run down the next rat/, 'and the world test runs it');
   });
 
   check('a way under water is said in the room\'s words and stays listed; look takes the four between; a look at nothing in the gatehouse is told only to you (2026-12-07)', () => {

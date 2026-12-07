@@ -1755,7 +1755,10 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // must; and we never strand a creature with no other way to turn.)
     if (mode === "wander" && !creature.curious) {
       const uncrowded = exits.filter((e) => creaturesIn(z, e.to_room) < CROWD_CAP);
-      if (uncrowded.length) exits = uncrowded;
+      // Every way on full: it waits where it is this beat rather than make a
+      // sixth (2026-12-07: nine rats in one room). The next beat tries again.
+      if (!uncrowded.length && exits.length) return;
+      exits = uncrowded;
     }
     // Place-fear: a room this one has bad news about (a squeal, a whistle, its
     // own escape) gets steered around while the memory lasts. Home is exempt —
@@ -2528,7 +2531,10 @@ export async function predation(z: ZoneDO, creature: Creature, now: number): Pro
     const world = z.world!;
     const hungry = creature.hunger >= HUNGRY_AT;
     const traces = z.traces.get(creature.roomId);
-    const corpseHere = !!traces && traces.some(edibleBody);
+    // A body in the room sets a fed hunter off, but not one a hunter killed and is
+    // eating (2026-12-07): a coyote that ran down one rat in a room of them stood
+    // over its own kill and ran down the next, and the next, never fed.
+    const corpseHere = !!traces && traces.some((t) => edibleBody(t) && !t.prey);
     const floor = z.ground.get(creature.roomId);
     const baitHere = !!floor && floor.some((id) => world.itemTemplates.get(id)?.lure);
     // A FED FOX MAY KILL FOR NOTHING (SURPLUS_KILLERS) - decided below, once
@@ -3149,6 +3155,9 @@ export function broodBirths(z: ZoneDO, mother: Creature, now: number): void {
       if (c.templateId === young && c.home === mother.roomId) count++;
     }
     if (count >= BROOD_CAP) return;
+    // NOT INTO A FULL ROOM (2026-12-07): a nest room held the mother and eight of
+    // her young. She waits until some have gone out.
+    if (creaturesIn(z, mother.roomId) >= CROWD_CAP) return;
     const pupId = uuid();
     z.creatures.set(pupId, {
       id: pupId,

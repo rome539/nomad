@@ -1220,8 +1220,8 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   // with somebody already on the wrong side of it.
   // ...and the cave's low ways full to the roof with the wood's rain (cave-shift.ts):
   // the same law, the room you go to, never the one you are in.
-  if (caveShift.floodShut(z, exit.to_room)) return z.send(session, caveShift.shutLine(dir), "dmgin");
-  if (events.seaShut(z, exit.to_room)) {
+  if (events.wayUnderWater(z, exit.to_room)) {
+    if (caveShift.floodShut(z, exit.to_room)) return z.send(session, caveShift.shutLine(dir), "dmgin");
     return z.send(session, [
       `The way ${dir} is under water. Not a channel with a bottom you could find — the whole flat is sea, moving, with the tops of the reeds combing through it and no line anywhere in it to walk.`,
       `It will go out. It always does.`,

@@ -8057,6 +8057,12 @@ const EAST_QUARTER_ROOMS: Record<string, string[]> = {
     "the-old-drain", "the-lapwing-ground", "the-cattle-causey", "the-willow-holt-edge",
     "the-reed-edge", "the-reed-path", "the-bittern-pool", "the-marsh-sill", "the-causey-foot",
   ],
+  // THE WAGONWAY (mig 433): the south road run on from the Winding House to the shore.
+  wagonway: [
+    "the-wagonway-foot", "the-rail-bed", "the-wagon-cutting", "the-wagon-culvert", "the-weigh-house",
+    "the-sleeper-stack", "the-embankment", "the-floated-way", "the-passing-loop", "the-overturned-wagon",
+    "the-sea-brow", "the-brake-bank", "the-stone-yard", "the-staithe-road", "the-staithe",
+  ],
 };
 export const EAST_QUARTERS: Record<string, string> = {};
 for (const quarter in EAST_QUARTER_ROOMS) for (const id of EAST_QUARTER_ROOMS[quarter]) EAST_QUARTERS[id] = quarter;
@@ -8393,6 +8399,13 @@ export const QUARTER_AMBIENCE: Record<string, string[]> = {
     "The smell of the sea comes up off the levels on the wind, salt and weed and mud.",
     "Plovers cry out over the wet ground, tumbling, and settle again when nothing follows.",
     "The beck is louder for a moment as the wind turns, and then falls back to a murmur.",
+  ],
+  wagonway: [
+    "The wind comes along the line of the wagonway as if the cutting were made for it.",
+    "Gulls cry somewhere ahead, over the water, and the sound comes and goes with the wind.",
+    "A stone block shifts under your foot with a hollow knock, and settles back.",
+    "The smell of salt and weed comes up off the shore on the wind.",
+    "Somewhere behind you the beck talks to itself under the track.",
   ],
   // ---- THE OPEN GROUND'S FOUR (mig 193).
   siegelines: [
