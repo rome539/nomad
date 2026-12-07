@@ -129,11 +129,31 @@ function openRooms(z: ZoneDO, region: string): string[] {
   }
   return out;
 }
+// ---- EACH WANDERER'S OWN BOARD (rome, 2026-12-06) ----------------------------------
+// The keeper used to post one board for everyone, so a hunt was a race: the first
+// to kill the beast was paid and every other holder of the note had nothing. Now
+// he writes each wanderer their own four, on their own clock, and a beast on one
+// wanderer's board is on nobody else's while it stands there or is being hunted.
+export type Board = { jobs: Job[]; next: number; done: string[] };
+let building: Job[] = []; // the board being written, so its own makers can see it
+function allPosted(z: ZoneDO): Job[] {
+  const out = [...building];
+  for (const b of z.jobBoards.values()) out.push(...b.jobs);
+  return out;
+}
 function newId(z: ZoneDO): string {
+  const posted = allPosted(z);
   for (;;) {
     const id = Math.random().toString(36).slice(2, 6);
-    if (!z.jobBoard.some((j) => j.id === id)) return id;
+    if (!posted.some((j) => j.id === id)) return id;
   }
+}
+/** Beasts already somebody's work: on a board, or on a note being carried. */
+function huntedNow(z: ZoneDO): Set<string> {
+  const out = new Set<string>();
+  for (const j of allPosted(z)) if (j.kind === "hunt" && j.target) out.add(j.target);
+  for (const t of z.jobsTaken.values()) if (t.job.kind === "hunt" && t.job.target && !t.done) out.add(t.job.target);
+  return out;
 }
 /** When the next full-moon night begins, within `within` ms of now, or null. */
 function fullMoonWithin(now: number, within: number): number | null {
@@ -161,10 +181,11 @@ const MAKERS: Record<JobKind, Maker> = {
   },
   hunt(z, w, region) {
     const world = z.world!;
+    const taken = huntedNow(z);
     const live = [...z.creatures.values()].filter((c) => {
       const t = world.mobTemplates.get(c.templateId);
       return !!t && !t.is_boss && c.hp > 0 && c.aloft === undefined && z.variantBase.has(c.templateId)
-        && z.regionOf(c.roomId) === region && !z.jobBoard.some((j) => j.target === c.id);
+        && z.regionOf(c.roomId) === region && !taken.has(c.id);
     });
     if (!live.length) return null;
     const c = pick(live);
@@ -240,10 +261,11 @@ const MAKERS: Record<JobKind, Maker> = {
 };
 
 // ---- THE BOARD ---------------------------------------------------------------------
-/** Post a fresh board for every NPC that wants work done: kinds and countries spread. */
-export function postBoard(z: ZoneDO, now: number): void {
+/** Write this wanderer a fresh board, every NPC that wants work done on it: kinds and countries spread. */
+export function postBoard(z: ZoneDO, pubkey: string, now: number): Job[] {
+  z.jobBoards.delete(pubkey); // the old one comes down first: its beasts are free again
   const board: Job[] = [];
-  z.jobBoard = board; // ids are checked against the board being built
+  building = board; // ids and beasts are checked against the board being built
   for (const w of JOB_WANTS) {
     const usedKinds = new Set<JobKind>(), usedRegions = new Map<string, number>();
     for (let tries = 0; board.filter((j) => j.by === w.id).length < w.board && tries < 60; tries++) {
@@ -260,16 +282,22 @@ export function postBoard(z: ZoneDO, now: number): void {
       usedRegions.set(region, (usedRegions.get(region) ?? 0) + 1);
     }
   }
-  z.jobDone.clear(); // a fresh board: what you did off the old one is done with
+  building = [];
+  z.jobBoards.set(pubkey, { jobs: board, next: now + randInt(JOB_CHURN_MIN_MS, JOB_CHURN_MAX_MS), done: [] });
+  z.markSimDirty();
+  return board;
+}
+/** This wanderer's board, written fresh when they have none or theirs has turned over. */
+export function boardOf(z: ZoneDO, pubkey: string, now = Date.now()): Job[] {
+  const b = z.jobBoards.get(pubkey);
+  return b && now < b.next ? b.jobs : postBoard(z, pubkey, now);
 }
 
 export function tickJobs(z: ZoneDO, now: number): void {
   if (!z.world) return;
-  if (now >= z.nextJobChurnAt) {
-    z.nextJobChurnAt = now + randInt(JOB_CHURN_MIN_MS, JOB_CHURN_MAX_MS);
-    postBoard(z, now);
-    z.markSimDirty();
-  }
+  // A board whose time is up comes down, so its beasts can go on someone else's;
+  // its wanderer is written a new one the next time they look.
+  for (const [pk, b] of z.jobBoards) if (now >= b.next) { z.jobBoards.delete(pk); z.markSimDirty(); }
   // A job held too long lapses: the note is only paper now, and he will burn it.
   for (const [id, t] of z.jobsTaken) {
     if (now - t.at > JOB_KEEP_MS && !t.settling) { z.jobsTaken.delete(id); z.markSimDirty(); } // what is owed is never forgotten
@@ -390,16 +418,19 @@ async function takeAway(z: ZoneDO, s: Session, row: { item: CarriedItem; boxed: 
   await removeItemRow(z.env.DB, row.item.rowId);
 }
 
-export function findJob(z: ZoneDO, arg: string): Job | undefined {
+export function findJob(z: ZoneDO, s: Session, arg: string): Job | undefined {
+  const board = boardOf(z, s.pubkey);
   const a = arg.trim().toLowerCase();
   const n = Number.parseInt(a, 10);
-  if (Number.isFinite(n) && String(n) === a) return z.jobBoard[n - 1];
-  return z.jobBoard.find((j) => j.id === a) ?? z.jobBoard.find((j) => nameMatches(jobLine(z, j), a));
+  if (Number.isFinite(n) && String(n) === a) return board[n - 1];
+  return board.find((j) => j.id === a) ?? board.find((j) => nameMatches(jobLine(z, j), a));
 }
+function doneOf(z: ZoneDO, s: Session): string[] { return z.jobBoards.get(s.pubkey)?.done ?? []; }
 
 export async function take(z: ZoneDO, s: Session, job: Job): Promise<string> {
   if (liveNotes(z, s.items).length) return "You are already carrying a note of his. Finish that work, or drop it, first.";
-  if (z.jobDone.get(s.pubkey)?.includes(job.id)) return "You have taken that one already. It stands for someone else.";
+  if (!boardOf(z, s.pubkey).some((j) => j.id === job.id)) return "That job has come off the board.";
+  if (doneOf(z, s).includes(job.id)) return "You have taken that one already.";
   if (job.kind === "hunt" && !z.creatures.has(job.target!)) return "He crosses that one off. It is dead already.";
   if (job.kind === "carry" && s.roomId !== job.from) return `The parcel is taken up at ${roomName(z, job.from)}, not here.`;
   if (!z.packRoom(s, JOB_NOTE)) return "Your pack is full. Make room for his note first.";
@@ -418,7 +449,7 @@ export async function take(z: ZoneDO, s: Session, job: Job): Promise<string> {
     z.refreshRoomCtx(job.room!);
   }
   z.jobsTaken.set(noteId, { job: { ...job }, at: Date.now(), by: s.pubkey, count: job.kind === "cull" ? 0 : undefined });
-  z.jobDone.set(s.pubkey, [...(z.jobDone.get(s.pubkey) ?? []), job.id]); // one taking of a posting each
+  z.jobBoards.get(s.pubkey)?.done.push(job.id); // taken once, off your own board
   z.markSimDirty();
   return job.kind === "carry"
     ? `The keeper writes it out on a scrap of paper and hands you that and a sealed parcel. "${roomName(z, job.to)}. Nowhere else."`
@@ -630,8 +661,8 @@ async function give(z: ZoneDO, s: Session, itemId: string, n: number, verb: stri
 
 // ---- WHAT THE BOARD SHOWS, IN TEXT AND IN THE WINDOW ----------------------------------------
 export function boardLines(z: ZoneDO, s: Session): string[] {
-  const done = new Set(z.jobDone.get(s.pubkey) ?? []);
-  const lines = z.jobBoard.map((j, i) => `  ${i + 1}. ${jobLine(z, j)} ${pips(j.diff)} Pays: ${payWord(z, j)}.${done.has(j.id) ? " (taken)" : ""}`);
+  const done = new Set(doneOf(z, s));
+  const lines = boardOf(z, s.pubkey).map((j, i) => `  ${i + 1}. ${jobLine(z, j)} ${pips(j.diff)} Pays: ${payWord(z, j)}.${done.has(j.id) ? " (taken)" : ""}`);
   return lines.length ? ["Work the keeper wants done:", ...lines] : ["The keeper has no work posted just now."];
 }
 /** The notes you hold, in the pack and (at a gate) the lockbox. */
@@ -648,11 +679,12 @@ export async function mineLines(z: ZoneDO, s: Session, box = false): Promise<str
   return (await heldNotes(z, s, box)).map(([, t]) => `The keeper's note: ${noteLine(z, t)}`);
 }
 export async function boardFrame(z: ZoneDO, s: Session) {
-  const done = new Set(z.jobDone.get(s.pubkey) ?? []);
+  const board = boardOf(z, s.pubkey);
+  const done = new Set(doneOf(z, s));
   const held = await heldNotes(z, s, true);
   const t = held[0]?.[1];
   return {
-    jobs: z.jobBoard.map((j) => ({ id: j.id, line: jobLine(z, j), diff: j.diff, pay: payWord(z, j), done: done.has(j.id), mine: held.some(([, h]) => h.job.id === j.id) })),
+    jobs: board.map((j) => ({ id: j.id, line: jobLine(z, j), diff: j.diff, pay: payWord(z, j), done: done.has(j.id), mine: held.some(([, h]) => h.job.id === j.id) })),
     mine: t ? { id: t.job.id, line: jobLine(z, t.job), progress: progressLine(z, t), pay: payWord(z, t.job) } : null,
   };
 }
@@ -684,7 +716,7 @@ export async function cmdJob(z: ZoneDO, s: Session, arg: string, atBoard: boolea
     return mine.length ? mine.join("\n") : "You are not carrying a note of his. The keeper posts work at the gates.";
   }
   if (m) {
-    const job = findJob(z, m[2]);
+    const job = findJob(z, s, m[2]);
     if (!job) return "That isn't on the board. 'job' shows what he wants done.";
     return take(z, s, job);
   }

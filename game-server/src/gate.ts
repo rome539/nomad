@@ -389,7 +389,7 @@ export function forceCloseGateUI(session: Session): void {
 export function bountyGuard(z: ZoneDO, session: Session): string | null {
   if (!z.world!.entryRooms.has(session.roomId)) return "The keeper keeps his board at the gates.";
   if (z.inCombat(session)) return "Not while something is trying to kill you.";
-  if (!z.jobBoard.length) return "The board is bare. The keeper hasn't posted anything just now.";
+  if (!jobs.boardOf(z, session.pubkey).length) return "The board is bare. The keeper hasn't posted anything just now.";
   return null;
 }
 
@@ -426,7 +426,7 @@ export async function handleBounty(z: ZoneDO, session: Session, frame: any): Pro
   if (action === "close") return leaveBounty(z, session);
   // THE WORK, FROM THE WINDOW: the same take, hand-in and drop as 'job' (jobs.ts)
   if (action === "job-take") {
-    const job = z.jobBoard.find((j) => j.id === String(frame.row ?? ""));
+    const job = jobs.boardOf(z, session.pubkey).find((j) => j.id === String(frame.row ?? ""));
     return sendBounty(z, session, job ? await jobs.take(z, session, job) : "That job has come off the board.");
   }
   if (action === "job-hand") return sendBounty(z, session, await jobs.handIn(z, session));

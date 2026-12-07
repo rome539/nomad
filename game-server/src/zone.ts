@@ -439,10 +439,8 @@ export class ZoneDO implements DurableObject {
   public nextGlutAt = 0;
   public fenceMats = new Map<string, { n: number; at: number }>(); // the keeper's materials (gate.matLeft)
   // THE WORK ON THE BOARD (jobs.ts): what is posted, and who is doing what
-  public jobBoard: jobs.Job[] = [];
-  public nextJobChurnAt = 0;
+  public jobBoards = new Map<string, jobs.Board>(); // pubkey -> that wanderer's own board (2026-12-06)
   public jobsTaken = new Map<string, jobs.TakenJob>(); // keyed by the keeper's note (its journalId): the note is the job
-  public jobDone = new Map<string, string[]>(); // pubkey -> postings that wanderer has taken off this board
   // The hatch's shelf-rotation clock (gate.tickFence). Lived at module scope
   // until 2026-08-20, which reset it on every isolate/eviction — the shelf
   // could sit unrotated forever. Persisted with the rest of the sim meta now.
@@ -891,10 +889,8 @@ export class ZoneDO implements DurableObject {
       this.fenceMats = new Map(Object.entries(saved.fenceMats ?? {}));
       this.glut = new Map(Object.entries(saved.glut ?? {}));
       this.nextGlutAt = saved.nextGlutAt ?? 0;
-      this.jobBoard = saved.jobBoard ?? [];
-      this.nextJobChurnAt = saved.nextJobChurnAt ?? 0;
+      this.jobBoards = new Map(Object.entries(saved.jobBoards ?? {}));
       this.jobsTaken = new Map(Object.entries(saved.jobsTaken ?? {}));
-      this.jobDone = new Map(Object.entries(saved.jobDone ?? {}));
       this.nextFenceChurnAt = saved.nextFenceChurnAt ?? 0;
       this.keeperBowl = saved.keeperBowl ?? [];
       this.bloodOn = new Map(Object.entries(saved.bloodOn ?? {}));
@@ -1384,10 +1380,8 @@ export class ZoneDO implements DurableObject {
       fenceMats: Object.fromEntries(this.fenceMats),
       glut: Object.fromEntries(this.glut),
       nextGlutAt: this.nextGlutAt,
-      jobBoard: this.jobBoard,
-      nextJobChurnAt: this.nextJobChurnAt,
+      jobBoards: Object.fromEntries(this.jobBoards),
       jobsTaken: Object.fromEntries(this.jobsTaken),
-      jobDone: Object.fromEntries([...this.jobDone].filter(([, d]) => d.length)),
       nextFenceChurnAt: this.nextFenceChurnAt,
       keeperBowl: this.keeperBowl,
       bloodOn: Object.fromEntries(this.bloodOn),
@@ -1493,10 +1487,8 @@ export class ZoneDO implements DurableObject {
     this.fenceMats.clear();
     this.glut.clear();
     this.nextGlutAt = 0;
-    this.jobBoard = [];
-    this.nextJobChurnAt = 0;
+    this.jobBoards.clear();
     this.jobsTaken.clear();
-    this.jobDone.clear();
     this.nextFenceChurnAt = 0;
     this.keeperBowl = [];
     this.diceGames.clear();

@@ -160,7 +160,7 @@ const META_FIELDS = [
   "bloodOn", "nextStoneAt", "nextBrandAt", "nextSmokeTorchAt", "nextCarrionAt", "rot", "inGatehouse", "inDen", "board", "stoneNames",
   "campfires", "cacheSpent", "cacheRoom", "nextSurfaceAt", "events", "fishStock", "works", "nextWorksAt", "nextChainmanAt", "snowUntil",
   "nests", "nextFenceChurnAt", "keeperBowl",
-  "jobBoard", "nextJobChurnAt", "jobsTaken", "jobDone",
+  "jobBoards", "jobsTaken",
 ] as const satisfies readonly MetaField[];
 // Errors when a MetaField is missing from META_FIELDS (the type collapses to
 // the missing names instead of `true`, and `true` no longer assigns).

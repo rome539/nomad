@@ -86,7 +86,7 @@ try {
    ['forge','forging',gate.handleForge,{action:'craft',row:'missing-recipe'}],
    ['bounty','bountying',gate.handleBounty,{action:'refresh'}],
  ]) {
-   if(type==='bounty') { next.nextJobChurnAt=0;jobs.tickJobs(next,Date.now());assert(next.jobBoard.length,'the board has work');await next.persist(); }
+   if(type==='bounty') { assert(jobs.boardOf(next,restored.pubkey).length,'their board has work');await next.persist(); }
    await handler(next,restored,{action:'open'});
    assert.equal(restored[flag],true,type+' opens: '+JSON.stringify(frames.filter(f=>f.text).map(f=>f.text)));
    if(type==='trade') {

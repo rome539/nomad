@@ -47,10 +47,10 @@ try {
   const seen = new Map(), regions = new Set();
   let fights = 0;
   for (let i = 0; i < 120; i++) {
-    jobs.postBoard(z, now + i * 1000);
-    assert.equal(z.jobBoard.length, 4, 'the keeper posts four');
-    assert.equal(new Set(z.jobBoard.map((j) => j.id)).size, 4, 'each with its own id');
-    for (const j of z.jobBoard) {
+    const posted = jobs.postBoard(z, me.pubkey, now + i * 1000);
+    assert.equal(posted.length, 4, 'the keeper posts four');
+    assert.equal(new Set(posted.map((j) => j.id)).size, 4, 'each with its own id');
+    for (const j of posted) {
       seen.set(j.kind, (seen.get(j.kind) ?? 0) + 1);
       assert.ok(j.diff >= 1 && j.diff <= 5, 'difficulty 1-5');
       if (!['hunt', 'cull'].includes(j.kind)) assert.ok(j.diff <= 3, 'a walk is never past three dots: ' + j.kind + ' ' + j.diff);
@@ -71,7 +71,27 @@ try {
   assert.ok(fights > 0, 'some fights are hard enough for four dots');
   console.log('PASS: 120 boards, every kind posted:', JSON.stringify(Object.fromEntries(seen)));
 
-  const board = (kind) => { for (let i = 0; i < 400; i++) { jobs.postBoard(z, now); const j = z.jobBoard.find((x) => x.kind === kind); if (j) return j; } throw new Error('no ' + kind); };
+  // EACH WANDERER HAS THEIR OWN BOARD (2026-12-06): yours is not theirs, a beast on
+  // one board is on no other, and a board turns over on its own clock
+  {
+    const them = { pubkey: 'other-jobber', name: 'Other', roomId: me.roomId, items: [], away: false, hp: 100, maxHp: 100, ws: { send: () => {} } };
+    z.sessions.set(them.pubkey, them);
+    z.jobBoards.clear();
+    for (let i = 0; i < 60; i++) {
+      const mine = jobs.postBoard(z, me.pubkey, now), theirs = jobs.postBoard(z, them.pubkey, now);
+      assert.equal(new Set([...mine, ...theirs].map((j) => j.id)).size, 8, 'no posting is on both boards');
+      const a = new Set(mine.filter((j) => j.kind === 'hunt').map((j) => j.target));
+      for (const j of theirs) if (j.kind === 'hunt') assert.ok(!a.has(j.target), 'a beast on my board is on nobody else\'s');
+    }
+    assert.equal(jobs.boardOf(z, me.pubkey, now), z.jobBoards.get(me.pubkey).jobs, 'the same board until it turns over');
+    const turn = z.jobBoards.get(me.pubkey).next;
+    jobs.tickJobs(z, turn);
+    assert.ok(!z.jobBoards.has(me.pubkey), 'a board whose time is up comes down');
+    assert.equal(jobs.boardOf(z, me.pubkey, turn).length, 4, 'and a fresh one is written when you look');
+    z.sessions.delete(them.pubkey);
+  }
+
+  const board = (kind, who = me) => { for (let i = 0; i < 400; i++) { const j = jobs.postBoard(z, who.pubkey, now).find((x) => x.kind === kind); if (j) return j; } throw new Error('no ' + kind); };
   const at = (room) => { me.roomId = room; };
   const has = (id) => me.items.filter((c) => c.itemId === id).length;
   const myNote = () => me.items.find((c) => c.itemId === JOB_NOTE);
@@ -250,7 +270,7 @@ try {
     await z.persist();
     const back = new ZoneDO(state, env);
     await back.init('door');
-    assert.equal(back.jobBoard.length, 4, 'the board comes back');
+    assert.equal(back.jobBoards.get(me.pubkey)?.jobs.length, 4, 'your board comes back');
     assert.equal(back.jobsTaken.get(myNote().journalId)?.job.id, j.id, 'and the job on the note');
   }
   // THE TYPED COMMAND AND THE WINDOW SAY THE SAME
@@ -283,7 +303,8 @@ try {
     assert.equal(z.jobsTaken.has(note.journalId), false, 'and it is settled');
     assert.equal(t.by, me.pubkey, 'though the keeper wrote it for the one who took it');
     // a hunt note's kill counts for whoever carries it at the kill
-    const h = board('hunt');
+    const h = board('hunt', other);
+    assert.match(await jobs.take(z, me, h), /come off the board/, 'one wanderer cannot take work off another\'s board');
     await jobs.take(z, other, h);
     const hn = other.items.find((c) => c.itemId === JOB_NOTE);
     other.items.splice(other.items.indexOf(hn), 1); me.items.push(hn);

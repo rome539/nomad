@@ -434,10 +434,8 @@ export interface SimState {
   nextWorksAt?: number; // ms epoch the world next considers shutting a gatehouse
   snowUntil?: number; // ms the mountain's snow lasts to (the season outlasts the cold that made it; 0 = no snow)
   nests?: Record<string, string[]>; // corvid nests: nest roomId -> gear the raven carried home (ABSTRACT — off the floor, visible only through feeding/raiding the nest itself)
-  jobBoard?: import("./jobs").Job[]; // the work the keeper has posted (jobs.ts)
-  nextJobChurnAt?: number; // ms the work board next turns over
+  jobBoards?: Record<string, import("./jobs").Board>; // pubkey -> that wanderer's own board and when it turns over (jobs.ts)
   jobsTaken?: Record<string, import("./jobs").TakenJob>; // the keeper's note (its journalId) -> the job written on it
-  jobDone?: Record<string, string[]>; // pubkey -> job ids done off the CURRENT board (cleared at churn)
   nextFenceChurnAt?: number; // ms the hatch's shelf next churns (persisted since 2026-08-20 — a module-level clock reset on every eviction, so a busy market's rotation could be deferred forever)
   keeperBowl?: string[]; // the bones: trophies the keeper has won off people at the gatehouse bench, and what he can put up against a stake (dice.ts)
 }

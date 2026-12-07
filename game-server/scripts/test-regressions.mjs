@@ -11887,6 +11887,16 @@ try {
     } finally { crypto.getRandomValues = grv; Object.assign(T_beats.wx, wx0); }
   });
 
+  check('each wanderer has their own board, and a beast on one board is on no other (2026-12-06)', () => {
+    const j = readFileSync(new URL('../src/jobs.ts', import.meta.url), 'utf8');
+    assert.ok(!/z\.jobBoard\b/.test(j) && !/z\.jobDone\b/.test(j), 'no one board for everyone left in the jobs');
+    assert.match(j, /export function boardOf\(z: ZoneDO, pubkey: string, now = Date\.now\(\)\): Job\[\]/, 'a board is asked for by whose it is');
+    assert.match(j, /&& z\.regionOf\(c\.roomId\) === region && !taken\.has\(c\.id\);/, 'a hunt never picks a beast already on a board or a note');
+    assert.match(j, /if \(!boardOf\(z, s\.pubkey\)\.some\(\(jb\) => jb\.id === job\.id\)\) return "That job has come off the board\.";|if \(!boardOf\(z, s\.pubkey\)\.some\(\(j\) => j\.id === job\.id\)\) return "That job has come off the board\.";/, 'nobody takes work off another\'s board');
+    const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zs, /jobBoards: Object\.fromEntries\(this\.jobBoards\),/, 'every board is saved with the world');
+  });
+
   check('the forge rows keep their last word whole in every browser: no zero track, the state sized to its words (2026-12-06)', () => {
     const page = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.ok(page.includes('#forge .mud-row{grid-template-columns:minmax(0,1fr) max-content!important}'), 'two tracks, the state as wide as its words');
