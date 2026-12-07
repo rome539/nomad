@@ -64,7 +64,12 @@ export async function milestoneRead(z: ZoneDO, session: Session): Promise<void> 
   // THE ROAD'S RECORD is cut on the same stone (chronicle.ts): read it with the names.
   const record = (await chronicle.recordAt(z, session.roomId)).trim();
   if (!cut.length) {
-    return z.send(session, `The old cut has weathered past reading, and below it the stone is bare. Nobody has set their name down here. (carve)` + (record ? `\n${record}` : ""), "lore");
+    // THE DROWNED STONE KEEPS ITS OLD NAMES (2026-12-07): its own words have
+    // names above the waterline, scratched over older ones, so its read cannot call it bare.
+    const old = session.roomId === "the-drowned-milestone"
+      ? "Above the waterline the old names are scratched shallow, one over another, none of them anybody you could ask after. Nobody living has set a name down among them."
+      : "The old cut has weathered past reading, and below it the stone is bare. Nobody has set their name down here.";
+    return z.send(session, `${old} (carve)` + (record ? `\n${record}` : ""), "lore");
   }
   // The whole point of there being TWO stones: a name on both is somebody who
   // went on. Nothing tracks that — the comparison IS the record.
@@ -785,7 +790,7 @@ export async function cmdStudy(z: ZoneDO, session: Session, arg: string): Promis
   // living wolf in the room is never mistaken for the one on the floor; and
   // with nothing living by that name here, the body answers anyway.
   const ask = study.asksForDead(arg);
-  const living = ask.dead ? null : z.findCreatureIn(session.roomId, arg);
+  const living = ask.dead ? null : z.findCreatureIn(session.roomId, arg, session);
   // You can't study what you can't see — a hidden lurker isn't there yet,
   // unless a light has caught it, as the look shows (ai.lurkerFoundBy).
   // ...AND ONE GONE BACK INTO THE DARK MID-FIGHT is not there to anyone (2026-12-02:

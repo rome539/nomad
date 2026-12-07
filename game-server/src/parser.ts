@@ -133,6 +133,10 @@ export const DIRECTIONS: Record<string, string> = {
   w: "west", west: "west",
   u: "up", up: "up",
   d: "down", down: "down",
+  // THE FOUR BETWEEN (rome, 2026-12-07): a way whose room lies off on a diagonal
+  // is called by that diagonal (mig 432), so you go northwest to what is northwest.
+  nw: "northwest", northwest: "northwest", ne: "northeast", northeast: "northeast",
+  sw: "southwest", southwest: "southwest", se: "southeast", southeast: "southeast",
 };
 
 export const VERB_ALIASES: Record<string, Verb> = {
@@ -428,6 +432,11 @@ export function parse(input: string): ParseResult | null {
     // "go up" / "climb down" / "listen up": the particle IS the direction.
     if ((verb === "go" || verb === "listen") && DIRECTIONS[restWords[0]] && restWords.length === 1) {
       return { verb, arg: DIRECTIONS[restWords[0]] };
+    }
+    // "look up" is the sky (or the roof or the rock over you), "look down" the
+    // ground: as particles they were swallowed and gave the whole room (2026-12-07)
+    if (verb === "look" && restWords.length === 1 && (restWords[0] === "up" || restWords[0] === "down")) {
+      return { verb, arg: restWords[0] === "up" ? "sky" : "ground" };
     }
     restWords.shift();
   }

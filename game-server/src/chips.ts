@@ -3,7 +3,7 @@
 // tappable). Out of the spine; zone.ts keeps one-line delegates so the many
 // call sites (every command, every tick, gate.ts, ai.ts) stay unchanged.
 import type { ZoneDO } from "./zone";
-import type { Session, Creature } from "./zone-types";
+import type { Session, Creature, Trace } from "./zone-types";
 import * as campfire from "./campfire";
 import * as events from "./events";
 import * as pvp from "./pvp";
@@ -71,6 +71,14 @@ export function noteEmote(s: Session, verb: string): void {
 // WHAT IS LYING ON THE GROUND HERE: the bodies the picture draws, and the room
 // text names, the same list for both (text-and-picture, 2026-11-10).
 export function bodiesIn(z: ZoneDO, roomId: string): string[] {
+  return bodyRefs(z, roomId).map((b) => b.id);
+}
+/** THE BODIES A ROOM SHOWS, EACH WITH WHAT IT IS (2026-12-07): the trace it
+ *  lies as, or the animal eating it. The picture, the room's words and a close
+ *  look all read this one list, so a body named is a body that answers, and an
+ *  older one the room no longer shows never stands in for it. */
+export type BodyRef = { id: string; tr?: Trace; eater?: Creature };
+export function bodyRefs(z: ZoneDO, roomId: string): BodyRef[] {
   const world = z.world!;
   // AND WHAT IS LYING ON THE GROUND. A body is not a two-second flourish: the
   // blood stays six hours and a scavenger comes to eat it, so the picture keeps
@@ -78,7 +86,7 @@ export function bodiesIn(z: ZoneDO, roomId: string): string[] {
   // as a battlefield, not fill the row. THE NEWEST THREE (rome, 2026-10-24: a
   // fourth kill lay there undrawn while the study chip named it), so the body
   // you just made is always one you can see.
-  const dead: string[] = [];
+  const dead: BodyRef[] = [];
   // THE ONES THAT COME BACK ARE NOT NORMAL BODIES (rome, 2026-09-29). The hound
   // and every boss are one of a kind, each in its own room, and when one is put
   // down it is back in that room before long - so every kill left another body
@@ -98,7 +106,7 @@ export function bodiesIn(z: ZoneDO, roomId: string): string[] {
       if (posted || heldBody) continue;
       heldBody = true;
     }
-    dead.push(id);
+    dead.push({ id, tr });
   }
   // A BODY BEING EATEN IS DRAWN UNDER ITS EATER (rome, 2026-11-08: an owl on its
   // kill over bare ground, then a dancer on a carcass the same). A hunter's kill
@@ -106,8 +114,8 @@ export function bodiesIn(z: ZoneDO, roomId: string): string[] {
   // same, so while the meal lasts the picture lays what is being eaten, kill or
   // carcass; it goes when the meal ends (the beat refreshes the picture then).
   for (const c of z.creaturesInRoom(roomId)) {
-    if ((c.eatingOn !== "kill" && c.eatingOn !== "carrion") || !c.eatingWhat || !ai.eatingNow(c) || dead.includes(c.eatingWhat)) continue;
-    dead.unshift(c.eatingWhat);
+    if ((c.eatingOn !== "kill" && c.eatingOn !== "carrion") || !c.eatingWhat || !ai.eatingNow(c) || dead.some((b) => b.id === c.eatingWhat)) continue;
+    dead.unshift({ id: c.eatingWhat, eater: c });
     if (dead.length > 3) dead.pop();
   }
   return dead;

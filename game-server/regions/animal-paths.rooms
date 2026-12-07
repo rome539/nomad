@@ -74,11 +74,11 @@
 
 ## the-shelf-under | attachment: the lynx's line between the shelves
 !existing
-> south the-south-shelf key:beast-path
+> southeast the-south-shelf key:beast-path
 
 ## the-south-shelf | attachment: the lynx's line between the shelves
 !existing
-> north the-shelf-under key:beast-path
+> northwest the-shelf-under key:beast-path
 
 ## the-rib-gap | attachment: a goat track up the rib
 !existing

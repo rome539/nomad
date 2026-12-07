@@ -52,8 +52,8 @@
 # waste's. Build the two slabs together.
 ## the-gap-in-the-trees | attachment: the road's end looks north and south
 !existing
-> north the-hurdle-gate
-> south the-waste-edge
+> northwest the-hurdle-gate
+> southeast the-waste-edge
 
 ## the-birch-edge | attachment: out of the wood, east
 !existing
@@ -61,17 +61,17 @@
 
 ## the-wind-shorn-edge | attachment: out of the wood, east
 !existing
-> east the-old-assart
+> southeast the-old-assart
 
 ## the-outer-scrub | attachment: out of the wood, east
 !existing
-> east the-thorn-hedge
+> southeast the-thorn-hedge
 
 # ---- y=1: the lane along the wood -------------------------------------------
 
 ## the-hurdle-gate | The Hurdle Gate
 A gap in a bank and ditch, with a hurdle across it — woven hazel, grey and light as basketwork, dropped into two posts. It was made to keep stock in, not people out, and it still would. Beyond it the ground opens and goes green in a way the wood has not been since you entered it, and the sky is back.
-> south the-gap-in-the-trees
+> southeast the-gap-in-the-trees
 > west the-birch-edge
 > east the-drift-lane
 > north the-old-assart
@@ -97,7 +97,7 @@ A bare circle of hard ground where carts were backed and swung, still bare, the 
 ## the-old-assart | The Old Assart
 This was taken out of the wood with axes and fire, and you can still see the shape of the taking: the field is a rough oval and the trees stand around it in a wall, and every stump inside was grubbed out by somebody who then had to carry it somewhere. Grass now, thigh-high, and going back to thorn at the edges.
 > south the-hurdle-gate
-> west the-wind-shorn-edge
+> northwest the-wind-shorn-edge
 > east the-cow-pasture
 > north the-thorn-hedge
 
@@ -125,7 +125,7 @@ A shelf of level grass with the village well in the middle of it — a stone rin
 ## the-thorn-hedge | The Thorn Hedge
 A hedge laid by hand — every stem half-cut and bent over and woven along, a craft that takes years to learn — and then left, so it has grown up out of its own weaving into a line of small crooked trees standing in a row with their old wounds healed over sideways. It marks a boundary nobody argues about now.
 > south the-old-assart
-> west the-outer-scrub
+> northwest the-outer-scrub
 > east the-ridge-and-furrow
 > north the-far-furlong
 

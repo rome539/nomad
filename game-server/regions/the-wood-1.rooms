@@ -36,7 +36,7 @@ The wood does not start gradually. One step the light is grey and open and the t
 > east the-gap-in-the-trees
 > west the-deer-path
 > north the-birch-edge
-> south the-bramble-margin
+> southeast the-bramble-margin
 
 ## the-birch-edge | The Birch Edge
 Birch grows in the poor ground along the wood's margin, thin and white and close-ranked, all of it leaning the same way from a wind that does not reach in this far any more. You can still see daylight through it if you look back east.
@@ -45,7 +45,7 @@ Birch grows in the poor ground along the wood's margin, thin and white and close
 
 ## the-bramble-margin | The Bramble Margin
 Bramble has taken the whole southern edge, chest-high and grown through itself in loops, and there is one way through it that was not cut by anything with hands. It closes behind you at about knee height.
-> north the-eaves
+> northwest the-eaves
 > west the-nettle-glade
 
 # ---- column 1 --------------------------------------------------------------
@@ -181,7 +181,7 @@ Ivy has come up every trunk and out along every branch until the shapes overhead
 
 ## the-close-dark | The Close Dark
 Trunks in every direction at about the same spacing, going back into a green-brown dimness that ends wherever your eye gives up. The floor is leaf-mould, deep and soft and unmarked. There is a fallen limb here, half rotted, with a fern growing out of the split.
-> west the-same-tree
+> northwest the-same-tree
 > east the-turning
 
 ## the-turned-ground | The Turned Ground
@@ -193,7 +193,7 @@ The floor has been worked over — turned, rooted through, the leaf-litter throw
 ## the-same-tree | The Same Tree
 A beech with a burl on it the size of a head, grey bark, one dead branch out to the left, standing among others. You have not seen this tree before. You are fairly sure you have not seen this tree before.
 > north the-turned-ground
-> east the-close-dark
+> southeast the-close-dark
 
 ## the-listening-stand | The Listening Stand
 Somewhere close, a wood-pigeon is working through its two notes over and over, and it does not stop or move when you do. Everything else here has decided to be quiet. The trees are ordinary. The quiet is not, quite.

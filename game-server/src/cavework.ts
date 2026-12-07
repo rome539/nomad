@@ -32,7 +32,7 @@ export const DIG_ODDS = 1 / 60;               // per look, per packed room: abou
 export const CRAWL_CAP = 8;
 export const CRAWL_FALLS_MS = 2 * 3_600_000;
 
-const OPPOSITE: Record<string, string> = { north: "south", south: "north", east: "west", west: "east", up: "down", down: "up" };
+const OPPOSITE: Record<string, string> = { north: "south", south: "north", east: "west", west: "east", up: "down", down: "up", northwest: "southeast", southeast: "northwest", northeast: "southwest", southwest: "northeast" };
 
 interface Silk { a: string; b: string; tended: number }
 // A crawl dug round a fall or a slab (2026-12-02) carries the blockage it belongs to

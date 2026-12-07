@@ -719,7 +719,8 @@ export function isBuilt(d: Den, key: string): boolean {
 function needsName(key: string): string {
   return key === "barred" ? "the bar on the door" : DEN_BUILDS[key]?.name.replace(/^a /, "the ") ?? key;
 }
-const DIR_WORDS: Record<string, string> = { north: "north", south: "south", east: "east", west: "west", up: "up", down: "down", n: "north", s: "south", e: "east", w: "west", u: "up", d: "down" };
+const DIR_WORDS: Record<string, string> = { north: "north", south: "south", east: "east", west: "west", up: "up", down: "down", n: "north", s: "south", e: "east", w: "west", u: "up", d: "down",
+  northwest: "northwest", northeast: "northeast", southwest: "southwest", southeast: "southeast", nw: "northwest", ne: "northeast", sw: "southwest", se: "southeast" };
 
 // Half-done work, by holder. In memory: a restart loses the beats, never the
 // materials (those leave the pack only when the work is finished).
@@ -1400,13 +1401,58 @@ export async function cmdDen(z: ZoneDO, session: Session): Promise<void> {
 export function windowLine(z: ZoneDO, session: Session): string {
   const den = insideOf(z, session.pubkey);
   if (!den || !den.barred) return "";
+  // ONLY WHO IS OUT IN THE OPEN AND CAN BE SEEN (2026-12-07): somebody in
+  // another house is behind their own walls, the fog hides the yard, and the one
+  // waiting at your own door is the first a shutter shows.
+  if (events.foggy(z, session.roomId)) return "Through the shutter: fog, and nothing in it you can make out.";
+  const outside = (roomId: string) => [...z.sessions.values()]
+    .filter((s) => s.roomId === roomId && s.pubkey !== session.pubkey && s.hp > 0 && z.reachable(s) && !z.inDen.has(s.pubkey) && (!z.isDark(roomId) || z.roomLit(roomId) || z.carriesLight(s)))
+    .map((s) => s.name);
   const seen: string[] = [];
+  const door = outside(session.roomId);
+  if (door.length) seen.push(`${door.join(" and ")} — at your door`);
   for (const e of z.world!.exits.get(session.roomId) ?? []) {
-    const who = [...z.sessions.values()].filter((s) => s.roomId === e.to_room && s.pubkey !== session.pubkey && s.hp > 0);
-    if (who.length) seen.push(`${who.map((s) => s.name).join(" and ")} — ${e.dir}`);
+    const who = outside(e.to_room);
+    if (who.length) seen.push(`${who.join(" and ")} — ${e.dir}`);
   }
   if (!seen.length) return "";
   return `Through the shutter: ${seen.join("; ")}.`;
+}
+
+/** A CLOSE LOOK INSIDE A HOUSE (2026-12-07): the room's words name a shelf,
+ *  a bed, a hearth, and 'look shelf' refused them. What the house has answers;
+ *  what it has not been given is not there. Read-only: nothing on the shelf is
+ *  touched or rusted by looking. null: not inside, or nothing by that name. */
+export async function lookInside(z: ZoneDO, session: Session, arg: string): Promise<string | null> {
+  const d = keepingDen(z, session);
+  if (!d) return null;
+  const a = arg.trim().toLowerCase().replace(/^(the|a|an|my|your)\s+/, "");
+  if (/^(shelf|shelves|corner)$/.test(a)) {
+    const held = await loadContainer(z.env.DB, session.pubkey, container(d.roomId));
+    if (!held.length) return "A plank shelf along the back wall. Your corner of it is bare.";
+    const names = new Map<string, number>();
+    for (const c of held) { const n = z.world!.itemTemplates.get(c.itemId)?.name ?? c.itemId; names.set(n, (names.get(n) ?? 0) + 1); }
+    return `A plank shelf along the back wall. On your corner of it: ${[...names].map(([n, k]) => k > 1 ? `${n} (x${k})` : n).join(", ")}.`;
+  }
+  const parts: [RegExp, boolean, string][] = [
+    [/^(bed|frame bed|hides?|bunk)$/, true, "A frame bed of lashed poles with hides thrown over it. It smells of smoke and of whoever slept in it last."],
+    [/^(mat|rush mat|rushes|floor|earth floor)$/, true, "A rush mat over beaten earth, worn through where the door swings."],
+    [/^(walls?|timber|split timber)$/, true, "Split timber, the gaps stopped with moss and clay. The weather finds its way in here and there, and not far."],
+    [/^(roof|ceiling)$/, true, "Poles and thatch overhead, black from the inside."],
+    [/^(door|bar)$/, true, d.barred ? "The door is shut and the bar is down across it." : "The door stands on its leather hinges, the bar leaning beside it."],
+    [/^(hearth|grate|stones|fire|smoke-hole|smoke hole)$/, !!d.hearth, "A ring of stones with an iron grate in it, and the smoke-hole cut in the roof above to draw it."],
+    [/^(rack|wood rack)$/, !!d.rack || !!d.smoke, d.smoke ? "A rack of split wood hangs over the hearth, black with smoke." : "A second rack of split wood pinned up beside the shelf."],
+    [/^(larder)$/, !!d.larder, "One corner boxed in with split wood and lined with leather, cool out of the sun."],
+    [/^(rattle|cord|bones)$/, !!d.rattle, "A cord of bone and horn strung across the inside of the door. Nobody comes in without it telling you."],
+    [/^(butt|water butt|water)$/, !!d.butt, d.water > 0 ? `A water butt under the roof edge by the door, ${d.water >= DEN_BUTT_CAP ? "full" : "with water in it"}.` : "A water butt under the roof edge by the door, dry."],
+    [/^(whetstone|whet|crank)$/, !!d.whet, "A whetstone in its frame by the wall, with an iron crank to turn it."],
+    [/^(frame|stretching frame)$/, !!d.frame, "A stretching frame leaning against the wall, the lashings ready for a hide."],
+    [/^(slit|flap)$/, !!d.slit, "A narrow slit through the wall beside the door, a leather flap over it."],
+    [/^(cellar|root cellar|hatch)$/, !!d.cellar, "A hatch in the larder floor, and under it the root cellar, cold and still."],
+    [/^(bolt-hole|bolthole|bolt hole|hole)$/, !!d.bolthole, "A dark hole going down and away under the wall. It comes up somewhere you would rather not be followed to."],
+  ];
+  for (const [re, has, text] of parts) if (has && re.test(a)) return text;
+  return null;
 }
 
 // The line the room itself carries, appended to a holding's description so the

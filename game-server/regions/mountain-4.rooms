@@ -93,29 +93,29 @@ The cloud thins at the corner and the ground ahead falls away into a fan of grey
 ## the-upper-brim | The Upper Brim
 The top edge of the snowfield, where the white stops and the sky starts, and the line between them is so clean it looks cut. Snow curls over the edge in a lip you cannot see the underside of from here. Standing on the brim you can be seen from every square foot of this tier and from most of the one below it.
 > south  the-snow-brim
-> east   the-frost-face
+> northeast the-frost-face
 
 ## the-frost-face | The Frost Face
 A face of old snow standing steeper than snow should stand, grown over in feathers of frost the length of your hand, all of them pointing into the wind. They break off when you touch them and go rattling away downhill for a long time. It is the only sound out here that anything makes on purpose.
 > south  the-white-slope
-> west   the-upper-brim
+> southwest the-upper-brim
 
 ## the-snow-brim | The Snow Brim
 Wind-packed snow that takes your weight for four steps out of five, and the fifth drops you to the knee without warning. There is no way to tell them apart by looking. After a while you stop trying and simply walk, and the mountain lets you off four times out of five.
 > north  the-upper-brim
 > south  the-high-neve
-> east   the-white-slope
+> northeast the-white-slope
 
 ## the-high-neve | The High Neve
 You come out of the cloud into flat white light with no shadow in it anywhere, and the ground and the air are the same colour. This is where last year's snow becomes next century's ice, one weight at a time. It is perfectly quiet and enormously bright and there is not one thing to look at.
 > north  the-snow-brim
-> south  the-drift-foot
+> southeast the-drift-foot
 > east   the-wind-slab
 > down   the-standing-cloud
 
 ## the-drift-foot | The Drift Foot
 The bottom of a drift the size of a village, in the lee where the wind puts down everything it has been carrying. The snow here is deep and soft and slow, and a thing that came down the face this winter is somewhere under it, and will keep until spring, and spring does not come to this height.
-> north  the-high-neve
+> northwest the-high-neve
 > east   the-sun-cup
 > down   the-cloud-shelf
 
@@ -124,19 +124,19 @@ A long even slope of white with a single line of tracks going across it, made by
 > north  the-frost-face
 > south  the-wind-slab
 > east   the-snow-dome
-> west   the-snow-brim
+> southwest the-snow-brim
 
 ## the-wind-slab | The Wind Slab
 Snow packed into a slab that rings hollow when you step on it, laid over softer stuff that will not hold it. It is stable until it is not, and the change happens all at once and across the whole width. Every step out here is a small argument with the surface about whose weight this is.
 > north  the-white-slope
-> south  the-sun-cup
+> southeast the-sun-cup
 > east   the-broken-crust
 > west   the-high-neve
 
 ## the-sun-cup | The Sun Cup
 The snow has melted into a field of shallow bowls a foot across, each with a ridge of ice standing between it and the next, so the whole surface is a honeycomb you cannot walk across without breaking. It is made by sunlight and it happens where nothing is ever warm. The mountain does this for its own reasons.
-> north  the-wind-slab
-> east   the-runnel
+> northwest the-wind-slab
+> northeast the-runnel
 > west   the-drift-foot
 
 ## the-snow-dome | The Snow Dome
@@ -148,15 +148,15 @@ A rise of snow with no rock in it at all — the ice underneath is deep enough t
 ## the-broken-crust | The Broken Crust
 A hard crust over soft snow, broken into plates the size of doors and tipped every way, and something heavy went through it in a straight line not long ago. The holes are the shape of a foot and further apart than a person's stride. They fill in slowly at this height.
 > north  the-snow-dome
-> south  the-runnel
+> southeast the-runnel
 > east   the-blue-shadow
 > west   the-wind-slab
 
 ## the-runnel | The Runnel
 A channel cut into the snow by meltwater that only runs for an hour a day, waist deep and smooth-walled and running dead straight downhill. In it you are out of the wind and out of sight of everything, which is the first of either since you came out of the cloud. It is also a channel, and things follow channels.
-> north  the-broken-crust
+> northwest the-broken-crust
 > east   the-snow-hollow
-> west   the-sun-cup
+> southwest the-sun-cup
 
 ## the-hard-pack | The Hard Pack
 Snow that has been blown on so long it has the texture of stone and will not take a print at all. Nothing crossing here leaves any record of having crossed. The east edge goes over in a cornice and there is no way down onto the ice from it — the drop is the whole height of the glacier's flank.
@@ -166,14 +166,14 @@ Snow that has been blown on so long it has the texture of stone and will not tak
 ## the-blue-shadow | The Blue Shadow
 The shade under the cornice, where the light comes through the snow instead of onto it and everything in here is the colour of deep water. It is a good deal colder in the blue than four feet away in the white, and things that hunt on the snowfield know precisely where the line is.
 > north  the-hard-pack
-> south  the-snow-hollow
+> southeast the-snow-hollow
 > east   the-crevasse-lip
 > west   the-broken-crust
 
 ## the-snow-hollow | The Snow Hollow
 A scoop dug back into the drift, deeper than weather makes and roofed by the drift above it, with room to sit up and no room to stand. Something dug this, more than once, in more than one winter. There is nothing in it now and nothing follows you into it, and out of the wind at this height that is very nearly everything.
 !safe
-> north  the-blue-shadow
+> northwest the-blue-shadow
 > south  the-snow-tongue
 > west   the-runnel
 
@@ -201,45 +201,45 @@ The sun shelves finally run out — the grass gives up, then the moss, then the 
 ## the-fall-fan | The Fall Fan
 The bottom of the fan, where the smallest things end up: grit, chips, the light stuff that bounced furthest. It is soft walking and dull to look at and the only bones in it are small enough to take for gravel until you pick one up.
 > north  the-bone-ground
-> east   the-lower-fan
+> northeast the-lower-fan
 > west   the-shelf-tail
 
 ## the-bone-ground | The Bone Ground
 Bone, in quantity, lying loose among the stones over an area you could not cross in a minute — ribs, cannon bones, the long spiral of a horn, skulls with the teeth still bedded. None of it is arranged and none of it is fresh. Everything that dies anywhere above here comes to this fan eventually, and this is where the heavy pieces stop rolling.
 > north  the-catch-slope
 > south  the-fall-fan
-> east   the-splinter-field
+> northeast the-splinter-field
 
 ## the-catch-slope | The Catch Slope
 A slope of fine scree lying at exactly the angle it can hold, which catches what comes off the face above and holds it a while before letting it go again. Things sit here for years. There is a hind's skull halfway up, sun-bleached on the top and still dark underneath, and nothing has moved it in a long time. The cloud stands in a wall along the western edge of it and the ground goes into that wall and stops being visible rather than stopping.
 > south  the-bone-ground
-> east   the-boulder-nose
+> northeast the-boulder-nose
 > west   the-fan-head
 
 ## the-boulder-nose | The Boulder Nose
 A nose of solid rock standing out of the scree, the only thing on this fan that did not arrive by falling. It splits what comes down into two streams, and everything on one side of it goes west and everything on the other goes east, and the sorting the whole fan does starts here. In its lee, where nothing coming down can reach, a mat of moss and creeping willow has grown the shape of the rock's shadow, and it has been eaten back to the stems.
 > south  the-splinter-field
-> east   the-grey-run
-> west   the-catch-slope
+> northeast the-grey-run
+> southwest the-catch-slope
 
 ## the-splinter-field | The Splinter Field
 Rock broken into blades and splinters rather than pebbles — frost does this, over and over, until a boulder is a heap of knives lying edge-up. It is bad ground to walk and worse to fall on, and the animals cross it at a specific place because everything crosses it at that place.
 > north  the-boulder-nose
 > south  the-lower-fan
-> east   the-rib-cage
-> west   the-bone-ground
+> northeast the-rib-cage
+> southwest the-bone-ground
 
 ## the-lower-fan | The Lower Fan
 Where the fan flattens out and stops sorting, and everything that got this far lies mixed together: chips, splinters, one antler, half a jaw. Water runs under it rather than over it and you can hear that, faintly, through the stones. Where the sound is loudest the stones are green underneath and moss has come up between them, low and wet, cropped wherever a mouth can reach it.
 > north  the-splinter-field
-> east   the-scoured-flat
-> west   the-fall-fan
+> northeast the-scoured-flat
+> southwest the-fall-fan
 
 ## the-grey-run | The Grey Run
 A chute of grey stone worn smooth down the middle by everything that has come down it, running from the foot of the snow tongue out onto the fan. Standing in it is standing in the path. Nothing has come down it while you have been here, which is not the same as nothing coming down it.
 > south  the-rib-cage
 > east   the-tongue-foot
-> west   the-boulder-nose
+> southwest the-boulder-nose
 
 ## the-rib-cage | The Rib Cage
 The ribcage of something the size of a horse, lying on its side, picked absolutely clean and gone the colour of the stones around it. The bones are still articulated and the arch of them makes a space underneath a person can lie in out of the weather. Nothing comes in here. Whatever cleaned this did it a very long time ago and has not been back.
@@ -247,26 +247,26 @@ The ribcage of something the size of a horse, lying on its side, picked absolute
 > north  the-grey-run
 > south  the-scoured-flat
 > east   the-dry-bones
-> west   the-splinter-field
+> southwest the-splinter-field
 
 ## the-scoured-flat | The Scoured Flat
 A flat of packed grit swept bare by the wind that comes down the face every afternoon, so clean it looks swept on purpose. Bones that lie here do not stay — they go on down the fan. Only the heaviest thing in sight stays put, and the heaviest thing in sight is a vertebra the width of a dinner plate.
 > north  the-rib-cage
-> east   the-last-fan
-> west   the-lower-fan
+> southeast the-last-fan
+> southwest the-lower-fan
 
 ## the-dry-bones | The Dry Bones
 Bone that has been up here long enough to stop being bone in any useful sense: chalky, light as cork, crumbling at a touch and blowing away as powder. The mountain finishes everything eventually. Something has still been chewing on the ends of these, which is the only reason anything comes to this room.
 > north  the-tongue-foot
 > south  the-last-fan
-> east   the-red-scree
+> southeast the-red-scree
 > west   the-rib-cage
 
 ## the-last-fan | The Last Fan
 The eastern edge of the bone ground, where the grey stone gives out and the ground under your boots starts to have colour in it. The change happens across about ten feet. Behind you everything is the colour of ash; ahead of you everything is the colour of old blood, and neither of them grows anything.
 > north  the-dry-bones
 > east   the-rust-slope
-> west   the-scoured-flat
+> northwest the-scoured-flat
 
 # ---- C. THE RED SCREE: iron in the rock, and nothing else in it -------------
 
@@ -298,15 +298,15 @@ The top corner of the red ground, high enough to look back over the whole of it,
 Loose red stone at the exact angle it will hold, which is to say it is not holding, it is failing slowly the whole time you stand on it. Every step starts a small collapse that runs away downhill and gets quieter and never quite stops. There is no such thing as arriving here silently.
 > north  the-red-edge
 > south  the-rust-slope
-> east   the-iron-band
-> west   the-dry-bones
+> northeast the-iron-band
+> northwest the-dry-bones
 
 ## the-iron-band | The Iron Band
 A seam of something harder standing proud of the scree, black-red and heavy and cold enough to take the skin off wet fingers. It rings when struck, which nothing else up here does. There are chips off it lying about, and the chips have edges you could cut with.
 > north  the-oxide-flat
 > south  the-stained-run
 > east   the-ochre-shelf
-> west   the-red-scree
+> southwest the-red-scree
 
 ## the-ochre-shelf | The Ochre Shelf
 A shelf of soft yellow-red stone that crumbles under a boot into powder the colour of a brick, and everything that has crossed it recently has left a print with a clean edge. There are a lot of prints. Only two kinds, and both of them are the kind with claws.
@@ -324,14 +324,14 @@ The head of the gully that drains the whole red bowl, where all the loose stuff 
 ## the-rust-slope | The Rust Slope
 A long slope of small red stones with nothing whatever growing on it, running down out of sight to the south. The colour is so even and so total that after a while your eyes give up looking for detail and you find you have walked a long way without noticing anything at all, which is how ground like this gets people.
 > north  the-red-scree
-> east   the-stained-run
+> northeast the-stained-run
 > west   the-last-fan
 
 ## the-stained-run | The Stained Run
 Where water has run down the red rock for long enough to stain a stripe darker than the ground either side, twenty feet wide and running the whole length of the slope. It is dry now. It is dry for eleven months and it moves the entire hillside in the twelfth. Down the middle of the stripe, where the last of the wet stays longest, a dark moss holds on in a crust, and after the water it comes up green for a month. It is cropped the whole length.
 > north  the-iron-band
 > east   the-red-gully
-> west   the-rust-slope
+> southwest the-rust-slope
 
 ## the-red-gully | The Red Gully
 A gully cut deep into the red, walls above head height, floor of loose stone, and everything that comes off this side of the mountain funnels into it. Down here you can see nothing but the two walls and the strip of sky. Something has been sleeping against the west wall, in the dry, and the shape of it is still in the grit. On the east wall, in the one place the afternoon sun gets to, a seep comes out of the rock and there is moss under it all the way to the floor, bitten off as high as a hind can lift her head.
@@ -369,7 +369,7 @@ A step off the north side of the ridge onto a ledge the size of a table, which i
 ## the-second-notch | The Second Notch
 Another dip in the crest, deeper than the first, with old snow lying in the bottom of it that never sees sun. Something crossed the snow within the last day or so. The prints go over the ridge and down the north side, which is not something with four legs should be able to do.
 > north  the-gendarme
-> east   the-ridge-walk
+> northeast the-ridge-walk
 > west   the-knife
 
 ## the-gendarme | The Gendarme
@@ -379,8 +379,8 @@ A tower of rock standing on the ridge like a post, twice your height, that every
 ## the-ridge-walk | The Ridge Walk
 Broad enough here to walk two abreast, and after the knife that feels like a road. The rock is shattered into loose plates that slide against each other under your weight and make a noise like crockery. You are audible from a very long way off along a ridge, in both directions.
 > north  the-wind-tooth
-> east   the-third-notch
-> west   the-second-notch
+> northeast the-third-notch
+> southwest the-second-notch
 
 ## the-wind-tooth | The Wind Tooth
 A blade of rock standing off the north side, undercut by the wind until it is thinner at the bottom than the top. It hums. Not loudly, and not always, but in a steady wind the whole tooth resonates and you can feel it through the soles of your boots before you can hear it.
@@ -389,8 +389,8 @@ A blade of rock standing off the north side, undercut by the wind until it is th
 ## the-third-notch | The Third Notch
 The last dip, and the widest, filled to the brim with hard old snow so that the ridge appears to be continuous when it is in fact a gap with snow in it. How much of the snow is standing on rock and how much is standing on itself is not a question this notch will answer from up here.
 > north  the-lean
-> east   the-ridge-end
-> west   the-ridge-walk
+> northeast the-ridge-end
+> southwest the-ridge-walk
 
 ## the-lean | The Lean
 A slab the size of a barn door that came off the ridge and did not fall — it leaned against what it came off and stopped, leaving a triangular gap underneath, dry and dark and out of the wind. There are old droppings in the back of it, dried to nothing, and a smell that has almost gone. At the mouth of the gap, where the drip off the slab lands, a fringe of moss and small tough leaves has come up in what the droppings left, and it is nibbled short.
@@ -398,13 +398,13 @@ A slab the size of a barn door that came off the ridge and did not fall — it l
 
 ## the-ridge-end | The Ridge End
 The crest broadens, loses its edge, and dies into a shoulder of broken rock. After a mile of having nothing on either side of you, ground that goes on in more than one direction is briefly disorienting, and you will stand here longer than you need to. In among the broken blocks, out of the wind, moss has got a hold in tight cushions the size of a fist, and most of them are bitten flat.
-> north  the-last-tooth
+> northwest the-last-tooth
 > south  the-ridge-drop
-> west   the-third-notch
+> southwest the-third-notch
 
 ## the-last-tooth | The Last Tooth
 The final pinnacle on the crest, and the only one you can get on top of. From up here the whole tier lies out below — the white of the snowfield, the grey fan, the red bowl, the ice — and above all of them the swept ground, and past that the shape you cannot see the top of.
-> south  the-ridge-end
+> southeast the-ridge-end
 
 ## the-ridge-drop | The Ridge Drop
 The shoulder drops away to the glacier's head, and between the rock and the ice there is a gap running the whole width of it — the ice has pulled away from the mountain and gone on downhill without it. There is one snow bridge across, and one is enough, and it is not a thing to stand about on.
@@ -440,27 +440,27 @@ The ice turns a corner round a buttress of rock, and turning has torn it: the wh
 A serac standing alone at the head of the ice, taller than the rest and gone chalk-white with age, leaning very slightly downhill the way they all do just before. Under it the snow bridge from the ridge comes in. This is the head of the glacier and everything on the glacier started here.
 > north  the-ridge-drop
 > south  the-blue-ice
-> east   the-ice-plain
+> southeast the-ice-plain
 > west   the-serac-field
 
 ## the-blue-ice | The Blue Ice
 Bare ice with no snow on it at all, polished by wind, hard as glass and the colour of a deep pool. You can see down into it a long way, and about four feet under the surface there is something dark and about the size of a dog, and it is going to be another century getting to the bottom.
 > north  the-white-tower
 > south  the-slot
-> east   the-drift-hollow
+> southeast the-drift-hollow
 > west   the-ice-blocks
 
 ## the-slot | The Slot
 A crevasse so narrow you could step across it without thinking, and that is the danger of it — it is bridged over by a foot of snow along most of its length and the bridge looks exactly like the ground either side. Where it is open you can see it goes down further than the wide ones do.
 > north  the-blue-ice
 > south  the-melt-lip
-> east   the-glacier-head
+> southeast the-glacier-head
 > west   the-crevasse-lip
 
 ## the-melt-lip | The Melt Lip
 The ice ends in a wall twice your height, undercut by its own meltwater into an overhanging lip with a cave under it, and the cave breathes cold and drips steadily. Nothing hangs about under a lip like this. The ice above it is standing on the air it has melted out from under itself.
 > north  the-slot
-> south  the-melt-run
+> southwest the-melt-run
 > east   the-moulin
 > west   the-glacier-bend
 
@@ -468,7 +468,7 @@ The ice ends in a wall twice your height, undercut by its own meltwater into an 
 Flat ice under an inch of dry snow, the smoothest ground on the whole mountain, running for what looks like half a mile. It is a pleasure to walk on, which is the trap: there is nothing to hold your attention here and you will not notice the surface stop being ice and start being roof.
 > south  the-drift-hollow
 > east   the-stone-desert
-> west   the-white-tower
+> northwest the-white-tower
 
 ## the-drift-hollow | The Drift Hollow
 A hollow in the lee of a rock frozen into the ice, drifted over into a chamber with a floor of dry snow and a doorway a person has to crawl through. It is out of the wind entirely and nothing bigger than you can get in. There are no tracks going in. There are none coming out either.
@@ -476,24 +476,24 @@ A hollow in the lee of a rock frozen into the ice, drifted over into a chamber w
 > north  the-ice-plain
 > south  the-glacier-head
 > east   the-swept-ground
-> west   the-blue-ice
+> northwest the-blue-ice
 
 ## the-glacier-head | The Glacier Head
 Where the ice comes hard against the rock of the upper mountain and buckles against it, thrown up into a ridge of broken white along the join. Everything that falls off the scoured ground above lands somewhere along this line, and the line is a mile long, and you can walk it.
 > north  the-drift-hollow
-> south  the-moulin
+> southwest the-moulin
 > east   the-pavement
-> west   the-slot
+> northwest the-slot
 
 ## the-moulin | The Moulin
 A round shaft in the ice, six feet across and perfectly circular, with a stream going into it and no sound of the stream arriving anywhere. The walls are ribbed and blue and turn out of sight within twenty feet. Snow at the lip is packed hard by something that has stood here and looked in, more than once.
-> north  the-glacier-head
+> northeast the-glacier-head
 > east   the-cold-terrace
 > west   the-melt-lip
 
 ## the-melt-run | The Melt Run
 A channel of grey stone under the lip of the ice, running with meltwater in the afternoon and dry by dark, floored in silt so fine it takes a print like wax. The prints in it now are from this morning. There are three sets and they are all going the same way. Along both edges of the channel, where the silt stays wet through the night, a line of moss has taken, with a creeping willow no taller than your thumb threaded through it, nibbled back to the wood.
-> north  the-melt-lip
+> northeast the-melt-lip
 > east   the-glacier-toe
 
 ## the-glacier-toe | The Glacier Toe
@@ -519,13 +519,13 @@ Stone pavement blown so clean that a stone the size of a fist looks like it was 
 ## the-pavement | The Pavement
 Frost has broken the rock into slabs with straight cracks between them, laid out in a pattern that looks made from a distance and looks like nothing at all from on top of it. Water gets in the cracks, freezes, and takes the rock apart another notch, every night of every year, forever. Down in the cracks, a hand's depth out of the wind, it is another country: moss and small ferny leaves, green in every slot, bitten off wherever they reach the top.
 > north  the-swept-ground
-> south  the-cold-terrace
+> southwest the-cold-terrace
 > east   the-approach
 > west   the-glacier-head
 
 ## the-cold-terrace | The Cold Terrace
 A terrace under the swept ground, lower and out of the main of the wind, where the loose stuff the pavement sheds collects in a strip along the back wall. It is the last ground on this tier with any shelter in it at all, and it is where anything that intends to be up here for a night is going to be. In that strip the grit has made something like soil, and moss and a creeping willow have taken the length of the wall, grazed to the roots.
-> north  the-pavement
+> northeast the-pavement
 > east   the-shelf-under
 > west   the-moulin
 
@@ -544,13 +544,13 @@ A trench worn into solid rock by nothing but moving air and the grit it carries,
 ## the-approach | The Approach
 The ground begins to rise again after a mile of not rising, and rises evenly, and the evenness is the odd part — everything else on this mountain is broken. Nothing is growing, nothing is living, and there is not one bone here, which after the ground you have come across is the thing you notice.
 > north  the-wind-cut
-> south  the-shelf-under
+> southwest the-shelf-under
 > east   the-summit-foot
 > west   the-pavement
 
 ## the-shelf-under | The Shelf Under
 A shelf under the approach, wide and level, that ought to be a nesting ledge — it faces the sun, it is out of the wind, it has a wall at its back. It has been used as one. The old nests are still on it, three of them, packed with sticks carried up from four tiers down, and every one of them is empty and has been for years. What the nests left has rotted down into the cracks of the shelf, and moss has come up out of it thick and green along the foot of the wall, cropped close.
-> north  the-approach
+> northeast the-approach
 > east   the-under-shelf
 > west   the-cold-terrace
 
@@ -562,15 +562,15 @@ The last of the flat, and the ground here has been swept in a way the wind does 
 ## the-summit-foot | The Summit Foot
 The foot of the last rise, where the mountain stops being a mountain you walk up and becomes a thing standing over you. The rock changes here — it is darker, and glazed, and in places it has run and set again. Nothing on this tier has an explanation for that. Nothing on this tier comes up here either: no tracks, no droppings, no bones, nothing.
 > north  the-last-ground
-> south  the-under-shelf
-> east   the-way-up
+> southwest the-under-shelf
+> southeast the-way-up
 > west   the-approach
 
 ## the-under-shelf | The Under-Shelf
 A shelf tucked under the summit foot, out of sight from above, and the ground in it is a foot deep in bone chips — small ones, all of them cracked, all of them the same size, as though everything larger had been sorted out and taken away. Whatever eats here does not eat here. It brings it down.
-> north  the-summit-foot
+> northeast the-summit-foot
 > west   the-shelf-under
 
 ## the-way-up | The Way Up
 A ramp of dark rock running up out of the last ground into the cloud that stands on the summit whatever the weather is doing anywhere else. It is scoured bare and it is warm underfoot — genuinely warm, in a place where the shade never rises above freezing — and it goes up out of sight. Nothing follows you onto it. Not one thing on this mountain will set foot on this.
-> west   the-summit-foot
+> northwest the-summit-foot

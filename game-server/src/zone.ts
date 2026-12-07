@@ -2936,7 +2936,7 @@ export class ZoneDO implements DurableObject {
     if (!arg) return this.send(session, "Attack what?");
     const barred = this.behindTheDoor(session);
     if (barred) return this.send(session, barred);
-    const found = this.findCreatureIn(session.roomId, arg);
+    const found = this.findCreatureIn(session.roomId, arg, session);
     // You cannot swing at what hasn't shown itself: an unseen lurker is not a
     // target, and naming it must not confirm it's there.
     const creature = found && this.lurkerUnseen(found, session) ? null : found;
@@ -3074,7 +3074,7 @@ export class ZoneDO implements DurableObject {
     }
     const itmpl = world.itemTemplates.get(carried.itemId)!;
     let creature = targetArg
-      ? this.findCreatureIn(session.roomId, targetArg)
+      ? this.findCreatureIn(session.roomId, targetArg, session)
       : session.target
         ? this.creatures.get(session.target) ?? null
         : null;
@@ -8537,13 +8537,17 @@ export class ZoneDO implements DurableObject {
 
     if (!indoors) lines.push(...this.traceLines(room.id, Date.now()));
     // A grazing room eaten bare says so, as the grazing sign does (grass.ts).
-    const bare = grass.bareLine(this, room.id, Date.now()); // outdoors, or the cave's own feeding ground (grass.groundOf)
+    const bare = indoors ? "" : grass.bareLine(this, room.id, Date.now()); // outdoors, or the cave's own feeding ground (grass.groundOf)
     if (bare) lines.push(bare);
     // Crows coming down over a death somewhere in sight (clues.ts).
     const crows = indoors ? "" : clues.crowsLine(this, room.id);
     if (crows) lines.push(crows);
     // A great ring of keys is heard before it is seen, and it is never still (keys.ts).
-    for (const c of this.creaturesInRoom(room.id)) {
+    // BEHIND YOUR DOOR, THE STREET IS NOT IN THE ROOM (2026-12-07): the den
+    // stands on the site's room id, so what stands and lies outside was being said
+    // to be "here". Inside, only the house and who is in it with you; the shutter
+    // (den.windowLine) shows the rest, when the bar is down.
+    if (!indoors) for (const c of this.creaturesInRoom(room.id)) {
       if (c.hidden || !keys.carriesRing(this, c)) continue;
       const name = world.mobTemplates.get(c.templateId)?.name.replace(/^(a|an|the)\s+/i, "") ?? "it";
       lines.push(`Keys clink at the ${name}'s belt every time it shifts - a great ring of them.`);
@@ -8564,10 +8568,14 @@ export class ZoneDO implements DurableObject {
     }
 
     // The cave as it is now: a choked way, a closed slab, the wood's rain standing in it (cave-shift.ts).
-    lines.push(...caveShift.lookLines(this, room.id));
-    lines.push(...worldwork.lookLines(this, room.id)); // the bear's marks, the boars' rooting (worldwork.ts)
-    lines.push(...cavework.lookLines(this, room.id)); // silk across a way, a crawl's mouth (cavework.ts)
-    lines.push(...beats.lookLines(this, room.id)); // a shed skin, and the other things animals leave (beats.ts)
+    if (!indoors) {
+      lines.push(...caveShift.lookLines(this, room.id));
+      // ...and the sea over the way on, by the same test the step uses (2026-12-07)
+      for (const e of world.exits.get(room.id) ?? []) if (events.seaShut(this, e.to_room)) lines.push(`${LORE_LINE}The way ${e.dir} is under the sea, moving, with the reed tops combing through it.`);
+      lines.push(...worldwork.lookLines(this, room.id)); // the bear's marks, the boars' rooting (worldwork.ts)
+      lines.push(...cavework.lookLines(this, room.id)); // silk across a way, a crawl's mouth (cavework.ts)
+      lines.push(...beats.lookLines(this, room.id)); // a shed skin, and the other things animals leave (beats.ts)
+    }
     // A tide-drowned room keeps its floor to itself: whatever lies here lies
     // under black water, unseen until someone goes down after it (cmdDive).
     if (indoors) {
@@ -8666,7 +8674,7 @@ export class ZoneDO implements DurableObject {
       }
     }
     for (const creature of this.creatures.values()) {
-      if (creature.roomId !== room.id) continue;
+      if (indoors || creature.roomId !== room.id) continue;
       // OFF THE MAP is not "hidden": the summit's animal is out over the world
       // and the ring is genuinely empty (ai.drakePassage). It keeps the summit
       // as its roomId because that is where it lands, so this scan — which reads
@@ -8708,7 +8716,7 @@ export class ZoneDO implements DurableObject {
     // THE DEAD ON THE GROUND, named (2026-11-10: a look said only that something
     // was killed here, while 'look rat' found the rat). The same bodies the
     // picture lays (chips.bodiesIn); look at one to read how it died.
-    for (const id of chips.bodiesIn(this, room.id)) {
+    for (const id of indoors ? [] : chips.bodiesIn(this, room.id)) {
       const it = id === "nomad" ? "wanderer" : (world.mobTemplates.get(id)?.name ?? "").replace(/^(an?|the) /i, "");
       if (it) lines.push(HOLLOW.has(id) ? `What is left of the ${it} lies here.` : `A dead ${it} lies here.`);
     }
@@ -8720,7 +8728,9 @@ export class ZoneDO implements DurableObject {
       // Somebody behind a barred door is not standing on the ground with you
       // (mig 172) — you cannot see them, name them, or put steel in them. The
       // doors themselves are counted by denRoomLine, without names.
-      if (s.pubkey !== session.pubkey && s.roomId === room.id && this.reachable(s)) {
+      // ...and inside a house, only who is in that house with you.
+      const withYou = indoors ? den.insideOf(this, s.pubkey) === den.insideOf(this, session.pubkey) : this.reachable(s);
+      if (s.pubkey !== session.pubkey && s.roomId === room.id && withYou) {
         // THE ONE BIT A PERSON USED TO CARRY (rome, 2026-08-30). "X is here,
         // resting." was the whole of it, against a creature line that hangs six
         // things off a beast. A posture is read the same way a bearing is: it is
@@ -8731,7 +8741,7 @@ export class ZoneDO implements DurableObject {
         lines.push(`${s.name} is here${poseClause}.${canReadStains ? pvp.bloodClause(this, s.pubkey) : ""}`);
       }
     }
-    const other = wanderer.roomLine(this, room.id);
+    const other = indoors ? "" : wanderer.roomLine(this, room.id);
     if (other) lines.push(other);
     return lines.join("\n");
   }
@@ -8996,13 +9006,16 @@ export class ZoneDO implements DurableObject {
     return clauses.length ? `, ${clauses.join(" and ")}` : "";
   }
 
-  public findCreatureIn(roomId: string, arg: string): Creature | null {
+  public findCreatureIn(roomId: string, arg: string, viewer?: Session): Creature | null {
     // "attack second hyena" / "look hyena 2": duplicates count in the same
     // order the room glance lists them, so what you read is what you address.
+    // WITH A VIEWER, only what that viewer's room list shows is counted
+    // (2026-12-07): a faded crawler ahead of a visible one made the visible one '2'.
     const { nth, rest } = parseOrdinal(arg);
     let seen = 0;
     for (const creature of this.creatures.values()) {
       if (creature.roomId !== roomId) continue;
+      if (viewer && this.lurkerUnseen(creature, viewer)) continue;
       // ...AND SO IS A THING THAT IS OFF THE MAP. This scan reads the creature
       // table directly rather than the room index, so it does not get the aloft
       // filter for free (ai.drakePassage) — and the summit's animal keeps the
@@ -9044,12 +9057,16 @@ export class ZoneDO implements DurableObject {
     return `\n${LORE_LINE}Something is standing in it with you, close: ${list}.`;
   }
 
+  /** Not in this viewer's room list (2026-12-07: ONE RULE for the list, a
+   *  named look, an attack, a throw and the ordinals): off over the world, a sloth
+   *  in its moss, a lurker gone back into the dark mid-fight, or one lying in wait
+   *  that nothing has caught in its light (ai.lurkerFoundBy, as the list has it). */
   public lurkerUnseen(creature: Creature, session: Session): boolean {
+    if (creature.aloft !== undefined) return true;
     if (this.mossUnseen(creature, session)) return true;
-    return LURKERS.has(creature.templateId)
-      && !!creature.hidden
-      && !creature.target
-      && !this.litFor(session);
+    if (!LURKERS.has(creature.templateId) || !creature.hidden) return false;
+    if (creature.target) return !creature.joinedOpenly;
+    return !ai.lurkerFoundBy(this, session);
   }
 
   // THE MOSSED SLOTH (MOSS_SPOT): it is usually not seen at all - no line, no

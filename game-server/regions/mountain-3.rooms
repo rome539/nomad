@@ -143,7 +143,7 @@ The larger of the two pinnacles, split from crown to base by a crack you can see
 
 ## the-arete-walk | The Arete Walk
 The ridge at its kindest: four feet wide, level, sound underfoot, and with a view down both faces at once that would be worth the walk if you were able to look at it. In cloud it is simply a strip of rock going into white, with the ground gone from both sides, and the temptation to crawl is considerable and correct.
-> north  the-spur-end
+> northeast the-spur-end
 > south  the-notch-of-air
 > east   the-bad-step
 
@@ -394,7 +394,7 @@ Easy level walking on frost-shattered plates that rock and clink under the boot,
 ## the-spur-head | The Spur Head
 The spur widens into a head of ground with the tarn beyond it and the plateau beyond that, and for the first time in a while there is more than one direction to go. It is also the first place on the spur that anything could be standing without your having seen it from half a mile back.
 > north  the-wind-scoop
-> east   the-cold-plateau
+> northeast the-cold-plateau
 > west   the-spur-walk
 
 ## the-wind-scoop | The Wind Scoop
@@ -404,42 +404,42 @@ A hollow blown out of the ground on the lee side, bowl-shaped and floored with t
 
 ## the-cold-plateau | The Cold Plateau
 Level ground at a height where level ground has no right to exist, floored in shattered stone with ice in the joints of it that never entirely goes. The plants are lichen and one cushion moss and nothing else. It goes on for further than you would like.
-> north  the-lee-drift
+> northwest the-lee-drift
 > east   the-frost-pavement
-> west   the-spur-head
+> southwest the-spur-head
 
 ## the-frost-pavement | The Frost Pavement
 Flat slabs of rock lying edge to edge like paving, with the cracks between them filled with fine sorted gravel, laid out over acres by nothing but freezing and thawing. It looks so exactly like a made floor that you keep expecting a wall. There has never been a wall.
-> north  the-tarn-edge
-> east   the-stripe-field
+> northwest the-tarn-edge
+> northeast the-stripe-field
 > west   the-cold-plateau
 
 ## the-stripe-field | The Stripe Field
 Stone stripes again, as on the shoulder far below, but up here they are enormous — lines of boulders twenty feet apart running dead straight down the slope for a quarter of a mile. The same small process, given more time and worse weather. Walking across the grain of them is slow and walking along them is easy and wrong.
-> north  the-high-tarn
+> northwest the-high-tarn
 > east   the-spur-end
-> west   the-frost-pavement
+> southwest the-frost-pavement
 
 ## the-high-tarn | The High Tarn
 A pool of meltwater in a hollow of the pavement, three strides across, absolutely clear and absolutely still, with the stones on its bottom as sharp as if there were no water there at all. It freezes solid most nights of the year. Nothing lives in it, which up here has stopped being remarkable.
-> south  the-stripe-field
-> west   the-tarn-edge
+> southeast the-stripe-field
+> southwest the-tarn-edge
 
 ## the-tarn-edge | The Tarn Edge
 A crescent of dry gravel on the sheltered side of the tarn, with a low wall of stacked slabs round the back of it about knee high — not built, or not by anybody; the frost stacks them like that and always has. Whatever the reason, it is out of the wind and there is water, and things use it.
 !safe
-> south  the-frost-pavement
-> east   the-high-tarn
+> southeast the-frost-pavement
+> northeast the-high-tarn
 > west   the-lee-drift
 
 ## the-spur-end | The Spur End
 The spur runs into the main mass and the ground rears up to meet the arete, in a slope of jammed blocks with the ridge line above it. From down on the spur this looked like the end of the walk. It is the beginning of the other one.
-> south  the-arete-walk
+> southwest the-arete-walk
 > west   the-stripe-field
 
 ## the-lee-drift | The Lee Drift
 Snow banked in the spur's lee in a long tongue that lasts most of the year, hard, wind-carved into scallops, and with a wet grey line at the foot of it where it is always melting a little. It is the only water on this end of the spur and everything comes to it.
-> south  the-cold-plateau
+> southeast the-cold-plateau
 > east   the-tarn-edge
 > west   the-wind-scoop
 
@@ -578,15 +578,15 @@ A ledge a stride wide running east across the face above the scree, dry, dusty, 
 
 ## the-sun-traverse | The Sun Traverse
 The ledge narrows to the width of your boots and holds that width for a hundred paces, with the rock leaning out slightly overhead so that you go along it turned half sideways. The stone is warm through your palms. There is no possibility of turning round on this and nothing to do about anything you meet.
-> east   the-dry-ledge
+> northeast the-dry-ledge
 > west   the-hot-ledge
 
 ## the-dry-ledge | The Dry Ledge
 It widens again, and there is grit underfoot, and droppings, old and new and in two sizes. Something eats here regularly and something else waits for it here regularly, and the two of them have been keeping this appointment on a ledge a yard wide for a great many years.
-> east   the-heather-step
-> west   the-sun-traverse
+> northeast the-heather-step
+> southwest the-sun-traverse
 
 ## the-heather-step | The Heather Step
 The ledge runs out onto a step of broken ground with the first heather on it, ankle high and woody, and after the traverse the sheer amount of room to stand in is briefly ridiculous. Everything that came along the ledge stops here, and it shows: the heather is beaten into paths going three ways. Crowberry creeps among it, and its black berries are trodden into the paths.
 > east   the-upper-heather
-> west   the-dry-ledge
+> southwest the-dry-ledge

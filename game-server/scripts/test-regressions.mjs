@@ -1106,7 +1106,8 @@ try {
     delete me.exhaustion;
     said.length = 0;
     await handleGatehouse(z, me, 'look lunapilot grave dirt');
-    assert.match(said.join(' '), /You say/, 'words that name nothing are still speech');
+    assert.match(said.join(' '), /You see nothing like that here/, 'a look that names nothing is told to you, not said (2026-12-07)');
+    assert.doesNotMatch(said.join(' '), /You say/, 'and is not speech');
     assert.match(readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8'), /const piece = blind \? null : lookOnPlayer\(z, session, arg,/, 'out in the world too');
   });
   await checkAsync('look me shows the blood on your hands and everything you wear, and your own name is look me everywhere (2026-11-02)', async () => {
@@ -2490,7 +2491,7 @@ try {
   // its kill over bare ground; the kill is drawn under it while the meal lasts.
   check('a kill being eaten is drawn under its eater, and every kill names what it was', () => {
     const ch = readFileSync(new URL('../src/chips.ts', import.meta.url), 'utf8');
-    assert.match(ch, /if \(\(c\.eatingOn !== "kill" && c\.eatingOn !== "carrion"\) \|\| !c\.eatingWhat \|\| !ai\.eatingNow\(c\) \|\| dead\.includes\(c\.eatingWhat\)\) continue;\n\s+dead\.unshift\(c\.eatingWhat\);/, 'drawn while eaten');
+    assert.match(ch, /if \(\(c\.eatingOn !== "kill" && c\.eatingOn !== "carrion"\) \|\| !c\.eatingWhat \|\| !ai\.eatingNow\(c\) \|\| dead\.some\(\(b\) => b\.id === c\.eatingWhat\)\) continue;\n\s+dead\.unshift\(\{ id: c\.eatingWhat, eater: c \}\);/, 'drawn while eaten');
     const a = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
     assert.match(a, /fedFrom1 - creature\.hunger, undefined, kill\.prey\)/, 'the bear on the wolves kill');
     assert.match(a, /fedFrom4 - creature\.hunger, undefined, victim\.templateId\)/, 'a run-down kill');
@@ -2633,7 +2634,7 @@ try {
     assert.match(v, /grass\.isGrassRoom\(z, session\.roomId\) && \/\^\(the \)\?\(grass\|grazing\|turf\|sward\|pasture\|saltings\|salting\)\$\/i/, 'look grass answers');
     assert.match(v, /if \(session\.pubkey === CENSUS_PUBKEY\) z\.send\(session, grass\.keeperLine/, 'the count for the keeper only');
     const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zs, /const bare = grass\.bareLine\(this, room\.id, Date\.now\(\)\);[^\n]*\n\s+if \(bare\) lines\.push\(bare\);/, 'under the room');
+    assert.match(zs, /const bare = indoors \? "" : grass\.bareLine\(this, room\.id, Date\.now\(\)\);[^\n]*\n\s+if \(bare\) lines\.push\(bare\);/, 'under the room');
   });
   // 2026-11-08: no snake ate a rat; two hunted nothing and the gravid adder had
   // no way to eat at all.
@@ -3781,7 +3782,7 @@ try {
     assert.match(g, /if \(p\.fixtures\.length\) z\.send\(session, p\.fixtures\.join\("\\n"\), "lore"\);/, 'into the lore look');
     for (const line of ["By the door, the wall chart", "Beside the hatch hangs the keeper's slate", 'fixtures.push(notices === 1']) assert.ok(g.includes('fixtures.push(') && g.slice(g.indexOf('function gatehouseParts')).includes(line), line);
     assert.match(g, /fixtures\.push\("Beside the hatch hangs the keeper's slate/, 'the slate is one of them');
-    for (const [where, re] of [['the body', /bodyRead\(z, session\.roomId, body\.tr, body\.tmpl\.id, body\.tmpl\.name\), "lore"\)/], ['the far look', /seen\.slice\(0, 2\)\.map\(\(l\) => l\.text\)\.join\(" "\), "lore"\)/],
+    for (const [where, re] of [['the body', /bodyRead\(z, session\.roomId, body\.tr, body\.id, body\.name\), "lore"\)/], ['the far look', /seen\.slice\(0, 2\)\.map\(\(l\) => l\.text\)\.join\(" "\), "lore"\)/],
       ['the sky', /if \(skyNow\) return z\.send\(session, skyNow, "lore"\);/], ['listening', /z\.send\(session, lines\.join\("\\n"\), "lore", undefined, cues\.slice\(0, 4\)\);/],
       ['the wanderer', /wanderer\.LOOK_TEXT, "lore"\)/], ['a sprung chest', /forcing again\.`, "lore"\)/]]) assert.match(v, re, where);
     assert.match(readFileSync(new URL('../src/lore.ts', import.meta.url), 'utf8'), /are on both stones\.` \+ \(record \? `\\n\$\{record\}` : ""\), "lore"\);/, 'the name stones');
@@ -7198,7 +7199,7 @@ try {
     assert.match(out, /eating it: great-vulture \(10 still on its share, 60s\)/, out);
     assert.match(keeperBodyRead({ ...z, creatures: new Map() }, 'r', tr, 'old-billy', now), /eating it: nothing/);
     const v = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
-    assert.match(v, /if \(session\.pubkey === CENSUS_PUBKEY\) z\.send\(session, ai\.keeperBodyRead\(z, session\.roomId, body\.tr, body\.tmpl\.id\), "dim"\);/, 'the keeper key only');
+    assert.match(v, /if \(body\.tr && session\.pubkey === CENSUS_PUBKEY\) z\.send\(session, ai\.keeperBodyRead\(z, session\.roomId, body\.tr, body\.id\), "dim"\);/, 'the keeper key only');
   });
 
   check('the cave lion hunts the stag (2026-11-11)', () => {
@@ -8678,9 +8679,9 @@ try {
     const z = { world: { mobTemplates: tmpls }, traces, creaturesInRoom: () => [] };
     assert.deepEqual(bodiesIn(z, 'r'), ['gill-adder', 'rat'], 'the adder you killed and the rat it was swallowing both lie there, with nothing eating either');
     const zoneSrc = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.ok(/for \(const id of chips\.bodiesIn\(this, room\.id\)\)[\s\S]{0,300}A dead \$\{it\} lies here/.test(zoneSrc), 'the room text names the same bodies');
+    assert.ok(/for \(const id of indoors \? \[\] : chips\.bodiesIn\(this, room\.id\)\)[\s\S]{0,300}A dead \$\{it\} lies here/.test(zoneSrc), 'the room text names the same bodies');
     const verbsSrc = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
-    assert.ok(verbsSrc.includes('if (body && bodiesIn(z, session.roomId).includes(body.tmpl.id))'), 'and look finds only a body the room shows');
+    assert.ok(verbsSrc.includes('for (const b of bodyRefs(z, session.roomId))'), 'and look finds only a body the room shows');
   });
   await checkAsync('rare blood is its line at a body: the old raven, the great vulture and the bone-dropper (2026-11-10)', async () => {
     const rooms = new Map(['b', 'away'].map((id) => [id, { id, region: 'mountain' }]));
@@ -11906,6 +11907,44 @@ try {
     assert.match(j, /if \(lostHunt\(z, t\)\) \{/, 'the keeper closes a lost hunt at hand-in');
     const page = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.ok(page.includes('jobButton(j.gone ? "crossed off"'), 'the window\'s row cannot be taken');
+  });
+
+  check('look says what the room shows: one rule for who is seen, a den is its house, no water made up, named bodies and parcels answer, look up/down (the look audit, 2026-12-07)', () => {
+    const v = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
+    const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zs, /if \(viewer && this\.lurkerUnseen\(creature, viewer\)\) continue;/, 'ordinals count only what the viewer sees');
+    assert.match(v, /z\.findCreatureIn\(session\.roomId, arg, session\)/, 'a named look asks as the viewer');
+    assert.match(zs, /if \(indoors \|\| creature\.roomId !== room\.id\) continue;/, 'the street\'s beasts are not in the house');
+    assert.match(v, /const house = den\.keepingDen\(z, session\);/, 'look knows when it is inside');
+    assert.match(v, /REFLECTING_ROOMS\.has\(session\.roomId\) && !events\.tideFlooded/, 'a face only in a still pool');
+    assert.match(readFileSync(new URL('../src/detail.ts', import.meta.url), 'utf8'), /const COMMON_NEEDS: Record<string, RegExp>/, 'common water, bones, ash need the room to say so');
+    assert.match(v, /for \(const b of bodyRefs\(z, session\.roomId\)\)/, 'a body is looked up in the list the room shows');
+    assert.match(v, /const floorInst = /, 'one-of-a-kind floor things answer look');
+    assert.match(readFileSync(new URL('../src/parser.ts', import.meta.url), 'utf8'), /return \{ verb, arg: restWords\[0\] === "up" \? "sky" : "ground" \};/, 'look up and down');
+    assert.match(readFileSync(new URL('../scripts/test-look.mjs', import.meta.url), 'utf8'), /PASS: one rule for who is seen/, 'and the world test runs them');
+  });
+
+  check('a way under water is said in the room\'s words and stays listed; look takes the four between; a look at nothing in the gatehouse is told only to you (2026-12-07)', () => {
+    const cs = readFileSync(new URL('../src/cave-shift.ts', import.meta.url), 'utf8');
+    assert.match(cs, /if \(floodShut\(z, e\.to_room\)\) out\.push\(`\$\{LORE_LINE\}The way \$\{e\.dir\} goes down into black water/, 'the cave says it, by the step\'s own test');
+    const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zs, /if \(events\.seaShut\(this, e\.to_room\)\) lines\.push\(/, 'and the sea');
+    const v = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
+    assert.match(v, /const facing = DIRECTIONS\[arg\] \?\? LOOK_DIAGONALS\[arg\];/, 'look northwest');
+    const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.ok(!/a command\. Say them\.\n\s+return gatehouseSay\(z, session, text\);/.test(g), 'a look is no longer said aloud');
+    assert.match(g, /return z\.send\(session, "You see nothing like that here\."\);\n  \}/, 'it is told to you');
+  });
+
+  check('a way whose room lies on a diagonal is walked by that diagonal: the parser, the opposites, the chips, the map and the sources agree (mig 432, 2026-12-07)', () => {
+    const rd = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+    assert.match(rd('../src/parser.ts'), /nw: "northwest", northwest: "northwest"/, 'you can say it');
+    for (const f of ['../src/cavework.ts', '../src/paths.ts', '../src/cave-shift.ts', '../scripts/build-rooms.mjs']) assert.match(rd(f), /northwest: "southeast"/, f + ' knows the way back');
+    assert.match(rd('../src/public.ts'), /\^go \(north\|south\|east\|west\|up\|down\|northwest\|northeast\|southwest\|southeast\)\$/, 'the chip names it');
+    assert.match(rd('../scripts/check-map-true.mjs'), /const D = \{ northwest: \[-1, -1\]/, 'the map check holds it to the paper');
+    const mig = rd('../migrations/432_the_ways_go_the_way_the_map_shows.sql');
+    assert.match(mig, /UPDATE exits SET dir = 'northwest' WHERE room_id = 'the-thorn-court' AND dir = 'west' AND to_room = 'weeper-arch';/, 'the arch is northwest of the thorn-court');
+    assert.match(mig, /UPDATE OR IGNORE known_paths SET path/, 'and the animal paths a wanderer knows follow');
   });
 
   check('the forge rows keep their last word whole in every browser: no zero track, the state sized to its words (2026-12-06)', () => {

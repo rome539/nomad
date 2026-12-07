@@ -24,7 +24,7 @@ import {
   loadLeaderboard, leaderboardRank, playerFoodHeal,
   setItemLoreId, setItemFuel, deedsBump, trait, hasTrait, parseTraits,
 } from "./world";
-import { cap, dirPhrase, nameMatches, rollGearCondition, heartWord, heartProse, foodWord, foodProse, foodState, isNight, isFullMoon, isBloodMoon } from "./zone-util";
+import { cap, dirPhrase, nameMatches, rollGearCondition, heartWord, heartProse, foodWord, foodProse, foodState, isNight, isFullMoon, isBloodMoon, parseOrdinal } from "./zone-util";
 import { chance, randInt, uuid, pick } from "./rng";
 import { DIRECTIONS } from "./parser";
 import * as ai from "./ai";
@@ -44,7 +44,7 @@ import * as carving from "./carving";
 import * as campfire from "./campfire";
 import { isWet, soak } from "./cough";
 import * as detail from "./detail";
-import { bodiesIn } from "./chips";
+import { bodyRefs } from "./chips";
 import * as cough from "./cough";
 import * as study from "./study";
 import * as wanderer from "./wanderer";
@@ -59,7 +59,7 @@ import {
   SING_SONG_SELF, SING_SONG_ROOM, SING_SELF, SING_ROOM,
   REST,
   PACK_CAP, LOCKBOX_CAP, VAULT_CAP, SEIZE_BREAK_ODDS, SLICK_BREAK_BONUS, MOB_WEAKGRIP_MULT, GEAR_WORN_AT, GEAR_FAILING_AT,
-  PARTING_PER_WEIGHT, PARTING_CAP, NOISE_FLOOR, NOISE_PER_WEIGHT, NOISE_CAP, LOUD_SELF_COOLDOWN_MS, ARMOR_PLATE_KG, ENTRY_STEALTH_MIN, DODGE_ZERO_AT, FISHING_ROOMS, FISHING_SURFACE, FISHING_BECK, FISHING_CROSSING, CROSSING_TRAPS, SEA_EEL_ODDS, CROSSING_TRAP_EEL, BECK_EEL_ODDS, TRAP_EEL_ODDS, FISH_ODDS, PALE_EEL_ODDS, FISH_COOLDOWN_MS,
+  PARTING_PER_WEIGHT, PARTING_CAP, NOISE_FLOOR, NOISE_PER_WEIGHT, NOISE_CAP, LOUD_SELF_COOLDOWN_MS, ARMOR_PLATE_KG, ENTRY_STEALTH_MIN, DODGE_ZERO_AT, FISHING_ROOMS, REFLECTING_ROOMS, FISHING_SURFACE, FISHING_BECK, FISHING_CROSSING, CROSSING_TRAPS, SEA_EEL_ODDS, CROSSING_TRAP_EEL, BECK_EEL_ODDS, TRAP_EEL_ODDS, FISH_ODDS, PALE_EEL_ODDS, FISH_COOLDOWN_MS,
   RAIN_BITE_MULT, SNOW_LOAD_KG, LAMPREY_ODDS, EEL_SURFACE_ODDS, JUNK_SNAG_ODDS, FISH_POOL_CATCHES, FISH_POOL_REST_MS, EEL_RUN_FISH_MULT, EEL_RUN_FLOOD_MULT, SNOW_NOISE_MULT,
   FOUL_KEY_ODDS, FOUL_TIN_ODDS, RIDDLE_DOOR_KEY, MOON_DOOR_KEY, TIDE_DOOR_KEY, BELL_DOOR_KEY, RIDDLE_ROTATE_MS, RIDDLES, RIDDLE_ASK, RIDDLE_OPEN_LINE, RIDDLE_WRONG, RIDDLE_MOCK, RIDDLE_MOCK_AFTER, RIDDLE_WINDOW_MS,
   tideSiltLine, RING_CD_MS,
@@ -666,6 +666,22 @@ function agedProse(itemId: string, edible: boolean, at: number | undefined): str
   return "";
 }
 
+/** Is a thing dx east and dy south of you in view looking this way? The four
+ *  compass arcs meet without overlap; a diagonal takes the whole quarter. */
+export function inLookArc(facing: string, dx: number, dy: number): boolean {
+  return facing === "east" ? dx > Math.abs(dy)
+    : facing === "west" ? -dx > Math.abs(dy)
+    : facing === "north" ? -dy > Math.abs(dx)
+    : facing === "south" ? dy > Math.abs(dx)
+    : facing === "northwest" ? dx < 0 && dy < 0
+    : facing === "northeast" ? dx > 0 && dy < 0
+    : facing === "southwest" ? dx < 0 && dy > 0
+    : dx > 0 && dy > 0; // southeast
+}
+export const LOOK_DIAGONALS: Record<string, string> = {
+  northwest: "northwest", nw: "northwest", northeast: "northeast", ne: "northeast",
+  southwest: "southwest", sw: "southwest", southeast: "southeast", se: "southeast",
+};
 export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise<void> {
   // A deliberate look always gives the full scene — and marks the room known,
   // so from here you get the brief view unless you ask again.
@@ -676,6 +692,16 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
 
   if (arg === "self" || arg === "me" || arg === "myself") return z.send(session, selfExamine(z, session));
 
+  // INSIDE A HOUSE, THE HOUSE IS WHAT YOU LOOK AT (2026-12-07). The den stands
+  // on its site's room id, so the street's beasts, bodies, floor and wanderers
+  // answered a look from behind the door, and the shelf the room names did not.
+  // The shutter (den.windowLine) is the one view out.
+  const house = den.keepingDen(z, session);
+  if (house && z.litFor(session)) {
+    const inner = await den.lookInside(z, session, arg);
+    if (inner) return z.send(session, inner, "lore");
+  }
+
   // A BEARING (2026-09-04). `look north` was a dead end — DIRECTIONS was imported
   // into this file for `point` and nothing else, so the commonest thing anybody
   // types after reading a compass fell through to "nothing like that here".
@@ -684,10 +710,15 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   // its row, the grid runs east +x / north -y, and the landmarks sit at their
   // real places on it — so this is arithmetic, not authoring, and a region added
   // next year gets bearings the day it lands.
-  const facing = DIRECTIONS[arg];
+  // THE FOUR BETWEEN (rome, 2026-12-07, from the look audit: 140 landmarks sat exactly
+  // on a diagonal and no bearing named them). Looking northwest takes in the whole
+  // quarter between north and west, so it overlaps both, as an eye does.
+  const facing = DIRECTIONS[arg] ?? LOOK_DIAGONALS[arg];
   if (facing && facing !== "up" && facing !== "down") {
     const here = world.rooms.get(session.roomId);
-    const inside = !OUTDOOR_REGIONS.has(z.regionOf(session.roomId)) && !OUTDOOR_ROOMS.has(session.roomId);
+    // UNDER A ROOF IS INSIDE, by the same test the sky uses (2026-12-07: the
+    // Charcoal Hut said it had a roof, then named the Boundary Oak through it).
+    const inside = !!house || !OUTDOOR_ROOMS.has(session.roomId);
     if (inside || here?.map_x == null || here.map_y == null) {
       return z.send(session, "You are looking at a wall. Whatever lies that way, it is on the other side of it.");
     }
@@ -705,10 +736,7 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     for (const L of LANDMARKS) {
       const dx = L.x - ox, dy = L.y - oy;
       // The quadrant this way faces. Four arcs, no overlap and no gaps.
-      const inArc = facing === "east" ? dx > Math.abs(dy)
-        : facing === "west" ? -dx > Math.abs(dy)
-        : facing === "north" ? -dy > Math.abs(dx)
-        : dy > Math.abs(dx);
+      const inArc = inLookArc(facing, dx, dy);
       if (!inArc) continue;
       const d = Math.hypot(dx, dy);
       if (d > L.reach) continue; // too small to carry this far — rome's rule, and the whole of it
@@ -740,14 +768,14 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   // isn't quite your face. Only where the water actually stands still (a fishing
   // pool), never the tide's moving flood, and never in the dark that gives you
   // nothing to look into. (rome's "your reflection lies".)
-  if (!blind && FISHING_ROOMS.has(session.roomId)
+  if (!blind && !house && REFLECTING_ROOMS.has(session.roomId) && !events.tideFlooded(z, session.roomId)
       && /^(the )?(water|pool|reflection|surface)$/i.test(arg.trim())) {
     return z.send(session, reflection());
   }
 
   // THE GRASS (grass.ts): how much a grazing room has left on it, and the
   // keeper's key the count.
-  if (!blind && grass.isGrassRoom(z, session.roomId) && /^(the )?(grass|grazing|turf|sward|pasture|saltings|salting)$/i.test(arg.trim())) {
+  if (!blind && !house && grass.isGrassRoom(z, session.roomId) && /^(the )?(grass|grazing|turf|sward|pasture|saltings|salting)$/i.test(arg.trim())) {
     const now = Date.now();
     // A room with its own close look at its grass keeps it, and the count follows.
     const own = detail.lookFeature(session.roomId, lore.mapRegionOf(z, session.roomId), arg);
@@ -761,14 +789,14 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   // it needs no new verb — but it needs light: the dark-touch line already
   // tells you your hand finds the scratches, and finding them is not reading
   // them.
-  if (MILESTONES.has(session.roomId) && /^(the )?(stone|milestone|names|marks|register)$/i.test(arg.trim())) {
+  if (!house && MILESTONES.has(session.roomId) && /^(the )?(stone|milestone|names|marks|register)$/i.test(arg.trim())) {
     if (blind) return z.send(session, "Your fingers find the cut names, one crowded over another, and tell you nothing but that they are there. You need a light to read them.");
     return await lore.milestoneRead(z, session);
   }
 
   // "look dead rat" asks for the body, so a living rat here never answers it.
   const askDead = study.asksForDead(arg);
-  const spotted = blind || askDead.dead ? null : z.findCreatureIn(session.roomId, arg);
+  const spotted = blind || house || askDead.dead ? null : z.findCreatureIn(session.roomId, arg, session);
   // An unseen lurker is not in the room yet — naming it must not find it.
   const creature = spotted && z.lurkerUnseen(spotted, session) ? null : spotted;
   if (creature) {
@@ -784,13 +812,27 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   // carried: the one at your feet is the one you mean. The room text
   // names each body the picture lays (chips.bodiesIn, 2026-11-10); looking at
   // one is how you learn how it died.
-  const body = blind || events.tideFlooded(z, session.roomId) ? null
-    : study.findCorpse(z, session.roomId, askDead.dead ? askDead.rest : arg);
-  // ...and only a body the room shows: one it no longer draws or names is not
-  // lying there to be looked at.
-  if (body && bodiesIn(z, session.roomId).includes(body.tmpl.id)) {
-    z.send(session, bodyRead(z, session.roomId, body.tr, body.tmpl.id, body.tmpl.name), "lore");
-    if (session.pubkey === CENSUS_PUBKEY) z.send(session, ai.keeperBodyRead(z, session.roomId, body.tr, body.tmpl.id), "dim"); // what the sim holds on it
+  // ONLY A BODY THE ROOM SHOWS, BY THE SAME LIST (2026-12-07): the one being
+  // eaten has no trace and answered with lore, and an older trace of the same kind
+  // the room no longer shows could stand in for the one it does. Read, never used up.
+  const body = blind || house || events.tideFlooded(z, session.roomId) ? null : (() => {
+    const { nth, rest } = parseOrdinal(askDead.dead ? askDead.rest : arg);
+    let n = 0;
+    for (const b of bodyRefs(z, session.roomId)) {
+      const tmpl = world.mobTemplates.get(b.id);
+      const name = b.id === "nomad" ? "a wanderer" : tmpl?.name;
+      if (name && nameMatches(name, rest) && ++n === nth) return { ...b, name };
+    }
+    return null;
+  })();
+  if (body) {
+    const it = body.name.replace(/^(a|an|the) /i, "");
+    if (body.tr) z.send(session, bodyRead(z, session.roomId, body.tr, body.id, body.name), "lore");
+    else {
+      const eater = world.mobTemplates.get(body.eater!.templateId)?.name.replace(/^(a|an|the) /i, "") ?? "something";
+      z.send(session, `A dead ${it} lies on ${groundWord(z.regionOf(session.roomId), session.roomId)}, and the ${eater} is at it.`, "lore");
+    }
+    if (body.tr && session.pubkey === CENSUS_PUBKEY) z.send(session, ai.keeperBodyRead(z, session.roomId, body.tr, body.id), "dim"); // what the sim holds on it
     return;
   }
   // A chest is a FIXTURE of the room, and 'look' could never see one (rome,
@@ -799,7 +841,7 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   // checked BEFORE floor/pack items on purpose: standing at the reliquary,
   // 'look reliquary' must read the chest, not the reliquary-key in your pocket.
   // Blind obeys the same law as everything else — the dark takes the room.
-  const cacheHere = blind ? null : world.caches.find(
+  const cacheHere = blind || house ? null : world.caches.find(
     (c) => z.cacheRoomId(c) === session.roomId && nameMatches(c.name, arg)
       && (z.cacheLocked(c) || !z.cacheRoams(c)), // a looted roaming chest isn't here at all (it hides until it refills elsewhere)
   );
@@ -824,7 +866,18 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   // has no wear to speak of.
   // A drowned floor keeps its contents from a dry-eyed look (dive reads it by
   // touch) — and so does the dark.
-  const groundItem = blind || events.tideFlooded(z, session.roomId)
+  // THE ROOM'S OWN THING BEFORE A LOOSE ONE OF THE SAME NAME (2026-12-07: a
+  // loose stone answered 'look rock' at the Thin Soil, over the grooves cut in the
+  // bedrock). Only the head word of the room's own close look, and only where the
+  // room's words name it; every other word still finds the floor first.
+  if (!blind && !house) {
+    const want = arg.trim().toLowerCase().replace(/^(the|a|an)\s+/, "");
+    const own = detail.ROOM_FEATURES[session.roomId] ?? {};
+    const text = world.rooms.get(session.roomId)?.description ?? "";
+    const head = Object.keys(own).find((aliases) => aliases.split("|")[0] === want);
+    if (head && new RegExp(`\\b${want}\\b`, "i").test(text)) return z.send(session, own[head]!, "lore");
+  }
+  const groundItem = blind || house || events.tideFlooded(z, session.roomId)
     ? null
     : findItemIn(z, z.ground.get(session.roomId) ?? [], arg, session.roomId);
   if (groundItem) {
@@ -842,6 +895,16 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     // body — 'look' checks the floor first, so this is the one at your feet.
     const floorWell = isLantern(groundItem) ? " " + light.wellWords(z.groundCond.get(light.fuelKey(session.roomId)) ?? 0, groundItem) : "";
     return z.send(session, t.description + z.itemStat(t) + floorRoll + wearClause(z, cond) + floorWell + ` It lies here on ${groundWord(z.regionOf(session.roomId), session.roomId)}.` + floorLedger + floorHeart);
+  }
+  // THE ONE-OF-A-KIND THINGS ON THE FLOOR (2026-12-07): a sealed parcel, a map,
+  // a journal, a keeper's note lie here as their own instance, and the room named
+  // them while 'look parcel' found nothing. Read as the thing it is, the outside
+  // only: whose note it is and what it says stay with whoever picks it up.
+  const floorInst = blind || house || events.tideFlooded(z, session.roomId) ? null
+    : (z.groundInstances.get(session.roomId) ?? []).find((g) => { const t = world.itemTemplates.get(g.itemId); return !!t && nameMatches(t.name, arg); });
+  if (floorInst) {
+    const t = world.itemTemplates.get(floorInst.itemId)!;
+    return z.send(session, `${t.description} It lies here on ${groundWord(z.regionOf(session.roomId), session.roomId)}.`);
   }
   const carried = z.findCarried(session, arg);
   if (carried) {
@@ -864,13 +927,15 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   // confirm they're there (the glance already refuses to list them; listen is
   // the honest tool for a dark room). So the player lookup is skipped blind,
   // and a probe falls through to the same neutral "Pitch dark" as everything else.
-  const other = blind ? null : findPlayerIn(z, session.roomId, arg);
+  const found = blind ? null : findPlayerIn(z, session.roomId, arg);
+  // through a wall nobody is named: inside, only who is in the house with you; outside, nobody in one
+  const other = found && (house ? den.insideOf(z, found.pubkey) === house : found === session || !z.inDen.has(found.pubkey)) ? found : null;
   // Your own name is `look me`, never a stranger's view of yourself.
   if (other === session) return z.send(session, selfExamine(z, session), "study");
   if (other) return z.send(session, describePlayer(z, session, other), "study");
-  const piece = blind ? null : lookOnPlayer(z, session, arg, [...z.sessions.values()].filter((s) => s.roomId === session.roomId && z.reachable(s)));
+  const piece = blind ? null : lookOnPlayer(z, session, arg, [...z.sessions.values()].filter((s) => s.roomId === session.roomId && (house ? den.insideOf(z, s.pubkey) === house : z.reachable(s))));
   if (piece) return z.send(session, piece, "study");
-  if (!blind && wanderer.named(z, session.roomId, arg)) return z.send(session, wanderer.LOOK_TEXT, "lore");
+  if (!blind && !house && wanderer.named(z, session.roomId, arg)) return z.send(session, wanderer.LOOK_TEXT, "lore");
   // Not in hand, not on the floor — maybe in the lockbox (rome, 2026-07-11:
   // look reaches into your own keeping too). Not mid-fight: nobody unlatches
   // a box with something trying to kill them.
@@ -950,7 +1015,8 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     // it was announced ONCE, at the instant the light failed, to whoever was
     // outdoors in that second. It was not a probe word, so `look moon` did not
     // even reach the sky. A month you cannot look up at is not a month.
-    const skyNow = events.skyLook(z, session.roomId, arg);
+    // a roof over you is a roof, whatever the street outside is doing
+    const skyNow = house ? null : events.skyLook(z, session.roomId, arg);
     if (skyNow) return z.send(session, skyNow, "lore");
     // NO SKY FROM HERE, AND SAY WHICH KIND OF NO (rome, 2026-08-31, asking after
     // the sun from inside the Stripped Armory and being told about the cloud).
@@ -969,13 +1035,13 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     // OUTDOOR_ROOMS test this line told a man standing on an open mountainside
     // that there was a roof over him. The region alone cannot answer it: the
     // mountain is a surface band with twenty-one roofed rooms inside it.
-    if (!OUTDOOR_ROOMS.has(session.roomId)) {
+    if (house || !OUTDOOR_ROOMS.has(session.roomId)) {
       return z.send(session, SURFACE_BANDS.has(z.regionOf(session.roomId)) ? SKY_ROOFED : SKY_UNDER, "lore");
     }
     // Outdoors with a quiet sky: fall through to the region's own standing line
     // about it — the low country's lid, the mountain's moving one.
   }
-  if (!blind) {
+  if (!blind && !house) {
     // mapRegionOf, not regionOf: the sim's own reading collapses the whole
     // fortress interior to "upper" and every door to "gate", which would give
     // the warrens the halls' dressed-ashlar answer about their walls when the
@@ -984,7 +1050,7 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     const placed = carving.lookPlaced(z, session, arg);
     // A CLOSE LOOK IS THE WORLD SPEAKING (rome, 2026-11-07): the lore look, as the last hand on found gear.
     if (placed) return z.send(session, placed, "lore");
-    const feature = detail.lookFeature(session.roomId, lore.mapRegionOf(z, session.roomId), arg);
+    const feature = detail.lookFeature(session.roomId, lore.mapRegionOf(z, session.roomId), arg, world.rooms.get(session.roomId)?.description ?? "");
     // A region's record reads its newest rows under its own close look (chronicle.ts).
     if (feature) return z.send(session, feature + await chronicle.under(z, session.roomId, feature), "lore");
   }
@@ -1793,7 +1859,7 @@ function pointable(z: ZoneDO, session: Session, arg: string): { what: string; re
   }
   // And every noun the world will let you look closer at — which is the whole
   // point: if `look door` answers here, `point door` must too.
-  if (detail.lookFeature(roomId, z.regionOf(roomId), arg)) return { what: `the ${arg.replace(/^the\s+/i, "")}` };
+  if (detail.lookFeature(roomId, z.regionOf(roomId), arg, z.world!.rooms.get(roomId)?.description ?? "")) return { what: `the ${arg.replace(/^the\s+/i, "")}` };
   return null;
 }
 
@@ -3459,6 +3525,8 @@ export async function cmdFish(z: ZoneDO, session: Session): Promise<void> {
 const LISTEN_DIRS: Record<string, string> = {
   n: "north", north: "north", s: "south", south: "south", e: "east", east: "east",
   w: "west", west: "west", u: "up", up: "up", d: "down", down: "down",
+  nw: "northwest", northwest: "northwest", ne: "northeast", northeast: "northeast",
+  sw: "southwest", southwest: "southwest", se: "southeast", southeast: "southeast",
 };
 
 // STEEL ON STEEL (rome, 2026-12-04): a fight in this room where a wanderer's
@@ -4012,7 +4080,7 @@ export async function cmdFeed(z: ZoneDO, session: Session, arg: string): Promise
   let creature: Creature | null = null;
   let carried: CarriedItem | null = null;
   for (let cut = words.length - 1; cut >= 1; cut--) {
-    const c = z.findCreatureIn(session.roomId, words.slice(0, cut).join(" "));
+    const c = z.findCreatureIn(session.roomId, words.slice(0, cut).join(" "), session);
     if (!c) continue;
     const what = words.slice(cut).join(" ");
     const f = foods.find((x) => nameMatches(z.displayName(x), what)) ?? z.findCarried(session, what);

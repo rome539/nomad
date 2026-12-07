@@ -7317,10 +7317,10 @@ var BOUNTY_CHIP = "job";
 // of steady·guarded·reckless reads as a stance toggle. The button still SENDS
 // the full command ("go north", "stance steady"), so the parser is untouched.
 function chipLabel(s) {
-  var m = /^go (north|south|east|west|up|down)$/.exec(s);
+  var m = /^go (north|south|east|west|up|down|northwest|northeast|southwest|southeast)$/.exec(s);
   if (m) return m[1];
   // a grubbets' crawl keeps its verb, so the compass says it is not a doorway (cavework)
-  m = /^crawl (north|south|east|west|up|down)$/.exec(s);
+  m = /^crawl (north|south|east|west|up|down|northwest|northeast|southwest|southeast)$/.exec(s);
   if (m) return "crawl " + m[1];
   m = /^stance (reckless|steady|guarded)$/.exec(s);
   if (m) return m[1];
@@ -7433,13 +7433,16 @@ function renderChips(suggest, combat) {
   var dirs = [];
   var rest = [];
   all.forEach(function (s) {
-    (/^(go|crawl) (north|south|east|west|up|down)$/.test(s) ? dirs : rest).push(s);
+    (/^(go|crawl) (north|south|east|west|up|down|northwest|northeast|southwest|southeast)$/.test(s) ? dirs : rest).push(s);
   });
   var dirTray = document.createElement("div"); dirTray.className = "chip-dirs";
   var actionTray = document.createElement("div"); actionTray.className = "chip-actions";
-  ["north", "south", "east", "west", "up", "down"].forEach(function (direction) {
+  // THE FOUR BETWEEN (mig 432) sit after the six, and only where the room has one:
+  // most rooms have none, and the row everybody knows stays as it was.
+  ["north", "south", "east", "west", "up", "down", "northwest", "northeast", "southwest", "southeast"].forEach(function (direction, i) {
     // ...the slot a crawl stands in sends the crawl, one option a way (cavework, 2026-12-02)
     var crawl = dirs.indexOf("crawl " + direction) !== -1;
+    if (i >= 6 && !crawl && dirs.indexOf("go " + direction) === -1) return;
     var command = (crawl ? "crawl " : "go ") + direction;
     var b = chipButton(command, false);
     b.disabled = dirs.indexOf(command) === -1;
@@ -9295,7 +9298,7 @@ function buildMapGraph(f) {
       order.push(rm.id);
     }
   }
-  var DELTA = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], up: [-1, -1], down: [1, 1] };
+  var DELTA = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], up: [-1, -1], down: [1, 1], northwest: [-1, -1], northeast: [1, -1], southwest: [-1, 1], southeast: [1, 1] };
   // A crude map drops rooms and severs exits, so its graph shatters into pieces.
   // Lay out each connected piece on its own, then pack the pieces as compact
   // clusters — never one endless row. The detailed map is one whole piece and

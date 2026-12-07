@@ -89,7 +89,7 @@ export const COMMON_FEATURES: FeatureTable = {
   "ash|cinders|embers":
     "Cold ash, wherever a fire was once kept — and a fire was once kept in most places here. It has worked into the ground and the walls and it never quite leaves, the way old blood does not.",
   "water":
-    "Standing water, still, with a skin on it. It is the colour of what it is lying in and it tells you nothing about how deep it goes.",
+    "Water, the colour of what it lies in or runs over. It tells you nothing about how deep it goes.",
   "tracks|prints|footprints|marks|spoor":
     "Prints, crossing and overlaid, most of them older than today. Reading them properly is a trade, and the ones you can read are the ones you would rather not have.",
   // NOT "me|myself|self": cmdLook catches those far above this and sends you to
@@ -7783,7 +7783,17 @@ export function wayFar(steps: number): string {
   return "a day's walk, near enough, and nothing between here and there that is anybody's business but yours";
 }
 
-export function lookFeature(roomId: string, region: string, arg: string): string | null {
+/** WHAT THE ROOM MUST SAY FOR A COMMON LINE TO BE TRUE OF IT (2026-12-07).
+ *  'look water' on a dry road found standing water, and bones and ash and the dead
+ *  were found wherever they were asked after. Those lines answer only where the
+ *  room's own words already put the thing there. */
+const COMMON_NEEDS: Record<string, RegExp> = {
+  "water": /water|pool|pond|stream|river|beck|brook|burn\b|mere|sea\b|tide|ford|puddle|well\b|spring|marsh|mire|fen\b|ditch|weir|drip|wet|flood|channel|canal|cistern|sump|leat|race\b/i,
+  "bones|bone|skull|skulls": /bone|skull|skelet|ossuar|carrion|grave|midden|charnel|remains/i,
+  "ash|cinders|embers": /\bash\b|ashes|cinder|ember|hearth|fire|burn|charcoal|smoke|soot|kiln|forge|scorch/i,
+  "corpse|body|dead|remains": /corpse|bod(y|ies)|\bdead\b|remains|grave|bones|skelet/i,
+};
+export function lookFeature(roomId: string, region: string, arg: string, roomText?: string): string | null {
   const tables: (FeatureTable | undefined)[] = [
     ROOM_FEATURES[roomId],
     REGION_FEATURES[region],
@@ -7791,7 +7801,12 @@ export function lookFeature(roomId: string, region: string, arg: string): string
   ];
   for (const table of tables) {
     if (!table) continue;
-    for (const aliases in table) if (matches(aliases, arg)) return table[aliases];
+    for (const aliases in table) {
+      if (!matches(aliases, arg)) continue;
+      const needs = table === COMMON_FEATURES ? COMMON_NEEDS[aliases] : undefined;
+      if (needs && roomText !== undefined && !needs.test(roomText)) continue;
+      return table[aliases];
+    }
   }
   return null;
 }

@@ -27,7 +27,7 @@
 A low crossing with a door on every side. The scullery's damp comes in from one of them and the kennels' smell from another, the gallery and the great hall open off two more, and a stair goes down to the forge. The flags are worn into a shallow dish in the middle by a garrison that went everywhere through here and never once stopped to stand in it.
 > east hall
 > west scullery
-> south kennels
+> southwest kennels
 > north gallery
 > down forge
 
@@ -41,7 +41,7 @@ A low crossing with a door on every side. The scullery's damp comes in from one 
 
 ## kennels | (existing)
 !existing
-> north the-five-ways
+> northeast the-five-ways
 
 ## gallery | (existing)
 !existing

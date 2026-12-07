@@ -61,7 +61,7 @@
 
 ## the-cold-plain | attachment: round onto the north shoulder
 !existing
-> north  the-north-step
+> northwest the-north-step
 
 ## the-under-shelf | attachment: in under the shelves, the low line
 !existing
@@ -490,19 +490,19 @@ Under the lip of the terraces proper, where what falls off them lands and stays,
 
 ## the-north-step | The North Step
 Up off the cold plain onto the north shoulder of the last ridge, and the wind arrives the moment you top the step and does not let up again. The rock here is ordinary and cold and there is nothing warm anywhere on this side.
-> south  the-cold-plain
-> east   the-cold-shoulder
+> southeast the-cold-plain
+> northeast the-cold-shoulder
 
 ## the-cold-shoulder | The Cold Shoulder
 A broad cold shoulder of frost-shattered rock with rime standing on the north side of everything, and the sun does not reach it at any hour. It is the coldest ground on the mountain and it is four hundred paces from the warmest.
-> east   the-shoulder-end
-> west   the-north-step
+> northeast the-shoulder-end
+> southwest the-north-step
 
 ## the-shoulder-end | The Shoulder End
 The shoulder narrows and ends against the crest, with a choice of going up onto it or dropping into the lee on the south side. From here the ridge ahead is in profile, tower after tower, and you can count them and know exactly how long the rest of this is going to take.
 > north  the-north-crest
 > south  the-lee-side
-> west   the-cold-shoulder
+> southwest the-cold-shoulder
 
 ## the-lee-side | The Lee Side
 A hollow in the south side of the shoulder, out of the wind entirely, floored with dry grit and walled on three sides — the last ordinary shelter on this mountain, the kind a cold hillside makes anywhere in the world. Nothing follows you in. It is not warm and there is nothing strange about it, and after the ground east of here that is worth something.
@@ -531,25 +531,25 @@ A break in the crest where the rock has fallen away on both sides at once, leavi
 ## the-under-step | The Under-Step
 Down off the shelves and in under the whole east side, on a line that runs below everything. It is dark in here for the height, with the tier hanging over you, and the first thing you notice is that the rock has stopped being cold.
 > north  the-under-shelf
-> east   the-shelf-walk
+> northeast the-shelf-walk
 
 ## the-shelf-walk | The Shelf Walk
 A walk under the overhang, floored in dry grit, roofed by rock, with the light coming in from the side in a long strip. Bones lie along the back wall where things have carried them in to work on them out of sight of the birds.
-> east   the-warm-under
-> west   the-under-step
+> northeast the-warm-under
+> southwest the-under-step
 
 ## the-warm-under | The Warm Under
 The rock overhead is warm and the ground is warm and the air is still, and it smells of dust and animals. Things sleep here. There are hollows worn in the grit in a row along the back, all of them used, and none of them belonging to anything small.
 > north  the-warm-flags
-> east   the-heat-under
-> west   the-shelf-walk
+> northeast the-heat-under
+> southwest the-shelf-walk
 
 ## the-heat-under | The Heat Under
 Where the overhang narrows and the warmth concentrates, and it is properly hot: dry, still, and thick. It is unpleasant to be in for long and it is full of things that are not finding it unpleasant at all.
 > north  the-heat-shimmer
 > south  the-lower-warm
 > east   the-sun-trap
-> west   the-warm-under
+> southwest the-warm-under
 
 ## the-lower-warm | The Lower Warm
 The low corner of the warm ground, where it runs out over the edge and the cold comes back up at you from below. Standing on the line you have warm air on your face and cold air round your knees and the whole of the tier below laid out under the second of them.

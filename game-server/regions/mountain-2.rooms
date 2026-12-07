@@ -93,7 +93,7 @@
 
 ## the-brink | The Brink
 A ledge on the face of the first crag, reached by the one line of holds that goes anywhere, with the whole foot of the mountain laid out underneath and nothing between you and it. It is not a way anything with four legs can come. That is the entire reason it is worth knowing about: everything else on this hill uses the notch or the pass, and nothing at all uses this.
-> east   the-corrie-lip
+> southeast the-corrie-lip
 > down   the-first-crag
 
 # ---- THE CORRIE: the bowl the ice cut --------------------------------------
@@ -102,7 +102,7 @@ A ledge on the face of the first crag, reached by the one line of holds that goe
 You come out of the notch and the ground opens without warning into a bowl a half-mile across, walled on three sides, with the floor of it well below you and a black lochan sitting in the middle. It is the first thing on this mountain that has a shape. Everything below was slope; this was made, by something, on purpose, and then abandoned.
 > north  the-corrie-lip
 > south  the-fallen-block
-> east   the-corrie-mouth
+> southeast the-corrie-mouth
 > down   the-notch
 
 ## the-corrie-mouth | The Corrie Mouth
@@ -110,7 +110,7 @@ The lip of the bowl, where the ground stops falling away and starts falling in. 
 > north  the-black-scree
 > south  the-corrie-floor
 > east   the-lochan
-> west   the-gully-head
+> northwest the-gully-head
 
 ## the-lochan | The Lochan
 Black water, perfectly still, and so dark that the reflection of the back wall in it is better lit than the wall itself. It has no inflow you can find and one thin outflow at the far end. Nothing rises in it. Nothing rises in water this cold and this deep and this poor.
@@ -159,7 +159,7 @@ The head wall of the corrie, seven hundred feet of wet black rock leaning very s
 Flat ground, or nearly, floored with everything the walls have shed and gone over with moss between the blocks. It is out of the wind entirely — the first still air since the shore — and the quiet in here is total and takes some getting used to.
 > north  the-corrie-mouth
 > east   the-lochan-shore
-> west   the-fallen-block
+> northwest the-fallen-block
 
 ## the-drift-edge | The Drift Edge
 The old snow ends here in a wall waist high, undercut and blue in the shadow of its own overhang, with a foot of bare stony ground between it and the grass. That gap is where the drift used to be a month ago. It has been the same gap for longer than a month.
@@ -177,20 +177,20 @@ Snow that has been here through at least one summer, packed to something between
 Scree the colour of coal, small and sharp and endlessly loose, running from the corrie rim down to the floor in one unbroken sheet. Nothing has ever grown on it and nothing will; there is no ground in it, only pieces. It moves under you and keeps moving after you stop.
 > south  the-corrie-mouth
 > east   the-drift-edge
-> west   the-corrie-lip
+> northwest the-corrie-lip
 
 ## the-fallen-block | The Fallen Block
 A slab the size of a barn came off the wall at some point and landed on its edge, and it has stood that way ever since with a wedge of dry ground under its lean. You can get right in under it. It is out of the wind, out of the wet, out of the sight of anything above, and it is the only such place in this bowl.
 !safe
 > north  the-gully-head
-> east   the-corrie-floor
+> southeast the-corrie-floor
 
 ## the-corrie-lip | The Corrie Lip
 The rim, on the north side, where the ground rolls over and goes. Standing on it you have the bowl on one hand and the whole open shoulder on the other, and the wind that has been absent down in the corrie is suddenly back and hard. Everything crossing between the two goes over this line.
 > north  the-corrie-rim
 > south  the-gully-head
-> east   the-black-scree
-> west   the-brink
+> southeast the-black-scree
+> northwest the-brink
 
 ## the-water-lip | The Water Lip
 The one place the lochan lets anything out: a notch in the rock a yard wide with the water going over it flat and silent and then falling out of sight. There is no noise from it at all until you look over, and then there is, a long way down.
@@ -204,7 +204,7 @@ A shelf running out from the corner of the back wall, wide enough to walk and na
 
 ## the-corrie-rim | The Corrie Rim
 The very edge of the bowl, a knife of turf and stone with the corrie on one side and the shoulder falling away on the other, and about two strides of level ground to do it on. Both drops are serious. The wind cannot decide which way it is going through here.
-> north  the-north-corrie
+> northwest the-north-corrie
 > south  the-corrie-lip
 
 ## the-upper-drift | The Upper Drift
@@ -236,7 +236,7 @@ The turf has been stripped off in a long patch, the way skin comes off, leaving 
 The ground here has sorted itself into long parallel lines of stone running straight down the slope, with fine gravel between them, as regular as ploughing and going on for hundreds of yards. Frost did it, over a very long time, and it will keep doing it. There is no ploughman.
 > north  the-blown-ground
 > south  the-snow-gully
-> east   the-frost-shatter
+> southeast the-frost-shatter
 > west   the-wind-scour
 
 ## the-frost-shatter | The Frost Shatter
@@ -244,7 +244,7 @@ Rock broken into angular plates by nothing but water getting in and freezing, ov
 > north  the-bare-plateau
 > south  the-cold-face
 > east   the-high-cairn
-> west   the-stone-stripes
+> northwest the-stone-stripes
 
 ## the-high-cairn | The High Cairn
 The last cairn. Four courses of flat stone, the same as the ones down on the shoulder at the foot, set in the same careful way — and beyond it, in every direction, there is not another. Whoever built this line built it to here and then either turned back or did not need it any more. The stones are seated. It has not fallen in a very long time.
@@ -261,21 +261,21 @@ The shoulder's south edge, where the level ground ends and the whole side falls 
 ## the-north-corrie | The North Corrie
 A second, smaller bowl bitten out of the shoulder's flank, holding nothing but shadow and a floor of wet stone. The sun reaches it for perhaps an hour in high summer. It is a cold place to walk through and a colder one to be in when the light goes off it.
 > north  the-wind-scour
-> south  the-corrie-rim
+> southeast the-corrie-rim
 > east   the-snow-gully
 > west   the-shoulder-drop
 
 ## the-snow-gully | The Snow Gully
 A steep groove holding a tongue of hard old snow that runs a good way up the slope, blue-white and grooved down its length where meltwater has cut it. It is the fast way up if you have something to cut steps with and the fast way down if you do not.
 > north  the-stone-stripes
-> east   the-cold-face
+> southeast the-cold-face
 > west   the-north-corrie
 
 ## the-cold-face | The Cold Face
 North-facing rock, wet at all hours, with a black film on it that never dries and a fringe of ice at the top of every ledge for most of the year. Nothing grows on it but a rusty lichen that comes off on your palms. It is markedly colder here than fifty yards either side.
 > north  the-frost-shatter
 > east   the-plateau-edge
-> west   the-snow-gully
+> northwest the-snow-gully
 
 ## the-plateau-edge | The Plateau Edge
 Where the shoulder's top flattens out and stops being a slope at all, at a rim you can walk right up to without noticing you have arrived. Behind you the ground is level. In front of it there is a great deal of air and then the corrie floor.
@@ -292,12 +292,12 @@ Level ground, genuinely level, a plain of frost-shattered stone lying to the hor
 Stone pavement with a skin of gravel over it and about one plant to the square yard, each one flattened to a cushion and hard to the touch. This is what the top of the world is: not dramatic, just extremely poor. Everything here is small on purpose.
 > south  the-frost-shatter
 > east   the-flat-top
-> west   the-blown-ground
+> northwest the-blown-ground
 
 ## the-blown-ground | The Blown Ground
 The gravel here has been sorted by wind rather than frost, into a rippled surface like the bottom of a stream, with the fine stuff gone entirely and only the pieces too heavy to lift left behind. There is no shelter within sight in any direction, and you can feel exactly how much that matters.
 > south  the-stone-stripes
-> east   the-bare-plateau
+> southeast the-bare-plateau
 > west   the-wind-lane
 
 ## the-wind-lane | The Wind Lane
@@ -452,21 +452,21 @@ The last of the snow, in a thin sheet holding on in the shade of the crest, goin
 
 ## the-sun-shoulder | The Sun Shoulder
 Round the corner and everything changes: the wind drops, the rock is warm to the hand, and the ground goes from grey to brown and red. It is the same mountain and it is not the same mountain. All the living on this hill that can choose is on this side of it.
-> east   the-heather-shelf
+> northeast the-heather-shelf
 > down   the-south-shoulder
 
 ## the-heather-shelf | The Heather Shelf
 Old heather, woody at the base and deep enough to hide anything lying down in it, growing on a broad terrace that runs along the flank at a comfortable angle for the first time since the shore. It smells of resin in the sun. Walking through it is loud and there is no way to make it not. Crowberry runs through the heather underneath, low and creeping, black with fruit.
 > north  the-rowan
-> east   the-dry-corrie
-> west   the-sun-shoulder
+> northeast the-dry-corrie
+> southwest the-sun-shoulder
 
 ## the-dry-corrie | The Dry Corrie
 A bowl the same shape as the one on the cold side and nothing at all like it: no water, no snow, a floor of dry grass and gravel, and the whole thing holding the afternoon heat like a wall. Things come here to lie up. You can see where, and the grass is still flat.
 > north  the-deer-lawn-high
 > south  the-hidden-burn
 > east   the-warm-slabs
-> west   the-heather-shelf
+> southwest the-heather-shelf
 
 ## the-warm-slabs | The Warm Slabs
 Tilted sheets of bare rock that take the sun all day and hold it well past dark, with the heat coming up off them in the evening and everything cold-blooded on this mountain arranged on them accordingly. Step carefully. Some of what is on the rock is exactly the colour of the rock.

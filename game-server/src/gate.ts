@@ -3084,9 +3084,10 @@ export async function handleGatehouse(z: ZoneDO, session: Session, text: string)
     // the dark your name finds you; in here it finds you too. Last, so a thing
     // you own or a fixture that shares a word with your name still answers.
     if (session.name.toLowerCase().startsWith(target.toLowerCase())) return z.send(session, selfExamine(z, session), "study");
-    // "look at his hair" — extra words that name nobody and nothing here weren't
-    // a command. Say them.
-    return gatehouseSay(z, session, text);
+    // A LOOK AT NOTHING HERE IS A LOOK, NOT SPEECH (rome, 2026-12-07, from the look
+    // audit: 'look quince' went out to the room as something you said). Speech is
+    // 'say'; a look that finds nothing is told only to you, as it is out of doors.
+    return z.send(session, "You see nothing like that here.");
   }
   // THE KEEPER'S BOOKS READ THE SAME BY THE FIRE (rome, 2026-10-17: skies did
   // nothing in here). This handler answers its own verbs and says the rest out

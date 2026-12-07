@@ -51,13 +51,16 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
-const DIRS = new Set(["north", "south", "east", "west", "up", "down"]);
-const OPPOSITE = { north: "south", south: "north", east: "west", west: "east", up: "down", down: "up" };
+const DIRS = new Set(["north", "south", "east", "west", "up", "down", "northwest", "northeast", "southwest", "southeast"]);
+const OPPOSITE = { north: "south", south: "north", east: "west", west: "east", up: "down", down: "up",
+  northwest: "southeast", southeast: "northwest", northeast: "southwest", southwest: "northeast" };
 // A compass step on the paper (mig 166). Up/down are drawn as diagonals — a
 // cutaway, so a stair reads as going somewhere rather than landing on its own
 // landing. Same table the bake used, and it must stay the same table.
 const DELTA = {
   north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], up: [-1, -1], down: [1, 1],
+  // the four between (mig 432): a diagonal way is one square on the diagonal
+  northwest: [-1, -1], northeast: [1, -1], southwest: [-1, 1], southeast: [1, 1],
 };
 const ID_RE = /^[a-z][a-z0-9-]*$/;
 const MIN_DESC = 40; // shorter than this is a placeholder, not a room

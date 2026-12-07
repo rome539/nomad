@@ -44,7 +44,7 @@
 
 ## the-sunken-ditch | attachment: out of the wood, east
 !existing
-> east the-squatters-row
+> southeast the-squatters-row
 
 ## the-lime-kiln | attachment: out of the wood, east
 !existing
@@ -54,7 +54,7 @@
 
 ## the-waste-edge | The Waste Edge
 The road's last bank falls away south into ground that was never worth anything: rush and sedge and thin sour grass, standing water in the low places all year, a scatter of thorn. Nobody enclosed it because nobody wanted it, and that is exactly why there are people's leavings all over it.
-> north the-gap-in-the-trees
+> northwest the-gap-in-the-trees
 > west the-bramble-margin
 > east the-turf-cutting
 > south the-squatters-row
@@ -86,7 +86,7 @@ Down at the bottom of the pit, on a ledge of blue clay, with the water going awa
 ## the-squatters-row | The Squatters' Row
 Six dwellings in a line along the dry contour, none of them the same as the next: turf, hurdle, salvaged timber, one with a real stone gable somebody must have carried here piece by piece. There was a custom that if you could raise a roof between dusk and dawn and have smoke coming out of it by morning, the ground was yours. Somebody kept that agreement here, six times.
 > north the-waste-edge
-> west the-sunken-ditch
+> northwest the-sunken-ditch
 > east the-hurdle-yard
 > south the-kiln-track
 

@@ -821,6 +821,12 @@ export const FISHING_DEEP = new Set(["pocket-of-air", "the-weir", "black-canal",
 // it was cut for.
 export const FISHING_DITCH = new Set(["the-eel-ditch"]);
 export const DITCH_EEL_ODDS = 0.55;
+/** WATER THAT HOLDS STILL ENOUGH TO THROW YOUR FACE BACK (2026-12-07): fishing
+ *  is not stillness. The weir pours, the eel run and the beck's traps move, the
+ *  Pocket of Air fishes from a dry shelf, and the tide's water never stops; a
+ *  reflection is only on a pool that stands. */
+export const REFLECTING_ROOMS = new Set(["the-black-fen", "the-drowned-orchard", "the-flooded-quarry",
+  "the-millpond", "the-hatchpool", "the-eel-ditch", "black-canal", "leech-pools", "the-sump", "the-cistern"]);
 export const FISHING_ROOMS = new Set([...FISHING_SURFACE, ...FISHING_DEEP, ...FISHING_CROSSING, ...CROSSING_TRAPS, ...FISHING_DITCH]);
 export const SEA_EEL_ODDS = 0.15;    // open salt: an eel oftener than the fen gives one, and never a trout
 export const CROSSING_TRAP_EEL = 0.60;  // the cutter's grigs are set FOR eel and they are set well

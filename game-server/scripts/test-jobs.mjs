@@ -99,7 +99,7 @@ try {
     let h; for (let i = 0; i < 400 && !h; i++) h = jobs.postBoard(z, key(me.roomId), now).find((j) => j.kind === 'hunt');
     assert.match(await jobs.take(z, me, h), /writes it out/, 'one takes the hunt');
     assert.match(await jobs.take(z, them, h), /writes it out/, 'and another the same one: whoever kills it first');
-    // ONE RACE PER BEAST (dot, 2026-12-07): its board comes down, the notes are still
+    // ONE RACE PER BEAST (2026-12-07): its board comes down, the notes are still
     // out, and no country's next board posts the same beast as new work
     const hBoard = z.jobBoards.get(key(me.roomId));
     z.jobBoards.clear();
@@ -248,7 +248,7 @@ try {
   // GATHER: n of the thing, from pack and lockbox together
   {
     // (not one the keeper pays in, or the count after his pay reads wrong)
-    let j; for (let i = 0; i < 400 && !(j && !['hardtack', 'dried-meat', 'smoked-haunch'].includes(j.target)); i++) j = board('gather');
+    let j; for (let i = 0; i < 400 && !(j && !['hardtack', 'dried-meat', 'smoked-haunch', 'salt-fish', 'gull-egg', 'torch', 'linen-dressing', 'bloodroot-poultice'].includes(j.target)); i++) j = board('gather');
     at(gate);
     await jobs.take(z, me, j);
     for (let i = 0; i < j.n; i++) {

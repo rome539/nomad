@@ -78,7 +78,7 @@
 
 ## the-black-fen | attachment: the fen has a south shore
 !existing
-> south the-fen-gut
+> southwest the-fen-gut
 
 ## the-mass-grave | attachment: the pit drains somewhere
 !existing
@@ -137,7 +137,7 @@ The causeway runs up out of the water onto a bank of grey willow, and there is a
 
 ## the-fen-gut | The Fen Gut
 Where the Black Fen drains, and it drains south: a slow gut of water a stride across, black to the eye and warm to the hand, with a bank of trodden peat alongside it wide enough to walk. The smell is the fortress's own smell, carried out and thinned.
-> north the-black-fen
+> northeast the-black-fen
 > west the-peat-road
 
 ## the-peat-road | The Peat Road

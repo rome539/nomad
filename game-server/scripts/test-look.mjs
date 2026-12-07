@@ -1,0 +1,213 @@
+// What 'look' says against what the room shows (the look audit, 2026-12-07), on
+// the real world: a creature hidden from the room list is hidden from a named look
+// and its ordinals; a den's inside is the house, not the street; 'look water' needs
+// water; a body or a parcel the room names answers to its name; look up and down.
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { build } from 'esbuild';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const dir = mkdtempSync(join(tmpdir(), 'nomad-look-'));
+const db = new DatabaseSync(':memory:');
+const saved = new DatabaseSync(':memory:');
+try {
+  await build({
+    stdin: { contents: "export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as gate from './gate'; export {parse} from './parser'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
+    bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
+  });
+  const { ZoneDO, verbs, chips, den, gate, parse, LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
+  for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
+  const statement = (query, args = []) => ({
+    bind: (...values) => statement(query, values),
+    all: async () => ({ results: db.prepare(query).all(...args) }),
+    first: async () => db.prepare(query).get(...args) ?? null,
+    run: async () => ({ meta: db.prepare(query).run(...args) }),
+  });
+  const storage = {
+    sql: { exec(query, ...args) { const rows = saved.prepare(query).all(...args); rows.toArray = () => rows; return rows; } },
+    get: async () => undefined, delete: async () => {}, transactionSync: fn => fn(), getAlarm: async () => null, setAlarm: async () => {},
+  };
+  const env = { DB: { prepare: statement, batch: async rows => Promise.all(rows.map(row => row.all())) }, RELAYS: '' };
+  const z = new ZoneDO({ storage, getWebSockets: () => [], waitUntil: () => {} }, env);
+  await z.init('door');
+  const told = [];
+  const mk = (pubkey, name, roomId) => ({ pubkey, name, roomId, items: [], away: false, hp: 100, maxHp: 100, ws: { send: (m) => told.push(JSON.parse(m).text ?? '') } });
+  const me = mk('looker', 'Looker', 'gate');
+  z.sessions.set(me.pubkey, me);
+  z.litFor = () => true; // daylight for every look below unless a test says otherwise
+  const look = async (s, arg) => { told.length = 0; await verbs.cmdLook(z, s, arg); return told.join('\n'); };
+  const room = (s) => { told.length = 0; return z.describeRoom(s, true, true); };
+  const world = z.world;
+
+  // 1. ONE RULE FOR WHO IS SEEN: a crawler gone back into the dark mid-fight is in
+  // no list, so the visible one beside it is '1' and a named look reads that one
+  {
+    const id = [...LURKERS].find((t) => world.mobTemplates.has(t));
+    const t = world.mobTemplates.get(id);
+    const at = 'gate';
+    for (const c of [...z.creatures.values()]) if (c.roomId === at) z.creatures.delete(c.id);
+    const base = { templateId: id, roomId: at, hp: t.max_hp, maxHp: t.max_hp };
+    z.creatures.set('faded', { ...base, id: 'faded', hidden: true, target: 'someone-else', hp: 1 });
+    z.creatures.set('shown', { ...base, id: 'shown' });
+    z.byRoomValid = false;
+    assert.equal(z.findCreatureIn(at, t.name, me)?.id, 'shown', 'the one in the list is the first');
+    assert.equal(z.findCreatureIn(at, `2 ${t.name}`, me), null, 'and there is no second');
+    assert.ok(z.lurkerUnseen(z.creatures.get('faded'), me), 'the faded one is unseen');
+    const said = room(me);
+    assert.equal(said.split(new RegExp(t.name.replace(/^(a|an|the) /i, ''), 'i')).length - 1 <= 2, true, 'the room names it once: ' + said);
+    z.creatures.delete('faded'); z.creatures.delete('shown');
+  }
+
+  // 3. A DEN'S INSIDE IS THE HOUSE
+  {
+    const site = [...world.rooms.values()].find((r) => r.region === 'den' && !world.entryRooms.has(r.id))?.id
+      ?? [...world.rooms.keys()].find((r) => r !== 'gate');
+    const d = { roomId: site, holder: 'looker', claimedAt: 0, tendedAt: Date.now(), barred: true, hearth: true, hides: false, rattle: false, rack: false, larder: false, smoke: false, butt: false, whet: false, frame: false, stakes: false, slit: false, cellar: false, bolthole: '', snares: false, snareAt: 0, water: 0, waterAt: 0 };
+    z.dens.set('looker', d);
+    me.roomId = site;
+    z.inDen.set('looker', 'looker');
+    const street = mk('streeter', 'Streeter', site);
+    z.sessions.set(street.pubkey, street);
+    const t = world.mobTemplates.get('rat') ?? [...world.mobTemplates.values()][0];
+    z.creatures.set('yard-rat', { id: 'yard-rat', templateId: t.id, roomId: site, hp: t.max_hp, maxHp: t.max_hp });
+    z.byRoomValid = false;
+    const inside = room(me);
+    assert.ok(!/Streeter is here/.test(inside), 'the wanderer in the street is not "here"');
+    assert.ok(!new RegExp(`${t.name} is here`, 'i').test(inside), 'nor the beast in the yard');
+    assert.match(inside, /Streeter — at your door/, 'the shutter shows who waits at the door');
+    assert.match(await look(me, 'shelf'), /plank shelf/, 'the shelf the room names answers');
+    assert.match(await look(me, 'hearth'), /ring of stones/, 'and the hearth it has');
+    assert.doesNotMatch(await look(me, 'larder'), /boxed in/, 'and not a larder it was never given');
+    assert.doesNotMatch(await look(me, 'streeter'), /Streeter/, 'the street is not looked at through the wall');
+    assert.doesNotMatch(await look(me, t.name), /hp|wounded|unhurt|is here/i, 'nor its beast');
+    assert.match(await look(me, 'north'), /wall/, 'no bearing through the walls');
+    assert.doesNotMatch(await look(me, 'sky'), /cloud drifting|rain/i, 'the sky is a roof');
+    // from the street, the man inside is behind his door
+    z.inDen.delete('looker');
+    z.inDen.set('looker', 'looker');
+    assert.doesNotMatch(await look(street, 'looker'), /Looker/, 'nobody is named through a barred door');
+    assert.doesNotMatch(await look(street, 'shelf'), /plank shelf/, 'and the shelf is not seen from the street');
+    z.inDen.delete('looker'); z.dens.delete('looker'); z.sessions.delete(street.pubkey); z.creatures.delete('yard-rat');
+    me.roomId = 'gate';
+  }
+
+  // 4. 'LOOK WATER' NEEDS WATER, AND A REFLECTION A STILL POOL
+  {
+    for (const r of ['the-weir', 'pocket-of-air', 'the-trap-line', 'the-eel-run']) assert.ok(!REFLECTING_ROOMS.has(r), r + ' throws no face back');
+    for (const r of REFLECTING_ROOMS) assert.ok(FISHING_ROOMS.has(r) && world.rooms.has(r), r + ' is a real pool');
+    const dry = [...world.rooms.values()].filter((r) => !/water|pool|pond|stream|river|beck|brook|mere|sea|tide|ford|puddle|well|spring|marsh|mire|fen|ditch|weir|drip|wet|flood|channel|canal|cistern|sump|leat|race|burn/i.test(r.description) && ['road', 'out', 'upper'].includes(r.region)).slice(0, 25);
+    assert.ok(dry.length > 5, 'there are dry rooms to try');
+    for (const r of dry) { me.roomId = r.id; const said = await look(me, 'water'); assert.doesNotMatch(said, /Standing water|still|reflection|your own face/i, `no water made up at ${r.id}: ${said}`); }
+    me.roomId = 'the-weir';
+    for (let i = 0; i < 20; i++) assert.doesNotMatch(await look(me, 'water'), /your own face|your reflection|face back/i, 'the weir pours; no face in it');
+    me.roomId = 'the-millpond';
+    let faced = false;
+    for (let i = 0; i < 5 && !faced; i++) faced = /face|reflection/i.test(await look(me, 'water'));
+    assert.ok(faced, 'the millpond still throws a face back');
+    me.roomId = 'gate';
+  }
+
+  // 5. WHAT THE ROOM NAMES ANSWERS: a body being eaten, and a parcel on the floor
+  {
+    const at = [...world.rooms.values()].find((r) => r.region === 'road' && !world.entryRooms.has(r.id)).id;
+    me.roomId = at;
+    for (const c of [...z.creatures.values()]) if (c.roomId === at) z.creatures.delete(c.id);
+    z.traces.delete(at);
+    const rat = world.mobTemplates.get('rat') ? 'rat' : [...world.mobTemplates.keys()][0];
+    const eaterT = [...world.mobTemplates.values()].find((t) => t.id !== rat && !t.is_boss);
+    z.creatures.set('eater', { id: 'eater', templateId: eaterT.id, roomId: at, hp: eaterT.max_hp, maxHp: eaterT.max_hp, eatingOn: 'kill', eatingWhat: rat, eatingIn: at, eatingUntil: Date.now() + 600_000 });
+    z.byRoomValid = false;
+    const refs = chips.bodyRefs(z, at);
+    if (refs.some((b) => b.id === rat)) {
+      const name = world.mobTemplates.get(rat).name.replace(/^(a|an|the) /i, '');
+      assert.match(room(me), new RegExp(`A dead ${name} lies here`), 'the room names the body being eaten');
+      assert.match(await look(me, `dead ${name}`), new RegExp(`A dead ${name} lies on .*is at it`), 'and a close look finds that body');
+    } else assert.fail('the meal is drawn');
+    z.creatures.delete('eater');
+    // a sealed parcel on the floor
+    z.dropInstance(at, JOB_PARCEL, 'note-xyz');
+    const pName = world.itemTemplates.get(JOB_PARCEL).name;
+    assert.match(room(me), /seals unbroken/, 'the room names the parcel');
+    const read = await look(me, 'parcel');
+    assert.match(read, /It lies here on/, 'and look finds it: ' + read);
+    assert.doesNotMatch(read, /note-xyz|keeper's hand/, 'without whose note it is');
+    z.groundInstances.delete(at);
+    me.roomId = 'gate';
+    void pName;
+  }
+
+  // 1b. A WAY UNDER WATER IS SAID IN THE ROOM, AND STAYS IN THE LIST (rome, 2026-12-07)
+  {
+    const pipe = 'the-silted-pipe';
+    const from = [...world.exits.entries()].find(([, es]) => es.some((e) => e.to_room === pipe))?.[0];
+    assert.ok(from, 'a room leads into the silted pipe');
+    const dir = world.exits.get(from).find((e) => e.to_room === pipe).dir;
+    const before = z.events.get('cave-ways');
+    z.events.set('cave-ways', { ...(before ?? {}), data: JSON.stringify({ shut: [pipe] }) });
+    me.roomId = from;
+    const said = room(me);
+    assert.match(said, new RegExp(`The way ${dir} goes down into black water standing to the roof`), 'the room says the way is under water: ' + said);
+    assert.match(said, new RegExp(`Exits:[^\\n]*\\b${dir}\\b`), 'and the way is still in the list');
+    told.length = 0; await verbs.cmdGo(z, me, dir);
+    assert.match(told.join('\n'), /under water/, 'and the step agrees');
+    z.events.set('cave-ways', { ...(before ?? {}), data: JSON.stringify({ shut: [] }) });
+    assert.doesNotMatch(room(me), /standing to the roof, with no air/, 'drained, it says nothing');
+    if (before) z.events.set('cave-ways', before); else z.events.delete('cave-ways');
+    me.roomId = 'gate';
+  }
+
+  // 6b. THE FOUR BETWEEN: a landmark exactly on a diagonal is seen looking that way
+  {
+    const { inLookArc, LOOK_DIAGONALS } = verbs;
+    assert.ok(!['north', 'south', 'east', 'west'].some((f) => inLookArc(f, -1, -1)), 'a thing exactly northwest is in no compass arc');
+    assert.ok(inLookArc('northwest', -1, -1) && inLookArc('northwest', -1, -5) && !inLookArc('northwest', 1, -1), 'northwest takes in its quarter');
+    for (const [f, dx, dy] of [['northeast', 2, -2], ['southwest', -2, 2], ['southeast', 2, 2]]) assert.ok(inLookArc(f, dx, dy), f);
+    for (const w of ['nw', 'ne', 'sw', 'se', 'northwest']) assert.ok(LOOK_DIAGONALS[w], w + ' is a look');
+    const v = readFileSync(join(root, 'src', 'verbs.ts'), 'utf8');
+    assert.match(v, /const facing = DIRECTIONS\[arg\] \?\? LOOK_DIAGONALS\[arg\];/, 'look takes the four between');
+    // ...AND YOU WALK THEM (mig 432): the Thorn-Court's way to the Weeper's Arch, which lies northwest, is northwest
+    assert.deepEqual(parse('go nw'), { verb: 'go', arg: 'northwest' });
+    assert.deepEqual(parse('northwest'), parse('go northwest'), 'a bare diagonal walks');
+    const nwWay = (world.exits.get('the-thorn-court') ?? []).find((e) => e.to_room === 'weeper-arch');
+    assert.equal(nwWay?.dir, 'northwest', 'the way to the arch is called northwest');
+    assert.equal((world.exits.get('weeper-arch') ?? []).find((e) => e.to_room === 'the-thorn-court')?.dir, 'southeast', 'and back is southeast');
+    // no compass way outside the wood is called straight when its room is drawn exactly on a diagonal, unless a nearer room took that diagonal
+    const straight = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
+    let wrong = 0;
+    for (const [rid, es] of world.exits) for (const e of es) {
+      const a = world.rooms.get(rid), b = world.rooms.get(e.to_room);
+      if (!straight[e.dir] || !a || !b || a.map_x == null || b.map_x == null || (a.map_z ?? 0) !== (b.map_z ?? 0) || (a.region === 'wood' && b.region === 'wood')) continue;
+      const dx = b.map_x - a.map_x, dy = b.map_y - a.map_y;
+      if (dx !== 0 && Math.abs(dx) === Math.abs(dy)) wrong++;
+    }
+    assert.ok(wrong <= 6, 'only the six that lost their diagonal to a nearer room keep a straight word: ' + wrong);
+  }
+
+  // 6c. A LOOK AT NOTHING IN THE GATEHOUSE IS TOLD TO YOU, NOT SAID TO THE ROOM
+  {
+    z.inGatehouse.add(me.pubkey);
+    const other = mk('fireside', 'Fireside', 'gate');
+    const heard = [];
+    other.ws.send = (m) => heard.push(JSON.parse(m).text ?? '');
+    z.sessions.set(other.pubkey, other); z.inGatehouse.add(other.pubkey);
+    told.length = 0;
+    await gate.handleGatehouse(z, me, 'look quince');
+    assert.match(told.join('\n'), /You see nothing like that here/, 'told to you');
+    assert.ok(!heard.some((h) => /quince/i.test(h)), 'and nobody by the fire hears it');
+    z.inGatehouse.delete(me.pubkey); z.inGatehouse.delete(other.pubkey); z.sessions.delete(other.pubkey);
+  }
+
+  // 6. LOOK UP, LOOK DOWN
+  assert.deepEqual(parse('look up'), { verb: 'look', arg: 'sky' });
+  assert.deepEqual(parse('look down'), { verb: 'look', arg: 'ground' });
+  assert.equal(parse('go up').arg, 'up', 'going up is still going up');
+
+  console.log('PASS: one rule for who is seen; a den is its house; no water made up; a body and a parcel the room names answer; look up and down');
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}

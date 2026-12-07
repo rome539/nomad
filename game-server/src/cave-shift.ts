@@ -125,7 +125,7 @@ export const HIDDEN_WAYS: [string, string, string][] = [
   ["the-east-steps", "north", "the-pillared-east"], ["the-back-way", "east", "the-brood-nests"],
   ["the-pale-steps", "north", "the-sleepers-door"], ["the-carved-rings", "north", "the-pale-walls"],
 ];
-const OPPOSITE_DIR: Record<string, string> = { north: "south", south: "north", east: "west", west: "east" };
+const OPPOSITE_DIR: Record<string, string> = { north: "south", south: "north", east: "west", west: "east", northwest: "southeast", southeast: "northwest", northeast: "southwest", southwest: "northeast" };
 export const STONE_EVERY_MIN_MS = 10 * 60_000, STONE_EVERY_MAX_MS = 20 * 60_000;
 
 // ---- STATE -------------------------------------------------------------------
@@ -748,6 +748,13 @@ export function lookLines(z: ZoneDO, roomId: string): string[] {
   for (const [a, b] of w.hidden ?? []) {
     const other = a === roomId ? b : b === roomId ? a : null;
     if (other) out.push(`A slab stands drawn back into the wall ${side(hiddenDir(z, roomId, other))}, and a passage of the dressed stone runs on behind it.`);
+  }
+  // THE WAY ON IS UNDER WATER, AND THE ROOM YOU STAND IN SAYS SO (2026-12-07:
+  // Wind Crawl listed north with Silted Pipe full to the roof, and only the step
+  // told you). The same test the step uses, said in the room's words; the way
+  // stays in the list, because it is still there.
+  for (const e of z.world!.exits.get(roomId) ?? []) {
+    if (floodShut(z, e.to_room)) out.push(`${LORE_LINE}The way ${e.dir} goes down into black water standing to the roof, with no air over it.`);
   }
   const level = waterIn(z, roomId);
   if (floodShut(z, roomId)) out.push(LORE_LINE + "The water is up to the roof all but a hand's breadth. The only air is where you came in.");

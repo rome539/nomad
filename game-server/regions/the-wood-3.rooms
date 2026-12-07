@@ -39,7 +39,7 @@
 
 ## the-lime-kiln | attachment
 !existing
-> south the-willow-margin
+> southeast the-willow-margin
 
 ## the-alder-carr | attachment
 !existing
@@ -132,7 +132,7 @@ A hollow behind a fallen crown with a fire-scrape in it, a stone to sit on, and 
 
 ## the-willow-margin | The Willow Margin
 Willow along the wood's southern water, silvered and thin, leaning out over ground that is more water than ground. Everything here bends and nothing here breaks.
-> north the-lime-kiln
+> northwest the-lime-kiln
 > west the-flood-meadow
 > south the-old-pond
 

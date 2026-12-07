@@ -60,11 +60,11 @@
 ## the-wind-shorn-edge | The Wind-Shorn Edge
 The wood's northern lip, where nothing gets to grow tall. Everything here has been pruned by weather into the same crouching shape, leaning inland, and past the last of it the ground opens out grey and empty and offers you no reason to cross it.
 > south the-birch-edge
-> west the-old-coppice
+> northwest the-old-coppice
 
 ## the-old-coppice | The Old Coppice
 Hazel cut to the stool on a cycle and then abandoned mid-cycle, so every stump has thrown up a dozen poles, all of them the same age and far too thick now for anything they were meant for. Walking through is a business of turning sideways.
-> east the-wind-shorn-edge
+> southeast the-wind-shorn-edge
 > south the-holly-brake
 > west the-hornbeam-row
 > north the-spring-head

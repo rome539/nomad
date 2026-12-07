@@ -16,7 +16,7 @@ import type { Exit } from "./world";
 import { DRINKERS, GRAZERS, PREYS_ON, THIEVES, FOLK, HOLLOW, PROVISIONED, BEAST_PATH_GROUND } from "./zone-data";
 import { cap } from "./zone-util";
 
-const OPPOSITE: Record<string, string> = { north: "south", south: "north", east: "west", west: "east", up: "down", down: "up" };
+const OPPOSITE: Record<string, string> = { north: "south", south: "north", east: "west", west: "east", up: "down", down: "up", northwest: "southeast", southeast: "northwest", northeast: "southwest", southwest: "northeast" };
 
 /** Animals, not people and not the dead: the ones whose ways these are. */
 export function walksPaths(templateId: string): boolean {

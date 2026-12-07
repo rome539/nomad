@@ -37,7 +37,7 @@
 
 ## the-old-boundary | attachment: the drove comes back down
 !existing
-> north the-sunken-drove
+> northwest the-sunken-drove
 
 # ---- the drove road ----------------------------------------------------------
 
@@ -84,9 +84,9 @@ A round fold of drystone, roofless, the wall still shoulder-high all the way rou
 ## the-gorse-tunnel | The Gorse Tunnel
 Gorse taller than a man closed over the drove, so the way is a low green pipe going west, floored in its own dead needles. It is loud to walk through and there is no seeing out of it. It smells, absurdly, of coconut.
 > east the-high-verge
-> south the-sunken-drove
+> southeast the-sunken-drove
 
 ## the-sunken-drove | The Sunken Drove
 The last of the drove drops off the ridge in a channel worn waist-deep by four hundred years of hooves, so narrow at the bottom that you walk it with a hand on each bank. It comes out on the paving at the boundary stone, which is where it always meant to.
-> north the-gorse-tunnel
-> south the-old-boundary
+> northwest the-gorse-tunnel
+> southeast the-old-boundary

@@ -19,7 +19,13 @@ const out = execFileSync('npx', ['wrangler', 'd1', 'execute', 'nomad', remote ? 
   { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 });
 const rows = JSON.parse(out)[0].results;
 const W = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
+// THE FOUR BETWEEN (mig 432): a diagonal way's room lies off that way on both axes
+const D = { northwest: [-1, -1], northeast: [1, -1], southwest: [-1, 1], southeast: [1, 1] };
 const bad = rows.filter((e) => {
+  if (D[e.d] && e.ax !== null && e.bx !== null && (e.az ?? 0) === (e.bz ?? 0)) {
+    const dx = e.bx - e.ax, dy = e.by - e.ay;
+    return !(Math.sign(dx) === D[e.d][0] && Math.sign(dy) === D[e.d][1]);
+  }
   if (!W[e.d] || e.ax === null || e.bx === null) return false;
   if ((e.az ?? 0) !== (e.bz ?? 0)) return false;
   if (e.ar === 'wood' && e.br === 'wood') return false;
