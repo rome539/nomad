@@ -11887,6 +11887,13 @@ try {
     } finally { crypto.getRandomValues = grv; Object.assign(T_beats.wx, wx0); }
   });
 
+  check('the forge rows keep their last word whole in every browser: no zero track, the state sized to its words (2026-12-06)', () => {
+    const page = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.ok(page.includes('#forge .mud-row{grid-template-columns:minmax(0,1fr) max-content!important}'), 'two tracks, the state as wide as its words');
+    assert.ok(page.includes('#forge .mud-state{white-space:nowrap;min-width:max-content;overflow:visible}'), 'and never narrower');
+    assert.ok(!page.includes('#forge .mud-row{grid-template-columns:minmax(0,1fr) 0 auto'), 'the zero-width track Safari cut "sound" to "sou" with is gone');
+  });
+
   check('the map finds a place by name, only on its own paper, and says so in words; the note reads by the fire (2026-12-06)', () => {
     const rooms = new Map([['a', { id: 'a', name: "The Shepherd's Ford", region: 'crossing' }], ['b', { id: 'b', name: 'The Crooked Gibbet', region: 'wood' }], ['c', { id: 'c', name: 'Shepherd Hill', region: 'mountain' }]]);
     const z = { world: { rooms }, regionOf: (id) => rooms.get(id)?.region ?? '' };
@@ -11903,6 +11910,9 @@ try {
       && gate.indexOf('if (v === "look" && await jobs.readNote(') < gate.indexOf('if (v === "look") {'), 'look note in the gatehouse reads the work, before the paper');
     const page = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.match(page, /<input id="mapq" type="search"/, 'the map has its box');
+    const box = page.match(/<input id="mapq"[^>]*>/)[0];
+    assert.match(box, /name="search"/, 'named search, as the command line, so Safari offers no card');
+    assert.doesNotMatch(box.replace(/name="search"/, ''), /name/i, 'and no word "name" anywhere on it for autofill to read as a card holder');
     assert.match(gate, /description: c\.itemId === JOB_NOTE \? jobs\.noteRead\(z, c\) : t\?\.description \?\? "",/, 'the pack window reads the note out, as look note does');
     assert.match(page, /replace\(\/\^the\\\\s\+\/, ""\)/, 'and the page sees its own escape');
   });

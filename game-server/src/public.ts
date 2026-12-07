@@ -997,7 +997,8 @@ export const PAGE = `<!doctype html>
   #mapm.crude #maphint { color: var(--blood); }
   /* find a place on the paper by name (2026-12-06): top right, clear of the hint */
   #mapfind { position: absolute; right: 8px; top: 8px; width: min(230px, calc(100% - 20px)); display: flex; flex-direction: column; gap: 4px; }
-  #mapq { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--border2); border-radius: 6px; background: var(--panel); color: var(--cream); font: inherit; font-size: 13px; }
+  /* no "name" in its label and name=search, as #cmd: Safari read the box as a card form (2026-12-06) */
+  #mapq { -webkit-appearance: none; appearance: none; width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--border2); border-radius: 6px; background: var(--panel); color: var(--cream); font: inherit; font-size: 13px; }
   #mapfound { display: flex; flex-direction: column; max-height: 40vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--border2); border-radius: 6px; }
   #mapfound[hidden] { display: none; }
   #mapfound button { display: flex; justify-content: space-between; gap: 8px; text-align: left; padding: 6px 8px; background: transparent; border: 0; color: var(--bone); font: inherit; font-size: 12px; cursor: pointer; }
@@ -2437,7 +2438,7 @@ export const PAGE = `<!doctype html>
 .mud-reader button:hover{border-color:var(--gold);color:var(--gold)}.mud-reader button.arm{color:var(--blood);border-color:var(--blood)}.mud-reader button:disabled{opacity:.4;cursor:default}
 .mud-reader .cost,.mud-reader .quiet{font-size:11px;margin-top:5px}.mud-reader .takes{font-size:11px}.mud-reader .tag-atk{color:var(--blood)}.mud-reader .tag-def{color:var(--steel)}
 #twant{font-size:11px;padding:7px 9px;background:var(--bg);border-radius:3px}#fhave{font-size:11px;padding:0;border:0}
-#forge .mud-row{grid-template-columns:minmax(0,1fr) 0 auto!important}#forge .mud-state{white-space:nowrap}
+#forge .mud-row{grid-template-columns:minmax(0,1fr) max-content!important}#forge .mud-qty{display:none!important}#forge .mud-state{white-space:nowrap;min-width:max-content;overflow:visible}
 @media(max-width:680px){:is(#bench,#trade,#forge) .bbox{width:100%;height:100%;max-height:none;border-radius:0;padding:12px 12px 0}:is(#bench,#trade,#forge) .list-tools input[type=search]{font-size:16px}:is(#bench,#trade,#forge) .mud-row{gap:6px!important;grid-template-columns:minmax(0,1fr) 20px 58px;font-size:12px}.mud-state{font-size:10px}.mud-reader{max-height:44%}}
 
 :is(#bench,#trade,#forge) .mud-reader .nm{display:block;float:none;width:auto;font:12px/1.5 ui-monospace,monospace;text-align:left;white-space:normal;overflow-wrap:anywhere}
@@ -2685,7 +2686,7 @@ body[data-modal-layout="classic"] .bench-capacity,body[data-modal-layout="classi
           <canvas id="mapcv" tabindex="0" aria-label="Room map. Arrow keys pan; plus and minus zoom; Page Up and Page Down change floor; Home centers on you."></canvas>
           <div id="maphint"></div>
           <div id="mapfind">
-            <input id="mapq" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="find a place" aria-label="Find a place on this map by name">
+            <input id="mapq" type="search" name="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true" data-form-type="other" placeholder="find a place" aria-label="Search this map for a place">
             <div id="mapfound" hidden></div>
           </div>
           <div id="mapfloors" hidden>
