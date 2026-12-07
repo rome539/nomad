@@ -47,7 +47,7 @@ try {
   const seen = new Map(), regions = new Set();
   let fights = 0;
   for (let i = 0; i < 120; i++) {
-    const posted = jobs.postBoard(z, me.pubkey, now + i * 1000);
+    const posted = jobs.postBoard(z, jobs.boardKeyAt(z, me.roomId), now + i * 1000);
     assert.equal(posted.length, 4, 'the keeper posts four');
     assert.equal(new Set(posted.map((j) => j.id)).size, 4, 'each with its own id');
     for (const j of posted) {
@@ -57,7 +57,7 @@ try {
       if (j.diff >= 4) fights++;
       regions.add(j.region);
       assert.equal(j.pay, JOB_WANTS[0].pays[j.kind], 'each kind pays in its own way');
-      assert.ok(!['deep', 'den', ''].includes(j.region), 'only the countries he wants work in: ' + j.region);
+      if (j.kind !== 'carry') assert.ok(!['deep', 'den', ''].includes(j.region), 'only the countries he wants work in: ' + j.region);
       const line = jobs.jobLine(z, j);
       assert.ok(line.length > 20 && !/undefined|somewhere/.test(line), 'it says what it wants: ' + line);
       if (j.room) assert.ok(Number.isFinite(jobs._test.nearestGate(z, j.room)?.d), 'its place can be reached');
@@ -71,27 +71,54 @@ try {
   assert.ok(fights > 0, 'some fights are hard enough for four dots');
   console.log('PASS: 120 boards, every kind posted:', JSON.stringify(Object.fromEntries(seen)));
 
-  // EACH WANDERER HAS THEIR OWN BOARD (2026-12-06): yours is not theirs, a beast on
-  // one board is on no other, and a board turns over on its own clock
+  // A BOARD FOR EACH COUNTRY'S GATES (2026-12-06): one country's gates share one
+  // board, another country's is different, half of it is home ground and the rest
+  // sends you out, a parcel starts at its own gates, and it is still a race
   {
+    const key = (g) => jobs.boardKeyAt(z, g);
+    const byKey = new Map();
+    for (const g of z.world.entryRooms) byKey.set(key(g), [...(byKey.get(key(g)) ?? []), g]);
+    assert.ok(byKey.size >= 5, 'the gates make several countries: ' + [...byKey.keys()]);
+    z.jobBoards.clear();
+    const two = [...byKey.values()].find((gs) => gs.length >= 2);
+    assert.equal(jobs.boardOf(z, key(two[0]), now), jobs.boardOf(z, key(two[1]), now), 'two gates of one country keep one board');
+    const ids = new Map();
+    for (const k of byKey.keys()) for (const j of jobs.boardOf(z, k, now)) { assert.ok(!ids.has(j.id), 'no posting on two countries\' boards'); ids.set(j.id, k); }
+    let home = 0, out = 0;
+    const wood = 'wood';
+    for (let i = 0; i < 40; i++) {
+      for (const j of jobs.postBoard(z, wood, now)) {
+        if (j.kind === 'carry') { assert.equal(z.world.rooms.get(j.from).region, wood, 'a parcel is taken up at one of its own gates'); continue; }
+        if (j.region === wood) home++; else out++;
+      }
+    }
+    assert.ok(home > out * 0.5 && out > 0, `the wood's board is mostly its own ground and still sends you out (home ${home}, out ${out})`);
+    // the race: two at one gate read one board and may take the same posting
     const them = { pubkey: 'other-jobber', name: 'Other', roomId: me.roomId, items: [], away: false, hp: 100, maxHp: 100, ws: { send: () => {} } };
     z.sessions.set(them.pubkey, them);
+    let h; for (let i = 0; i < 400 && !h; i++) h = jobs.postBoard(z, key(me.roomId), now).find((j) => j.kind === 'hunt');
+    assert.match(await jobs.take(z, me, h), /writes it out/, 'one takes the hunt');
+    assert.match(await jobs.take(z, them, h), /writes it out/, 'and another the same one: whoever kills it first');
+    const c = z.creatures.get(h.target);
+    jobs.noteKill(z, me, c.id, c.templateId, c.roomId);
+    const theirs = z.jobsTaken.get(them.items.find((x) => x.itemId === JOB_NOTE).journalId);
+    assert.ok(!theirs.done, 'the other note is not done by my kill');
+    await jobs.drop(z, me); await jobs.drop(z, them);
+    // 'JOB TAKE 1' IS THE FIRST OF WHAT YOU READ: the board turns over, and it asks again
     z.jobBoards.clear();
-    for (let i = 0; i < 60; i++) {
-      const mine = jobs.postBoard(z, me.pubkey, now), theirs = jobs.postBoard(z, them.pubkey, now);
-      assert.equal(new Set([...mine, ...theirs].map((j) => j.id)).size, 8, 'no posting is on both boards');
-      const a = new Set(mine.filter((j) => j.kind === 'hunt').map((j) => j.target));
-      for (const j of theirs) if (j.kind === 'hunt') assert.ok(!a.has(j.target), 'a beast on my board is on nobody else\'s');
-    }
-    assert.equal(jobs.boardOf(z, me.pubkey, now), z.jobBoards.get(me.pubkey).jobs, 'the same board until it turns over');
-    const turn = z.jobBoards.get(me.pubkey).next;
-    jobs.tickJobs(z, turn);
-    assert.ok(!z.jobBoards.has(me.pubkey), 'a board whose time is up comes down');
-    assert.equal(jobs.boardOf(z, me.pubkey, turn).length, 4, 'and a fresh one is written when you look');
+    const read = await jobs.cmdJob(z, me, '', true);
+    const firstRead = z.jobBoards.get(key(me.roomId)).jobs[0];
+    assert.ok(read.includes(jobs.jobLine(z, firstRead)), 'the list was read');
+    z.jobBoards.get(key(me.roomId)).next = Date.now() - 1; // it turns over before the taking
+    const asked = await jobs.cmdJob(z, me, 'take 1', true);
+    assert.match(asked, /^The board has turned over since you read it/, 'no job is taken off a board you never read');
+    assert.ok(!me.items.some((x) => x.itemId === JOB_NOTE), 'and no note given');
     z.sessions.delete(them.pubkey);
+    z.jobBoards.clear();
   }
 
-  const board = (kind, who = me) => { for (let i = 0; i < 400; i++) { const j = jobs.postBoard(z, who.pubkey, now).find((x) => x.kind === kind); if (j) return j; } throw new Error('no ' + kind); };
+  // the board of the gate the taking is done at (each country keeps its own)
+  const board = (kind) => { for (let i = 0; i < 400; i++) { const j = jobs.postBoard(z, jobs.boardKeyAt(z, gate), now).find((x) => x.kind === kind); if (j) return j; } throw new Error('no ' + kind); };
   const at = (room) => { me.roomId = room; };
   const has = (id) => me.items.filter((c) => c.itemId === id).length;
   const myNote = () => me.items.find((c) => c.itemId === JOB_NOTE);
@@ -122,7 +149,9 @@ try {
   {
     const j = board('carry');
     at(j.to);
-    assert.match(await jobs.take(z, me, j), /taken up at/);
+    assert.match(await jobs.take(z, me, j), /taken up at|come off the board/, 'not at its far end (another country\'s board, or the parcel is not here)');
+    const sib = [...z.world.entryRooms].find((g) => g !== j.from && jobs.boardKeyAt(z, g) === jobs.boardKeyAt(z, j.from));
+    if (sib) { at(sib); assert.match(await jobs.take(z, me, j), /taken up at/, 'nor at another gate of its own country'); }
     at(j.from);
     assert.match(await jobs.take(z, me, j), /sealed parcel/);
     assert.equal(has(JOB_NOTE), 1, 'with his note');
@@ -142,6 +171,7 @@ try {
     assert.equal(j.pay, 'kit');
     assert.ok(j.diff <= 3, 'a carry is a walk');
     const kit = JOB_KIT_PAY[j.diff - 1];
+    at(gate); // read at the gate whose board it is
     const line = jobs.boardLines(z, me).find((l) => l.includes(jobs.jobLine(z, j)));
     assert.match(line, /Pays: .*torch.* and .*, from the keeper there\./, 'the board names the kit: ' + line);
     at(j.from);
@@ -198,7 +228,8 @@ try {
   }
   // GATHER: n of the thing, from pack and lockbox together
   {
-    const j = board('gather');
+    // (not one the keeper pays in, or the count after his pay reads wrong)
+    let j; for (let i = 0; i < 400 && !(j && !['hardtack', 'dried-meat', 'smoked-haunch'].includes(j.target)); i++) j = board('gather');
     at(gate);
     await jobs.take(z, me, j);
     for (let i = 0; i < j.n; i++) {
@@ -270,7 +301,10 @@ try {
     await z.persist();
     const back = new ZoneDO(state, env);
     await back.init('door');
-    assert.equal(back.jobBoards.get(me.pubkey)?.jobs.length, 4, 'your board comes back');
+    assert.equal(back.jobBoards.get(jobs.boardKeyAt(z, gate))?.jobs.length, 4, 'the board comes back');
+    const rows = new Map(saved.prepare("SELECT k, v FROM sim_kv").all().map((r) => [r.k, r.v]));
+    assert.ok(rows.has('b:jobs:' + jobs.boardKeyAt(z, gate)), 'in a row of its own');
+    assert.ok(!('jobBoards' in JSON.parse(rows.get('b:meta'))), 'not in the world\'s shared metadata');
     assert.equal(back.jobsTaken.get(myNote().journalId)?.job.id, j.id, 'and the job on the note');
   }
   // THE TYPED COMMAND AND THE WINDOW SAY THE SAME
@@ -303,8 +337,7 @@ try {
     assert.equal(z.jobsTaken.has(note.journalId), false, 'and it is settled');
     assert.equal(t.by, me.pubkey, 'though the keeper wrote it for the one who took it');
     // a hunt note's kill counts for whoever carries it at the kill
-    const h = board('hunt', other);
-    assert.match(await jobs.take(z, me, h), /come off the board/, 'one wanderer cannot take work off another\'s board');
+    const h = board('hunt');
     await jobs.take(z, other, h);
     const hn = other.items.find((c) => c.itemId === JOB_NOTE);
     other.items.splice(other.items.indexOf(hn), 1); me.items.push(hn);

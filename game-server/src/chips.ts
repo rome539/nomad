@@ -7,7 +7,6 @@ import type { Session, Creature } from "./zone-types";
 import * as campfire from "./campfire";
 import * as events from "./events";
 import * as pvp from "./pvp";
-import * as jobs from "./jobs";
 import * as gate from "./gate";
 import * as den from "./den";
 import * as body from "./body";
@@ -144,7 +143,8 @@ export function sendCtx(z: ZoneDO, session: Session): void {
     if (world.fenceStock.length) inside.push(TRADE_CHIP);
     // The bounty board: shown when the keeper has actually posted a trophy he's
     // paying for — a chip for an empty board teaches nothing.
-    if (jobs.boardOf(z, session.pubkey).length) inside.push(BOUNTY_CHIP); // the keeper's work board, your own
+    // the keeper always has work for you; your board is written when you open it (2026-12-06)
+    inside.push(BOUNTY_CHIP);
     // The forge is always here; SMELT only when you actually hold scrap enough to
     // melt a bar — counted across pack + lockbox + vault, cached by refreshGateStock
     // (the verb spends across all three, so the chip must see all three).

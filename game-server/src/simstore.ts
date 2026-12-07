@@ -132,7 +132,17 @@ const isCreatureShard = (k: string) => k.startsWith(B_CREATURES_PREFIX);
 // this keeps them in b:meta and is read from there once; the first save writes
 // b:seeded and the meta without them.
 const B_SEEDED = "b:seeded";
-const isOurs = (k: string) => k === B_META || k === B_SEEDED || isWalkShard(k) || isCreatureShard(k) || isGroundShard(k);
+// EACH COUNTRY'S JOB BOARD, A ROW EACH (2026-12-06): b:jobs:<country>, written only
+// when that board changes, so who took what off it never rewrites the world's meta.
+const B_JOBS_PREFIX = "b:jobs:";
+const isJobShard = (k: string) => k.startsWith(B_JOBS_PREFIX);
+function jobBlobs(state: SimState): Map<string, string> {
+  const boards = (state.jobBoards ?? {}) as Record<string, unknown>;
+  const out = new Map<string, string>();
+  for (const pk of Object.keys(boards).sort()) out.set(B_JOBS_PREFIX + pk, JSON.stringify(boards[pk]));
+  return out;
+}
+const isOurs = (k: string) => k === B_META || k === B_SEEDED || isWalkShard(k) || isCreatureShard(k) || isGroundShard(k) || isJobShard(k);
 // Where a creature with no shard goes. Only reachable if a caller passes no
 // sharder at all (tests, or a future caller that does not care) — the world
 // then behaves exactly as it did before the split, in one blob.
@@ -153,14 +163,14 @@ const SHARD_FALLBACK = "world";
 // haunting.
 type PerBlobField = "creatures" | "ground" | "groundInstances" | "groundCond"
   | "groundLore" | "groundRolled" | "groundHeart" | "groundTorch" | "traces"
-  | "walked" | "wallMarks" | "trail" | "placedSpawns" | "seededDens";
+  | "walked" | "wallMarks" | "trail" | "placedSpawns" | "seededDens" | "jobBoards";
 type MetaField = Exclude<keyof SimState, PerBlobField>;
 const META_FIELDS = [
   "savedAt", "regrow", "roamRocks", "roamedGround", "finds", "nextFindAt", "altarHearts", "gibbetCut", "arrivals", "herds", "groups", "conditions", "condTrack", "openDoors", "doorCloseAt", "fenceOut", "fenceMats", "glut", "nextGlutAt",
   "bloodOn", "nextStoneAt", "nextBrandAt", "nextSmokeTorchAt", "nextCarrionAt", "rot", "inGatehouse", "inDen", "board", "stoneNames",
   "campfires", "cacheSpent", "cacheRoom", "nextSurfaceAt", "events", "fishStock", "works", "nextWorksAt", "nextChainmanAt", "snowUntil",
   "nests", "nextFenceChurnAt", "keeperBowl",
-  "jobBoards", "jobsTaken",
+  "jobsTaken",
 ] as const satisfies readonly MetaField[];
 // Errors when a MetaField is missing from META_FIELDS (the type collapses to
 // the missing names instead of `true`, and `true` no longer assigns).
@@ -491,6 +501,10 @@ function unshardBlobs(rows: Map<string, string>): SimState {
       if (parsed.wallMarks !== null && parsed.wallMarks !== undefined) state.wallMarks = parsed.wallMarks;
     }
   }
+  // each wanderer's job board, a row each
+  const boards: Record<string, unknown> = {};
+  for (const [k, v] of rows) if (isJobShard(k)) boards[k.slice(B_JOBS_PREFIX.length)] = JSON.parse(v);
+  state.jobBoards = boards;
   return state as unknown as SimState;
 }
 
@@ -546,6 +560,7 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
     // do. The pre-split b:ground is left to the stray sweep, so the first save
     // after the crossover writes every shard and deletes it in one transaction.
     for (const [k, v] of rows) if (isGroundShard(k)) cache.vals.set(k, v);
+    for (const [k, v] of rows) if (isJobShard(k)) cache.vals.set(k, v); // each board as it lies on disk
     // The seed ledgers seed from their own row when it is whole; a world saved
     // before the split, or a malformed row, leaves it dirty ("" never matches), so
     // the first save writes it whole - or, preparing a rollback, deletes it.
@@ -689,6 +704,11 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
     for (const k of cache.vals.keys()) if (isWalkShard(k) && !blobs.has(k)) walkDels.push(k);
     wroteWalked = true;   // checked: the next look is a minute off whether or not anything moved
   }
+
+  // The job boards: a row each, written when that board changed, gone when it did.
+  const jobs = jobBlobs(state);
+  for (const [k, v] of jobs) if (cache.vals.get(k) !== v) { puts.push([k, v]); cacheAs.push([k, v]); }
+  for (const k of cache.vals.keys()) if (isJobShard(k) && !jobs.has(k)) walkDels.push(k);
 
   // Anything cached that isn't one of the four blobs is a stale row from an
   // older shape (the per-row keys after a legacy load) — sweep it with the

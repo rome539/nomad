@@ -11887,14 +11887,15 @@ try {
     } finally { crypto.getRandomValues = grv; Object.assign(T_beats.wx, wx0); }
   });
 
-  check('each wanderer has their own board, and a beast on one board is on no other (2026-12-06)', () => {
+  check('each country\'s gates keep their own board, shared by all who stand there; take 1 is the one you read; each board its own save row (2026-12-06)', () => {
     const j = readFileSync(new URL('../src/jobs.ts', import.meta.url), 'utf8');
-    assert.ok(!/z\.jobBoard\b/.test(j) && !/z\.jobDone\b/.test(j), 'no one board for everyone left in the jobs');
-    assert.match(j, /export function boardOf\(z: ZoneDO, pubkey: string, now = Date\.now\(\)\): Job\[\]/, 'a board is asked for by whose it is');
-    assert.match(j, /&& z\.regionOf\(c\.roomId\) === region && !taken\.has\(c\.id\);/, 'a hunt never picks a beast already on a board or a note');
-    assert.match(j, /if \(!boardOf\(z, s\.pubkey\)\.some\(\(jb\) => jb\.id === job\.id\)\) return "That job has come off the board\.";|if \(!boardOf\(z, s\.pubkey\)\.some\(\(j\) => j\.id === job\.id\)\) return "That job has come off the board\.";/, 'nobody takes work off another\'s board');
-    const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zs, /jobBoards: Object\.fromEntries\(this\.jobBoards\),/, 'every board is saved with the world');
+    assert.ok(!/z\.jobBoard\b/.test(j) && !/z\.jobDone\b/.test(j), 'no one board for the whole world left');
+    assert.match(j, /export function boardKeyAt\(z: ZoneDO, roomId: string\): string \{\n  return z\.world!\.rooms\.get\(roomId\)\?\.region \|\| FORT;/, 'a gate keeps its country\'s board');
+    assert.match(j, /const region = kind === "carry" \? \(key === FORT \? "" : key\) : pick\(regions\);/, 'a parcel starts at its own country\'s gates');
+    assert.ok(!/huntedNow|rewrite\(/.test(j), 'no beast is held back for one wanderer: a hunt is a race');
+    assert.match(j, /if \(!b \|\| now >= b\.next \|\| !seen\) return "stale";/, 'a number means the list you read');
+    const store = readFileSync(new URL('../src/simstore.ts', import.meta.url), 'utf8');
+    assert.match(store, /const B_JOBS_PREFIX = "b:jobs:";/, 'each board its own row');
   });
 
   check('the forge rows keep their last word whole in every browser: no zero track, the state sized to its words (2026-12-06)', () => {
