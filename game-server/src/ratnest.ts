@@ -10,7 +10,7 @@
 // CAPPED: one mother for every RATS_PER_MOTHER rats the world spawns (78 rat
 // rows makes 8; before this the two set mothers and the one-in-twenty roll came
 // to about 6 on average, with no ceiling at all). Never two in one room, never
-// a nest next door to another. reconcilePopulation (ai.ts) holds the same cap
+// a nest within NEST_APART steps of another. reconcilePopulation (ai.ts) holds the same cap
 // on every load.
 //
 // Stateless on purpose, like the lid and the moon: a chance per check, so a
@@ -28,16 +28,23 @@ export const NEST_CHECK_MS = 60_000;         // the world looks once a minute
 export const NEST_FORM_ODDS = 1 / 30;        // per look, per crowded room: about half an hour of rats gathered
 // The rats a nest gathers from: the common lines, not the king's or the fever's own.
 export const NESTING_RATS = new Set(["rat", "fleet-rat", "albino-rat"]);
+// NESTS STAND APART (rome, 2026-12-07: seven of the world's eight mothers in the
+// mountain hamlet). A nest's young keep within three rooms of it and crowd them,
+// and the next nest formed two rooms over, so each nest seeded the next. A new
+// nest is at least NEST_APART walking steps from every living one: the hamlet's
+// 29 rooms hold four at most, and a nest's young never stand where one can form.
+export const NEST_APART = 6;
 const NEST_LINE = "The rats have been gathering here a long while, and now one of them is not leaving: a swollen mother drags herself into the thick of them and settles, and the room is her nest.";
 const NEST_SOUND = "A wet, many-voiced squealing {dir}, settling.";
 
 let lastLookAt = 0;
 
-/** Where a mother may make her nest: not a gate, a hideaway, or next to another nest. */
-function mayNest(z: ZoneDO, roomId: string, nests: Set<string>): boolean {
+/** Where a mother may make her nest: not a gate, a hideaway, or within NEST_APART - 1 steps of another nest. */
+export function mayNest(z: ZoneDO, roomId: string, nests: Set<string>): boolean {
   const world = z.world!;
-  if (world.entryRooms.has(roomId) || world.safeRooms.has(roomId) || nests.has(roomId)) return false;
-  for (const e of world.exits.get(roomId) ?? []) if (nests.has(e.to_room)) return false;
+  if (world.entryRooms.has(roomId) || world.safeRooms.has(roomId)) return false;
+  if (!nests.size) return true;
+  for (const r of z.nearby(roomId, NEST_APART - 1).keys()) if (nests.has(r)) return false;
   return true;
 }
 

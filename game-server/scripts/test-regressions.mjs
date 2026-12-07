@@ -7955,7 +7955,8 @@ try {
     let n = 0;
     for (const r of ids) for (let i = 0; i < 5; i++) creatures.set('r' + n, { id: 'r' + n++, templateId: 'rat', roomId: r, hp: 5, target: null });
     const z = { world: { exits, rooms: new Map(), entryRooms: new Set(['g']), safeRooms: new Set(), mobTemplates: new Map([['brood-rat', { id: 'brood-rat', max_hp: 16 }]]), mobSpawns: Array.from({ length: 25 }, () => ({ template_id: 'rat' })) },
-      creatures, noteCreaturesChanged() {}, roomFeed() {}, roomSound() {}, refreshRoomCtx() {}, regionOf: () => 'den', bandOf: () => 'den', events: new Map() };
+      creatures, noteCreaturesChanged() {}, roomFeed() {}, roomSound() {}, refreshRoomCtx() {}, regionOf: () => 'den', bandOf: () => 'den', events: new Map(),
+      nearby(src, max) { const d = new Map([[src, 0]]), q = [src]; for (let k = 0; k < q.length; k++) { if (d.get(q[k]) >= max) continue; for (const e of exits.get(q[k]) ?? []) if (!d.has(e.to_room)) { d.set(e.to_room, d.get(q[k]) + 1); q.push(e.to_room); } } return d; } };
     for (let t = 1; t <= 5000; t++) T_ratnest.tick(z, 1e12 + t * T_ratnest.NEST_CHECK_MS);
     const mothers = T_ratnest.mothers(z).map((c) => c.roomId);
     assert.equal(T_ratnest.motherCap(z), 3, 'one mother for every ten rat spawns, rounded up');
@@ -7964,6 +7965,11 @@ try {
     assert.equal(new Set(mothers).size, mothers.length, 'never two in one room');
     assert.ok(!mothers.includes('g'), 'never at a gate');
     for (const m of mothers) for (const e of exits.get(m)) assert.ok(!mothers.includes(e.to_room), 'never a nest next door to another');
+    // NESTS STAND APART (2026-12-07: seven of eight mothers in the mountain hamlet): six steps at least
+    assert.equal(T_ratnest.NEST_APART, 6);
+    const at = mothers.map((m) => ids.indexOf(m)).sort((x, y) => x - y);
+    for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 6, 'nests six steps apart: ' + at.join(','));
+    assert.ok(!T_ratnest.mayNest(z, ids[at[0] + 5], new Set(mothers)) && T_ratnest.mayNest(z, 'x39', new Set(['x33'])), 'five steps off is too near, six is not');
     const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
     assert.match(ai, /most = ratnest\.motherCap\(z\);[^]*?seated\.size >= most\) \{ z\.creatures\.delete/, 'a load sheds any mother over the cap');
   });
