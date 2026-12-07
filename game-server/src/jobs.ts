@@ -102,6 +102,12 @@ function roomName(z: ZoneDO, id: string | undefined): string {
   return (id && z.world!.rooms.get(id)?.name) || "somewhere";
 }
 function regionWord(region: string): string { return JOB_REGION_WORD[region] ?? "the open country"; }
+/** A place and the country it lies in, for whoever does not know where it is
+ *  (rome, 2026-12-06): "The Shepherd's Ford, on the crossing". */
+function placed(z: ZoneDO, id: string | undefined): string {
+  const region = id ? z.world!.rooms.get(id)?.region : undefined;
+  return region && JOB_REGION_WORD[region] ? `${roomName(z, id)}, on ${regionWord(region)},` : roomName(z, id);
+}
 function distTier(d: number): number { return d <= 8 ? 1 : d <= 16 ? 2 : d <= 26 ? 3 : d <= 40 ? 4 : 5; }
 function clampDiff(n: number): number { return Math.max(1, Math.min(5, Math.round(n))); }
 /** A walk is never past JOB_WALK_TOP dots, however far or wild the ground. */
@@ -304,9 +310,10 @@ function condHolds(z: ZoneDO, cond: JobCond | undefined, now: number): boolean {
   return isNight(now);
 }
 /** "the place by night", or just "the place" where there is no sky to wait on. */
-function at(z: ZoneDO, room: string | undefined, cond: JobCond | undefined): string {
+function at(z: ZoneDO, room: string | undefined, cond: JobCond | undefined, hint = false): string {
   const c = condPhrase(cond);
-  return c ? `${roomName(z, room)} ${c}` : roomName(z, room);
+  const where = hint ? placed(z, room) : roomName(z, room);
+  return c ? `${where} ${c}` : where.replace(/,$/, "");
 }
 function condPhrase(cond: JobCond | undefined): string {
   return cond === undefined ? "" : cond === "low-water" ? "at slack low water" : cond === "full-moon" ? "under the full moon" : cond === "snow" ? "in the snow" : "by night";
@@ -337,7 +344,7 @@ export function jobLine(z: ZoneDO, j: Job): string {
     case "carry":
       return `A sealed parcel, taken up at ${roomName(z, j.from)} and handed in at ${roomName(z, j.to)}.`;
     case "witness":
-      return `Stand at ${at(z, j.room, j.cond)} and tell him what you saw${j.also ? `, and ${roomName(z, j.also)} as well, for more` : ""}.`;
+      return `Stand at ${at(z, j.room, j.cond, true)} and tell him what you saw${j.also ? `, and ${placed(z, j.also)} as well, for more` : ""}.`;
     case "gather":
       return `${j.n} of ${world.itemTemplates.get(j.target!)?.name ?? "something"}, from ${regionWord(j.region)}.`;
     case "cull": {
@@ -445,7 +452,7 @@ async function readyHere(z: ZoneDO, s: Session, t: TakenJob, id: string): Promis
   }
   if (j.kind === "cull") return (t.count ?? 0) >= (j.n ?? 1) ? null : `He wants ${j.n}. You have put down ${t.count ?? 0}.`;
   if (j.kind === "hunt") return t.done ? null : !z.creatures.has(j.target!) ? "It is dead, and not by the hand that held this note. There is nothing to pay." : "It is still out there.";
-  return t.done ? null : `You have not stood at ${at(z, j.room, j.cond)} yet.`; // witness
+  return t.done ? null : `You have not stood at ${at(z, j.room, j.cond, true)} yet.`; // witness
 }
 
 export async function handIn(z: ZoneDO, s: Session): Promise<string> {
@@ -656,9 +663,14 @@ export async function readNote(z: ZoneDO, s: Session, arg: string): Promise<bool
   let item = z.findCarried(s, arg);
   if (!item && z.outOfWorld(s)) item = z.findCarried({ ...s, items: (await heldRows(z, s, JOB_NOTE)).map((r) => r.item) }, arg);
   if (item?.itemId !== JOB_NOTE) return false;
-  const t = item.journalId ? z.jobsTaken.get(item.journalId) : undefined;
-  z.send(s, t ? `In the keeper's hand: ${noteLine(z, t)}` : "In the keeper's hand, but the work on it has lapsed. He will only burn it now.");
+  z.send(s, noteRead(z, item));
   return true;
+}
+/** What a note says when read: the work on it, or that it has lapsed. The pack
+ *  window shows the same words (gate.sendBench, 2026-12-06). */
+export function noteRead(z: ZoneDO, item: CarriedItem): string {
+  const t = item.journalId ? z.jobsTaken.get(item.journalId) : undefined;
+  return t ? `In the keeper's hand: ${noteLine(z, t)}` : "In the keeper's hand, but the work on it has lapsed. He will only burn it now.";
 }
 
 // ---- THE TYPED COMMAND ---------------------------------------------------------------------

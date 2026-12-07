@@ -179,7 +179,11 @@ export async function cmdMap(z: ZoneDO, session: Session, arg: string): Promise<
     if (!carried) return z.send(session, `None of your maps has ${byCount[1]} rooms on it. You carry ${maps.map(label).join(", ")}.`);
   }
   // Name one, or default to the best you hold (a true map over a crude one).
-  if (!carried && arg && !byCount) carried = maps.find((c) => nameMatches(z.world!.itemTemplates.get(c.itemId)!.name, arg));
+  // 'map find <place>', or a name that is no map you carry: look for the place on it.
+  const findArg = /^find\s+(.+)$/i.exec(arg.trim());
+  let place = findArg ? findArg[1] : "";
+  if (!carried && arg && !byCount && !findArg) carried = maps.find((c) => nameMatches(z.world!.itemTemplates.get(c.itemId)!.name, arg));
+  if (!carried && arg && !byCount && !findArg) place = arg.trim();
   // The finished chart outranks everything — there is nothing a surveyor's
   // blank can tell you that it does not already say. Then the fullest.
   const fullest = (list: CarriedItem[]) => list.reduce<CarriedItem | undefined>((a, c) => (!a || counts.get(c)! > counts.get(a)! ? c : a), undefined);
@@ -195,7 +199,8 @@ export async function cmdMap(z: ZoneDO, session: Session, arg: string): Promise<
   // A chart records nothing: it was finished before you were born, and walking
   // around holding it does not teach it anything.
   if (!whole) await inkRooms(z, session);
-  sendMap(z, session, carried, detailed);
+  const found = sendMap(z, session, carried, detailed, undefined, place || undefined);
+  if (place) return z.send(session, foundLine(z, found, place) + also);
   if (whole) {
     return z.send(session, "You unfold the finished chart. All of it, at once — every hall and ride and stair, in one hand. Somebody walked this whole place with a chain and wrote down what they found, and then, apparently, stopped." + also);
   }
@@ -458,7 +463,7 @@ export function mapRow(r: Record<string, any>): Record<string, any> {
   return out;
 }
 
-function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detailed: boolean, trail?: Set<string>): void {
+function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detailed: boolean, trail?: Set<string>, find?: string): string[] {
   const world = z.world!;
   // A FINISHED CHART IS ALREADY EVERYWHERE. It carries no ink of its own — the
   // rooms are not something it learns, they are what it IS — so it draws the
@@ -577,9 +582,12 @@ function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detai
       x: at?.x, y: at?.y, z: at?.z,
     }));
   }
+  const found = find ? findOnPaper(z, shown, find) : [];
   try {
     session.ws.send(JSON.stringify({
       v: 0, t: "map", detailed: detailed ? 1 : 0, trail: trail ? 1 : 0, here: session.roomId,
+      // 'map find <place>': the page goes to the first one found
+      find: found[0],
       // A true map is knowledge you keep: its rooms light gold on the HUD. A
       // crude one reveals nothing it can be trusted on.
       // The trail is not kept, so it lights nothing.
@@ -590,6 +598,34 @@ function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detai
       regions: Object.values(regions).filter((r) => r.rooms.length),
     }));
   } catch {}
+  return found;
+}
+
+/** A region's name on the paper, as the map captions it. */
+const MAP_REGION_LABEL: Record<string, string> = {
+  gate: "The Gates", out: "The Open Ground", sky: "The Overworks", upper: "The Halls", warrens: "The Warrens", deep: "The Deep",
+  road: "The Roads", wood: "The Wood", den: "Assart End", mountain: "The Mountain", crossing: "The Crossing", cave: "The Cave",
+};
+/** A place on the paper by name (rome, 2026-12-06): whole name first, then any
+ *  name it starts, then any it is in. Only the rooms this copy shows. */
+/** What the search found, said in words: the same list the map's box shows. */
+export function foundLine(z: ZoneDO, found: string[], place: string): string {
+  if (!found.length) return `Nothing on this map by the name "${place}". It shows only what has been walked onto it.`;
+  const named = found.slice(0, 8).map((id) => {
+    const label = MAP_REGION_LABEL[mapRegionOf(z, id)];
+    return `${z.world!.rooms.get(id)!.name}${label ? ` (${label})` : ""}`;
+  });
+  return `On the map: ${named.join(", ")}${found.length > 8 ? `, and ${found.length - 8} more` : ""}.`;
+}
+export function findOnPaper(z: ZoneDO, shown: Set<string>, q: string): string[] {
+  const want = q.trim().toLowerCase().replace(/^the\s+/, "");
+  if (!want) return [];
+  const names = [...shown].map((id) => [id, (z.world!.rooms.get(id)?.name ?? "").toLowerCase().replace(/^the\s+/, "")] as const);
+  for (const test of [(n: string) => n === want, (n: string) => n.startsWith(want), (n: string) => n.includes(want)]) {
+    const hit = names.filter(([, n]) => test(n)).map(([id]) => id);
+    if (hit.length) return hit;
+  }
+  return [];
 }
 
 // ---- the journal: study + blood fill in the bestiary ----

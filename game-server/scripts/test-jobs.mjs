@@ -194,6 +194,8 @@ try {
   {
     let j; for (let i = 0; i < 400 && !(j && j.cond === 'night' && j.also); i++) j = board('witness');
     assert.ok(j.cond === 'night' && j.also, 'a night witness with a second place');
+    // each place says the country it lies in, for whoever does not know it (2026-12-06)
+    assert.match(jobs.jobLine(z, j), /^Stand at .+, on the [a-z ]+, by night and tell him what you saw, and .+, on the [a-z ]+, as well, for more\.$/, 'both places carry their country');
     at(gate);
     await jobs.take(z, me, j);
     let day = now; while (isNight(day)) day += 60_000;
@@ -262,6 +264,8 @@ try {
     told.length = 0;
     assert.equal(await jobs.readNote(z, me, 'note'), true);
     assert.match(told.join(' '), /In the keeper's hand: .*hours? left/, 'read note says what it asks');
+    const held = me.items.find((c) => c.itemId === 'job-note');
+    assert.equal(jobs.noteRead(z, held), told.join(' ').match(/In the keeper's hand: [^\n"]*left to do it\)/)[0], 'the pack window reads the same words');
   }
   // THE NOTE IS THE JOB: whoever holds it is paid; it is not a journal
   {

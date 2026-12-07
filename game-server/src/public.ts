@@ -995,6 +995,16 @@ export const PAGE = `<!doctype html>
   #maphint { position: absolute; left: 10px; top: 8px; color: var(--dim); font-size: 11px; pointer-events: none; letter-spacing: 0.02em; }
   #mapm.crude #mapwrap { border-color: var(--blood); }
   #mapm.crude #maphint { color: var(--blood); }
+  /* find a place on the paper by name (2026-12-06): top right, clear of the hint */
+  #mapfind { position: absolute; right: 8px; top: 8px; width: min(230px, calc(100% - 20px)); display: flex; flex-direction: column; gap: 4px; }
+  #mapq { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--border2); border-radius: 6px; background: var(--panel); color: var(--cream); font: inherit; font-size: 13px; }
+  #mapfound { display: flex; flex-direction: column; max-height: 40vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--border2); border-radius: 6px; }
+  #mapfound[hidden] { display: none; }
+  #mapfound button { display: flex; justify-content: space-between; gap: 8px; text-align: left; padding: 6px 8px; background: transparent; border: 0; color: var(--bone); font: inherit; font-size: 12px; cursor: pointer; }
+  #mapfound button:hover { color: var(--gold); }
+  #mapfound button span { color: var(--dim); white-space: nowrap; }
+  #mapfound .none { padding: 6px 8px; color: var(--dim); font-size: 12px; }
+  @media (max-width: 680px) { #mapq { font-size: 16px; } #maphint { top: 48px; } }
   /* journal: a card per creature */
   #jbody { display: flex; flex-direction: column; gap: 10px; }
   .jent { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
@@ -2674,6 +2684,10 @@ body[data-modal-layout="classic"] .bench-capacity,body[data-modal-layout="classi
         <div id="mapwrap">
           <canvas id="mapcv" tabindex="0" aria-label="Room map. Arrow keys pan; plus and minus zoom; Page Up and Page Down change floor; Home centers on you."></canvas>
           <div id="maphint"></div>
+          <div id="mapfind">
+            <input id="mapq" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="find a place" aria-label="Find a place on this map by name">
+            <div id="mapfound" hidden></div>
+          </div>
           <div id="mapfloors" hidden>
             <button id="mapfup" title="the floor above" aria-label="look at the floor above">&#9650;</button>
             <span id="mapfname" aria-live="polite"></span>
@@ -9689,6 +9703,12 @@ function mapPaint() {
       ctx.fillText(mapFitLabel(ctx, nd.name, maxW), cx, cy);
       ctx.restore();
     }
+    // THE PLACE YOU LOOKED FOR, ringed a few seconds so the eye finds it (2026-12-06)
+    if (mapMark && mapMark.k === id && Date.now() < mapMark.until) {
+      ctx.save(); ctx.strokeStyle = gold; ctx.lineWidth = Math.max(2, 2.4 * s);
+      mapRoundRect(ctx, cx - tw / 2 - 5 * s, cy - th / 2 - 5 * s, tw + 10 * s, th + 10 * s, 9 * s); ctx.stroke();
+      ctx.restore();
+    }
   }
   // ...and the far names go on LAST, over the rooms: drawn before them, as the
   // close captions are, the rooms painted straight over the top.
@@ -9756,6 +9776,55 @@ function mapFitChart() {
   mapCam.cx = (left + right) / 2; mapCam.cy = (top + bottom) / 2;
   mapCam.scale = Math.max(0.03, Math.min(1.4, (rect.width - 48) / ((right - left + 1) * MAP_CELL), (rect.height - 120) / ((bottom - top + 1) * MAP_CELL)));
   drawMap();
+}
+// FIND A PLACE (rome, 2026-12-06). Only what this paper holds: a room nobody
+// walked onto it is not on it to be found. Whole names first, then names it
+// starts, then names it is in, as 'map find' says it in words (lore.ts).
+var mapMark = null, mapLabels = {};
+function mapFindHits(q) {
+  var want = (q || "").trim().toLowerCase().replace(/^the\\s+/, "");
+  if (!want || !mapGraph) return [];
+  var all = [];
+  for (var k in mapGraph.nodes) {
+    if (!mapGraph.placed[k]) continue;
+    all.push({ k: k, n: (mapGraph.nodes[k].name || "").toLowerCase().replace(/^the\\s+/, "") });
+  }
+  var tests = [function (n) { return n === want; }, function (n) { return n.indexOf(want) === 0; }, function (n) { return n.indexOf(want) >= 0; }];
+  for (var t = 0; t < tests.length; t++) {
+    var hit = all.filter(function (a) { return tests[t](a.n); }).map(function (a) { return a.k; });
+    if (hit.length) return hit;
+  }
+  return [];
+}
+function mapFindList() {
+  var box = document.getElementById("mapfound"), q = document.getElementById("mapq").value;
+  box.textContent = "";
+  if (!q.trim()) { box.hidden = true; return; }
+  var hits = mapFindHits(q);
+  if (!hits.length) {
+    var none = document.createElement("div"); none.className = "none";
+    none.textContent = "Nothing on this map by that name.";
+    box.appendChild(none);
+  }
+  hits.slice(0, 8).forEach(function (k) {
+    var nd = mapGraph.nodes[k], b = document.createElement("button"), where = document.createElement("span");
+    b.type = "button";
+    b.appendChild(document.createTextNode(nd.name));
+    where.textContent = mapLabels[nd.region] || "";
+    b.appendChild(where);
+    b.addEventListener("click", function () { mapGoTo(k); });
+    box.appendChild(b);
+  });
+  box.hidden = false;
+}
+function mapGoTo(k) {
+  var p = mapGraph && mapGraph.placed[k];
+  if (!p) return;
+  mapSetFloor(mapGraph.nodes[k].fz);
+  mapCam.cx = p.x; mapCam.cy = p.y; mapCam.scale = Math.max(0.9, mapCam.scale);
+  mapMark = { k: k, until: Date.now() + 6000 };
+  drawMap();
+  setTimeout(drawMap, 6100);
 }
 function mapCenterHere() {
   mapCam.scale = Math.max(0.8, mapCam.scale);
@@ -9853,6 +9922,12 @@ function wireMap() {
   document.getElementById("mapzout").addEventListener("click", function () { mapZoom(1 / 1.25); });
   document.getElementById("mapzhere").addEventListener("click", mapCenterHere);
   document.getElementById("mapzfit").addEventListener("click", mapFitChart);
+  var mapQ = document.getElementById("mapq");
+  mapQ.addEventListener("input", mapFindList);
+  mapQ.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { var first = mapFindHits(mapQ.value)[0]; if (first) mapGoTo(first); e.preventDefault(); }
+    else if (e.key === "Escape" && mapQ.value) { mapQ.value = ""; mapFindList(); e.stopPropagation(); }
+  });
   document.getElementById("mapfup").addEventListener("click", function () { mapStepFloor(1); });
   document.getElementById("mapfdown").addEventListener("click", function () { mapStepFloor(-1); });
   window.addEventListener("resize", function () { if (mapEl.classList.contains("open")) mapResize(); });
@@ -9901,6 +9976,10 @@ function renderMap(f) {
   }
   wireMap();
   mapGraph = buildMapGraph(f);
+  mapLabels = {};
+  (f.regions || []).forEach(function (r) { if (r.key) mapLabels[r.key] = r.label || ""; });
+  document.getElementById("mapq").value = f.find ? (mapGraph.nodes[f.find] || {}).name || "" : "";
+  mapFindList();
   // Open on your own floor, and follow you when a stair takes you to another;
   // a floor you chose to look at stays in view while you walk on the one you are on.
   var hereNode = mapGraph.nodes[f.here], hereFloor = hereNode ? hereNode.fz : 0;
@@ -9916,6 +9995,8 @@ function renderMap(f) {
   mapEl.classList.add("open");
   // The canvas has no size until the modal is laid out — size and draw next frame.
   requestAnimationFrame(mapResize);
+  // 'map find <place>' typed: the paper opens on it
+  if (f.find && mapGraph.placed[f.find]) requestAnimationFrame(function () { mapGoTo(f.find); });
   sndOne("unfurl");
 }
 

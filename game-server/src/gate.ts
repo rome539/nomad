@@ -32,12 +32,12 @@ import { SCRAP_ID, IRON_ID, salvageYield, repairCost, stuffCount, forgeCost, STU
   GATEHOUSE_RAIN, GATEHOUSE_AFTER_RAIN, GATEHOUSE_FOG, GATEHOUSE_COLD, GATEHOUSE_CROWS, GATEHOUSE_NIGHT, GATEHOUSE_DAY,
   BOARD_MAX_LEN, BOARD_LIFE_MS, BOARD_CAP,
   POSES, COURTESIES, WAVE_ARMED, DANCE_ALONE, DANCE_ALONE_ROOM, KEEN_EMPTY_SELF, KEEN_EMPTY_ROOM, SING_SELF, SING_ROOM,
-  KEEPER_NODS, KEEPER_NODS_BUSY, KEEPER_NOD_ODDS, KEEPER_NOD_EVERY_MS, REGION_LABELS, HARD_FROST, MOON_FULL_EVERY, HAMLET_ROOMS, HAMLET_CAPTIONS } from "./zone-data";
+  JOB_NOTE, KEEPER_NODS, KEEPER_NODS_BUSY, KEEPER_NOD_ODDS, KEEPER_NOD_EVERY_MS, REGION_LABELS, HARD_FROST, MOON_FULL_EVERY, HAMLET_ROOMS, HAMLET_CAPTIONS } from "./zone-data";
 import * as den from "./den";
 import * as carving from "./carving";
 import * as light from "./light";
 import { parse, type Command } from "./parser";
-import { mapRegionOf, worldGrid } from "./lore";
+import { mapRegionOf, worldGrid, findOnPaper, foundLine } from "./lore";
 import { MAP_QUARTERS } from "./detail";
 import { dropCarried, describePlayer, lookOnPlayer, lookKeepingItem, selfExamine, cmdCensus, cmdBeasts, cmdSkies, emoteLine, harmonicaTune, holdsHarmonica } from "./verbs";
 
@@ -2177,7 +2177,7 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
       const gear = z.isGear(c.itemId);
       return {
         row: c.rowId,
-        description: t?.description ?? "",
+        description: c.itemId === JOB_NOTE ? jobs.noteRead(z, c) : t?.description ?? "", // the note reads out its work, as 'look note' does
         name: z.displayName(c) + (counts.get(c.rowId) ?? ""), // carries its rolled adjective, if any (099), and a copy's count
         rarity: t?.rarity ?? "common",
         slot: t?.slot ?? "",
@@ -3023,6 +3023,9 @@ export async function handleGatehouse(z: ZoneDO, session: Session, text: string)
   const v = cmd.verb;
   if (v === "invite") return invites.command(z, session, cmd.arg);
   if (v === "look" && await invites.read(z, session, cmd.arg)) return;
+  // THE KEEPER'S NOTE READS BY THE FIRE TOO (2026-12-06): the gatehouse look went
+  // straight to the paper's description, so the work on it only showed outside.
+  if (v === "look" && await jobs.readNote(z, session, cmd.arg.trim())) return;
   // An emote by the fire is seen by the fire (the gatehouse is always lit).
   if (v === "emote") {
     if (!cmd.arg.trim()) return z.send(session, "emote <what you do>: the room sees your name, then your words.");
@@ -3100,7 +3103,7 @@ export async function handleGatehouse(z: ZoneDO, session: Session, text: string)
   // The wall chart: in here, carving means the wall, and studying means the wall.
   // (Out in the dark, carve still scratches a room and study still reads corpses.)
   if (v === "carve") return wallCarve(z, session);
-  if (v === "study") return wallStudy(z, session);
+  if (v === "study") return wallStudy(z, session, cmd.arg);
   // The board: the one thing said in here that outlives the saying. `post` and
   // `tear` take arguments so they must stay OUT of GATEHOUSE_NOARG (an explicit
   // command has to run, not be eaten as chat); bare `board` is IN it, so "board
@@ -3430,7 +3433,7 @@ export async function wallCarve(z: ZoneDO, session: Session): Promise<void> {
   z.markSimDirty(); // D1 is the wall's truth (saveWall); the sim copy can ride the tick flush
 }
 
-export function wallStudy(z: ZoneDO, session: Session): void {
+export function wallStudy(z: ZoneDO, session: Session, arg = ""): void {
   const world = z.world!;
   const ring = wallGround(z);
   // Filter against BOTH the ring and the live world: a migration that re-hangs
@@ -3493,14 +3496,18 @@ export function wallStudy(z: ZoneDO, session: Session): void {
       x: at?.x, y: at?.y, z: at?.z, // ...and on its floor, as the surveyor's map has it
     }));
   }
+  // 'study find <place>': the wall's own search, as the map's (2026-12-06)
+  const place = /^find\s+(.+)$/i.exec(arg.trim())?.[1] ?? "";
+  const found = place ? findOnPaper(z, shown, place) : [];
   try {
     session.ws.send(JSON.stringify({
-      v: 0, t: "map", detailed: 1, wall: 1, here: session.roomId,
+      v: 0, t: "map", detailed: 1, wall: 1, here: session.roomId, find: found[0],
       // Studied is kept: the marks light gold on your HUD, same law as a true map.
       reveal: marked.map((id) => world.rooms.get(id)!.name),
       bands: worldGrid(z).bands,
       regions: Object.values(regions).filter((r) => r.rooms.length),
     }));
   } catch {}
+  if (place) return z.send(session, foundLine(z, found, place));
   z.send(session, `You study the wall chart — ${marked.length} hall${marked.length === 1 ? "" : "s"}, set down by whoever walked them. What you've read, you keep.`);
 }
