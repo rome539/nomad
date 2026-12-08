@@ -11092,8 +11092,8 @@ export const DICE_STAND = 18;       // the keeper's own rule, followed in the op
 export const DICE_BOWL_CAP = 12;    // his winnings; past this the cheapest one moves on
 
 // ---- JOBS ON THE BOARD (2026-12-06, jobs.ts) ----
-export type JobKind = "fetch" | "hunt" | "carry" | "witness" | "gather" | "cull";
-export const JOB_KINDS: JobKind[] = ["fetch", "hunt", "carry", "witness", "gather", "cull"];
+export type JobKind = "fetch" | "hunt" | "carry" | "witness" | "gather" | "cull" | "several";
+export const JOB_KINDS: JobKind[] = ["fetch", "hunt", "carry", "witness", "gather", "cull", "several"];
 /** WHAT A JOB PAYS, and where it comes from. share: what is inside the find, his
  *  cut taken; food: out of the stores of the keeper who settles it (for a carry,
  *  the keeper it was carried TO); kit: road supplies from the keeper a parcel
@@ -11101,9 +11101,10 @@ export const JOB_KINDS: JobKind[] = ["fetch", "hunt", "carry", "witness", "gathe
  *  without a fight (dot's review, rome 2026-12-06); word: word for word, where a roaming strongbox
  *  sits right now, spoken and not carried, so nothing piles up (rome, 2026-12-06:
  *  a map a job pays is a hundred maps in time); map: a surveyor's copy with that
- *  country on it, kept only for notes written before the word. Each NPC says
- *  what each kind of work pays. */
-export type JobPay = "share" | "food" | "map" | "word" | "kit";
+ *  country on it, kept only for notes written before the word; shelf: goods off
+ *  his own shelf, named on the board (JOB_SHELF_PAY). Each NPC says what each
+ *  kind of work pays. */
+export type JobPay = "share" | "food" | "map" | "word" | "kit" | "shelf";
 /** WHO WANTS WHAT. Every NPC that posts work has one of these; a new country's
  *  NPCs come with their own (rome, 2026-12-06). kinds: how often each kind of work
  *  is posted (0 or absent: never); regions: the countries it sends you to; pays:
@@ -11111,8 +11112,8 @@ export type JobPay = "share" | "food" | "map" | "word" | "kit";
 export interface JobWants { id: string; name: string; regions: string[]; kinds: Partial<Record<JobKind, number>>; pays: Record<JobKind, JobPay>; board: number }
 export const JOB_WANTS: JobWants[] = [
   { id: "keeper", name: "the keeper", regions: ["road", "out", "wood", "crossing", "mountain", "cave"],
-    kinds: { fetch: 3, hunt: 2, carry: 2, witness: 2, gather: 2, cull: 2 },
-    pays: { fetch: "share", hunt: "food", carry: "kit", witness: "word", gather: "food", cull: "food" }, board: 4 },
+    kinds: { fetch: 3, hunt: 2, carry: 2, witness: 2, gather: 2, cull: 2, several: 2 },
+    pays: { fetch: "share", hunt: "food", carry: "kit", witness: "word", gather: "food", cull: "food", several: "food" }, board: 4 },
 ];
 export const JOB_CHURN_MIN_MS = 60 * 60_000;   // the work board turns over every hour or two
 export const JOB_CHURN_MAX_MS = 120 * 60_000;
@@ -11129,16 +11130,48 @@ export const NOT_A_BOOK = new Set([DETAILED_MAP, CRUDE_MAP, FULL_MAP, JOB_NOTE, 
 export const JOB_CARRIED = new Set([JOB_NOTE, JOB_FIND, JOB_PARCEL]);
 export const JOB_CULL_FLOOR = 6;               // a country posts a cull only when a hunter's kind is this many on it
 export const JOB_REGION_WORD: Record<string, string> = { road: "the road", out: "the open ground", wood: "the wood", crossing: "the crossing", mountain: "the mountain", cave: "the cave" };
+/** The old fortress is nobody's country to fetch or gather in, but what rules it is
+ *  hunted like anything else: its own two regions, for the great beasts only. */
+export const JOB_FORT_REGIONS = new Set(["upper", "deep"]);
 export const JOB_REGION_DANGER: Record<string, number> = { road: 0, out: 0, wood: 1, crossing: 1, mountain: 1, cave: 2 };
 /** Food out of the keeper's stores, by difficulty 1-5: [item, how many]. Keeping
  *  food only past one meal, as the old bounties paid, so the pay does not rot. */
 export const JOB_FOOD_PAY: [string, number][] = [["hardtack", 2], ["dried-meat", 2], ["smoked-haunch", 3], ["smoked-haunch", 5], ["smoked-haunch", 8]];
 /** HOW HARD A JOB IS (rome, 2026-12-06): the dots are danger, not distance. A job
  *  that is only a walk (fetch, carry, witness, gather) tops out at JOB_WALK_TOP;
- *  only a fight goes past it. A beast's weight is its health times its average
- *  bite, armor counted, against these bars for 2, 3, 4 and 5 dots. */
+ *  a fight goes past it, and so does a bundle lying in something's lair.
+ *  THE BARS WENT UP (rome, 2026-12-08): a dire wolf read as a four because nothing
+ *  harder was ever posted. A beast's weight is its health times its average bite,
+ *  armor counted, against these bars for 2, 3 and 4 dots; five is a boss. */
 export const JOB_WALK_TOP = 3;
-export const JOB_FIGHT_BARS = [60, 200, 400, 800];
+export const JOB_FIGHT_BARS = [200, 400, 1300];
+/** SEVERAL TO KILL: the weight of all of them together, for 2, 3, 4 and 5 dots.
+ *  Four dots by numbers takes JOB_MANY of them, and five JOB_HORDE. */
+export const JOB_TOTAL_BARS = [560, 1100, 1700, 2200];
+export const JOB_MANY = 4;
+export const JOB_HORDE = 8;
+/** Not rare blood and not a boss, but hunted by name all the same. */
+export const JOB_BEASTS = new Set(["cave-lion", "the-baited-bear", "three-hound"]);
+/** Whose own ground a bundle may lie on, besides a boss's. */
+export const JOB_LAIR_BEASTS = new Set(["grave-hyena", "brown-bear", "cave-lion", "the-baited-bear"]);
+/** Thinned out alongside the hunters, though it hunts nothing. */
+export const JOB_THIN_TOO = new Set(["wild-boar"]);
+/** "Whatever hunts there, any kind" counts only what can hurt you. */
+export const JOB_KILLER_WEIGHT = 130;
+export const JOB_ANY_MIN = 5;
+export const JOB_ANY_MAX = 12;
+/** A BOARD HAS SOMETHING FOR EVERYONE: one hard, one easy, the rest between. */
+export const JOB_BANDS: [number, number][] = [[4, 5], [1, 1], [2, 3], [2, 3]];
+/** OFF HIS OWN SHELF (rome, 2026-12-08), by difficulty 1-5: one posting in four that
+ *  would pay food pays one of these, when he has it. Never gear, and never a map. */
+export const JOB_SHELF_ODDS = 0.25;
+export const JOB_SHELF_PAY: [string, number][][][] = [
+  [[["bloodroot-poultice", 1]], [["iron", 1]]],
+  [[["hooded-lantern", 1]], [["iron", 2]]],
+  [[["wardens-key", 1]], [["strongbox-key", 1]]],
+  [[["reliquary-key", 1]]],
+  [[["reliquary-key", 1], ["smoked-haunch", 4]]],
+];
 /** WHAT A CARRY PAYS, by difficulty 1-3 (a walk goes no higher): the keeper it
  *  went to kits you out for the road. [item, how many], all of it paid. */
 export const JOB_KIT_PAY: [string, number][][] = [

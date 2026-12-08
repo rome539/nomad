@@ -19,17 +19,20 @@ import {
 
 const lineOf = (z: ZoneDO, id: string): string => FOOD_FLIERS.has(id) ? id : (z.variantBase.get(id) ?? id);
 
+/** A body lying here with something left on it. */
+const bodyIn = (z: ZoneDO, room: string): boolean => (z.traces.get(room) ?? []).some(edibleBody);
+
 /** Whether this room feeds this bird right now. */
 export function foodIn(z: ZoneDO, c: Creature, line: string, room: string): boolean {
   const eats = PREYS_ON.get(c.templateId) ?? PREYS_ON.get(line);
   // A SCAVENGER THAT HUNTS FLIES TO THE DEAD TOO (rome, 2026-11-12: the gulls ate
   // bodies only where they stood, so the crossing's dead lay where they fell).
-  if ((SCAVENGERS.has(c.templateId) || SCAVENGERS.has(line)) && (z.traces.get(room) ?? []).some(edibleBody)) return true;
+  if ((SCAVENGERS.has(c.templateId) || SCAVENGERS.has(line)) && bodyIn(z, room)) return true;
   if (eats?.size && z.creaturesInRoom(room).some((o) => eats.has(o.templateId) && !o.hidden)) return true;
   // A bird that grazes and hunts both (the heron) flies to either (rome, 2026-11-08).
   if (GRAZERS.has(c.templateId) || GRAZERS.has(line)) return forageGround(z, c.templateId, room);
   if (eats?.size) return false;
-  return (z.traces.get(room) ?? []).some(edibleBody); // bodies, never the bone floors (rome, 2026-11-08)
+  return bodyIn(z, room); // bodies, never the bone floors (rome, 2026-11-08)
 }
 
 /** Open sky over it: a bird does not fly into a cave, a keep or a cellar. */
@@ -50,8 +53,14 @@ function nearHome(z: ZoneDO, home: string, templateId: string): string {
   return home;
 }
 
-/** The nearest food in the air's reach, unless there is some on the ground it can walk. */
-function findFood(z: ZoneDO, c: Creature, line: string, nearToo = false): { room: string; dist: number } | undefined {
+/** The nearest food in the air's reach, unless there is some on the ground it can walk.
+ *  `feeds` says what counts: anything it eats, or only the dead (bodyIn). A room it
+ *  was just run off is left alone until that wears off (2026-12-08: a raven driven
+ *  from a body went next door and flew straight back down onto it). */
+function findFood(
+  z: ZoneDO, c: Creature, line: string, now: number, nearToo = false,
+  feeds: (room: string) => boolean = (room) => foodIn(z, c, line, room),
+): { room: string; dist: number } | undefined {
   const world = z.world!;
   const summit = MOUNTAIN_QUARTER_ROOMS.summit ?? [];
   const region = z.regionOf(c.home ?? c.roomId);
@@ -59,7 +68,8 @@ function findFood(z: ZoneDO, c: Creature, line: string, nearToo = false): { room
   for (const [room, dist] of z.nearby(c.roomId, FLIGHT_RANGE)) {
     if (best && dist >= best.dist) continue;
     if (z.regionOf(room) !== region || !underSky(z, room) || world.entryRooms.has(room) || world.safeRooms.has(room) || summit.includes(room)) continue;
-    if (foodIn(z, c, line, room) && hasSpace(z, room, c.templateId)) best = { room, dist };
+    if (c.avoids?.some((a) => a.roomId === room && a.until > now)) continue;
+    if (feeds(room) && hasSpace(z, room, c.templateId)) best = { room, dist };
   }
   return best && (nearToo || best.dist > TERRITORY_RADIUS) ? best : undefined;
 }
@@ -67,6 +77,10 @@ function findFood(z: ZoneDO, c: Creature, line: string, nearToo = false): { room
 /** It eats only the dead (no prey, no grazing): nothing to find on foot on the way, so near bodies are worth the flight (rome, 2026-11-07). */
 const eatsOnlyDead = (c: Creature, line: string): boolean =>
   !(PREYS_ON.get(c.templateId) ?? PREYS_ON.get(line))?.size && !GRAZERS.has(c.templateId) && !GRAZERS.has(line);
+
+/** It eats the dead, whatever else it eats: the gulls hunt and scavenge both. */
+const eatsDead = (c: Creature, line: string): boolean =>
+  eatsOnlyDead(c, line) || SCAVENGERS.has(c.templateId) || SCAVENGERS.has(line);
 
 /** A bird down at a meal with nothing left there for it: given a minute on the ground, and not blown from a rush or on a chase.
  *  A hunter's prey walks off; a carrion bird's body is eaten by others before it lands, and it looks again just the same
@@ -155,11 +169,17 @@ export function tick(z: ZoneDO, now: number): void {
     const line = lineOf(z, c.templateId);
     if (!FOOD_FLIERS.has(line)) continue;
     if (c.aloft !== undefined) {
-      if (c.flightTo && c.flightTo !== (c.home ?? c.roomId) && eatsOnlyDead(c, line) && !foodIn(z, c, line, c.flightTo)) {
+      if (c.flightTo && c.flightTo !== (c.home ?? c.roomId) && eatsDead(c, line) && !foodIn(z, c, line, c.flightTo)) {
         // THE BODY WAS EATEN WHILE IT FLEW (rome, 2026-11-09: one dead vulture
         // brought birds down one after another onto bare bone). It turns for the
         // next body in reach, or for home, rather than coming down on nothing.
-        const food = findFood(z, c, line, true);
+        // One that hunts too turns only for another body: with none it comes down
+        // where it was going and hunts there, since live prey may only have stepped off.
+        const food = findFood(z, c, line, now, true, (room) => bodyIn(z, room));
+        if (!food && !eatsOnlyDead(c, line)) {
+          if (now >= c.aloft) land(z, c, now);
+          continue;
+        }
         const to = food?.room ?? c.home ?? c.roomId;
         const dist = food?.dist ?? z.nearby(c.flightTo, FLIGHT_RANGE).get(to) ?? FLIGHT_RANGE;
         c.flightTo = to;
@@ -187,7 +207,7 @@ export function tick(z: ZoneDO, now: number): void {
         // for what it eats, near or far, and in the wrong hours or with nothing
         // in reach it goes home.
         const inHours = NOCTURNAL.has(c.templateId) ? isNight(now) : !isNight(now);
-        const food = inHours ? findFood(z, c, line, true) : undefined;
+        const food = inHours ? findFood(z, c, line, now, true) : undefined;
         if (food) takeOff(z, c, food.room, food.dist, now);
         else if (!homeAlready(z, c, now)) {
           const home = c.home ?? c.roomId;
@@ -201,8 +221,13 @@ export function tick(z: ZoneDO, now: number): void {
     // A carrion bird already standing on its meal does not fly; one with bodies
     // two or three rooms off flies to them instead of passing them over.
     const deadOnly = eatsOnlyDead(c, line);
-    if (deadOnly && foodIn(z, c, line, c.roomId)) continue;
-    const food = findFood(z, c, line, deadOnly);
+    const dead = eatsDead(c, line);
+    if (dead && bodyIn(z, c.roomId)) continue;
+    // THE DEAD FIRST, FOR ONE THAT HUNTS TOO (2026-12-08). The gull looked for the
+    // nearest thing it eats, alive or dead, and the crossing always has a rat or a
+    // crab within a walk, so no gull ever flew to a body.
+    const food = (dead ? findFood(z, c, line, now, true, (room) => bodyIn(z, room)) : undefined)
+      ?? (deadOnly ? undefined : findFood(z, c, line, now));
     if (food) takeOff(z, c, food.room, food.dist, now);
     else c.flightRestUntil = now + FLIGHT_LOOK_MS * (0.75 + Math.random() * 0.5); // spread out, so the birds don't all search on one beat
   }

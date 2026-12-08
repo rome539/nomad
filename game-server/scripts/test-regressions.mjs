@@ -5989,10 +5989,12 @@ try {
     const data = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
     assert.match(data, /export const JOB_WALK_TOP = 3;/);
     assert.doesNotMatch(data, /JOB_GEAR_RARITY|"gear"\]/, 'no gear in any job pay');
-    for (const k of ['fetch', 'carry', 'witness', 'gather']) assert.match(jobs, new RegExp(`kind: "${k}"[^\\n]*diff: walkDiff\\(`), k + ' is a walk');
+    for (const k of ['fetch', 'carry', 'witness', 'gather']) assert.match(jobs, new RegExp(`kind: "${k}"[^\\n]*diff: (?:lair\\?\\.diff \\?\\? )?walkDiff\\(`), k + ' is a walk, unless it lies in a lair');
     assert.doesNotMatch(jobs, /distTier\(near\.d\) \+ tough/, 'a hunt is not graded by the walk to it');
-    assert.match(jobs, /const diff = clampDiff\(fightTier\(t\) \+ fightDanger\(region\)\);/);
-    assert.doesNotMatch(jobs, /fenceStock|fightGear/, 'the bundle and the fights pay provisions, never gear');
+    assert.match(jobs, /if \(t\.is_boss\) return 5;/, 'a boss is five (2026-12-08)');
+    assert.match(data, /export const JOB_FIGHT_BARS = \[200, 400, 1300\];/, 'and a dire wolf (617) is a three');
+    const shelf = data.slice(data.indexOf('export const JOB_SHELF_PAY'), data.indexOf('];', data.indexOf('export const JOB_SHELF_PAY')));
+    assert.deepEqual([...new Set([...shelf.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]))].sort(), ['bloodroot-poultice', 'hooded-lantern', 'iron', 'reliquary-key', 'smoked-haunch', 'strongbox-key', 'wardens-key'], 'off his shelf: provisions, iron, a lantern and keys, never gear or a map');
   });
   check('the drake comes back on what it eats: about 10 hours in a usual world, 5 full, 20 bare, not a fixed 20 (2026-12-06)', () => {
     const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
@@ -8941,6 +8943,49 @@ try {
     z3.traces.set('m30', [{ kind: 'remains', at: noon, label: 'a red hind', prey: 'red-hind', id: 'red-hind', meat: 30 }]);
     beat(z3, noon + 30_000);
     assert.equal(k.flightTo, 'm30', 'a body still lying keeps it on its way');
+  });
+  // 2026-12-08: no gull ever flew to a body: the nearest food was always a live rat
+  // or crab within a walk. And a raven run off a body flew straight back onto it.
+  check('a gull flies to the dead with live prey beside it, and a bird run off a body keeps off it (2026-12-08)', () => {
+    const names = Array.from({ length: 30 }, (_, i) => `m${i}`);
+    const exits = new Map(names.map((n, i) => [n, [i - 1, i + 1].filter((j) => names[j]).map((j) => ({ to_room: names[j] }))]));
+    const world = { rooms: new Map(names.map((id) => [id, { id }])), exits, entryRooms: new Set(), safeRooms: new Set(), mobSpawns: [],
+      mobTemplates: new Map(['great-gull', 'black-backed-gull', 'scarp-raven', 'rat'].map((id) => [id, { id, name: `a ${id}`, max_hp: 20 }])) };
+    const nearby = (from, depth) => new Map(names.map((n, i) => [n, Math.abs(i - names.indexOf(from))]).filter(([, d]) => d <= depth).sort((a, b) => a[1] - b[1]));
+    let noon = Date.UTC(2026, 5, 21); while (isNight(noon) || isNight(noon + 3_600_000)) noon += 600_000;
+    const mk = (templateId, extra = {}) => {
+      const bird = { id: 'b', templateId, roomId: 'm5', home: 'm5', hunger: 80, hp: 20, nextWanderAt: 0, ...extra };
+      const z = { world, nearby, regionOf: () => 'crossing', variantBase: new Map([['black-backed-gull', 'great-gull']]), sessions: new Map(), traces: new Map(),
+        creatures: new Map([['b', bird], ['r', { id: 'r', templateId: 'rat', roomId: 'm6', home: 'm6', hunger: 0, hp: 5 }]]),
+        groups: { at: 0, packs: {}, gone: {} }, noteCreaturesChanged() {}, refreshRoomCtx() {}, roomFeed() {}, fxPose() {},
+        creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r && c.aloft === undefined) };
+      return { z, bird, beat: (t) => { z.groups.flownAt = 0; flightTick(z, t); } };
+    };
+    const body = (meat = 30) => [{ kind: 'remains', at: noon, label: 'a red hind', prey: 'red-hind', id: 'red-hind', meat }];
+    for (const kind of ['great-gull', 'black-backed-gull']) for (const at of ['m7', 'm20']) {
+      const g = mk(kind); g.z.traces.set(at, body()); g.beat(noon);
+      assert.equal(g.bird.flightTo, at, `${kind} flies to the body at ${at}, a rat next door or not`);
+      g.beat(g.bird.aloft);
+      assert.equal(g.bird.roomId, at, 'and comes down on it');
+    }
+    const none = mk('great-gull'); none.beat(noon);
+    assert.equal(none.bird.aloft, undefined, 'nothing dead and a rat next door: it hunts on foot as before');
+    const here = mk('great-gull'); here.z.traces.set('m5', body()); here.z.traces.set('m20', body()); here.beat(noon);
+    assert.equal(here.bird.aloft, undefined, 'standing on a body, it stays and eats it');
+    const fed = mk('great-gull', { hunger: 10 }); fed.z.traces.set('m20', body()); fed.beat(noon);
+    assert.equal(fed.bird.aloft, undefined, 'a fed gull goes nowhere');
+    const late = mk('great-gull'); late.z.traces.set('m20', body()); late.beat(noon); late.z.traces.set('m20', body(0)); late.z.traces.set('m12', body()); late.beat(noon + 10_000);
+    assert.equal(late.bird.flightTo, 'm12', 'the body eaten while it flew: it turns for the next');
+    const step = mk('great-gull'); step.z.creatures.get('r').roomId = 'm20'; step.beat(noon);
+    assert.equal(step.bird.flightTo, 'm20', 'nothing dead and no prey near: it flies to live prey');
+    step.z.creatures.get('r').roomId = 'm21'; step.beat(noon + 10_000);
+    assert.equal(step.bird.flightTo, 'm20', 'the rat only stepped next door: the gull keeps on');
+    step.beat(step.bird.aloft);
+    assert.equal(step.bird.roomId, 'm20', 'and comes down to hunt it');
+    const off = mk('scarp-raven', { avoids: [{ roomId: 'm4', until: noon + 5 * 60_000 }] }); off.z.traces.set('m4', body()); off.beat(noon);
+    assert.equal(off.bird.aloft, undefined, 'run off that body, it does not fly straight back');
+    off.beat(noon + 7 * 60_000);
+    assert.equal(off.bird.flightTo, 'm4', 'and comes back to what is left once that wears off');
   });
   check('birds fly out to food and home again; the lynx and the grazers settle near what they eat', () => {
     const names = Array.from({ length: 40 }, (_, i) => `m${i}`);
@@ -11943,7 +11988,7 @@ try {
 
   check('a hunt is one race: no board reposts a beast a live note is on; a dead one is crossed off in place; the loser\'s note is closed unpaid (2026-12-07)', () => {
     const j = readFileSync(new URL('../src/jobs.ts', import.meta.url), 'utf8');
-    assert.match(j, /for \(const t of z\.jobsTaken\.values\(\)\) if \(t\.job\.kind === "hunt"\) taken\.add\(t\.job\.target\);/, 'a live note keeps its beast off every other board');
+    assert.match(j, /const taken = new Set\(\[\.\.\.allPosted\(z\), \.\.\.\[\.\.\.z\.jobsTaken\.values\(\)\]\.map\(\(t\) => t\.job\)\]\.flatMap\(named\)\);/, 'a live note keeps its beast off every other board');
     assert.match(j, /\$\{crossedOff\(z, j\) \? " \(crossed off\)" :/, 'the text board marks it in its place');
     assert.match(j, /gone: crossedOff\(z, j\)/, 'and so does the window');
     assert.match(j, /if \(lostHunt\(z, t\)\) \{/, 'the keeper closes a lost hunt at hand-in');

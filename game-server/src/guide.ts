@@ -367,8 +367,11 @@ export const GUIDE_PAGE = `<!doctype html>
     <dt><code>job</code> (jobs, work, bounty), <code>job take &lt;number&gt;</code>, <code>job hand in</code>, <code>job drop</code>, <code>read note</code></dt>
     <dd>The work the keeper wants done out in the country, the cave included: fetch
     something, hunt a beast, carry a parcel to another gate, see a place, bring back a
-    few of something, or thin out what has grown too many. One job at a time, settled at
-    a gate. Each kind pays in its own way, and the board says how. The work comes
+    few of something, thin out what has grown too many, or put down several beasts on
+    one note. The dots say how dangerous it is, from one to five. One job at a time,
+    settled at a gate. Each kind pays in its own way, sometimes in goods off his
+    shelf, and the board says how. If someone else kills a beast on a note of several,
+    the rest still pays, a little less. The work comes
     written on the keeper's note, and the note is the job: whoever holds it is paid,
     so die with it and someone else may finish it. <code>read note</code> or
     <code>job</code> says what it asks; <code>job drop</code> tears it up. With more than

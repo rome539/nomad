@@ -506,12 +506,20 @@ export function matLeft(z: ZoneDO, itemId: string): number | null {
   z.fenceMats.set(itemId, s);
   return s.n;
 }
-function takeMat(z: ZoneDO, itemId: string): void {
+export function takeMat(z: ZoneDO, itemId: string): void {
   const left = matLeft(z, itemId);
   if (left === null) return;
   const s = z.fenceMats.get(itemId)!;
   if (s.n >= FENCE_MATS[itemId]!.cap) s.at = Date.now(); // the clock starts with the first one sold
   s.n = Math.max(0, s.n - 1);
+  z.markSimDirty();
+}
+
+/** A material set aside and never paid out goes back on the shelf (jobs.ts). */
+export function putMat(z: ZoneDO, itemId: string): void {
+  const left = matLeft(z, itemId);
+  if (left === null) return;
+  z.fenceMats.get(itemId)!.n = Math.min(FENCE_MATS[itemId]!.cap, left + 1);
   z.markSimDirty();
 }
 

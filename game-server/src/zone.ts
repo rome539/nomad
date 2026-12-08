@@ -889,7 +889,7 @@ export class ZoneDO implements DurableObject {
       this.fenceMats = new Map(Object.entries(saved.fenceMats ?? {}));
       this.glut = new Map(Object.entries(saved.glut ?? {}));
       this.nextGlutAt = saved.nextGlutAt ?? 0;
-      this.jobBoards = new Map(Object.entries(saved.jobBoards ?? {}));
+      this.jobBoards = new Map(Object.entries(saved.jobBoards ?? {}).filter(([, b]) => b.v === jobs.BOARD_V));
       this.jobsTaken = new Map(Object.entries(saved.jobsTaken ?? {}));
       this.nextFenceChurnAt = saved.nextFenceChurnAt ?? 0;
       this.keeperBowl = saved.keeperBowl ?? [];

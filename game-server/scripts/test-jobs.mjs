@@ -14,10 +14,10 @@ const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
   await build({
-    stdin: { contents: "export {ZoneDO} from './zone'; export * as jobs from './jobs'; export * as gateMod from './gate'; export {JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, DETAILED_MAP} from './zone-data'; export {isNight, isFullMoon} from './zone-util';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export {ZoneDO} from './zone'; export * as jobs from './jobs'; export * as gateMod from './gate'; export {JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, JOB_SHELF_PAY, JOB_FOOD_PAY, JOB_CULL_FLOOR, DETAILED_MAP} from './zone-data'; export {isNight, isFullMoon} from './zone-util';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
-  const { ZoneDO, jobs, gateMod, JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, DETAILED_MAP, isNight } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  const { ZoneDO, jobs, gateMod, JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, JOB_SHELF_PAY, JOB_FOOD_PAY, JOB_CULL_FLOOR, DETAILED_MAP, isNight } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
   const faults = { failPay: null, batches: 0 }; // failPay: a row id prefix whose next insert fails
@@ -53,13 +53,14 @@ try {
     for (const j of posted) {
       seen.set(j.kind, (seen.get(j.kind) ?? 0) + 1);
       assert.ok(j.diff >= 1 && j.diff <= 5, 'difficulty 1-5');
-      if (!['hunt', 'cull'].includes(j.kind)) assert.ok(j.diff <= 3, 'a walk is never past three dots: ' + j.kind + ' ' + j.diff);
+      if (!['hunt', 'cull', 'several'].includes(j.kind) && !j.lair) assert.ok(j.diff <= 3, 'a walk is never past three dots: ' + j.kind + ' ' + j.diff);
       if (j.diff >= 4) fights++;
       regions.add(j.region);
-      assert.equal(j.pay, JOB_WANTS[0].pays[j.kind], 'each kind pays in its own way');
-      if (j.kind !== 'carry') assert.ok(!['deep', 'den', ''].includes(j.region), 'only the countries he wants work in: ' + j.region);
+      if (j.pay === 'shelf') assert.ok(JOB_WANTS[0].pays[j.kind] === 'food' && j.goods.length, 'the shelf stands in for food only, and says what');
+      else assert.equal(j.pay, JOB_WANTS[0].pays[j.kind], 'each kind pays in its own way');
+      if (j.kind !== 'carry') assert.ok(!['den', ''].includes(j.region) && (!['deep', 'upper'].includes(j.region) || (j.kind === 'hunt' && j.diff >= 4)), 'only the countries he wants work in: ' + j.region);
       const line = jobs.jobLine(z, j);
-      assert.ok(line.length > 20 && !/undefined|somewhere/.test(line), 'it says what it wants: ' + line);
+      assert.ok(line.length > 20 && !/undefined|somewhere|\b(a|an|the) (a|an|the) |wolfs|foxs/.test(line), 'it says what it wants: ' + line);
       if (j.room) assert.ok(Number.isFinite(jobs._test.nearestGate(z, j.room)?.d), 'its place can be reached');
       if (j.kind === 'hunt') assert.ok(z.creatures.has(j.target), 'the beast is alive');
       if (j.kind === 'carry') assert.ok(z.world.entryRooms.has(j.from) && z.world.entryRooms.has(j.to) && j.from !== j.to, 'gate to gate');
@@ -137,8 +138,10 @@ try {
     z.jobBoards.clear();
   }
 
-  // the board of the gate the taking is done at (each country keeps its own)
-  const board = (kind) => { for (let i = 0; i < 400; i++) { const j = jobs.postBoard(z, jobs.boardKeyAt(z, gate), now).find((x) => x.kind === kind); if (j) return j; } throw new Error('no ' + kind); };
+  // the board of the gate the taking is done at (each country keeps its own); paid as
+  // its kind always is, the shelf has checks of its own
+  const board = (kind) => { const j = anyBoard(kind); if (j.pay === 'shelf') { j.pay = 'food'; delete j.goods; } return j; };
+  const anyBoard = (kind) => { for (let i = 0; i < 400; i++) { const j = jobs.postBoard(z, jobs.boardKeyAt(z, gate), now).find((x) => x.kind === kind); if (j) return j; } throw new Error('no ' + kind); };
   const at = (room) => { me.roomId = room; };
   const has = (id) => me.items.filter((c) => c.itemId === id).length;
   const myNote = () => me.items.find((c) => c.itemId === JOB_NOTE);
@@ -234,7 +237,7 @@ try {
   }
   // CULL: counted kills of that kind in that country
   {
-    const j = board('cull');
+    let j; do j = board('cull'); while (j.any); // one kind; any mix has checks of its own
     at(gate);
     await jobs.take(z, me, j);
     const one = [...z.creatures.values()].find((c) => c.templateId === j.target && z.regionOf(c.roomId) === j.region);
@@ -265,7 +268,7 @@ try {
     let j; for (let i = 0; i < 400 && !(j && j.cond === 'night' && j.also); i++) j = board('witness');
     assert.ok(j.cond === 'night' && j.also, 'a night witness with a second place');
     // each place says the country it lies in, for whoever does not know it (2026-12-06)
-    assert.match(jobs.jobLine(z, j), /^Stand at .+, on the [a-z ]+, by night and tell him what you saw, and .+, on the [a-z ]+, as well, for more\.$/, 'both places carry their country');
+    assert.match(jobs.jobLine(z, j), /^Stand at .+, (?:on|in) the [a-z ]+, by night and tell him what you saw, and .+, (?:on|in) the [a-z ]+, as well, for more\.$/, 'both places carry their country');
     at(gate);
     await jobs.take(z, me, j);
     let day = now; while (isNight(day)) day += 60_000;
@@ -524,7 +527,7 @@ try {
       assert.match((await press(back, 'job-hand', p.g)).note, /He wants/, 'the gather row is the gather');
       assert.ok(back.jobsTaken.get(p.h).settling, 'and the hunt is still owed');
       assert.match((await press(back, 'job-drop', p.h)).note, /still owes you/, 'what is owed cannot be torn up');
-      assert.match((await press(back, 'job-hand', p.h)).note, /hears you out[\s\S]*pays you/, 'the hunt row finishes the hunt');
+      assert.match((await press(back, 'job-hand', p.h)).note, /hears you out[\s\S]*(pays you|Off his shelf he hands you)/, 'the hunt row finishes the hunt');
       assert.ok(!back.jobsTaken.has(p.h) && back.jobsTaken.has(p.g), 'once, and the gather still open');
       z.jobsTaken.clear();
       db.prepare("DELETE FROM player_items WHERE pubkey = ? AND item_id = ?").run(me.pubkey, JOB_NOTE);
@@ -539,10 +542,138 @@ try {
       assert.match(await jobs.cmdJob(z, me, 'hand in ' + num(p.gather), true), /He wants/, 'by number: the gather');
       assert.ok(z.jobsTaken.has(p.h));
       assert.match(await jobs.cmdJob(z, me, 'hand in zzz', true), /no note of his for that/);
-      assert.match(await jobs.cmdJob(z, me, 'hand in loose', true), /hears you out/, 'by a word: the hunt');
+      assert.match(await jobs.cmdJob(z, me, 'hand in dead', true), /hears you out/, 'by a word: the hunt');
       assert.match(await jobs.cmdJob(z, me, 'drop ' + num(p.gather), true), /tear/);
       assert.equal(z.jobsTaken.size, 0);
     }
+  }
+  // HARD MEANS HARD, AND THERE IS MORE THAN ONE WAY TO IT (2026-12-08): the old bars
+  // gave a dire wolf four dots, and no boss was ever posted
+  {
+    const wipe = () => {
+      z.jobsTaken.clear(); z.jobBoards.clear();
+      db.prepare("DELETE FROM player_items WHERE pubkey = ?").run(me.pubkey); me.items = [];
+      for (const list of z.groundInstances.values()) for (let i = list.length - 1; i >= 0; i--) if (list[i].itemId === JOB_FIND) list.splice(i, 1);
+    };
+    wipe(); at(gate);
+    const keys = [...new Set([...z.world.entryRooms].map((g) => jobs.boardKeyAt(z, g)))];
+    const T = (id) => z.world.mobTemplates.get(id);
+    const spawn = (templateId, roomId) => { const c = { id: 't-' + templateId, templateId, roomId, home: roomId, hp: T(templateId).max_hp, hunger: 0, grudges: [], target: null, nextWanderAt: now + 9e9 }; z.creatures.set(c.id, c); z.noteCreaturesChanged(); return c; };
+    const added = [spawn('dire-wolf', 'the-deer-lawn'), spawn('the-chain-breaker', 'the-boar-ground'), spawn('rat-king', 'the-deer-lawn')];
+    const ways = { 1: new Set(), 2: new Set(), 3: new Set(), 4: new Set(), 5: new Set() }, hunted = new Map(), sample = new Map();
+    let boards = 0, spread = 0, food = 0, shelf = 0;
+    for (let i = 0; i < 90; i++) for (const k of keys) {
+      const b = jobs.postBoard(z, k, now);
+      boards++;
+      assert.deepEqual(b.map((j) => j.diff), b.map((j) => j.diff).sort(), 'easiest first');
+      if (b.some((j) => j.diff === 1) && b.some((j) => j.diff >= 4) && b.filter((j) => j.diff === 2 || j.diff === 3).length === 2) spread++;
+      const named = [...z.jobBoards.values()].flatMap((x) => x.jobs).flatMap((j) => [...(j.kind === 'hunt' ? [j.target] : []), ...(j.parts ?? []).flatMap((p) => p.id ?? [])]);
+      assert.equal(new Set(named).size, named.length, 'no beast is named on two postings, alone or with others');
+      const alive = (id, region) => [...z.creatures.values()].filter((c) => c.hp > 0 && c.templateId === id && z.regionOf(c.roomId) === region).length;
+      for (const j of b) {
+        const how = j.lair ? 'lair' : j.any ? 'any' : j.kind;
+        ways[j.diff].add(how);
+        if (!sample.has(how + j.diff)) sample.set(how + j.diff, jobs.jobLine(z, j));
+        if (j.kind === 'hunt') { const c = z.creatures.get(j.target); hunted.set(c.templateId, j.diff); if (T(c.templateId).is_boss) assert.equal(j.diff, 5, 'a boss is five'); else assert.ok(j.diff <= 4, 'and nothing else alone is'); }
+        if (j.kind === 'cull' && !j.any) assert.ok(j.n >= 2 && j.n <= alive(j.target, j.region) / 2, 'never more than half of what is alive');
+        if (j.any) assert.ok(j.any.length > 1 && j.n <= j.any.reduce((a, id) => a + alive(id, j.region), 0) / 2, 'nor of all of them together');
+        for (const p of j.parts ?? []) if (p.tmpl) assert.ok(p.n <= alive(p.tmpl, j.region) / 2, 'nor on a note of several');
+        if (['hunt', 'cull', 'several', 'gather'].includes(j.kind)) { if (j.pay === 'shelf') shelf++; else food++; }
+        if (j.pay === 'shelf') {
+          assert.ok(JOB_SHELF_PAY[j.diff - 1].some((g) => JSON.stringify(g) === JSON.stringify(j.goods)), 'goods worth its dots');
+          for (const [id] of j.goods) assert.equal(z.world.itemTemplates.get(id).slot, '', 'never gear: ' + id);
+        }
+        if (j.parts?.some((p) => p.id && T(z.creatures.get(p.id).templateId).is_boss)) assert.ok(j.twice && j.parts.length === 2, 'a boss shares a note only with its equals');
+        if (j.lair) assert.ok([...z.creatures.values()].some((c) => c.home === j.room && c.roomId === j.room), 'something is at home in the lair');
+      }
+    }
+    if (process.env.SHOW) { for (const [k, v] of [...sample].sort((a, b) => a[0].slice(-1) - b[0].slice(-1))) console.log(k.slice(-1), k.slice(0, -1).padEnd(8), v); console.log(Object.fromEntries(hunted), { boards, spread, food, shelf }); }
+    assert.equal(hunted.get('dire-wolf'), 3, 'a dire wolf is a three');
+    assert.equal(hunted.get('the-chain-breaker'), 4, 'the chain-breaker is a four');
+    assert.ok(!hunted.has('rat-king'), 'what an event brings is not posted: it goes when the event does');
+    assert.ok([...hunted.keys()].filter((id) => T(id).is_boss).length >= 4, 'bosses are hunted: ' + [...hunted.keys()]);
+    assert.ok(hunted.has('forgotten-king') || hunted.has('drowned-god') || hunted.has('marrow-king'), 'the old fortress too');
+    for (const d of [1, 2, 3, 4, 5]) assert.ok(ways[d].size >= 3, d + ' dots can be had more than one or two ways: ' + [...ways[d]]);
+    assert.ok(ways[5].has('lair') && ways[5].has('any') && ways[5].has('several') && ways[5].has('hunt'), 'five dots by a boss, by numbers, by several or into a lair: ' + [...ways[5]]);
+    assert.ok(spread > boards * 0.9, `nearly every board has an easy one, a hard one and two between (${spread} of ${boards})`);
+    const odds = shelf / (shelf + food);
+    assert.ok(odds > 0.12 && odds < 0.33, 'about one in four off the shelf: ' + odds.toFixed(2));
+
+    // what he set aside goes back when nobody took the work, and is gone when they did
+    const iron = () => gateMod.matLeft(z, 'iron');
+    const ironJob = () => { for (let i = 0; i < 6000; i++) { const j = jobs.postBoard(z, jobs.boardKeyAt(z, gate), now).find((x) => x.goods?.[0][0] === 'iron' && x.kind !== 'gather'); if (j) return j; } throw new Error('no iron'); };
+    z.jobBoards.clear(); z.fenceMats.delete('iron');
+    const full = iron();
+    const unt = ironJob();
+    const aside = z.jobBoards.get(jobs.boardKeyAt(z, gate)).jobs.flatMap((j) => j.goods ?? []).filter(([id]) => id === 'iron').reduce((a, [, n]) => a + n, 0); // one board may set it aside twice
+    assert.ok(aside >= unt.goods[0][1]);
+    assert.equal(iron(), full - aside, 'set aside as it is posted');
+    z.jobBoards.get(jobs.boardKeyAt(z, gate)).next = now - 1; jobs.tickJobs(z, now);
+    assert.equal(iron(), full, 'and put back when the board comes down untaken');
+    const kept = ironJob();
+    await jobs.take(z, me, kept);
+    const line = jobs.boardLines(z, me).find((l) => l.includes(jobs.jobLine(z, kept)));
+    assert.match(line, /Pays: a bar of forge iron( ×2)?, off his shelf\./, 'the board names it: ' + line);
+    assert.match((await jobs.boardFrame(z, me)).notes[0].pay, /forge iron.*off his shelf/, 'the window too');
+    z.jobBoards.get(jobs.boardKeyAt(z, gate)).next = now - 1; jobs.tickJobs(z, now);
+    assert.equal(iron(), full - kept.goods[0][1], 'taken work keeps what is its own');
+    const t = myJob(); t.done = true; t.count = t.job.n; t.tally = t.job.parts?.map((p) => p.n);
+    assert.match(await jobs.handIn(z, me), /Off his shelf he hands you a bar of forge iron/, 'and is paid it');
+    assert.equal(me.items.filter((c) => c.itemId === 'iron').length, kept.goods[0][1]);
+
+    // a board saved under the old ratings does not come back
+    { const k = jobs.boardKeyAt(z, gate); jobs.postBoard(z, k, Date.now()); delete z.jobBoards.get(k).v; await z.persist(true);
+      const back = new ZoneDO(state, env); await back.init('door'); assert.ok(!back.jobBoards.has(k), 'the old board is down'); }
+
+    // SEVERAL ON ONE NOTE, written by hand so each case is the one meant
+    const note = async (job) => { wipe(); const j = { id: 'zz', by: 'keeper', region: 'wood', pay: 'food', ...job }; z.jobBoards.set(jobs.boardKeyAt(z, gate), { jobs: [j], next: Date.now() + 9e6, done: {}, seen: {} }); assert.match(await jobs.take(z, me, j), /writes it out/); return j; };
+    const wolf = z.creatures.get('t-dire-wolf'), bear = z.creatures.get('t-the-chain-breaker');
+    const mixed = { kind: 'several', diff: 3, parts: [{ id: wolf.id, name: 'a dire wolf', n: 1 }, { tmpl: 'grey-wolf', name: 'a grey wolf', n: 2 }] };
+    const m = await note(mixed);
+    assert.equal(jobs.jobLine(z, m), 'He wants these put down in the wood: a dire wolf and 2 grey wolves.');
+    jobs.noteKill(z, me, 'g1', 'grey-wolf', 'the-deer-lawn');
+    jobs.noteKill(z, me, 'g2', 'grey-wolf', gate);
+    assert.match(await jobs.handIn(z, me), /not all of it\. A dire wolf: still to do\. Grey wolves: 1 of 2\./, 'counted in its own country only');
+    jobs.noteKill(z, me, 'g3', 'grey-wolf', 'the-deer-lawn');
+    jobs.noteKill(z, me, 'g4', 'grey-wolf', 'the-deer-lawn');
+    await z.persist(true);
+    { const back = new ZoneDO(state, env); await back.init('door'); assert.deepEqual(back.jobsTaken.get(myNote().journalId).tally, [0, 2], 'the count survives a restart'); }
+    jobs.noteKill(z, me, wolf.id, 'dire-wolf', 'the-deer-lawn'); z.creatures.delete(wolf.id);
+    const three = JOB_FOOD_PAY[2];
+    assert.match(await jobs.handIn(z, me), new RegExp('hears you out and nods\\. He drops[\\s\\S]*×' + three[1]), 'all of them: paid in full');
+    // someone else kills the named one: the rest still pays, a dot less, and never the goods
+    z.creatures.set(wolf.id, wolf);
+    await note({ ...mixed, pay: 'shelf', goods: [['strongbox-key', 1]] });
+    z.creatures.delete(wolf.id);
+    assert.match(await jobs.handIn(z, me), /A dire wolf: dead, and not by the hand/, 'the rest is still to do');
+    for (const id of ['g5', 'g6']) jobs.noteKill(z, me, id, 'grey-wolf', 'the-deer-lawn');
+    const less = await jobs.handIn(z, me);
+    assert.match(less, /pays a little less for it/);
+    assert.ok(less.includes(z.world.itemTemplates.get(JOB_FOOD_PAY[1][0]).name) && !/key/.test(less), 'two dots of food: ' + less);
+    // both named ones lost and nothing done: closed unpaid; a posting with a dead one cannot be taken
+    z.creatures.set(wolf.id, wolf);
+    const two = { kind: 'several', diff: 4, parts: [{ id: wolf.id, name: 'a dire wolf', n: 1 }, { id: bear.id, name: 'the chain-breaker', n: 1 }] };
+    const tj = await note(two);
+    z.creatures.delete(wolf.id);
+    assert.match(await jobs.take(z, { ...me, pubkey: 'late', items: [] }, tj), /crossed that one off/);
+    z.creatures.delete(bear.id);
+    assert.match(await jobs.handIn(z, me), /They are dead, and not by your hand.*nothing to pay/);
+    assert.equal(has(JOB_NOTE), 0, 'the note is burnt');
+    // two great beasts: more for the second
+    z.creatures.set(wolf.id, wolf); z.creatures.set(bear.id, bear);
+    await note({ ...two, diff: 5, twice: true });
+    jobs.noteKill(z, me, wolf.id, 'dire-wolf', 'x'); jobs.noteKill(z, me, bear.id, 'the-chain-breaker', 'x');
+    assert.match(await jobs.handIn(z, me), /He pays you[\s\S]*For the second of them he adds/);
+    // ANY KIND: rare blood counts with its line, other things do not
+    await note({ kind: 'cull', diff: 5, any: ['grey-wolf', 'coyote'], n: 3 });
+    jobs.noteKill(z, me, 'a', 'dire-wolf', 'the-deer-lawn'); jobs.noteKill(z, me, 'b', 'coyote', 'the-deer-lawn'); jobs.noteKill(z, me, 'c', 'roe-deer', 'the-deer-lawn');
+    assert.equal(myJob().count, 2);
+    assert.match(jobs.progressLine(z, myJob()), /2 of 3/);
+    jobs.noteKill(z, me, 'd', 'grey-wolf', 'the-deer-lawn');
+    assert.match(await jobs.handIn(z, me), /hears you out/);
+    for (const c of added) z.creatures.delete(c.id);
+    wipe();
+    console.log(`PASS: a dire wolf is a three and a boss a five; every dot can be earned several ways; ${spread} of ${boards} boards run easy to hard; ${(odds * 100).toFixed(0)}% off the shelf`);
   }
   console.log('PASS: two notes are two rows, and hand in and drop touch only the one named; fetch, carry, hunt, cull, gather and witness each taken, done and paid once; each pays in its own way; the cave has work; jobs lapse and survive a restart; text and window agree; the note is the job; cargo is bound to its note; a broken payout resumes and pays once.');
 } finally {
