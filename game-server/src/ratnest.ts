@@ -17,8 +17,8 @@
 // deploy loses nothing and nothing needs saving.
 import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
-import { chance, randInt, uuid } from "./rng";
-import { HUNGER_MAX, WANDER_MIN_MS, WANDER_MAX_MS } from "./zone-data";
+import { chance, randInt } from "./rng";
+import { WANDER_MIN_MS, WANDER_MAX_MS } from "./zone-data";
 import * as chronicle from "./chronicle";
 
 export const BROOD_RAT = "brood-rat";
@@ -70,22 +70,28 @@ export function tick(z: ZoneDO, now: number): void {
   const living = mothers(z);
   if (living.length >= motherCap(z)) return;
   const nests = new Set(living.map((c) => c.roomId));
-  const crowd = new Map<string, number>();
+  const crowd = new Map<string, Creature[]>();
   for (const c of z.creatures.values()) {
     if (!NESTING_RATS.has(c.templateId) || c.target || c.hp <= 0) continue;
-    crowd.set(c.roomId, (crowd.get(c.roomId) ?? 0) + 1);
+    crowd.set(c.roomId, [...(crowd.get(c.roomId) ?? []), c]);
   }
-  const rooms = [...crowd].filter(([r, n]) => n >= NEST_RATS && mayNest(z, r, nests)).map(([r]) => r).sort();
+  const rooms = [...crowd].filter(([r, rats]) => rats.length >= NEST_RATS && mayNest(z, r, nests)).map(([r]) => r).sort();
   for (const roomId of rooms) {
     if (!chance(NEST_FORM_ODDS)) continue;
-    const id = uuid();
-    z.creatures.set(id, {
-      id,
+    // ONE OF THE RATS BECOMES HER (2026-12-08): she was made beside them, an
+    // eleventh body in a room ten rats had filled. Same animal, same id, with its
+    // hunger, its grudges and whatever it had picked up. Not one in a hunter's
+    // grip or one somebody is fighting.
+    const rat = crowd.get(roomId)!.find((c) => !c.heldBy && ![...z.sessions.values()].some((s) => s.target === c.id));
+    if (!rat) continue;
+    z.creatures.set(rat.id, {
+      id: rat.id,
       templateId: BROOD_RAT,
       roomId,
       hp: tmpl.max_hp,
-      hunger: randInt(0, HUNGER_MAX),
-      grudges: [],
+      hunger: rat.hunger,
+      grudges: rat.grudges,
+      carries: rat.carries,
       nextWanderAt: now + randInt(WANDER_MIN_MS, WANDER_MAX_MS),
       target: null,
       home: roomId,

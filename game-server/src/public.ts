@@ -8243,23 +8243,26 @@ function renderJobs(state) {
   // YOUR JOB IN ITS OWN PLACE (rome, 2026-12-06): the posting you took becomes your
   // job where it stands on the board. Only a note for work no longer posted (the
   // board turned over, or the note came to you from someone else) gets a row of its own.
-  var mineOnBoard = state.mine && state.jobs.some(function (j) { return j.mine; });
-  function mineRow() {
+  // Every note has its own row and its buttons name that note (2026-12-08).
+  var notes = state.notes || [];
+  function mineRow(n) {
     var mine = document.createElement("div");
     mine.className = "byrow byjob bymine";
     var t = document.createElement("span");
     t.className = "byjobline";
-    t.textContent = "Your job: " + state.mine.line + (state.mine.progress ? " " + state.mine.progress : "");
+    t.textContent = "Your job: " + n.line + (n.progress ? " " + n.progress : "");
     mine.appendChild(t);
     var mpay = document.createElement("span");
     mpay.className = "byfood";
-    mpay.textContent = "pays: " + state.mine.pay;
+    mpay.textContent = "pays: " + n.pay;
     mine.appendChild(mpay);
-    mine.appendChild(jobButton("hand in", function () { bountySend("job-hand"); }));
-    mine.appendChild(jobButton("drop it", function () { bountySend("job-drop"); }));
+    mine.appendChild(jobButton("hand in", function () { bountySend("job-hand", n.id); }));
+    mine.appendChild(jobButton("drop it", function () { bountySend("job-drop", n.id); }));
     return mine;
   }
-  if (state.mine && !mineOnBoard) byboard.appendChild(mineRow());
+  notes.forEach(function (n) {
+    if (!state.jobs.some(function (j) { return j.note === n.id; })) byboard.appendChild(mineRow(n));
+  });
   if (!state.jobs.length) {
     var e = document.createElement("div");
     e.className = "bempty";
@@ -8267,7 +8270,8 @@ function renderJobs(state) {
     byboard.appendChild(e);
   }
   state.jobs.forEach(function (j) {
-    if (j.mine && state.mine) { byboard.appendChild(mineRow()); return; }
+    var held = notes.filter(function (n) { return n.id === j.note; })[0];
+    if (held) { byboard.appendChild(mineRow(held)); return; }
     var row = document.createElement("div");
     row.className = "byrow byjob";
     var line = document.createElement("span");
@@ -8284,7 +8288,7 @@ function renderJobs(state) {
     pay.textContent = "pays: " + j.pay;
     row.appendChild(pay);
     if (j.gone) row.classList.add("bygone");
-    row.appendChild(jobButton(j.gone ? "crossed off" : j.done ? "taken" : "take it", function () { bountySend("job-take", j.id); }, j.gone || j.done || !!state.mine));
+    row.appendChild(jobButton(j.gone ? "crossed off" : j.done ? "taken" : "take it", function () { bountySend("job-take", j.id); }, j.gone || j.done || state.carrying));
     byboard.appendChild(row);
   });
 }

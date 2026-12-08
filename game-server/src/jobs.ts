@@ -417,6 +417,7 @@ function payWord(z: ZoneDO, j: Job): string {
 /** How far along a taken job is, said plainly. */
 export function progressLine(z: ZoneDO, t: TakenJob): string {
   const j = t.job;
+  if (t.settling) return "Handed in, and the keeper still owes you for it.";
   if (j.kind === "hunt") return t.done ? "It is dead. Take the note to a gate." : !z.creatures.has(j.target!) ? "Word is it is dead, and not by the hand that held this note." : "It is still out there.";
   if (j.kind === "cull") return `${t.count ?? 0} of ${j.n} so far.`;
   if (j.kind === "witness") return t.done ? (j.also && !t.also ? "Seen. The second place is still to see, if you want the more." : "Seen. Take the note to a gate.") : "Not seen yet.";
@@ -486,15 +487,21 @@ export async function take(z: ZoneDO, s: Session, job: Job): Promise<string> {
     : `The keeper writes it out on a scrap of paper and hands it you. ${jobLine(z, job)}`;
 }
 
-/** Tear up the note in your pack: the work is let go. */
-export async function drop(z: ZoneDO, s: Session): Promise<string> {
-  const notes = s.items.filter((c) => c.itemId === JOB_NOTE);
-  if (!notes.length) return "You are not carrying a note of his.";
-  const live = liveNotes(z, notes)[0];
-  const c = live?.[0] ?? notes[0];
-  if (c.journalId) z.jobsTaken.delete(c.journalId);
+/** Tear up a note: the work is let go. With no note named it is the one in your
+ *  pack; a named one (the window's row) is that note and no other, boxed or not. */
+export async function drop(z: ZoneDO, s: Session, noteId?: string): Promise<string> {
+  const rows = noteId === undefined
+    ? s.items.filter((c) => c.itemId === JOB_NOTE).map((item) => ({ item, boxed: false }))
+    : (await heldRows(z, s, JOB_NOTE, noteId));
+  const jobOn = (c: CarriedItem) => (c.journalId ? z.jobsTaken.get(c.journalId) : undefined);
+  if (noteId !== undefined && z.jobsTaken.get(noteId)?.settling?.to === s.pubkey) return STILL_OWED;
+  if (!rows.length) return noteId === undefined ? "You are not carrying a note of his." : "You are not holding that note.";
+  const free = rows.filter((r) => !jobOn(r.item)?.settling); // what is owed is never torn up
+  const row = free.find((r) => jobOn(r.item)) ?? free[0];
+  if (!row) return STILL_OWED;
+  if (row.item.journalId) z.jobsTaken.delete(row.item.journalId);
   z.markSimDirty();
-  await takeAway(z, s, { item: c, boxed: false });
+  await takeAway(z, s, row);
   return "You tear the keeper's note across and across, and let the pieces go.";
 }
 
@@ -517,11 +524,14 @@ async function readyHere(z: ZoneDO, s: Session, t: TakenJob, id: string): Promis
   return t.done ? null : `You have not stood at ${at(z, j.room, j.cond, true)} yet.`; // witness
 }
 
-export async function handIn(z: ZoneDO, s: Session): Promise<string> {
+/** Settle a note. With none named, whichever you hold is ready; a named one (the
+ *  window's row) is that note and no other (2026-12-08: the window
+ *  showed one job and handed in another). */
+export async function handIn(z: ZoneDO, s: Session, noteId?: string): Promise<string> {
   // a hand-in that broke off is finished first, exactly as it was promised
-  for (const [id, t] of z.jobsTaken) if (t.settling?.to === s.pubkey) return payOut(z, s, id, t);
-  const rows = await heldRows(z, s, JOB_NOTE);
-  if (!rows.length) return "You have no note of his to hand in.";
+  for (const [id, t] of z.jobsTaken) if (t.settling?.to === s.pubkey && (noteId === undefined || id === noteId)) return payOut(z, s, id, t);
+  const rows = await heldRows(z, s, JOB_NOTE, noteId);
+  if (!rows.length) return noteId === undefined ? "You have no note of his to hand in." : "You are not holding that note.";
   // old paper first: work that lapsed is only kindling
   const dead = rows.filter((r) => !r.item.journalId || !z.jobsTaken.has(r.item.journalId));
   for (const r of dead) await takeAway(z, s, r);
@@ -710,9 +720,29 @@ export function boardLines(z: ZoneDO, s: Session): string[] {
 /** A hunt whose beast is dead: it stays where it stands on the board, so the numbers
  *  under it do not move, but it can no longer be taken (dot, 2026-12-07). */
 function crossedOff(z: ZoneDO, j: Job): boolean { return j.kind === "hunt" && !z.creatures.has(j.target!); }
-/** The notes you hold, in the pack and (at a gate) the lockbox. */
-async function heldNotes(z: ZoneDO, s: Session, box: boolean): Promise<[CarriedItem, TakenJob][]> {
-  return liveNotes(z, box ? (await heldRows(z, s, JOB_NOTE)).map((r) => r.item) : s.items);
+const STILL_OWED = "You have handed that one in, and the keeper still owes you for it. Hand it in again and he will finish paying.";
+/** Your notes by their ids, in the pack and (at a gate) the lockbox; at a gate also
+ *  one handed in whose pay broke off, though its paper is already burnt. */
+async function heldNotes(z: ZoneDO, s: Session, box: boolean): Promise<[string, TakenJob][]> {
+  const items = box ? (await heldRows(z, s, JOB_NOTE)).map((r) => r.item) : s.items;
+  const held = liveNotes(z, items).map(([c, t]): [string, TakenJob] => [c.journalId!, t]);
+  return box ? [...[...z.jobsTaken].filter(([, t]) => t.settling?.to === s.pubkey), ...held] : held;
+}
+/** Which note the typed words mean: the posting's number, or words off the note.
+ *  No id and no refusal: none was named. */
+async function whichNote(z: ZoneDO, s: Session, words: string, box: boolean): Promise<{ id?: string; say?: string }> {
+  const a = words.trim().toLowerCase();
+  if (/^((the|his|my) )?(it|that|note|job|work|parcel|find)?$/.test(a)) return {};
+  const notes = await heldNotes(z, s, box);
+  let of = notes.filter(([, t]) => nameMatches(jobLine(z, t.job), a));
+  if (box && /^\d+$/.test(a)) {
+    const job = findJob(z, s, a);
+    if (job === "stale") return { say: "The board has turned over since you read it. 'job' shows it as it is now." };
+    of = notes.filter(([, t]) => t.job.id === job?.id);
+  }
+  if (!of.length) return { say: "You have no note of his for that." };
+  if (of.some(([, t]) => t.job.id !== of[0][1].job.id)) return { say: "More than one of your notes says that. Use a word that is only on the one you mean." };
+  return { id: of[0][0] };
 }
 function noteLine(z: ZoneDO, t: TakenJob): string {
   const left = Math.max(0, JOB_KEEP_MS - (Date.now() - t.at));
@@ -727,10 +757,11 @@ export async function boardFrame(z: ZoneDO, s: Session) {
   const board = boardHere(z, s);
   const done = new Set(doneOf(z, s));
   const held = await heldNotes(z, s, true);
-  const t = held[0]?.[1];
   return {
-    jobs: board.map((j) => ({ id: j.id, line: jobLine(z, j), diff: j.diff, pay: payWord(z, j), done: done.has(j.id), gone: crossedOff(z, j), mine: held.some(([, h]) => h.job.id === j.id) })),
-    mine: t ? { id: t.job.id, line: jobLine(z, t.job), progress: progressLine(z, t), pay: payWord(z, t.job) } : null,
+    jobs: board.map((j) => ({ id: j.id, line: jobLine(z, j), diff: j.diff, pay: payWord(z, j), done: done.has(j.id), gone: crossedOff(z, j), note: held.find(([, h]) => h.job.id === j.id)?.[0] ?? null })),
+    // every note you hold is its own row, and its buttons name it
+    notes: held.map(([id, t]) => ({ id, line: jobLine(z, t.job), progress: progressLine(z, t), pay: payWord(z, t.job) })),
+    carrying: liveNotes(z, s.items).length > 0, // as take() asks: a note set aside in the lockbox does not stop you
   };
 }
 
@@ -755,7 +786,11 @@ export function noteRead(z: ZoneDO, item: CarriedItem): string {
 export async function cmdJob(z: ZoneDO, s: Session, arg: string, atBoard: boolean): Promise<string> {
   const a = arg.trim();
   const m = /^(take|accept|do)\s+(.+)$/i.exec(a);
-  if (/^(drop|abandon|quit|give up)$/i.test(a)) return drop(z, s);
+  const d = /^(drop|abandon|quit|give up)(?:\s+(.*))?$/i.exec(a);
+  if (d) {
+    const w = await whichNote(z, s, d[2] ?? "", atBoard);
+    return w.say ?? drop(z, s, w.id);
+  }
   if (!atBoard) {
     const mine = await mineLines(z, s);
     return mine.length ? mine.join("\n") : "You are not carrying a note of his. The keeper posts work at the gates.";
@@ -767,8 +802,13 @@ export async function cmdJob(z: ZoneDO, s: Session, arg: string, atBoard: boolea
     return take(z, s, job);
   }
   const h = /^(hand in|handin|turn in|deliver|done|finish|claim)\s*(.*)$/i.exec(a);
-  if (h) return handIn(z, s);
-  return [...boardLines(z, s), ...(await mineLines(z, s, true)), "'job take <number>' takes one on; 'job hand in' settles it at a gate; 'job drop' lets it go."].join("\n");
+  if (h) {
+    const w = await whichNote(z, s, h[2], true);
+    return w.say ?? handIn(z, s, w.id);
+  }
+  const mine = await mineLines(z, s, true);
+  return [...boardLines(z, s), ...mine, "'job take <number>' takes one on; 'job hand in' settles it at a gate; 'job drop' lets it go.",
+    ...(mine.length > 1 ? ["With more than one note, say which: 'job hand in' or 'job drop', then its number on the board or a word off the note."] : [])].join("\n");
 }
 
 export const _test = { MAKERS, nearestGate, condHolds, DAY_MS };

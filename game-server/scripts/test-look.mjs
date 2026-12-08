@@ -325,6 +325,57 @@ try {
     z.byRoomValid = false;
   }
 
+  // 7c. EVERY WAY OUT IS ASKED THE SAME (2026-12-08): a full door does not hold an
+  // animal whose own path is open, and neither fear nor a stale noise crowds a room
+  {
+    const wolfId = 'grey-wolf', t = world.mobTemplates.get(wolfId);
+    const lawn = 'the-deer-lawn', drip = 'the-drip-line', ants = 'the-ant-hills';
+    const doors = (r) => [...new Set((world.exits.get(r) ?? []).map((e) => e.to_room))];
+    const ours = new Set([lawn, ants, drip, ...doors(lawn), ...doors(ants)]);
+    const clear = () => { for (const c of [...z.creatures.values()]) if (ours.has(c.roomId)) z.creatures.delete(c.id); z.byRoomValid = false; };
+    const put = (id, roomId, extra = {}) => { const c = { id, templateId: wolfId, roomId, hp: t.max_hp, maxHp: t.max_hp, hunger: 0, grudges: [], nextWanderAt: Date.now() + 3_600_000, target: null, home: roomId, ...extra }; z.creatures.set(id, c); z.byRoomValid = false; return c; };
+    let k = 0;
+    const fill = (room) => { for (let i = 0; i < 5; i++) put('full' + k++, room, { asleep: true }); };
+    const walks = async (from, extra, mode = 'wander') => {
+      const went = new Map(), r = Math.random;
+      try {
+        for (let i = 0; i < 60; i++) {
+          let n = i; Math.random = () => ((n = (n * 9301 + 49297) % 233280) / 233280);
+          const w = put('walker', from, { nextWanderAt: 0, ...extra() });
+          await ai.creatureMoves(z, w, Date.now(), mode, true);
+          went.set(w.roomId, (went.get(w.roomId) ?? 0) + 1);
+        }
+      } finally { Math.random = r; z.creatures.delete('walker'); z.byRoomValid = false; }
+      return went;
+    };
+    assert.ok(doors(lawn).includes(ants) && world.beastPaths.get(lawn).some((e) => e.to_room === drip), 'the ground is as the report had it');
+    // every door full, the path open: it takes the path
+    clear();
+    for (const d of doors(lawn)) fill(d);
+    let went = await walks(lawn, () => ({}));
+    assert.deepEqual([...went.keys()], [drip], 'the open path is walked, and nothing else: ' + JSON.stringify([...went]));
+    // and with the path full too, it waits
+    fill(drip);
+    went = await walks(lawn, () => ({}));
+    assert.deepEqual([...went.keys()], [lawn], 'every way full: it waits');
+    assert.ok([...(await walks(lawn, () => ({}), 'flee')).keys()].some((x) => x !== lawn), 'but flight still goes');
+    // one open door, feared; the others full: never into a full one
+    clear();
+    const [open, ...rest] = doors(ants).filter((d) => !world.entryRooms.has(d) && !world.safeRooms.has(d));
+    assert.ok(rest.length, 'the ant hills has more than one way out');
+    for (const d of rest) fill(d);
+    for (const e of world.beastPaths.get(ants) ?? []) if (e.to_room !== open && !rest.includes(e.to_room)) fill(e.to_room);
+    went = await walks(ants, () => ({ avoids: [{ roomId: open, until: Date.now() + 600_000 }] }));
+    assert.ok([...went.keys()].every((x) => x === open || x === ants), 'fear of the open way never sends it into a full one: ' + JSON.stringify([...went]));
+    // a noise from somewhere it cannot step to from here
+    const far = [...world.rooms.keys()].find((x) => !ours.has(x) && ai.roomFor(z, x, wolfId));
+    went = await walks(ants, () => ({ curious: far }));
+    assert.ok([...went.keys()].every((x) => x === open || x === ants), 'nor does a stale noise: ' + JSON.stringify([...went]));
+    assert.ok(went.get(open) > 0, 'it drifts by the open way');
+    for (const d of rest) assert.equal(ai.roomFilled(z, d), 30, 'the full rooms are as full as they were');
+    clear();
+  }
+
   // 8. THE FORGE SAYS WHAT A PIECE IS, IN THE WINDOW AND IN TEXT (2026-12-07)
   {
     const r = world.forgeRecipes.find((x) => world.itemTemplates.get(x.itemId)?.description);

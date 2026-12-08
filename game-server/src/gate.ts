@@ -441,8 +441,9 @@ export async function handleBounty(z: ZoneDO, session: Session, frame: any): Pro
     const job = jobs.boardHere(z, session).find((j) => j.id === String(frame.row ?? ""));
     return sendBounty(z, session, job ? await jobs.take(z, session, job) : "That job has come off the board.");
   }
-  if (action === "job-hand") return sendBounty(z, session, await jobs.handIn(z, session));
-  if (action === "job-drop") return sendBounty(z, session, await jobs.drop(z, session));
+  // ...on the note whose row was pressed, and no other
+  if (action === "job-hand") return sendBounty(z, session, await jobs.handIn(z, session, String(frame.row ?? "")));
+  if (action === "job-drop") return sendBounty(z, session, await jobs.drop(z, session, String(frame.row ?? "")));
   return sendBounty(z, session);
 }
 

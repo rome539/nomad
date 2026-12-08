@@ -2714,7 +2714,7 @@ try {
     for (const id of ['red-hind', 'roe-deer', 'red-stag', 'wood-stag', 'feral-goat', 'old-billy', 'hedgehog']) assert.ok(shiesNoise(id), id + ' is shy of a fight');
     assert.ok(!shiesNoise('hill-wolf'), 'a wolf still comes to look');
     const a = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
-    assert.match(a, /const ok = \(e: \{ to_room: string \}\) => !feared\.has\(e\.to_room\) \|\| \(e\.to_room === creature\.home && !fightIn\(z, e\.to_room\)\);\n\s+const safe = exits\.filter\(ok\);\n\s+const anyWay = safe\.length \? safe : unanchored\.filter\(ok\);/, 'fear reads every way, and home is no refuge mid-fight');
+    assert.match(a, /const ok = \(e: \{ to_room: string \}\) => !feared\.has\(e\.to_room\) \|\| \(e\.to_room === creature\.home && !fightIn\(z, e\.to_room\)\);\n\s+const safe = exits\.filter\(ok\);\n\s+const anyWay = safe\.length \? safe : unanchored\.filter\(ok\)\.filter\(fits\);/, 'fear reads every way, and home is no refuge mid-fight');
     assert.match(a, /if \(NOISE_SHY\.has\(tmpl\.id\)\) continue;/, 'nor joins a fight in its room');
     assert.match(a, /HOARDERS\.has\(c\.templateId\) \|\| shiesNoise\(c\.templateId\)\) \|\| c\.target\) continue;/, 'the noise sends it off');
     const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
@@ -3433,7 +3433,7 @@ try {
   check('the round is wired into wandering, and the feeding ground is the one read from the rooms (2026-10-25)', () => {
     const src = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
     assert.match(src, /huntGround\(z, creature, now\) \?\? herds\.roundGround\(z, creature, now\) \?\? creature\.home/);
-    assert.match(src, /exits = herds\.roundExits\(z, creature, exits, now\);/);
+    assert.match(src, /exits = herds\.roundExits\(z, creature, open\.length \? open : exits, now\);/);
     const zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
     const forage = zd.slice(zd.indexOf('export const SURFACE_FORAGE'), zd.indexOf('export const FORAGE_ROOMS'));
     for (const r of ['the-deer-lawn', 'the-white-ride', 'the-cockle-beds', 'the-long-glade']) assert.ok(forage.includes(`"${r}"`), r);
@@ -5940,8 +5940,12 @@ try {
   });
   check('the job you took becomes your job in its own place on the board, not a second row on top (2026-12-06)', () => {
     const page = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
-    assert.match(page, /if \(state\.mine && !mineOnBoard\) byboard\.appendChild\(mineRow\(\)\);/, 'on top only for a note whose work is no longer posted');
-    assert.match(page, /if \(j\.mine && state\.mine\) \{ byboard\.appendChild\(mineRow\(\)\); return; \}/, 'otherwise in the posting\'s place');
+    assert.match(page, /if \(!state\.jobs\.some\(function \(j\) \{ return j\.note === n\.id; \}\)\) byboard\.appendChild\(mineRow\(n\)\);/, 'on top only for a note whose work is no longer posted');
+    assert.match(page, /if \(held\) \{ byboard\.appendChild\(mineRow\(held\)\); return; \}/, 'otherwise in the posting\'s place');
+    // and each row's buttons name its own note (2026-12-08: hand in paid a note the row was not showing)
+    assert.match(page, /bountySend\("job-hand", n\.id\)/);
+    assert.match(page, /bountySend\("job-drop", n\.id\)/);
+    assert.match(page, /j\.gone \|\| j\.done \|\| state\.carrying\)/, 'a note set aside in the lockbox does not grey out the rest');
   });
   check('the forge window\'s inspect and mend list has its typed twin, forge inspect (2026-12-06)', () => {
     const gate = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
@@ -5974,7 +5978,7 @@ try {
     assert.match(jobs, /grantItem\(s, JOB_PARCEL, \{ condition: 100, journalId: noteId \}\)/);
     assert.match(jobs, /z\.dropInstance\(job\.room!, JOB_FIND, noteId\)/);
     assert.match(jobs, /t\.settling = owe\(z, s, t, [^;]+\);\n    z\.markSimDirty\(\);\n    await z\.persist\(true\);/, 'what is owed is fixed and saved before anything is taken');
-    assert.match(jobs, /for \(const \[id, t\] of z\.jobsTaken\) if \(t\.settling\?\.to === s\.pubkey\) return payOut\(z, s, id, t\);/, 'and finished on the next try');
+    assert.match(jobs, /for \(const \[id, t\] of z\.jobsTaken\) if \(t\.settling\?\.to === s\.pubkey && \(noteId === undefined \|\| id === noteId\)\) return payOut\(z, s, id, t\);/, 'and finished on the next try');
     assert.match(jobs, /const ids = Array\.from\(\{ length: n \}, \(_, i\) => `\$\{id\}:\$\{first \+ i\}`\);/, 'each unit of pay its own named row');
     assert.match(jobs, /await z\.env\.DB\.batch\(rooms\.slice\(i, i \+ 100\)/, 'the map inked in batches');
     assert.match(jobs, /verb: j\.kind === "fetch" \? "For the farther walk he adds"/, 'the farther gate pays on top');
@@ -7967,9 +7971,24 @@ try {
     let n = 0;
     for (const r of ids) for (let i = 0; i < 5; i++) creatures.set('r' + n, { id: 'r' + n++, templateId: 'rat', roomId: r, hp: 5, target: null });
     const z = { world: { exits, rooms: new Map(), entryRooms: new Set(['g']), safeRooms: new Set(), mobTemplates: new Map([['brood-rat', { id: 'brood-rat', max_hp: 16 }]]), mobSpawns: Array.from({ length: 25 }, () => ({ template_id: 'rat' })) },
-      creatures, noteCreaturesChanged() {}, roomFeed() {}, roomSound() {}, refreshRoomCtx() {}, regionOf: () => 'den', bandOf: () => 'den', events: new Map(),
+      creatures, sessions: new Map(), noteCreaturesChanged() {}, roomFeed() {}, roomSound() {}, refreshRoomCtx() {}, regionOf: () => 'den', bandOf: () => 'den', events: new Map(),
       nearby(src, max) { const d = new Map([[src, 0]]), q = [src]; for (let k = 0; k < q.length; k++) { if (d.get(q[k]) >= max) continue; for (const e of exits.get(q[k]) ?? []) if (!d.has(e.to_room)) { d.set(e.to_room, d.get(q[k]) + 1); q.push(e.to_room); } } return d; } };
+    for (let i = 0; i < 5; i++) creatures.set('more' + i, { id: 'more' + i, templateId: 'rat', roomId: 'x20', hp: 5, target: null }); // ten rats: a full room
+    const bodies = creatures.size, perRoom = () => ids.map((r) => [...creatures.values()].filter((c) => c.roomId === r).length);
+    const stood = perRoom();
     for (let t = 1; t <= 5000; t++) T_ratnest.tick(z, 1e12 + t * T_ratnest.NEST_CHECK_MS);
+    // ONE OF THEM BECOMES HER (2026-12-08: she was an eleventh body in a room ten rats had filled)
+    assert.equal(creatures.size, bodies, 'a nest adds no body to the world');
+    assert.deepEqual(perRoom(), stood, 'nor to any room, full or not');
+    {
+      const packed = new Map(Array.from({ length: 10 }, (_, i) => ['p' + i, { id: 'p' + i, templateId: 'rat', roomId: 'x20', hp: 5, hunger: 7, grudges: [], target: null, heldBy: i === 0 ? 'fox' : undefined, carries: ['bone'] }]));
+      const full = { ...z, creatures: packed, sessions: new Map([['a', { target: 'p1' }]]) };
+      for (let t = 1; t <= 5000 && !T_ratnest.mothers(full).length; t++) T_ratnest.tick(full, 2e12 + t * T_ratnest.NEST_CHECK_MS);
+      const [mum] = T_ratnest.mothers(full);
+      assert.equal(packed.size, 10, 'ten rats in a full room: nine and their mother');
+      assert.equal(mum?.id, 'p2', 'not the one in a grip, nor the one being fought');
+      assert.ok(mum.hp === 16 && mum.home === 'x20' && mum.hunger === 7 && mum.carries[0] === 'bone', 'her own health, the room her nest, and what the rat had');
+    }
     const mothers = T_ratnest.mothers(z).map((c) => c.roomId);
     assert.equal(T_ratnest.motherCap(z), 3, 'one mother for every ten rat spawns, rounded up');
     assert.equal(mothers.length, 3, 'nests form, up to the cap and no further');
@@ -11962,7 +11981,8 @@ try {
     const a = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
     assert.match(a, /const corpseHere = !!traces && traces\.some\(\(t\) => edibleBody\(t\) && !t\.prey\);/, "a hunter's own kill does not set it off again");
     assert.match(a, /if \(count >= BROOD_CAP\) return;\n[^]*?if \(!roomFor\(z, mother\.roomId, young\)\) return;/, 'no birth into a full room');
-    assert.match(a, /if \(!uncrowded\.length && exits\.length\) return;/, 'no wandering into a full room');
+    assert.match(a, /if \(!uncrowded\.length && exits\.length && \(!ownPaths\.length \|\| chaseTo \|\| creature\.walkingTo \|\| creature\.wateringTo\)\) return;/, 'no wandering into a full room');
+    assert.match(a, /if \(!fits\(exit\)\) return;/, 'and the way it settles on is asked again (2026-12-08)');
     assert.match(readFileSync(new URL('../scripts/test-look.mjs', import.meta.url), 'utf8'), /a fed coyote over its own kill does not run down the next rat/, 'and the world test runs it');
   });
   check('a room holds by size: ten small, seven middling, five big, mixed; noise, scent, hearth, birds and births all ask it as they arrive (2026-12-07)', () => {
@@ -11977,12 +11997,12 @@ try {
     assert.equal(fits('grey-wolf', 26), 5, 'five wolves (size by health)');
     assert.equal(2 * zd.roomTaken('grey-wolf', 26) + 6 * zd.roomTaken('rat', 11), zd.ROOM_HOLDS, 'two wolves and six rats fill it');
     const a = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
-    assert.match(a, /if \(creature\.curious && mode !== "flee" && !roomFor\(z, creature\.curious, creature\.templateId\)\) creature\.curious = null;\n    if \(mode === "wander" && !creature\.curious\) \{\n      const uncrowded = exits\.filter\(\(e\) => roomFor\(z, e\.to_room, creature\.templateId\)\);/, 'answering a noise checks the room as it steps in; wandering by size');
+    assert.match(a, /if \(creature\.curious && mode !== "flee" && !roomFor\(z, creature\.curious, creature\.templateId\)\) creature\.curious = null;\n[^]*?if \(mode === "wander"\) \{\n      const uncrowded = exits\.filter\(fits\);/, 'answering a noise checks the room as it steps in; wandering by size');
     assert.match(a, /if \(!roomForAny\(z, roomId\)\) continue;\n[^]*?if \(!roomFor\(z, roomId, c\.templateId\)\) continue;/, 'the hearth by size');
     const zn = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zn, /if \(!ai\.roomForAny\(this, sourceRoomId\)\) return;\n[^]*?if \(!ai\.roomFor\(this, sourceRoomId, c\.templateId\)\) continue;/, 'the noise by size');
     assert.match(readFileSync(new URL('../src/flight.ts', import.meta.url), 'utf8'), /const hasSpace = \(z: ZoneDO, room: string, templateId: string\): boolean => roomFor\(z, room, templateId\);/, 'birds by size');
-    assert.match(a, /paths\.pathsFrom\(z, creature\.roomId\)\.filter\(\(e\) => mode === "flee" \|\| roomFor\(z, e\.to_room, creature\.templateId\)\)/, 'an animal path into a full room is not walked, but is fled down');
+    assert.match(a, /const fits = \(e: \{ to_room: string \}\) => mode === "flee" \|\| roomFor\(z, e\.to_room, creature\.templateId\);[^]*?const ownPaths = paths\.walksPaths\(tmpl\.id\) \? paths\.pathsFrom\(z, creature\.roomId\)\.filter\(fits\)/, 'an animal path into a full room is not walked, but is fled down');
   });
   check('the forge says what a piece is, as the pack window does, and look reads it off the slate (2026-12-07)', () => {
     const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');

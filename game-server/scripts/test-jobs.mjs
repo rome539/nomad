@@ -14,10 +14,10 @@ const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
   await build({
-    stdin: { contents: "export {ZoneDO} from './zone'; export * as jobs from './jobs'; export {JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, DETAILED_MAP} from './zone-data'; export {isNight, isFullMoon} from './zone-util';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export {ZoneDO} from './zone'; export * as jobs from './jobs'; export * as gateMod from './gate'; export {JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, DETAILED_MAP} from './zone-data'; export {isNight, isFullMoon} from './zone-util';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
-  const { ZoneDO, jobs, JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, DETAILED_MAP, isNight } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  const { ZoneDO, jobs, gateMod, JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, DETAILED_MAP, isNight } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
   const faults = { failPay: null, batches: 0 }; // failPay: a row id prefix whose next insert fails
@@ -332,7 +332,7 @@ try {
     const txt = await jobs.cmdJob(z, me, '', true);
     const frame = await jobs.boardFrame(z, me);
     for (const job of frame.jobs) assert.ok(txt.includes(job.line), 'the window\'s posting is in the text');
-    assert.ok(frame.mine && txt.includes(frame.mine.line), 'and the job in hand');
+    assert.ok(frame.notes.length === 1 && txt.includes(frame.notes[0].line), 'and the job in hand');
     assert.match(await jobs.cmdJob(z, me, '', false), /^The keeper's note:/, 'away from a gate: the note you hold');
     told.length = 0;
     assert.equal(await jobs.readNote(z, me, 'note'), true);
@@ -450,7 +450,101 @@ try {
     at(f.bonusTo);
     assert.match(await jobs.handIn(z, me), /You keep[\s\S]*For the farther walk he adds/, 'the longer walk is paid on top');
   }
-  console.log('PASS: fetch, carry, hunt, cull, gather and witness each taken, done and paid once; each pays in its own way; the cave has work; jobs lapse and survive a restart; text and window agree; the note is the job; cargo is bound to its note; a broken payout resumes and pays once.');
+  // TWO NOTES, TWO ROWS (2026-12-08: a done hunt set aside in the lockbox and a fresh
+  // gather in the pack; both rows read as the gather, and hand in paid the hunt)
+  {
+    for (const c of me.items.filter((x) => x.itemId === JOB_NOTE)) await jobs.drop(z, me, c.journalId);
+    db.prepare("DELETE FROM player_items WHERE pubkey = ? AND item_id = ?").run(me.pubkey, JOB_NOTE);
+    z.jobsTaken.clear();
+    at(gate);
+    const key = jobs.boardKeyAt(z, gate);
+    const box = (note) => { me.items.splice(me.items.indexOf(note), 1); db.prepare("UPDATE player_items SET container = 'lockbox' WHERE id = ?").run(note.rowId); };
+    const press = async (zone, action, row) => {
+      told.length = 0; me.bountying = true;
+      await gateMod.handleBounty(zone, me, { v: 0, t: 'bounty', action, row });
+      return told.map((m) => { try { return JSON.parse(m); } catch { return {}; } }).find((f) => f.t === 'bounty');
+    };
+    const pair = async () => {
+      let hunt, gather;
+      for (let i = 0; i < 3000 && !(hunt && gather); i++) { const b = jobs.postBoard(z, key, now); hunt = b.find((j) => j.kind === 'hunt'); gather = b.find((j) => j.kind === 'gather'); }
+      assert.ok(hunt && gather, 'a board with both');
+      z.jobBoards.get(key).next = Date.now() + 3_600_000;
+      await jobs.take(z, me, hunt);
+      const hn = myNote(); z.jobsTaken.get(hn.journalId).done = true; box(hn);
+      const before = await press(z, 'job-take', gather.id);
+      assert.match(before.note, /scrap of paper/, 'work set aside in the lockbox does not stop you taking more');
+      db.prepare("DELETE FROM player_items WHERE pubkey = ? AND item_id = ?").run(me.pubkey, gather.target); // none of it yet, whatever earlier work paid
+      me.items = me.items.filter((c) => c.itemId !== gather.target);
+      return { hunt, gather, h: hn.journalId, g: myNote().journalId };
+    };
+    const rows = (f) => Object.fromEntries(f.notes.map((n) => [n.id, n.line]));
+    for (const how of ['as posted', 'after the board turns over', 'after a restart']) {
+      const p = await pair();
+      let zone = z;
+      if (how === 'after the board turns over') {
+        for (let i = 0; i < 50; i++) if (!jobs.postBoard(z, key, now).some((j) => [p.hunt.id, p.gather.id].includes(j.id))) break;
+        z.jobBoards.get(key).next = Date.now() + 3_600_000;
+      }
+      if (how === 'after a restart') { await z.persist(true); zone = new ZoneDO(state, env); await zone.init('door'); zone.sessions.set(me.pubkey, me); }
+      const f = await jobs.boardFrame(zone, me);
+      assert.deepEqual(rows(f), { [p.h]: jobs.jobLine(zone, p.hunt), [p.g]: jobs.jobLine(zone, p.gather) }, how + ': each note reads as its own work');
+      if (how !== 'after the board turns over') {
+        assert.equal(f.jobs.find((j) => j.id === p.hunt.id).note, p.h, how + ': the hunt posting is the hunt note');
+        assert.equal(f.jobs.find((j) => j.id === p.gather.id).note, p.g, how + ': the gather posting is the gather note');
+      } else assert.ok(f.jobs.every((j) => !j.note), how + ': neither is posted, both are still rows');
+      const no = await press(zone, 'job-hand', p.g);
+      assert.match(no.note, /He wants/, how + ': handing in the unfinished gather is refused');
+      assert.ok(zone.jobsTaken.has(p.h) && zone.jobsTaken.has(p.g), how + ': and the hunt is not touched');
+      const yes = await press(zone, 'job-hand', p.h);
+      assert.match(yes.note, /hears you out/, how + ': the hunt row pays the hunt');
+      assert.deepEqual(Object.keys(rows(yes)), [p.g], how + ': and the gather is still yours');
+      assert.match((await press(zone, 'job-hand', p.h)).note, /not holding that note/, how + ': paid once');
+      assert.match((await press(zone, 'job-drop', p.g)).note, /tear/, how + ': the gather row drops the gather');
+      assert.equal(zone.jobsTaken.size, 0);
+      z.jobsTaken.clear();
+    }
+    // drop on the boxed row tears up the boxed note only; nothing named does nothing
+    {
+      const p = await pair();
+      assert.match((await press(z, 'job-drop', '')).note, /not holding that note/);
+      assert.match((await press(z, 'job-drop', p.h)).note, /tear/);
+      assert.ok(!z.jobsTaken.has(p.h) && z.jobsTaken.has(p.g), 'the boxed hunt only');
+      assert.equal(db.prepare("SELECT count(*) n FROM player_items WHERE pubkey = ? AND item_id = ?").get(me.pubkey, JOB_NOTE).n, 1, 'and only its paper');
+      await jobs.drop(z, me);
+    }
+    // a payment that broke off keeps its own row: the other note neither finishes it nor is paid for it
+    {
+      const p = await pair();
+      faults.failPay = p.h + ':0';
+      await assert.rejects(jobs.handIn(z, me, p.h), /D1 went away/);
+      await z.persist(true);
+      const back = new ZoneDO(state, env); await back.init('door'); back.sessions.set(me.pubkey, me);
+      const f = await jobs.boardFrame(back, me);
+      assert.match(f.notes.find((n) => n.id === p.h).progress, /still owes you/, 'what is owed is still on the board');
+      assert.match((await press(back, 'job-hand', p.g)).note, /He wants/, 'the gather row is the gather');
+      assert.ok(back.jobsTaken.get(p.h).settling, 'and the hunt is still owed');
+      assert.match((await press(back, 'job-drop', p.h)).note, /still owes you/, 'what is owed cannot be torn up');
+      assert.match((await press(back, 'job-hand', p.h)).note, /hears you out[\s\S]*pays you/, 'the hunt row finishes the hunt');
+      assert.ok(!back.jobsTaken.has(p.h) && back.jobsTaken.has(p.g), 'once, and the gather still open');
+      z.jobsTaken.clear();
+      db.prepare("DELETE FROM player_items WHERE pubkey = ? AND item_id = ?").run(me.pubkey, JOB_NOTE);
+      me.items = me.items.filter((c) => c.itemId !== JOB_NOTE);
+    }
+    // typed, the same choice: by the posting's number or a word off the note
+    {
+      const p = await pair();
+      const txt = await jobs.cmdJob(z, me, '', true);
+      assert.match(txt, /With more than one note, say which/);
+      const num = (j) => z.jobBoards.get(key).jobs.findIndex((x) => x.id === j.id) + 1;
+      assert.match(await jobs.cmdJob(z, me, 'hand in ' + num(p.gather), true), /He wants/, 'by number: the gather');
+      assert.ok(z.jobsTaken.has(p.h));
+      assert.match(await jobs.cmdJob(z, me, 'hand in zzz', true), /no note of his for that/);
+      assert.match(await jobs.cmdJob(z, me, 'hand in loose', true), /hears you out/, 'by a word: the hunt');
+      assert.match(await jobs.cmdJob(z, me, 'drop ' + num(p.gather), true), /tear/);
+      assert.equal(z.jobsTaken.size, 0);
+    }
+  }
+  console.log('PASS: two notes are two rows, and hand in and drop touch only the one named; fetch, carry, hunt, cull, gather and witness each taken, done and paid once; each pays in its own way; the cave has work; jobs lapse and survive a restart; text and window agree; the note is the job; cargo is bound to its note; a broken payout resumes and pays once.');
 } finally {
   db.close(); saved.close(); rmSync(dir, { recursive: true, force: true });
 }

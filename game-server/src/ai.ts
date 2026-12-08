@@ -1501,6 +1501,8 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       (e) => (!e.key_item || z.openDoors.has(`${creature.roomId}:${e.dir}`))
         && (!(e as { crawl?: boolean }).crawl || cavework.fitsCrawl(z, creature)), // a grubbets' crawl takes only the small (cavework.ts)
     );
+    // Whether there is room for it there (roomFor, by size). Flight never asks.
+    const fits = (e: { to_room: string }) => mode === "flee" || roomFor(z, e.to_room, creature.templateId);
     // Every unlocked way out of this room, kept before the filters narrow it —
     // the threshold step needs to see the doors the walk is not allowed to use.
     const allWays = exits;
@@ -1690,7 +1692,8 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
         if (within.length) exits = within;
         // ...and inside its range, the hour decides which ground it keeps to:
         // out on the feeding ground in its waking hours, back in cover after.
-        if (!quarry && !stalk && !carrion) exits = herds.roundExits(z, creature, exits, now);
+        // Of the rooms with space: a liking for full ground does not hold it beside an open way.
+        if (!quarry && !stalk && !carrion) { const open = exits.filter(fits); exits = herds.roundExits(z, creature, open.length ? open : exits, now); }
       }
     }
     // A patroller's route IS its territory. It leaves the circuit sometimes — it
@@ -1757,11 +1760,16 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // (2026-12-07: eleven rats at one fight; the noise went out while the room
     // had space, and every ear that heard it walked in). It forgets and drifts.
     if (creature.curious && mode !== "flee" && !roomFor(z, creature.curious, creature.templateId)) creature.curious = null;
-    if (mode === "wander" && !creature.curious) {
-      const uncrowded = exits.filter((e) => roomFor(z, e.to_room, creature.templateId));
+    // Asked of every way out, its own paths with the doors, and whatever it is
+    // after: a noise it can no longer walk to is no leave to crowd a room (2026-12-08).
+    const ownPaths = paths.walksPaths(tmpl.id) ? paths.pathsFrom(z, creature.roomId).filter(fits) : [];
+    if (mode === "wander") {
+      const uncrowded = exits.filter(fits);
       // Every way on full: it waits where it is this beat rather than make a
       // sixth (2026-12-07: nine rats in one room). The next beat tries again.
-      if (!uncrowded.length && exits.length) return;
+      // With an animal path still open it takes that, unless it is on a chase
+      // or on its way somewhere: then it waits for the way it wants.
+      if (!uncrowded.length && exits.length && (!ownPaths.length || chaseTo || creature.walkingTo || creature.wateringTo)) return;
       exits = uncrowded;
     }
     // Place-fear: a room this one has bad news about (a squeal, a whistle, its
@@ -1780,8 +1788,8 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
         // still never a cage: with every way feared, it goes where it must.
         const ok = (e: { to_room: string }) => !feared.has(e.to_room) || (e.to_room === creature.home && !fightIn(z, e.to_room));
         const safe = exits.filter(ok);
-        const anyWay = safe.length ? safe : unanchored.filter(ok);
-        if (anyWay.length) exits = anyWay;
+        const anyWay = safe.length ? safe : unanchored.filter(ok).filter(fits); // never into a full room for fear of an open one
+        if (exits.length && anyWay.length) exits = anyWay;
       }
     }
     // Ash-marked: it was burned once — it will not cross a lit room (mob trait
@@ -1854,7 +1862,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // readily as any other way out - walking, or bolting into cover.
     // A path into a full room is not taken either, except in flight (2026-12-07: a
     // wolf walked its path into a room already full by size).
-    if (paths.walksPaths(tmpl.id)) exits = [...exits, ...paths.pathsFrom(z, creature.roomId).filter((e) => mode === "flee" || roomFor(z, e.to_room, creature.templateId))];
+    exits = [...exits, ...ownPaths];
     if (exits.length === 0) return;
 
     let exit = exits[randInt(0, exits.length - 1)];
@@ -1955,11 +1963,14 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
         }
         const targetRoom = route[idx % len];
         const toward = exits.find((e) => e.to_room === targetRoom) ?? squadCross(targetRoom);
-        if (toward) { exit = toward; creature.patrolIdx = idx + 1; }
+        if (toward) { exit = toward; if (fits(toward)) creature.patrolIdx = idx + 1; } // a full post is still his next one
         // off-route: random steps until the rounds find it again
       }
     }
 
+    // However it was chosen (a squad's step through a gate is picked after the ways
+    // were counted), a full room is not walked into. Only flight ignores it.
+    if (!fits(exit)) return;
     // Silk across the way: the small are caught and die in it, the big tear through (cavework.ts).
     if (cavework.silkCatches(z, creature, exit.to_room, now)) return;
     const from = creature.roomId;

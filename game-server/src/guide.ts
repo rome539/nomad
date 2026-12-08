@@ -371,7 +371,9 @@ export const GUIDE_PAGE = `<!doctype html>
     a gate. Each kind pays in its own way, and the board says how. The work comes
     written on the keeper's note, and the note is the job: whoever holds it is paid,
     so die with it and someone else may finish it. <code>read note</code> or
-    <code>job</code> says what it asks; <code>job drop</code> tears it up.</dd>
+    <code>job</code> says what it asks; <code>job drop</code> tears it up. With more than
+    one note, put its number on the board or a word off it after <code>job hand in</code>
+    or <code>job drop</code>.</dd>
     <dt><code>salvage &lt;gear&gt;</code> (scrap)</dt>
     <dd>Break gear down at the vice for scrap iron. The rarer the piece, the bigger the
     pile.</dd>
