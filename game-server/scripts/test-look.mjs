@@ -292,6 +292,39 @@ try {
     z.byRoomValid = false;
   }
 
+  // 7b. AN ANIMAL PATH INTO A FULL ROOM IS NOT WALKED, BUT IS FLED DOWN (2026-12-07:
+  // a wolf took its path from the deer lawn into a drip line already full)
+  {
+    const wolfId = 'grey-wolf';
+    const from = [...world.beastPaths.keys()].find((r) => !world.safeRooms.has(r) && !world.entryRooms.has(r));
+    const ends = world.beastPaths.get(from).map((e) => e.to_room);
+    const t = world.mobTemplates.get(wolfId);
+    for (const c of [...z.creatures.values()]) if (c.roomId === from || ends.includes(c.roomId)) z.creatures.delete(c.id);
+    let k = 0;
+    for (const end of ends) for (let i = 0; i < 5; i++) { const id = 'filler' + k++; z.creatures.set(id, { id, templateId: wolfId, roomId: end, hp: t.max_hp, maxHp: t.max_hp, hunger: 0, grudges: [], nextWanderAt: Date.now() + 3_600_000, target: null, home: end, asleep: true }); }
+    z.creatures.set('walker', { id: 'walker', templateId: wolfId, roomId: from, hp: t.max_hp, maxHp: t.max_hp, hunger: 0, grudges: [], nextWanderAt: 0, target: null, home: from });
+    const walker = z.creatures.get('walker');
+    z.byRoomValid = false;
+    assert.ok(ends.every((r) => !ai.roomFor(z, r, wolfId)), 'every path end is full');
+    let walked = 0, fled = 0;
+    const r = Math.random;
+    try {
+      for (let i = 0; i < 60; i++) {
+        let n = i; Math.random = () => ((n = (n * 9301 + 49297) % 233280) / 233280);
+        walker.roomId = from; walker.curious = null; z.byRoomValid = false;
+        await ai.creatureMoves(z, walker, Date.now(), 'wander', true);
+        if (ends.includes(walker.roomId)) walked++;
+        walker.roomId = from; z.byRoomValid = false;
+        await ai.creatureMoves(z, walker, Date.now(), 'flee', true);
+        if (ends.includes(walker.roomId)) fled++;
+      }
+    } finally { Math.random = r; }
+    assert.equal(walked, 0, 'an animal path into a full room is not walked');
+    assert.ok(fled > 0, 'but a fleeing animal still bolts down it');
+    for (const c of [...z.creatures.values()]) if (c.id === 'walker' || c.id.startsWith('filler')) z.creatures.delete(c.id);
+    z.byRoomValid = false;
+  }
+
   // 8. THE FORGE SAYS WHAT A PIECE IS, IN THE WINDOW AND IN TEXT (2026-12-07)
   {
     const r = world.forgeRecipes.find((x) => world.itemTemplates.get(x.itemId)?.description);
@@ -316,7 +349,7 @@ try {
   assert.deepEqual(parse('look down'), { verb: 'look', arg: 'ground' });
   assert.equal(parse('go up').arg, 'up', 'going up is still going up');
 
-  console.log('PASS: one rule for who is seen; a den is its house; no water made up; a body and a parcel the room names answer; look up and down; a fed hunter stops at its kill; a full room takes no more; the forge says what a piece is');
+  console.log('PASS: one rule for who is seen; a den is its house; no water made up; a body and a parcel the room names answer; look up and down; a fed hunter stops at its kill; a full room takes no more, by path too; the forge says what a piece is');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

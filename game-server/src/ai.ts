@@ -1852,7 +1852,9 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     }
     // THE ANIMAL PATHS (paths.ts): an animal knows its own ways, and takes one as
     // readily as any other way out - walking, or bolting into cover.
-    if (paths.walksPaths(tmpl.id)) exits = [...exits, ...paths.pathsFrom(z, creature.roomId)];
+    // A path into a full room is not taken either, except in flight (2026-12-07: a
+    // wolf walked its path into a room already full by size).
+    if (paths.walksPaths(tmpl.id)) exits = [...exits, ...paths.pathsFrom(z, creature.roomId).filter((e) => mode === "flee" || roomFor(z, e.to_room, creature.templateId))];
     if (exits.length === 0) return;
 
     let exit = exits[randInt(0, exits.length - 1)];

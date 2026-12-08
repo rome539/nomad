@@ -38,7 +38,9 @@ const underSky = (z: ZoneDO, room: string): boolean => OUTDOOR_ROOMS.has(room) |
 /** A full room draws no more birds, the same limit walking animals keep (roomFor, by size). */
 const hasSpace = (z: ZoneDO, room: string, templateId: string): boolean => roomFor(z, room, templateId);
 
-/** Where a bird comes down when its own home is full: the closest ground with space. */
+/** Where a bird comes down when its own home is full: the closest ground with space.
+ *  With none near, it comes down at home all the same, over the limit: the one
+ *  place a room is let past full, so a bird is never left circling for good. */
 function nearHome(z: ZoneDO, home: string, templateId: string): string {
   const world = z.world!;
   for (const room of z.nearby(home, TERRITORY_RADIUS).keys()) {

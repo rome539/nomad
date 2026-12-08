@@ -11974,6 +11974,7 @@ try {
     const zn = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zn, /if \(!ai\.roomForAny\(this, sourceRoomId\)\) return;\n[^]*?if \(!ai\.roomFor\(this, sourceRoomId, c\.templateId\)\) continue;/, 'the noise by size');
     assert.match(readFileSync(new URL('../src/flight.ts', import.meta.url), 'utf8'), /const hasSpace = \(z: ZoneDO, room: string, templateId: string\): boolean => roomFor\(z, room, templateId\);/, 'birds by size');
+    assert.match(a, /paths\.pathsFrom\(z, creature\.roomId\)\.filter\(\(e\) => mode === "flee" \|\| roomFor\(z, e\.to_room, creature\.templateId\)\)/, 'an animal path into a full room is not walked, but is fled down');
   });
   check('the forge says what a piece is, as the pack window does, and look reads it off the slate (2026-12-07)', () => {
     const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
