@@ -10151,9 +10151,10 @@ export class ZoneDO implements DurableObject {
     ai.spookFromNoise(this, sourceRoomId, now);
     // A room already full of the curious doesn't pull in more — that's what
     // turned the central hub into a black hole that swallowed the whole zone.
-    if (ai.creaturesIn(this, sourceRoomId) >= CROWD_CAP) return;
+    if (!ai.roomForAny(this, sourceRoomId)) return;
     for (const c of this.creatures.values()) {
       if (c.target || c.roomId === sourceRoomId) continue;
+      if (!ai.roomFor(this, sourceRoomId, c.templateId)) continue; // too big for what space is left
       if (c.asleep) continue; // a sleeper doesn't hear the next room over (same-room noise has its own wake roll)
       if (c.traits?.includes("stone-deaf")) continue; // hears nothing (wild-traits.ts)
       const tmpl = world.mobTemplates.get(c.templateId)!;

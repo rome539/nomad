@@ -63,7 +63,7 @@ import {
   STANCE, WOUNDED_FRACTION, WOUNDED_DMG_MULT, DEEP_HEART, KINGS_ROOMS_DEEP,
   WARY_BOLT_ODDS, SCAVENGER_HEAL, bodyOf, CORPSE_TRACES, DEN_MOVES, CROWS, CROW_ROUSE_RADIUS, CROW_CALL_ODDS, KILL_TAKERS, KILL_FRESH_MS, MOBBED_OWLS, OWL_MOB_REARM_MS, NOISE_COVER, CAVE_DWELLERS, DEFENDS_CAVE, HUNTS_WHEN_HUNGRY, CAVE_HOLD_MIN_MS, CAVE_HOLD_MAX_MS, DIRE_ROUSE_MS, HOLLOW, CORRODERS, LISTENERS, LURKERS, ROOTED, PROVISIONED, DROWNERS, VERMIN, FORAGE_ROOMS, FORAGE_HEAL, FORAGE_RAIN_MULT, MAST_FORAGE_MULT, WRACK_FORAGE_MULT, GRAZERS, MOB_TRAIT_ODDS, MOB_BAD_SHARE, FLIGHT_BATS, NOT_UNDERGROUND, MOB_ARMOR_TOP, MOB_TRAIT_HP, MOB_TRAIT_DMG, MOB_BRINE_SLOW_MULT, MOB_TRAIT_TELL, MOB_TRAITS, MOB_HELD_RECHECK_MS, MOB_STARVELING_MULT, MOB_BONE_CRACKER_MULT, MOB_BOLTHOLE_MULT, MOB_HALFBLIND_MULT,
   HEARTH_DRAW_EVERY_MS, HEARTH_DRAW_ODDS,
-  FLIERS, RUNNERS, NOISE_SHY, BROWSERS, CRAG_ROOMS, BROODERS, SENTINELS, AGGRESSIVE, GUARDIANS, ROAMING_DENS, roamsIn, groupOf, WALKING_DEAD, CAVE_WALKERS, DIGGER_GAP, DIGGER_WAIT_MIN_MS, DIGGER_WAIT_MAX_MS, FOOD_FLIERS, BIRD_CATCH_MULT, REED_COVER, REED_COVER_MULT, SETTLES_BY_GRAZING, SETTLES_BY_SCRAPS, ROUND_RANGE, SURFACE_FORAGE, SENTINEL_ROOMS, FEARS_FIRE, FIRE_ITEMS, FIRE_FLEE_CHANCE, SURFACERS, SURFACE_ROOMS, PATROLS, DIGGERS_ROUND, HUNTS_OFF_GROUND, patrolRoute, HUNGRY_AT, GRAZE_AT, STARVING_AT, TERRITORY_RADIUS, CROWD_CAP, NOISE_HEED_ODDS,
+  FLIERS, RUNNERS, NOISE_SHY, BROWSERS, CRAG_ROOMS, BROODERS, SENTINELS, AGGRESSIVE, GUARDIANS, ROAMING_DENS, roamsIn, groupOf, WALKING_DEAD, CAVE_WALKERS, DIGGER_GAP, DIGGER_WAIT_MIN_MS, DIGGER_WAIT_MAX_MS, FOOD_FLIERS, BIRD_CATCH_MULT, REED_COVER, REED_COVER_MULT, SETTLES_BY_GRAZING, SETTLES_BY_SCRAPS, ROUND_RANGE, SURFACE_FORAGE, SENTINEL_ROOMS, FEARS_FIRE, FIRE_ITEMS, FIRE_FLEE_CHANCE, SURFACERS, SURFACE_ROOMS, PATROLS, DIGGERS_ROUND, HUNTS_OFF_GROUND, patrolRoute, HUNGRY_AT, GRAZE_AT, STARVING_AT, TERRITORY_RADIUS, CROWD_CAP, ROOM_HOLDS, roomTaken, NOISE_HEED_ODDS,
   SHADOWS, SHADOW_PACE_ODDS, SHADOW_REACH, SHADOW_KEEP,
   RAVEN_SCOOPERS, RAVEN_NEST_ROOMS, RAVEN_NEST_CAP,
   WAITING_VULTURES, VULTURE_SMELL_ROOMS, VULTURE_LOSE_AT, VULTURE_CHECK_MS, SILENT_HUNTERS,
@@ -1753,8 +1753,12 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // Idle drift avoids an already-packed room, so wandering doesn't stack the
     // whole zone into one hub. (Answering a noise or fleeing still goes where it
     // must; and we never strand a creature with no other way to turn.)
+    // A noise, a scent or a hearth does not pull it into a full room either
+    // (2026-12-07: eleven rats at one fight; the noise went out while the room
+    // had space, and every ear that heard it walked in). It forgets and drifts.
+    if (creature.curious && mode !== "flee" && !roomFor(z, creature.curious, creature.templateId)) creature.curious = null;
     if (mode === "wander" && !creature.curious) {
-      const uncrowded = exits.filter((e) => creaturesIn(z, e.to_room) < CROWD_CAP);
+      const uncrowded = exits.filter((e) => roomFor(z, e.to_room, creature.templateId));
       // Every way on full: it waits where it is this beat rather than make a
       // sixth (2026-12-07: nine rats in one room). The next beat tries again.
       if (!uncrowded.length && exits.length) return;
@@ -3157,7 +3161,7 @@ export function broodBirths(z: ZoneDO, mother: Creature, now: number): void {
     if (count >= BROOD_CAP) return;
     // NOT INTO A FULL ROOM (2026-12-07): a nest room held the mother and eight of
     // her young. She waits until some have gone out.
-    if (creaturesIn(z, mother.roomId) >= CROWD_CAP) return;
+    if (!roomFor(z, mother.roomId, young)) return;
     const pupId = uuid();
     z.creatures.set(pupId, {
       id: pupId,
@@ -5868,9 +5872,10 @@ export function hearthDraws(z: ZoneDO, now: number): void {
   if (!lit.size) return;
   const world = z.world!;
   for (const roomId of lit) {
-    if (creaturesIn(z, roomId) >= CROWD_CAP) continue;
+    if (!roomForAny(z, roomId)) continue;
     for (const c of z.creatures.values()) {
       if (c.target || c.asleep || c.roomId === roomId || c.aloft !== undefined) continue;
+      if (!roomFor(z, roomId, c.templateId)) continue;
       if ((c.hunger ?? 0) < HUNGRY_AT) continue;
       const tmpl = world.mobTemplates.get(c.templateId);
       if (!tmpl || tmpl.is_boss) continue;
@@ -5890,6 +5895,22 @@ export function hearthDraws(z: ZoneDO, now: number): void {
 export function creaturesIn(z: ZoneDO, roomId: string): number {
     return z.creaturesInRoom(roomId).length;
   }
+
+/** How much of a room its creatures fill, in sixths of a place (roomTaken). */
+export function roomFilled(z: ZoneDO, roomId: string): number {
+  const world = z.world!;
+  let n = 0;
+  for (const c of z.creaturesInRoom(roomId)) n += roomTaken(c.templateId, world.mobTemplates.get(c.templateId)?.max_hp ?? 0);
+  return n;
+}
+/** Whether one more of this kind fits in the room (ROOM_HOLDS, by size). */
+export function roomFor(z: ZoneDO, roomId: string, templateId: string): boolean {
+  return roomFilled(z, roomId) + roomTaken(templateId, z.world!.mobTemplates.get(templateId)?.max_hp ?? 0) <= ROOM_HOLDS;
+}
+/** Whether even the smallest thing fits: a room this full calls nothing in. */
+export function roomForAny(z: ZoneDO, roomId: string): boolean {
+  return roomFilled(z, roomId) + roomTaken(undefined, 1) <= ROOM_HOLDS;
+}
 
 // Lurkers only — the crowd rule for an ambush (see LURKER_CROWD). Counting
 // every creature would read a room full of RATS as crowded, which is the one

@@ -8,7 +8,7 @@
 // held, hurt or asleep does not go, so flying is never an escape.
 import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
-import { forageGround, hungers, edibleBody, eatingNow } from "./ai";
+import { forageGround, hungers, edibleBody, eatingNow, roomFor } from "./ai";
 import { MOUNTAIN_QUARTER_ROOMS } from "./detail";
 import { cap, isNight } from "./zone-util";
 import * as beasts from "./beasts";
@@ -35,15 +35,15 @@ export function foodIn(z: ZoneDO, c: Creature, line: string, room: string): bool
 /** Open sky over it: a bird does not fly into a cave, a keep or a cellar. */
 const underSky = (z: ZoneDO, room: string): boolean => OUTDOOR_ROOMS.has(room) || OUTDOOR_REGIONS.has(z.regionOf(room));
 
-/** A full room draws no more birds, the same limit walking animals keep (CROWD_CAP). */
-const hasSpace = (z: ZoneDO, room: string): boolean => z.creaturesInRoom(room).length < CROWD_CAP;
+/** A full room draws no more birds, the same limit walking animals keep (roomFor, by size). */
+const hasSpace = (z: ZoneDO, room: string, templateId: string): boolean => roomFor(z, room, templateId);
 
 /** Where a bird comes down when its own home is full: the closest ground with space. */
-function nearHome(z: ZoneDO, home: string): string {
+function nearHome(z: ZoneDO, home: string, templateId: string): string {
   const world = z.world!;
   for (const room of z.nearby(home, TERRITORY_RADIUS).keys()) {
     if (z.regionOf(room) !== z.regionOf(home) || !underSky(z, room) || world.entryRooms.has(room) || world.safeRooms.has(room)) continue;
-    if (hasSpace(z, room)) return room;
+    if (hasSpace(z, room, templateId)) return room;
   }
   return home;
 }
@@ -57,7 +57,7 @@ function findFood(z: ZoneDO, c: Creature, line: string, nearToo = false): { room
   for (const [room, dist] of z.nearby(c.roomId, FLIGHT_RANGE)) {
     if (best && dist >= best.dist) continue;
     if (z.regionOf(room) !== region || !underSky(z, room) || world.entryRooms.has(room) || world.safeRooms.has(room) || summit.includes(room)) continue;
-    if (foodIn(z, c, line, room) && hasSpace(z, room)) best = { room, dist };
+    if (foodIn(z, c, line, room) && hasSpace(z, room, c.templateId)) best = { room, dist };
   }
   return best && (nearToo || best.dist > TERRITORY_RADIUS) ? best : undefined;
 }
@@ -114,14 +114,14 @@ function land(z: ZoneDO, c: Creature, now: number): void {
   const t = z.world!.mobTemplates.get(c.templateId)!;
   const home = c.home ?? c.roomId;
   let to = c.flightTo && z.world!.rooms.has(c.flightTo) ? c.flightTo : home;
-  if (!hasSpace(z, to)) {
+  if (!hasSpace(z, to, c.templateId)) {
     if (to !== home) { // the room filled while it flew: it turns for home instead
       const dist = z.nearby(to, FLIGHT_RANGE).get(home) ?? FLIGHT_RANGE;
       c.flightTo = home;
       c.aloft = now + Math.max(FLIGHT_MIN_MS, dist * FLIGHT_MS_PER_ROOM);
       return;
     }
-    to = nearHome(z, home);
+    to = nearHome(z, home, c.templateId);
   }
   c.roomId = to;
   const wentHome = c.flightTo === home;

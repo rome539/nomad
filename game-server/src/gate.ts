@@ -65,7 +65,7 @@ export async function cmdForge(z: ZoneDO, session: Session, arg: string): Promis
     const pools = await z.gatePools(session);
     const iron = z.countLooseIn(pools, IRON_ID);
     const scrap = z.countLooseIn(pools, SCRAP_ID);
-    lines.push(`(You have ${iron} iron and ${scrap} scrap between pack and keeping. 'forge <thing>' works one; 'forge inspect' reads your gear and what each mend costs; 'smelt' casts ${SMELT_SCRAP_PER_IRON} scrap into 1 iron. Salvage feeds the scrap pile. 'out' steps you back into the world.)`);
+    lines.push(`(You have ${iron} iron and ${scrap} scrap between pack and keeping. 'forge <thing>' works one; 'look <thing>' reads what it is; 'forge inspect' reads your gear and what each mend costs; 'smelt' casts ${SMELT_SCRAP_PER_IRON} scrap into 1 iron. Salvage feeds the scrap pile. 'out' steps you back into the world.)`);
     return z.send(session, lines.join("\n"));
   }
   const recipe = world.forgeRecipes.find((r) => {
@@ -79,6 +79,15 @@ export async function cmdForge(z: ZoneDO, session: Session, arg: string): Promis
 }
 
 // "10 leather + 2 wolf pelt", "1 iron + 5 split wood", "3 iron + 2 hyena fang".
+/** A piece the bench can make, read off the slate: its name, what it does, what it is, what it takes. */
+export function slateLook(z: ZoneDO, target: string): string | null {
+  const world = z.world!;
+  const r = (world.forgeRecipes ?? []).find((x) => { const t = world.itemTemplates.get(x.itemId); return t ? nameMatches(t.name, target) : false; });
+  const t = r && world.itemTemplates.get(r.itemId);
+  if (!r || !t) return null;
+  return [`On the bench's slate: ${z.gearName(t.id)}${z.itemStat(t)} [${t.rarity}].`, t.description, `It takes ${recipeCostText(z, r)}.`].filter(Boolean).join("\n");
+}
+
 function recipeCostText(z: ZoneDO, r: ForgeRecipe): string {
   const cost = forgeCost(r.itemId, r.scrap);
   const parts: string[] = [];
@@ -352,6 +361,9 @@ export async function sendForge(z: ZoneDO, session: Session, note?: string, sfx?
       return {
         id: r.itemId, name: t.name, rarity: t.rarity,
         stat: z.itemStat(t).replace(/^ \(|\)$/g, ""),
+        // WHAT THE PIECE IS (2026-12-07): the pack window reads a piece out and
+        // the slate only priced it. 'look <piece>' says the same in the gatehouse.
+        description: t.description ?? "",
         // `scrap` is the iron column the client has always read; it now
         // carries the iron THIS piece wants, which is 0 for a hide cloak.
         scrap: cost.iron, stuff, material, can,
@@ -3079,6 +3091,9 @@ export async function handleGatehouse(z: ZoneDO, session: Session, text: string)
     if (fixture) return fixture === describeGatehouse(z, session) ? lookGatehouse(z, session) : z.send(session, fixture, "lore");
     const carved = carving.lookPlaced(z, session, target);
     if (carved) return z.send(session, carved, "lore");
+    // A PIECE ON THE BENCH'S SLATE (2026-12-07): what the forge window's Look reads.
+    const slate = slateLook(z, target);
+    if (slate) return z.send(session, slate, "study");
     // YOUR OWN NAME (rome, 2026-11-02). The fire's roll-call above skips you, so
     // `look irongate` from Irongate named nobody and was said out loud. Out in
     // the dark your name finds you; in here it finds you too. Last, so a thing

@@ -8995,7 +8995,7 @@ function mudRow(type,it,place,source){
 }
 var originalBenchItem=benchItemNode;benchItemNode=function(it,place){var source=originalBenchItem(it,place);addItemDescription(it,place,source);return modalLayout==='classic'?source:mudRow('bench',it,place,source)};
 var originalTradeItem=tradeItemNode;tradeItemNode=function(it,place){var source=originalTradeItem(it,place);if(modalLayout==='classic'){tradeDescription(it,place,source);return source}var row=mudRow('trade',it,place,source);addItemDescription(it,place,source);return row};
-var originalForgeItem=forgeItemNode;forgeItemNode=function(it){var source=originalForgeItem(it);return modalLayout==='classic'?source:mudRow('forge',it,'recipe',source)};
+var originalForgeItem=forgeItemNode;forgeItemNode=function(it){var source=originalForgeItem(it);addItemDescription(it,'recipe',source);return modalLayout==='classic'?source:mudRow('forge',it,'recipe',source)};
 var originalForgeSheet=forgeSheetNode;forgeSheetNode=function(it){var source=originalForgeSheet(it);return modalLayout==='classic'?source:mudRow('forge',it,'read',source)};
 function mudRefresh(type){
  if(modalLayout==='classic'){

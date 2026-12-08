@@ -1765,7 +1765,7 @@ export const FORGET_DEFAULT = 2 * 3_600_000; // deep dwellers & pale kin: a coup
 export const COMBAT_NOISE_EVERY_MS = 8000; // a running fight rings out this often
 export const NOISE_HEED_ODDS = 0.4; // per noise ring — a fight re-rings every 8s and re-rolls, so this converges (64% by ring 2, 78% by 3); 0.7 made every fight a certain crowd (rome dialed it down 2026-07-13)
 export const DOGPILE_CAP = 3; // most creatures that can land a blow on one player in a tick; the rest press at the edges
-export const CROWD_CAP = 5; // a room this full stops drawing more (no wandering in, no answering a fight) — no black holes
+export const CROWD_CAP = 5; // a room holds this many places, filled by size (roomTaken): when full it draws no more (no wandering in, no answering a fight) — no black holes
 // Worn slots that contribute ARMOR (they all sum). The shield is a worn slot
 // too but pays in BLOCK, not soak; the weapon is worn for WEIGHT only.
 export const ARMOR_SLOTS = new Set(["armor", "helm", "feet", "cloak"]);
@@ -6638,6 +6638,17 @@ export const BODY_SIZE = new Map<string, number>([
 /** How big a creature's body is, in meat (BODY_SIZE, else its health). */
 export function bodyOf(templateId: string | undefined, maxHp: number): number {
   return (templateId !== undefined ? BODY_SIZE.get(templateId) : undefined) ?? maxHp;
+}
+// A ROOM HOLDS BY SIZE, NOT BY HEADS (rome, 2026-12-07). A room has CROWD_CAP
+// places. Something of body 1-2 (a rat, a bat, a crab, a small bird) takes half
+// of one, something of 3-9 (a hare, a fox, a coyote) two thirds, and anything
+// bigger a whole place: ten rats, seven foxes or five wolves fill a room, and
+// they mix. Counted in sixths so the sum stays whole.
+export const ROOM_HOLDS = CROWD_CAP * 6;
+/** How much of a room a creature takes, in sixths of a place (ROOM_HOLDS). */
+export function roomTaken(templateId: string | undefined, maxHp: number): number {
+  const body = bodyOf(templateId, maxHp);
+  return body <= 2 ? 3 : body < 10 ? 4 : 6;
 }
 export const SCAVENGER_CARRY_CAP = 3; // jaws only hold so much — gear it can drag off before it stops scooping
 export const BOLD_DMG_MULT = 1.35; // a gorged scavenger swings harder

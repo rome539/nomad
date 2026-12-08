@@ -271,23 +271,44 @@ try {
     } finally { Math.random = r; }
     assert.equal([...z.creatures.values()].filter((c) => c.roomId === at && c.templateId === 'rat').length, 4, 'and the rats are all alive');
     if (before) z.traces.set(at, before); else z.traces.delete(at);
-    // a brood-mother in a room of five gives birth to nothing
+    // a brood-mother in a full room gives birth to nothing: by size, she and
+    // nine rats fill it (2026-12-07)
     z.creatures.delete('coy');
     const mother = mkc('mum', 'brood-rat', { nextBirthAt: 1 });
+    for (let i = 4; i < 9; i++) mkc('rat' + i, 'rat', { home: 'the-wagon-culvert' }); // not her young, so her brood cap does not stop her
     z.byRoomValid = false;
     const n = z.creaturesInRoom(at).length;
-    assert.ok(n >= 5, 'five in the room: ' + n);
+    assert.ok(!ai.roomFor(z, at, 'rat') && ai.roomFilled(z, at) === 30, 'the room is full by size: ' + n);
     ai.broodBirths(z, mother, Date.now());
     z.byRoomValid = false;
     assert.equal(z.creaturesInRoom(at).length, n, 'no pup is born into a full room');
     // and one rat out of the room fills it again only when there is room
-    z.creatures.delete('rat0'); z.creatures.delete('rat1'); z.byRoomValid = false;
+    z.creatures.delete('rat0'); z.byRoomValid = false;
     mother.nextBirthAt = 1;
     ai.broodBirths(z, mother, Date.now());
     z.byRoomValid = false;
-    assert.equal(z.creaturesInRoom(at).length, n - 1, 'with room, she has one');
+    assert.equal(z.creaturesInRoom(at).length, n, 'with room for one, she has one');
     for (const c of [...z.creatures.values()]) if (c.roomId === at) z.creatures.delete(c.id);
     z.byRoomValid = false;
+  }
+
+  // 8. THE FORGE SAYS WHAT A PIECE IS, IN THE WINDOW AND IN TEXT (2026-12-07)
+  {
+    const r = world.forgeRecipes.find((x) => world.itemTemplates.get(x.itemId)?.description);
+    const t = world.itemTemplates.get(r.itemId);
+    const frames = [];
+    const was = me.ws.send; me.ws.send = (m) => frames.push(JSON.parse(m));
+    me.roomId = 'gate';
+    await gate.sendForge(z, me);
+    me.ws.send = was;
+    const rec = frames.find((f) => f.t === 'forge').recipes.find((x) => x.id === r.itemId);
+    assert.equal(rec.description, t.description, 'the window carries what the piece is');
+    z.inGatehouse.add(me.pubkey);
+    told.length = 0;
+    await gate.handleGatehouse(z, me, 'look ' + t.name.replace(/^(a|an|the) /i, ''));
+    assert.ok(told.join('\n').includes(t.description), 'and look reads it in text: ' + told.join(' | '));
+    assert.match(told.join('\n'), /On the bench's slate/, 'off the slate');
+    z.inGatehouse.delete(me.pubkey);
   }
 
   // 6. LOOK UP, LOOK DOWN
@@ -295,7 +316,7 @@ try {
   assert.deepEqual(parse('look down'), { verb: 'look', arg: 'ground' });
   assert.equal(parse('go up').arg, 'up', 'going up is still going up');
 
-  console.log('PASS: one rule for who is seen; a den is its house; no water made up; a body and a parcel the room names answer; look up and down; a fed hunter stops at its kill; a full room takes no more');
+  console.log('PASS: one rule for who is seen; a den is its house; no water made up; a body and a parcel the room names answer; look up and down; a fed hunter stops at its kill; a full room takes no more; the forge says what a piece is');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
