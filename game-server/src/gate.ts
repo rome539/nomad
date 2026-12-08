@@ -60,7 +60,7 @@ export async function cmdForge(z: ZoneDO, session: Session, arg: string): Promis
     for (const r of [...world.forgeRecipes].sort((a, b) => a.scrap - b.scrap)) {
       const t = world.itemTemplates.get(r.itemId);
       if (!t) continue;
-      lines.push(`  ${z.gearName(t.id)}${z.itemStat(t)} [${t.rarity}] — ${recipeCostText(z, r)}`);
+      lines.push(`  ${z.gearName(t.id)}${t.slot && SLOT_WORD[t.slot] ? ` · ${SLOT_WORD[t.slot]}` : ""}${z.itemStat(t)} [${t.rarity}] — ${recipeCostText(z, r)}`);
     }
     const pools = await z.gatePools(session);
     const iron = z.countLooseIn(pools, IRON_ID);
@@ -85,7 +85,7 @@ export function slateLook(z: ZoneDO, target: string): string | null {
   const r = (world.forgeRecipes ?? []).find((x) => { const t = world.itemTemplates.get(x.itemId); return t ? nameMatches(t.name, target) : false; });
   const t = r && world.itemTemplates.get(r.itemId);
   if (!r || !t) return null;
-  return [`On the bench's slate: ${z.gearName(t.id)}${z.itemStat(t)} [${t.rarity}].`, t.description, `It takes ${recipeCostText(z, r)}.`].filter(Boolean).join("\n");
+  return [`On the bench's slate: ${z.gearName(t.id)}${t.slot && SLOT_WORD[t.slot] ? ` · ${SLOT_WORD[t.slot]}` : ""}${z.itemStat(t)} [${t.rarity}].`, t.description, `It takes ${recipeCostText(z, r)}.`].filter(Boolean).join("\n");
 }
 
 function recipeCostText(z: ZoneDO, r: ForgeRecipe): string {
@@ -359,7 +359,7 @@ export async function sendForge(z: ZoneDO, session: Session, note?: string, sfx?
       const stuff = cost.stuff ? { id: cost.stuff.id, name: STUFF_WORD[cost.stuff.id] ?? cost.stuff.id, qty: cost.stuff.n, have: haveStuff(cost.stuff.id) } : null;
       const can = scrap >= cost.iron && (!stuff || stuff.have >= stuff.qty) && (!material || material.have >= material.qty);
       return {
-        id: r.itemId, name: t.name, rarity: t.rarity,
+        id: r.itemId, name: t.name, rarity: t.rarity, slot: t.slot, // the kind beside the name, as in the pack (SLOT_WORD)
         stat: z.itemStat(t).replace(/^ \(|\)$/g, ""),
         // WHAT THE PIECE IS (2026-12-07): the pack window reads a piece out and
         // the slate only priced it. 'look <piece>' says the same in the gatehouse.

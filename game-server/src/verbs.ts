@@ -1071,9 +1071,12 @@ export async function lookKeepingItem(z: ZoneDO, session: Session, arg: string):
   const carried = z.findCarried(session, arg);
   if (carried) {
     const t = world.itemTemplates.get(carried.itemId)!;
+    // WHERE IT IS, FIRST (rome, 2026-12-07): the slate said "On the bench's slate"
+    // and your own things said nowhere, so a rock in the pack read like anything.
+    const where = carried.equipped ? (t.slot === "weapon" || t.slot === "shield" ? "In your hand" : "On you") : "In your pack";
     // The lantern's well, as the look out in the world says it (rome, 2026-11-08:
     // looked at by the fire, it never said how much fat was left).
-    return t.description + z.itemStat(t) + wearClause(z, z.isGear(carried.itemId) ? carried.condition : undefined)
+    return `${where}: ${z.gearName(t.id, z.displayName(carried))}${t.slot && SLOT_WORD[t.slot] ? ` · ${SLOT_WORD[t.slot]}` : ""}.\n` + t.description + z.itemStat(t) + wearClause(z, z.isGear(carried.itemId) ? carried.condition : undefined)
       + (isLantern(carried.itemId) ? " " + light.wellWords(light.wellOf(session, carried), carried.itemId) : "")
       + (carried.serial !== null ? ` The dungeon's seal is on it. (mint #${carried.serial})` : "")
       + (carried.loreId ? await lore.gearLedger(z, carried.loreId) : "")
@@ -1085,7 +1088,7 @@ export async function lookKeepingItem(z: ZoneDO, session: Session, arg: string):
     if (!it) continue;
     const t = world.itemTemplates.get(it.itemId)!;
     const latch = key === "lockbox" ? "You work the lockbox's latch." : "You swing the vault's door open.";
-    return `${latch} ${t.description}${z.itemStat(t)}${wearClause(z, z.isGear(it.itemId) ? it.condition : undefined)}`
+    return `In your ${key}: ${z.gearName(t.id)}${t.slot && SLOT_WORD[t.slot] ? ` · ${SLOT_WORD[t.slot]}` : ""}.\n${latch} ${t.description}${z.itemStat(t)}${wearClause(z, z.isGear(it.itemId) ? it.condition : undefined)}`
       + (isLantern(it.itemId) ? " " + light.wellWords(it.fuel ?? 0, it.itemId) : "")
       + (it.serial !== null ? ` The dungeon's seal is on it. (mint #${it.serial})` : "")
       + (it.loreId ? await lore.gearLedger(z, it.loreId) : "")

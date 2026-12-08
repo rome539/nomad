@@ -16,10 +16,10 @@ const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
   await build({
-    stdin: { contents: "export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
-  const { ZoneDO, verbs, chips, den, gate, events, ai, parse, LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  const { ZoneDO, verbs, chips, den, gate, events, ai, parse, LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
   const statement = (query, args = []) => ({
@@ -336,11 +336,35 @@ try {
     me.ws.send = was;
     const rec = frames.find((f) => f.t === 'forge').recipes.find((x) => x.id === r.itemId);
     assert.equal(rec.description, t.description, 'the window carries what the piece is');
+    const recs = frames.find((f) => f.t === 'forge').recipes;
+    assert.ok(recs.length && recs.every((x) => x.slot && SLOT_WORD[x.slot] && x.slot === world.itemTemplates.get(x.id).slot), 'every recipe carries its kind (· helm, · weapon) as the pack does');
+    told.length = 0;
+    await gate.cmdForge(z, me, '');
+    const slate = told.join('\n');
+    for (const x of recs) assert.ok(slate.includes(x.name.replace(/^(a|an|the) /i, '')) && slate.includes(' · ' + SLOT_WORD[x.slot]), 'the typed slate names the kind too: ' + x.name);
     z.inGatehouse.add(me.pubkey);
     told.length = 0;
     await gate.handleGatehouse(z, me, 'look ' + t.name.replace(/^(a|an|the) /i, ''));
     assert.ok(told.join('\n').includes(t.description), 'and look reads it in text: ' + told.join(' | '));
     assert.match(told.join('\n'), /On the bench's slate/, 'off the slate');
+    assert.ok(told.join('\n').includes(' · ' + SLOT_WORD[t.slot]), 'look says the kind as well');
+    // WHERE A LOOK IS FROM (rome, 2026-12-07): a rock in the pack and a tin in the
+    // lockbox said nothing of where they lay, while the slate named itself.
+    const rockRow = { rowId: 'rock-row', itemId: 'loose-rock', serial: null, equipped: false, condition: 80 };
+    me.items.push(rockRow);
+    told.length = 0;
+    await gate.handleGatehouse(z, me, 'look loose rock');
+    assert.match(told.join('\n'), /^In your pack: .*loose rock.*\.\n/, 'the pack says so: ' + told.join(' | '));
+    rockRow.equipped = true;
+    told.length = 0;
+    await gate.handleGatehouse(z, me, 'look loose rock');
+    assert.match(told.join('\n'), /^In your hand: /, 'a wielded one is in your hand');
+    me.items.splice(me.items.indexOf(rockRow), 1);
+    await env.DB.prepare("INSERT INTO player_items (id, pubkey, item_id, container, acquired_at) VALUES (?, ?, ?, 'lockbox', ?)").bind('tin-row', me.pubkey, 'dry-cigarettes', Math.floor(Date.now() / 1000)).run();
+    told.length = 0;
+    await gate.handleGatehouse(z, me, 'look tin');
+    assert.match(told.join('\n'), /^In your lockbox: .*\.\nYou work the lockbox's latch\./, 'the lockbox says so: ' + told.join(' | '));
+    await env.DB.prepare("DELETE FROM player_items WHERE id = 'tin-row'").run();
     z.inGatehouse.delete(me.pubkey);
   }
 
@@ -349,7 +373,7 @@ try {
   assert.deepEqual(parse('look down'), { verb: 'look', arg: 'ground' });
   assert.equal(parse('go up').arg, 'up', 'going up is still going up');
 
-  console.log('PASS: one rule for who is seen; a den is its house; no water made up; a body and a parcel the room names answer; look up and down; a fed hunter stops at its kill; a full room takes no more, by path too; the forge says what a piece is');
+  console.log('PASS: one rule for who is seen; a den is its house; no water made up; a body and a parcel the room names answer; look up and down; a fed hunter stops at its kill; a full room takes no more, by path too; the forge says what a piece is; a look says where the thing is');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

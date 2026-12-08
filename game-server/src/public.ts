@@ -8718,6 +8718,8 @@ function forgeItemNode(it) {
   var fnm = document.createElement("span");
   fnm.textContent = it.name;
   if (it.rarity) fnm.className = rarityClass(it.rarity);
+  // WHAT KIND OF PIECE (2026-12-07): the same " · helm" the pack row wears.
+  if (it.slot && SLOT_WORD[it.slot]) { var fkd = document.createElement("span"); fkd.className = "kind"; fkd.textContent = " \u00b7 " + SLOT_WORD[it.slot]; fnm.appendChild(fkd); }
   nm.appendChild(fnm);
   if (it.stat) { var st = document.createElement("span"); st.className = "stat"; st.textContent = " (" + it.stat + ")"; nm.appendChild(st); }
   var rr = document.createElement("span"); rr.className = "rar"; rr.textContent = " [" + it.rarity + "]"; nm.appendChild(rr);

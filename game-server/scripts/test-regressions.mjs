@@ -2538,6 +2538,14 @@ try {
     assert.match(fn, /isLantern\(carried\.itemId\) \? " " \+ light\.wellWords\(light\.wellOf\(session, carried\), carried\.itemId\)/, 'in the pack');
     assert.match(fn, /isLantern\(it\.itemId\) \? " " \+ light\.wellWords\(it\.fuel \?\? 0, it\.itemId\)/, 'in the lockbox or vault');
   });
+  check('a look at your own thing says where it is, as the slate does: pack, hand, on you, lockbox, vault (2026-12-07)', () => {
+    const v = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
+    const fn = v.slice(v.indexOf('export async function lookKeepingItem'), v.indexOf('return null;', v.indexOf('export async function lookKeepingItem')));
+    assert.match(fn, /const where = carried\.equipped \? \(t\.slot === "weapon" \|\| t\.slot === "shield" \? "In your hand" : "On you"\) : "In your pack";/, 'pack, hand or on you');
+    assert.match(fn, /return `\$\{where\}: \$\{z\.gearName\(t\.id, z\.displayName\(carried\)\)\}/, 'said first');
+    assert.match(fn, /return `In your \$\{key\}: \$\{z\.gearName\(t\.id\)\}/, 'lockbox or vault, said first');
+    assert.match(readFileSync(new URL('../scripts/test-look.mjs', import.meta.url), 'utf8'), /the lockbox says so/, 'and the world test reads all three');
+  });
   // 2026-11-08: a lantern filled while lit lost the lump and its unburned fat
   // when the connection or the server went: the burning well lived only in memory.
   check('a burning lantern writes its well down when filled and when you leave', () => {
@@ -11982,6 +11990,10 @@ try {
     assert.match(g, /const slate = slateLook\(z, target\);/, 'look reads the slate');
     assert.match(readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), /forgeItemNode=function\(it\)\{var source=originalForgeItem\(it\);addItemDescription\(it,'recipe',source\);/, 'the recipe row has the Look button');
     assert.match(readFileSync(new URL('../scripts/test-look.mjs', import.meta.url), 'utf8'), /the window carries what the piece is/, 'and the world test runs it');
+    // WHAT KIND OF PIECE beside the name, as in the pack (rome, 2026-12-07: the description alone was not it)
+    assert.match(g, /id: r\.itemId, name: t\.name, rarity: t\.rarity, slot: t\.slot,/, 'each recipe carries its slot');
+    assert.match(readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), /if \(it\.slot && SLOT_WORD\[it\.slot\]\) \{ var fkd = document\.createElement\("span"\); fkd\.className = "kind";[^\n]*fnm\.appendChild\(fkd\); \}/, 'the forge row wears the kind inside its name span, so the compact row copies it');
+    assert.match(readFileSync(new URL('../scripts/test-look.mjs', import.meta.url), 'utf8'), /every recipe carries its kind/, 'and the world test reads it in the window and on the typed slate');
   });
 
   check('a way under water is said in the room\'s words and stays listed; look takes the four between; a look at nothing in the gatehouse is told only to you (2026-12-07)', () => {
