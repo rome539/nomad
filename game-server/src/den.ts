@@ -1214,6 +1214,23 @@ export async function keepHere(z: ZoneDO, session: Session): Promise<{ name: str
   return { name: keep.name, held: await loadContainer(z.env.DB, session.pubkey, keep.container) };
 }
 
+/** What you keep where you stand, for a look: the rows as they are, the larder's slow
+ *  clock worked out but not written down, and nothing thrown out. */
+export async function shelfRows(z: ZoneDO, session: Session): Promise<{ held: CarriedItem[] } | null> {
+  const keep = await keepHere(z, session);
+  if (keep) return { held: keep.held };
+  const d = keepingDen(z, session);
+  if (!d) return null;
+  const now = Date.now();
+  const held = await loadContainer(z.env.DB, session.pubkey, container(d.roomId));
+  if (d.larder) for (const c of held) {
+    if (c.acquiredAt === undefined || !z.world!.itemTemplates.get(c.itemId)?.edible) continue;
+    c.acquiredAt += Math.max(0, Math.floor((now - (c.containerAt ?? now)) / 1000 * (1 - (d.cellar ? DEN_CELLAR_AGE_MULT : DEN_LARDER_AGE_MULT))));
+  }
+  return { held: held.filter((c) => !(events.perishes(z, c.itemId) && foodGone(c.acquiredAt, c.itemId))) };
+}
+export const shelfLabel = (z: ZoneDO, session: Session): string => keepAt(session.roomId)?.label ?? "On your shelf";
+
 export async function shelfHere(z: ZoneDO, session: Session): Promise<{ den: Den; held: CarriedItem[] } | null> {
   const den = keepingDen(z, session);
   if (!den) return null;

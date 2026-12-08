@@ -35,11 +35,12 @@ import { SCRAP_ID, IRON_ID, salvageYield, repairCost, stuffCount, forgeCost, STU
   JOB_NOTE, KEEPER_NODS, KEEPER_NODS_BUSY, KEEPER_NOD_ODDS, KEEPER_NOD_EVERY_MS, REGION_LABELS, HARD_FROST, MOON_FULL_EVERY, HAMLET_ROOMS, HAMLET_CAPTIONS } from "./zone-data";
 import * as den from "./den";
 import * as carving from "./carving";
+import * as inspect from "./inspect";
 import * as light from "./light";
 import { parse, type Command } from "./parser";
 import { mapRegionOf, worldGrid, findOnPaper, foundLine } from "./lore";
 import { MAP_QUARTERS } from "./detail";
-import { dropCarried, describePlayer, lookOnPlayer, lookKeepingItem, selfExamine, cmdCensus, cmdBeasts, cmdSkies, emoteLine, harmonicaTune, holdsHarmonica } from "./verbs";
+import { dropCarried, describePlayer, lookOnPlayer, selfExamine, cmdCensus, cmdBeasts, cmdSkies, emoteLine, harmonicaTune, holdsHarmonica } from "./verbs";
 
 export async function cmdForge(z: ZoneDO, session: Session, arg: string): Promise<void> {
   const world = z.world!;
@@ -68,11 +69,11 @@ export async function cmdForge(z: ZoneDO, session: Session, arg: string): Promis
     lines.push(`(You have ${iron} iron and ${scrap} scrap between pack and keeping. 'forge <thing>' works one; 'look <thing>' reads what it is; 'forge inspect' reads your gear and what each mend costs; 'smelt' casts ${SMELT_SCRAP_PER_IRON} scrap into 1 iron. Salvage feeds the scrap pile. 'out' steps you back into the world.)`);
     return z.send(session, lines.join("\n"));
   }
-  const recipe = world.forgeRecipes.find((r) => {
-    const t = world.itemTemplates.get(r.itemId);
-    return t ? nameMatches(t.name, arg) : false;
-  });
-  if (!recipe) return z.send(session, "The bench doesn't know how to make that. ('forge' alone reads the slate.)");
+  // part of a name that several recipes share is asked about before any iron is spent
+  const chosen = await inspect.choose(z, session, arg, "forge", ["recipe"]);
+  if (!chosen) return;
+  if (chosen === "none" || chosen.kind !== "recipe") return z.send(session, "The bench doesn't know how to make that. ('forge' alone reads the slate.)");
+  const recipe = chosen.recipe;
   const { ok, note } = await forgeCore(z, session, recipe);
   z.send(session, note, ok ? "forge" : undefined);
   if (ok) z.sendCtx(session);
@@ -80,11 +81,8 @@ export async function cmdForge(z: ZoneDO, session: Session, arg: string): Promis
 
 // "10 leather + 2 wolf pelt", "1 iron + 5 split wood", "3 iron + 2 hyena fang".
 /** A piece the bench can make, read off the slate: its name, what it does, what it is, what it takes. */
-export function slateLook(z: ZoneDO, target: string): string | null {
-  const world = z.world!;
-  const r = (world.forgeRecipes ?? []).find((x) => { const t = world.itemTemplates.get(x.itemId); return t ? nameMatches(t.name, target) : false; });
-  const t = r && world.itemTemplates.get(r.itemId);
-  if (!r || !t) return null;
+export function slateRead(z: ZoneDO, r: ForgeRecipe): string {
+  const t = z.world!.itemTemplates.get(r.itemId)!;
   return [`On the bench's slate: ${z.gearName(t.id)}${t.slot && SLOT_WORD[t.slot] ? ` · ${SLOT_WORD[t.slot]}` : ""}${z.itemStat(t)} [${t.rarity}].`, t.description, `It takes ${recipeCostText(z, r)}.`].filter(Boolean).join("\n");
 }
 
@@ -1321,12 +1319,13 @@ export async function sendTrade(z: ZoneDO, session: Session, note?: string): Pro
   // and then the price itself (rome, 2026-10-23). Sealed goods trade too (he
   // cracks the seal when the deal closes), so the vault's wealth counts.
   const known = await keeperKnows(z, session.pubkey);
-  const tally = (pool: CarriedItem[]) => {
+  const tally = (pool: CarriedItem[], source: string) => {
     // Anchor each row at its FIRST appearance in the pool (Map insertion order),
     // then count only the copies not yet on the counter. Escrowed copies still
     // register the row's position, so laying one on the counter never reshuffles
     // the list — the row just decrements, and vanishes when its last copy is offered.
-    const goods = new Map<string, { id: string; name: string; rarity: string; slot: string; kind: string; description: string; n: number; w: number; mark: number; price?: number; usual?: number }>();
+    const goods = new Map<string, { id: string; name: string; rarity: string; slot: string; kind: string; description: string; n: number; w: number; mark: number; price?: number; usual?: number; look?: { source: string; row: string } }>();
+    const copies = new Map<string, CarriedItem[]>();
     for (const c of pool) {
       const t = world.itemTemplates.get(c.itemId);
       if (!t || (t.barter ?? 0) <= 0) continue;
@@ -1343,14 +1342,17 @@ export async function sendTrade(z: ZoneDO, session: Session, note?: string): Pro
         }
         goods.set(key, g);
       }
-      if (!session.buying?.escrow.some((e) => e.row === c.rowId)) g.n += 1;
+      if (!session.buying?.escrow.some((e) => e.row === c.rowId)) { g.n += 1; copies.set(key, [...copies.get(key) ?? [], c]); }
     }
+    // a row of copies that are all one thing can be read as that thing; a row of
+    // unlike copies that only fetch the same shows what they share
+    for (const [key, of] of copies) if (inspect.alike(z, of)) goods.get(key)!.look = { source, row: of[0].rowId };
     return [...goods.values()].filter((g) => g.n > 0);
   };
   const goods = {
-    pack: tally(session.items),
-    lockbox: tally(await loadContainer(z.env.DB, session.pubkey, "lockbox")),
-    vault: tally(await loadContainer(z.env.DB, session.pubkey, "vault")),
+    pack: tally(session.items, "pack"),
+    lockbox: tally(await loadContainer(z.env.DB, session.pubkey, "lockbox"), "lockbox"),
+    vault: tally(await loadContainer(z.env.DB, session.pubkey, "vault"), "vault"),
   };
   // The cart: every want named, its running total, and what's paid so far.
   // `want` stays the payload key (the client reads it) but now carries a list.
@@ -1425,11 +1427,12 @@ function stuffList(z: ZoneDO, outs: { id: string; n: number }[]): string {
 
 // Bare `salvage` names what the vice would take apart: pack gear only, as the
 // typed command reaches only the pack. A piece in use says so (rome, 2026-12-02).
+const viceTakes = (z: ZoneDO, c: CarriedItem): boolean => {
+  const t = z.world!.itemTemplates.get(c.itemId);
+  return !!t && t.slot !== "" && t.id !== "loose-rock" && t.id !== "hammerstone" && !NO_SALVAGE.has(t.id) && salvageYield(t.id, t.rarity).length > 0;
+};
 export function salvageList(z: ZoneDO, session: Session): string {
-  const can = session.items.filter((c) => {
-    const t = z.world!.itemTemplates.get(c.itemId);
-    return !!t && t.slot !== "" && t.id !== "loose-rock" && t.id !== "hammerstone" && !NO_SALVAGE.has(t.id) && salvageYield(t.id, t.rarity).length > 0;
-  });
+  const can = session.items.filter((c) => viceTakes(z, c));
   if (!can.length) return "Salvage what? Nothing in your pack is worth the vice.";
   return ["Salvage what? The vice could take apart:", ...can.map((c) => `  ${z.gearName(c.itemId)}${c.equipped ? " — in use" : ""}`)].join("\n");
 }
@@ -1438,9 +1441,11 @@ export async function cmdSalvage(z: ZoneDO, session: Session, arg: string): Prom
   const bar = z.benchGuard(session, "bench work");
   if (bar) return z.send(session, bar);
   if (!arg) return z.send(session, salvageList(z, session));
-  const carried = z.findCarried(session, arg);
-  if (!carried) return z.send(session, "You carry nothing like that.");
-  const line = await salvageCore(z, session, carried);
+  // the vice gives nothing back: two that differ are asked about first
+  const chosen = await inspect.choose(z, session, arg, "salvage", ["pack", "equipped"], { prefer: (c) => c.kind === "owned" && viceTakes(z, c.item) });
+  if (!chosen) return;
+  if (chosen === "none" || chosen.kind !== "owned") return z.send(session, "You carry nothing like that.");
+  const line = await salvageCore(z, session, chosen.item);
   z.send(session, line);
   gatehouseFeed(z, `${session.name} works the bench vice, breaking something down.`, session.pubkey); // gatehouse work stays in the gatehouse
   z.sendCtx(session);
@@ -3043,6 +3048,7 @@ export async function handleGatehouse(z: ZoneDO, session: Session, text: string)
   const cmd = heard.cmd;
   const v = cmd.verb;
   if (v === "invite") return invites.command(z, session, cmd.arg);
+  if (v === "look" && await inspect.directed(z, session, cmd.arg, "study")) return; // 'look 2', 'look mint 12', 'look vault mace'
   if (v === "look" && await invites.read(z, session, cmd.arg)) return;
   // THE KEEPER'S NOTE READS BY THE FIRE TOO (2026-12-06): the gatehouse look went
   // straight to the paper's description, so the work on it only showed outside.
@@ -3085,8 +3091,9 @@ export async function handleGatehouse(z: ZoneDO, session: Session, text: string)
     }
     // Then your own things: at a gate the pack, lockbox and vault are all at your
     // elbow, so 'look flanged mace' reads it wherever you keep it.
-    const item = await lookKeepingItem(z, session, target);
-    if (item) return z.send(session, item, "study");
+    // A name that is also on the bench's slate names both, and more than one asks (inspect.ts).
+    const things = await inspect.find(z, session, target, ["equipped", "pack", "lockbox", "vault", "recipe"]);
+    if (things.some((c) => c.kind === "owned")) return inspect.answer(z, session, things, "study");
     // THE ROOM'S OWN THINGS. The gatehouse describes a hatch, a bench, a
     // brazier, a very old door and a wall chart, and until now not one of them
     // could be looked at: every `look keeper` and `look door` fell through to
@@ -3101,8 +3108,7 @@ export async function handleGatehouse(z: ZoneDO, session: Session, text: string)
     const carved = carving.lookPlaced(z, session, target);
     if (carved) return z.send(session, carved, "lore");
     // A PIECE ON THE BENCH'S SLATE (2026-12-07): what the forge window's Look reads.
-    const slate = slateLook(z, target);
-    if (slate) return z.send(session, slate, "study");
+    if (things.length) return inspect.answer(z, session, things, "study");
     // YOUR OWN NAME (rome, 2026-11-02). The fire's roll-call above skips you, so
     // `look irongate` from Irongate named nobody and was said out loud. Out in
     // the dark your name finds you; in here it finds you too. Last, so a thing

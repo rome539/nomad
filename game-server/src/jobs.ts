@@ -44,6 +44,7 @@ import {
   JOB_THIN_TOO, JOB_KILLER_WEIGHT, JOB_ANY_MIN, JOB_ANY_MAX, JOB_BANDS, JOB_SHELF_ODDS, JOB_SHELF_PAY,
   type JobKind, type JobPay, type JobWants,
 } from "./zone-data";
+import { only } from "./inspect";
 import { inStock, matLeft, takeMat, putMat } from "./gate";
 
 export type JobCond = "night" | "low-water" | "full-moon" | "snow";
@@ -992,7 +993,7 @@ export async function readNote(z: ZoneDO, s: Session, arg: string): Promise<bool
   if (!arg) return false;
   let item = z.findCarried(s, arg);
   if (!item && z.outOfWorld(s)) item = z.findCarried({ ...s, items: (await heldRows(z, s, JOB_NOTE)).map((r) => r.item) }, arg);
-  if (item?.itemId !== JOB_NOTE) return false;
+  if (item?.itemId !== JOB_NOTE || !await only(z, s, arg, item.rowId)) return false; // two notes: the look asks which (inspect.ts)
   z.send(s, noteRead(z, item));
   return true;
 }

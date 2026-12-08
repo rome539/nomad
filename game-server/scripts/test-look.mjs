@@ -16,10 +16,10 @@ const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
   await build({
-    stdin: { contents: "export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {loadInventory} from './world'; export * as trade from './trade'; export * as inspect from './inspect'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
-  const { ZoneDO, verbs, chips, den, gate, events, ai, parse, LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  const { ZoneDO, trade, inspect, loadInventory, verbs, chips, den, gate, events, ai, parse, LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
   const statement = (query, args = []) => ({
@@ -419,12 +419,244 @@ try {
     z.inGatehouse.delete(me.pubkey);
   }
 
+  // 8. WHICH ONE A LOOK MEANS (2026-12-08): real rows, in every place a thing is kept.
+  {
+    const was = { room: me.roomId, items: me.items, send: me.ws.send };
+    const frames = [];
+    me.ws.send = (m) => { const f = JSON.parse(m); frames.push(f); told.push(f.text ?? ''); };
+    me.roomId = 'gate'; me.items = [];
+    z.sessions.set(me.pubkey, me);
+    const now = Math.floor(Date.now() / 1000);
+    const put = (id, item, o = {}) => db.prepare('INSERT INTO player_items (id, pubkey, item_id, signed_serial, equipped, condition, lore_id, rolled_traits, container, acquired_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .run(id, o.pubkey ?? me.pubkey, item, o.serial ?? null, o.equipped ? 1 : 0, o.cond ?? 100, o.lore ?? '', o.rolled ?? '', o.in ?? '', o.at ?? now);
+    const load = async () => { me.items = await loadInventory(env.DB, me.pubkey); };
+    const wipe = async () => { db.prepare("DELETE FROM player_items WHERE pubkey IN (?, 'stranger')").run(me.pubkey); me.lookPick = undefined; await load(); };
+    const fire = async (arg) => { z.inGatehouse.add(me.pubkey); told.length = 0; await gate.handleGatehouse(z, me, 'look ' + arg); return told.join('\n').replace(/\u0001[a-z]+\u0001([^\u0002]*)\u0002/g, '$1'); };
+    const out = async (arg) => { z.inGatehouse.delete(me.pubkey); me.away = false; told.length = 0; await verbs.cmdLook(z, me, arg); return told.join('\n').replace(/\u0001[a-z]+\u0001([^\u0002]*)\u0002/g, '$1'); };
+    const press = async (source, row) => { frames.length = 0; me.tokens = 50; me.tokensAt = Date.now(); await z.onMessage(me, JSON.stringify({ v: 0, t: 'inspect', source, row, req: 7 })); return frames.find((f) => f.t === 'inspect'); };
+    z.wsAttachment = () => ({}); me.ws.serializeAttachment = () => {};
+
+    // a made piece that is on the slate, whose name no other piece shares
+    const tmpl = (id) => world.itemTemplates.get(id);
+    const bare = (n) => n.toLowerCase().replace(/^(a|an|the) /, '');
+    const recipe = world.forgeRecipes.find((r) => tmpl(r.itemId)?.slot === 'armor' && ![...world.itemTemplates.values()].some((t) => t.id !== r.itemId && bare(t.name) === bare(tmpl(r.itemId).name)));
+    const A = recipe.itemId, aName = bare(tmpl(A).name);
+    // one that is NOT on the slate, so only owned copies answer
+    const B = [...world.itemTemplates.values()].find((t) => t.slot === 'weapon' && t.id !== 'loose-rock' && !world.forgeRecipes.some((r) => r.itemId === t.id || bare(tmpl(r.itemId)?.name ?? '').includes(bare(t.name)))
+      && [...world.itemTemplates.values()].filter((x) => bare(x.name) === bare(t.name)).length === 1).id, bName = bare(tmpl(B).name);
+    const worn = 'It is battered; a mend is overdue.';
+    const battered = [...Array(101).keys()].find((n) => z.conditionWord(n) === 'battered');
+
+    // T01 one make, two conditions: asked, and each reads as itself
+    await wipe(); put('b1', B, { cond: 100, at: now - 50 }); put('b2', B, { cond: battered, at: now - 40 }); await load();
+    let said = await fire(bName);
+    assert.match(said, /^Which one\?\n  1\. In your pack: .* — sound\n  2\. In your pack: .* — battered\n/, 'T01 ' + said);
+    assert.ok(!(await fire('1')).includes(worn), 'T01 the sound one');
+    assert.ok((await fire('2')).includes(worn), 'T01 the battered one');
+    assert.match(await fire('3'), /There are 2 to choose from/, 'a number off the end');
+    assert.match(await out(bName), /^Which one\?/, 'T01 out of doors too');
+    assert.ok((await out('2')).includes(worn));
+
+    // T25 the order rows come in does not change the list or what it picks
+    { const one = await fire(bName); me.items.reverse(); assert.equal(await fire(bName), one, 'T25'); me.items.reverse(); }
+
+    // T07 unsealed twins by row, T12's server half: the second row is the second thing
+    assert.ok(!(await press('pack', 'b1')).text.includes(worn), 'T07 first');
+    assert.ok((await press('pack', 'b2')).text.includes(worn), 'T07 second');
+    // T15 pressed and typed say the same
+    z.inGatehouse.add(me.pubkey);
+    { const p = (await press('pack', 'b2')).text; await fire(bName); told.length = 0; await gate.handleGatehouse(z, me, 'look 2'); assert.equal(p, told.join('\n'), 'T15'); }
+
+    // T02 worn and in the pack
+    await wipe(); put('b1', B, { equipped: true, cond: battered }); put('b2', B); await load();
+    assert.match(await fire(bName), /1\. In your hand: .*battered\n  2\. In your pack: .*sound/, 'T02');
+    assert.match(await fire('equipped ' + bName), /^In your hand: /); assert.match(await fire('pack ' + bName), /^In your pack: /, 'T02 each by its place');
+    assert.match(await out('equipped ' + bName), /It's in your hand\./); assert.match(await out('pack ' + bName), /It's in your pack\./);
+
+    // T03 pack, lockbox and vault; T04 two in the vault still ask
+    await wipe(); put('b1', B); put('b2', B, { in: 'lockbox' }); put('b3', B, { in: 'vault', serial: 41 }); put('b4', B, { in: 'vault', serial: 42 }); await load();
+    said = await fire(bName);
+    for (const w of ['In your pack', 'In your lockbox', 'In your vault']) assert.ok(said.includes(w), 'T03 ' + w + ': ' + said);
+    assert.match(await fire('lockbox ' + bName), /^In your lockbox: .*\nYou work the lockbox's latch\. .* Then back it goes\.$/, 'T03 the latch');
+    said = await fire('vault ' + bName);
+    assert.ok(/^Which one\?/.test(said) && /mint #41/.test(said) && /mint #42/.test(said) && !/lockbox:/.test(said), 'T04 ' + said);
+    assert.match(await fire('2'), /^In your vault: .*\nYou swing the vault's door open\. .*mint #42/, 'T04');
+    // T05 by its mint, and an unknown one is never a name
+    assert.match(await fire('mint 41'), /mint #41/, 'T05'); assert.match(await fire('mint #42'), /mint #42/);
+    assert.equal(await fire('mint 999'), 'Nothing of yours in reach is mint #999.', 'T05');
+
+    // T17 the vault is at the gate; away from one nothing of it shows
+    me.roomId = [...world.rooms.keys()].find((r) => !world.entryRooms.has(r) && !world.safeRooms.has(r) && !(z.ground.get(r) ?? []).length);
+    assert.match(await out('vault ' + bName), /It is not here\.$/, 'T17');
+    said = await out(bName); assert.ok(!/vault: |mint/.test(said) && /lockbox: /.test(said), 'T17 no word of it: ' + said);
+    assert.match(await out('mint 41'), /^Nothing of yours in reach/, 'T17 nor by mint');
+    { const f = await press('vault', 'b3'); assert.ok(!f.ok && !f.stale && !f.text.includes(tmpl(B).description), 'T17 nor by its row'); }
+    // T18 the lockbox stays shut in a fight
+    const inCombat = z.inCombat; z.inCombat = () => true;
+    assert.match(await out('lockbox ' + bName), /^Not while something is trying to kill you/, 'T18');
+    assert.match(await out(bName), /It's in your pack\.$/, 'T18 only the pack answers, with no list');
+    assert.equal((await press('lockbox', 'b2')).ok, false, 'T18 by row'); z.inCombat = inCombat;
+
+    // T21 a list goes stale: moved, taken, and by another's hand, never its twin
+    await out(bName); // 1 pack, 2 lockbox
+    db.prepare("UPDATE player_items SET container = 'vault' WHERE id = 'b2'").run();
+    assert.equal(await out('2'), 'It is not where it was. Look again.', 'T21');
+    assert.equal(me.lookPick, undefined, 'T21 the list is gone');
+    // T16 the same for a window's row; the window is drawn again with the word of it
+    me.away = true; me.forging = false;
+    { const f = await press('lockbox', 'b2'); assert.ok(f.stale && !f.ok, 'T16'); const b = frames.find((x) => x.t === 'bench'); assert.ok(b?.open && /not where it was/.test(b.note), 'T16 redrawn'); }
+    me.away = false;
+    // T20 nobody else's row
+    put('theirs', B, { pubkey: 'stranger', in: 'lockbox' }); put('theirs2', B, { pubkey: 'stranger' });
+    for (const [s, r] of [['lockbox', 'theirs'], ['pack', 'theirs2'], ['pack', 'theirs']]) { const f = await press(s, r); assert.ok(!f.ok && !f.text.includes(tmpl(B).description), 'T20'); }
+
+    // T19 the floor needs light, and a floor piece and its twin on you are two things
+    await wipe(); put('b1', B, { cond: battered }); await load();
+    z.ground.set(me.roomId, [B]); z.groundCond.set(`${B}@${me.roomId}`, 100);
+    assert.match(await out(bName), /1\. Lying here: .*sound\n  2\. In your pack: .*battered/, 'floor and pack');
+    assert.match(await out('ground ' + bName), /It lies here on /); assert.match(await out(bName) && await out('1'), /It lies here on /);
+    z.groundCond.set(`${B}@${me.roomId}`, 55); // another copy lies there now
+    assert.equal(await out('1'), 'It is not where it was. Look again.', 'T21 the floor');
+    z.litFor = () => false;
+    assert.match(await out('ground ' + bName), /^Pitch dark/, 'T19'); assert.match(await out(bName), /It's in your pack\.$/, 'T19 no word of the floor');
+    z.litFor = () => true;
+
+    z.ground.delete(me.roomId); me.roomId = 'gate';
+    // T24 stacks ask nothing, wherever the rest of them are
+    const F = [...world.itemTemplates.values()].find((t) => z.stackable(t.id, null) && !t.edible && t.id !== 'deep-heart' && !world.forgeRecipes.some((r) => bare(tmpl(r.itemId)?.name ?? '').includes(bare(t.name)))).id;
+    await wipe(); put('f1', F); put('f2', F); put('f3', F, { in: 'lockbox' }); put('f4', F, { in: 'vault' }); await load();
+    assert.match(await fire(bare(tmpl(F).name)), /^In your pack: /, 'T24'); assert.match(await fire('vault ' + bare(tmpl(F).name)), /^In your vault: /, 'T24 but each place can be asked');
+
+    // T06 two ledgers: each piece tells its own
+    await wipe(); put('b1', B, { lore: 'lore-one', at: now - 9 }); put('b2', B, { lore: 'lore-two' }); await load();
+    const { prepare } = env.DB; const asked = [];
+    env.DB.prepare = (q) => { const p = prepare(q); return /item_deeds|gear_deeds|deeds/i.test(q) ? { ...p, bind: (...v) => { asked.push(...v); return p.bind(...v); } } : p; };
+    await fire(bName); assert.deepEqual(asked, [], 'T06 no ledger is opened to list them');
+    await fire('2'); assert.ok(asked.includes('lore-two') && !asked.includes('lore-one'), 'T06 only its own: ' + asked); env.DB.prepare = prepare;
+
+    // T08 what it rolled reads the same in every place
+    const tag = ['quiet', 'padded', 'keen', 'oiled'].find((k) => z.rolledTell(A, new Map([[k, 1]])).trim() !== z.rolledTell(A).trim());
+    const tell = z.rolledTell(A, new Map([[tag, 1]])).trim();
+    for (const [where, how] of [['', out], ['', fire], ['lockbox', out], ['lockbox', fire], ['vault', fire]]) {
+      await wipe(); put('a1', A, { in: where, rolled: tag }); await load();
+      assert.ok((await how((where || 'pack') + ' ' + aName)).includes(tell), `T08 ${where || 'pack'}`);
+    }
+    assert.ok((await fire('vault ' + aName)).startsWith('In your vault: ' + z.displayName({ itemId: A, rolledMap: new Map([[tag, 1]]) })), 'T08 and it wears its own name');
+
+    // T09 owned and on the slate: both are named, and each answers alone
+    await wipe(); put('a1', A); await load();
+    said = await fire(aName);
+    assert.match(said, /In your pack: [^]*On the bench's slate: /, 'T09 ' + said);
+    said = await fire('recipe ' + aName);
+    assert.ok(said.startsWith("On the bench's slate: ") && said.includes(tmpl(A).description) && /It takes .+\./.test(said) && said.includes(`[${tmpl(A).rarity}]`), 'T09 the recipe: ' + said);
+    // T14's server half
+    assert.match((await press('recipe', A)).text, /^On the bench's slate: /, 'T14');
+    // T10 part of a name that several recipes share
+    const word = ['mail', 'cap', 'coat', 'sword', 'axe', 'helm', 'shield'].find((w) => world.forgeRecipes.filter((r) => bare(tmpl(r.itemId)?.name ?? '').split(/[ -]/).includes(w)).length > 1);
+    said = await fire('recipe ' + word); assert.ok(/^Which one\?/.test(said) && !/In your/.test(said.split('\n(')[0]), 'T10 ' + said);
+    assert.match(await fire('2'), /^On the bench's slate: /, 'T10');
+    assert.match(await out('recipe ' + aName), /not here/, 'the slate is in the gatehouse');
+    // T11 the whole name before part of one
+    const [short, long] = (() => { const all = [...world.itemTemplates.values()].filter((t) => t.slot); for (const s of all) for (const l of all) if (s !== l && bare(l.name) !== bare(s.name) && bare(l.name).includes(bare(s.name)) && !world.forgeRecipes.some((r) => r.itemId === s.id)) return [s, l]; return []; })();
+    assert.ok(short, 'the world has a name inside another');
+    await wipe(); put('l1', long.id); put('s1', short.id, { in: 'vault' }); await load();
+    said = await fire(bare(short.name)); assert.ok(said.startsWith('In your vault: ') && said.includes(short.description), 'T11 ' + said);
+
+    // T23 one thing is still just read, by the fire and out of doors
+    await wipe(); put('b1', B); await load();
+    assert.match(await fire(bName), new RegExp('^In your pack: .* · ' + SLOT_WORD.weapon), 'T23'); assert.match(await out(bName), /It's in your pack\.$/, 'T23');
+
+    // two letters are two letters; one letter is read even with another on the floor
+    await wipe(); put('l1', 'invite-letter'); await load(); z.groundInstances.set('gate', [{ itemId: 'invite-letter', inviteCode: 'x' }]);
+    assert.equal(await out('letter'), 'The folds have worn the writing away.', 'your own letter is read');
+    put('l2', 'invite-letter', { in: 'lockbox' }); assert.match(await fire('letter'), /^Which one\?\n  1\. In your pack: .*\n  2\. In your lockbox: /, 'two are asked about');
+    assert.equal(await fire('2'), 'The folds have worn the writing away.', 'and the one picked is read'); z.groundInstances.delete('gate');
+    await wipe(); put('b1', B); await load();
+
+    // T22 looking changes nothing
+    put('b2', B, { cond: battered, in: 'lockbox' }); put('b3', B, { in: 'vault', serial: 5 });
+    const state = () => JSON.stringify([db.prepare('SELECT * FROM player_items ORDER BY id').all(), me.items, me.hp, me.away, [...z.ground], [...z.groundCond]]);
+    z.inGatehouse.add(me.pubkey); const before = state();
+    for (const a of [bName, '1', '2', 'mint 5', 'vault ' + bName, 'recipe ' + aName, 'mint 9']) await fire(a);
+    for (const [s, r] of [['pack', 'b1'], ['lockbox', 'b2'], ['vault', 'b3'], ['recipe', A]]) assert.ok((await press(s, r)).ok, `${s} reads`);
+    assert.equal(state(), before, 'T22');
+    for (const bad of [{ source: 'floor', row: 'b1' }, { source: 'pack', row: 5 }, { source: 'pack' }]) { frames.length = 0; await inspect.handleInspect(z, me, { ...bad, req: 1 }); assert.equal(frames.length, 0, 'a malformed ask gets nothing'); }
+
+    // 9. WHAT CAN'T BE UNDONE ASKS FIRST (2026-12-08): nothing leaves until the copy is named
+    const gone = (id) => !db.prepare('SELECT 1 FROM player_items WHERE id = ?').get(id);
+    const run = async (fn, ...a) => { told.length = 0; await fn(z, me, ...a); return told.join('\n'); };
+    z.sendCtx = () => {}; z.ensureAlarm = async () => {}; z.refreshRoomCtx = () => {};
+    z.inGatehouse.delete(me.pubkey); me.away = false; me.forging = false; me.litUntil = undefined;
+    const twinsIn = async () => { await wipe(); z.ground.delete(me.roomId); put('b1', B, { at: now - 9 }); put('b2', B, { cond: battered, at: now - 8 }); await load(); };
+    // drop
+    await twinsIn();
+    assert.match(await run(verbs.cmdDrop, bName), /^Which one\?[^]*\('drop 2' is the second\.\)$/, 'drop asks');
+    assert.ok(!gone('b1') && !gone('b2') && me.items.length === 2, 'and nothing left the hand');
+    await run(verbs.cmdDrop, '2'); assert.ok(gone('b2') && !gone('b1'), 'the one picked goes');
+    assert.match(await run(verbs.cmdDrop, '2'), /not where it was/, 'picked twice, its twin is safe'); assert.ok(!gone('b1'));
+    await run(verbs.cmdDrop, bName); assert.ok(gone('b1'), 'one alone is dropped at once');
+    await twinsIn(); await run(verbs.cmdDrop, bName); me.lookPick.at -= 6 * 60_000;
+    await run(verbs.cmdDrop, '1'); assert.ok(!gone('b1'), 'a number off an old list drops nothing');
+    await wipe(); put('b1', B, { equipped: true }); put('b2', B); put('b3', B, { serial: 77 }); await load();
+    await run(verbs.cmdDrop, 'pack ' + bName); assert.equal(me.items.length, 3, 'two in the pack still ask');
+    await run(verbs.cmdDrop, 'mint 77'); assert.ok(gone('b3') && me.items.length === 2, 'by its mint');
+    await run(verbs.cmdDrop, 'mint 78'); assert.equal(me.items.length, 2, 'an unknown mint drops nothing');
+    await run(verbs.cmdDrop, 'pack ' + bName); assert.ok(gone('b2') && !gone('b1'), 'the one in the pack, not in the hand');
+    await wipe(); put('f1', F); put('f2', F); await load(); await run(verbs.cmdDrop, bare(tmpl(F).name)); assert.equal(me.items.length, 1, 'a stack just gives one');
+    // listed in the pack, put on since: the number no longer means it
+    await twinsIn(); await run(verbs.cmdDrop, bName); me.items.find((c) => c.rowId === 'b2').equipped = true;
+    await run(verbs.cmdDrop, '2'); assert.ok(!gone('b2') && !gone('b1'), 'moved to the hand since, nothing goes');
+    // salvage, at the vice; and what the vice can't use is not asked about
+    const C = world.forgeRecipes.map((r) => tmpl(r.itemId)).find((t) => t.slot === 'weapon' && t.id !== B && gate.salvageList(z, { items: [{ itemId: t.id }] }).includes('vice could')); const cName = bare(C.name);
+    await wipe(); z.inGatehouse.add(me.pubkey); me.away = true; put('c1', C.id); put('c2', C.id, { cond: battered }); await load();
+    assert.match(await run(gate.cmdSalvage, cName), /^Which one\?/, 'salvage asks'); assert.ok(!gone('c1') && !gone('c2'));
+    await run(gate.cmdSalvage, '2'); assert.ok(gone('c2') && !gone('c1'), 'the one picked goes in the vice');
+    // forge: part of a name several recipes share spends nothing
+    await wipe(); for (let i = 0; i < 12; i++) put('i' + i, 'iron'); await load(); const held = JSON.stringify(me.items);
+    assert.match(await run(gate.cmdForge, word), /^Which one\?|\nWhich one\?/, 'forge asks'); assert.equal(JSON.stringify(me.items), held, 'nothing spent');
+    assert.match(await run(gate.cmdForge, 'nosuchthing'), /doesn't know how to make that/);
+    // throw never asks: the spare before the hand, the worst first, a sealed one last
+    const owned = (place, o) => ({ kind: 'owned', place, item: { condition: 100, serial: null, ...o }, rows: [] });
+    const order = [owned('pack', { condition: 5, serial: 3 }), owned('equipped', { condition: 5 }), owned('pack', { condition: 90 }), owned('pack', { condition: 40 })].sort(inspect.leastMissed);
+    assert.deepEqual(order.map((c) => [c.place, c.item.condition, c.item.serial]), [['pack', 40, null], ['pack', 90, null], ['equipped', 5, null], ['pack', 5, 3]], 'what a hand throws first');
+    z.inGatehouse.delete(me.pubkey); me.away = false; me.forging = false; me.nextThrowAt = 0; me.target = null; me.roomId = [...world.rooms.keys()].find((r) => !world.entryRooms.has(r) && !world.safeRooms.has(r));
+    await wipe(); put('b1', B, { equipped: true, cond: 30 }); put('b2', B); put('b3', B, { cond: battered }); await load();
+    await z.cmdThrow(me, bName); assert.ok(gone('b3') && !gone('b1') && !gone('b2'), 'the battered spare is thrown: ' + told.join(' | '));
+
+    // 10. THE TABLE BETWEEN TWO PLAYERS: the copy pressed is the copy that crosses
+    const ally = mk('stranger', 'Ally', me.roomId); z.sessions.set('stranger', ally); ally.hp = 100;
+    const seen = { me: [], ally: [] };
+    me.ws.send = (m) => { const f = JSON.parse(m); if (f.t === 'swap' && f.open) seen.me.push(f); told.push(f.text ?? ''); }; ally.ws.send = (m) => { const f = JSON.parse(m); if (f.t === 'swap' && f.open) seen.ally.push(f); };
+    await wipe(); put('b1', B, { at: now - 9 }); put('b2', B, { cond: battered }); put('f1', F); put('f2', F); await load();
+    const table = { id: 'd1', aPk: me.pubkey, bPk: 'stranger', accepted: true, roomId: me.roomId, gatehouse: false, offerA: [], offerB: [], confirmA: false, confirmB: false };
+    z.deals.set('d1', table); me.dealId = ally.dealId = 'd1';
+    await trade.sendDeal(z, me, table);
+    assert.deepEqual(seen.me.at(-1).pack.filter((g) => g.itemId === B).map((g) => [g.row, g.tag, g.n]), [['b1', 'sound', 1], ['b2', 'battered', 1]], 'copies that differ are their own rows');
+    const act = (s, action, row = '', pool = '') => trade.handleSwap(z, s, { action, row, pool });
+    await act(me, 'offer', B); assert.equal(table.offerA.length, 0, 'the make alone is not enough while copies differ');
+    await act(me, 'offer', 'b2'); assert.equal(table.offerA[0].rowId, 'b2'); assert.equal(seen.ally.at(-1).theirOffer[0].tag, 'battered', 'the other side sees which');
+    await act(me, 'offer', 'b2'); assert.equal(table.offerA.length, 1, 'pressed twice, its twin stays home');
+    await act(me, 'offer', 'f1'); await act(me, 'offer', 'f1'); assert.deepEqual(table.offerA.map((o) => o.rowId), ['b2', 'f1', 'f2'], 'a stack gives the next');
+    await act(me, 'unoffer', 'f2'); assert.deepEqual(table.offerA.map((o) => o.rowId), ['b2', 'f1'], 'that one comes back');
+    await act(me, 'offer', 'theirs-not-mine'); assert.equal(table.offerA.length, 2, 'no row but your own');
+    // it changed after it was laid down: nobody has shaken on that
+    me.items.find((c) => c.rowId === 'b2').condition = 3;
+    await act(me, 'confirm'); await act(ally, 'confirm');
+    assert.ok(!table.confirmA && !table.confirmB && me.items.some((c) => c.rowId === 'b2'), 'the deal waits'); assert.match(seen.ally.at(-1).note, /changed/); assert.notEqual(seen.ally.at(-1).theirOffer[0].tag, 'battered', 'and shows it as it is');
+    await act(me, 'confirm'); await act(ally, 'confirm');
+    assert.equal(db.prepare("SELECT pubkey FROM player_items WHERE id = 'b2'").get().pubkey, 'stranger', 'the copy offered crossed');
+    assert.equal(db.prepare("SELECT pubkey FROM player_items WHERE id = 'b1'").get().pubkey, me.pubkey, 'its twin did not');
+    z.sessions.delete('stranger'); z.deals.delete('d1'); me.dealId = undefined;
+
+    await wipe(); z.inGatehouse.delete(me.pubkey); me.roomId = was.room; me.items = was.items; me.ws.send = was.send;
+  }
+
   // 6. LOOK UP, LOOK DOWN
   assert.deepEqual(parse('look up'), { verb: 'look', arg: 'sky' });
   assert.deepEqual(parse('look down'), { verb: 'look', arg: 'ground' });
   assert.equal(parse('go up').arg, 'up', 'going up is still going up');
 
-  console.log('PASS: one rule for who is seen; a den is its house; no water made up; a body and a parcel the room names answer; look up and down; a fed hunter stops at its kill; a full room takes no more, by path too; the forge says what a piece is; a look says where the thing is');
+  console.log('PASS: one rule for who is seen; a den is its house; no water made up; a body and a parcel the room names answer; look up and down; a fed hunter stops at its kill; a full room takes no more, by path too; the forge says what a piece is; a look says where the thing is; more than one is asked about, and a row is only ever itself; drop, salvage and forge ask before they act, a throw spares the hand, and a deal moves the copy pressed');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

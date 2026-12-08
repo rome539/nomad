@@ -83,6 +83,7 @@ import type { Stance, Session, Creature, Regrow, Trace, RotEntry, GroundInstance
 import { isGameKeyConfigured, signLootEvent, signSheetEvent, signFeedEvent, signScoreEvent, gamePubkey } from "./signing";
 import { publishEvent, publishScore, relayList } from "./relay";
 import * as gate from "./gate";
+import * as inspect from "./inspect";
 import * as ai from "./ai";
 import * as simstore from "./simstore";
 import * as light from "./light";
@@ -2417,9 +2418,10 @@ export class ZoneDO implements DurableObject {
     const isForge = frame?.t === "forge";
     const isBounty = frame?.t === "bounty";
     const isSwap = frame?.t === "swap";
+    const isInspect = frame?.t === "inspect"; // a window's Look, by row (inspect.ts)
     const isJournal = frame?.t === "journal"; // the journal chip: the book opens as its modal
     const isArena = frame?.t === "arena"; // the arena switch, answered below once it has paid its token
-    if (!isArena && !isTell && !isBench && !isTrade && !isForge && !isBounty && !isSwap && !isJournal && (frame?.t !== "cmd" || typeof frame.text !== "string")) return;
+    if (!isArena && !isInspect && !isTell && !isBench && !isTrade && !isForge && !isBounty && !isSwap && !isJournal && (frame?.t !== "cmd" || typeof frame.text !== "string")) return;
 
     // Token bucket per pubkey — castr's daily-cast pattern, compressed.
     const now = Date.now();
@@ -2430,7 +2432,7 @@ export class ZoneDO implements DurableObject {
     session.tokensAt = now;
     const cost = isBench && Array.isArray(frame.rows) ? Math.max(1, Math.ceil(frame.rows.length / 4)) : 1;
     if (session.tokens < cost) {
-      if (!isArena && !isBench && !isTrade && !isForge && !isBounty && !isSwap) this.send(session, "You're moving faster than the dungeon can watch. Slow down.");
+      if (!isArena && !isInspect && !isBench && !isTrade && !isForge && !isBounty && !isSwap) this.send(session, "You're moving faster than the dungeon can watch. Slow down.");
       return;
     }
     session.tokens -= cost;
@@ -2464,6 +2466,7 @@ export class ZoneDO implements DurableObject {
     // The gatehouse bench (storage modal) and the keeper's hatch (trade
     // modal): each its own little protocol.
     if (isTell) return this.privateMessages.handle(this, session, frame);
+    if (isInspect) return inspect.handleInspect(this, session, frame);
     if (isBench) return gate.handleBench(this, session, frame);
     if (isTrade) return gate.handleTrade(this, session, frame);
     if (isForge) return gate.handleForge(this, session, frame);
@@ -3067,8 +3070,12 @@ export class ZoneDO implements DurableObject {
       itemArg = arg.slice(0, atIdx).trim();
       targetArg = arg.slice(atIdx + 4).trim();
     }
-    const carried = this.findCarried(session, itemArg);
-    if (!carried) return this.send(session, "You carry nothing like that.");
+    // A fight does not wait on a question: of several, the one least worth keeping
+    // goes, never the one in your hand while a spare will do (2026-12-08).
+    const chosen = await inspect.choose(this, session, itemArg, "throw", ["pack", "equipped"], { keep: inspect.leastMissed });
+    if (!chosen) return;
+    if (chosen === "none" || chosen.kind !== "owned") return this.send(session, "You carry nothing like that.");
+    const carried = chosen.item;
     if (carried.serial !== null) {
       return this.send(session, "You will not cast away what the gate has sealed. Drop it first, if you must.");
     }

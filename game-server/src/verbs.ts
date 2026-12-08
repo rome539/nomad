@@ -18,13 +18,15 @@ import * as clues from "./clues";
 import * as keys from "./keys";
 import * as jobs from "./jobs";
 import * as invites from "./invites";
+import * as inspect from "./inspect";
+import { wearClause } from "./inspect";
 import {
   equipCarried, setItemInviteCode, setEquipped, setStance, removeItemRow, insertLoot, setItemJournalId,
   journalLoad, mapInkLoad, renamePlayer, itemAcquiredAt, savePlayer, voidMint, loadContainer,
   loadLeaderboard, leaderboardRank, playerFoodHeal,
   setItemLoreId, setItemFuel, deedsBump, trait, hasTrait, parseTraits,
 } from "./world";
-import { cap, dirPhrase, nameMatches, rollGearCondition, heartWord, heartProse, foodWord, foodProse, foodState, isNight, isFullMoon, isBloodMoon, parseOrdinal } from "./zone-util";
+import { cap, dirPhrase, nameMatches, rollGearCondition, heartWord, foodWord, foodState, isNight, isFullMoon, isBloodMoon, parseOrdinal } from "./zone-util";
 import { chance, randInt, uuid, pick } from "./rng";
 import { DIRECTIONS } from "./parser";
 import * as ai from "./ai";
@@ -656,16 +658,6 @@ function reflection(): string {
   ]);
 }
 
-// The one thing a close look adds about a PERISHABLE: how far gone it is. The
-// heart truly dies (heartProse); food only reads spoiled (foodProse, flavor —
-// it still fills you). Cured/dried/salted food (FOOD_KEEPS) says nothing. Leads
-// with a space so it appends cleanly, "" when there's nothing to add.
-function agedProse(itemId: string, edible: boolean, at: number | undefined): string {
-  if (itemId === DEEP_HEART) return " " + heartProse(at);
-  if (edible && !FOOD_KEEPS.has(itemId)) return " " + foodProse(at, itemId);
-  return "";
-}
-
 /** Is a thing dx east and dy south of you in view looking this way? The four
  *  compass arcs meet without overlap; a diagonal takes the whole quarter. */
 export function inLookArc(facing: string, dx: number, dy: number): boolean {
@@ -686,6 +678,7 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   // A deliberate look always gives the full scene — and marks the room known,
   // so from here you get the brief view unless you ask again.
   if (!arg) { z.markWalked(session); return z.send(session, z.describeRoom(session, true, true)); }
+  if (await inspect.directed(z, session, arg)) return; // 'look 2', 'look mint 12', 'look pack mace'
   if (await invites.read(z, session, arg)) return;
   if (await jobs.readNote(z, session, arg)) return; // the keeper's note: the work on it
   const world = z.world!;
@@ -877,52 +870,11 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     const head = Object.keys(own).find((aliases) => aliases.split("|")[0] === want);
     if (head && new RegExp(`\\b${want}\\b`, "i").test(text)) return z.send(session, own[head]!, "lore");
   }
-  const groundItem = blind || house || events.tideFlooded(z, session.roomId)
-    ? null
-    : findItemIn(z, z.ground.get(session.roomId) ?? [], arg, session.roomId);
-  if (groundItem) {
-    const t = world.itemTemplates.get(groundItem)!;
-    const cond = z.isGear(groundItem) ? z.groundCond.get(`${groundItem}@${session.roomId}`) ?? 100 : undefined;
-    // A marked piece on the stones tells you whose it was — the "whose was
-    // this, and what killed them" read (077). The murdered man's sword talks.
-    const floorLore = z.groundLore.get(`${groundItem}@${session.roomId}`);
-    const floorLedger = floorLore ? await lore.gearLedger(z, floorLore) : "";
-    const floorHeart = groundItem === DEEP_HEART
-      ? " " + heartProse(z.groundHeart.get(`${groundItem}@${session.roomId}`))
-      : "";
-    const floorRoll = z.rolledTell(groundItem, parseTraits(z.groundRolled.get(`${groundItem}@${session.roomId}`)));
-    // Say WHERE it is, so a floor piece never reads the same as the twin on your
-    // body — 'look' checks the floor first, so this is the one at your feet.
-    const floorWell = isLantern(groundItem) ? " " + light.wellWords(z.groundCond.get(light.fuelKey(session.roomId)) ?? 0, groundItem) : "";
-    return z.send(session, t.description + z.itemStat(t) + floorRoll + wearClause(z, cond) + floorWell + ` It lies here on ${groundWord(z.regionOf(session.roomId), session.roomId)}.` + floorLedger + floorHeart);
-  }
-  // THE ONE-OF-A-KIND THINGS ON THE FLOOR (2026-12-07): a sealed parcel, a map,
-  // a journal, a keeper's note lie here as their own instance, and the room named
-  // them while 'look parcel' found nothing. Read as the thing it is, the outside
-  // only: whose note it is and what it says stay with whoever picks it up.
-  const floorInst = blind || house || events.tideFlooded(z, session.roomId) ? null
-    : (z.groundInstances.get(session.roomId) ?? []).find((g) => { const t = world.itemTemplates.get(g.itemId); return !!t && nameMatches(t.name, arg); });
-  if (floorInst) {
-    const t = world.itemTemplates.get(floorInst.itemId)!;
-    return z.send(session, `${t.description} It lies here on ${groundWord(z.regionOf(session.roomId), session.roomId)}.`);
-  }
-  const carried = z.findCarried(session, arg);
-  if (carried) {
-    const t = world.itemTemplates.get(carried.itemId)!;
-    // WHERE it is on you: in hand, worn, or stowed — so the piece you're using
-    // never reads the same as its twin at your feet or in the pack.
-    const where = carried.equipped
-      ? (t.slot === "weapon" ? " It's in your hand." : " You have it on.")
-      : " It's in your pack.";
-    return z.send(
-      session,
-      t.description + z.itemStat(t) + z.rolledTell(carried.itemId, carried.rolledMap) + wearClause(z, z.isGear(carried.itemId) ? carried.condition : undefined)
-        + (isLantern(carried.itemId) ? " " + light.wellWords(light.wellOf(session, carried), carried.itemId) : "") + where
-        + (carried.serial !== null ? ` The dungeon's seal is on it. (mint #${carried.serial})` : "")
-        + (carried.loreId ? await lore.gearLedger(z, carried.loreId) : "")
-        + agedProse(carried.itemId, !!t.edible, carried.acquiredAt),
-    );
-  }
+  // THE FLOOR, WHAT IS ON YOU AND THE LOCKBOX TOGETHER (2026-12-08): everything the
+  // name could mean, one read out and several asked about (inspect.ts). The floor's
+  // dark and flood, and a box shut while something is at you, are kept there.
+  const things = await inspect.find(z, session, arg, ["ground", "equipped", "pack", "lockbox"]);
+  if (things.some((c) => c.kind !== "owned" || c.place !== "lockbox")) return inspect.answer(z, session, things);
   // In the pitch dark you cannot roll-call the room: naming a wanderer must not
   // confirm they're there (the glance already refuses to list them; listen is
   // the honest tool for a dark room). So the player lookup is skipped blind,
@@ -936,27 +888,9 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   const piece = blind ? null : lookOnPlayer(z, session, arg, [...z.sessions.values()].filter((s) => s.roomId === session.roomId && (house ? den.insideOf(z, s.pubkey) === house : z.reachable(s))));
   if (piece) return z.send(session, piece, "study");
   if (!blind && !house && wanderer.named(z, session.roomId, arg)) return z.send(session, wanderer.LOOK_TEXT, "lore");
-  // Not in hand, not on the floor — maybe in the lockbox (rome, 2026-07-11:
-  // look reaches into your own keeping too). Not mid-fight: nobody unlatches
-  // a box with something trying to kill them.
-  if (!z.inCombat(session)) {
-    const boxed = await loadContainer(z.env.DB, session.pubkey, "lockbox");
-    const inBox = boxed.find((c) => {
-      const t = world.itemTemplates.get(c.itemId);
-      return !!t && nameMatches(t.name, arg);
-    });
-    if (inBox) {
-      const t = world.itemTemplates.get(inBox.itemId)!;
-      return z.send(
-        session,
-        `You crouch and work the lockbox's latch. ${t.description}${z.itemStat(t)}${wearClause(z, z.isGear(inBox.itemId) ? inBox.condition : undefined)}`
-          + (inBox.serial !== null ? ` The dungeon's seal is on it. (mint #${inBox.serial})` : "")
-          + (inBox.loreId ? await lore.gearLedger(z, inBox.loreId) : "")
-          + agedProse(inBox.itemId, !!t.edible, inBox.acquiredAt)
-          + " Back it goes, and the latch clicks home.",
-      );
-    }
-  }
+  // Only in the lockbox (rome, 2026-07-11: look reaches into your own keeping too):
+  // after whoever is standing here by that name.
+  if (things.length) return inspect.answer(z, session, things);
   // THE KEEPER'S SHELF (rome, 2026-10-23): what he has on offer at the hatch
   // can be looked at before you buy it, in the barter window and typed alike.
   if (!blind && world.entryRooms.has(session.roomId)) {
@@ -1059,57 +993,6 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   z.send(session, blind
     ? "Pitch dark. You can make out nothing of it — only what your hands already hold. (a light would show it)"
     : "You see nothing like that here.");
-}
-
-// Inspect one of your OWN things by name: the pack first, then the lockbox and
-// vault (both within reach at a gate). Returns the full read — prose, what it
-// does, how worn, its seal and its ledger — or null if you hold no such thing.
-// Read-only: nothing is taken out. This is what makes 'look flanged mace' answer
-// in the gatehouse, where every keeping is at your elbow (rome, 2026-07-15).
-export async function lookKeepingItem(z: ZoneDO, session: Session, arg: string): Promise<string | null> {
-  const world = z.world!;
-  const carried = z.findCarried(session, arg);
-  if (carried) {
-    const t = world.itemTemplates.get(carried.itemId)!;
-    // WHERE IT IS, FIRST (rome, 2026-12-07): the slate said "On the bench's slate"
-    // and your own things said nowhere, so a rock in the pack read like anything.
-    const where = carried.equipped ? (t.slot === "weapon" || t.slot === "shield" ? "In your hand" : "On you") : "In your pack";
-    // The lantern's well, as the look out in the world says it (rome, 2026-11-08:
-    // looked at by the fire, it never said how much fat was left).
-    return `${where}: ${z.gearName(t.id, z.displayName(carried))}${t.slot && SLOT_WORD[t.slot] ? ` · ${SLOT_WORD[t.slot]}` : ""}.\n` + t.description + z.itemStat(t) + wearClause(z, z.isGear(carried.itemId) ? carried.condition : undefined)
-      + (isLantern(carried.itemId) ? " " + light.wellWords(light.wellOf(session, carried), carried.itemId) : "")
-      + (carried.serial !== null ? ` The dungeon's seal is on it. (mint #${carried.serial})` : "")
-      + (carried.loreId ? await lore.gearLedger(z, carried.loreId) : "")
-      + agedProse(carried.itemId, !!t.edible, carried.acquiredAt);
-  }
-  for (const key of ["lockbox", "vault"] as const) {
-    const held = await loadContainer(z.env.DB, session.pubkey, key);
-    const it = held.find((c) => { const t = world.itemTemplates.get(c.itemId); return !!t && nameMatches(t.name, arg); });
-    if (!it) continue;
-    const t = world.itemTemplates.get(it.itemId)!;
-    const latch = key === "lockbox" ? "You work the lockbox's latch." : "You swing the vault's door open.";
-    return `In your ${key}: ${z.gearName(t.id)}${t.slot && SLOT_WORD[t.slot] ? ` · ${SLOT_WORD[t.slot]}` : ""}.\n${latch} ${t.description}${z.itemStat(t)}${wearClause(z, z.isGear(it.itemId) ? it.condition : undefined)}`
-      + (isLantern(it.itemId) ? " " + light.wellWords(it.fuel ?? 0, it.itemId) : "")
-      + (it.serial !== null ? ` The dungeon's seal is on it. (mint #${it.serial})` : "")
-      + (it.loreId ? await lore.gearLedger(z, it.loreId) : "")
-      + agedProse(it.itemId, !!t.edible, it.acquiredAt)
-      + " Then back it goes.";
-  }
-  return null;
-}
-
-// How far gone a piece is, spoken as prose (same buckets as the list tags —
-// conditionWord keeps the two from drifting). Pristine says nothing: soundness
-// is the default state of the world, wear is the news.
-function wearClause(z: ZoneDO, cond: number | undefined): string {
-  if (cond === undefined) return "";
-  const word = z.conditionWord(cond);
-  if (!word) return "";
-  const line = word === "worn" ? "It shows its wear — sound, but used."
-    : word === "battered" ? "It is battered; a mend is overdue."
-    : word === "failing" ? "It is failing — closer to breaking than not."
-    : "It is nearly broken; one hard blow from coming apart.";
-  return " " + line;
 }
 
 // The braggart's ledger, read at home: the same tallies the 31573 sheet
@@ -2517,7 +2400,7 @@ export async function cmdDrop(z: ZoneDO, session: Session, arg: string): Promise
   // on the stone, where it keeps burning and lights the room for EVERYONE in it
   // until it guts out. (A lantern isn't shared this way; its light just goes out
   // when it leaves your hand — drop the lantern ITEM as normal.)
-  if (light.carriesLight(session) && session.litSource === "torch" && /\b(torch|brand|light|flame|fire)\b/i.test(arg)) {
+  if (light.carriesLight(session) && session.litSource === "torch" && /\b(torch|brand|light|flame|fire)\b/i.test(arg) && !/^(pack|equipped)\s/i.test(arg)) {
     z.groundTorch.set(session.roomId, Math.max(z.groundTorch.get(session.roomId) ?? 0, session.litUntil!));
     session.litUntil = undefined; session.litSource = undefined; session.litRow = undefined; session.torchWarned = false;
     z.send(session, "You set the burning torch down on the stone; it keeps guttering there, throwing its light across the room.", "gain");
@@ -2527,11 +2410,12 @@ export async function cmdDrop(z: ZoneDO, session: Session, arg: string): Promise
     z.markSimDirty();
     return;
   }
-  const carried = z.findCarried(session, arg);
-  if (!carried) return z.send(session, "You carry nothing like that.");
-  // ONE at a time. findCarried returns a single row, but say so plainly: with
-  // two of a kind in the pack, 'drop studded maul' sheds ONE and leaves the
-  // other. (The inventory's per-row drop button is the unambiguous way.)
+  // ONE at a time, and the one meant: copies that differ are asked about before
+  // anything leaves the hand, since a drop breaks a seal (2026-12-08, inspect.ts).
+  const chosen = await inspect.choose(z, session, arg, "drop", ["pack", "equipped"]);
+  if (!chosen) return;
+  if (chosen === "none" || chosen.kind !== "owned") return z.send(session, "You carry nothing like that.");
+  const carried = chosen.item;
   const msg = await dropCarried(z, session, carried);
   const left = session.items.filter((c) => c.itemId === carried.itemId && !c.equipped).length;
   const tn = z.world!.itemTemplates.get(carried.itemId)!.name;

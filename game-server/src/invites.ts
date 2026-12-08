@@ -2,7 +2,8 @@
 import { rand, randInt } from "./rng";
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
-import { equipCarried, insertLoot, loadInventory, loadContainer, setItemInviteCode, setContainer } from "./world";
+import { only } from "./inspect";
+import { type CarriedItem, equipCarried, insertLoot, loadInventory, loadContainer, setItemInviteCode, setContainer } from "./world";
 import { VAULT_CAP } from "./zone-data";
 
 export const CODE = /^[A-Za-z0-9]{10}$/;
@@ -208,10 +209,15 @@ export async function read(z: ZoneDO, session: Session, arg: string): Promise<bo
       if (item) break;
     }
   }
-  if (item?.itemId !== "invite-letter") return false;
+  // two letters, or a letter and another thing of the name: the look asks which (inspect.ts)
+  if (item?.itemId !== "invite-letter" || !await only(z, session, arg, item.rowId)) return false;
+  z.send(session, await letterText(z, item));
+  return true;
+}
+/** What a letter says: its words and who sent them. */
+export async function letterText(z: ZoneDO, item: CarriedItem): Promise<string> {
   const letter = await z.env.DB.prepare("SELECT i.message, p.name FROM invites i LEFT JOIN players p ON p.pubkey = i.inviter WHERE i.code = ?")
     .bind(item.inviteCode || "").first<{ message: string; name: string | null }>();
   const name = letter?.name || "a wanderer";
-  z.send(session, letter ? (letter.message || name + " has sent for you. There is room beside the fire.") + "\n— " + name : "The folds have worn the writing away.");
-  return true;
+  return letter ? (letter.message || name + " has sent for you. There is room beside the fire.") + "\n— " + name : "The folds have worn the writing away.";
 }

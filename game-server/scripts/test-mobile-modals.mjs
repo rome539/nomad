@@ -241,6 +241,25 @@ try {
   assert.equal(await page.$eval('#bench .mud-description',e=>e.hidden),false,'Look reveals description');
   await page.$eval('#bench .mud-reader .acts button',e=>e.click());
   assert.equal(await page.$eval('#bench .mud-description',e=>e.hidden),true,'Look collapses description');
+  // T13 compact, by the keyboard: the second twin is chosen, asked for and shown
+  {
+    const twins=['one','two'].map((r,i)=>({...item(i),row:'twin-'+r,rows:['twin-'+r],name:'a short sword',n:1,description:'A short sword.'}));
+    await page.evaluate(({s,twins})=>{sent=[];renderBench({...s,atGate:true,inGatehouse:true,loadouts:[],pack:twins})},{s:bench,twins});
+    await (await page.$$('#bpack .mud-row'))[1].focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.$$eval('#bpack .mud-row',els=>els.map(e=>e.getAttribute('aria-pressed')).join()),'false,true','T13 the second row is the chosen one');
+    await page.$eval('#bench .mud-reader .acts button',e=>e.focus());
+    await page.keyboard.press('Enter');
+    const ask=await page.evaluate(()=>sent.at(-1));
+    assert.deepEqual([ask.t,ask.source,ask.row],['inspect','pack','twin-two'],'T13');
+    await page.evaluate(req=>inspectTold({req,text:'the second'}),ask.req);
+    assert.deepEqual(await page.$eval('#bench .mud-reader',e=>[e.querySelector('.mud-description').textContent,e.querySelector('.acts button').getAttribute('aria-expanded')]),['the second','true'],'T13 shown, and the button says it is open');
+    // T16 the row is gone: the window is drawn again without it and says so, and no twin is chosen for you
+    await page.evaluate(({s,twins})=>renderBench({...s,atGate:true,inGatehouse:true,loadouts:[],pack:[twins[0]],note:'It is not where it was. Look again.'}),{s:bench,twins});
+    assert.match(await page.$eval('#bnote',e=>e.textContent),/not where it was/,'T16');
+    assert.equal(await page.$$eval('#bpack .mud-row.chosen',els=>els.length),0,'T16 the twin is not read in its place');
+    await page.evaluate(s=>renderBench({...s,atGate:true,inGatehouse:true,loadouts:[],pack:s.pack}),bench);
+  }
   await page.$eval('#bench .loadout-opener',e=>e.click());
   await page.type('#bench-loadouts input','Travel');
   await page.$eval('#bench-loadouts .loadout-line:last-child button',e=>e.click());
@@ -320,6 +339,26 @@ try {
   },bench);
   await page.$eval('#bpack .acts button',e=>e.click());
   assert.equal(await page.$eval('#bpack .mud-description',e=>e.hidden),false,'classic retains Look');
+  // T12 classic: the second of two twins asks for, and shows, its own row
+  const twins=['one','two'].map((r,i)=>({...item(i),row:'twin-'+r,rows:['twin-'+r],name:'a short sword',n:1,description:'A short sword.'}));
+  const asked=()=>page.evaluate(()=>sent.filter(f=>f.t==='inspect').at(-1));
+  await page.evaluate(({s,twins})=>{sent=[];renderBench({...s,atGate:true,pack:twins})},{s:bench,twins});
+  await page.$$eval('#bpack .bitem',els=>{for(const e of els)[...e.querySelectorAll('button')].find(b=>b.textContent==='Look').click()});
+  const two=await page.evaluate(()=>sent.filter(f=>f.t==='inspect'));
+  assert.deepEqual(two.map(f=>[f.source,f.row]),[['pack','twin-one'],['pack','twin-two']],'T12 each asks by its row');
+  await page.evaluate(([a,b])=>{inspectTold({req:b.req,text:'the second'});inspectTold({req:a.req,text:'the first'})},two);
+  assert.deepEqual(await page.$$eval('#bpack .mud-description',els=>els.map(e=>e.textContent)),['the first','the second'],'T12 each shows its own answer');
+  // the trade window: each copy its own row, and the one pressed is the one sent
+  await page.evaluate(()=>{closeBench();renderSwap({partner:'Ally',pack:[{row:'s1',itemId:'sword',name:'a sword',tag:'sound',pool:'',n:1},{row:'s2',itemId:'sword',name:'a sword',tag:'battered, mint #4',pool:'',n:1}],yourOffer:[],theirOffer:[{itemId:'cap',name:'a cap',tag:'failing'}]})});
+  assert.match(await page.$eval('#swap',e=>e.textContent),/a sword \[sound\][^]*a sword \[battered, mint #4\][^]*a cap \[failing\]/,'wear and seal on both sides');
+  await page.$$eval('#swap .trow button',els=>els[1].click());
+  assert.deepEqual(await page.evaluate(()=>[sent.at(-1).action,sent.at(-1).row]),['offer','s2'],'the second copy is offered');
+  await page.evaluate(()=>closeSwap());
+  // T14 the forge row asks for the recipe, not the piece you own
+  await page.evaluate(s=>{closeBench();renderForge({scrap:9,recipes:[{...s[0],description:'A blade.'}],read:[]})},items.map(({row,rows,...r})=>r));
+  await page.$$eval('#frecipes button',els=>els.find(b=>b.textContent==='Look').click());
+  assert.deepEqual([(await asked()).source,(await asked()).row],['recipe','0'],'T14');
+  await page.evaluate(s=>{closeForge();renderBench({...s,atGate:true,inGatehouse:true,loadouts:[],pack:s.pack.map(it=>({...it,description:'A real description.'}))});sent=[]},bench);
   await page.$eval('#bpack .acts button:nth-child(2)',e=>e.click());
   assert.equal(await page.evaluate(()=>sent.at(-1).action),'equip','classic uses the same equipment command');
   assert(await page.$eval('#bench .list-tools .loadout-opener',e=>e.getClientRects().length>0),'classic keeps loadouts accessible');

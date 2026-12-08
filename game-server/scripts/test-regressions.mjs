@@ -1072,9 +1072,9 @@ try {
     const tmpl = { id: 'gravestone-shield', name: 'a gravestone shield', slot: 'shield', description: 'A slab of headstone with a strap riveted on.' };
     const z = { env: { DB: D1 }, sessions: new Map([['me', me], ['you', luna]]), outOfWorld: () => true, inGatehouse: new Set(['me', 'you']),
       send: (s, t) => { if (s === me) said.push(t); }, sendGateCtx: async () => {}, sendStatus() {}, markSimDirty() {},
-      world: { itemTemplates: new Map([['gravestone-shield', tmpl]]), rooms: new Map(), regions: new Map(), mobTemplates: new Map() },
+      world: { itemTemplates: new Map([['gravestone-shield', tmpl]]), entryRooms: new Set(['gate']), forgeRecipes: [], rooms: new Map(), regions: new Map(), mobTemplates: new Map() },
       equippedItem: (s, slot) => { const c = s.items.find((i) => i.equipped && z.world.itemTemplates.get(i.itemId)?.slot === slot); return c ? { carried: c, tmpl: z.world.itemTemplates.get(c.itemId) } : null; },
-      findCarried: () => undefined, litFor: () => true, inCombat: () => false, conditionWord: () => '', carriesLight: () => false, burdened: () => false, bloodOn: new Map(), carvings: new Map(), inDen: new Map(), dens: new Map(),
+      gateServes: () => true, findCarried: () => undefined, litFor: () => true, inCombat: () => false, conditionWord: () => '', carriesLight: () => false, burdened: () => false, bloodOn: new Map(), carvings: new Map(), inDen: new Map(), dens: new Map(),
       phases: new Map(), events: new Map(), bandOf: () => 'upper', regionOf: () => '', wallOf: () => new Set(), walkedOf: () => new Set() };
     for (const [line, want] of [['look lunapilot grave', /Lunapilot's gravestone shield\. A slab of headstone/], ['look shield on luna', /Lunapilot's gravestone shield/], ["look luna's gravestone", /Lunapilot's gravestone shield/]]) {
       said.length = 0;
@@ -1119,9 +1119,9 @@ try {
       items: Object.keys(tm).map((id) => ({ rowId: id, itemId: id, serial: null, equipped: true, condition: 70 })) };
     const z = { env: { DB: D1 }, sessions: new Map([['me', me]]), outOfWorld: () => true, inGatehouse: new Set(['me']), bloodOn: new Map([['me', [Date.now()]]]),
       send: (s, t) => { if (s === me) said.push(t); }, sendGateCtx: async () => {}, sendStatus() {}, markSimDirty() {},
-      world: { itemTemplates: new Map(Object.entries(tm)), rooms: new Map(), regions: new Map(), mobTemplates: new Map(), exits: new Map() },
+      world: { itemTemplates: new Map(Object.entries(tm)), entryRooms: new Set(), forgeRecipes: [], rooms: new Map(), regions: new Map(), mobTemplates: new Map(), exits: new Map() },
       equippedItem: (s, slot) => { const c = s.items.find((i) => i.equipped && tm[i.itemId]?.slot === slot); return c ? { carried: c, tmpl: tm[c.itemId] } : null; },
-      findCarried: () => undefined, litFor: () => true, inCombat: () => false, conditionWord: () => '', carriesLight: () => false, burdened: () => false, reachable: () => true,
+      displayName: (c) => tm[c.itemId].name, gateServes: () => false, gateRefusal: (_, t) => t, findCarried: () => undefined, litFor: () => true, inCombat: () => false, conditionWord: () => '', carriesLight: () => false, burdened: () => false, reachable: () => true,
       carvings: new Map(), inDen: new Map(), dens: new Map(), phases: new Map(), events: new Map(), bandOf: () => 'upper', regionOf: () => '', wallOf: () => new Set(), walkedOf: () => new Set() };
     const read = (await handleGatehouse(z, me, 'look me'), said.join(' '));
     assert.match(read, /blood on you that is not a beast's/, 'the blood on your hands');
@@ -2533,18 +2533,16 @@ try {
   });
   // 2026-11-08: a lantern looked at in the gatehouse never said its well.
   check('a lantern looked at by the fire says how much fat is in its well', () => {
-    const v = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
-    const fn = v.slice(v.indexOf('export async function lookKeepingItem'), v.indexOf('return null;', v.indexOf('export async function lookKeepingItem')));
-    assert.match(fn, /isLantern\(carried\.itemId\) \? " " \+ light\.wellWords\(light\.wellOf\(session, carried\), carried\.itemId\)/, 'in the pack');
-    assert.match(fn, /isLantern\(it\.itemId\) \? " " \+ light\.wellWords\(it\.fuel \?\? 0, it\.itemId\)/, 'in the lockbox or vault');
+    const v = readFileSync(new URL('../src/inspect.ts', import.meta.url), 'utf8');
+    assert.match(v, /isLantern\(i\.itemId\) \? " " \+ light\.wellWords\(onBody \? light\.wellOf\(s, i\) : i\.fuel \?\? 0, i\.itemId\)/, 'on you, or put by');
   });
-  check('a look at your own thing says where it is, as the slate does: pack, hand, on you, lockbox, vault (2026-12-07)', () => {
-    const v = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
-    const fn = v.slice(v.indexOf('export async function lookKeepingItem'), v.indexOf('return null;', v.indexOf('export async function lookKeepingItem')));
-    assert.match(fn, /const where = carried\.equipped \? \(t\.slot === "weapon" \|\| t\.slot === "shield" \? "In your hand" : "On you"\) : "In your pack";/, 'pack, hand or on you');
-    assert.match(fn, /return `\$\{where\}: \$\{z\.gearName\(t\.id, z\.displayName\(carried\)\)\}/, 'said first');
-    assert.match(fn, /return `In your \$\{key\}: \$\{z\.gearName\(t\.id\)\}/, 'lockbox or vault, said first');
-    assert.match(readFileSync(new URL('../scripts/test-look.mjs', import.meta.url), 'utf8'), /the lockbox says so/, 'and the world test reads all three');
+  check('a look at your own thing says where it is, and a look never takes the first of several (2026-12-08)', () => {
+    const look = readFileSync(new URL('../scripts/test-look.mjs', import.meta.url), 'utf8');
+    assert.match(look, /the lockbox says so/, 'the world test reads each place');
+    for (let n = 1; n <= 25; n++) if (![12, 13].includes(n)) assert.ok(look.includes(`T${String(n).padStart(2, '0')}`), `the world test runs T${n}`);
+    const win = readFileSync(new URL('../scripts/test-mobile-modals.mjs', import.meta.url), 'utf8');
+    for (const w of ['drop asks', 'salvage asks', 'forge asks', 'the battered spare is thrown', 'the copy offered crossed']) assert.ok(look.includes(w), 'the world test: ' + w);
+    for (const n of ['T12', 'T13', 'T14', 'T16']) assert.ok(win.includes(n), `the window test runs ${n}`);
   });
   // 2026-11-08: a lantern filled while lit lost the lump and its unburned fat
   // when the connection or the server went: the burning well lived only in memory.
@@ -12023,7 +12021,7 @@ try {
     assert.match(v, /REFLECTING_ROOMS\.has\(session\.roomId\) && !events\.tideFlooded/, 'a face only in a still pool');
     assert.match(readFileSync(new URL('../src/detail.ts', import.meta.url), 'utf8'), /const COMMON_NEEDS: Record<string, RegExp>/, 'common water, bones, ash need the room to say so');
     assert.match(v, /for \(const b of bodyRefs\(z, session\.roomId\)\)/, 'a body is looked up in the list the room shows');
-    assert.match(v, /const floorInst = /, 'one-of-a-kind floor things answer look');
+    assert.match(readFileSync(new URL('../src/inspect.ts', import.meta.url), 'utf8'), /z\.groundInstances\.get\(s\.roomId\)/, 'one-of-a-kind floor things answer look');
     assert.match(readFileSync(new URL('../src/parser.ts', import.meta.url), 'utf8'), /return \{ verb, arg: restWords\[0\] === "up" \? "sky" : "ground" \};/, 'look up and down');
     assert.match(readFileSync(new URL('../scripts/test-look.mjs', import.meta.url), 'utf8'), /PASS: one rule for who is seen/, 'and the world test runs them');
   });
@@ -12069,7 +12067,7 @@ try {
   check('the forge says what a piece is, as the pack window does, and look reads it off the slate (2026-12-07)', () => {
     const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
     assert.match(g, /stat: z\.itemStat\(t\)\.replace\(\/\^ \\\(\|\\\)\$\/g, ""\),\n[^]*?description: t\.description \?\? "",/, 'each recipe carries its description');
-    assert.match(g, /const slate = slateLook\(z, target\);/, 'look reads the slate');
+    assert.match(g, /\["equipped", "pack", "lockbox", "vault", "recipe"\]/, 'look reads the slate');
     assert.match(readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), /forgeItemNode=function\(it\)\{var source=originalForgeItem\(it\);addItemDescription\(it,'recipe',source\);/, 'the recipe row has the Look button');
     assert.match(readFileSync(new URL('../scripts/test-look.mjs', import.meta.url), 'utf8'), /the window carries what the piece is/, 'and the world test runs it');
     // WHAT KIND OF PIECE beside the name, as in the pack (rome, 2026-12-07: the description alone was not it)

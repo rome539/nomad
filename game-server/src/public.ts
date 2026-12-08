@@ -926,7 +926,7 @@ export const PAGE = `<!doctype html>
   #forge .bitem:last-child { border-bottom: none; }
   #forge .bitem .nm { color: var(--cream); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
   #forge .bitem .nm .stat { color: var(--bone); }
-  #forge .bitem .nm .rar { color: var(--dim); }
+  #forge .bitem .nm .rar, #swap .nm .rar { color: var(--dim); }
   #forge .bitem .cost { font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
   #forge .bitem .tags {
     color: var(--bone); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
@@ -2459,8 +2459,8 @@ export const PAGE = `<!doctype html>
 </style>
 <style>
 body[data-modal-layout="classic"] .bench-capacity,body[data-modal-layout="classic"] .mud-reader{display:none!important}
-#bench .mud-description{margin:8px 0;color:var(--bone);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-#bench .mud-description[hidden]{display:none!important}
+:is(#bench,#forge) .mud-description{margin:8px 0;color:var(--bone);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+:is(#bench,#forge) .mud-description[hidden]{display:none!important}
 #trade .trow>.tdesc{flex:1 1 100%;margin:4px 0 2px;color:var(--bone);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 #bench .list-tools .loadout-opener{background:transparent;border:1px solid var(--border2);border-radius:5px;color:var(--gold);padding:7px 10px;font:inherit;cursor:pointer}
 #bench .list-tools .loadout-opener[hidden]{display:none}
@@ -6547,6 +6547,8 @@ async function connect() {
       thunderFar(); // a storm too far off to see, or one still building
     } else if (f.t === "kept") {
       keySaveNudge("kept"); // the first thing put away this session
+    } else if (f.t === "inspect") {
+      inspectTold(f); // a window's Look, answered
     } else if (f.t === "bench") {
       if (f.open) { renderBench(f); } else closeBench();
     } else if (f.t === "trade") {
@@ -8599,12 +8601,14 @@ function swapRow(it, action, pool) {
   nm.className = "nm";
   nm.appendChild(gearNameSpan(it.name, it.rarity, it.slot));
   if (it.n > 1) nm.appendChild(document.createTextNode(" (x" + it.n + ")"));
+  // Which copy it is, on both sides of the table: its wear and its seal.
+  if (it.tag) { var tg = document.createElement("span"); tg.className = "rar"; tg.textContent = " [" + it.tag + "]"; nm.appendChild(tg); }
   wrap.appendChild(nm);
   if (action) {
     var b = document.createElement("button");
     b.type = "button";
     b.textContent = action === "offer" ? "offer" : "take back";
-    b.addEventListener("click", function () { swapSend(action, it.itemId, pool); });
+    b.addEventListener("click", function () { swapSend(action, it.row || it.itemId, pool); });
     wrap.appendChild(b);
   }
   return wrap;
@@ -8945,24 +8949,37 @@ document.getElementById('modallayoutbtn').addEventListener('click',function(){
  if(tradeEl.classList.contains('open')&&modalStates.trade)renderTrade(modalStates.trade);
  if(forgeEl.classList.contains('open')&&modalStates.forge)renderForge(modalStates.forge);
 });
+// LOOK ASKS FOR THE ROW IT IS ON (2026-12-08). Each Look sends the row and where it
+// is kept, and the server reads that one thing out in the words typing gives. The
+// description the row came with shows until the answer lands, or with no line at all.
+var inspectAsked={},inspectSeq=0;
+function inspectAsk(it,place,description){
+ var what=it.look||(place==='recipe'?{source:'recipe',row:String(it.id)}:it.row!=null&&it.row!==''?{source:place,row:String(it.row)}:null);
+ if(!what||!ws||ws.readyState!==1)return;
+ var req=++inspectSeq;inspectAsked[req]=description;
+ ws.send(JSON.stringify({v:0,t:'inspect',source:what.source,row:what.row,req:req}));
+}
+function inspectTold(f){
+ var description=inspectAsked[f.req];delete inspectAsked[f.req];
+ if(description)setNote(description,f.text);
+}
+function lookToggle(it,place,cls){
+ var description=document.createElement('p');description.className=cls;description.id='mud-description-'+place+'-'+(it.row??it.id)+(typeof it.w==='number'?'-'+it.w:'');description.hidden=true;description.textContent=it.description;
+ var look=document.createElement('button');look.type='button';look.textContent='Look';look.setAttribute('aria-expanded','false');look.setAttribute('aria-controls',description.id);
+ look.addEventListener('click',function(){description.hidden=!description.hidden;look.setAttribute('aria-expanded',String(!description.hidden));look.textContent=description.hidden?'Look':'Hide description';if(!description.hidden)inspectAsk(it,place,description)});
+ return {look:look,description:description};
+}
 function addItemDescription(it,place,source){
  var acts=source.querySelector('.acts');
- if(it.description){
-  var description=document.createElement('p');description.className='mud-description';description.id='mud-description-'+place+'-'+(it.row??it.id)+(typeof it.w==='number'?'-'+it.w:'');description.hidden=true;description.textContent=it.description;
-  var look=document.createElement('button');look.type='button';look.textContent='Look';look.setAttribute('aria-expanded','false');look.setAttribute('aria-controls',description.id);
-  look.addEventListener('click',function(){description.hidden=!description.hidden;look.setAttribute('aria-expanded',String(!description.hidden));look.textContent=description.hidden?'Look':'Hide description'});
-  acts.prepend(look);source.insertBefore(description,acts);
- }
+ if(it.description){var d=lookToggle(it,place,'mud-description');acts.prepend(d.look);source.insertBefore(d.description,acts)}
 }
 
 // THE KEEPER'S SHELF CAN BE LOOKED AT (rome, 2026-10-23): the classic row gets
 // the same Look toggle, its description folding open under the row.
 function tradeDescription(it,place,source){
  if(!it.description)return;
- var description=document.createElement('p');description.className='mud-description tdesc';description.id='mud-description-'+place+'-'+(it.row??it.id)+(typeof it.w==='number'?'-'+it.w:'');description.hidden=true;description.textContent=it.description;
- var look=document.createElement('button');look.type='button';look.textContent='Look';look.setAttribute('aria-expanded','false');look.setAttribute('aria-controls',description.id);
- look.addEventListener('click',function(){description.hidden=!description.hidden;look.setAttribute('aria-expanded',String(!description.hidden));look.textContent=description.hidden?'Look':'Hide description'});
- var buy=source.querySelector('button.tbuy')||source.querySelector(':scope>button');if(buy)source.insertBefore(look,buy);else source.appendChild(look);source.appendChild(description);
+ var d=lookToggle(it,place,'mud-description tdesc');
+ var buy=source.querySelector('button.tbuy')||source.querySelector(':scope>button');if(buy)source.insertBefore(d.look,buy);else source.appendChild(d.look);source.appendChild(d.description);
 }
 
 // Compact item lists share one selected-item reading and action area.

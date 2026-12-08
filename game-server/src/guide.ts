@@ -263,7 +263,14 @@ export const GUIDE_PAGE = `<!doctype html>
     pick up: the walls, the water, the graves, the trees. Most places have more to say
     than their first paragraph. It needs light. <code>look east</code> (or any
     direction) names the country that way; big things carry far, small ones do not,
-    and fog and the dark take it unless the moon is full.</dd>
+    and fog and the dark take it unless the moon is full.<br>
+    When a name could mean more than one thing you are shown the list, and
+    <code>look 2</code> reads the second. To say which at once:
+    <code>look pack mace</code>, <code>look equipped mace</code>,
+    <code>look lockbox mace</code>, <code>look vault mace</code> (at a gate),
+    <code>look ground mace</code>, <code>look recipe mace</code> (in the gatehouse),
+    <code>look shelf mace</code> (where you keep a shelf), or
+    <code>look mint 12</code> for a sealed piece by its number.</dd>
     <dt><code>go &lt;direction&gt;</code>, or <code>n s e w u d</code></dt>
     <dd>Move. The fen is the one crossing that weighs you: it carries you and what
     keeps you alive (rations, torches, dressings) and no more than 6 other things.</dd>
@@ -299,7 +306,8 @@ export const GUIDE_PAGE = `<!doctype html>
     opening. Under a third of your health you hit softer and fumble more, and so does
     everything else.</dd>
     <dt><code>throw &lt;item&gt; at &lt;foe&gt;</code> (hurl)</dt>
-    <dd>Its weight plus your arm, and then it is on the floor. One throw a beat.</dd>
+    <dd>Its weight plus your arm, and then it is on the floor. One throw a beat. With
+    several by that name, a spare goes before the one in use, the most worn first.</dd>
     <dt><code>stance reckless|steady|guarded</code></dt>
     <dd>Hit harder and take more, neither, or hit softer and take less. Change it any
     time.</dd>
@@ -325,7 +333,8 @@ export const GUIDE_PAGE = `<!doctype html>
     <dt><code>get &lt;item&gt;</code> (take) / <code>drop &lt;item&gt;</code></dt>
     <dd>Pick up and put down. Past a few loose pieces of gear the pack rides loud, so
     dropping is also how you get quiet mid-chase. A sealed thing set down loses its
-    seal.</dd>
+    seal. When copies differ you are asked which: <code>drop 2</code>,
+    <code>drop pack mace</code> or <code>drop mint 12</code>.</dd>
     <dt><code>equip &lt;item&gt;</code> (wear, wield) / <code>remove &lt;item&gt;</code></dt>
     <dd>Put armour or a shield on, and take it off. The best weapon in your pack is the
     one you fight with.</dd>
@@ -379,7 +388,7 @@ export const GUIDE_PAGE = `<!doctype html>
     or <code>job drop</code>.</dd>
     <dt><code>salvage &lt;gear&gt;</code> (scrap)</dt>
     <dd>Break gear down at the vice for scrap iron. The rarer the piece, the bigger the
-    pile.</dd>
+    pile. When copies differ you are asked which, as with <code>drop</code>.</dd>
     <dt><code>smelt</code></dt>
     <dd>Five scrap iron into one bar of iron at the brazier.</dd>
     <dt><code>forge [item]</code> (craft), <code>forge inspect [gear]</code></dt>
@@ -477,7 +486,8 @@ export const GUIDE_PAGE = `<!doctype html>
     voice.</dd>
     <dt><code>deal &lt;name&gt;</code></dt>
     <dd>Trade item for item with someone in the same room, anywhere. Both sides lay
-    goods down, and changing the table unshakes both hands. Anything off your body can
+    goods down, each copy with its own wear and seal, and changing the table unshakes
+    both hands. Anything off your body can
     cross, sealed things and journals included; what you are wearing cannot. Steel
     drawn on either side calls it off.</dd>
     <dt><code>emote &lt;words&gt;</code></dt>

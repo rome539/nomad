@@ -11,12 +11,31 @@ import type { Session } from "./zone-types";
 import { type CarriedItem, deedsOwner, loadContainer, transferItems } from "./world";
 import { uuid } from "./rng";
 import { PACK_CAP, PACK_FOOD_CAP, PACK_TORCH_CAP, PACK_DRESSING_CAP, TORCH_ITEM } from "./zone-data";
+import { keyOf, alike, tagsOf } from "./inspect";
+import { copyCounts } from "./lore";
 import { gatehouseFolk, gatehouseFeed } from "./gate";
 import { findPlayerIn } from "./verbs";
 
+// One copy on the table, and how it read when it was laid there (2026-12-08): both
+// sides see its own name, wear and seal, and a hand is only shaken on that.
 export interface DealItem {
   rowId: string;
   itemId: string;
+  name?: string;
+  tag?: string;
+}
+// A map or a journal says how much is in it, as the pack does.
+async function laid(z: ZoneDO, owner: Session, c: CarriedItem): Promise<DealItem> {
+  const count = (await copyCounts(z, owner, [c])).get(c.rowId) ?? "";
+  return { rowId: c.rowId, itemId: c.itemId, name: z.displayName(c) + count, tag: tagsOf(z, c.itemId, c).join(", ") };
+}
+async function changed(z: ZoneDO, owner: Session, offer: DealItem[], held: CarriedItem[]): Promise<boolean> {
+  for (const [i, o] of offer.entries()) {
+    if (o.name === undefined) continue;
+    const now = await laid(z, owner, held[i]!);
+    if (now.name !== o.name || now.tag !== o.tag) return true;
+  }
+  return false;
 }
 
 export interface Deal {
@@ -160,14 +179,26 @@ export async function handleSwap(z: ZoneDO, session: Session, frame: any): Promi
     const already = mine ? deal.offerA : deal.offerB;
     const pools = await tradePools(z, session, deal.gatehouse);
     if (deal.settling || z.deals.get(deal.id) !== deal || deal.offerA.length + deal.offerB.length >= 16) return;
-    const hit = pools.find((p) => p.item.itemId === row && p.pool === pool && !already.some((o) => o.rowId === p.item.rowId));
+    // THE COPY PRESSED, by its row. A second press on a stack reaches the next one of
+    // the same thing. A page from before this names the make: good only while every
+    // copy of it is the same thing.
+    const here = pools.filter((p) => p.pool === pool);
+    const free = (p: { item: CarriedItem }) => !already.some((o) => o.rowId === p.item.rowId);
+    const key = (p: { item: CarriedItem }) => keyOf(z, pool || "pack", p.item);
+    const pressed = here.find((p) => p.item.rowId === row);
+    const make = pressed ? [] : here.filter((p) => p.item.itemId === row && free(p));
+    const hit = pressed ? (free(pressed) ? pressed : here.find((p) => free(p) && key(p) === key(pressed)))
+      : make.length && alike(z, make.map((p) => p.item)) ? make[0] : undefined;
     if (!hit) { await sendDeal(z, session, deal, "You've nothing more like that to lay down."); return; }
-    already.push({ rowId: hit.item.rowId, itemId: hit.item.itemId });
+    const item = await laid(z, session, hit.item);
+    if (deal.settling || z.deals.get(deal.id) !== deal || already.some((o) => o.rowId === item.rowId)) return;
+    already.push(item);
     deal.confirmA = false; deal.confirmB = false; // any change un-shakes both hands
   } else if (action === "unoffer") {
     const row = typeof frame.row === "string" ? frame.row : "";
     const list = mine ? deal.offerA : deal.offerB;
-    const idx = list.findIndex((o) => o.itemId === row);
+    const byRow = list.findIndex((o) => o.rowId === row);
+    const idx = byRow !== -1 ? byRow : list.findIndex((o) => o.itemId === row);
     if (idx !== -1) list.splice(idx, 1);
     deal.confirmA = false; deal.confirmB = false;
   } else if (action === "confirm") {
@@ -199,7 +230,7 @@ export async function sendDeal(z: ZoneDO, session: Session, deal: Deal, note?: s
   const yourOffer = mine ? deal.offerA : deal.offerB;
   const theirOffer = mine ? deal.offerB : deal.offerA;
   const other = z.sessions.get(otherOf(deal, session.pubkey));
-  const nameOf = (o: DealItem) => world.itemTemplates.get(o.itemId)?.name ?? o.itemId;
+  const nameOf = (o: DealItem) => o.name ?? world.itemTemplates.get(o.itemId)?.name ?? o.itemId;
   // Rarity and slot ride every row on both sides of the deal: the client paints
   // a gear name by its tier wherever it draws one, and a slot is how it knows a
   // row IS gear (a ration has a rarity too, and must never wear a colour).
@@ -207,13 +238,15 @@ export async function sendDeal(z: ZoneDO, session: Session, deal: Deal, note?: s
     const t = world.itemTemplates.get(o.itemId);
     return { rarity: t?.rarity ?? "common", slot: t?.slot ?? "" };
   };
-  const goods = new Map<string, { itemId: string; name: string; rarity: string; slot: string; pool: "" | "lockbox" | "vault"; n: number }>();
-  for (const { item: c, pool } of await tradePools(z, session, deal.gatehouse)) {
+  const goods = new Map<string, { row: string; itemId: string; name: string; tag: string; rarity: string; slot: string; pool: "" | "lockbox" | "vault"; n: number }>();
+  const pools = await tradePools(z, session, deal.gatehouse);
+  const counts = await copyCounts(z, session, pools.map((p) => p.item));
+  for (const { item: c, pool } of pools) {
     if (yourOffer.some((o) => o.rowId === c.rowId)) continue;
     const t = world.itemTemplates.get(c.itemId);
     if (!t) continue;
-    const key = pool + ":" + t.id;
-    const g = goods.get(key) ?? { itemId: t.id, name: t.name, rarity: t.rarity, slot: t.slot, pool, n: 0 };
+    const key = pool + ":" + keyOf(z, pool || "pack", c); // copies that differ are rows of their own
+    const g = goods.get(key) ?? { row: c.rowId, itemId: t.id, name: z.displayName(c) + (counts.get(c.rowId) ?? ""), tag: tagsOf(z, t.id, c).join(", "), rarity: t.rarity, slot: t.slot, pool, n: 0 };
     g.n += 1;
     goods.set(key, g);
   }
@@ -221,8 +254,8 @@ export async function sendDeal(z: ZoneDO, session: Session, deal: Deal, note?: s
     session.ws.send(JSON.stringify({
       v: 0, t: "swap", open: true, pending: false,
       partner: other?.name ?? "someone who just stepped away",
-      yourOffer: yourOffer.map((o) => ({ itemId: o.itemId, name: nameOf(o), ...tierOf(o) })),
-      theirOffer: theirOffer.map((o) => ({ itemId: o.itemId, name: nameOf(o), ...tierOf(o) })),
+      yourOffer: yourOffer.map((o) => ({ row: o.rowId, itemId: o.itemId, name: nameOf(o), tag: o.tag ?? "", ...tierOf(o) })),
+      theirOffer: theirOffer.map((o) => ({ itemId: o.itemId, name: nameOf(o), tag: o.tag ?? "", ...tierOf(o) })),
       yourConfirm: mine ? deal.confirmA : deal.confirmB,
       theirConfirm: mine ? deal.confirmB : deal.confirmA,
       pack: [...goods.values()],
@@ -360,6 +393,8 @@ async function settleDeal(z: ZoneDO, deal: Deal): Promise<void> {
     };
     const aHits = await resolve(a, offerA);
     const bHits = await resolve(b, offerB);
+    // repaired, worn down, sealed or written in since it was laid down: not what was shaken on
+    const differs = !!aHits && !!bHits && (await changed(z, a, offerA, aHits.map((h) => h.item)) || await changed(z, b, offerB, bHits.map((h) => h.item)));
     if (z.deals.get(deal.id) !== deal || !deal.confirmA || !deal.confirmB
         || z.sessions.get(a.pubkey) !== a || z.sessions.get(b.pubkey) !== b
         || !together(z, deal, a, b) || z.inCombat(a) || z.inCombat(b)) return;
@@ -393,11 +428,11 @@ async function settleDeal(z: ZoneDO, deal: Deal): Promise<void> {
     const roomOk = aHits && bHits
       && fits(b, offerB, aHits.map((h) => h.item))
       && fits(a, offerA, bHits.map((h) => h.item));
-    if (!aHits || !bHits || !roomOk) {
+    if (!aHits || !bHits || differs || !roomOk) {
       deal.confirmA = false; deal.confirmB = false;
-      if (aHits) deal.offerA = aHits.map((h) => ({ rowId: h.item.rowId, itemId: h.item.itemId }));
-      if (bHits) deal.offerB = bHits.map((h) => ({ rowId: h.item.rowId, itemId: h.item.itemId }));
-      const note = !aHits || !bHits
+      if (aHits) deal.offerA = await Promise.all(aHits.map((h) => laid(z, a, h.item)));
+      if (bHits) deal.offerB = await Promise.all(bHits.map((h) => laid(z, b, h.item)));
+      const note = !aHits || !bHits || differs
         ? "Something on the table changed — recheck the goods and shake again."
         : "There's no room for this trade in one of your packs — trim it down and shake again.";
       await sendDeal(z, a, deal, note);

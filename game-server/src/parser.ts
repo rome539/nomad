@@ -463,6 +463,8 @@ export const HELP_TEXT = [
   "",
   "GETTING ABOUT",
   "  look [thing]       (l) the room, or anything in it. 'look east' for a bearing",
+  "  look vault mace    one place: pack, equipped, lockbox, vault, ground, recipe",
+  "  look mint 12       a sealed piece by its number",
   "  n s e w u d        go that way (or 'go north')",
   "  in / out           into a gatehouse or your den, and back out",
   "  listen [dir]       hear what is in the rooms around you",
