@@ -538,11 +538,17 @@ try {
       const p = await pair();
       const txt = await jobs.cmdJob(z, me, '', true);
       assert.match(txt, /With more than one note, say which/);
+      for (const bare of ['hand in', 'hand in note', 'drop']) { // 2026-12-08: bare, it settled whichever was ready
+        const asked = await jobs.cmdJob(z, me, bare, true);
+        assert.ok(/say which/.test(asked) && asked.includes(jobs.jobLine(z, p.hunt)) && asked.includes(jobs.jobLine(z, p.gather)), bare + ' asks which of the two: ' + asked);
+        assert.ok(z.jobsTaken.has(p.h) && z.jobsTaken.has(p.g), 'and touches neither');
+      }
       const num = (j) => z.jobBoards.get(key).jobs.findIndex((x) => x.id === j.id) + 1;
       assert.match(await jobs.cmdJob(z, me, 'hand in ' + num(p.gather), true), /He wants/, 'by number: the gather');
       assert.ok(z.jobsTaken.has(p.h));
       assert.match(await jobs.cmdJob(z, me, 'hand in zzz', true), /no note of his for that/);
       assert.match(await jobs.cmdJob(z, me, 'hand in dead', true), /hears you out/, 'by a word: the hunt');
+      assert.match(await jobs.cmdJob(z, me, 'hand in', true), /He wants/, 'with one left it needs no naming');
       assert.match(await jobs.cmdJob(z, me, 'drop ' + num(p.gather), true), /tear/);
       assert.equal(z.jobsTaken.size, 0);
     }
@@ -599,27 +605,62 @@ try {
     const odds = shelf / (shelf + food);
     assert.ok(odds > 0.12 && odds < 0.33, 'about one in four off the shelf: ' + odds.toFixed(2));
 
-    // what he set aside goes back when nobody took the work, and is gone when they did
+    // HIS STOCK IS PUT BY FOR THE NOTE (2026-12-08: one bar set aside for a posting was
+    // paid to two who did it, and a note torn up never gave its bar back)
     const iron = () => gateMod.matLeft(z, 'iron');
-    const ironJob = () => { for (let i = 0; i < 6000; i++) { const j = jobs.postBoard(z, jobs.boardKeyAt(z, gate), now).find((x) => x.goods?.[0][0] === 'iron' && x.kind !== 'gather'); if (j) return j; } throw new Error('no iron'); };
-    z.jobBoards.clear(); z.fenceMats.delete('iron');
-    const full = iron();
-    const unt = ironJob();
-    const aside = z.jobBoards.get(jobs.boardKeyAt(z, gate)).jobs.flatMap((j) => j.goods ?? []).filter(([id]) => id === 'iron').reduce((a, [, n]) => a + n, 0); // one board may set it aside twice
-    assert.ok(aside >= unt.goods[0][1]);
-    assert.equal(iron(), full - aside, 'set aside as it is posted');
-    z.jobBoards.get(jobs.boardKeyAt(z, gate)).next = now - 1; jobs.tickJobs(z, now);
-    assert.equal(iron(), full, 'and put back when the board comes down untaken');
-    const kept = ironJob();
-    await jobs.take(z, me, kept);
-    const line = jobs.boardLines(z, me).find((l) => l.includes(jobs.jobLine(z, kept)));
-    assert.match(line, /Pays: a bar of forge iron( ×2)?, off his shelf\./, 'the board names it: ' + line);
-    assert.match((await jobs.boardFrame(z, me)).notes[0].pay, /forge iron.*off his shelf/, 'the window too');
-    z.jobBoards.get(jobs.boardKeyAt(z, gate)).next = now - 1; jobs.tickJobs(z, now);
-    assert.equal(iron(), full - kept.goods[0][1], 'taken work keeps what is its own');
-    const t = myJob(); t.done = true; t.count = t.job.n; t.tally = t.job.parts?.map((p) => p.n);
-    assert.match(await jobs.handIn(z, me), /Off his shelf he hands you a bar of forge iron/, 'and is paid it');
-    assert.equal(me.items.filter((c) => c.itemId === 'iron').length, kept.goods[0][1]);
+    const bKey = jobs.boardKeyAt(z, gate);
+    const up = (job) => { const j = { id: 'ir', by: 'keeper', kind: 'cull', region: 'wood', target: 'grey-wolf', n: 2, diff: 1, pay: 'shelf', goods: [['iron', 1]], ...job }; z.jobBoards.set(bKey, { v: jobs.BOARD_V, jobs: [j], next: Date.now() + 9e6, done: {}, seen: {} }); return j; };
+    const stock = (n) => z.fenceMats.set('iron', { n, at: Date.now() });
+    const wolves = (who) => { for (const id of ['w1', 'w2']) jobs.noteKill(z, who, id, 'grey-wolf', 'the-deer-lawn'); };
+    const bars = (who) => db.prepare("SELECT count(*) n FROM player_items WHERE pubkey = ? AND item_id = 'iron'").get(who.pubkey).n;
+    const boardPay = async () => [jobs.boardLines(z, me)[1], (await jobs.boardFrame(z, me)).jobs[0].pay];
+    const pal = { pubkey: 'pal', name: 'Pal', roomId: gate, items: [], away: false, hp: 100, maxHp: 100, ws: { send: () => {} } };
+    z.sessions.set(pal.pubkey, pal);
+    wipe(); stock(2);
+    let ij = up();
+    for (const said of await boardPay()) assert.match(said, /forge iron, off his shelf/, 'text and window both name it');
+    assert.equal(iron(), 2, 'a posting alone takes nothing off the shelf');
+    await jobs.take(z, me, ij); assert.equal(iron(), 1, 'the first note puts one by');
+    await jobs.take(z, pal, ij); assert.equal(iron(), 0, 'the second its own');
+    for (const said of await boardPay()) assert.match(said, /food from his stores/, 'none left: it now offers food');
+    const third = { ...pal, pubkey: 'third', items: [] }; z.sessions.set(third.pubkey, third);
+    assert.match(await jobs.take(z, third, ij), /gone off the shelf, so it pays food/, 'and says so to the third');
+    for (const who of [me, pal, third]) wolves(who);
+    assert.match(await jobs.handIn(z, me), /Off his shelf he hands you a bar of forge iron/);
+    assert.match(await jobs.handIn(z, pal), /Off his shelf he hands you a bar of forge iron/);
+    assert.match(await jobs.handIn(z, third), /He pays you/);
+    assert.deepEqual([bars(me), bars(pal), bars(third), iron()], [1, 1, 0, 0], 'two bars off the shelf, two bars paid');
+    // every way a note ends unpaid gives it back, once
+    for (const how of ['dropped', 'lapsed', 'dropped after a restart', 'lost']) {
+      wipe(); stock(2); z.creatures.set(added[0].id, added[0]);
+      ij = up(how === 'lost' ? { kind: 'hunt', target: added[0].id, name: 'a dire wolf' } : {});
+      await jobs.take(z, me, ij); assert.equal(iron(), 1);
+      let zone = z;
+      z.jobBoards.get(bKey).next = now - 1; jobs.tickJobs(z, now);
+      assert.equal(iron(), 1, how + ': the board coming down leaves the note its own');
+      if (how === 'dropped') await Promise.all([jobs.drop(z, me), jobs.drop(z, me)]);
+      if (how === 'lapsed') jobs.tickJobs(z, Date.now() + JOB_KEEP_MS + 1);
+      if (how === 'lost') { z.creatures.delete(added[0].id); assert.match(await jobs.handIn(z, me), /nothing to pay/); }
+      if (how === 'dropped after a restart') { await z.persist(true); zone = new ZoneDO(state, env); await zone.init('door'); zone.sessions.set(me.pubkey, me); await jobs.drop(zone, me); }
+      assert.equal(gateMod.matLeft(zone, 'iron'), 2, how + ': back on the shelf');
+      assert.equal(bars(me), 0);
+    }
+    // a payment that breaks off is finished once, and the shelf is charged once
+    wipe(); stock(3);
+    ij = up({ diff: 2, goods: [['iron', 2]] });
+    await jobs.take(z, me, ij); wolves(me);
+    const iid = myNote().journalId;
+    faults.failPay = iid + ':1';
+    await assert.rejects(jobs.handIn(z, me), /D1 went away/);
+    await z.persist(true);
+    { const back = new ZoneDO(state, env); await back.init('door'); back.sessions.set(me.pubkey, me);
+      jobs.tickJobs(back, Date.now() + JOB_KEEP_MS + 1);
+      assert.match(await jobs.drop(back, me, iid), /still owes you/);
+      assert.equal(bars(me), 1, 'one of two before it broke');
+      assert.match(await jobs.handIn(back, me), /Off his shelf he hands you/);
+      assert.match(await jobs.handIn(back, me), /no note of his/);
+      assert.deepEqual([bars(me), gateMod.matLeft(back, 'iron')], [2, 1], 'two paid, two off the shelf'); }
+    z.sessions.delete('pal'); z.sessions.delete('third'); z.creatures.set(added[0].id, added[0]);
 
     // a board saved under the old ratings does not come back
     { const k = jobs.boardKeyAt(z, gate); jobs.postBoard(z, k, Date.now()); delete z.jobBoards.get(k).v; await z.persist(true);
@@ -643,13 +684,14 @@ try {
     assert.match(await jobs.handIn(z, me), new RegExp('hears you out and nods\\. He drops[\\s\\S]*×' + three[1]), 'all of them: paid in full');
     // someone else kills the named one: the rest still pays, a dot less, and never the goods
     z.creatures.set(wolf.id, wolf);
-    await note({ ...mixed, pay: 'shelf', goods: [['strongbox-key', 1]] });
+    stock(2); await note({ ...mixed, pay: 'shelf', goods: [['iron', 1]] }); assert.equal(iron(), 1);
     z.creatures.delete(wolf.id);
     assert.match(await jobs.handIn(z, me), /A dire wolf: dead, and not by the hand/, 'the rest is still to do');
     for (const id of ['g5', 'g6']) jobs.noteKill(z, me, id, 'grey-wolf', 'the-deer-lawn');
     const less = await jobs.handIn(z, me);
     assert.match(less, /pays a little less for it/);
-    assert.ok(less.includes(z.world.itemTemplates.get(JOB_FOOD_PAY[1][0]).name) && !/key/.test(less), 'two dots of food: ' + less);
+    assert.ok(less.includes(z.world.itemTemplates.get(JOB_FOOD_PAY[1][0]).name) && !/iron/.test(less), 'two dots of food: ' + less);
+    assert.equal(iron(), 2, 'and the bar it would have paid is back on the shelf');
     // both named ones lost and nothing done: closed unpaid; a posting with a dead one cannot be taken
     z.creatures.set(wolf.id, wolf);
     const two = { kind: 'several', diff: 4, parts: [{ id: wolf.id, name: 'a dire wolf', n: 1 }, { id: bear.id, name: 'the chain-breaker', n: 1 }] };

@@ -5977,7 +5977,7 @@ try {
     assert.match(jobs, /heldRows\(z, s, JOB_FIND, id\)\)\.length \? null/, 'the find bound to its note');
     assert.match(jobs, /grantItem\(s, JOB_PARCEL, \{ condition: 100, journalId: noteId \}\)/);
     assert.match(jobs, /z\.dropInstance\(job\.room!, JOB_FIND, noteId\)/);
-    assert.match(jobs, /t\.settling = owe\(z, s, t, [^;]+\);\n    z\.markSimDirty\(\);\n    await z\.persist\(true\);/, 'what is owed is fixed and saved before anything is taken');
+    assert.match(jobs, /t\.settling = owe\(z, s, t, [^;]+\);\n    if \(t\.settling\.pay[^\n]+\n    z\.markSimDirty\(\);\n    await z\.persist\(true\);/, 'what is owed is fixed and saved before anything is taken');
     assert.match(jobs, /for \(const \[id, t\] of z\.jobsTaken\) if \(t\.settling\?\.to === s\.pubkey && \(noteId === undefined \|\| id === noteId\)\) return payOut\(z, s, id, t\);/, 'and finished on the next try');
     assert.match(jobs, /const ids = Array\.from\(\{ length: n \}, \(_, i\) => `\$\{id\}:\$\{first \+ i\}`\);/, 'each unit of pay its own named row');
     assert.match(jobs, /await z\.env\.DB\.batch\(rooms\.slice\(i, i \+ 100\)/, 'the map inked in batches');
@@ -8986,6 +8986,23 @@ try {
     assert.equal(off.bird.aloft, undefined, 'run off that body, it does not fly straight back');
     off.beat(noon + 7 * 60_000);
     assert.equal(off.bird.flightTo, 'm4', 'and comes back to what is left once that wears off');
+    // the same two rules once it is already out: down at an eaten body, a rat beside it and another body afield
+    for (const rat of ['m11', 'm18']) {
+      const out = mk('great-gull', { roomId: 'm10', awayAt: 'm10', awayUntil: noon + 9 * 60_000 }); out.z.creatures.get('r').roomId = rat; out.z.traces.set('m24', body()); out.beat(noon + 60_000);
+      assert.equal(out.bird.flightTo, 'm24', `out feeding, it goes on to the next body, not the rat at ${rat}`);
+    }
+    const near = mk('great-gull', { roomId: 'm10', awayAt: 'm10', awayUntil: noon + 9 * 60_000 }); near.z.traces.set('m12', body()); near.z.traces.set('m24', body()); near.beat(noon + 60_000);
+    assert.equal(near.bird.aloft, undefined, 'a body it can walk to is walked to');
+    const hunts = mk('great-gull', { roomId: 'm10', awayAt: 'm10', awayUntil: noon + 9 * 60_000 }); hunts.z.creatures.get('r').roomId = 'm11'; hunts.beat(noon + 60_000);
+    assert.equal(hunts.bird.aloft, undefined, 'no body anywhere: it stays and hunts the rat');
+    // flying home to a body it was run off, it comes down beside its home and not on it
+    const home = mk('scarp-raven', { roomId: 'm10', aloft: noon + 20_000, flightTo: 'm5', avoids: [{ roomId: 'm5', until: noon + 5 * 60_000 }] }); home.z.traces.set('m5', body()); home.beat(noon + 20_000);
+    assert.equal(home.bird.aloft, undefined, 'it is down');
+    assert.ok(['m4', 'm6'].includes(home.bird.roomId), 'next door to home: ' + home.bird.roomId);
+    home.beat(noon + 40_000);
+    assert.equal(home.bird.aloft, undefined, 'and does not hop back while the time runs');
+    const safe = mk('scarp-raven', { roomId: 'm10', aloft: noon + 20_000, flightTo: 'm5', avoids: [{ roomId: 'm5', until: noon }] }); safe.beat(noon + 20_000);
+    assert.equal(safe.bird.roomId, 'm5', 'once it has worn off it lands at home');
   });
   check('birds fly out to food and home again; the lynx and the grazers settle near what they eat', () => {
     const names = Array.from({ length: 40 }, (_, i) => `m${i}`);
