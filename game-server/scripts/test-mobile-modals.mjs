@@ -406,6 +406,24 @@ try {
     }
     tops.compact[2][4]=tops.classic[2][4]=''; // no border, so no colour to it
     assert.deepEqual(tops.classic,tops.compact,'Stats, Close, Loadouts and the search box match');
+    // ...and the rest of the window wears compact's look: the title and a row's name
+    const look={};
+    const css=(q)=>page.evaluate(q=>{const e=document.querySelector(q),c=getComputedStyle(e);return [c.fontFamily,c.fontSize,c.fontWeight,c.color,c.letterSpacing,c.textTransform,c.paddingTop,c.paddingLeft,c.borderTopLeftRadius,c.minHeight]},q);
+    for(const layout of ['compact','classic']){
+      await page.evaluate(({b,layout})=>{modalLayout=layout;syncModalLayout();renderBench({...b,atGate:true,inGatehouse:true,loadouts:[]})},{b:bench,layout});
+      look[layout]={title:await css('#btitle'),name:(await css('#bpack .bitem .nm')).slice(0,4)};
+    }
+    assert.deepEqual(look.classic,look.compact,'classic wears compact\'s title and rows');
+    // ...and every window is as wide in both layouts on a computer
+    const wide={};
+    for(const layout of ['compact','classic']){
+      wide[layout]=await page.evaluate(({b,layout})=>{modalLayout=layout;syncModalLayout();const w=[];
+        renderForge({scrap:9,recipes:b.pack,read:[]});w.push(document.querySelector('#forge .bbox').getBoundingClientRect().width);closeForge();
+        renderBounty({jobs:[]});w.push(document.querySelector('#bounty .bbox').getBoundingClientRect().width);closeBounty();
+        renderTrade({stock:b.pack,goods:{pack:[]},want:null});w.push(document.querySelector('#trade .bbox').getBoundingClientRect().width);closeTrade();
+        return w.map(Math.round)},{b:bench,layout});
+    }
+    assert.deepEqual(wide.classic,wide.compact,'forge, job board and hatch are as wide in classic as in compact (the pack keeps its wider classic window)');
     await page.evaluate(()=>closeBench());
   }
   // the trade window: each copy its own row, and the one pressed is the one sent

@@ -2473,6 +2473,25 @@ body[data-modal-layout="classic"] .bench-capacity,body[data-modal-layout="classi
 body[data-modal-layout="classic"] :is(#bclose,#tclose,#fclose,#byclose,#bgear){padding:6px 10px;font:12px ui-monospace,monospace;border:1px solid var(--border);border-radius:3px;min-height:32px;background:none;color:var(--bone)}
 body[data-modal-layout="classic"] :is(#bclose,#tclose,#fclose,#byclose,#bgear):hover{color:var(--gold);border-color:var(--gold)}
 @media(min-width:681px){body[data-modal-layout="classic"] :is(#bench,#trade,#forge) .list-tools input[type=search]{font:13px ui-monospace,monospace;padding:7px 9px;border-radius:3px;border-color:var(--border);min-height:0}}
+/* CLASSIC WEARS COMPACT'S LOOK (2026-12-09): the same type, title, headings and rows;
+   classic keeps its own layout and its own buttons, every one the size it was. */
+:where(body[data-modal-layout="classic"]) :is(#bench,#trade,#forge,#bounty) .bbox{border-radius:6px;padding:16px 18px 0}
+@media(min-width:681px){:where(body[data-modal-layout="classic"]) :is(#trade,#forge,#bounty) .bbox{width:min(860px,96vw)}} /* the pack keeps its own 920: three columns */
+:where(body[data-modal-layout="classic"]) :is(#btitle,#ttitle,#ftitle,#bytitle){font:600 16px/1.3 ui-monospace,monospace;letter-spacing:0;color:var(--cream)}
+:where(body[data-modal-layout="classic"]) :is(#bsub,#tsub,#fsub,#bysub){font:11px/1.5 ui-monospace,monospace}
+:where(body[data-modal-layout="classic"]) :is(#bench,#trade,#forge) .bcolh{font:11px ui-monospace,monospace;letter-spacing:0;text-transform:none;padding:5px 0 9px;color:var(--dim);border-bottom:1px solid var(--line)}
+:where(body[data-modal-layout="classic"]) :is(#bench,#trade,#forge) .tsech{font:10px ui-monospace,monospace;letter-spacing:.05em;color:var(--dim)}
+:where(body[data-modal-layout="classic"]) :is(#bench,#trade,#forge) :is(.bitem,.trow){font:12px/1.4 ui-monospace,monospace;padding:7px 4px}
+:where(body[data-modal-layout="classic"]) :is(#bench,#trade,#forge) :is(.bitem,.trow):hover{background:#ffffff04}
+:where(body[data-modal-layout="classic"]) :is(#bench,#trade,#forge) :is(.bitem,.trow) .nm{font-size:12px}
+:where(body[data-modal-layout="classic"]) :is(#bench,#trade,#forge) :is(.bitem,.trow) :is(.nm .tag,.tags,.cost,.quiet,.takes,.tdesc,.mud-description){font-size:11px}
+:where(body[data-modal-layout="classic"]) :is(#bench,#trade,#forge) .bempty{font:12px ui-monospace,monospace}
+:where(body[data-modal-layout="classic"]) #twant{font-size:11px;padding:7px 9px;background:var(--bg);border-radius:3px}
+:where(body[data-modal-layout="classic"]) #fhave{font-size:11px}
+:where(body[data-modal-layout="classic"]) #bounty .byrow{font:12px/1.4 ui-monospace,monospace}
+:where(body[data-modal-layout="classic"]) #bounty .byrow .byheal{font-size:11px}
+:where(body[data-modal-layout="classic"]) #bounty .byjobhead{font:11px ui-monospace,monospace;color:var(--dim)}
+:where(body[data-modal-layout="classic"]) :is(#bounty .bempty,#bynote){font:12px ui-monospace,monospace}
 #bench .list-tools .loadout-opener[hidden]{display:none}
 #bench .list-sections .loadout-opener{margin-left:auto;color:var(--gold)}
 #bench .loadout-tools{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
