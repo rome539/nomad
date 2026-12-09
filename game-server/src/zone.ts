@@ -94,6 +94,7 @@ import * as lore from "./lore";
 import { soundscapeFor, soundKey } from "./sound";
 import * as chips from "./chips";
 import * as paths from "./paths";
+import * as ways from "./ways";
 import * as clues from "./clues";
 import * as keys from "./keys";
 import * as events from "./events";
@@ -8488,45 +8489,7 @@ export class ZoneDO implements DurableObject {
     }
 
     const exits = world.exits.get(room.id) ?? [];
-    // THE SECRET DOORS NAME THEMSELVES (2026-08-25). A door whose state the
-    // room can see must be seen before you walk into it — the moon door says
-    // whether it stands open, the tide door whether the water holds it or the
-    // silt buries it (and how deep), and the riddle door whether the iron
-    // remembers its shape yet.
-    for (const e of exits) {
-      if (e.key_item === MOON_DOOR_KEY) {
-        const openNow = isNight() && isFullMoon();
-        lines.push((openNow ? (isBloodMoon() ? MOON_DOOR_OPEN_BLOOD : MOON_DOOR_OPEN) : MOON_DOOR_SHUT).replace("{dir}", e.dir));
-      } else if (e.key_item === TIDE_DOOR_KEY) {
-        // Three states, all visible: the sea over the sill, the silt holding
-        // it (with the count — legibility first), or the door standing open.
-        const level = events.seaLevel(this);
-        lines.push(level === 0 && this.tideSilt <= 0
-          ? TIDE_DOOR_OPEN.replace("{dir}", e.dir)
-          : level > 0
-          ? TIDE_DOOR_SHUT.replace("{dir}", e.dir)
-          : TIDE_DOOR_SILT.replace("{dir}", e.dir).replace("{silt}", tideSiltLine(this.tideSilt)));
-      } else if (e.key_item === RIDDLE_DOOR_KEY) {
-        // The line was written when the door was a compass step and said "in the
-        // wall to the {dir}". The door is in a mountain now and the way through
-        // is DOWN, and "the wall to the down" is not a sentence. A door is in a
-        // wall when the direction is a wall and in the ground when it is not.
-        const where = e.dir === "down" ? "lies flat in the ground at the foot of the wall"
-          : e.dir === "up" ? "is set into the rock overhead"
-          : `stands in the wall to the ${e.dir}`;
-        lines.push(this.openDoors.has(`${room.id}:${e.dir}`)
-          ? " The black door stands open, for now. The iron will remember its shape."
-          : ` A black door ${where}, and it is shut.`);
-      } else if (e.key_item === BELL_DOOR_KEY) {
-        // The bell door keeps no state: the bell is the state. Three faces —
-        // shut (the watch keeps the hours), trembling (the note is coming),
-        // open (the ringing, and the quiet after while the note leaves).
-        const p = this.events.get("bell")?.phase;
-        lines.push(p === "active" || p === "aftermath" ? BELL_DOOR_OPEN
-          : p === "telegraph" ? BELL_DOOR_TREMBLE
-          : BELL_DOOR_SHUT);
-      }
-    }
+    for (const e of exits) { const door = ways.doorLine(this, room.id, e); if (door) lines.push(door); } // the doors that keep their own hours (ways.ts)
     // THE PACK'S GAPS ARE MARKED. A refusal you only discover by walking into it
     // is a trap; a line that shows you which ways are shut is a DECISION. You
     // can see the shape of what they have done to the room before you commit.

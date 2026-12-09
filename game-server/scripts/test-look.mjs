@@ -16,10 +16,10 @@ const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
   await build({
-    stdin: { contents: "export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {loadInventory} from './world'; export * as trade from './trade'; export * as inspect from './inspect'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {loadInventory} from './world'; export * as trade from './trade'; export * as inspect from './inspect'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
-  const { ZoneDO, trade, inspect, loadInventory, verbs, chips, den, gate, events, ai, parse, LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  const { ZoneDO, trade, inspect, loadInventory, verbs, chips, den, gate, events, ai, parse, LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
   const statement = (query, args = []) => ({
@@ -551,6 +551,24 @@ try {
     assert.ok(said.startsWith("On the bench's slate: ") && said.includes(tmpl(A).description) && /It takes .+\./.test(said) && said.includes(`[${tmpl(A).rarity}]`), 'T09 the recipe: ' + said);
     // T14's server half
     assert.match((await press('recipe', A)).text, /^On the bench's slate: /, 'T14');
+    // what a trait does is read before it is made or bought, typed and pressed alike
+    {
+      const tagged = (id) => (tmpl(id).traits ?? '').split(',').map((x) => x.trim().split(':')[0]).filter((x) => TRAIT_DOES[x]);
+      const made = world.forgeRecipes.find((r) => tmpl(r.itemId).slot && tagged(r.itemId).length);
+      assert.ok(made, 'the bench makes something with a trait');
+      const pressed = (await press('recipe', made.itemId)).text;
+      for (const tag of tagged(made.itemId)) assert.ok(pressed.includes(': ' + TRAIT_DOES[tag]), 'the slate explains ' + tag + ': ' + pressed);
+      const keep = world.fenceStock; const sold = { ...(keep[0] ?? {}), itemId: made.itemId, cost: 7 };
+      world.fenceStock = [sold]; z.fenceOut.delete(made.itemId); me.roomId = [...world.entryRooms][0];
+      const shelf = (await press('stock', made.itemId)).text;
+      assert.match(shelf, /^On the keeper's shelf: [^]*He wants 7 in trade/); assert.ok(shelf.includes(`[${tmpl(made.itemId).rarity}]`), 'and its rarity');
+      for (const tag of tagged(made.itemId)) assert.ok(shelf.includes(': ' + TRAIT_DOES[tag]), 'the shelf explains ' + tag);
+      const bare = tmpl(made.itemId).name.replace(/^(a|an|the) /i, '');
+      assert.equal(await fire('hatch ' + bare), shelf.replace(/\u0001[a-z]+\u0001([^\u0002]*)\u0002/g, '$1'), 'typed by the fire, the same words');
+      z.fenceOut.set(made.itemId, Date.now() + 60_000);
+      assert.doesNotMatch((await press('stock', made.itemId)).text, /On the keeper's shelf/, 'what he has not got is not read'); z.fenceOut.delete(made.itemId);
+      world.fenceStock = keep;
+    }
     // T10 part of a name that several recipes share
     const word = ['mail', 'cap', 'coat', 'sword', 'axe', 'helm', 'shield'].find((w) => world.forgeRecipes.filter((r) => bare(tmpl(r.itemId)?.name ?? '').split(/[ -]/).includes(w)).length > 1);
     said = await fire('recipe ' + word); assert.ok(/^Which one\?/.test(said) && !/In your/.test(said.split('\n(')[0]), 'T10 ' + said);
@@ -626,6 +644,16 @@ try {
       await fire(cName); await run(gate.cmdRepair, 'vault ' + cName); assert.equal(cond('c2'), 100, 'the one in the vault that wants it');
       assert.match(await fire(cName + ' 856'), /^In your vault: [^]*mint #856/, 'look takes the same words');
     }
+    // a look's list says what else its numbers are good for, here, and each of them is
+    {
+      const also = (t) => t.split('\nYou can also: ')[1] ?? '';
+      await wipe(); put('c1', C.id, { cond: 80, equipped: true, at: now - 9 }); put('c2', C.id, { at: now - 8 }); put('c3', C.id, { cond: 10, in: 'vault', serial: 857 }); await load();
+      assert.equal(also(await fire(cName)), 'repair 1 or 3 · salvage 2 · forge 4', 'by the fire');
+      assert.equal(also(await run(gate.cmdSalvage, 'pack ' + cName)), '', 'only a look says so'); await wipe();
+      put('c1', C.id, { cond: 80, equipped: true }); put('c2', C.id, { cond: 70 }); put('c3', C.id, { in: 'lockbox' }); await load(); me.roomId = 'the-deer-lawn';
+      assert.equal(also(await out(cName)), 'drop 2', 'out of doors there is no bench, and what you wear is not offered up');
+      me.roomId = 'gate'; z.inGatehouse.add(me.pubkey); me.away = true;
+    }
     // forge: part of a name several recipes share spends nothing
     await wipe(); for (let i = 0; i < 12; i++) put('i' + i, 'iron'); await load(); const held = JSON.stringify(me.items);
     assert.match(await run(gate.cmdForge, word), /^Which one\?|\nWhich one\?/, 'forge asks'); assert.equal(JSON.stringify(me.items), held, 'nothing spent');
@@ -637,6 +665,63 @@ try {
     z.inGatehouse.delete(me.pubkey); me.away = false; me.forging = false; me.nextThrowAt = 0; me.target = null; me.roomId = [...world.rooms.keys()].find((r) => !world.entryRooms.has(r) && !world.safeRooms.has(r));
     await wipe(); put('b1', B, { equipped: true, cond: 30 }); put('b2', B); put('b3', B, { cond: battered }); await load();
     await z.cmdThrow(me, bName); assert.ok(gone('b3') && !gone('b1') && !gone('b2'), 'the battered spare is thrown: ' + told.join(' | '));
+
+    // THE HATCH TAKES THE COPY MEANT (2026-12-08): two that fetch the same are two rows, and the one pressed is sold
+    {
+      const S = [...world.itemTemplates.values()].find((t) => t.slot === 'weapon' && t.barter >= 1), sName = bare(S.name);
+      const dear = { itemId: S.id, cost: 9999 };
+      const deal = () => { me.buying = { wants: [dear], escrow: [], paid: 0 }; };
+      me.roomId = [...world.entryRooms][0]; z.inGatehouse.add(me.pubkey); me.away = true;
+      const drawn = async () => { const was = me.ws.send; let f; me.ws.send = (m) => { const x = JSON.parse(m); if (x.t === 'trade' && x.open) f = x; }; await gate.sendTrade(z, me); me.ws.send = was; return f.goods.pack.filter((g) => g.id === S.id); };
+      await wipe(); put('h1', S.id, { at: now - 9 }); put('h2', S.id, { serial: 857, at: now - 8 }); put('h3', S.id, { at: now - 7 }); await load(); deal();
+      const rows = await drawn();
+      assert.deepEqual(rows.map((g) => [g.row, g.n, g.tag]), [['h1', 2, ''], ['h2', 1, 'sound, mint #857']], 'the sealed one is its own row, the two alike are one');
+      assert.equal(rows[0].w, rows[1].w, 'though they fetch the same');
+      me.trading = true;
+      await gate.handleTrade(z, me, { action: 'offer', row: S.id, w: rows[0].w, src: '' }); assert.equal(me.buying.escrow.length, 0, 'the make alone is not enough while copies differ');
+      await gate.handleTrade(z, me, { action: 'offer', row: S.id, w: rows[1].w, src: '', copy: 'h2' }); assert.deepEqual(me.buying.escrow.map((e) => e.row), ['h2'], 'the copy pressed');
+      await gate.handleTrade(z, me, { action: 'offer', row: S.id, w: rows[1].w, src: '', copy: 'h2' }); assert.equal(me.buying.escrow.length, 1, 'pressed twice, its twins stay home');
+      await gate.handleTrade(z, me, { action: 'offer', row: S.id, w: rows[0].w, src: '', copy: 'h1' });
+      assert.deepEqual((await drawn()).map((g) => [g.row, g.n]), [['h1', 1]], 'the row keeps its place while one of two is down');
+      await gate.handleTrade(z, me, { action: 'offer', row: S.id, w: rows[0].w, src: '', copy: 'h1' }); assert.deepEqual(me.buying.escrow.map((e) => e.row), ['h2', 'h1', 'h3'], 'and gives the next alike');
+      me.trading = false;
+      // typed
+      deal(); assert.match(await run(gate.cmdOffer, sName), /^Which one\?|\nWhich one\?/, 'typed, it asks'); assert.equal(me.buying.escrow.length, 0);
+      assert.match(await run(gate.cmdOffer, ''), /\[sound, mint #857\]/, 'the typed list tells them apart too');
+      await run(gate.cmdOffer, sName + ' 857'); assert.deepEqual(me.buying.escrow.map((e) => e.row), ['h2'], 'by its number');
+      await run(gate.cmdOffer, sName); assert.deepEqual(me.buying.escrow.map((e) => e.row), ['h2', 'h1'], 'two alike need no asking');
+      const tail = [...world.itemTemplates.values()].find((t) => !t.slot && !t.edible && t.barter > 0 && t.barter <= 0.34 && z.stackable(t.id, null));
+      if (tail) { await wipe(); for (let i = 0; i < 12; i++) put('t' + i, tail.id, { at: now - i }); await load(); deal(); await run(gate.cmdOffer, bare(tail.name)); assert.equal(me.buying.escrow.length, gate.bundleSize(tail), 'a stack still goes by the fistful'); }
+      me.buying = undefined;
+    }
+    // FRESH AND ROTTEN ARE TWO THINGS, and what keeps is one
+    {
+      const meat = [...world.itemTemplates.values()].find((t) => t.edible && !FOOD_KEEPS.has(t.id) && z.stackable(t.id, null)), keeps = world.itemTemplates.get('hardtack');
+      const old = now - 400 * 86400;
+      await wipe(); put('m1', meat.id, { at: now }); put('m2', meat.id, { at: old }); put('m3', meat.id, { at: now - 1 }); put('k1', keeps.id, { at: now }); put('k2', keeps.id, { at: old }); await load();
+      const asked = await fire('pack ' + bare(meat.name)); assert.match(asked, /Which one\?/, asked); assert.match(asked, /rotten/); assert.match(asked, /\(x2\)/);
+      assert.doesNotMatch(await fire('pack ' + bare(keeps.name)), /Which one/, 'what keeps is one stack');
+      const lines = verbs.keepingLines(z, me.items, 'x', me, 'pack').filter((l) => l.includes(meat.name)); assert.equal(lines.length, 2, 'two lines on the typed list'); assert.ok(lines.some((l) => /rotten/.test(l)));
+    }
+    // LOOKING TOWARD A WAY OUT, UNDER A ROOF
+    {
+      await wipe(); z.inGatehouse.delete(me.pubkey); me.away = false;
+      const lit = z.litFor; z.litFor = () => true; const sides = ['north', 'south', 'east', 'west'];
+      const under = [...world.rooms.values()].filter((r) => !OUTDOOR_ROOMS.has(r.id) && !world.entryRooms.has(r.id));
+      const ex = (r) => world.exits.get(r.id) ?? [], sure = (r, e) => sides.includes(e.dir) && !e.key_item && !e.crawl;
+      const hall = under.find((r) => ex(r).some((e) => sure(r, e)) && sides.some((d) => !ex(r).some((e) => e.dir === d)) && !(world.beastPaths?.get(r.id)?.length));
+      const way = ex(hall).find((e) => sure(hall, e)), blank = sides.find((d) => !ex(hall).some((e) => e.dir === d)); me.roomId = hall.id;
+      const open = await out(way.dir);
+      assert.match(open, /There is a way out \w+, and it is open/); assert.ok(!open.includes(world.rooms.get(way.to_room).name), 'it never says what is past it');
+      assert.match(await out(blank), /looking at a wall/, 'bare wall is still wall'); assert.match(await out('northwest'), /looking at a wall/);
+      const had = way.key_item; way.key_item = 'some-key'; assert.match(await out(way.dir), /black iron door bars the way/); z.openDoors.add(`${hall.id}:${way.dir}`); assert.match(await out(way.dir), /stands open/); z.openDoors.delete(`${hall.id}:${way.dir}`); way.key_item = had;
+      z.litFor = () => false; assert.doesNotMatch(await out(way.dir), /way out|door|wall/, 'the dark shows none of it'); z.litFor = lit;
+      me.roomId = 'the-deer-lawn'; assert.doesNotMatch(await out('north'), /There is a way out/, 'out of doors it is still a bearing'); me.roomId = hall.id;
+      // a shield is in the hand out here as by the fire
+      const sh = [...world.itemTemplates.values()].find((t) => t.slot === 'shield'); put('sh', sh.id, { equipped: true }); await load();
+      assert.match(await out('equipped ' + bare(sh.name)), /It's in your hand/); await wipe();
+      me.roomId = [...world.rooms.keys()].find((r) => !world.entryRooms.has(r) && !world.safeRooms.has(r));
+    }
 
     // 10. THE TABLE BETWEEN TWO PLAYERS: the copy pressed is the copy that crosses
     const ally = mk('stranger', 'Ally', me.roomId); z.sessions.set('stranger', ally); ally.hp = 100;

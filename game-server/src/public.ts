@@ -930,7 +930,7 @@ export const PAGE = `<!doctype html>
   #forge .bitem:last-child { border-bottom: none; }
   #forge .bitem .nm { color: var(--cream); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
   #forge .bitem .nm .stat { color: var(--bone); }
-  #forge .bitem .nm .rar, #swap .nm .rar { color: var(--dim); }
+  :is(#bench, #trade, #forge, #swap) .nm .rar { color: var(--dim); }
   #forge .bitem .cost { font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
   #forge .bitem .tags {
     color: var(--bone); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
@@ -1735,7 +1735,7 @@ export const PAGE = `<!doctype html>
   #log .rm-sign { color: var(--dim); font-style: italic; }
   #log .rm-item { color: var(--bone); }
   #log .rm-mob, #log .arrive { color: var(--cream, inherit); font-weight: 700; }
-  .bitem .kind { color: var(--dim); font-size: .85em; }
+  .bitem .kind, .trow .kind, .trow .gtag { color: var(--dim); font-size: .85em; }
   #log .amb    { color: var(--dim); }   /* the walls and the weather talking: there, not shouting (rome, 2026-10-18) */
   /* Gear wearing down — an amber caution so a fraying blade or thinning plate is
      a warning you SEE coming, never a silent break. Italic: an aside, not combat. */
@@ -2429,10 +2429,12 @@ export const PAGE = `<!doctype html>
 #bench .bcol > .bcolh{display:none}
 #bench .bench-capacity{flex:0 0 auto;margin:0;min-width:0}
 :is(#bench,#trade,#forge) .tsech{font:10px ui-monospace,monospace;letter-spacing:.05em;color:var(--dim);padding:10px 0 4px;border:0}
-:is(#bench,#trade,#forge) .mud-row{display:grid!important;grid-template-columns:minmax(0,1fr) 24px 72px;align-items:center;gap:8px!important;padding:7px 4px!important;min-height:34px;font:12px/1.4 ui-monospace,monospace;border:0!important;border-radius:0;cursor:pointer}
+:is(#bench,#trade,#forge) .mud-row{flex:0 0 auto;display:grid!important;grid-template-columns:minmax(0,1fr) 24px 72px;align-items:center;gap:8px!important;padding:7px 4px!important;min-height:34px;font:12px/1.4 ui-monospace,monospace;border:0!important;border-radius:0;cursor:pointer}
 :is(#bench,#trade,#forge) .mud-row .nm{font:inherit!important;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 :is(#bench,#trade,#forge) .mud-row:hover{background:#ffffff04}
 :is(#bench,#trade,#forge) .mud-row.chosen{background:#ffffff08;box-shadow:inset 2px 0 var(--gold)}
+.mud-row .gtag{display:block;white-space:normal;overflow-wrap:anywhere}
+.mud-seal{display:inline-block;width:9px;height:9px;box-sizing:border-box;border:1px solid var(--gold);border-radius:50%;background:radial-gradient(circle,var(--gold) 0 1.5px,transparent 2px);vertical-align:middle}
 .mud-qty,.mud-state{color:var(--dim);font-size:10px;font-variant-numeric:tabular-nums}.mud-qty,.mud-state{text-align:right}.mud-state.equipped{color:var(--heal)}.mud-state.wear-mid{color:var(--wear)}.mud-state.wear-bad{color:var(--blood)}
 :is(#bench,#trade,#forge) .mud-row.list-filtered{display:none!important}.mud-search{display:none!important}
 .mud-reader{border-top:1px solid var(--border);padding:12px 0;flex:0 0 auto;max-height:42%;overflow-y:auto;font:12px/1.5 ui-monospace,monospace;color:var(--dim)}
@@ -7748,6 +7750,12 @@ function benchSend(action, row) {
 }
 function closeBench() { benchEl.classList.remove("open"); hideModalChat(); }
 
+// THE RARITY IN WORDS, NOT ONLY IN COLOUR (2026-12-08): gear says its tier beside its
+// name in the pack, the barter and the forge, in both layouts. The typed lists do too.
+function rarityLabel(nm, it) {
+  if (!it.rarity || !it.slot || String(it.name).indexOf("loose rock") !== -1) return;
+  var r = document.createElement("span"); r.className = "rar"; r.textContent = " [" + it.rarity + "]"; nm.appendChild(r);
+}
 function benchItemNode(it, place) {
   var wrap = document.createElement("div");
   wrap.className = "bitem";
@@ -7767,6 +7775,7 @@ function benchItemNode(it, place) {
   // same word (zone-data SLOT_WORD - keep the two in step).
   if (it.slot && SLOT_WORD[it.slot]) { var kd = document.createElement("span"); kd.className = "kind"; kd.textContent = " \u00b7 " + SLOT_WORD[it.slot]; nmsp.appendChild(kd); }
   nm.appendChild(nmsp);
+  rarityLabel(nm, it);
   if (it.n > 1) { var mu = document.createElement("span"); mu.className = "mult"; mu.textContent = " \\u00d7" + it.n; nm.appendChild(mu); }
   // Stats wear the chip colours, same language as the keeper's shelves.
   if (it.stat) {
@@ -8198,9 +8207,10 @@ var tradeTab = "pack"; // which keeping the goods column shows: pack | lockbox |
 var tradeState = null; // last trade payload, so tab switches re-render locally
 document.getElementById("tclose").addEventListener("click", function () { tradeSend("close"); });
 
-function tradeSend(action, row, src, n, w) {
+function tradeSend(action, row, src, n, w, copy) {
   var frame = { v: 0, t: "trade", action: action, row: row || "", src: src || "", n: n || 1 };
   if (typeof w === "number") frame.w = w; // which goods row: a worn copy and a sound one are two
+  if (copy) frame.copy = copy; // and for gear, which copy
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(frame));
   // If the wire is gone the frame goes nowhere \u2014 so a CLOSE still closes,
   // locally. Nothing traps a wanderer behind a panel that cannot answer.
@@ -8318,9 +8328,14 @@ function tradeItemNode(it, place) {
   wrap.className = "trow";
   var nm = document.createElement("span");
   nm.className = "nm";
-  nm.appendChild(gearNameSpan(it.name, it.rarity, it.slot));
-  // WHAT KIND OF GEAR IT IS, as the pack window says it (rome, 2026-11-07).
-  if (it.slot && SLOT_WORD[it.slot]) { var kd = document.createElement("span"); kd.className = "kind"; kd.textContent = " \u00b7 " + SLOT_WORD[it.slot]; nm.appendChild(kd); }
+  var tnm = gearNameSpan(it.name, it.rarity, it.slot);
+  // WHAT KIND OF GEAR IT IS, as the pack window says it (rome, 2026-11-07), inside
+  // the name span: the compact row clones that span and nothing beside it.
+  if (it.slot && SLOT_WORD[it.slot]) { var kd = document.createElement("span"); kd.className = "kind"; kd.textContent = " \u00b7 " + SLOT_WORD[it.slot]; tnm.appendChild(kd); }
+  // what tells this copy from its twin: its wear, its seal, what else it rolled
+  if (place === "goods" && it.tag) { var gt = document.createElement("span"); gt.className = "gtag"; gt.textContent = " \u2014 " + it.tag; tnm.appendChild(gt); }
+  nm.appendChild(tnm);
+  rarityLabel(nm, it);
   if (it.n > 1) nm.appendChild(document.createTextNode(" (x" + it.n + ")"));
   wrap.appendChild(nm);
   if (it.stat) {
@@ -8387,7 +8402,7 @@ function tradeItemNode(it, place) {
       if (tradeOfferAt && Date.now() - tradeOfferAt < 5000) return;
       tradeOfferAt = Date.now();
       document.querySelectorAll("#trade button.toffer").forEach(function (x) { x.disabled = true; });
-      tradeSend("offer", it.id, src, 1, it.w);
+      tradeSend("offer", it.id, src, 1, it.w, it.row);
     });
   }
   wrap.appendChild(b);
@@ -8782,8 +8797,9 @@ function forgeSheetNode(it) {
   var tags = document.createElement("span");
   tags.className = "rar";
   var bits = [it.where];
+  if (it.rarity && it.slot) bits.unshift(it.rarity);
   if (it.cond && it.cond !== "sound") bits.push(it.cond);
-  if (it.sealed) bits.push("sealed");
+  if (it.sealed) bits.push("sealed #" + it.serial); // the number 'repair <name> <number>' takes
   tags.textContent = " [" + bits.join(" \\u00b7 ") + "]";
   nm.appendChild(tags);
   wrap.appendChild(nm);
@@ -8960,7 +8976,7 @@ document.getElementById('modallayoutbtn').addEventListener('click',function(){
 // description the row came with shows until the answer lands, or with no line at all.
 var inspectAsked={},inspectSeq=0;
 function inspectAsk(it,place,description){
- var what=it.look||(place==='recipe'?{source:'recipe',row:String(it.id)}:it.row!=null&&it.row!==''?{source:place,row:String(it.row)}:null);
+ var what=it.look||(place==='recipe'||place==='stock'?{source:place,row:String(it.id)}:it.row!=null&&it.row!==''?{source:place,row:String(it.row)}:null);
  if(!what||!ws||ws.readyState!==1)return;
  var req=++inspectSeq;inspectAsked[req]=description;
  ws.send(JSON.stringify({v:0,t:'inspect',source:what.source,row:what.row,req:req}));
@@ -8997,7 +9013,6 @@ function mudDetailSource(type,it,place,source){
  // All three readers use the same stat tokens and alignment, not shelf-row CSS.
  nm.querySelectorAll('.tag,.stat').forEach(function(n){n.remove()});
  if(type==='trade'){var old=source.querySelector('.tags');if(old)old.remove()}
- if(type==='forge'&&place==='recipe'){var rarity=nm.querySelector('.rar');if(rarity)rarity.remove()}
  if(it.stat){var stats=document.createElement('div');stats.className='mud-stats';it.stat.split(', ').forEach(function(t){var token=document.createElement('span');token.className=statTokenClass(t);token.textContent=t;stats.appendChild(token)});nm.after(stats)}
  var acts=source.querySelector('.acts');
  if(type==='trade'){acts=document.createElement('div');acts.className='acts';var buy=source.querySelector('button.tbuy')||source.querySelector('button'),cost=source.querySelector('.tcost'),q=source.querySelector('.qty');if(cost){cost.className='mud-cost';cost.textContent=place==='goods'?'Worth: '+goodsWorthText(it):'Cost: '+it.cost;acts.appendChild(cost)}if(q){acts.appendChild(q);q.dispatchEvent(new Event('mudcost'))}acts.appendChild(buy);source.appendChild(acts)}
@@ -9009,18 +9024,21 @@ function mudRow(type,it,place,source){
  var row=document.createElement('div');row.className=(type==='trade'?'trow':'bitem')+' mud-row';row.tabIndex=0;row.setAttribute('role','button');if(type==='forge')row.dataset.canForge=String(!!it.can);
  var name=document.createElement('span');name.className='nm';var realName=source.querySelector('.nm>span');name.appendChild(realName?realName.cloneNode(true):document.createTextNode(it.name));
  var qty=document.createElement('span');qty.className='mud-qty';qty.textContent=it.n>1?'×'+it.n:'';
+ // A SMALL SEAL, NOT THE WORD (2026-12-08): "sealed" wrapped the row, so a stamp sits
+ // where a stack has its count. The mint number is in the reading below.
+ if(type==='bench'&&it.sealed){var seal=document.createElement('span');seal.className='mud-seal';seal.title='Sealed, mint #'+it.serial;seal.setAttribute('aria-hidden','true');qty.appendChild(seal)}
  // THE CONDITION ON THE ROW (rome, 2026-10-29): gear says how it is wearing
  // without being opened - "worn, equipped", "battered". The wear only, never
  // "sealed" (rome, 2026-10-31): "sealed, nearly broken" wrapped to three lines
  // in the vault and ran over the row below. In the lockbox and the vault gear
  // says "sound" too, as the typed list does, and a lantern its fat and its wear.
  var cond=it.condWord&&(it.condWord!=='sound'||(type==='bench'&&place!=='pack'))?it.condWord:'';
- var state=document.createElement('span');state.className='mud-state';state.textContent=type==='bench'?(it.equipped?(cond?cond+', ':'')+'equipped':it.well?(it.lit?it.well+', lit':it.well+(place!=='pack'&&cond?', '+cond:'')):it.lit?'lit':cond):type==='trade'?(place==='goods'?goodsWorthText(it):it.cost==null?'':String(it.cost)):place==='recipe'?[it.scrap?it.scrap+' iron':'',it.stuff?it.stuff.qty+' '+it.stuff.name:'',it.material?it.material.qty+' '+it.material.name:''].filter(Boolean).join(' + '):it.cond;
+ var state=document.createElement('span');state.className='mud-state';state.textContent=type==='bench'?(it.equipped?(cond?cond+', ':'')+'equipped':it.well?it.well+(cond?', '+cond:'')+(it.lit?', lit':''):it.lit?'lit':cond):type==='trade'?(place==='goods'?goodsWorthText(it):it.cost==null?'':String(it.cost)):place==='recipe'?[it.scrap?it.scrap+' iron':'',it.stuff?it.stuff.qty+' '+it.stuff.name:'',it.material?it.material.qty+' '+it.material.name:''].filter(Boolean).join(' + '):it.cond;
  if(it.equipped)state.classList.add('equipped');
  if(type==='bench'&&COND_CLS[cond])state.classList.add(COND_CLS[cond]);
  var search=document.createElement('span');search.className='tags mud-search';search.textContent=source.querySelector('.nm').textContent+' '+(it.stat||'');
  row.append(name,qty,state,search);var record={row:row,source:source,key:place+':'+String(it.row??it.id)+(typeof it.w==='number'?'|'+it.w:'')};mudRecords[type].push(record);
- row.setAttribute('aria-label',it.name+(state.textContent?', '+state.textContent:''));function choose(){mudSelected[type]=record.key;mudReader(type)}row.onclick=choose;row.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}};return row;
+ row.setAttribute('aria-label',it.name+(it.slot&&SLOT_WORD[it.slot]?', '+SLOT_WORD[it.slot]:'')+(it.rarity&&it.slot?', '+it.rarity:'')+(type==='bench'&&it.sealed?', sealed':'')+(state.textContent?', '+state.textContent:''));function choose(){mudSelected[type]=record.key;mudReader(type)}row.onclick=choose;row.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}};return row;
 }
 var originalBenchItem=benchItemNode;benchItemNode=function(it,place){var source=originalBenchItem(it,place);addItemDescription(it,place,source);return modalLayout==='classic'?source:mudRow('bench',it,place,source)};
 var originalTradeItem=tradeItemNode;tradeItemNode=function(it,place){var source=originalTradeItem(it,place);if(modalLayout==='classic'){tradeDescription(it,place,source);return source}var row=mudRow('trade',it,place,source);addItemDescription(it,place,source);return row};

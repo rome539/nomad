@@ -14,7 +14,7 @@ import type { Session } from "./zone-types";
 import type { Region } from "./world";
 import { playerFoodHeal } from "./world";
 import { provokeGrudges } from "./ai";
-import { type ForgeRecipe, type CarriedItem, parseTraits, insertLoot, loadContainer, voidMint, removeItemRow, setEquipped, setItemCondition, setContainer, withdrawContainer, mintClaim, setMintEvent, setItemLoreId, deedsCreate, deedsOwner, hasTrait, mapInkLoad, journalLoad } from "./world";
+import { type ForgeRecipe, type CarriedItem, type ItemTemplate, parseTraits, insertLoot, loadContainer, voidMint, removeItemRow, setEquipped, setItemCondition, setContainer, withdrawContainer, mintClaim, setMintEvent, setItemLoreId, deedsCreate, deedsOwner, hasTrait, mapInkLoad, journalLoad } from "./world";
 import { isGameKeyConfigured, signLootEvent } from "./signing";
 import { uuid, randInt, chance, pick } from "./rng";
 import * as events from "./events";
@@ -80,11 +80,17 @@ export async function cmdForge(z: ZoneDO, session: Session, arg: string): Promis
 }
 
 // "10 leather + 2 wolf pelt", "1 iron + 5 split wood", "3 iron + 2 hyena fang".
-/** A piece the bench can make, read off the slate: its name, what it does, what it is, what it takes. */
-export function slateRead(z: ZoneDO, r: ForgeRecipe): string {
-  const t = z.world!.itemTemplates.get(r.itemId)!;
-  return [`On the bench's slate: ${z.gearName(t.id)}${t.slot && SLOT_WORD[t.slot] ? ` · ${SLOT_WORD[t.slot]}` : ""}${z.itemStat(t)} [${t.rarity}].`, t.description, `It takes ${recipeCostText(z, r)}.`].filter(Boolean).join("\n");
+// WHAT IT DOES, BEFORE IT IS YOURS (2026-12-08): a piece on the slate or the keeper's
+// shelf reads its traits out as the bench does for one you own, so nobody spends iron
+// or trophies to find out what a word meant. Typed, and the windows' Look, alike.
+function makeRead(z: ZoneDO, where: string, t: ItemTemplate, price: string): string {
+  return [`${where}: ${z.gearName(t.id)}${t.slot && SLOT_WORD[t.slot] ? ` · ${SLOT_WORD[t.slot]}` : ""}${z.itemStat(t)}${t.slot ? ` [${t.rarity}]` : ""}.`,
+    t.description, ...(t.slot ? traitsRead(t).map((o) => `  ${o.name}: ${o.does}`) : []), price].filter(Boolean).join("\n");
 }
+/** A piece the bench can make, read off the slate: its name, what it does, what it is, what it takes. */
+export const slateRead = (z: ZoneDO, r: ForgeRecipe): string => makeRead(z, "On the bench's slate", z.world!.itemTemplates.get(r.itemId)!, `It takes ${recipeCostText(z, r)}.`);
+/** The same for a thing on the keeper's shelf, and what he wants for it. */
+export const stockRead = (z: ZoneDO, s: { itemId: string; cost: number }): string => makeRead(z, "On the keeper's shelf", z.world!.itemTemplates.get(s.itemId)!, `He wants ${s.cost} in trade for it.`);
 
 function recipeCostText(z: ZoneDO, r: ForgeRecipe): string {
   const cost = forgeCost(r.itemId, r.scrap);
@@ -232,6 +238,22 @@ export async function leaveForge(z: ZoneDO, session: Session): Promise<void> {
 // no chances. Everything
 // here is derived at read time from the same tables the sim uses, so the sheet
 // cannot drift from the rules — there is no second copy of any of it.
+/** Each trait a make has, and those this copy rolled, with what it does. */
+function traitsRead(t: ItemTemplate, rolled?: Map<string, number>): { name: string; does: string }[] {
+  const own: { name: string; does: string }[] = [];
+  const seen = new Set<string>();
+  const add = (tag: string, n: number) => {
+    if (seen.has(tag)) return;
+    const does = TRAIT_DOES[tag] ?? SIG_DOES[tag]; // a legendary's signature reads beside the rest (legendary.ts)
+    if (!does) return; // structural oddities with no line of their own stay in the stat text
+    seen.add(tag);
+    const shown = SIG_DOES[tag] ? SIG_NAME : rolled?.has(tag) ? traitAdj(tag, t.id) : tag;
+    own.push({ name: TRAIT_COUNTED.has(tag) || n > 1 ? `${shown} ${n}` : shown, does });
+  };
+  for (const [tag, n] of parseTraits(t.traits)) add(tag, n);
+  for (const [tag, n] of (rolled ?? new Map<string, number>())) add(tag, n);
+  return own;
+}
 function benchSheet(z: ZoneDO, c: CarriedItem, where: string, have: (id: string) => number, iron: number): Record<string, unknown> | null {
   const t = z.world!.itemTemplates.get(c.itemId);
   if (!t || !z.isGear(c.itemId)) return null;
@@ -257,22 +279,11 @@ function benchSheet(z: ZoneDO, c: CarriedItem, where: string, have: (id: string)
   // along where the trait carries one, so pierce:2 reads as 2 rather than as a
   // bare word. This is the half that was missing: itemStat put "reach" among
   // the numbers as a bare tag, which names a trait without telling you a thing.
-  const own: { name: string; does: string }[] = [];
-  const seen = new Set<string>();
-  const add = (tag: string, n: number) => {
-    if (seen.has(tag)) return;
-    const does = TRAIT_DOES[tag] ?? SIG_DOES[tag]; // a legendary's signature reads beside the rest (legendary.ts)
-    if (!does) return; // structural oddities with no line of their own stay in the stat text
-    seen.add(tag);
-    const shown = SIG_DOES[tag] ? SIG_NAME : c.rolledMap?.has(tag) ? traitAdj(tag, t.id) : tag;
-    own.push({ name: TRAIT_COUNTED.has(tag) || n > 1 ? `${shown} ${n}` : shown, does });
-  };
-  for (const [tag, n] of parseTraits(t.traits)) add(tag, n);
-  for (const [tag, n] of (c.rolledMap ?? new Map<string, number>())) add(tag, n);
+  const own = traitsRead(t, c.rolledMap);
   const word = c.condition >= 100 ? "sound" : (z.conditionWord(c.condition) || "little worn");
   return {
     id: c.rowId, name: z.displayName(c), rarity: t.rarity, slot: t.slot, where,
-    cond: word, sealed: c.serial !== null,
+    cond: word, sealed: c.serial !== null, serial: c.serial,
     tags, stat: z.itemNumbers(t), own,
     damp: burns
       ? "It burns fat from its well; the wear is in the tin and the horn pane, and the bench mends that with forge iron."
@@ -310,11 +321,11 @@ async function benchReadLines(z: ZoneDO, session: Session, want: string): Promis
   for (const [head, items] of places) {
     const rows: string[] = [];
     for (const c of items) {
-      const r = benchSheet(z, c, "", have, iron) as null | { name: string; slot: string; cond: string; sealed: boolean; tags: string[]; stat: string; own: { name: string; does: string }[]; damp: string; tell: string; mend: string; canMend: boolean };
+      const r = benchSheet(z, c, "", have, iron) as null | { name: string; slot: string; cond: string; sealed: boolean; serial: number | null; tags: string[]; stat: string; own: { name: string; does: string }[]; damp: string; tell: string; mend: string; canMend: boolean };
       if (!r) continue;
       if (want && !nameMatches(r.name, want)) continue;
       const facts = [...r.tags, r.stat].filter(Boolean).join(" · ");
-      rows.push(`  ${r.name}${SLOT_WORD[r.slot] ? ` · ${SLOT_WORD[r.slot]}` : ""} — ${r.cond}${r.sealed ? ", sealed" : ""}${facts ? `. ${facts}` : ""}`);
+      rows.push(`  ${r.name}${SLOT_WORD[r.slot] ? ` · ${SLOT_WORD[r.slot]}` : ""} — ${r.cond}${r.sealed ? `, sealed #${r.serial}` : ""}${facts ? `. ${facts}` : ""}`);
       for (const o of r.own) rows.push(`      ${o.name}: ${o.does}`);
       if (r.tell) rows.push(`      ${r.tell}`);
       if (r.damp) rows.push(`      ${r.damp}`);
@@ -737,6 +748,17 @@ export async function offerFistful(
   return `You count out ${laid} onto the counter, a fistful of ${t?.name ?? "them"}. ${line}`;
 }
 
+// ONE ROW, ONE THING (2026-12-08): goods at the hatch go by kind and by what a copy
+// fetches, and gear by everything else about it too, so the copy pressed is the copy sold.
+const goodsKey = (z: ZoneDO, c: CarriedItem, w: number): string => `${c.itemId}|${w}${z.isGear(c.itemId) ? "|" + inspect.keyOf(z, "pack", c) : ""}`;
+/** What tells this copy from its twin on that row; nothing for a plain sound one. */
+function goodsTag(z: ZoneDO, session: Session, c: CarriedItem): string {
+  if (!z.isGear(c.itemId)) return "";
+  const tags = inspect.tagsOf(z, c.itemId, c);
+  if (isLantern(c.itemId)) tags.push(light.wellCount(session.items.includes(c) ? light.wellOf(session, c) : c.fuel ?? 0, c.itemId));
+  return tags.join(", ") === "sound" ? "" : tags.join(", ");
+}
+
 // WHAT ONE COPY FETCHES (rome, 2026-10-23: worn gear should be worth less than
 // sound). Gear pays its barter scaled by its condition, and gear at the edge of
 // failing (GEAR_FAILING_AT) fetches nothing. The chalked want doubles whatever
@@ -1110,13 +1132,13 @@ export async function cmdOffer(z: ZoneDO, session: Session, arg: string): Promis
       ["vault", await loadContainer(z.env.DB, session.pubkey, "vault")],
     ];
     for (const [place, pool] of places) {
-      const rows = new Map<string, { name: string; n: number; w: number; id: string; usual: number }>();
+      const rows = new Map<string, { name: string; tag: string; n: number; w: number; id: string; usual: number }>();
       for (const c of pool) {
         const t = z.world!.itemTemplates.get(c.itemId);
         if (!t || (t.barter ?? 0) <= 0 || c.equipped || trade.escrow.some((e) => e.row === c.rowId)) continue;
         const w = goodsWorth(z, c);
-        const key = `${t.id}|${w}`;
-        const r = rows.get(key) ?? { name: t.name, n: 0, w, id: t.id, usual: goodsWorth(z, c, false) };
+        const key = goodsKey(z, c, w);
+        const r = rows.get(key) ?? { name: z.isGear(t.id) ? z.displayName(c) : t.name, tag: goodsTag(z, session, c), n: 0, w, id: t.id, usual: goodsWorth(z, c, false) };
         r.n++; rows.set(key, r);
       }
       if (!rows.size) continue;
@@ -1128,47 +1150,26 @@ export async function cmdOffer(z: ZoneDO, session: Session, arg: string): Promis
         const worth = r.w <= 0 ? "no use to him"
           : known.has(r.id) ? (r.usual > r.w ? `${r.w} (usually ${r.usual})` : String(r.w))
           : worthPips(worthMark(r.w));
-        lines.push(`    ${r.name}${r.n > 1 ? ` (x${r.n})` : ""} \u2014 ${worth}`);
+        lines.push(`    ${r.name}${r.n > 1 ? ` (x${r.n})` : ""}${r.tag ? ` [${r.tag}]` : ""} \u2014 ${worth}`);
       }
     }
     if (lines.length === 1) lines.push("  nothing he'd take.");
     return z.send(session, lines.join("\n"));
   }
-  // Search your keepings in order — pack, then lockbox, then vault — for the
-  // first match not already on the counter, preferring an unsealed copy so the
-  // trade never cracks a seal it doesn't need. Same reach as the modal's tabs.
-  const pools: Array<["" | "lockbox" | "vault", CarriedItem[]]> = [
-    ["", session.items],
-    ["lockbox", await loadContainer(z.env.DB, session.pubkey, "lockbox")],
-    ["vault", await loadContainer(z.env.DB, session.pubkey, "vault")],
-  ];
-  let carried: CarriedItem | null = null;
-  let batch: CarriedItem[] = [];
-  let from: "" | "lockbox" | "vault" = "";
-  let seenNamed = false;
-  for (const [key, pool] of pools) {
-    const matches = pool.filter((c) => {
-      const t = world.itemTemplates.get(c.itemId);
-      return !!t && nameMatches(t.name, arg);
-    });
-    if (matches.length) seenNamed = true;
-    const free = matches.filter((c) => !trade.escrow.some((e) => e.row === c.rowId));
-    if (free.length) {
-      // Prefer a piece you're NOT wearing, then an unsealed one: 'offer maul'
-      // with one on your hip and a spare in the pack sells the spare, rather
-      // than bouncing off the equipped guard in offerCore.
-      const loose = free.filter((c) => !c.equipped);
-      const pick = loose.length ? loose : free;
-      // Unsealed first, then the rest — so a fistful cracks no seal it needn't.
-      batch = [...pick.filter((c) => c.serial === null), ...pick.filter((c) => c.serial !== null)];
-      carried = batch[0];
-      from = key;
-      break;
-    }
-  }
-  if (!carried) {
-    return z.send(session, seenNamed ? "That's already on the counter." : "You carry nothing like that.");
-  }
+  // THE COPY MEANT (2026-12-08). It took the first that matched, so of two swords that
+  // fetch the same the better one could go across. Copies that differ are asked about,
+  // loose ones before what you have on. A stack still goes by the fistful.
+  const laid = (c: CarriedItem) => trade.escrow.some((e) => e.row === c.rowId);
+  const hit = await inspect.choose(z, session, arg, "offer", ["pack", "lockbox", "vault", "equipped"],
+    { prefer: (c) => c.kind === "owned" && c.place !== "equipped" && !laid(c.item) && (world.itemTemplates.get(c.item.itemId)?.barter ?? 0) > 0 });
+  if (!hit) return;
+  if (hit === "none" || hit.kind !== "owned") return z.send(session, "You carry nothing like that.");
+  const from = hit.place === "lockbox" || hit.place === "vault" ? hit.place : "";
+  const pool = from ? await loadContainer(z.env.DB, session.pubkey, from) : session.items;
+  if (session.buying !== trade) return; // the trade closed while the box was opened
+  const key = inspect.keyOf(z, "pack", hit.item);
+  const batch = pool.filter((c) => !laid(c) && !!c.equipped === !!hit.item.equipped && inspect.keyOf(z, "pack", c) === key);
+  if (!batch.length) return z.send(session, "That's already on the counter.");
   z.send(session, await offerFistful(z, session, batch, from));
   z.sendCtx(session);
 }
@@ -1215,8 +1216,11 @@ export async function handleTrade(z: ZoneDO, session: Session, frame: any): Prom
       // The row names a worth as well as a kind (a worn copy and a sound one
       // are separate rows), so the button offers a copy of the row it is on.
       const rowWorth = typeof frame.w === "number" ? frame.w : undefined;
-      const candidates = pool.filter(
-        (c) => c.itemId === frame.row && !session.buying!.escrow.some((e) => e.row === c.rowId)
+      // ...and for gear the very copy, or one nothing tells from it.
+      const copy = typeof frame.copy === "string" ? pool.find((c) => c.rowId === frame.copy) : undefined;
+      const key = copy && inspect.keyOf(z, "pack", copy);
+      const candidates = typeof frame.copy === "string" && !copy ? [] : pool.filter(
+        (c) => c.itemId === frame.row && (!key || inspect.keyOf(z, "pack", c) === key) && !session.buying!.escrow.some((e) => e.row === c.rowId)
           && (rowWorth === undefined || goodsWorth(z, c) === rowWorth),
       );
       // Same preference as the typed path: the spare before the worn one.
@@ -1225,7 +1229,8 @@ export async function handleTrade(z: ZoneDO, session: Session, frame: any): Prom
       // Same fistful law as the typed path — the button should not need ten
       // clicks to spend a pocket of rat tails.
       const ordered = [...pickC.filter((c) => c.serial === null), ...pickC.filter((c) => c.serial !== null)];
-      note = ordered.length ? await offerFistful(z, session, ordered, src) : "You've nothing more like that to offer.";
+      note = ordered.length && !key && z.isGear(ordered[0].itemId) && !inspect.alike(z, ordered) ? "Those are not all alike. Say which. (refresh the page to see each one, or 'offer' it by name)"
+        : ordered.length ? await offerFistful(z, session, ordered, src) : "You've nothing more like that to offer.";
     }
   } else if (action === "unbuy") {
     // Take one thing back off the cart (by its position). If that empties the
@@ -1324,14 +1329,14 @@ export async function sendTrade(z: ZoneDO, session: Session, note?: string): Pro
     // then count only the copies not yet on the counter. Escrowed copies still
     // register the row's position, so laying one on the counter never reshuffles
     // the list — the row just decrements, and vanishes when its last copy is offered.
-    const goods = new Map<string, { id: string; name: string; rarity: string; slot: string; kind: string; description: string; n: number; w: number; mark: number; price?: number; usual?: number; look?: { source: string; row: string } }>();
+    const goods = new Map<string, { id: string; name: string; rarity: string; slot: string; kind: string; description: string; n: number; w: number; mark: number; price?: number; usual?: number; row?: string; tag?: string; look?: { source: string; row: string } }>();
     const copies = new Map<string, CarriedItem[]>();
     for (const c of pool) {
       const t = world.itemTemplates.get(c.itemId);
       if (!t || (t.barter ?? 0) <= 0) continue;
       if (c.equipped) continue; // what you're wearing isn't stock (rome, 2026-07-30) — take it off first, same law as 'drop'
       const w = goodsWorth(z, c);
-      const key = `${t.id}|${w}`;
+      const key = goodsKey(z, c, w);
       let g = goods.get(key);
       if (!g) {
         g = { id: t.id, name: t.name, rarity: t.rarity, slot: t.slot, kind: kindOf(t), description: t.description ?? "", n: 0, w, mark: w > 0 ? worthMark(w) : 0 };
@@ -1340,6 +1345,8 @@ export async function sendTrade(z: ZoneDO, session: Session, note?: string): Pro
           const usual = goodsWorth(z, c, false);
           if (usual > w) g.usual = usual; // under his stack: the window shows what it usually fetches too
         }
+        // row: the first of them, on the counter or not, so the row keeps its place
+        if (z.isGear(t.id)) { g.name = z.displayName(c); g.row = c.rowId; g.tag = goodsTag(z, session, c); }
         goods.set(key, g);
       }
       if (!session.buying?.escrow.some((e) => e.row === c.rowId)) { g.n += 1; copies.set(key, [...copies.get(key) ?? [], c]); }
@@ -1427,7 +1434,7 @@ function stuffList(z: ZoneDO, outs: { id: string; n: number }[]): string {
 
 // Bare `salvage` names what the vice would take apart: pack gear only, as the
 // typed command reaches only the pack. A piece in use says so (rome, 2026-12-02).
-const viceTakes = (z: ZoneDO, c: CarriedItem): boolean => {
+export const viceTakes = (z: ZoneDO, c: CarriedItem): boolean => {
   const t = z.world!.itemTemplates.get(c.itemId);
   return !!t && t.slot !== "" && t.id !== "loose-rock" && t.id !== "hammerstone" && !NO_SALVAGE.has(t.id) && salvageYield(t.id, t.rarity).length > 0;
 };
@@ -1619,6 +1626,14 @@ export async function wantsMending(z: ZoneDO, session: Session): Promise<string>
   if (pack.length) out.push("In your pack:", ...pack.map((c) => wornLine(z, c)));
   if (box.length) out.push("In your lockbox:", ...box.map((c) => wornLine(z, c)));
   return out.join("\n");
+}
+
+/** Would 'repair' mend this where you stand? The bench reaches your keeping; a whetstone
+ *  only what is on you, and only up to a working edge. */
+export function mendsHere(z: ZoneDO, session: Session, c: CarriedItem, onBody: boolean): boolean {
+  if (!z.isGear(c.itemId) || z.inCombat(session)) return false;
+  if (WHETSTONE_ROOMS.has(session.roomId) || den.hasWork(z, session, "whet")) return onBody && Math.round(c.condition) < WHET_CAP;
+  return !z.benchGuard(session, "bench work") && !THROW_TOUGH.has(c.itemId) && c.condition < 100;
 }
 
 export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promise<void> {
@@ -2255,11 +2270,12 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
       const out: any[] = [];
       const at = new Map<string, number>();
       for (const c of items) {
-        if (z.stackable(c.itemId, c.serial, c.journalId) && at.has(c.itemId)) {
-          const e = out[at.get(c.itemId)!]; e.n++; e.rows.push(c.rowId); continue;
+        const key = inspect.stackKey(z, c); // fresh meat and rotten are two stacks
+        if (z.stackable(c.itemId, c.serial, c.journalId) && at.has(key)) {
+          const e = out[at.get(key)!]; e.n++; e.rows.push(c.rowId); continue;
         }
         const e = ser(c) as any; e.n = 1; e.rows = [c.rowId];
-        if (z.stackable(c.itemId, c.serial, c.journalId)) at.set(c.itemId, out.length);
+        if (z.stackable(c.itemId, c.serial, c.journalId)) at.set(key, out.length);
         out.push(e);
       }
       return out;
@@ -2856,7 +2872,7 @@ function gatehouseFixture(z: ZoneDO, session: Session, target: string): string |
   if (is("hatch", "shutter", "keepers hatch", "keeper's hatch", "counter")) {
     const want = wantedItem(z);
     return "A shutter of banded oak set into the far wall at chest height, closed. There is a worn place on the sill where hands have rested, and a deeper one where things have been slid across. Whoever is behind it does not open it to be looked at."
-      + (want ? ` Chalked across the boards, in a hand that presses hard: WANTED TONIGHT — ${want.name}, double in trade.` : "")
+      + (want ? ` Chalked across the boards, in a hand that presses hard: WANTED ${isNight() ? "TONIGHT" : "TODAY"} — ${want.name}, double in trade.` : "")
       + " ('barter' opens it)";
   }
   if (is("slate", "weather slate", "keepers slate", "keeper's slate", "sky", "weather")) return SLATE_LOOK;
@@ -3106,6 +3122,9 @@ export async function handleGatehouse(z: ZoneDO, session: Session, text: string)
     if (carved) return z.send(session, carved, "lore");
     // A PIECE ON THE BENCH'S SLATE (2026-12-07): what the forge window's Look reads.
     if (things.length) return inspect.answer(z, session, things, "study");
+    // what the keeper has to sell, last: your own and the room's answer first ('look hatch torch' asks him)
+    const sold = await inspect.find(z, session, target, ["stock"]);
+    if (sold.length) return inspect.answer(z, session, sold, "study");
     // YOUR OWN NAME (rome, 2026-11-02). The fire's roll-call above skips you, so
     // `look irongate` from Irongate named nobody and was said out loud. Out in
     // the dark your name finds you; in here it finds you too. Last, so a thing

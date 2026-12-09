@@ -14,6 +14,7 @@ import type { Session, Stance, GroundInstance, Creature, Trace } from "./zone-ty
 import type { CarriedItem, ItemTemplate } from "./world";
 import { BEAST_PATH_KEY } from "./world";
 import * as paths from "./paths";
+import * as ways from "./ways";
 import * as clues from "./clues";
 import * as keys from "./keys";
 import * as jobs from "./jobs";
@@ -713,7 +714,10 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     // Charcoal Hut said it had a roof, then named the Boundary Oak through it).
     const inside = !!house || !OUTDOOR_ROOMS.has(session.roomId);
     if (inside || here?.map_x == null || here.map_y == null) {
-      return z.send(session, "You are looking at a wall. Whatever lies that way, it is on the other side of it.");
+      if (!z.litFor(session)) return z.send(session, "You look off into the dark and the dark is all of it.");
+      // a way out that is there is what you see; only where there is none is it wall (2026-12-08)
+      const way = house ? null : ways.lookToward(z, session, facing);
+      return z.send(session, way ?? "You are looking at a wall. Whatever lies that way, it is on the other side of it.");
     }
     if (!z.litFor(session)) return z.send(session, "You look off into the dark and the dark is all of it.");
     // The same weather that governs a vantage governs a horizon, and for the
@@ -893,14 +897,8 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   if (things.length) return inspect.answer(z, session, things);
   // THE KEEPER'S SHELF (rome, 2026-10-23): what he has on offer at the hatch
   // can be looked at before you buy it, in the barter window and typed alike.
-  if (!blind && world.entryRooms.has(session.roomId)) {
-    const shelf = world.fenceStock.find((s) => {
-      const t = world.itemTemplates.get(s.itemId);
-      return !!t && inStock(z, s.itemId) && nameMatches(t.name, arg);
-    });
-    const t = shelf && world.itemTemplates.get(shelf.itemId);
-    if (t) return z.send(session, `On the keeper's shelf: ${t.description}${z.itemStat(t)}`);
-  }
+  const sold = await inspect.find(z, session, arg, ["stock"]);
+  if (sold.length) return inspect.answer(z, session, sold);
   // THE ROOM ITSELF IS LOOKABLE-AT NOW (rome, 2026-08-06: "how and where can we
   // make the lore deeper? (make the world feel alive)").
   //
@@ -2716,19 +2714,21 @@ export function keepingLines(z: ZoneDO, items: CarriedItem[], header: string, ho
   const list = (group: CarriedItem[], pad: string): string[] => {
     const out: string[] = [];
     for (const c of group) if (c.equipped) out.push(pad + itemLine(z, c, holder, copies));
-    const counts = new Map<string, number>();
+    const counts = new Map<string, { one: CarriedItem; n: number }>(); // fresh meat and rotten are two stacks, as in the window
     for (const c of group) {
-      if (z.stackable(c.itemId, c.serial, c.journalId) && !c.equipped) counts.set(c.itemId, (counts.get(c.itemId) ?? 0) + 1);
+      if (!z.stackable(c.itemId, c.serial, c.journalId) || c.equipped) continue;
+      const key = inspect.stackKey(z, c), at = counts.get(key);
+      if (at) at.n++; else counts.set(key, { one: c, n: 1 });
     }
     // single pieces (the gear) before the stacks, as the windows sort them (kitRank)
     for (const c of group) {
       if (c.equipped || z.stackable(c.itemId, c.serial, c.journalId)) continue; // worn above, stacked below
       out.push(pad + itemLine(z, c, holder, copies));
     }
-    for (const [id, n] of counts) {
-      const t = world.itemTemplates.get(id);
-      const one = holder ? group.find((c) => c.itemId === id) : undefined;
-      out.push(`${pad}  ${t ? t.name : id}${n > 1 ? ` (x${n})` : ""} [${t?.rarity ?? "?"}]${z.itemStat(t)}${one ? light.lightWords(light.lightOffer(z, holder!, one)) : ""}`);
+    for (const { one, n } of counts.values()) {
+      const id = one.itemId, t = world.itemTemplates.get(id);
+      const gone = id === DEEP_HEART ? heartWord(one.acquiredAt) : t?.edible && !FOOD_KEEPS.has(id) ? foodWord(one.acquiredAt, id) : "";
+      out.push(`${pad}  ${t ? t.name : id}${n > 1 ? ` (x${n})` : ""} [${t?.rarity ?? "?"}]${z.itemStat(t)}${gone ? ` — ${gone}` : ""}${holder ? light.lightWords(light.lightOffer(z, holder, one)) : ""}`);
     }
     return out;
   };

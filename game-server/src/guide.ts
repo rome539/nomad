@@ -265,10 +265,12 @@ export const GUIDE_PAGE = `<!doctype html>
     direction) names the country that way; big things carry far, small ones do not,
     and fog and the dark take it unless the moon is full.<br>
     When a name could mean more than one thing you are shown the list, and
-    <code>look 2</code> reads the second. To say which at once:
+    <code>look 2</code> reads the second. Under it is what else those numbers are good
+    for where you stand, such as <code>repair 2</code>. To say which at once:
     <code>look pack mace</code>, <code>look equipped mace</code>,
     <code>look lockbox mace</code>, <code>look vault mace</code> (at a gate),
     <code>look ground mace</code>, <code>look recipe mace</code> (in the gatehouse),
+    <code>look hatch mace</code> (what the keeper has to sell),
     <code>look shelf mace</code> (where you keep a shelf), or
     <code>look mint 12</code> for a sealed piece by its number.</dd>
     <dt><code>go &lt;direction&gt;</code>, or <code>n s e w u d</code></dt>
@@ -370,7 +372,7 @@ export const GUIDE_PAGE = `<!doctype html>
     and fetch take counts too).</dd>
     <dt><code>barter</code> (trade, shop), <code>buy &lt;thing&gt;</code>, <code>offer &lt;thing&gt;</code></dt>
     <dd>The keeper deals in kind. <code>buy</code> names what you want, then
-    <code>offer</code> lays goods on the counter until he is square. He gives no change
+    <code>offer</code> lays goods on the counter until he is square, and asks which when copies differ. He gives no change
     and touches nothing sealed. <code>buy 3 torch</code> buys three. What he is not
     carrying today comes back another day.</dd>
     <dt><code>job</code> (jobs, work, bounty), <code>job take &lt;number&gt;</code>, <code>job hand in</code>, <code>job drop</code>, <code>read note</code></dt>
@@ -393,7 +395,8 @@ export const GUIDE_PAGE = `<!doctype html>
     <dd>Five scrap iron into one bar of iron at the brazier.</dd>
     <dt><code>forge [item]</code> (craft), <code>forge inspect [gear]</code></dt>
     <dd>Work scrap and iron, and the odd trophy, into gear. <code>forge</code> alone
-    reads the recipe book. <code>forge inspect</code> reads your gear in pack, lockbox
+    reads the recipe book, and <code>look recipe mace</code> says what each of a
+    piece's traits does before you make it. <code>forge inspect</code> reads your gear in pack, lockbox
     and vault, and what each mend costs.</dd>
     <dt><code>repair &lt;gear&gt;</code> (mend)</dt>
     <dd>Spend scrap iron to hammer out wear. Gear wears with every blow, from sound to

@@ -6452,6 +6452,10 @@ try {
     assert.equal(show('bench', { sealed: true, condWord: 'sound' }, 'lockbox', () => ''), 'sound', 'a sound chain in the box says so');
     assert.equal(show('bench', { sealed: true, condWord: 'sound', well: 'fat 2/3' }, 'lockbox', () => ''), 'fat 2/3, sound', 'a lantern in the box: its fat and its wear');
     assert.equal(show('bench', { condWord: 'sound' }, 'pack', () => ''), '', 'the pack is as it was');
+    assert.equal(show('bench', { condWord: 'battered', well: 'fat 2/3', lit: true }, 'pack', () => ''), 'fat 2/3, battered, lit', 'one in the pack says its wear too (2026-12-08)');
+    assert.equal(show('bench', { condWord: 'sound', well: 'fat 2/3' }, 'pack', () => ''), 'fat 2/3');
+    const hatch = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.match(hatch, /WANTED \$\{isNight\(\) \? "TONIGHT" : "TODAY"\}/, 'the chalk on the hatch says today by day');
     const gate = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
     assert.match(gate, /: isLantern\(c\.itemId\) \? \{ well: light\.wellCount\(c\.fuel \?\? 0, c\.itemId\) \} : \{\}/, 'the server sends a put-away lantern its fat');
     const verbs = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');

@@ -360,6 +360,45 @@ try {
   await page.evaluate(()=>{modalLayout='classic';syncModalLayout();renderForge(modalStates.forge)});
   assert.match(await page.$eval('#fread .bitem .nm',e=>e.textContent),/a chitin harness · armor/,'and classic');
   await page.setViewport({width:1280,height:800});await page.evaluate(()=>closeForge());
+  // the kind, the rarity in words and the seal, in all three windows and both layouts
+  {
+    const g={row:'s1',id:'s1',itemId:'m',name:'a horn-plated cap of the long northern watch',slot:'helm',rarity:'rare',stat:'2 armor',cond:20,condWord:'nearly broken',sealed:true,serial:857,cost:9,scrap:1,description:'A cap.'};
+    for(const layout of ['compact','classic']){
+      await page.evaluate(({b,g,layout})=>{closeForge();closeTrade();closeBench();modalLayout=layout;syncModalLayout();renderBench({...b,atGate:true,inGatehouse:true,loadouts:[],pack:[g,{...g,row:'s2',sealed:false,serial:null}]})},{b:bench,g,layout});
+      if(layout==='compact'){
+        for(const width of [935,390]){await page.setViewport({width,height:654});
+          const r=await page.$$eval('#bpack .mud-row',rows=>rows.map(r=>{const m=r.querySelector('.mud-seal'),b=r.getBoundingClientRect(),q=m&&m.getBoundingClientRect(),n=r.querySelector('.nm').getBoundingClientRect(),st=r.querySelector('.mud-state').getBoundingClientRect();return [!!m,!m||(q.width>6&&q.left>=n.right-1&&q.right<=st.left+1&&q.top>=b.top&&q.bottom<=b.bottom),/sealed/.test(r.getAttribute('aria-label')),/sealed/.test(r.querySelector('.mud-state').textContent)]}));
+          assert.deepEqual(r,[[true,true,true,false],[false,true,false,false]],'a small seal on the sealed one only, clear of the rest, at '+width);}
+        // a long list scrolls; its rows are never squeezed under their own words (a lantern's fat, wear and light)
+        await page.setViewport({width:935,height:654});
+        await page.evaluate(({b,g})=>renderBench({...b,atGate:true,inGatehouse:true,loadouts:[],pack:Array.from({length:30},(_,i)=>({...g,row:'l'+i,sealed:false,well:'fat 2/3',lit:true}))}),{b:bench,g});
+        assert.equal(await page.$$eval('#bpack .mud-row',rows=>rows.filter(r=>{const q=document.createRange();q.selectNodeContents(r.querySelector('.mud-state'));const x=q.getBoundingClientRect(),b=r.getBoundingClientRect();return x.top<b.top||x.bottom>b.bottom}).length),0,'no row runs over the next');
+        await page.evaluate(({b,g})=>renderBench({...b,atGate:true,inGatehouse:true,loadouts:[],pack:[g]}),{b:bench,g});
+        await page.setViewport({width:1280,height:800});await page.click('#bpack .mud-row');
+      }
+      const at=layout==='compact'?'.mud-reader .nm':null;
+      const text=(id,col)=>page.$eval(at?'#'+id+' '+at:'#'+col+' .nm',e=>e.textContent);
+      assert.match(await text('bench','bpack'),/ · \w+ \[rare\][^]*#857/,'the pack, '+layout);
+      await page.evaluate(g=>{closeBench();renderTrade({stock:[g],goods:{pack:[]},want:null});sent=[]},g);
+      if(at){assert.match(await page.$eval('#tstock .mud-row .nm',e=>e.textContent),/ · \w+$/,'the keeper\'s row says the kind');await page.click('#tstock .mud-row')}
+      assert.match(await text('trade','tstock'),/ · \w+ \[rare\]/,'the keeper, '+layout);
+      await page.evaluate(()=>[...document.querySelectorAll('#trade button')].find(b=>b.textContent==='Look').click());
+      assert.deepEqual(await page.evaluate(()=>{const f=sent.filter(f=>f.t==='inspect').at(-1);return [f.source,f.row]}),['stock','s1'],'his Look asks for what it does');
+      assert.equal(await page.$eval('#trade .mud-description',e=>getComputedStyle(e).whiteSpace),'pre-wrap','and each trait keeps its line');
+      // two that fetch the same: each says what it is, and the one pressed is the one sent
+      await page.evaluate(g=>{closeTrade();tradeOfferAt=0;renderTrade({stock:[],goods:{pack:[{...g,row:'h1',w:5,mark:2,n:1},{...g,row:'h2',w:5,mark:2,n:1,tag:'battered, mint #857'}]},want:{items:[g],cost:9,paid:0}});listViews.trade.selected='tgoods';refreshListView('trade');sent=[]},g);
+      assert.deepEqual(await page.$$eval('#tgoods .trow',r=>r.map(x=>/battered, mint #857/.test(x.textContent))),[false,true],'told apart, '+layout);
+      if(at){assert.ok(await page.$$eval('#tgoods .mud-row',r=>r.every(x=>x.scrollHeight<=x.clientHeight+1)),'the row grows for it');await page.evaluate(()=>document.querySelectorAll('#tgoods .mud-row')[1].click())}
+      await page.evaluate(()=>[...document.querySelectorAll(modalLayout==='compact'?'#trade .mud-reader button.toffer':'#tgoods button.toffer')].at(-1).click());
+      assert.deepEqual(await page.evaluate(()=>{const f=sent.at(-1);return [f.action,f.copy]}),['offer','h2'],'the copy pressed, '+layout);
+      await page.evaluate(g=>{closeTrade();renderForge({scrap:9,recipes:[g],read:[{...g,where:'pack',cond:'worn'}]})},g);
+      if(at)await page.click('#frecipes .mud-row');
+      assert.match(await text('forge','frecipes'),/ · \w+.* \[rare\]/,'the slate, '+layout);
+      if(at)await page.evaluate(()=>{listViews.forge.selected='fread';refreshListView('forge');document.querySelector('#fread .mud-row').click()});
+      assert.match(await page.$eval(at?'#forge .mud-reader':'#fread',e=>e.textContent),/rare[^]*sealed #857/,'the reading, '+layout);
+    }
+    await page.evaluate(()=>closeForge());
+  }
   // the trade window: each copy its own row, and the one pressed is the one sent
   await page.evaluate(()=>{closeBench();renderSwap({partner:'Ally',pack:[{row:'s1',itemId:'sword',name:'a sword',tag:'sound',pool:'',n:1},{row:'s2',itemId:'sword',name:'a sword',tag:'battered, mint #4',pool:'',n:1}],yourOffer:[],theirOffer:[{itemId:'cap',name:'a cap',tag:'failing'}]})});
   assert.match(await page.$eval('#swap',e=>e.textContent),/a sword \[sound\][^]*a sword \[battered, mint #4\][^]*a cap \[failing\]/,'wear and seal on both sides');
