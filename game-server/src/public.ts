@@ -2468,7 +2468,11 @@ body[data-modal-layout="classic"] .bench-capacity,body[data-modal-layout="classi
 :is(#bench,#forge) .mud-description{margin:8px 0;color:var(--bone);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 :is(#bench,#forge) .mud-description[hidden]{display:none!important}
 #trade .trow>.tdesc{flex:1 1 100%;margin:4px 0 2px;color:var(--bone);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-#bench .list-tools .loadout-opener{background:transparent;border:1px solid var(--border2);border-radius:5px;color:var(--gold);padding:7px 10px;font:inherit;cursor:pointer}
+/* CLASSIC'S TOP BUTTONS ARE COMPACT'S (2026-12-08): Stats and Close the same size, Loadouts plain gold words, the search box as low */
+#bench .list-tools .loadout-opener{background:none;border:0;border-radius:0;min-height:0;color:var(--gold);padding:8px 0 8px 8px;font:12px ui-monospace,monospace;cursor:pointer}
+body[data-modal-layout="classic"] :is(#bclose,#tclose,#fclose,#byclose,#bgear){padding:6px 10px;font:12px ui-monospace,monospace;border:1px solid var(--border);border-radius:3px;min-height:32px;background:none;color:var(--bone)}
+body[data-modal-layout="classic"] :is(#bclose,#tclose,#fclose,#byclose,#bgear):hover{color:var(--gold);border-color:var(--gold)}
+@media(min-width:681px){body[data-modal-layout="classic"] :is(#bench,#trade,#forge) .list-tools input[type=search]{font:13px ui-monospace,monospace;padding:7px 9px;border-radius:3px;border-color:var(--border);min-height:0}}
 #bench .list-tools .loadout-opener[hidden]{display:none}
 #bench .list-sections .loadout-opener{margin-left:auto;color:var(--gold)}
 #bench .loadout-tools{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}

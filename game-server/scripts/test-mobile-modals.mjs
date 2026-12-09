@@ -398,6 +398,15 @@ try {
       assert.match(await page.$eval(at?'#forge .mud-reader':'#fread',e=>e.textContent),/rare[^]*sealed #857/,'the reading, '+layout);
     }
     await page.evaluate(()=>closeForge());
+    // the top of the pack window is drawn alike in both layouts
+    const tops={};
+    for(const layout of ['compact','classic']){
+      await page.evaluate(({b,layout})=>{modalLayout=layout;syncModalLayout();renderBench({...b,atGate:true,inGatehouse:true,loadouts:[]})},{b:bench,layout});
+      tops[layout]=await page.evaluate(()=>['#bgear','#bclose','#bench .loadout-opener','#bench .list-tools input[type=search]'].map(q=>{const e=document.querySelector(q),c=getComputedStyle(e),r=e.getBoundingClientRect();return [q,c.fontSize,c.color,c.borderTopWidth,c.borderTopColor,c.borderTopLeftRadius,/loadout/.test(q)?0:Math.round(r.height),/search|loadout/.test(q)?0:Math.round(r.width)]}));
+    }
+    tops.compact[2][4]=tops.classic[2][4]=''; // no border, so no colour to it
+    assert.deepEqual(tops.classic,tops.compact,'Stats, Close, Loadouts and the search box match');
+    await page.evaluate(()=>closeBench());
   }
   // the trade window: each copy its own row, and the one pressed is the one sent
   await page.evaluate(()=>{closeBench();renderSwap({partner:'Ally',pack:[{row:'s1',itemId:'sword',name:'a sword',tag:'sound',pool:'',n:1},{row:'s2',itemId:'sword',name:'a sword',tag:'battered, mint #4',pool:'',n:1}],yourOffer:[],theirOffer:[{itemId:'cap',name:'a cap',tag:'failing'}]})});

@@ -75,6 +75,7 @@ try {
   // A BOARD FOR EACH COUNTRY'S GATES (2026-12-06): one country's gates share one
   // board, another country's is different, half of it is home ground and the rest
   // sends you out, a parcel starts at its own gates, and it is still a race
+  let slain; // the beast the race kills, put back before the hard boards are drawn
   {
     const key = (g) => jobs.boardKeyAt(z, g);
     const byKey = new Map();
@@ -108,7 +109,7 @@ try {
     z.jobBoards.clear(); z.jobBoards.set(key(me.roomId), hBoard);
     const c = z.creatures.get(h.target);
     jobs.noteKill(z, me, c.id, c.templateId, c.roomId);
-    z.creatures.delete(c.id);
+    z.creatures.delete(c.id); slain = c;
     const theirNote = them.items.find((x) => x.itemId === JOB_NOTE);
     const theirs = z.jobsTaken.get(theirNote.journalId);
     assert.ok(!theirs.done, 'the other note is not done by my kill');
@@ -561,6 +562,8 @@ try {
       db.prepare("DELETE FROM player_items WHERE pubkey = ?").run(me.pubkey); me.items = [];
       for (const list of z.groundInstances.values()) for (let i = list.length - 1; i >= 0; i--) if (list[i].itemId === JOB_FIND) list.splice(i, 1);
     };
+    // the race above kills whatever beast it drew, the king too: the hard boards need the world whole
+    if (slain) { z.creatures.set(slain.id, slain); z.noteCreaturesChanged(); }
     wipe(); at(gate);
     const keys = [...new Set([...z.world.entryRooms].map((g) => jobs.boardKeyAt(z, g)))];
     const T = (id) => z.world.mobTemplates.get(id);
