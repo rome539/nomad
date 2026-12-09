@@ -2492,6 +2492,10 @@ body[data-modal-layout="classic"] :is(#bclose,#tclose,#fclose,#byclose,#bgear):h
 :where(body[data-modal-layout="classic"]) #bounty .byrow .byheal{font-size:11px}
 :where(body[data-modal-layout="classic"]) #bounty .byjobhead{font:11px ui-monospace,monospace;color:var(--dim)}
 :where(body[data-modal-layout="classic"]) :is(#bounty .bempty,#bynote){font:12px ui-monospace,monospace}
+:where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:11px;line-height:1.5}
+:where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats[hidden]{display:none}
+:where(body[data-modal-layout="classic"]) #bench .bitem .nm>.mud-seal{margin:0 0 0 7px}
+:where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats .st-atk{color:var(--blood);font-weight:600}:where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats .st-def{color:var(--steel);font-weight:600}:where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats .st-gain{color:var(--gold);font-weight:600}:where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats .st-dim{color:var(--dim)}
 #bench .list-tools .loadout-opener[hidden]{display:none}
 #bench .list-sections .loadout-opener{margin-left:auto;color:var(--gold)}
 #bench .loadout-tools{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -9063,7 +9067,23 @@ function mudRow(type,it,place,source){
  row.append(name,qty,state,search);var record={row:row,source:source,key:place+':'+String(it.row??it.id)+(typeof it.w==='number'?'|'+it.w:'')};mudRecords[type].push(record);
  row.setAttribute('aria-label',it.name+(it.slot&&SLOT_WORD[it.slot]?', '+SLOT_WORD[it.slot]:'')+(it.rarity&&it.slot?', '+it.rarity:'')+(type==='bench'&&it.sealed?', sealed':'')+(state.textContent?', '+state.textContent:''));function choose(){mudSelected[type]=record.key;mudReader(type)}row.onclick=choose;row.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}};return row;
 }
-var originalBenchItem=benchItemNode;benchItemNode=function(it,place){var source=originalBenchItem(it,place);addItemDescription(it,place,source);return modalLayout==='classic'?source:mudRow('bench',it,place,source)};
+// CLASSIC'S PACK ROWS AS COMPACT'S (2026-12-09): a sealed piece wears the small gold seal
+// beside its name, and its stats stay folded until Look is pressed, then open
+// above the reading in the same colours as compact's.
+function classicBenchRow(it,source){
+ var nm=source.querySelector('.nm');
+ if(it.sealed){var seal=document.createElement('span');seal.className='mud-seal';seal.title='Sealed, mint #'+it.serial;seal.setAttribute('aria-hidden','true');nm.firstChild.after(seal)}
+ var look=source.querySelector('.acts>button[aria-controls]');
+ if(!it.stat||!look)return source;
+ nm.querySelectorAll('.tag').forEach(function(n){n.remove()});
+ var stats=document.createElement('div');stats.className='mud-stats';stats.hidden=true;
+ it.stat.split(', ').forEach(function(t){var token=document.createElement('span');token.className=statTokenClass(t);token.textContent=t;stats.appendChild(token)});
+ var description=source.querySelector('.mud-description');
+ (description||nm).before(stats);
+ look.addEventListener('click',function(){stats.hidden=look.getAttribute('aria-expanded')!=='true'});
+ return source;
+}
+var originalBenchItem=benchItemNode;benchItemNode=function(it,place){var source=originalBenchItem(it,place);addItemDescription(it,place,source);return modalLayout==='classic'?classicBenchRow(it,source):mudRow('bench',it,place,source)};
 var originalTradeItem=tradeItemNode;tradeItemNode=function(it,place){var source=originalTradeItem(it,place);if(modalLayout==='classic'){tradeDescription(it,place,source);return source}var row=mudRow('trade',it,place,source);addItemDescription(it,place,source);return row};
 var originalForgeItem=forgeItemNode;forgeItemNode=function(it){var source=originalForgeItem(it);addItemDescription(it,'recipe',source);return modalLayout==='classic'?source:mudRow('forge',it,'recipe',source)};
 var originalForgeSheet=forgeSheetNode;forgeSheetNode=function(it){var source=originalForgeSheet(it);return modalLayout==='classic'?source:mudRow('forge',it,'read',source)};

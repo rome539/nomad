@@ -440,6 +440,13 @@ try {
   await page.$eval('#bpack .acts button:nth-child(2)',e=>e.click());
   assert.equal(await page.evaluate(()=>sent.at(-1).action),'equip','classic uses the same equipment command');
   assert(await page.$eval('#bench .list-tools .loadout-opener',e=>e.getClientRects().length>0),'classic keeps loadouts accessible');
+  // classic's pack rows: the gold seal by a sealed name, the stats folded until Look
+  await page.evaluate(s=>{closeBench();renderBench({...s,atGate:true,inGatehouse:true,loadouts:[],pack:[{...s.pack[0],sealed:true,serial:775,description:'A real description.'}]})},bench);
+  const folded=await page.evaluate(()=>{const r=document.querySelector('#bpack .bitem');return {seal:!!r.querySelector('.nm .mud-seal'),inline:r.querySelectorAll('.nm .tag').length,shown:!r.querySelector('.mud-stats').hidden}});
+  assert.deepEqual(folded,{seal:true,inline:0,shown:false},'classic: the seal shows and the stats are folded');
+  await page.$$eval('#bpack .bitem .acts button',els=>els.find(b=>b.textContent==='Look').click());
+  assert.equal(await page.$eval('#bpack .mud-stats',e=>!e.hidden&&/8 dmg/.test(e.textContent)),true,'classic: Look opens the stats');
+  await page.evaluate(s=>{closeBench();renderBench({...s,atGate:true,inGatehouse:true,loadouts:[],pack:s.pack.map(it=>({...it,description:'A real description.'}))})},bench);
   const count=await page.evaluate(()=>sent.length);
   await page.$eval('#modallayoutbtn',e=>e.click());
   assert.equal(await page.evaluate(()=>sent.length),count,'layout change sends no gameplay commands');
