@@ -271,7 +271,7 @@ function benchSheet(z: ZoneDO, c: CarriedItem, where: string, have: (id: string)
   for (const [tag, n] of (c.rolledMap ?? new Map<string, number>())) add(tag, n);
   const word = c.condition >= 100 ? "sound" : (z.conditionWord(c.condition) || "little worn");
   return {
-    id: c.rowId, name: z.displayName(c), rarity: t.rarity, where,
+    id: c.rowId, name: z.displayName(c), rarity: t.rarity, slot: t.slot, where,
     cond: word, sealed: c.serial !== null,
     tags, stat: z.itemNumbers(t), own,
     damp: burns
@@ -310,11 +310,11 @@ async function benchReadLines(z: ZoneDO, session: Session, want: string): Promis
   for (const [head, items] of places) {
     const rows: string[] = [];
     for (const c of items) {
-      const r = benchSheet(z, c, "", have, iron) as null | { name: string; cond: string; sealed: boolean; tags: string[]; stat: string; own: { name: string; does: string }[]; damp: string; tell: string; mend: string; canMend: boolean };
+      const r = benchSheet(z, c, "", have, iron) as null | { name: string; slot: string; cond: string; sealed: boolean; tags: string[]; stat: string; own: { name: string; does: string }[]; damp: string; tell: string; mend: string; canMend: boolean };
       if (!r) continue;
       if (want && !nameMatches(r.name, want)) continue;
       const facts = [...r.tags, r.stat].filter(Boolean).join(" · ");
-      rows.push(`  ${r.name} — ${r.cond}${r.sealed ? ", sealed" : ""}${facts ? `. ${facts}` : ""}`);
+      rows.push(`  ${r.name}${SLOT_WORD[r.slot] ? ` · ${SLOT_WORD[r.slot]}` : ""} — ${r.cond}${r.sealed ? ", sealed" : ""}${facts ? `. ${facts}` : ""}`);
       for (const o of r.own) rows.push(`      ${o.name}: ${o.does}`);
       if (r.tell) rows.push(`      ${r.tell}`);
       if (r.damp) rows.push(`      ${r.damp}`);
@@ -1637,8 +1637,11 @@ export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promi
         ? ["Repair what? The stone could put an edge back on:", ...dull.map((c) => wornLine(z, c))].join("\n")
         : "Repair what? Nothing in your pack is dull enough for the stone. (it keeps a working edge — it will not make good steel)");
     }
-    const carried = z.findCarried(session, arg);
-    if (!carried) return z.send(session, "You carry nothing like that.");
+    const chosen = await inspect.choose(z, session, arg, "repair", ["equipped", "pack"],
+      { prefer: (c) => c.kind === "owned" && z.isGear(c.item.itemId) && Math.round(c.item.condition) < WHET_CAP });
+    if (!chosen) return;
+    if (chosen === "none" || chosen.kind !== "owned") return z.send(session, "You carry nothing like that.");
+    const carried = chosen.item;
     if (!z.isGear(carried.itemId)) return z.send(session, "The stone keeps an edge. It has nothing for that.");
     // In WHOLE numbers, as the condition is shown and saved (rome, 2026-10-23:
     // a glaive at 59.6 read 60, kept its repair chip, and a tap moved it 0.4
@@ -1663,8 +1666,12 @@ export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promi
   // The pack first, then the lockbox, then the vault: repairCore mends a boxed
   // piece where it rests. THE VAULT TOO (rome, 2026-11-28): the forge's mend
   // button reached a vault piece and the typed repair never did.
-  const carried = z.findCarried(session, arg) ?? await boxedByName(z, session, arg) ?? await boxedByName(z, session, arg, "vault");
-  if (!carried) return z.send(session, "You carry nothing like that.");
+  // Copies that differ are asked about before anything is spent (inspect.ts).
+  const chosen = await inspect.choose(z, session, arg, "repair", ["equipped", "pack", "lockbox", "vault"],
+    { prefer: (c) => c.kind === "owned" && z.isGear(c.item.itemId) && !THROW_TOUGH.has(c.item.itemId) && c.item.condition < 100 });
+  if (!chosen) return;
+  if (chosen === "none" || chosen.kind !== "owned") return z.send(session, "You have nothing like that to mend.");
+  const carried = chosen.item;
   // The forge's voice when the iron actually took (rome, 2026-10-18: a mend
   // made no sound) - a refusal stays quiet.
   const was = carried.condition;
@@ -2549,16 +2556,6 @@ export async function counted(z: ZoneDO, session: Session, arg: string, run: (ar
     else { const a = [...h.args] as Parameters<ZoneDO["roomFeed"]>; a[1] = a[1] + tail; feed.apply(z, a); }
   }
 }
-// A piece in your own lockbox, by name: the lockbox rides with you, so what is in
-// it can be mended at the bench or taken up in hand without fetching it first.
-export async function boxedByName(z: ZoneDO, session: Session, arg: string, key: "lockbox" | "vault" = "lockbox"): Promise<CarriedItem | undefined> {
-  const held = await loadContainer(z.env.DB, session.pubkey, key);
-  return held.find((c) => {
-    const t = z.world!.itemTemplates.get(c.itemId);
-    return t ? nameMatches(t.name, arg) : false;
-  });
-}
-
 export async function cmdRetrieve(z: ZoneDO, session: Session, arg: string, key: "lockbox" | "vault"): Promise<void> {
     const world = z.world!;
     const cfg = storeCfg(z, key);

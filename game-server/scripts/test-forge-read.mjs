@@ -25,7 +25,7 @@ const said = async (arg) => { told.length = 0; await gate.cmdForge(z, me, arg); 
 const all = await said('inspect');
 if (process.env.SHOW) console.log(all);
 assert.match(all, /Your gear, read at the bench:/);
-assert.match(all, /In your pack:\n  the Marrow-Crown — /, 'the piece, where it lies');
+assert.match(all, /In your pack:\n  the Marrow-Crown · helm — /, 'the piece, what kind it is, where it lies');
 assert.match(all, /Mend: .+/, 'what its mend costs');
 assert.match(await said('inspect crown'), /Marrow-Crown/, 'narrowed by name');
 assert.match(await said('inspect spoon'), /nothing like that/);

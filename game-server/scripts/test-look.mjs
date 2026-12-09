@@ -611,6 +611,21 @@ try {
     await wipe(); z.inGatehouse.add(me.pubkey); me.away = true; put('c1', C.id); put('c2', C.id, { cond: battered }); await load();
     assert.match(await run(gate.cmdSalvage, cName), /^Which one\?/, 'salvage asks'); assert.ok(!gone('c1') && !gone('c2'));
     await run(gate.cmdSalvage, '2'); assert.ok(gone('c2') && !gone('c1'), 'the one picked goes in the vice');
+    // repair by the number on the seal, off the list, and never the wrong one (2026-12-08: 'repair deadplate 857' found nothing)
+    {
+      const cond = (id) => db.prepare('SELECT condition FROM player_items WHERE id = ?').get(id).condition;
+      const stock = async () => { await wipe(); put('c1', C.id, { cond: 80, equipped: true }); put('c2', C.id, { cond: 10, in: 'vault', serial: 857 }); put('c3', C.id, { in: 'vault', serial: 856 });
+        for (const id of ['scrap-iron', 'iron', 'split-wood', 'leather', 'linen-strip']) if (tmpl(id)) for (let i = 0; i < 30; i++) put(id + i, id, { in: 'vault' }); await load(); };
+      for (const how of [cName + ' 857', cName + ' #857', cName + ' mint 857', 'mint 857', 'mint #857']) {
+        await stock(); const r = await run(gate.cmdRepair, how);
+        assert.ok(cond('c2') === 100 && me.items.find((c) => c.rowId === 'c1').condition === 80, how + ': ' + r);
+      }
+      await stock(); assert.match(await run(gate.cmdRepair, cName), /^Which one\?/, 'repair asks'); assert.equal(cond('c2'), 10, 'and mends nothing yet');
+      await run(gate.cmdRepair, '2'); assert.equal(cond('c2'), 100, 'the one picked is mended');
+      await stock(); await run(gate.cmdRepair, cName + ' 999'); assert.equal(cond('c2'), 10, 'a number that is on no seal mends nothing');
+      await fire(cName); await run(gate.cmdRepair, 'vault ' + cName); assert.equal(cond('c2'), 100, 'the one in the vault that wants it');
+      assert.match(await fire(cName + ' 856'), /^In your vault: [^]*mint #856/, 'look takes the same words');
+    }
     // forge: part of a name several recipes share spends nothing
     await wipe(); for (let i = 0; i < 12; i++) put('i' + i, 'iron'); await load(); const held = JSON.stringify(me.items);
     assert.match(await run(gate.cmdForge, word), /^Which one\?|\nWhich one\?/, 'forge asks'); assert.equal(JSON.stringify(me.items), held, 'nothing spent');

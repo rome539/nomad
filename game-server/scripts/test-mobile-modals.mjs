@@ -348,6 +348,18 @@ try {
   assert.deepEqual(two.map(f=>[f.source,f.row]),[['pack','twin-one'],['pack','twin-two']],'T12 each asks by its row');
   await page.evaluate(([a,b])=>{inspectTold({req:b.req,text:'the second'});inspectTold({req:a.req,text:'the first'})},two);
   assert.deepEqual(await page.$$eval('#bpack .mud-description',els=>els.map(e=>e.textContent)),['the first','the second'],'T12 each shows its own answer');
+  // the forge: room kept for the scrollbar, no cost longer than its row, and the kind beside each piece to mend
+  await page.setViewport({width:935,height:654});
+  const bars=await page.evaluate(()=>['bench','trade','forge'].map(id=>getComputedStyle(document.querySelector('#'+id+' .bcol')).scrollbarGutter));
+  assert.deepEqual(bars,['stable','stable','stable'],'Safari cut the materials off under the bar');
+  await page.evaluate(()=>{closeBench();modalLayout='compact';syncModalLayout();renderForge({scrap:1,recipes:[{id:'x',name:'a horn-plated cap',slot:'helm',rarity:'common',scrap:1,stuff:{qty:5,name:'bone and horn',have:0},material:{qty:2,name:'very long trophies from the far side of the mountain and back again',have:0}}],read:[{id:'g',name:'a chitin harness',slot:'armor',rarity:'rare',where:'pack',cond:'worn'}]})});
+  for(const width of [935,390]){await page.setViewport({width,height:654});
+    const row=await page.$eval('#frecipes .mud-row',r=>{const s=r.querySelector('.mud-state'),q=document.createRange();q.selectNodeContents(s);return [q.getBoundingClientRect().right<=r.getBoundingClientRect().right,s.scrollWidth<=s.clientWidth+1,/back again$/.test(s.textContent)]});
+    assert.deepEqual(row,[true,true,true],'the whole cost is inside its row at '+width);}
+  assert.match(await page.$eval('#fread .mud-row .nm',e=>e.textContent),/a chitin harness · armor/,'compact names the kind');
+  await page.evaluate(()=>{modalLayout='classic';syncModalLayout();renderForge(modalStates.forge)});
+  assert.match(await page.$eval('#fread .bitem .nm',e=>e.textContent),/a chitin harness · armor/,'and classic');
+  await page.setViewport({width:1280,height:800});await page.evaluate(()=>closeForge());
   // the trade window: each copy its own row, and the one pressed is the one sent
   await page.evaluate(()=>{closeBench();renderSwap({partner:'Ally',pack:[{row:'s1',itemId:'sword',name:'a sword',tag:'sound',pool:'',n:1},{row:'s2',itemId:'sword',name:'a sword',tag:'battered, mint #4',pool:'',n:1}],yourOffer:[],theirOffer:[{itemId:'cap',name:'a cap',tag:'failing'}]})});
   assert.match(await page.$eval('#swap',e=>e.textContent),/a sword \[sound\][^]*a sword \[battered, mint #4\][^]*a cap \[failing\]/,'wear and seal on both sides');

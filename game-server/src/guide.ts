@@ -397,7 +397,10 @@ export const GUIDE_PAGE = `<!doctype html>
     and vault, and what each mend costs.</dd>
     <dt><code>repair &lt;gear&gt;</code> (mend)</dt>
     <dd>Spend scrap iron to hammer out wear. Gear wears with every blow, from sound to
-    worn, battered, failing and then gone for good; mend it before it fails.</dd>
+    worn, battered, failing and then gone for good; mend it before it fails. At the
+    bench it reaches your pack, lockbox and vault. When copies differ you are asked
+    which: <code>repair 2</code>, <code>repair vault mace</code> or
+    <code>repair mace 857</code>, by the number on its seal.</dd>
     <dt><code>dice</code> (bones), <code>roll</code>, <code>stand</code></dt>
     <dd>On the gatehouse bench. Two bones to open, then one at a time; over 21 and you
     are out. <code>roll</code> takes another, <code>stand</code> holds. Bare

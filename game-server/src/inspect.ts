@@ -134,6 +134,12 @@ export async function find(z: ZoneDO, s: Session, arg: string, places: Place[], 
     const hit = pool.filter((c) => names(c).some((n) => !!n && fits(n)));
     if (hit.length) return collapse(z, hit);
   }
+  // 'deadplate 857', 'deadplate harness mint #857': the name and the number on its seal
+  const sealed = /^(.+?)\s+(?:mint\s*)?#?(\d+)$/.exec(want);
+  if (sealed) {
+    const name = sealed[1].replace(/\s+mint$/, "");
+    return collapse(z, known.filter((c) => c.kind === "owned" && c.item.serial === Number(sealed[2]) && names(c).some((n) => !!n && nameMatches(n, name))));
+  }
   return [];
 }
 
@@ -292,7 +298,7 @@ export async function choose(z: ZoneDO, s: Session, arg: string, verb: string, p
     return null;
   }
   const mint = /^mint\s*#?\s*(\d+)$/.exec(a);
-  const at = /^(pack|equipped|recipe)\s+(.+)$/.exec(a);
+  const at = /^(pack|equipped|lockbox|vault|recipe)\s+(.+)$/.exec(a);
   let found: Candidate[];
   if (mint) {
     const all: Candidate[] = [];

@@ -922,6 +922,10 @@ export const PAGE = `<!doctype html>
     border-bottom: 1px solid var(--line); padding: 10px 0 6px;
   }
   #forge .bempty { color: var(--dim); font-size: 12px; font-style: italic; padding: 4px 0; }
+  /* The scrollbar's width is kept free from the start. Safari laid the rows out as if
+     there were no bar the first time a window opened, and the bar cut the end off
+     every row: "5 linen stri" (2026-12-08). Both layouts. */
+  @media (min-width: 681px) { :is(#bench, #trade, #forge) .bcol { scrollbar-gutter: stable; } }
   #forge .bitem { display: flex; flex-direction: column; gap: 5px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
   #forge .bitem:last-child { border-bottom: none; }
   #forge .bitem .nm { color: var(--cream); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
@@ -2439,7 +2443,7 @@ export const PAGE = `<!doctype html>
 .mud-reader button:hover{border-color:var(--gold);color:var(--gold)}.mud-reader button.arm{color:var(--blood);border-color:var(--blood)}.mud-reader button:disabled{opacity:.4;cursor:default}
 .mud-reader .cost,.mud-reader .quiet{font-size:11px;margin-top:5px}.mud-reader .takes{font-size:11px}.mud-reader .tag-atk{color:var(--blood)}.mud-reader .tag-def{color:var(--steel)}
 #twant{font-size:11px;padding:7px 9px;background:var(--bg);border-radius:3px}#fhave{font-size:11px;padding:0;border:0}
-#forge .mud-row{grid-template-columns:minmax(0,1fr) max-content!important}#forge .mud-qty{display:none!important}#forge .mud-state{white-space:nowrap;min-width:max-content;overflow:visible}
+#forge .mud-row{grid-template-columns:minmax(0,1fr) fit-content(58%)!important}#forge .mud-qty{display:none!important}#forge .mud-state{white-space:normal;min-width:0;overflow-wrap:anywhere}
 @media(max-width:680px){:is(#bench,#trade,#forge) .bbox{width:100%;height:100%;max-height:none;border-radius:0;padding:12px 12px 0}:is(#bench,#trade,#forge) .list-tools input[type=search]{font-size:16px}:is(#bench,#trade,#forge) .mud-row{gap:6px!important;grid-template-columns:minmax(0,1fr) 20px 58px;font-size:12px}.mud-state{font-size:10px}.mud-reader{max-height:44%}}
 
 :is(#bench,#trade,#forge) .mud-reader .nm{display:block;float:none;width:auto;font:12px/1.5 ui-monospace,monospace;text-align:left;white-space:normal;overflow-wrap:anywhere}
@@ -8772,6 +8776,8 @@ function forgeSheetNode(it) {
   var a = document.createElement("span");
   a.textContent = it.name;
   if (it.rarity) a.className = rarityClass(it.rarity);
+  // WHAT KIND OF PIECE, as the recipe rows and the pack say it.
+  if (it.slot && SLOT_WORD[it.slot]) { var skd = document.createElement("span"); skd.className = "kind"; skd.textContent = " \u00b7 " + SLOT_WORD[it.slot]; a.appendChild(skd); }
   nm.appendChild(a);
   var tags = document.createElement("span");
   tags.className = "rar";
