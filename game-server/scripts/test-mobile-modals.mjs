@@ -377,7 +377,7 @@ try {
         await page.setViewport({width:1280,height:800});await page.click('#bpack .mud-row');
       }
       const at=layout==='compact'?'.mud-reader .nm':null;
-      const text=(id,col)=>page.$eval(at?'#'+id+' '+at:'#'+col+' .nm',e=>e.textContent);
+      const text=(id,col)=>page.$eval(at?'#'+id+' '+at:'#'+col+' .nm',e=>e.textContent+' '+(e.querySelector('.mud-seal')?.getAttribute('aria-label')||'')); // classic's mint number rides its stamp
       assert.match(await text('bench','bpack'),/ · \w+ \[rare\][^]*#857/,'the pack, '+layout);
       await page.evaluate(g=>{closeBench();renderTrade({stock:[g],goods:{pack:[]},want:null});sent=[]},g);
       if(at){assert.match(await page.$eval('#tstock .mud-row .nm',e=>e.textContent),/ · \w+$/,'the keeper\'s row says the kind');await page.click('#tstock .mud-row')}
@@ -446,6 +446,38 @@ try {
   assert.deepEqual(folded,{seal:true,inline:0,shown:false},'classic: the seal shows and the stats are folded');
   await page.$$eval('#bpack .bitem .acts button',els=>els.find(b=>b.textContent==='Look').click());
   assert.equal(await page.$eval('#bpack .mud-stats',e=>!e.hidden&&/8 dmg/.test(e.textContent)),true,'classic: Look opens the stats');
+  // SEARCH FINDS WHAT A ROW FOLDS, AND THE SEAL SHOWS ONCE (2026-12-09), in both layouts:
+  // a folded stat and the mint number still find the piece before Look is pressed, the
+  // seal is one gold stamp carrying its number, and Look asks for the exact row, opens and closes.
+  for(const layout of ['compact','classic']){
+    const sword={...bench.pack[0],row:'sw',rows:['sw'],name:'a test sword',sealed:true,serial:775,description:'A sword.'};
+    const cloak={...bench.pack[1],row:'cl',rows:['cl'],name:'a wool cloak',slot:'cloak',stat:'1 armor',description:'A cloak.'};
+    await page.evaluate(({b,pack,layout})=>{closeBench();modalLayout=layout;syncModalLayout();sent=[];renderBench({...b,atGate:true,inGatehouse:true,loadouts:[],pack})},{b:bench,pack:[sword,cloak],layout});
+    const rows=layout==='classic'?'#bpack .bitem':'#bpack .mud-row';
+    const seen=async q=>{await page.$eval('#bench input[type=search]',(e,q)=>{e.value=q;e.dispatchEvent(new Event('input'))},q);return page.$$eval(rows,els=>els.filter(e=>!e.classList.contains('list-filtered')).map(e=>/test sword/.test(e.querySelector('.nm').textContent)))};
+    assert.deepEqual(await seen('heavy'),[true],layout+': a folded stat finds the piece');
+    assert.deepEqual(await seen('775'),[true],layout+': so does its mint number');
+    assert.deepEqual(await seen('wool'),[false],layout+': and a name still finds only its own');
+    assert.deepEqual(await seen(''),[true,false],layout+': an empty search shows all');
+    const seal=await page.$eval(rows,e=>({stamps:e.querySelectorAll('.mud-seal').length,words:/sealed #/.test(e.innerText),label:(e.querySelector('.mud-seal').getAttribute('aria-label')||'')+' '+(e.getAttribute('aria-label')||'')+' '+e.querySelector('.mud-seal').title}));
+    assert.deepEqual([seal.stamps,seal.words],[1,false],layout+': the seal shows once, as the stamp');
+    assert.match(seal.label,/#775/,layout+': the stamp keeps the mint number');
+    if(layout==='classic'){
+      const look=async()=>page.$eval('#bpack .bitem .acts>button[aria-controls]',b=>b.click()); // its label turns once open
+      await look();
+      assert.deepEqual([(await asked()).source,(await asked()).row],['pack','sw'],'classic: Look asks for the exact row');
+      assert.equal(await page.$eval('#bpack .bitem .mud-stats',e=>e.hidden),false,'classic: Look opens the stats');
+      await look();
+      assert.equal(await page.$eval('#bpack .bitem .mud-stats',e=>e.hidden),true,'classic: Look again folds them');
+    }else{
+      await page.$eval(rows,e=>e.click());
+      await page.$eval('#bench .mud-reader .acts button',e=>e.click());
+      assert.deepEqual([(await asked()).source,(await asked()).row],['pack','sw'],'compact: Look asks for the exact row');
+      assert.equal(await page.$eval('#bench .mud-reader .mud-description',e=>e.hidden),false,'compact: Look opens');
+      await page.$eval('#bench .mud-reader .acts button',e=>e.click());
+      assert.equal(await page.$eval('#bench .mud-reader .mud-description',e=>e.hidden),true,'compact: Look again closes');
+    }
+  }
   await page.evaluate(s=>{closeBench();renderBench({...s,atGate:true,inGatehouse:true,loadouts:[],pack:s.pack.map(it=>({...it,description:'A real description.'}))})},bench);
   const count=await page.evaluate(()=>sent.length);
   await page.$eval('#modallayoutbtn',e=>e.click());

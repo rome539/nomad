@@ -1438,6 +1438,30 @@ try {
     await creatureMoves(z, goat, Date.now(), 'wander', true);
     assert.equal(goat.roomId, 'b', 'let go, it walks like anything else');
   });
+  await checkAsync('in the snow a calm, fed hare stays with its kind, but a bolt still runs and hunger still goes to food (2026-12-09)', async () => {
+    const z = new ZoneDO({}, {});
+    z.snowUntil = Date.now() + 3600_000; // the mountain's snow keeps the cold
+    const ex = (pairs) => pairs.map(([dir, to_room]) => ({ dir, to_room, key_item: null }));
+    const room = (id) => [id, { id, region: 'mountain' }];
+    z.world = { mobTemplates: new Map([['mountain-hare', { id: 'mountain-hare', name: 'a mountain hare', max_hp: 10, is_boss: 0 }]]), mobSpawns: [],
+      itemTemplates: new Map([['bait', { id: 'bait', name: 'bait', lure: 1 }]]),
+      rooms: new Map([room('a'), room('kin'), room('food')]),
+      exits: new Map([['a', ex([['east', 'kin'], ['west', 'food']])], ['kin', ex([['west', 'a']])], ['food', ex([['east', 'a']])]]), entryRooms: new Set(), safeRooms: new Set() };
+    z.send = () => {}; z.roomFeed = () => {}; z.roomSound = () => {}; z.refreshRoomCtx = () => {};
+    z.ground.set('food', ['bait']);
+    const hare = (id, roomId, extra = {}) => ({ id, templateId: 'mountain-hare', roomId, home: 'a', hp: 10, target: null, grudges: [], hunger: 0, nextWanderAt: 0, ...extra });
+    const run = async (h, others, chased = false) => {
+      z.creatures = new Map([[h.id, h], ...others.map((o) => [o.id, o])]); z.byRoomValid = false;
+      await creatureMoves(z, h, Date.now(), 'wander', true, chased);
+      return h.roomId;
+    };
+    assert.equal(await run(hare('h', 'a'), [hare('k', 'a')]), 'a', 'calm and fed, with its kind beside it, it stays');
+    assert.equal(await run(hare('h', 'a'), [hare('k', 'kin')]), 'kin', 'calm and fed, alone, it goes to its kind');
+    const bolter = hare('h', 'a');
+    assert.notEqual(await run(bolter, [hare('k', 'a')], true), 'a', 'a bolt runs, kin or no kin');
+    assert.ok(bolter.fledAt, 'and spends its running');
+    assert.equal(await run(hare('h', 'a', { hunger: 60 }), [hare('k', 'kin')]), 'food', 'hungry, it goes to the food, not its kind');
+  });
   check('a hunter with its teeth in something does not fall asleep (2026-11-09, the sleeping wolf over the hind)', () => {
     const z = new ZoneDO({}, {});
     z.world = { mobTemplates: new Map([['hill-wolf', { id: 'hill-wolf', name: 'a hill wolf', max_hp: 40, is_boss: 0 }]]), mobSpawns: [], itemTemplates: new Map(), rooms: new Map(), exits: new Map(), entryRooms: new Set(), safeRooms: new Set() };

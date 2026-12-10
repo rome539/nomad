@@ -1849,13 +1849,15 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       if (warm.length) exits = warm;
     }
     // THE HUDDLE (kinIn): in the cold, or under the mountain's snow, the living
-    // go where their own kind already is, and stay with it once there, until
-    // hunger sends them out (the grazing is shut, but a hunter still hunts).
-    if (mode === "wander" && !HOLLOW.has(tmpl.id) && (events.coldDrives(z, creature) || events.coldBites(z, creature.roomId))) {
-      const hungry = hungers(tmpl.id) && creature.hunger >= eatsAt(tmpl.id);
+    // go where their own kind already is, and stay with it once there. Never in
+    // a bolt (chased) or on a chase: a running animal runs. And never hungry: the
+    // food and the hunt below choose first, so hunger sends it out, not to its kind.
+    const huddleHungry = hungers(tmpl.id) && creature.hunger >= Math.min(eatsAt(tmpl.id), HUNGRY_AT);
+    if (mode === "wander" && !chased && !creature.chase?.to && !huddleHungry && !HOLLOW.has(tmpl.id)
+      && (events.coldDrives(z, creature) || events.coldBites(z, creature.roomId))) {
       // ...but a pair standing out in the open still goes for cover first.
       const sheltered = (r: string) => (!OUTDOOR_ROOMS.has(r) || underCover(r)) && !events.deepRoom(z, r);
-      if (!hungry && kinIn(z, creature, creature.roomId, false)
+      if (kinIn(z, creature, creature.roomId, false)
         && (sheltered(creature.roomId) || !exits.some((e) => sheltered(e.to_room)))) return;
       const toKin = exits.filter((e) => kinIn(z, creature, e.to_room, false));
       if (toKin.length) exits = toKin;

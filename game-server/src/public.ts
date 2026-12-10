@@ -2494,6 +2494,7 @@ body[data-modal-layout="classic"] :is(#bclose,#tclose,#fclose,#byclose,#bgear):h
 :where(body[data-modal-layout="classic"]) :is(#bounty .bempty,#bynote){font:12px ui-monospace,monospace}
 :where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:11px;line-height:1.5}
 :where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats[hidden]{display:none}
+:where(body[data-modal-layout="classic"]) #bench .bitem>.mud-search{display:none} /* what search reads, never shown */
 :where(body[data-modal-layout="classic"]) #bench .bitem .nm>.mud-seal{margin:0 0 0 7px}
 :where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats .st-atk{color:var(--blood);font-weight:600}:where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats .st-def{color:var(--steel);font-weight:600}:where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats .st-gain{color:var(--gold);font-weight:600}:where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats .st-dim{color:var(--dim)}
 #bench .list-tools .loadout-opener[hidden]{display:none}
@@ -9070,9 +9071,17 @@ function mudRow(type,it,place,source){
 // CLASSIC'S PACK ROWS AS COMPACT'S (2026-12-09): a sealed piece wears the small gold seal
 // beside its name, and its stats stay folded until Look is pressed, then open
 // above the reading in the same colours as compact's.
+// The seal shows once: the gold stamp, which carries the mint number for a screen
+// reader and on hover, and the words "sealed #775" come off the row. Search still
+// finds what the row folds away (the stats) and what it stamps (the mint number).
 function classicBenchRow(it,source){
  var nm=source.querySelector('.nm');
- if(it.sealed){var seal=document.createElement('span');seal.className='mud-seal';seal.title='Sealed, mint #'+it.serial;seal.setAttribute('aria-hidden','true');nm.firstChild.after(seal)}
+ if(it.sealed){
+  var seal=document.createElement('span');seal.className='mud-seal';seal.title='Sealed, mint #'+it.serial;seal.setAttribute('role','img');seal.setAttribute('aria-label','sealed, mint #'+it.serial);nm.firstChild.after(seal);
+  var words=nm.querySelector(':scope>.seal');if(words)words.remove();
+  var after=nm.querySelector(':scope>.cond');if(after&&after.textContent.indexOf(', ')===0)after.textContent=' \\u2014 '+after.textContent.slice(2);
+ }
+ var search=document.createElement('span');search.className='tags mud-search';search.textContent=(it.stat||'')+(it.sealed?' sealed #'+it.serial:'');source.appendChild(search);
  var look=source.querySelector('.acts>button[aria-controls]');
  if(!it.stat||!look)return source;
  nm.querySelectorAll('.tag').forEach(function(n){n.remove()});
