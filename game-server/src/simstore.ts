@@ -139,7 +139,7 @@ const isJobShard = (k: string) => k.startsWith(B_JOBS_PREFIX);
 function jobBlobs(state: SimState): Map<string, string> {
   const boards = (state.jobBoards ?? {}) as Record<string, unknown>;
   const out = new Map<string, string>();
-  for (const pk of Object.keys(boards).sort()) out.set(B_JOBS_PREFIX + pk, JSON.stringify(boards[pk]));
+  for (const key of Object.keys(boards).sort()) out.set(B_JOBS_PREFIX + key, JSON.stringify(boards[key]));
   return out;
 }
 const isOurs = (k: string) => k === B_META || k === B_SEEDED || isWalkShard(k) || isCreatureShard(k) || isGroundShard(k) || isJobShard(k);
@@ -501,7 +501,7 @@ function unshardBlobs(rows: Map<string, string>): SimState {
       if (parsed.wallMarks !== null && parsed.wallMarks !== undefined) state.wallMarks = parsed.wallMarks;
     }
   }
-  // each wanderer's job board, a row each
+  // each country's job board, a row each
   const boards: Record<string, unknown> = {};
   for (const [k, v] of rows) if (isJobShard(k)) boards[k.slice(B_JOBS_PREFIX.length)] = JSON.parse(v);
   state.jobBoards = boards;

@@ -8,8 +8,9 @@
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
 import { isGameKeyConfigured, signBadgeDefinition, signBadgeAward } from "./signing";
-import { publishEvent } from "./relay";
+import { publishEventAcked } from "./relay";
 import type { Env } from "./env";
+import type { Event } from "nostr-tools";
 
 export const SITE = "https://nomadmud.com";
 
@@ -28,6 +29,14 @@ export const BOSS_BADGES: Record<string, string> = {
   // the stair's keeper (rome, 2026-12-04): not a boss by the book, but a badge all the same
   "three-hound": "the Three-Headed Hound",
 };
+
+// THE SEND, AND WHETHER IT TOOK (2026-12-10 audit). The award row was written and
+// stamped sent whether any relay took it or not, so a send that failed (every
+// relay down, or the server stopping between the write and the send) left a
+// wanderer who never got the badge and was never tried again. Now a row is
+// stamped only when a relay says it took the award; until then it stays owed,
+// and the wanderer's next arrival sends what is owed (welcome). Tests swap `relay.publish`.
+export const relay = { publish: (env: Env, ev: Event) => publishEventAcked(env, ev) };
 
 // The definitions this isolate has already put out (a replaceable event: sent
 // again after each wake, harmless).
@@ -51,40 +60,64 @@ const AWARD_CHUNK = 100; // wanderers named in one kind 8
 // the ones who already hold it). Returns how many got it this run.
 export async function awardOldBlood(env: Env): Promise<{ given: number } | { error: string }> {
   if (!isGameKeyConfigured(env)) return { error: "no_game_key" };
-  const rows = (await env.DB.prepare("SELECT pubkey FROM players WHERE pubkey NOT IN (SELECT pubkey FROM badge_awards WHERE badge = ?)").bind(OLD_BLOOD.d).all<{ pubkey: string }>()).results ?? [];
+  // everyone not yet sent it: never given, or given and never taken by a relay
+  const rows = (await env.DB.prepare("SELECT pubkey FROM players WHERE pubkey NOT IN (SELECT pubkey FROM badge_awards WHERE badge = ? AND event_id IS NOT NULL)").bind(OLD_BLOOD.d).all<{ pubkey: string }>()).results ?? [];
   const keys = [...new Set(rows.map((r) => r.pubkey).filter((k) => /^[0-9a-f]{64}$/.test(k)))];
-  await publishEvent(env, signBadgeDefinition(env, OLD_BLOOD));
-  defined.add(OLD_BLOOD.d);
+  if (await relay.publish(env, signBadgeDefinition(env, OLD_BLOOD))) defined.add(OLD_BLOOD.d);
   if (!keys.length) return { given: 0 };
   const now = Date.now();
   await env.DB.batch(keys.map((k) => env.DB.prepare("INSERT OR IGNORE INTO badge_awards (pubkey, badge, at) VALUES (?, ?, ?)").bind(k, OLD_BLOOD.d, now)));
+  let given = 0;
   for (let i = 0; i < keys.length; i += AWARD_CHUNK) {
     const part = keys.slice(i, i + AWARD_CHUNK);
     const ev = signBadgeAward(env, OLD_BLOOD.d, part);
-    await publishEvent(env, ev);
+    if (!(await relay.publish(env, ev))) continue; // still owed: a rerun or their next arrival sends it
     await env.DB.prepare(`UPDATE badge_awards SET event_id = ? WHERE badge = ? AND pubkey IN (${part.map(() => "?").join(",")})`).bind(ev.id, OLD_BLOOD.d, ...part).run();
+    given += part.length;
   }
-  return { given: keys.length };
+  return { given };
 }
 
 // The wanderers this isolate already knows hold Old Blood: one check per
 // wanderer per wake, never a write for someone who has it.
 const welcomed = new Set<string>();
 
-// A wanderer stepped in. Gives Old Blood if they don't hold it. Never throws.
+// A wanderer stepped in. Gives Old Blood if they don't hold it, and sends every
+// badge of theirs no relay has taken yet. Never throws.
 export function welcome(z: ZoneDO, pubkey: string, defer: (p: Promise<unknown>) => void): void {
   if (welcomed.has(pubkey) || !/^[0-9a-f]{64}$/.test(pubkey) || !isGameKeyConfigured(z.env)) return;
   welcomed.add(pubkey);
-  defer(giveOldBlood(z.env, pubkey).catch((e) => console.log("old blood failed", String(e))));
+  defer(giveOwed(z.env, pubkey)
+    .then((left) => { if (left) welcomed.delete(pubkey); }) // something still owed: their next arrival tries again
+    .catch((e) => { welcomed.delete(pubkey); console.log("old blood failed", String(e)); }));
 }
 
-async function giveOldBlood(env: Env, pubkey: string): Promise<void> {
-  const r = await env.DB.prepare("INSERT OR IGNORE INTO badge_awards (pubkey, badge, at) VALUES (?, ?, ?)").bind(pubkey, OLD_BLOOD.d, Date.now()).run();
-  if (!r.meta.changes) return;
-  if (!defined.has(OLD_BLOOD.d)) { await publishEvent(env, signBadgeDefinition(env, OLD_BLOOD)); defined.add(OLD_BLOOD.d); }
-  const ev = signBadgeAward(env, OLD_BLOOD.d, [pubkey]);
-  await publishEvent(env, ev);
-  await env.DB.prepare("UPDATE badge_awards SET event_id = ? WHERE badge = ? AND pubkey = ?").bind(ev.id, OLD_BLOOD.d, pubkey).run();
+/** What a badge's `d` is the definition of. */
+function defOf(d: string) {
+  if (d === OLD_BLOOD.d) return OLD_BLOOD;
+  const boss = d.startsWith("slayer-") ? d.slice("slayer-".length) : "";
+  return BOSS_BADGES[boss] ? badgeDef(boss) : null;
+}
+
+/** Send one wanderer's owed badges. Returns how many are still owed after. */
+async function giveOwed(env: Env, pubkey: string): Promise<number> {
+  await env.DB.prepare("INSERT OR IGNORE INTO badge_awards (pubkey, badge, at) VALUES (?, ?, ?)").bind(pubkey, OLD_BLOOD.d, Date.now()).run();
+  const owed = ((await env.DB.prepare("SELECT badge FROM badge_awards WHERE pubkey = ? AND event_id IS NULL").bind(pubkey).all<{ badge: string }>()).results ?? []).map((r) => r.badge);
+  let left = 0;
+  for (const d of owed) if (!(await sendAward(env, d, [pubkey]))) left++;
+  return left;
+}
+
+/** The definition if this isolate has not put it out, then the award, stamped
+ *  sent only if a relay took it. True when it was. */
+async function sendAward(env: Env, d: string, keys: string[]): Promise<boolean> {
+  const def = defOf(d);
+  if (!def) return true; // a badge the game no longer gives: nothing to send
+  if (!defined.has(d) && (await relay.publish(env, signBadgeDefinition(env, def)))) defined.add(d);
+  const ev = signBadgeAward(env, d, keys);
+  if (!(await relay.publish(env, ev))) return false;
+  await env.DB.prepare(`UPDATE badge_awards SET event_id = ? WHERE badge = ? AND pubkey IN (${keys.map(() => "?").join(",")})`).bind(ev.id, d, ...keys).run();
+  return true;
 }
 
 export function badgeD(templateId: string): string { return `slayer-${templateId}`; }
@@ -122,19 +155,13 @@ export function bossFell(z: ZoneDO, killer: Session, creature: { templateId: str
 async function award(z: ZoneDO, templateId: string, keys: string[]): Promise<void> {
   const d = badgeD(templateId);
   const now = Date.now();
-  // Only the wanderers who don't hold it yet.
+  // Only the wanderers who don't hold it yet (a failed send leaves it owed, and
+  // their next arrival sends it: welcome).
   const fresh: string[] = [];
   for (const k of keys) {
     const r = await z.env.DB.prepare("INSERT OR IGNORE INTO badge_awards (pubkey, badge, at) VALUES (?, ?, ?)").bind(k, d, now).run();
     if (r.meta.changes) fresh.push(k);
   }
   if (!fresh.length) return;
-  if (!defined.has(d)) {
-    await publishEvent(z.env, signBadgeDefinition(z.env, badgeDef(templateId)));
-    defined.add(d);
-  }
-  const ev = signBadgeAward(z.env, d, fresh);
-  await publishEvent(z.env, ev);
-  await z.env.DB.prepare(`UPDATE badge_awards SET event_id = ? WHERE badge = ? AND pubkey IN (${fresh.map(() => "?").join(",")})`)
-    .bind(ev.id, d, ...fresh).run();
+  if (!(await sendAward(z.env, d, fresh))) for (const k of fresh) welcomed.delete(k);
 }

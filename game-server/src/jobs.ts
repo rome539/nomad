@@ -161,8 +161,22 @@ function rate(worst: number, weight: number, bodies: number): number {
   const top = bodies >= JOB_HORDE ? 5 : bodies >= JOB_MANY ? 4 : 3;
   return Math.max(worst, Math.min(top, 1 + JOB_TOTAL_BARS.filter((b) => weight >= b).length));
 }
+// WHAT A COUNTRY HOLDS, WORKED OUT ONCE A BOARD (2026-12-10 audit). Every try at
+// every slot walked every creature or every room again (up to 160 tries a slot),
+// inside the command of whoever found the board out of date. Nothing moves while a
+// board is written (it is one synchronous stretch), so each country's lists are
+// kept for the writing and thrown away after it. Outside a writing, asked fresh.
+let memo: Map<string, unknown> | null = null;
+function kept<T>(key: string, make: () => T): T {
+  if (!memo) return make();
+  if (!memo.has(key)) memo.set(key, make());
+  return memo.get(key) as T;
+}
 /** The rooms of a region a job may send you to: not a gate, not a safe room. */
 function openRooms(z: ZoneDO, region: string): string[] {
+  return kept("open:" + region, () => openRoomsNow(z, region));
+}
+function openRoomsNow(z: ZoneDO, region: string): string[] {
   const w = z.world!;
   const out: string[] = [];
   for (const [id, r] of w.rooms) {
@@ -220,8 +234,27 @@ function closeNote(z: ZoneDO, id: string): void {
   if (!t) return;
   z.jobsTaken.delete(id);
   giveBack(z, t);
+  clearCargo(z, id);
   z.markSimDirty();
 }
+// WHAT A DEAD NOTE WAS FOR GOES WITH IT (2026-12-10 audit). Taking a fetch lays its
+// bundle on the ground, bound to the note; a note torn up or lapsed left the bundle
+// lying for good (nothing on a floor rots it), and every fetch left undone added
+// one to the world and its save. A parcel dropped once its note was gone did the
+// same. The bundle and the parcel on any floor whose note holds no work any more are
+// taken away: at once when the note closes, and by a sweep for any put down after.
+const CARGO = new Set([JOB_FIND, JOB_PARCEL]);
+function clearCargo(z: ZoneDO, noteId?: string): void {
+  for (const [roomId, here] of [...z.groundInstances]) {
+    const left = here.filter((g) => !CARGO.has(g.itemId) || (noteId === undefined ? !!g.journalId && z.jobsTaken.has(g.journalId) : g.journalId !== noteId));
+    if (left.length === here.length) continue;
+    if (left.length) z.groundInstances.set(roomId, left); else z.groundInstances.delete(roomId);
+    z.refreshRoomCtx(roomId);
+    z.markSimDirty();
+  }
+}
+const CARGO_SWEEP_MS = 5 * 60_000;
+const cargoSwept = new WeakMap<ZoneDO, number>();
 function newId(z: ZoneDO): string {
   const posted = allPosted(z);
   for (;;) {
@@ -251,10 +284,13 @@ type Beast = { c: Creature; t: MobTemplate; diff: number; great: boolean };
 function beastsOf(z: ZoneDO, region: string): Beast[] {
   const named = (j: Job) => [...(j.kind === "hunt" ? [j.target] : []), ...(j.parts ?? []).map((p) => p.id)];
   const taken = new Set([...allPosted(z), ...[...z.jobsTaken.values()].map((t) => t.job)].flatMap(named));
+  return kept("beasts:" + region, () => beastsNow(z, region)).filter((b) => !taken.has(b.c.id) && b.c.hp > 0);
+}
+function beastsNow(z: ZoneDO, region: string): Beast[] {
   const out: Beast[] = [];
   for (const c of z.creatures.values()) {
     const t = z.world!.mobTemplates.get(c.templateId);
-    if (!t || c.hp <= 0 || c.aloft !== undefined || taken.has(c.id) || z.regionOf(c.roomId) !== region) continue;
+    if (!t || c.hp <= 0 || c.aloft !== undefined || z.regionOf(c.roomId) !== region) continue;
     const great = !!t.is_boss || JOB_BEASTS.has(c.templateId) || JOB_BEASTS.has(z.variantBase.get(c.templateId) ?? "");
     if (t.is_boss ? !settled(z, c.templateId) : !great && !z.variantBase.has(c.templateId)) continue;
     const diff = fightDiff(t, region);
@@ -267,6 +303,9 @@ type Kind = { id: string; t: MobTemplate; alive: number };
 /** The kinds a country has enough of to thin: those that hunt, and the boar. He never
  *  asks for more than half of what is alive. */
 function kindsOf(z: ZoneDO, region: string): Kind[] {
+  return kept("kinds:" + region, () => kindsNow(z, region));
+}
+function kindsNow(z: ZoneDO, region: string): Kind[] {
   const counts = new Map<string, number>();
   for (const c of z.creatures.values()) {
     const t = z.world!.mobTemplates.get(c.templateId);
@@ -279,6 +318,10 @@ function kindsOf(z: ZoneDO, region: string): Kind[] {
 }
 /** A bundle on the ground something keeps for its own, while it is at home. */
 function lairIn(z: ZoneDO, region: string, band: Band): { room: string; diff: number } | null {
+  const out = kept("lairs:" + region, () => lairsNow(z, region)).filter((x) => inBand(x.diff, band));
+  return out.length ? pick(out) : null;
+}
+function lairsNow(z: ZoneDO, region: string): { room: string; diff: number }[] {
   const open = new Set(openRooms(z, region));
   const out: { room: string; diff: number }[] = [];
   for (const c of z.creatures.values()) {
@@ -286,9 +329,9 @@ function lairIn(z: ZoneDO, region: string, band: Band): { room: string; diff: nu
     if (!t || c.hp <= 0 || c.aloft !== undefined || !c.home || c.roomId !== c.home || !open.has(c.home)) continue;
     if (t.is_boss ? !settled(z, c.templateId) : !JOB_LAIR_BEASTS.has(c.templateId) && !JOB_LAIR_BEASTS.has(z.variantBase.get(c.templateId) ?? "")) continue;
     const diff = fightDiff(t, region);
-    if (inBand(diff, band) && nearestGate(z, c.home)) out.push({ room: c.home, diff });
+    if (nearestGate(z, c.home)) out.push({ room: c.home, diff });
   }
-  return out.length ? pick(out) : null;
+  return out;
 }
 
 // ---- WHAT EACH KIND OF JOB IS BUILT FROM -----------------------------------------
@@ -296,7 +339,7 @@ type Maker = (z: ZoneDO, w: JobWants, region: string, now: number, band: Band) =
 const MAKERS: Record<JobKind, Maker> = {
   fetch(z, w, region, _now, band) {
     const lair = band[0] > JOB_WALK_TOP || (band[0] > 1 && chance(0.4)) ? lairIn(z, region, band) : null;
-    const rooms = lair || band[0] > JOB_WALK_TOP ? [] : openRooms(z, region).filter((r) => (nearestGate(z, r)?.d ?? 0) >= 6);
+    const rooms = lair || band[0] > JOB_WALK_TOP ? [] : kept("far6:" + region, () => openRooms(z, region).filter((r) => (nearestGate(z, r)?.d ?? 0) >= 6));
     if (!lair && !rooms.length) return null;
     const room = lair?.room ?? pick(rooms);
     const near = nearestGate(z, room)!;
@@ -327,7 +370,7 @@ const MAKERS: Record<JobKind, Maker> = {
     return { id: newId(z), by: w.id, kind: "carry", region, from, to: dest, pay: w.pays.carry, diff: walkDiff(distTier(gateDist(z, from, dest)) - 1 + (JOB_REGION_DANGER[region] ?? 0)) };
   },
   witness(z, w, region, now) {
-    const rooms = openRooms(z, region).filter((r) => (nearestGate(z, r)?.d ?? 0) >= 4);
+    const rooms = kept("far4:" + region, () => openRooms(z, region).filter((r) => (nearestGate(z, r)?.d ?? 0) >= 4));
     if (!rooms.length) return null;
     const room = pick(rooms);
     // underground there is no sky and no tide to wait on: you only have to get there
@@ -346,15 +389,18 @@ const MAKERS: Record<JobKind, Maker> = {
   gather(z, w, region) {
     const world = z.world!;
     // what lies on this country's ground right now, by kind, and where
-    const lying = new Map<string, string[]>();
-    for (const r of openRooms(z, region)) {
-      for (const id of z.ground.get(r) ?? []) {
-        const t = world.itemTemplates.get(id);
-        if (!t || t.slot !== "" || t.lure || id === JOB_FIND || id === JOB_PARCEL) continue;
-        if (!(world.groundSpawns ?? []).some((g) => g.item_id === id)) continue; // things the ground gives, not things dropped
-        lying.set(id, [...(lying.get(id) ?? []), r]);
+    const lying = kept("lying:" + region, () => {
+      const out = new Map<string, string[]>();
+      for (const r of openRooms(z, region)) {
+        for (const id of z.ground.get(r) ?? []) {
+          const t = world.itemTemplates.get(id);
+          if (!t || t.slot !== "" || t.lure || id === JOB_FIND || id === JOB_PARCEL) continue;
+          if (!(world.groundSpawns ?? []).some((g) => g.item_id === id)) continue; // things the ground gives, not things dropped
+          out.set(id, [...(out.get(id) ?? []), r]);
+        }
       }
-    }
+      return out;
+    });
     const kinds = [...lying].filter(([, at]) => at.length >= 2);
     if (!kinds.length) return null;
     const [item, at] = pick(kinds);
@@ -417,7 +463,8 @@ const MAKERS: Record<JobKind, Maker> = {
 /** Write a country's gates a fresh board, every NPC that wants work done on it. */
 export function postBoard(z: ZoneDO, key: string, now: number): Job[] {
   gateMaps = new Map();
-  try { return writeBoard(z, key, now); } finally { gateMaps = null; building = []; }
+  memo = new Map();
+  try { return writeBoard(z, key, now); } finally { gateMaps = null; memo = null; building = []; }
 }
 function writeBoard(z: ZoneDO, key: string, now: number): Job[] {
   z.jobBoards.delete(key); // the old one comes down first: its beasts are free again
@@ -483,6 +530,8 @@ export function tickJobs(z: ZoneDO, now: number): void {
   // A board whose time is up comes down, so its beasts are free again; its gates
   // are written a new one the next time anyone looks.
   for (const [key, b] of z.jobBoards) if (now >= b.next) { z.jobBoards.delete(key); z.markSimDirty(); }
+  // Bundles and parcels lying for notes that hold no work any more go.
+  if (now - (cargoSwept.get(z) ?? 0) >= CARGO_SWEEP_MS) { cargoSwept.set(z, now); clearCargo(z); }
   // A job held too long lapses: the note is only paper now, and he will burn it.
   for (const [id, t] of z.jobsTaken) {
     if (now - t.at > JOB_KEEP_MS && !t.settling) closeNote(z, id); // what is owed is never forgotten
@@ -655,7 +704,18 @@ function jobWords(z: ZoneDO, j: Job): string {
 }
 function doneOf(z: ZoneDO, s: Session): string[] { return z.jobBoards.get(boardKeyAt(z, s.roomId))?.done[s.pubkey] ?? []; }
 
+// ONE TAKING AT A TIME (2026-12-10 audit). The checks below run, then the note is
+// written to the database, and only then is the work recorded; a second press that
+// came in while the note was being written passed every check, and gave two notes,
+// two bundles, and the keeper's goods put by twice. A wanderer's taking now holds
+// until it is done.
+const takingNow = new Set<string>();
 export async function take(z: ZoneDO, s: Session, job: Job): Promise<string> {
+  if (takingNow.has(s.pubkey)) return "The keeper is still writing out the last one.";
+  takingNow.add(s.pubkey);
+  try { return await takeOne(z, s, job); } finally { takingNow.delete(s.pubkey); }
+}
+async function takeOne(z: ZoneDO, s: Session, job: Job): Promise<string> {
   if (liveNotes(z, s.items).length) return "You are already carrying a note of his. Finish that work, or drop it, first.";
   if (!boardHere(z, s).some((j) => j.id === job.id)) return "That job has come off the board.";
   if (doneOf(z, s).includes(job.id)) return "You have taken that one already. It stands for someone else.";

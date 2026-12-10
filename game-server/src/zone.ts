@@ -441,7 +441,7 @@ export class ZoneDO implements DurableObject {
   public nextGlutAt = 0;
   public fenceMats = new Map<string, { n: number; at: number }>(); // the keeper's materials (gate.matLeft)
   // THE WORK ON THE BOARD (jobs.ts): what is posted, and who is doing what
-  public jobBoards = new Map<string, jobs.Board>(); // pubkey -> that wanderer's own board (2026-12-06)
+  public jobBoards = new Map<string, jobs.Board>(); // country -> the board its gates share (jobs.boardKeyAt, 2026-12-07)
   public jobsTaken = new Map<string, jobs.TakenJob>(); // keyed by the keeper's note (its journalId): the note is the job
   // The hatch's shelf-rotation clock (gate.tickFence). Lived at module scope
   // until 2026-08-20, which reset it on every isolate/eviction — the shelf

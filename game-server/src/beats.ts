@@ -93,7 +93,7 @@ const DOG_AGAIN_MS = 3 * HOUR;
 const dogBound = new WeakMap<Creature, string>(); // the roof it set out for
 function dogBeat(z: ZoneDO, c: Creature, now: number): void {
   if (c.hunger >= HUNGRY_AT || !ready(z, "dog:" + c.id, now)) return;
-  const packHere = [...z.creatures.values()].some((o) => o.id !== c.id && o.roomId === c.roomId && (o.templateId === DOG || o.templateId === "lead-dog") && !o.asleep);
+  const packHere = z.creaturesInRoom(c.roomId).some((o) => o.id !== c.id && o.roomId === c.roomId && (o.templateId === DOG || o.templateId === "lead-dog") && !o.asleep);
   if (packHere) return;
   const bound = dogBound.get(c);
   if (bound && c.roomId === bound) {
@@ -233,7 +233,7 @@ const LISTEN_AGAIN_MS = 45 * MIN;
 function houndBeat(z: ZoneDO, c: Creature, now: number): void {
   if (!wx.water(z, c.roomId) || !playerPresent(z, c.roomId) || !ready(z, "listen:" + c.roomId, now) || !chance(LISTEN_ODDS)) return;
   rest(z, "listen:" + c.roomId, now + LISTEN_AGAIN_MS);
-  const other = [...z.creatures.values()].find((o) => o.id !== c.id && o.roomId === c.roomId && HOUNDS.has(o.templateId) && idle(o));
+  const other = z.creaturesInRoom(c.roomId).find((o) => o.id !== c.id && HOUNDS.has(o.templateId) && idle(o));
   z.roomFeed(c.roomId, other
     ? `${cap(nameOf(z, c))} stops dead, head cocked at the drip of the water, ears forward. A breath later ${nameOf(z, other)} stops too and turns its head the same way. They hold it, and then go on.`
     : `${cap(nameOf(z, c))} stops dead, head cocked at the drip of the water, listening, and then goes on.`, undefined, false);
@@ -387,8 +387,9 @@ function masonBeat(z: ZoneDO, c: Creature, now: number): void {
 
 // THE DROVER: a real goat in his way, and he stops and stands aside to let it by.
 function droverBeat(z: ZoneDO, c: Creature, now: number): void {
-  const goat = [...z.creatures.values()].find((o) => o.roomId === c.roomId && MILKER_GOATS.has(o.templateId) && idle(o));
-  if (!goat || !playerPresent(z, c.roomId) || !ready(z, "drove:" + c.id, now)) return;
+  if (!playerPresent(z, c.roomId) || !ready(z, "drove:" + c.id, now)) return;
+  const goat = z.creaturesInRoom(c.roomId).find((o) => MILKER_GOATS.has(o.templateId) && idle(o));
+  if (!goat) return;
   rest(z, "drove:" + c.id, now + HOUR);
   c.nextWanderAt = Math.max(c.nextWanderAt, now + 2 * MIN);
   z.roomFeed(c.roomId, `${cap(nameOf(z, c))} stops where he is and stands aside, stick lowered, while ${nameOf(z, goat)} picks its way past him; then he goes on.`, undefined, false);
@@ -516,7 +517,7 @@ function hareBeat(z: ZoneDO, c: Creature, now: number): void {
   if (!ready(z, "thump:" + c.roomId, now) || !playerPresent(z, c.roomId)) return;
   const hunt = hunters(c.templateId);
   const next = new Set((z.world!.exits.get(c.roomId) ?? []).map((e) => e.to_room));
-  const near = [...z.creatures.values()].some((o) => next.has(o.roomId) && hunt.has(o.templateId) && !o.asleep && o.hp > 0);
+  const near = [...next].some((r) => z.creaturesInRoom(r).some((o) => hunt.has(o.templateId) && !o.asleep && o.hp > 0));
   if (!near) return;
   rest(z, "thump:" + c.roomId, now + 30 * MIN);
   z.roomFeed(c.roomId, `${cap(nameOf(z, c))} sits up, ears turning, and thumps the ground once with a hind foot. Then it goes flat and still.`, undefined, false);
@@ -534,7 +535,7 @@ function ptarmiganBeat(z: ZoneDO, c: Creature, now: number): void {
 // firelight, and gone.
 function wildcatBeat(z: ZoneDO, c: Creature, now: number): void {
   if (!ready(z, "eyes:" + c.id, now)) return;
-  const vermin = [...z.creatures.values()].some((o) => o.id !== c.id && o.roomId === c.roomId && hunters(o.templateId).has(c.templateId) && o.hp > 0);
+  const vermin = z.creaturesInRoom(c.roomId).some((o) => o.id !== c.id && hunters(o.templateId).has(c.templateId) && o.hp > 0);
   if (!vermin) return;
   const fire = (z.world!.exits.get(c.roomId) ?? []).find((e) => wx.fire(z, e.to_room, now) && playerPresent(z, e.to_room));
   if (!fire) return;
@@ -547,7 +548,7 @@ function wildcatBeat(z: ZoneDO, c: Creature, now: number): void {
 const OTTERS = new Set(["otter", "dog-otter"]);
 function otterBeat(z: ZoneDO, c: Creature, now: number): void {
   if (!ready(z, "otters:" + c.roomId, now)) return;
-  const other = [...z.creatures.values()].find((o) => o.id !== c.id && o.roomId === c.roomId && OTTERS.has(o.templateId) && idle(o));
+  const other = z.creaturesInRoom(c.roomId).find((o) => o.id !== c.id && OTTERS.has(o.templateId) && idle(o));
   if (!other) return;
   const water = waysOut(z, c.roomId).find((e) => wx.water(z, e.to_room) > 0);
   if (!water) return;
@@ -574,7 +575,7 @@ const BEARS = new Set(["the-baited-bear", "the-chain-breaker"]);
 function bearBeat(z: ZoneDO, c: Creature, now: number): void {
   if (!ready(z, "chain:" + c.id, now)) return;
   const near = new Map((z.world!.exits.get(c.roomId) ?? []).map((e) => [e.to_room, e.dir]));
-  const chain = [...z.creatures.values()].find((o) => o.templateId === "the-chainman" && o.hp > 0 && (o.roomId === c.roomId || near.has(o.roomId)));
+  const chain = [c.roomId, ...near.keys()].flatMap((r) => z.creaturesInRoom(r)).find((o) => o.templateId === "the-chainman" && o.hp > 0);
   if (!chain) return;
   rest(z, "chain:" + c.id, now + HOUR);
   const away = waysOut(z, c.roomId).filter((e) => e.to_room !== chain.roomId);
@@ -585,7 +586,7 @@ function bearBeat(z: ZoneDO, c: Creature, now: number): void {
 // THE CAPERCAILLIE: at dawn, with another of its kind there and calm, the cock displays.
 function caperBeat(z: ZoneDO, c: Creature, now: number): void {
   if (!wx.dawn(now) || !playerPresent(z, c.roomId) || !ready(z, "lek:" + c.roomId, now)) return;
-  const other = [...z.creatures.values()].find((o) => o.id !== c.id && o.roomId === c.roomId && o.templateId === c.templateId && idle(o));
+  const other = z.creaturesInRoom(c.roomId).find((o) => o.id !== c.id && o.templateId === c.templateId && idle(o));
   if (!other) return;
   rest(z, "lek:" + c.roomId, now + 12 * HOUR);
   z.roomFeed(c.roomId, `In the first light ${nameOf(z, c)} fans its tail up into a wheel, throws its head back, and makes its noise at the other: a knocking, a pop like a cork, and a sound of something being whetted.`, undefined, false);

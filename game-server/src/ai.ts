@@ -1852,8 +1852,11 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // go where their own kind already is, and stay with it once there. Never in
     // a bolt (chased) or on a chase: a running animal runs. And never hungry: the
     // food and the hunt below choose first, so hunger sends it out, not to its kind.
+    // Nor on its way somewhere (2026-12-10 audit): a walk to water or to a place it
+    // remembers (wateringTo, walkingTo) was steered above, and the huddle threw that
+    // way away for its kind's; it goes on, and huddles where it gets to.
     const huddleHungry = hungers(tmpl.id) && creature.hunger >= Math.min(eatsAt(tmpl.id), HUNGRY_AT);
-    if (mode === "wander" && !chased && !creature.chase?.to && !huddleHungry && !HOLLOW.has(tmpl.id)
+    if (mode === "wander" && !chased && !creature.chase?.to && !huddleHungry && !creature.walkingTo && !creature.wateringTo && !HOLLOW.has(tmpl.id)
       && (events.coldDrives(z, creature) || events.coldBites(z, creature.roomId))) {
       // ...but a pair standing out in the open still goes for cover first.
       const sheltered = (r: string) => (!OUTDOOR_ROOMS.has(r) || underCover(r)) && !events.deepRoom(z, r);
