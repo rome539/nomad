@@ -9003,20 +9003,30 @@ document.getElementById('modallayoutbtn').addEventListener('click',function(){
 // is kept, and the server reads that one thing out in the words typing gives. The
 // description the row came with shows until the answer lands, or with no line at all.
 var inspectAsked={},inspectSeq=0;
+// THE READING COMES WHOLE (2026-12-09): the first Look waits for this copy's reading
+// instead of showing the plain description and swapping it a second later. If no
+// answer comes, the plain description is shown after all. Opened again, it shows
+// the reading it already has at once.
+var INSPECT_WAIT_MS=2500;
 function inspectAsk(it,place,description){
  var what=it.look||(place==='recipe'||place==='stock'?{source:place,row:String(it.id)}:it.row!=null&&it.row!==''?{source:place,row:String(it.row)}:null);
- if(!what||!ws||ws.readyState!==1)return;
+ if(!what||!ws||ws.readyState!==1)return false;
  var req=++inspectSeq;inspectAsked[req]=description;
  ws.send(JSON.stringify({v:0,t:'inspect',source:what.source,row:what.row,req:req}));
+ return true;
 }
 function inspectTold(f){
  var description=inspectAsked[f.req];delete inspectAsked[f.req];
- if(description)setNote(description,f.text);
+ if(description){setNote(description,f.text);description.dataset.read='1';description.removeAttribute('aria-busy')}
 }
 function lookToggle(it,place,cls){
  var description=document.createElement('p');description.className=cls;description.id='mud-description-'+place+'-'+(it.row??it.id)+(typeof it.w==='number'?'-'+it.w:'');description.hidden=true;description.textContent=it.description;
  var look=document.createElement('button');look.type='button';look.textContent='Look';look.setAttribute('aria-expanded','false');look.setAttribute('aria-controls',description.id);
- look.addEventListener('click',function(){description.hidden=!description.hidden;look.setAttribute('aria-expanded',String(!description.hidden));look.textContent=description.hidden?'Look':'Hide description';if(!description.hidden)inspectAsk(it,place,description)});
+ look.addEventListener('click',function(){description.hidden=!description.hidden;look.setAttribute('aria-expanded',String(!description.hidden));look.textContent=description.hidden?'Look':'Hide description';
+  if(description.hidden)return;
+  var asked=inspectAsk(it,place,description);
+  if(asked&&!description.dataset.read){description.textContent='\u2026';description.setAttribute('aria-busy','true');setTimeout(function(){if(!description.dataset.read){description.textContent=it.description;description.removeAttribute('aria-busy')}},INSPECT_WAIT_MS)}
+  else if(!asked&&!description.dataset.read)description.textContent=it.description});
  return {look:look,description:description};
 }
 function addItemDescription(it,place,source){

@@ -201,8 +201,8 @@ function heading(z: ZoneDO, s: Session, place: OwnedPlace, slot: string): string
  *  that is said at the end, as it always was. */
 export async function read(z: ZoneDO, s: Session, c: Candidate, inWindow = false): Promise<string> {
   const world = z.world!;
-  if (c.kind === "recipe") return gate.slateRead(z, c.recipe);
-  if (c.kind === "stock") return gate.stockRead(z, c);
+  if (c.kind === "recipe") return gate.slateRead(z, c.recipe, inWindow);
+  if (c.kind === "stock") return gate.stockRead(z, c, inWindow);
   const t = world.itemTemplates.get(idOf(c))!;
   if (c.kind === "floor") {
     const lies = ` It lies here on ${groundWord(z.regionOf(s.roomId), s.roomId)}.`;
@@ -217,7 +217,8 @@ export async function read(z: ZoneDO, s: Session, c: Candidate, inWindow = false
   const i = c.item, onBody = c.place === "pack" || c.place === "equipped";
   if (i.itemId === JOB_NOTE) return jobs.noteRead(z, i);
   if (i.itemId === "invite-letter") return invites.letterText(z, i);
-  const body = t.description + z.itemStat(t) + z.rolledTell(i.itemId, i.rolledMap) + wearClause(z, z.isGear(i.itemId) ? i.condition : undefined)
+  // A WINDOW'S LOOK DOES NOT REPEAT THE NUMBERS (2026-12-09): its row already shows them.
+  const body = t.description + (inWindow ? "" : z.itemStat(t)) + z.rolledTell(i.itemId, i.rolledMap) + wearClause(z, z.isGear(i.itemId) ? i.condition : undefined)
     + (isLantern(i.itemId) ? " " + light.wellWords(onBody ? light.wellOf(s, i) : i.fuel ?? 0, i.itemId) : "");
   const marks = (i.serial !== null ? ` The dungeon's seal is on it. (mint #${i.serial})` : "")
     + (i.loreId ? await lore.gearLedger(z, i.loreId) : "")

@@ -467,8 +467,16 @@ try {
       await look();
       assert.deepEqual([(await asked()).source,(await asked()).row],['pack','sw'],'classic: Look asks for the exact row');
       assert.equal(await page.$eval('#bpack .bitem .mud-stats',e=>e.hidden),false,'classic: Look opens the stats');
+      // THE READING COMES WHOLE (2026-12-09): no plain description swapped out a second later
+      const desc=()=>page.$eval('#bpack .bitem .mud-description',e=>e.textContent);
+      assert.equal(await desc(),'\u2026','classic: it waits for the reading, not the plain words');
+      await page.evaluate(req=>inspectTold({req,text:'This copy, whole.'}),(await asked()).req);
+      assert.equal(await desc(),'This copy, whole.','classic: the reading arrives whole');
       await look();
       assert.equal(await page.$eval('#bpack .bitem .mud-stats',e=>e.hidden),true,'classic: Look again folds them');
+      await look();
+      assert.equal(await desc(),'This copy, whole.','classic: opened again, the reading it has shows at once');
+      await look();
     }else{
       await page.$eval(rows,e=>e.click());
       await page.$eval('#bench .mud-reader .acts button',e=>e.click());

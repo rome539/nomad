@@ -83,14 +83,15 @@ export async function cmdForge(z: ZoneDO, session: Session, arg: string): Promis
 // WHAT IT DOES, BEFORE IT IS YOURS (2026-12-08): a piece on the slate or the keeper's
 // shelf reads its traits out as the bench does for one you own, so nobody spends iron
 // or trophies to find out what a word meant. Typed, and the windows' Look, alike.
-function makeRead(z: ZoneDO, where: string, t: ItemTemplate, price: string): string {
-  return [`${where}: ${z.gearName(t.id)}${t.slot && SLOT_WORD[t.slot] ? ` · ${SLOT_WORD[t.slot]}` : ""}${z.itemStat(t)}${t.slot ? ` [${t.rarity}]` : ""}.`,
+// In a window the first line goes (inWindow): the row already gives the name, kind, numbers and rarity.
+function makeRead(z: ZoneDO, where: string, t: ItemTemplate, price: string, inWindow = false): string {
+  return [inWindow ? "" : `${where}: ${z.gearName(t.id)}${t.slot && SLOT_WORD[t.slot] ? ` · ${SLOT_WORD[t.slot]}` : ""}${z.itemStat(t)}${t.slot ? ` [${t.rarity}]` : ""}.`,
     t.description, ...(t.slot ? traitsRead(t).map((o) => `  ${o.name}: ${o.does}`) : []), price].filter(Boolean).join("\n");
 }
 /** A piece the bench can make, read off the slate: its name, what it does, what it is, what it takes. */
-export const slateRead = (z: ZoneDO, r: ForgeRecipe): string => makeRead(z, "On the bench's slate", z.world!.itemTemplates.get(r.itemId)!, `It takes ${recipeCostText(z, r)}.`);
+export const slateRead = (z: ZoneDO, r: ForgeRecipe, inWindow = false): string => makeRead(z, "On the bench's slate", z.world!.itemTemplates.get(r.itemId)!, `It takes ${recipeCostText(z, r)}.`, inWindow);
 /** The same for a thing on the keeper's shelf, and what he wants for it. */
-export const stockRead = (z: ZoneDO, s: { itemId: string; cost: number }): string => makeRead(z, "On the keeper's shelf", z.world!.itemTemplates.get(s.itemId)!, `He wants ${s.cost} in trade for it.`);
+export const stockRead = (z: ZoneDO, s: { itemId: string; cost: number }, inWindow = false): string => makeRead(z, "On the keeper's shelf", z.world!.itemTemplates.get(s.itemId)!, `He wants ${s.cost} in trade for it.`, inWindow);
 
 function recipeCostText(z: ZoneDO, r: ForgeRecipe): string {
   const cost = forgeCost(r.itemId, r.scrap);

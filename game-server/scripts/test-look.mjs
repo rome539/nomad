@@ -465,7 +465,7 @@ try {
     assert.ok((await press('pack', 'b2')).text.includes(worn), 'T07 second');
     // T15 pressed and typed say the same, but the window's leaves out where it is (2026-12-09)
     z.inGatehouse.add(me.pubkey);
-    { const p = (await press('pack', 'b2')).text; await fire(bName); told.length = 0; await gate.handleGatehouse(z, me, 'look 2'); assert.ok(!/^In your /.test(p), 'T15 the window does not say where: its column does'); assert.equal(p, told.join('\n').replace(/^In your pack: [^\n]*\n/, ''), 'T15'); }
+    { const p = (await press('pack', 'b2')).text; await fire(bName); told.length = 0; await gate.handleGatehouse(z, me, 'look 2'); assert.ok(!/^In your /.test(p), 'T15 the window does not say where: its column does'); const stat = z.itemStat(tmpl(B)); assert.ok(stat && told.join('\n').includes(stat) && !p.includes(stat), 'T15 nor its numbers: its row gives them'); assert.equal(p, told.join('\n').replace(/^In your pack: [^\n]*\n/, '').replace(stat, ''), 'T15'); }
 
     // T02 worn and in the pack
     await wipe(); put('b1', B, { equipped: true, cond: battered }); put('b2', B); await load();
@@ -549,8 +549,8 @@ try {
     assert.match(said, /In your pack: [^]*On the bench's slate: /, 'T09 ' + said);
     said = await fire('recipe ' + aName);
     assert.ok(said.startsWith("On the bench's slate: ") && said.includes(tmpl(A).description) && /It takes .+\./.test(said) && said.includes(`[${tmpl(A).rarity}]`), 'T09 the recipe: ' + said);
-    // T14's server half
-    assert.match((await press('recipe', A)).text, /^On the bench's slate: /, 'T14');
+    // T14's server half: the same reading, less the first line, which the row already says (2026-12-09)
+    assert.equal((await press('recipe', A)).text, said.split('\n').slice(1).join('\n'), 'T14');
     // what a trait does is read before it is made or bought, typed and pressed alike
     {
       const tagged = (id) => (tmpl(id).traits ?? '').split(',').map((x) => x.trim().split(':')[0]).filter((x) => TRAIT_DOES[x]);
@@ -561,12 +561,12 @@ try {
       const keep = world.fenceStock; const sold = { ...(keep[0] ?? {}), itemId: made.itemId, cost: 7 };
       world.fenceStock = [sold]; z.fenceOut.delete(made.itemId); me.roomId = [...world.entryRooms][0];
       const shelf = (await press('stock', made.itemId)).text;
-      assert.match(shelf, /^On the keeper's shelf: [^]*He wants 7 in trade/); assert.ok(shelf.includes(`[${tmpl(made.itemId).rarity}]`), 'and its rarity');
+      assert.match(shelf, /He wants 7 in trade/); assert.doesNotMatch(shelf, /On the keeper's shelf|\[\w+\]/, 'no first line in a window: the row gives name, numbers and rarity');
       for (const tag of tagged(made.itemId)) assert.ok(shelf.includes(': ' + TRAIT_DOES[tag]), 'the shelf explains ' + tag);
       const bare = tmpl(made.itemId).name.replace(/^(a|an|the) /i, '');
-      assert.equal(await fire('hatch ' + bare), shelf.replace(/\u0001[a-z]+\u0001([^\u0002]*)\u0002/g, '$1'), 'typed by the fire, the same words');
+      assert.equal((await fire('hatch ' + bare)).split('\n').slice(1).join('\n'), shelf.replace(/\u0001[a-z]+\u0001([^\u0002]*)\u0002/g, '$1'), 'typed by the fire, the same words');
       z.fenceOut.set(made.itemId, Date.now() + 60_000);
-      assert.doesNotMatch((await press('stock', made.itemId)).text, /On the keeper's shelf/, 'what he has not got is not read'); z.fenceOut.delete(made.itemId);
+      assert.doesNotMatch((await press('stock', made.itemId)).text, /He wants 7 in trade/, 'what he has not got is not read'); z.fenceOut.delete(made.itemId);
       world.fenceStock = keep;
     }
     // T10 part of a name that several recipes share
