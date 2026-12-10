@@ -70,7 +70,7 @@ import {
   MIGRATION_FACTOR, MIGRATION_MIN_FACTOR, BROOD_CAP, BROOD_INTERVAL_MS, BROOD_NESTS, BROOD_BIRTH, HURT_STYLE, FLEE_TELL, FIRE_FLEE_OUT,
   QUIET_WANDER_MULT, QUIET_HEED_MULT, SHADOW_WANDER_MULT, MIGRANTS, MIGRATE_BANDS, CAVE_CROSSERS, MIGRATE_QUARTERS, MIGRATE_ODDS, PITS_ROOMS, MIGRATE_KEEP, DRIFT_SETTLE_MIN, DRIFT_GIVES_UP,
   MOVE_SOUNDS, WANDER_MIN_MS, WANDER_MAX_MS, SLOW_WALKERS, MOUTHS, QUIET_WAKE_MULT, NOISY_LOAD,
-  HUNGER_PER_MIN, COLD_HUNGER_MULT,
+  HUNGER_PER_MIN, COLD_HUNGER_MULT, HUDDLE_NAP_MULT,
   DEEP_ROOMS, SURFACED_STALE_MS, OUTDOOR_ROOMS, WARRENS_ROOMS, ESCAPE_TMPL, FORTRESS_BANDS, SURFACE_BANDS,
   HUNT_RANGE, HUNT_RECHECK_MS, MORPHS, MOUNTAIN_HEARD_BANDS, BOSS_ROUSE_ODDS, BEAKS, COILS,
   VARIANT_HOMES,
@@ -1848,6 +1848,18 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       const warm = exits.filter((e) => (!OUTDOOR_ROOMS.has(e.to_room) || underCover(e.to_room)) && !events.deepRoom(z, e.to_room));
       if (warm.length) exits = warm;
     }
+    // THE HUDDLE (kinIn): in the cold, or under the mountain's snow, the living
+    // go where their own kind already is, and stay with it once there, until
+    // hunger sends them out (the grazing is shut, but a hunter still hunts).
+    if (mode === "wander" && !HOLLOW.has(tmpl.id) && (events.coldDrives(z, creature) || events.coldBites(z, creature.roomId))) {
+      const hungry = hungers(tmpl.id) && creature.hunger >= eatsAt(tmpl.id);
+      // ...but a pair standing out in the open still goes for cover first.
+      const sheltered = (r: string) => (!OUTDOOR_ROOMS.has(r) || underCover(r)) && !events.deepRoom(z, r);
+      if (!hungry && kinIn(z, creature, creature.roomId, false)
+        && (sheltered(creature.roomId) || !exits.some((e) => sheltered(e.to_room)))) return;
+      const toKin = exits.filter((e) => kinIn(z, creature, e.to_room, false));
+      if (toKin.length) exits = toKin;
+    }
     // The tide sends everything living in the Tideways CLIMBING — up toward
     // ground the water can't reach. Their flight past you is the warning.
     if (mode === "wander" && events.tideDrives(z, creature)) {
@@ -3517,7 +3529,9 @@ export function naps(z: ZoneDO, creature: Creature, now: number): void {
       ? (moonlit(z, creature.roomId, now) ? NAP_ODDS_MOON_OUT
         : isNight(now) !== nocturnal ? NAP_ODDS_NIGHT_OUT : NAP_ODDS_DAY_OUT)
       : NAP_ODDS;
-    if (!chance(odds)) return;
+    // THE HUDDLE: in the cold, beside its own kind, it beds down sooner.
+    const huddle = events.coldBites(z, creature.roomId) && kinIn(z, creature, creature.roomId, false);
+    if (!chance(huddle ? Math.min(1, odds * HUDDLE_NAP_MULT) : odds)) return;
     fallAsleep(z, creature, now);
   }
 
@@ -5866,7 +5880,30 @@ export function hungerRate(z: ZoneDO, creature: Creature): number {
   // it in the air (drakePassage), so this constant is the passage's cadence.
   const big = SUMMIT_BOSSES.has(creature.templateId) ? DRAKE_HUNGER_MULT : 1;
   const slow = SLOW_EATERS[creature.templateId] ?? 1;
-  return (events.coldBites(z, creature.roomId) ? HUNGER_PER_MIN * COLD_HUNGER_MULT : HUNGER_PER_MIN) * starving * big * slow;
+  // A HEAP KEEPS ITS WARMTH (huddled): kin asleep together pay the sheltered rate.
+  const cold = events.coldBites(z, creature.roomId) && !huddled(z, creature);
+  return (cold ? HUNGER_PER_MIN * COLD_HUNGER_MULT : HUNGER_PER_MIN) * starving * big * slow;
+}
+
+// THE HUDDLE (2026-12-09). The rat that curls against a resting wanderer is
+// warmth; so is its own kind. In the cold, the living of one line go where
+// their kind already is (stepOnce), lie down together sooner (naps), and a
+// heap of them asleep on one floor burns hunger at the sheltered rate instead
+// of the cold's (hungerRate). A stray caught alone pays the whole of it.
+// Kin is the line, read through the variant, as the heap's words read it. The
+// hollow feel no cold and keep no warmth: they never huddle.
+export function kinIn(z: ZoneDO, creature: Creature, roomId: string, asleep: boolean): boolean {
+  if (HOLLOW.has(creature.templateId)) return false;
+  const line = z.variantBase.get(creature.templateId) ?? creature.templateId;
+  for (const c of z.creaturesInRoom(roomId)) {
+    if (c.id === creature.id || c.hp <= 0 || (asleep && !c.asleep)) continue;
+    if ((z.variantBase.get(c.templateId) ?? c.templateId) === line) return true;
+  }
+  return false;
+}
+// Asleep, with kin asleep beside it: the heap.
+export function huddled(z: ZoneDO, creature: Creature): boolean {
+  return !!creature.asleep && kinIn(z, creature, creature.roomId, true);
 }
 
 // THE HEARTH'S LIGHT (HEARTH_DRAW_ODDS). Once every HEARTH_DRAW_EVERY_MS, at

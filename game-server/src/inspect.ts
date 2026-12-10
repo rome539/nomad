@@ -199,7 +199,7 @@ function heading(z: ZoneDO, s: Session, place: OwnedPlace, slot: string): string
 /** One thing, read out. The one reading there is: typed or pressed, wherever it is
  *  kept. By the fire it opens with where the thing is and its name; out of doors
  *  that is said at the end, as it always was. */
-export async function read(z: ZoneDO, s: Session, c: Candidate): Promise<string> {
+export async function read(z: ZoneDO, s: Session, c: Candidate, inWindow = false): Promise<string> {
   const world = z.world!;
   if (c.kind === "recipe") return gate.slateRead(z, c.recipe);
   if (c.kind === "stock") return gate.stockRead(z, c);
@@ -223,13 +223,16 @@ export async function read(z: ZoneDO, s: Session, c: Candidate): Promise<string>
     + (i.loreId ? await lore.gearLedger(z, i.loreId) : "")
     + agedProse(i.itemId, !!t.edible, i.acquiredAt);
   const fire = z.outOfWorld(s);
+  // A WINDOW'S LOOK DOES NOT SAY WHERE (2026-12-09): the column it was pressed in
+  // already does, so "In your pack: the flag · weapon." opened every reading twice.
   if (!fire && onBody) {
+    if (inWindow) return body + marks;
     return body + (c.place === "pack" ? " It's in your pack." : heading(z, s, c.place, t.slot) === "In your hand" ? " It's in your hand." : " You have it on.") + marks;
   }
   if (!fire && c.place === "lockbox") return `You crouch and work the lockbox's latch. ${body}${marks} Back it goes, and the latch clicks home.`;
   const head = `${heading(z, s, c.place, t.slot)}: ${z.gearName(t.id, z.displayName(i))}${kindWord(t.slot)}.\n`;
   const latch = c.place === "lockbox" ? "You work the lockbox's latch. " : c.place === "vault" ? "You swing the vault's door open. " : "";
-  return head + latch + body + marks + (latch ? " Then back it goes." : "");
+  return (inWindow ? "" : head) + latch + body + marks + (latch ? " Then back it goes." : "");
 }
 
 /** What tells one copy from another in a list: what else it rolled, its wear, its seal, how far food has gone. */
@@ -400,7 +403,7 @@ export async function handleInspect(z: ZoneDO, s: Session, frame: { source?: unk
   if (shut) return reply(false, shut);
   const all = [...await reach(z, s, place), ...(place === "pack" ? await reach(z, s, "equipped") : [])];
   const c = all.find((h) => z.world!.itemTemplates.has(idOf(h)) && (h.kind === "owned" ? h.item.rowId : idOf(h)) === row);
-  if (c) return reply(true, await read(z, s, c));
+  if (c) return reply(true, await read(z, s, c, true));
   reply(false, MOVED, true);
   if (s.trading) return gate.sendTrade(z, s, MOVED);
   if (s.forging) return gate.sendForge(z, s, MOVED);

@@ -463,9 +463,9 @@ try {
     // T07 unsealed twins by row, T12's server half: the second row is the second thing
     assert.ok(!(await press('pack', 'b1')).text.includes(worn), 'T07 first');
     assert.ok((await press('pack', 'b2')).text.includes(worn), 'T07 second');
-    // T15 pressed and typed say the same
+    // T15 pressed and typed say the same, but the window's leaves out where it is (2026-12-09)
     z.inGatehouse.add(me.pubkey);
-    { const p = (await press('pack', 'b2')).text; await fire(bName); told.length = 0; await gate.handleGatehouse(z, me, 'look 2'); assert.equal(p, told.join('\n'), 'T15'); }
+    { const p = (await press('pack', 'b2')).text; await fire(bName); told.length = 0; await gate.handleGatehouse(z, me, 'look 2'); assert.ok(!/^In your /.test(p), 'T15 the window does not say where: its column does'); assert.equal(p, told.join('\n').replace(/^In your pack: [^\n]*\n/, ''), 'T15'); }
 
     // T02 worn and in the pack
     await wipe(); put('b1', B, { equipped: true, cond: battered }); put('b2', B); await load();

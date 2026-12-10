@@ -11270,6 +11270,9 @@ export const COLD_REST_SKIP = 0.5; // odds a resting tick heals nothing in the c
 // rather than leaning on it. Raise it to 3 if a cold should be able to walk a
 // herd toward starving on its own; 2 makes it a hard day, not a famine.
 export const COLD_HUNGER_MULT = 2;
+// THE HUDDLE (ai.kinIn): in the cold, beside its own kind, an animal beds down
+// this many times sooner; asleep in a heap it pays the sheltered hunger rate.
+export const HUDDLE_NAP_MULT = 3;
 // THE WIND. The one force a coast and a mountain both answer to, and until now
 // the only weather with no arc of its own. Its whole idea is EXPOSURE: sound
 // carries, open flame gutters, the sea bites harder in a chop, and the cold it
