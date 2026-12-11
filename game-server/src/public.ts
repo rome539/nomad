@@ -2758,7 +2758,7 @@ body[data-modal-layout="classic"] :is(#bclose,#tclose,#fclose,#byclose,#bgear):h
   <canvas id="scene-fx" aria-hidden="true"></canvas>
   <canvas id="scene-sparks" aria-hidden="true"></canvas>
   <div id="fogveil" aria-hidden="true"><canvas></canvas></div>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="fogmix" color-interpolation-filters="sRGB"><feColorMatrix id="fogmixm" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter><filter id="fogmixd" color-interpolation-filters="sRGB"><feColorMatrix id="fogmixdm" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter><filter id="torchwarm" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1.4 0 0 0 0 0 .83 0 0 0 0 0 .16 0 0 0 0 0 1 0"/></filter></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="fogmix" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB"><feColorMatrix id="fogmixm" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter><filter id="fogmixd" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB"><feColorMatrix id="fogmixdm" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter><filter id="torchwarm" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1.4 0 0 0 0 0 .83 0 0 0 0 0 .16 0 0 0 0 0 1 0"/></filter></svg>
   <div id="mobs" aria-hidden="true"></div>
   <canvas id="scene-mist" aria-hidden="true"></canvas>
   <canvas id="weather-particles" aria-hidden="true"></canvas>

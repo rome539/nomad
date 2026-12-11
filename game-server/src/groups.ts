@@ -14,7 +14,7 @@ import { chance, randInt, uuid } from "./rng";
 import { cap } from "./zone-util";
 import * as beasts from "./beasts";
 import * as grass from "./grass";
-import { ate, creatureMoves, deadEatsAt, eatingNow, edibleBody, hungers, livingHomes, preyFalls } from "./ai";
+import { ate, creatureMoves, deadEatsAt, eatingNow, eatsOffKill, edibleBody, hungers, livingHomes, offTheBody, preyFalls } from "./ai";
 import {
   CARRION_ROOMS, BODY_HOLD_SOUND, GROUND_CHASE_ODDS, GROUND_DRIVEN, GROUND_DRIVEN_LEAVES, GROUND_HOLDERS, GROUND_KILL_ODDS, KILL_FRESH_MS,
   DAY_CYCLE_MS, HOME_FED_EXTRA_DAYS, HOME_MAX_DAYS, HOME_MIN_DAYS, HUNGER_FLOOR, mealOf, RIVAL_AVOID_MS, RIVAL_REST_MS, SMALL_PREY, GROUP_GONE_MS, GROUP_LEAN_MS, GROUP_SWEEP_MS, HUNGRY_AT, roamsIn, groupOf,
@@ -312,7 +312,7 @@ export async function holdGround(
   const rival = z.creaturesInRoom(roomId).find((c) => c.id !== wolf.id && GROUND_DRIVEN.has(lineOf(z, c.templateId))
     && !c.target && !c.hidden && !c.heldBy && !c.holding);
   if (!rival) return false;
-  const kill = (z.traces.get(roomId) ?? []).find((t) => t.kind === "blood" && t.prey && now - t.at < KILL_FRESH_MS);
+  const kill = (z.traces.get(roomId) ?? []).find((t) => t.kind === "blood" && t.prey && now - t.at < KILL_FRESH_MS && edibleBody(t)); // a kill picked clean is not worth taking
   const group = wolf.group ? z.groups.packs[wolf.group] : undefined;
   const onGround = !!group && z.withinRadius(roomId, group.home, TERRITORY_RADIUS);
   if ((!onGround && !kill) || !chance(GROUND_CHASE_ODDS)) return false;
@@ -321,11 +321,12 @@ export async function holdGround(
   wolf.rivalRestUntil = now + RIVAL_REST_MS;
   rival.asleep = false;
   rival.sleepUntil = undefined;
+  // It eats off the body that is lying there (eatsOffKill): a kill it takes from a
+  // smaller hunter is what that one left, and that one's meal stops (offTheBody).
   const feed = (from: string): void => {
-    const fedFrom = wolf.hunger;
-    const ft = world.mobTemplates.get(from);
-    wolf.hunger = Math.max(HUNGER_FLOOR, wolf.hunger - mealOf(bodyOf(wt.id, wt.max_hp), ft ? bodyOf(ft.id, ft.max_hp) : 0)); // by body (BODY_SIZE, STOMACH_MEAL)
-    ate(wolf, now, undefined, fedFrom - wolf.hunger, undefined, from);
+    const k = eatsOffKill(z, wolf, from, now);
+    ate(wolf, now, undefined, k.drop, k.body, from);
+    if (k.trace && k.trace.meat === 0 && wolf.meal) k.trace.eatenTill = Math.max(k.trace.eatenTill ?? 0, wolf.meal.to);
     z.fxFed(roomId, wolf.templateId);
   };
   if (onGround && chance(GROUND_KILL_ODDS)) {
@@ -337,7 +338,7 @@ export async function holdGround(
     z.refreshRoomCtx(roomId);
     return true;
   }
-  if (kill) { feed(kill.prey!); beasts.note(z, "stolen", now); } else beasts.note(z, "chases", now);
+  if (kill) { offTheBody(z, rival, now); feed(kill.prey!); beasts.note(z, "stolen", now); } else beasts.note(z, "chases", now);
   z.roomFeed(roomId, kill
     ? `${cap(wt.name)} comes at ${rt.name} over its kill. ${cap(rt.name)} gives it up and runs, and the wolf puts its head down to what it left.`
     : `${cap(wt.name)} goes for ${rt.name}. ${cap(rt.name)} does not wait for it, and runs.`, undefined, false);

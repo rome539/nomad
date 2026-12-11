@@ -3070,7 +3070,7 @@ export async function cmdCensus(z: ZoneDO, session: Session): Promise<void> {
       let where: string;
       if (c.aloft !== undefined) {
         const plan = c.flightPlan ?? [], idx = c.flightIdx ?? 0;
-        where = `IN THE AIR over ${plan[idx] ?? "?"}, ${c.homeward ? "flying home" : `out to ${plan[Math.floor((plan.length - 1) / 2)] ?? "?"} and back`}; lands in ${room(c.roomId)} in ${mins(c.aloft)}`;
+        where = `FLYING, in no room: passing over the ${plan[idx] ?? "?"}, ${c.homeward ? "on its way home" : `hunting, out as far as the ${plan[Math.floor((plan.length - 1) / 2)] ?? "?"}`}; comes down at ${room(c.roomId)} in ${mins(c.aloft)} unless it kills first`;
       } else if (ai.drakeAfield(c) !== undefined) {
         where = `${room(c.roomId)}, down afield; flies home in ${mins(c.awayUntil)}`;
       } else where = `${room(c.roomId)}${c.roomId === (c.home ?? c.roomId) ? ", home" : ""}`;
@@ -3094,28 +3094,13 @@ export async function cmdCensus(z: ZoneDO, session: Session): Promise<void> {
       lines.push(`  ${world.rooms.get(c.roomId)?.name ?? c.roomId} (${band(c.roomId)}) — ${Math.round(c.hp)}/${max} hp, ${doing}`);
     }
   }
-  // THE MARKS, off the same walk. The tally above says what is alive; this says
-  // which of them came out of the lottery carrying something. Worth its own
-  // block rather than a column, because a trait rolls ONLY at spawn — so this
-  // is the one honest read on whether the lottery is reaching the world, as
-  // against what the odds say it ought to be doing.
-  const marks = new Map<string, string[]>();
-  let marked = 0;
-  for (const c of z.creatures.values()) {
-    if (!c.traits?.length) continue;
-    marked++;
-    const where = world.rooms.get(c.roomId)?.name ?? c.roomId;
-    for (const t of c.traits) marks.set(t, [...(marks.get(t) ?? []), where]);
-  }
-  lines.push("", `Marked (${marked}):`);
-  if (!marks.size) {
-    // Not a failure, and it should not read as one: everything standing when
-    // the lottery shipped was born before it, and only an ARRIVAL rolls.
-    lines.push("  (none — a mark rolls at spawn, so nothing already standing can grow one)");
-  } else {
-    for (const [t, where] of [...marks.entries()].sort((a, b) => b[1].length - a[1].length)) {
-      lines.push(`  ${t} — ${where.length}   ${where.slice(0, 4).join(", ")}${where.length > 4 ? ", …" : ""}`);
-    }
+  // THE DRAKE LOG (2026-12-10, in place of the marks): each drake's last moves, newest
+  // last, so where it went is read off the record (ai.drakeNote).
+  const ago = (t: number) => { const m = Math.max(0, Math.round((now - t) / 60_000)); return m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ${m % 60}m ago`; };
+  for (const c of [...z.creatures.values()].filter((k) => SUMMIT_BOSSES.has(k.templateId))) {
+    lines.push("", `The ${(world.mobTemplates.get(c.templateId)?.name ?? c.templateId).replace(/^the /i, "")}'s log:`);
+    if (!c.drakeLog?.length) lines.push("  (nothing yet: it starts with its next move)");
+    for (const [at, line] of c.drakeLog ?? []) lines.push(`  ${ago(at).padEnd(9)} ${line}`);
   }
   z.send(session, lines.join("\n"));
 }

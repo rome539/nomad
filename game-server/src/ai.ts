@@ -51,7 +51,7 @@ import {
   SUMMER_PEOPLE, SUMMER_DANCE_ODDS, SUMMER_DANCE_MS, SUMMER_DANCE_BEGIN_LINES, SUMMER_DANCE_JOIN_LINES, SUMMER_DANCE_DOG_LINE, SUMMER_DANCE_END_LINES, SUMMER_DANCE_SOUNDS, WITNESSED_ODDS, WITNESSED_LINES, PAIR_LINES, PRESENCE_ODDS, PRESENCE_ROOM_MS, PRESENCE_LINES, PRESENCE_OWN, PRESENCE_HANGING, FOLK, CUTTHROATS,
   ALARM_CALLERS, ALARM_CALL_WORDS, ALARM_HEEDS, WINDS_UP, WINDUP_MS, LORE_LINE, ALARM_AVOID_MS, ALARM_DRAW_ODDS, PACK_CALLERS, PACK_CALL_ODDS,
   CROUCH_SETTLE_ODDS, CROUCH_SETTLE,
-  MEAL_GRAZE, MEAL_ITEM, MEAL_CORPSE, SMALL_PREY, HUNGER_MAX, HUNGER_FLOOR, mealOf, FORAGE_FIND_MS, HUNT_SUCCESS, HUNT_SUCCESS_DEFAULT, HUNT_REST_MIN, HUNT_REST_MAX, CHASE_RUSH_MS, DARK_HUNT_MULT, DAY_BLIND_HUNTERS, DAY_BLIND_MULT, SIGHT_HUNTERS, SIGHT_DARK_MULT,
+  MEAL_GRAZE, MEAL_ITEM, MEAL_CORPSE, SMALL_PREY, HUNGER_MAX, HUNGER_FLOOR, STOMACH_MEAL, mealOf, FORAGE_FIND_MS, HUNT_SUCCESS, HUNT_SUCCESS_DEFAULT, HUNT_REST_MIN, HUNT_REST_MAX, CHASE_RUSH_MS, DARK_HUNT_MULT, DAY_BLIND_HUNTERS, DAY_BLIND_MULT, SIGHT_HUNTERS, SIGHT_DARK_MULT,
   NAPPERS, NOCTURNAL, REST_LINES, FLEE_WIND_MIN, FLEE_WIND_MAX, FLEE_WIND_MS, FLEE_SHOWN_MS, NAP_ODDS, NAP_MIN_MS, NAP_MAX_MS, GORGE_NAP_ODDS, NAP_ODDS_DAY_OUT, NAP_ODDS_NIGHT_OUT, NAP_ODDS_MOON_OUT,
   MOON_PACK_HUNT_MULT, MOON_PACK_CALL_MULT, ALARM_MOON_ODDS,
   WATER_ROOMS, THIRST_MIN_MS, THIRST_MAX_MS, THIRST_RADIUS, THIRST_LATE_MS,
@@ -141,7 +141,7 @@ export async function arrivalHabits(z: ZoneDO, creature: Creature, tmpl: MobTemp
   // The bear takes the wolves' kill.
   const gives = KILL_TAKERS.get(tmpl.id);
   if (gives && !creature.target) {
-    const kill = (z.traces.get(here) ?? []).find((t) => t.kind === "blood" && t.prey && now - t.at < KILL_FRESH_MS);
+    const kill = (z.traces.get(here) ?? []).find((t) => t.kind === "blood" && t.prey && now - t.at < KILL_FRESH_MS && edibleBody(t)); // a kill picked clean is not worth taking
     const wolves = others.filter((c) => gives.has(c.templateId) && !c.target);
     if (kill && wolves.length) {
       if (!silent) {
@@ -150,10 +150,11 @@ export async function arrivalHabits(z: ZoneDO, creature: Creature, tmpl: MobTemp
         z.roomFeed(here, `${cap(tmpl.name)} comes in on ${hush ? (one ? "the hush at its" : "the hushes at their") : "the wolves at their"} kill and does not slow down. ${one ? "It gives it up to it and goes" : "They give it up to it and go"}, and it puts its head down to what ${one ? "it leaves" : "they leave"}.`, undefined, false);
         z.roomSound(here, "Snarling {dir}, and then a deep cough that ends it.", undefined, undefined, false, { mob: tmpl.id, act: "fight" });
       }
+      for (const w of wolves) offTheBody(z, w, now); // what they had not eaten goes back on the kill
       for (const w of wolves) await creatureMoves(z, w, now, "flee", silent);
-      const fedFrom1 = creature.hunger;
-      creature.hunger = 0;
-      ate(creature, now, undefined, fedFrom1 - creature.hunger, undefined, kill.prey);
+      const kb = eatsOffKill(z, creature, kill.prey!, now, Math.min(0, creature.hunger)); // eats what they left, not a fresh kill
+      ate(creature, now, undefined, kb.drop, kb.body, kill.prey);
+      keepTillEaten(creature, kb.trace);
       creature.hp = Math.min(tmpl.max_hp, creature.hp + 8);
       if (!silent) { z.fxFed(here, tmpl.id); z.refreshRoomCtx(here); }
     }
@@ -2563,7 +2564,9 @@ export async function predation(z: ZoneDO, creature: Creature, now: number): Pro
     if ((!prey && !strays) || creature.stunned || creature.bleedTicks) return false;
     if ((creature.huntRestUntil ?? 0) > now) return false; // still blown from the last rush that missed
     const world = z.world!;
-    const hungry = creature.hunger >= HUNGRY_AT;
+    // DOWN AFIELD IT HUNTS UNTIL IT IS FULL (2026-12-10): a drake is a mouthful
+    // fed by a hind, so short of full it is still hunting down there.
+    const hungry = creature.hunger >= HUNGRY_AT || (drakeAfield(creature) !== undefined && creature.hunger > 0);
     const traces = z.traces.get(creature.roomId);
     // A body in the room sets a fed hunter off, but not one a hunter killed and is
     // eating (2026-12-07): a coyote that ran down one rat in a room of them stood
@@ -2665,12 +2668,11 @@ export async function predation(z: ZoneDO, creature: Creature, now: number): Pro
     }
     if (victim.hp <= 0) {
       preyFalls(z, victim, vt, creature.templateId);
-      const fedFrom4 = creature.hunger;
-      creature.hunger = Math.max(HUNGER_FLOOR, creature.hunger - mealOf(bodyOf(tmpl.id, tmpl.max_hp), bodyOf(vt.id, vt.max_hp))); // by body (BODY_SIZE): its own weight is two hours fed
+      const k4 = eatsOffKill(z, creature, victim.templateId); // by body (BODY_SIZE), off the body it killed
       // ...unless it takes it home: the cave cougar drags its kill down (cave.ts).
-      const dragged = cave.dragsKill(z, creature, fedFrom4 - creature.hunger);
+      const dragged = cave.dragsKill(z, creature, k4.drop);
       if (dragged) creature.prey = vt.name;
-      else ate(creature, undefined, undefined, fedFrom4 - creature.hunger, undefined, victim.templateId);
+      else { ate(creature, undefined, undefined, k4.drop, k4.body, victim.templateId); keepTillEaten(creature, k4.trace); }
       creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(2, Math.round(vt.max_hp / 6)));
       if (boldFromKills(creature.templateId)) creature.fed = (creature.fed ?? 0) + 1;
       z.roomFeed(creature.roomId, dragged ? `${cap(tmpl.name)} runs down ${vt.name}, takes it by the neck, and starts to drag it away.`
@@ -2746,11 +2748,10 @@ export async function worryPrey(z: ZoneDO, creature: Creature, now: number): Pro
     if (victim.hp > 0) return true;
     releaseHold(z, creature);
     preyFalls(z, victim, vt, creature.templateId);
-    const fedFrom5 = creature.hunger;
-    creature.hunger = Math.max(HUNGER_FLOOR, creature.hunger - mealOf(bodyOf(tmpl.id, tmpl.max_hp), bodyOf(vt.id, vt.max_hp))); // by body (BODY_SIZE): its own weight is two hours fed
-    const dragged = cave.dragsKill(z, creature, fedFrom5 - creature.hunger); // the cave cougar takes it home (cave.ts)
+    const k5 = eatsOffKill(z, creature, victim.templateId); // by body (BODY_SIZE), off the body it killed
+    const dragged = cave.dragsKill(z, creature, k5.drop); // the cave cougar takes it home (cave.ts)
     if (dragged) creature.prey = vt.name;
-    else ate(creature, undefined, undefined, fedFrom5 - creature.hunger, undefined, victim.templateId);
+    else { ate(creature, undefined, undefined, k5.drop, k5.body, victim.templateId); keepTillEaten(creature, k5.trace); }
     creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(2, Math.round(vt.max_hp / 6)));
     if (boldFromKills(creature.templateId)) creature.fed = (creature.fed ?? 0) + 1;
     z.roomFeed(creature.roomId, dragged ? `${cap(tmpl.name)} finishes it, takes it by the neck, and starts to drag it away.`
@@ -2804,6 +2805,43 @@ export function preyFalls(z: ZoneDO, victim: Creature, vt: MobTemplate, by?: str
     z.noteCreaturesChanged(); // eaten between beats: nothing may still find it in the room
     scheduleArrivals(z, Date.now());
   }
+
+/** ONE KILL, ONE BODY (2026-12-10): a fox ate its hare whole while a bone-breaker
+ *  and then a wolf ate the same hare whole again, because the killer's meal took
+ *  nothing off the body. The killer's share now comes off the body it lies on: it
+ *  takes what fills it (to `to`, the floor by default) or all there is, and the
+ *  next mouth gets only what is left. Returns what the meal is worth to it and the
+ *  body it came off, for ate(), so a meal cut short gives its meat back (digest). */
+export function eatsOffKill(z: ZoneDO, creature: Creature, preyId: string, now = Date.now(), to = HUNGER_FLOOR, roomId = creature.roomId):
+  { drop: number; body?: { roomId: string; prey?: string; label?: string; meat: number; key?: string; id?: string }; trace?: Trace } {
+  const world = z.world!;
+  const tmpl = world.mobTemplates.get(creature.templateId)!;
+  const pt = world.mobTemplates.get(preyId);
+  const full = pt ? bodyOf(pt.id, pt.max_hp) : 0;
+  const size = bodyOf(tmpl.id, tmpl.max_hp);
+  const list = z.traces.get(roomId) ?? [];
+  let tr: Trace | undefined;
+  for (const t of list) if (CORPSE_TRACES.has(t.kind) && t.prey === preyId && edibleBody(t) && (!tr || t.at >= tr.at)) tr = t;
+  const onIt = tr ? (tr.meat ?? full) : full;
+  const needed = Math.ceil(Math.max(0, creature.hunger - to) * size / STOMACH_MEAL);
+  const taken = Math.min(onIt, needed);
+  const fedFrom = creature.hunger;
+  creature.hunger = Math.max(Math.min(to, creature.hunger), creature.hunger - mealOf(size, taken));
+  if (!tr) return { drop: fedFrom - creature.hunger };
+  tr.meat = Math.max(0, onIt - taken);
+  return { drop: fedFrom - creature.hunger, trace: tr,
+    body: { roomId, prey: preyId, label: tr.label, meat: taken, key: bodyKey(tr), id: tr.id } };
+}
+/** ...and the body picked clean stays until the last meal on it is done. */
+function keepTillEaten(creature: Creature, tr: Trace | undefined): void {
+  if (tr && tr.meat === 0 && creature.meal) tr.eatenTill = Math.max(tr.eatenTill ?? 0, creature.meal.to);
+}
+/** One mouth is put off a body: its meal stops and what it had not eaten goes back on it. */
+export function offTheBody(z: ZoneDO, c: Creature, now = Date.now()): void {
+  if (!c.meal && c.eatingUntil === undefined) return;
+  c.eatingUntil = undefined;
+  digest(z, c, now);
+}
 
   // A scavenger that has eaten enough of the dead loses its nerve: it stops
   // fleeing and swings harder. The dungeon's own corpses arm it. And rain is
@@ -5304,6 +5342,15 @@ function drakeEats(z: ZoneDO, templateId: string, manEater: boolean): boolean {
   return !!fam && fam !== "hollow" && fam !== "drowner";
 }
 
+// THE DRAKE LOG (2026-12-10): what each drake did and when, for the census, so where it
+// went is read off the record instead of guessed. Its last DRAKE_LOG_KEEP moves.
+const DRAKE_LOG_KEEP = 15;
+export function drakeNote(z: ZoneDO, creature: Creature, line: string, now = Date.now()): void {
+  if (!SUMMIT_BOSSES.has(creature.templateId)) return;
+  (creature.drakeLog ??= []).push([now, line]);
+  if (creature.drakeLog.length > DRAKE_LOG_KEEP) creature.drakeLog.splice(0, creature.drakeLog.length - DRAKE_LOG_KEEP);
+}
+const placeOf = (z: ZoneDO, roomId: string): string => `${z.world?.rooms?.get(roomId)?.name ?? roomId} (${(typeof z.regionOf === "function" && z.regionOf(roomId)) || "under"})`; // a log line never breaks the drake
 export function drakePassage(z: ZoneDO, now: number): void {
   const world = z.world;
   if (!world) return;
@@ -5314,7 +5361,14 @@ export function drakePassage(z: ZoneDO, now: number): void {
 
     // ---- it is down where it killed, walking that ground ----
     if (drakeAfield(creature) !== undefined) {
-      if (now < (creature.awayUntil ?? 0) || creature.target || creature.asleep || creature.heldBy || eatingNow(creature, now)) continue;
+      // FULL, IT GOES HOME (2026-12-10: a fed drake was still walking the road with six
+      // minutes of its time left). It stays out only to hunt; full (hunger at nothing or
+      // banked) and the meal finished, it flies back, and does not lie down out there
+      // first. Only just under hungry is not full: one hind and home, it was hungry
+      // again within the half hour, so short of full it hunts on until its time is up.
+      const fed = (creature.hunger ?? 0) <= 0;
+      if ((!fed && (now < (creature.awayUntil ?? 0) || creature.asleep)) || creature.target || creature.heldBy || eatingNow(creature, now)) continue;
+      if (creature.asleep) { creature.asleep = false; creature.sleepUntil = undefined; }
       if ([...z.sessions.values()].some((s) => s.target === creature.id)) continue; // never out of a fight
       // NOR OUT OF A KILL (2026-12-05 audit): the time ran out while it had a deer by the
       // throat and it let go and flew. A grip on a live animal in the same room, held
@@ -5394,6 +5448,7 @@ export function drakePassage(z: ZoneDO, now: number): void {
     const out = DRAKE_RANGE.slice(0, turn + 1);
     creature.flightPlan = [...out, ...out.slice(0, -1).reverse()];
     creature.flightIdx = 0;
+    drakeNote(z, creature, `took off from ${placeOf(z, creature.roomId)} to hunt, out as far as the ${out[out.length - 1]}`, now);
     creature.aloft = until;
     creature.flightAt = now + strideOf(creature, now);
     creature.prey = undefined;
@@ -5436,9 +5491,6 @@ function drakeStoops(z: ZoneDO, creature: Creature, band: string): boolean {
   // ONE KILL DOES NOT FILL IT (rome, 2026-12-05): it eats what it took by size,
   // like any hunter (mealOf), and a deer is a mouthful to it, so it is still
   // hungry on the ground and goes on killing there until it is fed.
-  const fedFrom = creature.hunger;
-  creature.hunger = Math.max(HUNGER_FLOOR, creature.hunger - mealOf(bodyOf(tmpl.id, tmpl.max_hp), bodyOf(vt.id, vt.max_hp)));
-  ate(creature, undefined, undefined, fedFrom - creature.hunger, undefined, victim.templateId);
   creature.hp = Math.min(tmpl.max_hp, creature.hp + SCAVENGER_HEAL);
   creature.home ??= creature.roomId; // the ring it lifted out of: home
   creature.roomId = roomId;
@@ -5449,7 +5501,13 @@ function drakeStoops(z: ZoneDO, creature: Creature, band: string): boolean {
   creature.prey = undefined;
   creature.awayAt = roomId;
   creature.awayUntil = now + DRAKE_AFIELD_MS;
-  creature.nextWanderAt = now + randInt(WANDER_MIN_MS, WANDER_MAX_MS);
+  drakeNote(z, creature, `came down at ${placeOf(z, roomId)} and killed ${vt.name}`, now);
+  // ...and it eats down there, where it now is: a meal booked before it was moved
+  // was booked in the sky, and the next beat cut it and gave its hunger back.
+  const kd = eatsOffKill(z, creature, victim.templateId, now);
+  ate(creature, undefined, undefined, kd.drop, kd.body, victim.templateId);
+  keepTillEaten(creature, kd.trace);
+  creature.nextWanderAt = Math.max(creature.nextWanderAt, now + randInt(WANDER_MIN_MS, WANDER_MAX_MS)); // not off before it has eaten
   z.creatureNoise(roomId);
   z.noteCreaturesChanged(); // on the map again, a long way from home
   z.refreshRoomCtx(roomId);
@@ -5478,6 +5536,7 @@ function drakeGoesHome(z: ZoneDO, creature: Creature, tmpl: MobTemplate, now: nu
   creature.aloft = now + plan.length * DRAKE_HOME_LEG_MS;
   creature.flightAt = now + DRAKE_HOME_LEG_MS;
   creature.roomId = creature.home ?? from;
+  drakeNote(z, creature, `took off from ${placeOf(z, from)} for home, ${placeOf(z, creature.roomId)}`, now);
   releaseHold(z, creature);
   for (const s of z.sessions.values()) if (s.target === creature.id) s.target = null;
   z.roomFeed(from, `${cap(tmpl.name)} opens out, and the room is all wind at once. It goes up off the ground without looking at you, and east, home.`);
@@ -5499,6 +5558,7 @@ function drakeLands(z: ZoneDO, creature: Creature, tmpl: MobTemplate): void {
   creature.flightAt = undefined;
   creature.prey = undefined;
   const fedAfield = creature.homeward && creature.hunger < HUNGRY_AT;
+  drakeNote(z, creature, `landed at ${placeOf(z, creature.roomId)}${creature.homeward ? (fedAfield ? ", fed" : ", still hungry") : prey ? " with its kill" : ", nothing caught"}`);
   creature.homeward = undefined;
   creature.nextWanderAt = Date.now();
   if (fedAfield) {

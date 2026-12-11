@@ -286,6 +286,7 @@ export interface Creature {
   // ACROSS — the summit's animal off its mountain entirely, hunting the world.
   flightTo?: string;      // a mountain bird in the air: the room it comes down in (flight.ts)
   awayUntil?: number;     // ...down at a meal, away from home: when it gives up and flies back
+  drakeLog?: Array<[number, string]>; // a drake's last moves, newest last, for the census (ai.drakeNote)
   awayAt?: string;
   meal?: { owed: number; from: number; to: number; body?: { roomId: string; prey?: string; label?: string; meat: number; key?: string; id?: string } }; // a meal being eaten down (ai.ate/digest)        // ...and where it came down: it walks the ground round it while it is down
   flightRestUntil?: number; // ...it came home hungry: no new flight before this
