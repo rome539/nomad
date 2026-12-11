@@ -1,3 +1,5 @@
+import { WOOD_GROUND } from "./wood-ground";
+import * as lore from "./lore";
 import * as chronicle from "./chronicle";
 import * as caveShift from "./cave-shift";
 import { hpLabel } from "./util";
@@ -23,7 +25,7 @@ import * as feverrat from "./feverrat";
 import * as grass from "./grass";
 import { tickFinds } from "./finds";
 import { tickMapRot } from "./maprot";
-import { cap, foodState, foodGone, isNight, moonPhase, eclipsePhase, isBloodMoon, isFullMoon, moonKind, moonMonth, fullMoonTonight, lidOpen, skyBand, skyClear, skyCovered, isDawn, isDusk, auroraNight, cometNight } from "./zone-util";
+import { cap, foodState, foodGone, isNight, moonPhase, eclipsePhase, isBloodMoon, isFullMoon, moonKind, moonMonth, fullMoonTonight, lidOpen, skyBand, skyClear, skyCovered, isDawn, isDusk, auroraNight, cometNight, terrainOf } from "./zone-util";
 import { setItemAcquiredAt, removeItemRow } from "./world";
 import {
   QUICKSAND_ROOMS, QUICKSAND_GRIP_ODDS, HOBBLE_FLEE_MS,
@@ -83,7 +85,7 @@ import {
   MAST_TELEGRAPH_MS, MAST_ACTIVE_MIN_MS, MAST_ACTIVE_MAX_MS, MAST_AFTERMATH_MS, MAST_FORAGE_MULT, MAST_SPAWN_ROOMS, MAST_GROUND_CAP, MAST_AMBIENT,
   SCREEFALL_TELEGRAPH_MS, SCREEFALL_ACTIVE_MIN_MS, SCREEFALL_ACTIVE_MAX_MS, SCREEFALL_AFTERMATH_MS, SCREEFALL_BITE, SCREEFALL_ODDS, SCREE_ROOMS, SCREE_AMBIENT,
   WRACK_FORAGE_MULT,
-  SNOW_PERSIST_MS, SNOW_LINES, SNOW_AMBIENT, MELT_LINE, ICE_THAW_ODDS, ICE_THAW_BITE, ICE_LINES, FEN_RANKS, FEN_UP_LINE, FEN_BITE,
+  SNOW_PERSIST_MS, SNOW_LINES, SNOW_AMBIENT, MELT_LINE, ICE_THAW_ODDS, ICE_THAW_BITE, ICE_LINES, FEN_RANKS, FEN_UP_LINE, WOOD_MARSH_UP_LINE, FEN_BITE, WATER_TOLL_MS,
   PACK_TELEGRAPH_MS, PACK_ACTIVE_MIN_MS, PACK_ACTIVE_MAX_MS, PACK_AFTERMATH_MS,
   PACK_DOGS, PACK_WOLVES, PACK_HYENAS, PACK_HEAD_ODDS, PACK_HEADS_BAD,
   PACK_HEAD, PACK_DOG, PACK_WOLF, PACK_HYENA,
@@ -340,6 +342,36 @@ export function rainDrives(z: ZoneDO, roomId: string): boolean {
 // Mud underfoot: the aftermath, when a fresh print cuts deeper and stays.
 export function muddy(z: ZoneDO, roomId: string): boolean {
   return wxPhase(z, "rain", roomId) === "aftermath" && OUTDOOR_ROOMS.has(roomId);
+}
+
+// THE WOOD'S STANDING WATER (rome, 2026-12-11). The wood has its own marsh: the
+// rooms its ground file reads as wet. Under settled rain it comes up to the knee,
+// as the fen does on the road: a small toll, it soaks you, and it never reaches
+// the torch in your hand or the pack on your back. Only the rooms drawn on the
+// pictures rome has passed flooded flood; the others wait on his look. The
+// picture is asked exactly as the page is told it (zone.ts ctx terrain), with
+// the room's own words and its drawn region, so the two can never disagree.
+const WOOD_WET = new Set<string>(WOOD_GROUND.wet ?? []);
+// the pictures rome has seen flooded and passed (2026-12-11): the plain wood and
+// the felling are dry ground in their pictures, so their rooms stay dry
+const WOOD_FLOOD_PICTURES = new Set(["wet", "wood-osier", "sunken"]);
+// Which wet rooms flood, worked out once per world: a room's picture only
+// changes with its words, which a new world brings (the cheap checks go first,
+// since this is asked on every look, beat, sound and frame).
+const woodFloods = new WeakMap<object, Set<string>>();
+export function woodMarshUp(z: ZoneDO, roomId: string): boolean {
+  const r = z.events.get("rain");
+  if (r?.phase !== "active" || r.data !== "settled" || !WOOD_WET.has(roomId) || !z.world) return false;
+  let floods = woodFloods.get(z.world);
+  if (!floods) {
+    floods = new Set();
+    for (const id of WOOD_WET) {
+      if (z.world.entryRooms.has(id) || !z.world.rooms.has(id)) continue;
+      if (WOOD_FLOOD_PICTURES.has(terrainOf(id, z.world.rooms.get(id)?.description, lore.mapRegionOf(z, id)))) floods.add(id);
+    }
+    woodFloods.set(z.world, floods);
+  }
+  return floods.has(roomId) && wxCovers(z, "rain", roomId);
 }
 
 // A road ford under settled rain: the low crossing is up and running, and it
@@ -1128,6 +1160,7 @@ export function skyClause(z: ZoneDO, roomId: string): string {
   if (wrackIn(z, roomId)) return " The wrack is fresh on the strand — wind and water have brought it in, and the crabs are feeding on it.";
   if (frozen(z, roomId)) return pick(ICE_LINES);
   if (fenUp(z, roomId)) return FEN_UP_LINE;
+  if (woodMarshUp(z, roomId)) return WOOD_MARSH_UP_LINE;
   const nearRain = rainNearby(z, roomId);
   if (nearRain) return ` The sky is low and grey toward ${groundName(nearRain)}, and it is raining there.`;
   switch (wxPhase(z, "rain", roomId)) {
@@ -1332,6 +1365,7 @@ export function skyLook(z: ZoneDO, roomId: string, arg?: string): string | null 
   if (groundAsk && wrackIn(z, roomId)) return "The wrack is fresh on the strand — wind and water have brought it in, and the crabs are feeding on it.";
   if (groundAsk && frozen(z, roomId)) return pick(ICE_LINES).trimStart();
   if (groundAsk && fenUp(z, roomId)) return FEN_UP_LINE.trimStart();
+  if (groundAsk && woodMarshUp(z, roomId)) return WOOD_MARSH_UP_LINE.trimStart();
   const nearRain = rainNearby(z, roomId);
   if (nearRain) return `Low grey cloud stands over ${groundName(nearRain)}, and the rain is coming down under it. Here the sky is only grey, and holding.`;
   switch (wxPhase(z, "rain", roomId)) {
@@ -3088,30 +3122,35 @@ async function stormBolt(z: ZoneDO, band: string, now: number): Promise<void> {
   }
 }
 
+// Standing water (the ford, the fen, the wood's marsh) bites a wanderer who is
+// out in it: not behind the gate's door, not in their den, not dead, and only
+// once every WATER_TOLL_MS, whatever the tick's speed.
+export function waterBites(z: ZoneDO, s: Session, now: number): boolean {
+  if (z.outOfWorld(s) || z.inDen?.has(s.pubkey) || s.hp <= 0) return false;
+  if (now - (s.waterTollAt ?? 0) < WATER_TOLL_MS) return false;
+  s.waterTollAt = now;
+  return true;
+}
+
 async function tickRain(z: ZoneDO, now: number): Promise<void> {
   let st = z.events.get("rain");
   if (!st) {
     st = { phase: "idle", until: NEVER }; // the roll brings the weather
     z.events.set("rain", st);
   }
-  // THE FORD BITE works every beat the settled rain stands (the sea and spate
+  // THE FORD BITE works while the settled rain stands (the sea and spate
   // shape): the rain has the low crossings up, and they cost to wade — never a
-  // wall, just a toll. A carried torch dies in it and the pack takes water.
+  // wall, just a toll. The water is to the knee (rome, 2026-12-11): it does not
+  // reach the torch in your hand or the pack on your back. It bites on its own clock (WATER_TOLL_MS).
   if (st.phase === "active" && st.data === "settled") {
     for (const s of [...z.sessions.values()]) {
-      if (!fordUp(z, s.roomId) || z.outOfWorld(s) || s.hp <= 0) continue;
+      if (!fordUp(z, s.roomId) || !waterBites(z, s, now)) continue;
       s.hp -= SPATE_BITE;
       if (s.hp <= 0) {
         z.send(s, "The rain-fed ford takes your feet and then the rest of you, and the brown water closes over you.", "death big");
         await z.onPlayerDeath(s, null);
         continue;
       }
-      if (z.carriesLight(s) && s.litSource !== "lantern") {
-        s.litUntil = undefined; s.litSource = undefined; s.litRow = undefined; s.torchWarned = false;
-        z.send(s, "The ford's water slaps the flame out of your hand.", "dmgin");
-        z.sendStatus(s);
-      }
-      await wetRations(z, s);
       z.send(s, pick([
         `The rain has the ford up — brown water to the knee, running, and pushing at you. [${hpLabel(s.hp, s.maxHp)}]`,
         `The ford is a river under this rain, and every step is a guess. [${hpLabel(s.hp, s.maxHp)}]`,
@@ -3120,17 +3159,18 @@ async function tickRain(z: ZoneDO, now: number): Promise<void> {
       z.sendStatus(s);
     }
     // THE FEN WATER TABLE (5b): the flooded fen is a toll, never a wall — a
-    // small bite and a wet pack, and the long way round stays dry.
+    // small bite, and the long way round stays dry. The water is to the KNEE
+    // (rome, 2026-12-11): it soaks your legs (cough.weather.inWater) but never
+    // reaches the torch in your hand or the pack on your back, as the tide past
+    // the waist does.
     for (const s of [...z.sessions.values()]) {
-      if (!fenUp(z, s.roomId) || z.outOfWorld(s) || s.hp <= 0) continue;
+      const fen = fenUp(z, s.roomId);
+      if (!(fen || woodMarshUp(z, s.roomId)) || !waterBites(z, s, now)) continue;
       s.hp = Math.max(1, s.hp - FEN_BITE);
-      if (z.carriesLight(s) && s.litSource !== "lantern") {
-        s.litUntil = undefined; s.litSource = undefined; s.litRow = undefined; s.torchWarned = false;
-        z.send(s, "The fen's water slaps the flame out of your hand.", "dmgin");
-        z.sendStatus(s);
-      }
-      await wetRations(z, s);
-      z.send(s, `The fen's channels are up — water to the knee, and every short way is drowned under it. [${hpLabel(s.hp, s.maxHp)}]`, "dmgin");
+      z.send(s, fen
+        ? `The fen's channels are up — water to the knee, and every short way is drowned under it. [${hpLabel(s.hp, s.maxHp)}]`
+        : `The standing water is up under the trees — to the knee, black and cold, and every low way is under it. [${hpLabel(s.hp, s.maxHp)}]`, "dmgin");
+      z.sendStatus(s);
     }
   }
   await tickStorm(z, now);

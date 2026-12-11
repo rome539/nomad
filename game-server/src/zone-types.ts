@@ -69,6 +69,7 @@ export interface Session {
   coughWaterUntil?: number; // ms epoch you are still coughing up the drowned's black water until (cough.ts; ephemeral)
   chillMs?: number; // how long you have been cold and wet with nothing to warm you (cough.ts; ephemeral)
   chilled?: boolean; // the chill has got into your chest: you cough until you warm up (cough.ts; ephemeral)
+  waterTollAt?: number; // ms epoch of the last bite from standing water (the ford, the fen, the wood's marsh): it bites on its own clock, never the tick's (events.tickRain; ephemeral)
   wetUntil?: number; // ms epoch you are soaked until — rain or water put you there, a fire or the air takes you out (cough.ts; ephemeral)
   chillBiteAt?: number; // ms epoch the chill last took a point off you (cough.ts; ephemeral)
   litUntil?: number; // ms epoch a kindled light burns until; while now < this you carry light (sees dark rooms; a torch also wakes fire-fear). Reset on wake — a rekindle is cheap.

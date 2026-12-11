@@ -66,11 +66,13 @@ export function dust(z: ZoneDO, roomId: string): void {
 // The weather the chill reads (a seam the tests can set).
 export const weather = {
   coldBites: events.coldBites, heightCold: events.heightCold, raining: events.raining, windy: events.windy,
-  inWater: (z: ZoneDO, roomId: string) => events.tideFlooded(z, roomId) || events.seaUnder(z, roomId),
+  // The fen's channels up to the knee are standing water like the tide's (rome,
+  // 2026-12-11): it soaks you through, so the rust and the chill follow it.
+  inWater: (z: ZoneDO, roomId: string) => events.tideFlooded(z, roomId) || events.seaUnder(z, roomId) || events.fenUp(z, roomId) || events.woodMarshUp(z, roomId),
 };
 
 // Is the water landing on you? The rain on open ground (not under the canopy,
-// not under a roof), and the tide or the sea you are standing in.
+// not under a roof), and the tide, the sea or the flooded fen you are standing in.
 function wetting(z: ZoneDO, s: Session): boolean {
   if (z.inGatehouse.has(s.pubkey) || z.inDen?.has(s.pubkey)) return false; // under a roof
   return (weather.raining(z, s.roomId) && !underCover(s.roomId)) || weather.inWater(z, s.roomId);

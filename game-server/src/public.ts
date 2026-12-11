@@ -15315,7 +15315,10 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // room's water was drawn over the last room's picture while the new one loaded,
   // so the Pale Steps stood flooded for a moment on the way into the Black Water
   // Hall (2026-11-26), and a flooded room went dry before it was left.
-  FX_FLOOD_NEXT = FX_FLOOD_PANEL >= 0 ? FX_FLOOD_PANEL : terrain === "bridge" ? 0 : FLOOD_DEPTHS[Math.min(3, lastSea)] || 0;
+  // ...and never on the cart ruts (rome's ruling when the spate went, re-said
+  // 2026-12-11): the road does not flood, and the Tussock Ford, which the fen
+  // floods, paints that ground.
+  FX_FLOOD_NEXT = FX_FLOOD_PANEL >= 0 ? FX_FLOOD_PANEL : terrain === "bridge" || terrain === "the-cart-ruts" ? 0 : FLOOD_DEPTHS[Math.min(3, lastSea)] || 0;
   if (roomKey) lastRoomKey = roomKey;
   // Cleared as well as set: walking out of a singular room and into ordinary
   // ground must stop naming the room, or the summit follows you down the hill.
@@ -15984,6 +15987,10 @@ var FLOOD_SKYLINE_GROUNDS = /^(marsh-samphire|shell|the-deep-mark|boulder)-/;
 var FLOOD_GROUND = {
   // water: a spot of open water in the picture; the flood takes its colour there (rome, 2026-11-11: every room with water in its picture)
   "the-salt-pool": { water: [0.6, 0.55] },
+  "wood-osier": { col: [.173, .176, .208], hz: .49, clamp: 1 }, // the osier carr: the colour of the pool behind the bank, its darker water (rome: the darker tint), set by hand because any one spot of it catches grass; the water stops at the pool's far side and stands round the willow stools, never up them (rome, 2026-12-11)
+  "sunken": { water: [0.37, 0.75], hz: .58, clamp: 1 }, // the sunken wood: the colour of its muddy puddles; the water runs back to the foot of the earth bank and the trees, never up them (rome, 2026-12-11)
+  "wet": { water: [0.5, 0.61], hz: .5 }, // the wood's standing water: the flood takes the black open water between the trunks, not the reflections; and it stops where the picture's own water ends, not up the far ground in the gap between the trees (the depth map ran it back to .437) (rome, 2026-12-11)
+  "fort-drowned": { water: [0.43, 0.52] }, // the Black Fen and the Drowned Orchard: the flooded fen takes the black water between the islands (rome, 2026-12-11)
   "the-deep-mark": { water: [0.6, 0.554] },
   "shell": { water: [0.467, 0.422] },
   "marsh-carr": { water: [0.65, 0.6], waterNight: [0.72, 0.56] }, // open water in the pool, not the brown of the reeds and mud; by night the pool's dark water, not the sky's bright reflection in it
@@ -18065,7 +18072,10 @@ function paintMobs(ids, doing, dead) {
   // a landing kept for it (landDue) plays from this first frame; this is the room it
   // lands in, so the window for its kill closes here and nothing is kept past it
   for (var l0 = 0; l0 < anims.length; l0++) {
-    if (landDue[anims[l0].id] > Date.now() && anims[l0].spec.f.landing !== undefined) { anims[l0].phase = "pose"; anims[l0].t = 0; anims[l0].poseAs = "landing"; }
+    if (landDue[anims[l0].id] > Date.now() && anims[l0].spec.f.landing !== undefined) {
+      anims[l0].phase = "pose"; anims[l0].t = 0; anims[l0].poseAs = "landing";
+      if (heldSlots.length) anims[l0].landKill = true; // coming down onto a kill: it strikes at touchdown
+    }
     if (heldSlots.indexOf(anims[l0].slot) >= 0) anims[l0].heldKill = true;
   }
   landDue = {}; landOpen = false;
@@ -18779,7 +18789,26 @@ var mobHold = 0, mobPending = null, mobPendingRest = null, mobPendingDead = null
 // under it (landOpen): the drake's catch sends exactly that. Any other death, while
 // a bird lands somewhere in the same second, falls when it happens.
 var landDue = {}, landOpen = false, landDeaths = null, LAND_DUE_MS = 1500;
+// IT KILLS IT, IT DOES NOT JUST LAND ON IT (2026-12-11): at touchdown the drake
+// strikes - its bite, straight into the blow with no gather, coming down onto it -
+// and the kill falls under the blow, LAND_BITE_S later.
+var LAND_BITE_S = 0.3;
 function landTouchdown() {
+  if (!landDeaths) return;
+  var bit = false;
+  for (var i = 0; i < anims.length; i++) {
+    var a = anims[i];
+    if (!a.landKill || a.phase === "death") continue;
+    a.landKill = false;
+    var blow = a.spec.f.bite !== undefined ? "bite" : a.strike;
+    if (!blow || a.spec.f[blow] === undefined) continue;
+    a.phase = "attack"; a.blow = blow; a.t = 0.2 * ATTACK_S; // the gather is the fall it just made
+    bit = true;
+  }
+  if (bit) setTimeout(landKillFalls, LAND_BITE_S * 1000);
+  else landKillFalls();
+}
+function landKillFalls() {
   var d = landDeaths;
   landDeaths = null;
   if (!d) return;

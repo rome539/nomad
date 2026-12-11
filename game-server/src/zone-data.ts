@@ -4792,7 +4792,14 @@ export const FEN_RANKS: Record<string, number> = {
   "the-quaking-flat": 2, "the-quaking-turf": 2, "the-fen-edge": 2, "the-black-fen": 2,
 };
 export const FEN_UP_LINE = " The fen's channels are up — the short ways are drowned, and the long way round is the only way dry.";
-export const FEN_BITE = 1; // per beat in the flooded fen — a toll, never a wall
+export const WOOD_MARSH_UP_LINE = " The standing water is up — black and cold to the knee among the roots, and every low way under it.";
+// The wood's own wet ground under settled rain (rome, 2026-12-11): the carr, the mire and the reed come up to the knee.
+export const FEN_BITE = 1; // per bite in the flooded fen — a toll, never a wall
+// HOW OFTEN STANDING WATER BITES (2026-12-11): on its own clock. It used to bite
+// every tick, and the tick is 2s while anything moves anywhere in the world and
+// 15s when it is quiet, so the same knee of water cost 30 health a minute on a
+// busy day and 4 on a quiet one. The quiet rate is the one meant.
+export const WATER_TOLL_MS = 15_000;
 // ---- THE SECRET DOORS (2026-08-25) ----------------------------------------
 // Three new doors, three new kinds of key: what you KNOW (the riddle door on
 // the sealed cell), when it IS (the moon door on the glade), where the WATER
@@ -10810,7 +10817,7 @@ export const SPATE_ROOMS = new Set<string>(SPATE_COURSE);
 // weather that kills a healthy walker in forty seconds is a trap with a sky over
 // it. What a spate actually costs you is DISTANCE — it puts you back down the
 // valley, and the climb back up the gill is the punishment.
-export const SPATE_BITE = 1;                    // per beat in the water: cold and force, not teeth
+export const SPATE_BITE = 1;                    // per bite (WATER_TOLL_MS) in the water: cold and force, not teeth
 // THE RAIN'S LOW GROUND (the road and the fen). Under SETTLED rain these rooms
 // read "up" — the ford, the culvert, the quaking flat — and cost to wade. The
 // law is the crossing's: BITE, NOT BLOCK. You can always cross; it just bills
