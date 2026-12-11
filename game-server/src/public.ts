@@ -16818,7 +16818,10 @@ var MAN_VH = 42;
 // see the note above. A stoat you cannot see is not more realistic, it is absent.
 var MOB_P = 0.45;
 var MOB_K = 42 / Math.pow(22, MOB_P);
-function mobVh(id) { return MOB_K * Math.pow(MOB_SPRITE[id], MOB_P); }
+// THE DRAKES ARE NOT SQUEEZED (2026-12-10): on the curve a drake came out barely over a
+// strand thief. They stand at their full number, twice a standing man; a narrow window
+// still fits the row (fitMobRow). Spelled inside the function: the preview lifts it alone.
+function mobVh(id) { return id === "the-drake" || id === "the-pale-drake" ? MAN_VH * MOB_SPRITE[id] / 22 : MOB_K * Math.pow(MOB_SPRITE[id], MOB_P); }
 // A SHARE OF THE PICTURE, WRITTEN AS CSS. Every number in MOB_SPRITE and
 // MOB_LINE is a percentage of the FRAME, and the frame is now a box inside the
 // window rather than the window itself - so the unit is --picth and not vh.
@@ -18062,23 +18065,29 @@ function paintMobs(ids, doing, dead) {
 function fitMobRow() {
   if (!mobsEl) return;
   var picth = picBoxPx(), width = window.innerWidth, rowH = picth * MAN_VH / 100;
-  var living = [], bodies = [], widest = 0;
+  // A DRAKE STANDS IN A RANK OF ITS OWN (2026-12-10): drawn at its full size, it is
+  // wider than half a phone, so counted in the two-abreast rule it shrank every
+  // animal beside it to half. It is fitted alone; the others two abreast as before.
+  var living = [], bodies = [], widest = 0, alone = 0;
   for (var i = 0; i < mobsEl.children.length; i++) {
     var c = mobsEl.children[i], h = Number(c.dataset.h || MAN_VH) * picth / 100;
     var w = Number(c.dataset.w || 0) * picth / 100;
     if (!w) w = c.naturalWidth && c.naturalHeight ? h * c.naturalWidth / c.naturalHeight : h;
     var dead = c.className === "mob dead";
     (dead ? bodies : living).push({ el: c, w: w, h: h });
-    if (!dead) widest = Math.max(widest, w);
+    if (!dead && (c.dataset.id === "the-drake" || c.dataset.id === "the-pale-drake")) alone = Math.max(alone, w);
+    else if (!dead) widest = Math.max(widest, w);
   }
+  var others = living.length - (alone ? 1 : 0);
+  if (!widest) widest = alone;
   if (!living.length && !bodies.length) return;
   if (!widest) bodies.forEach(function (b) { widest = Math.max(widest, b.w); });
   // Crowds stay in the central floor area, instead of filling the screen edges.
   var left = Math.max(14, Number(mobsEl.dataset.floorLeft || 4)) / 100 * width;
   var right = Math.min(86, Number(mobsEl.dataset.floorRight || 96)) / 100 * width;
   var span = right - left;
-  var columns = width < 680 && living.length > 1 ? 2 : 1;
-  var scale = Math.min(1, (span - (columns - 1) * Math.min(width * .025, 22)) / (columns * widest * 1.12));
+  var columns = width < 680 && others > 1 ? 2 : 1;
+  var scale = Math.min(1, (span - (columns - 1) * Math.min(width * .025, 22)) / (columns * widest * 1.12), alone ? span / (alone * 1.12) : 1);
   var gap = Math.min(width * .025, 22) / scale;
   var available = span / scale;
   var foot = picth * (Number(mobsEl.dataset.floorLine || 55) + MAN_VH / 2) / 100;

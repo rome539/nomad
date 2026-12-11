@@ -5434,6 +5434,7 @@ export class ZoneDO implements DurableObject {
         // A MANEATER does not run — from fire, from wounds, from anything. A
         // BLOODTHIRSTY one runs only when it is truly nearly dead. (mob trait
         // lottery)
+        if (ai.drakeBreaksOff(this, creature, tmpl, now)) continue; // hurt away from home, it may fly home
         const fleeAt = tmpl.max_hp * FLEE_BELOW * (creature.traits?.includes("bloodthirsty") ? MOB_BLOODTHIRSTY_FLEE_MULT
           : creature.traits?.includes("skittish") ? MOB_SKITTISH_FLEE_MULT
           : creature.traits?.includes("marked") ? MOB_MARKED_FLEE_MULT : 1) * ratking.fleeMult(this, creature);

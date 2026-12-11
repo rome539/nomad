@@ -790,7 +790,9 @@ export function arrivalLine(z: ZoneDO, creature: Creature, tmpl: MobTemplate, vi
   const tell = creatureTell(z, creature, viewer);
   const fogged = events.foggy(z, creature.roomId);
   const redEyes = isBloodMoon() && HOLLOW.has(creature.templateId) ? BLOOD_MOON_EYES_ROOM : "";
-  const line = `${cap(tmpl.name)} creeps in${fogged ? "" : z.bearsClause(creature)}${tell ? `, ${tell}` : ""}${fogged ? "" : redEyes}.`;
+  // a drake does not creep anywhere (2026-12-10)
+  const comes = SUMMIT_BOSSES.has(creature.templateId) ? "comes in on foot with its wings folded, and the room is suddenly too small for it" : "creeps in";
+  const line = `${cap(tmpl.name)} ${comes}${fogged ? "" : z.bearsClause(creature)}${tell ? `, ${tell}` : ""}${fogged ? "" : redEyes}.`;
   return jingle(line) + (!fogged && creature.hp < tmpl.max_hp ? ` (${z.condition(creature)})` : "");
 }
 
@@ -2145,7 +2147,8 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       const runner = bolts(z, tmpl.id, creature.roomId);
       const fleeFam = FLEE_TELL[fledFrom ? z.fleeStyleOf(fledFrom) : "plain"] ?? FLEE_TELL.plain;
       const outLine = mode !== "flee"
-        ? `${cap(tmpl.name)} ${tmpl.is_boss ? "moves" : "slips away"} ${exit.dir}.`
+        ? (SUMMIT_BOSSES.has(tmpl.id) ? `${cap(tmpl.name)} goes ${exit.dir} on foot, wings folded, and the ground takes every step of it.`
+          : `${cap(tmpl.name)} ${tmpl.is_boss ? "moves" : "slips away"} ${exit.dir}.`)
         : fromFire ? `${cap(tmpl.name)} ${pick(FIRE_FLEE_OUT).replace("{dir}", exit.dir)}`
         : runner ? `${cap(tmpl.name)} darts ${exit.dir} and is gone.`
         : hurt ? `${cap(tmpl.name)} ${hurt.out.replace("{dir}", exit.dir)}`
@@ -2675,9 +2678,11 @@ export async function predation(z: ZoneDO, creature: Creature, now: number): Pro
       else { ate(creature, undefined, undefined, k4.drop, k4.body, victim.templateId); keepTillEaten(creature, k4.trace); }
       creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(2, Math.round(vt.max_hp / 6)));
       if (boldFromKills(creature.templateId)) creature.fed = (creature.fed ?? 0) + 1;
+      const drake4 = SUMMIT_BOSSES.has(tmpl.id); // its own words for a kill on foot (2026-12-10)
       z.roomFeed(creature.roomId, dragged ? `${cap(tmpl.name)} runs down ${vt.name}, takes it by the neck, and starts to drag it away.`
+        : drake4 ? `${cap(tmpl.name)} comes down on ${vt.name} with its whole weight, and puts its head down and eats where it stands.`
         : `${cap(tmpl.name)} runs down ${vt.name} and tears into it.`, undefined, false);
-      z.roomSound(creature.roomId, "A short, wet scuffle ends somewhere {dir}.", undefined, undefined, false, { mob: creature.templateId, act: "fight" });
+      z.roomSound(creature.roomId, drake4 ? "Something very large comes down hard {dir}, and then there is the sound of bone going." : "A short, wet scuffle ends somewhere {dir}.", undefined, undefined, false, { mob: creature.templateId, act: drake4 ? "feed" : "fight" });
       z.fxFed(creature.roomId, creature.templateId);   // "tears into it" — so show it
       z.refreshRoomCtx(creature.roomId);
     } else {
@@ -2754,9 +2759,11 @@ export async function worryPrey(z: ZoneDO, creature: Creature, now: number): Pro
     else { ate(creature, undefined, undefined, k5.drop, k5.body, victim.templateId); keepTillEaten(creature, k5.trace); }
     creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(2, Math.round(vt.max_hp / 6)));
     if (boldFromKills(creature.templateId)) creature.fed = (creature.fed ?? 0) + 1;
+    const drake5 = SUMMIT_BOSSES.has(tmpl.id);
     z.roomFeed(creature.roomId, dragged ? `${cap(tmpl.name)} finishes it, takes it by the neck, and starts to drag it away.`
+      : drake5 ? `${cap(tmpl.name)} finishes it, and puts its head down and eats, bones and all.`
       : `${cap(tmpl.name)} finishes it, and stands over what is left.`, undefined, false);
-    z.roomSound(creature.roomId, "A short, wet scuffle ends somewhere {dir}.", undefined, undefined, false, { mob: creature.templateId, act: "fight" });
+    z.roomSound(creature.roomId, drake5 ? "Something very large is eating {dir}, and the bones are going one at a time." : "A short, wet scuffle ends somewhere {dir}.", undefined, undefined, false, { mob: creature.templateId, act: drake5 ? "feed" : "fight" });
     z.fxFed(creature.roomId, creature.templateId);   // it is standing over a kill; show it
     z.refreshRoomCtx(creature.roomId);
     return true;
@@ -5182,12 +5189,15 @@ export async function drakeBeat(z: ZoneDO, creature: Creature, tmpl: MobTemplate
     // individual on the same summit and it gets the arc, the breath and the air
     // or it is not a drake at all.
     if (!SUMMIT_BOSSES.has(creature.templateId)) return false;
+    // AWAY FROM THE SUMMIT IT IS NOT THE SUMMIT (2026-12-10): the bowl, the rock and
+    // the way out west are the ring's; down afield the words are the room's own.
+    const afield = drakeAfield(creature) !== undefined;
     // ---- the breath lands ----
     if (creature.breathAt !== undefined && now >= creature.breathAt) {
       exhaustion.creatureAttempt(creature, now);
       creature.breathAt = undefined;
       creature.nextBreathAt = now + DRAKE_BREATH_EVERY_MS;
-      z.roomFeed(creature.roomId, `${cap(tmpl.name)} lets it go, and the whole bowl of the summit goes white.`);
+      z.roomFeed(creature.roomId, afield ? `${cap(tmpl.name)} lets it go, and the whole room goes white.` : `${cap(tmpl.name)} lets it go, and the whole bowl of the summit goes white.`);
       z.roomSound(creature.roomId, "A sound like a sail taking wind, very large, {dir}.", undefined, undefined, false, { mob: creature.templateId, act: "bigwings" });
       for (const s of [...z.sessions.values()]) {
         if (s.roomId !== creature.roomId || s.hp <= 0 || !z.reachable(s)) continue;
@@ -5252,7 +5262,7 @@ export async function drakeBeat(z: ZoneDO, creature: Creature, tmpl: MobTemplate
     if (creature.airborneUntil !== undefined) {
       exhaustion.creatureAttempt(creature, now);
       creature.airborneUntil = undefined;
-      z.roomFeed(creature.roomId, `${cap(tmpl.name)} comes down on the rock hard enough to feel through your boots, and turns round.`);
+      z.roomFeed(creature.roomId, `${cap(tmpl.name)} comes down on the ${afield ? "ground" : "rock"} hard enough to feel through your boots, and turns round.`);
       z.refreshRoomCtx(creature.roomId);
       return true;
     }
@@ -5269,7 +5279,7 @@ export async function drakeBeat(z: ZoneDO, creature: Creature, tmpl: MobTemplate
     if (creature.breathAt === undefined && (creature.phase ?? 0) >= 1
         && now >= (creature.nextBreathAt ?? 0) && creature.target) {
       creature.breathAt = now + DRAKE_WINDUP_MS;
-      z.roomFeed(creature.roomId, `${cap(tmpl.name)} plants its feet, and draws a breath that goes on far too long. (the way out is west)`);
+      z.roomFeed(creature.roomId, `${cap(tmpl.name)} plants its feet, and draws a breath that goes on far too long.${afield ? "" : " (the way out is west)"}`);
       z.creatureNoise(creature.roomId);
       exhaustion.creatureAttempt(creature, now);
       return true;
@@ -5455,6 +5465,7 @@ export function drakePassage(z: ZoneDO, now: number): void {
     releaseHold(z, creature);
     for (const s of z.sessions.values()) if (s.target === creature.id) s.target = null;
     z.roomFeed(creature.roomId, `${cap(tmpl.name)} opens out, and the ring of run stone is suddenly a much smaller place than it was. It goes up off the rim without looking at you at all, and west. You are standing in an empty bowl.`);
+    z.roomSound(creature.roomId, "A sound like a sail filling {dir}, very large, and then wind going up and away west.", undefined, undefined, false, { mob: creature.templateId, act: "bigwings" });
     skySight(z, "mountain", "Something comes up off the summit, and keeps coming up, and then it is over you and going west. Every living thing on this mountain has gone into the rock.", creature.roomId);
     z.creatureNoise(creature.roomId);
     z.noteCreaturesChanged(); // it is off the map from this instant: no room holds it
@@ -5485,7 +5496,7 @@ function drakeStoops(z: ZoneDO, creature: Creature, band: string): boolean {
   const roomId = victim.roomId;
   const now = Date.now();
   z.roomFeed(roomId, `The whole room goes dark at once, and then something enormous comes down out of it onto ${vt.name}, and the ground takes the weight. ${cap(tmpl.name)} stands over what it killed and eats, and it does not go back up.`);
-  z.roomSound(roomId, "Something screams once {dir}, and then there is a sound like a sail coming down, very large.", undefined, undefined, false, { act: "scream" });
+  z.roomSound(roomId, "Something screams once {dir}, and then there is a sound like a sail coming down, very large, and then the sound of something very big eating.", undefined, undefined, false, { act: "scream" });
   skySight(z, band, "Something comes down out of the sky a long way off, and does not go back up.", roomId);
   preyFalls(z, victim, vt, creature.templateId);
   // ONE KILL DOES NOT FILL IT (rome, 2026-12-05): it eats what it took by size,
@@ -5501,6 +5512,7 @@ function drakeStoops(z: ZoneDO, creature: Creature, band: string): boolean {
   creature.prey = undefined;
   creature.awayAt = roomId;
   creature.awayUntil = now + DRAKE_AFIELD_MS;
+  creature.breakRolled = undefined; // a new time down afield, a new roll if it is hurt
   drakeNote(z, creature, `came down at ${placeOf(z, roomId)} and killed ${vt.name}`, now);
   // ...and it eats down there, where it now is: a meal booked before it was moved
   // was booked in the sky, and the next beat cut it and gave its hunger back.
@@ -5523,7 +5535,24 @@ export function drakeAfield(creature: Creature): string | undefined {
 // ITS TIME ON THE GROUND IS UP, AND IT GOES HOME. Off the map from this beat
 // (aloft), back over every band between here and the mountain, and down into
 // the ring when the last leg is flown (drakeLands).
-function drakeGoesHome(z: ZoneDO, creature: Creature, tmpl: MobTemplate, now: number): void {
+// HURT AWAY FROM HOME, IT GOES HOME (2026-12-10): a wanderer killed the drake on the
+// Crossing, where it stood and fought to the death like it does in its own ring. Down
+// afield, the first time a fight takes it under half, it rolls once: three times in
+// four it breaks off and flies home to heal; the fourth, it stays and fights it out.
+// At home it never runs. The roll is spent until its next time down afield.
+export const DRAKE_BREAK_ODDS = 0.75;
+export function drakeBreaksOff(z: ZoneDO, creature: Creature, tmpl: MobTemplate, now: number): boolean {
+  if (!SUMMIT_BOSSES.has(creature.templateId) || drakeAfield(creature) === undefined) return false;
+  if (creature.breakRolled || creature.hp >= tmpl.max_hp / 2) return false;
+  creature.breakRolled = true;
+  if (!chance(DRAKE_BREAK_ODDS)) { drakeNote(z, creature, `hurt at ${placeOf(z, creature.roomId)} (${Math.round(creature.hp)}/${tmpl.max_hp}), and stayed to fight`, now); return false; }
+  drakeNote(z, creature, `hurt at ${placeOf(z, creature.roomId)} (${Math.round(creature.hp)}/${tmpl.max_hp}), and broke off the fight`, now);
+  creature.target = null;
+  drakeGoesHome(z, creature, tmpl, now, true);
+  return true;
+}
+
+function drakeGoesHome(z: ZoneDO, creature: Creature, tmpl: MobTemplate, now: number, hurt = false): void {
   const from = creature.roomId;
   const band = z.regionOf(from);
   const at = DRAKE_RANGE.indexOf(band);
@@ -5539,7 +5568,10 @@ function drakeGoesHome(z: ZoneDO, creature: Creature, tmpl: MobTemplate, now: nu
   drakeNote(z, creature, `took off from ${placeOf(z, from)} for home, ${placeOf(z, creature.roomId)}`, now);
   releaseHold(z, creature);
   for (const s of z.sessions.values()) if (s.target === creature.id) s.target = null;
-  z.roomFeed(from, `${cap(tmpl.name)} opens out, and the room is all wind at once. It goes up off the ground without looking at you, and east, home.`);
+  z.roomFeed(from, hurt
+    ? `${cap(tmpl.name)} breaks off, bleeding, and opens out, and the room is all wind at once. It goes up off the ground heavily, leaving you standing there, and east, home.`
+    : `${cap(tmpl.name)} opens out, and the room is all wind at once. It goes up off the ground without looking at you, and east, home.`);
+  z.roomSound(from, "A sound like a sail filling {dir}, very large, and then wind going up and away east.", undefined, undefined, false, { mob: creature.templateId, act: "bigwings" });
   skySight(z, band, "Something huge comes up off the ground a long way off and goes east, toward the mountain.", from);
   z.creatureNoise(from);
   z.noteCreaturesChanged(); // off the map from this instant
@@ -5557,11 +5589,16 @@ function drakeLands(z: ZoneDO, creature: Creature, tmpl: MobTemplate): void {
   creature.flightIdx = undefined;
   creature.flightAt = undefined;
   creature.prey = undefined;
+  // ...and one that broke off a fight comes home hurt, and says so (2026-12-10)
+  const hurtHome = creature.homeward && creature.hp < tmpl.max_hp / 2;
   const fedAfield = creature.homeward && creature.hunger < HUNGRY_AT;
-  drakeNote(z, creature, `landed at ${placeOf(z, creature.roomId)}${creature.homeward ? (fedAfield ? ", fed" : ", still hungry") : prey ? " with its kill" : ", nothing caught"}`);
+  drakeNote(z, creature, `landed at ${placeOf(z, creature.roomId)}${hurtHome ? `, hurt (${Math.round(creature.hp)}/${tmpl.max_hp})` : ""}${creature.homeward ? (fedAfield ? ", fed" : ", still hungry") : prey ? " with its kill" : ", nothing caught"}`);
   creature.homeward = undefined;
   creature.nextWanderAt = Date.now();
-  if (fedAfield) {
+  if (hurtHome) {
+    skySight(z, "mountain", "It comes back over the mountain low and labouring, one wing beating short, and goes down into the summit.", creature.roomId);
+    z.roomFeed(creature.roomId, `${cap(tmpl.name)} comes down into the ring badly, bleeding, and the floor takes the weight unevenly. It folds itself up against the rock with its head low.`);
+  } else if (fedAfield) {
     skySight(z, "mountain", "It comes back over the mountain slow and heavy, and goes down into the summit.", creature.roomId);
     z.roomFeed(creature.roomId, `${cap(tmpl.name)} comes down into the ring heavy and slow, fed, and the whole floor takes the weight at once.`);
   } else if (prey) {
@@ -5576,6 +5613,7 @@ function drakeLands(z: ZoneDO, creature: Creature, tmpl: MobTemplate): void {
     skySight(z, "mountain", "It comes back over the mountain empty-handed, and it comes back fast.", creature.roomId);
     z.roomFeed(creature.roomId, `${cap(tmpl.name)} drops back into the ring with nothing in its jaws. It stands over the swept rock for a while and does not settle.`);
   }
+  z.roomSound(creature.roomId, "Wind comes down {dir}, very large, and the ground jars under something landing.", undefined, undefined, false, { mob: creature.templateId, act: "bigwings" });
   z.creatureNoise(creature.roomId);
   z.noteCreaturesChanged(); // it is on the map again — the bowl has its animal back
   z.refreshRoomCtx(creature.roomId);

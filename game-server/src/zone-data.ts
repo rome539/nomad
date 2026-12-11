@@ -1850,6 +1850,9 @@ export const ROT_MS = 4 * 3_600_000; // food on the floor keeps this long, then 
 // gets its own voice through the walls — the deep ones especially, so the dark
 // below is never just "something moves."
 export const MOVE_SOUNDS: Record<string, string> = {
+  // the drakes on foot (2026-12-10): nothing else on the map is that heavy
+  "the-drake": "Something very heavy walks {dir}, and the ground takes every step of it.",
+  "the-pale-drake": "Something very heavy walks {dir}, and the ground takes every step of it.",
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat": "Something small and quick runs {dir} through the loose stones, and a rank smell comes after it.", "the-black-polecat": "Something small and quick runs {dir} through the loose stones, and a rank smell comes after it.",
   "cave-crayfish": "A small clicking {dir} in the shallows, and the water stirs.", "the-blue-crayfish": "A small clicking {dir} in the shallows, and the water stirs.",
