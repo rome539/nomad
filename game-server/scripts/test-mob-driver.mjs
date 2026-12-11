@@ -373,7 +373,8 @@ t("a bird with no takeoff drawn does not invent one", gp !== "takeoff", "pose=" 
 // A BIRD THAT STRIKES FROM THE AIR STAYS IN THE AIR (rome, 2026-11-06).
 {
   const up = (id) => { const b = mk(id); b.state = "aloft"; ctx.set([b]); return b; };
-  const at = (b, phase, tt) => { b.phase = phase; b.t = tt; return ctx.poseAt(b, Date.now()); };
+  // tt is time gone by: a landing runs on its own clock now (2026-12-10), so it moves too
+  const at = (b, phase, tt) => { b.phase = phase; b.t = tt; if (b.landing) b.landT = tt; return ctx.poseAt(b, Date.now()); };
   for (const id of ["eagle-owl", "tawny-owl", "hill-eagle", "eyrie-holder", "bone-breaker", "great-gull"]) {
     const b = up(id); ctx.applyState(["hunt"]);
     t(id + " leaves the sky to strike and does not land", b.swoop === true && !b.landing);

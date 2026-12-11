@@ -55,7 +55,7 @@ import {
   NAPPERS, NOCTURNAL, REST_LINES, FLEE_WIND_MIN, FLEE_WIND_MAX, FLEE_WIND_MS, FLEE_SHOWN_MS, NAP_ODDS, NAP_MIN_MS, NAP_MAX_MS, GORGE_NAP_ODDS, NAP_ODDS_DAY_OUT, NAP_ODDS_NIGHT_OUT, NAP_ODDS_MOON_OUT,
   MOON_PACK_HUNT_MULT, MOON_PACK_CALL_MULT, ALARM_MOON_ODDS,
   WATER_ROOMS, THIRST_MIN_MS, THIRST_MAX_MS, THIRST_RADIUS, THIRST_LATE_MS,
-  RAT_AVOID_MS, WHISTLE_AVOID_MS, DINNER_LAUGH_ODDS, LURKER_DRIFT_MS, SUN_LINES, OPEN_LURKERS, LURKER_HUNT_RADIUS, LURKER_HUNT_DRIFT_MS, LURKER_CROWD, RAT_RIVALS, RIVAL_AVOID_MS, RIVAL_REST_MS, DARK_ROOMS, THIEVES,
+  RAT_AVOID_MS, WHISTLE_AVOID_MS, DINNER_LAUGH_ODDS, LURKER_DRIFT_MS, SUN_LINES, OPEN_LURKERS, AMBUSH_ONLY, LURKER_HUNT_RADIUS, LURKER_HUNT_DRIFT_MS, LURKER_CROWD, RAT_RIVALS, RIVAL_AVOID_MS, RIVAL_REST_MS, DARK_ROOMS, THIEVES,
   PREYS_ON, PACK_PREY, PREDATION_ODDS, STARVE_HUNTERS, SMALL_HUNTERS, ECO_LINES, ECO_SLOWEST, CARRION_ROOMS, HUNTS_NOT_CARRION,
   SUMMIT_BOSS, SUMMIT_BOSSES, DRAKE_ROUSED_MS, DRAKE_WINDUP_MS, DRAKE_BREATH_EVERY_MS, DRAKE_BREATH_MIN, DRAKE_BREATH_MAX,
   DRAKE_AIR_MS, DRAKE_AIR_EVERY_MS, DRAKE_AIR_AT, DRAKE_DIVE_MIN, DRAKE_DIVE_MAX, ARMOR_K,
@@ -1196,7 +1196,7 @@ export async function provokeGrudges(z: ZoneDO, session: Session, ambush: boolea
         ? `${cap(tmpl.name)} moves to bar ${session.name}'s way.`
         : `${cap(tmpl.name)} comes straight at ${session.name}.`, session.pubkey, false);
       // The first one to reach you gets the jump; the rest merely engage.
-      if (ambush && !struck) {
+      if (ambush && !struck && !AMBUSH_ONLY.has(creature.templateId)) {
         struck = true;
         await z.creatureFirstStrike(creature, tmpl, session);
         if (session.hp <= 0) return; // felled by the ambush — already moved to a gate
@@ -2230,7 +2230,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
           // creatureFirstStrike owns that gate now (bodies engaged AND the
           // tick's blow budget), so this no longer spends a blow slot of its
           // own before the strike decides whether it lands.
-          if (mode !== "flee") await z.creatureFirstStrike(creature, tmpl, s);
+          if (mode !== "flee" && !AMBUSH_ONLY.has(creature.templateId)) await z.creatureFirstStrike(creature, tmpl, s);
           break;
         }
       }

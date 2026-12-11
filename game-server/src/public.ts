@@ -18041,7 +18041,9 @@ function paintMobs(ids, doing, dead) {
   var seenN = {}, newA = bySlot(anims);
   for (var a2 = 0; a2 < newA.length; a2++) {
     var was = wasAir[newA[a2].id + "#" + (seenN[newA[a2].id] = (seenN[newA[a2].id] || 0) + 1)];
-    if (was) { newA[a2].state = was.state; newA[a2].swoop = was.swoop; }
+    // ...ALREADY UP, not climbing again from the floor (2026-12-10: a bird drawn
+    // going down and flying up again each time something came into the room).
+    if (was) { newA[a2].state = was.state; newA[a2].swoop = was.swoop; if (was.state === "aloft") newA[a2].upT = 9; }
   }
   applyState(doing);
   fitMobRow();
@@ -18268,7 +18270,11 @@ function applyState(doing) {
     // in the air as the words have it; only knocked out of the air ("downed") or
     // the fight over brings it down.
     else if (st !== "aloft" && st !== "hunt" && st !== "fight" && st !== "reel") a.swoop = false;
-    a.landing = (wasUp || wasSwoop) && !a.swoop;     // out of the sky: it comes down (poseAt)
+    // out of the sky: it comes down (poseAt), ONCE, on its own clock (2026-12-10: the
+    // mark was never cleared and ran on a.t, so every blow after it landed threw the
+    // bird back up to height to land again). Going up again is what ends it early.
+    if ((wasUp || wasSwoop) && !a.swoop) { a.landing = true; a.landT = 0; }
+    else if (st === "aloft" || a.swoop) a.landing = false;
     a.state = st;
     a.asleep = st === "rest";
     a.t = 0;
@@ -18465,21 +18471,23 @@ function poseAt(a, now) {
     // be sure of. Faint in the dark (stepAnims), plain once a light finds it.
     name = f.lurk !== undefined ? "lurk" : "idle";
     s *= 1 + Math.sin(t * 0.6) * BREATH * 0.8;
-  } else if (a.landing && t < 0.7) {
+  } else if (a.landing) {
     // ...AND COMES DOWN to strike: the stoop where it was drawn with one, then
     // the landing, falling from the height it held.
-    name = f.dive !== undefined && t < 0.35 ? "dive" : f.landing !== undefined ? "landing" : (f.down !== undefined ? "down" : "idle");
-    air = lift * (1 - t / 0.7);
+    var lt = a.landT || 0;
+    name = f.dive !== undefined && lt < 0.35 ? "dive" : f.landing !== undefined ? "landing" : (f.down !== undefined ? "down" : "idle");
+    air = lift * (1 - Math.min(lt / 0.7, 1));
   } else if (a.state === "aloft") {
     // OVERHEAD (styles.ts, rome 2026-10-05). A bird in a fight that has gone up
     // out of reach, on its own flight frames: off the ground, wings beating up
     // to height, then held there on the glide with a few beats now and then,
     // until it drops to strike.
-    var abeat = Math.floor(t * (a.id === "ptarmigan" || a.id === "capercaillie" ? WINGBEAT_HZ_FAST : WINGBEAT_HZ)) % 2 ? "up" : "down";
-    if (f.takeoff !== undefined && t < 0.25) { name = "takeoff"; air = lift * (t / 0.8); }
-    else if (t < 0.8 || f.glide === undefined) { name = f.up !== undefined ? abeat : a.watch; air = lift * Math.min(1, t / 0.8); }
-    else { name = (t % 3) < 0.6 ? abeat : "glide"; air = lift + Math.sin(t * 1.3) * 0.03; }
-    x = Math.sin(t * 0.9) * SWAY * 0.6;
+    var ut = a.upT !== undefined ? a.upT : t;   // time up, not time since the last blow
+    var abeat = Math.floor(ut * (a.id === "ptarmigan" || a.id === "capercaillie" ? WINGBEAT_HZ_FAST : WINGBEAT_HZ)) % 2 ? "up" : "down";
+    if (f.takeoff !== undefined && ut < 0.25) { name = "takeoff"; air = lift * (ut / 0.8); }
+    else if (ut < 0.8 || f.glide === undefined) { name = f.up !== undefined ? abeat : a.watch; air = lift * Math.min(1, ut / 0.8); }
+    else { name = (ut % 3) < 0.6 ? abeat : "glide"; air = lift + Math.sin(ut * 1.3) * 0.03; }
+    x = Math.sin(ut * 0.9) * SWAY * 0.6;
   } else if (a.state === "hunt") {
     // IT HAS YOU. It does not wander, it does not cut to its calm pose - it
     // holds the alert it was drawn with and closes, slowly, on a breath that is
@@ -18621,7 +18629,11 @@ function poseAt(a, now) {
   // coming off a blow, a bird up in a fight showed its standing frame, and a hit
   // dropped it to the ground in the picture while it was still up in the words.
   var wing = f.glide === undefined ? "" : f.up !== undefined && (t % 3) < 0.6 ? (Math.floor(t * WINGBEAT_HZ) % 2 ? "up" : "down") : "glide";
-  if (a.phase === "hit" && a.state === "aloft") { air = lift; if (wing) name = wing; }
+  // ...and the same for a drawn move done up there (2026-12-10: a pose put it on the floor).
+  if ((a.phase === "hit" || (a.phase === "pose" && a.poseAs !== "landing")) && a.state === "aloft") { air = lift; if (wing) name = wing; }
+  // A blow struck as it comes down starts in the air and finishes on the ground,
+  // instead of the bird dropping out of the sky the moment it swings (2026-12-10).
+  if (a.landing && a.phase !== "idle" && a.phase !== "death") air = Math.max(air, lift * (1 - Math.min((a.landT || 0) / 0.7, 1)));
   if (a.swoop && a.phase !== "death") {
     if (a.state === "aloft") air = Math.max(air, lift * SWOOP_HOVER);
     else if (a.phase === "attack") {
@@ -18802,6 +18814,10 @@ function stepAnims() {
   for (var i = 0; i < anims.length; i++) {
     var a = anims[i];
     a.t += 0.06;
+    // ITS OWN CLOCK FOR THE AIR (2026-12-10): a.t starts over with every blow taken,
+    // and the climb ran on it, so each hit put the bird back on the floor to climb again.
+    a.upT = a.state === "aloft" ? (a.upT || 0) + 0.06 : 0;
+    if (a.landing) { a.landT = (a.landT || 0) + 0.06; if (a.landT >= 0.7) a.landing = false; }
     // A dead one has no next phase. It holds until the room repaints without it.
     if (a.phase === "death") { /* it stays down */ }
     else if (a.phase === "travel") { if (a.t > TRAVEL_MS / 1000 || a.asleep) { a.phase = "idle"; a.t = 0; } }

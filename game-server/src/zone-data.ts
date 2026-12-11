@@ -5875,6 +5875,10 @@ export const LURKER_DRIFT_MS = 3 * 3_600_000;
 // animal, lurking or seen, unheard while they lurk, and go back to lurking once
 // nobody is in the room (2026-11-12, ai.lurkerDrifts/walksAnyway).
 export const OPEN_LURKERS = new Set(["cave-lion"]);
+// ONE FREE BLOW, AND IT IS THE AMBUSH (2026-12-10): a cave lion that remembers you
+// comes for you, but the grudge gives it no opening blow of its own; its only jump
+// on you is the one out of the dark.
+export const AMBUSH_ONLY = new Set(["cave-lion"]);
 // The food web: who hunts (or drives off) whom. A predator sharing a room with
 // prey it outranks may turn on it — when it's hungry, or when there's a kill or
 // bait to fight over. Every predator genuinely outstats its prey (hp + dmg);

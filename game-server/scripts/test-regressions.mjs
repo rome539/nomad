@@ -3903,7 +3903,34 @@ try {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const body = pub.slice(pub.indexOf('function paintMobs('), pub.indexOf('function fitMobRow('));
     assert.ok(body.indexOf('var wasAir = {}') > 0 && body.indexOf('var wasAir = {}') < body.indexOf('anims.length = 0'), 'the air is read before the row is torn up');
-    assert.match(body, /if \(was\) \{ newA\[a2\]\.state = was\.state; newA\[a2\]\.swoop = was\.swoop; \}\n  \}\n  applyState\(doing\);/, 'and handed to the new sprites before the state is applied');
+    assert.match(body, /if \(was\) \{ newA\[a2\]\.state = was\.state; newA\[a2\]\.swoop = was\.swoop; if \(was\.state === "aloft"\) newA\[a2\]\.upT = 9; \}\n  \}\n  applyState\(doing\);/, 'and handed to the new sprites before the state is applied');
+  });
+  // 2026-12-10: a bird up in a fight dropped to the floor and climbed again after
+  // every blow it took (the climb ran on a.t, which a hit restarts), and again each
+  // time something walked into the room (the rebuilt sprite climbed from zero).
+  check('a bird up in a fight holds its height through a blow and a new arrival (2026-12-10)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const step = pub.slice(pub.indexOf('function stepAnims('), pub.indexOf('function releaseMobs('));
+    assert.match(step, /a\.upT = a\.state === "aloft" \? \(a\.upT \|\| 0\) \+ 0\.06 : 0;/, 'time up is its own clock, untouched by a blow');
+    const pose = pub.slice(pub.indexOf('function poseAt('), pub.indexOf('function runAnims('));
+    const aloft = pose.slice(pose.indexOf('} else if (a.state === "aloft") {'), pose.indexOf('} else if (a.state === "hunt") {'));
+    assert.match(aloft, /var ut = a\.upT !== undefined \? a\.upT : t;/, 'the climb reads time up');
+    assert.doesNotMatch(aloft.slice(aloft.indexOf('var abeat')), /[^u]t \/ 0\.8|[(]t [<%]/, 'and nothing in the climb reads the blow clock');
+    const paint = pub.slice(pub.indexOf('function paintMobs('), pub.indexOf('function fitMobRow('));
+    assert.match(paint, /if \(was\.state === "aloft"\) newA\[a2\]\.upT = 9;/, 'a rebuilt bird is already at height');
+  });
+  // 2026-12-10: a bird come down to fight on foot kept its landing mark for the rest
+  // of the fight, drawn off a.t, so every blow threw it back up to land again.
+  check('a bird lands once: no blow after it throws it back into the sky (2026-12-10)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const apply = pub.slice(pub.indexOf('function applyState('), pub.indexOf('function stepAnims('));
+    assert.match(apply, /if \(\(wasUp \|\| wasSwoop\) && !a\.swoop\) \{ a\.landing = true; a\.landT = 0; \}/, 'the landing starts its own clock');
+    const step = pub.slice(pub.indexOf('function stepAnims('), pub.indexOf('function releaseMobs('));
+    assert.match(step, /if \(a\.landing\) \{ a\.landT = \(a\.landT \|\| 0\) \+ 0\.06; if \(a\.landT >= 0\.7\) a\.landing = false; \}/, 'and ends when it is down');
+    const pose = pub.slice(pub.indexOf('function poseAt('), pub.indexOf('function runAnims('));
+    assert.match(pose, /\} else if \(a\.landing\) \{/, 'the landing pose is not gated on the blow clock');
+    assert.doesNotMatch(pose, /a\.landing && t < /, 'nowhere');
+    assert.match(pose, /a\.phase === "pose" && a\.poseAs !== "landing"\)\) && a\.state === "aloft"\) \{ air = lift;/, 'a drawn move up there stays up there');
   });
   // 2026-11-07: a piece in the lockbox could not be mended or taken up in hand
   // without first fetching it to the pack.
@@ -4984,6 +5011,28 @@ try {
     crawler.hidden = true; crawler.curious = undefined;
     await wakeListeners(z, me, 'dry-cistern', 1, 'hears you move — and swings as you slip past!');
     assert.equal(struck, 1, 'a hidden one still drops on you');
+  });
+
+  // 2026-12-10: a cave lion with a grudge got a free opening blow as you met, and then
+  // its ambush out of the dark as well: two free strikes. The ambush is its one.
+  await checkAsync('a cave lion that remembers you gets no opening blow, only its ambush (2026-12-10)', async () => {
+    const z = new ZoneDO({}, {});
+    z.world = { mobTemplates: new Map([['cave-lion', { id: 'cave-lion', name: 'the cave lion', level: 6, max_hp: 80 }], ['grey-wolf', { id: 'grey-wolf', name: 'a grey wolf', level: 3, max_hp: 30 }]]), mobSpawns: [], itemTemplates: new Map() };
+    const lion = { id: 'l', templateId: 'cave-lion', roomId: 'dry-bones', hp: 80, target: null, grudges: [{ pk: 'me', at: Date.now() }] };
+    z.creatures = new Map([['l', lion]]);
+    const struck = [];
+    z.send = () => {}; z.roomFeed = () => {}; z.refreshRoomCtx = () => {}; z.outOfWorld = () => false;
+    z.creatureFirstStrike = async (c) => { struck.push(c.templateId); };
+    const me = { pubkey: 'me', name: 'Rome', roomId: 'dry-bones', items: [], equipped: {} };
+    await provokeGrudges(z, me, true);
+    assert.equal(lion.target, 'me', 'it still comes for you');
+    assert.deepEqual(struck, [], 'with no free blow for the grudge');
+    const wolf = { id: 'w', templateId: 'grey-wolf', roomId: 'dry-bones', hp: 30, target: null, grudges: [{ pk: 'me', at: Date.now() }] };
+    lion.target = null; z.creatures = new Map([['w', wolf]]);
+    await provokeGrudges(z, me, true);
+    assert.deepEqual(struck, ['grey-wolf'], 'anything else with a grudge keeps its opening blow');
+    const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    assert.match(ai, /if \(mode !== "flee" && !AMBUSH_ONLY\.has\(creature\.templateId\)\) await z\.creatureFirstStrike\(creature, tmpl, s\);/, 'nor when it walks in on you');
   });
 
   await checkAsync('the kings speak to you as you come in, before any fight (2026-10-27)', async () => {
