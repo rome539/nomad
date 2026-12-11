@@ -79,7 +79,7 @@ import {
   MILESTONES,
   groundWord, carveMedium, footfall, HEARD_EMPTY,
   LANTERN_ITEM, LANTERN_FAT_MS, SLOT_WORD, isLantern, lumpMs,
-  RANGERS, HUNGRY_AT, PATROLS, patrolRoute,
+  RANGERS, HUNGRY_AT, PATROLS, patrolRoute, SUMMIT_BOSSES,
   HARMONICA_ID, HARMONICA_TUNES, HARMONICA_WAKE,
   STEEL_FIGHTERS, materialOf,
 } from "./zone-data";
@@ -3054,6 +3054,28 @@ export async function cmdCensus(z: ZoneDO, session: Session): Promise<void> {
       const on = route.includes(c.roomId);
       const next = route[(c.patrolIdx ?? 0) % Math.max(1, route.length)];
       lines.push(`  ${world.rooms.get(c.roomId)?.name ?? c.roomId} (${band(c.roomId)}) — ${on ? "on his round" : "OFF his round"}; next post ${world.rooms.get(next ?? "")?.name ?? next ?? "?"}${c.target ? "; fighting" : ""}`);
+    }
+  }
+  // THE DRAKES (2026-12-10): where each one is. In the air it is in no room (aloft
+  // takes it off the map), so that says which band it is over and which way it is
+  // going; down afield, the room it killed in and how long it has left there.
+  {
+    const ds = [...z.creatures.values()].filter((c) => SUMMIT_BOSSES.has(c.templateId));
+    lines.push("", `The drakes (${ds.length}):`);
+    if (!ds.length) lines.push("  (none alive)");
+    for (const c of ds) {
+      const name = world.mobTemplates.get(c.templateId)?.name ?? c.templateId;
+      const room = (id?: string) => `${world.rooms.get(id ?? "")?.name ?? id ?? "?"} (${band(id ?? "")})`;
+      const mins = (t?: number) => `${Math.max(0, Math.round(((t ?? now) - now) / 60_000))}m`;
+      let where: string;
+      if (c.aloft !== undefined) {
+        const plan = c.flightPlan ?? [], idx = c.flightIdx ?? 0;
+        where = `IN THE AIR over ${plan[idx] ?? "?"}, ${c.homeward ? "flying home" : `out to ${plan[Math.floor((plan.length - 1) / 2)] ?? "?"} and back`}; lands in ${room(c.roomId)} in ${mins(c.aloft)}`;
+      } else if (ai.drakeAfield(c) !== undefined) {
+        where = `${room(c.roomId)}, down afield; flies home in ${mins(c.awayUntil)}`;
+      } else where = `${room(c.roomId)}${c.roomId === (c.home ?? c.roomId) ? ", home" : ""}`;
+      const doing = c.target ? "fighting" : c.holding ? "on a kill" : c.asleep ? "asleep" : (c.hunger ?? 0) >= HUNGRY_AT ? "hungry" : "fed";
+      lines.push(`  ${name.replace(/^the /i, "")}: ${where} — ${Math.round(c.hp)}/${world.mobTemplates.get(c.templateId)?.max_hp ?? c.hp} hp, ${doing}`);
     }
   }
   // THE PACKS THAT RANGE (RANGERS): where each is, the ground it chose and why.

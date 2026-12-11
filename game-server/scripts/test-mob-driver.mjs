@@ -362,6 +362,15 @@ t("a bird drawn leaving the ground is shown leaving the ground, arc or no arc",
   off === "takeoff", "pose=" + off);
 lift.t = 2.0;                                         // well past it
 const flying = { 0: "idle", 1: "takeoff", 2: "up", 3: "down" }[ctx.poseAt(lift, Date.now()).k];
+// STRUCK AS IT GOES UP, IT STILL TAKES OFF (2026-12-10): a bird goes up mostly because
+// it was hit, and the blow held it at full height, so the take-off was never seen.
+{
+  const g = { id: "_launcher", spec: ctx.ANIM["_launcher"], state: "aloft", phase: "hit", t: 0.05, upT: 0.05, lift: 0 };
+  const p0 = ctx.poseAt(g, Date.now());
+  t("struck as it leaves the ground, it shows its take-off", p0.k === 1, "frame " + p0.k);
+  g.upT = 0.5; const p1 = ctx.poseAt(g, Date.now());
+  t("...and climbs, not jumps, to height", p1.air > 0 && p1.air < ctx.poseAt(Object.assign({}, g, { upT: 2 }), Date.now()).air, "air=" + p1.air);
+}
 t("...and then gets on with the beat", flying === "up" || flying === "down", "pose=" + flying);
 // The coast's gulls are the control: redrawn this batch with a beat and NO
 // takeoff drawn, so they must not acquire one.

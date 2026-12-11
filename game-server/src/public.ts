@@ -18630,7 +18630,17 @@ function poseAt(a, now) {
   // dropped it to the ground in the picture while it was still up in the words.
   var wing = f.glide === undefined ? "" : f.up !== undefined && (t % 3) < 0.6 ? (Math.floor(t * WINGBEAT_HZ) % 2 ? "up" : "down") : "glide";
   // ...and the same for a drawn move done up there (2026-12-10: a pose put it on the floor).
-  if ((a.phase === "hit" || (a.phase === "pose" && a.poseAs !== "landing")) && a.state === "aloft") { air = lift; if (wing) name = wing; }
+  // STILL CLIMBING, IT CLIMBS (2026-12-10): a bird mostly goes up BECAUSE it was hit,
+  // so the blow and the take-off arrive together; held at full height, the blow hid
+  // the whole take-off. Until it is up, a blow or a move shows the climb.
+  if ((a.phase === "hit" || (a.phase === "pose" && a.poseAs !== "landing")) && a.state === "aloft") {
+    var cu = a.upT !== undefined ? a.upT : 9;
+    if (cu < 0.8) {
+      var cb = Math.floor(cu * (a.id === "ptarmigan" || a.id === "capercaillie" ? WINGBEAT_HZ_FAST : WINGBEAT_HZ)) % 2 ? "up" : "down";
+      if (f.takeoff !== undefined && cu < 0.25) { name = "takeoff"; air = lift * (cu / 0.8); }
+      else { name = f.up !== undefined ? cb : a.watch; air = lift * Math.min(1, cu / 0.8); }
+    } else { air = lift; if (wing) name = wing; }
+  }
   // A blow struck as it comes down starts in the air and finishes on the ground,
   // instead of the bird dropping out of the sky the moment it swings (2026-12-10).
   if (a.landing && a.phase !== "idle" && a.phase !== "death") air = Math.max(air, lift * (1 - Math.min((a.landT || 0) / 0.7, 1)));
@@ -18816,7 +18826,9 @@ function stepAnims() {
     a.t += 0.06;
     // ITS OWN CLOCK FOR THE AIR (2026-12-10): a.t starts over with every blow taken,
     // and the climb ran on it, so each hit put the bird back on the floor to climb again.
-    a.upT = a.state === "aloft" ? (a.upT || 0) + 0.06 : 0;
+    // ...and it waits while the bird is busy with something that is not the climb (its
+    // own strike finishing, a meal), so the take-off is still there when it is free.
+    a.upT = a.state === "aloft" ? (a.upT || 0) + (a.phase === "attack" || a.phase === "feed" ? 0 : 0.06) : 0;
     if (a.landing) { a.landT = (a.landT || 0) + 0.06; if (a.landT >= 0.7) a.landing = false; }
     // A dead one has no next phase. It holds until the room repaints without it.
     if (a.phase === "death") { /* it stays down */ }

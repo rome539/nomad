@@ -3911,7 +3911,7 @@ try {
   check('a bird up in a fight holds its height through a blow and a new arrival (2026-12-10)', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const step = pub.slice(pub.indexOf('function stepAnims('), pub.indexOf('function releaseMobs('));
-    assert.match(step, /a\.upT = a\.state === "aloft" \? \(a\.upT \|\| 0\) \+ 0\.06 : 0;/, 'time up is its own clock, untouched by a blow');
+    assert.match(step, /a\.upT = a\.state === "aloft" \? \(a\.upT \|\| 0\) \+ \(a\.phase === "attack" \|\| a\.phase === "feed" \? 0 : 0\.06\) : 0;/, 'time up is its own clock, untouched by a blow, and held while its own strike finishes');
     const pose = pub.slice(pub.indexOf('function poseAt('), pub.indexOf('function runAnims('));
     const aloft = pose.slice(pose.indexOf('} else if (a.state === "aloft") {'), pose.indexOf('} else if (a.state === "hunt") {'));
     assert.match(aloft, /var ut = a\.upT !== undefined \? a\.upT : t;/, 'the climb reads time up');
@@ -3930,7 +3930,9 @@ try {
     const pose = pub.slice(pub.indexOf('function poseAt('), pub.indexOf('function runAnims('));
     assert.match(pose, /\} else if \(a\.landing\) \{/, 'the landing pose is not gated on the blow clock');
     assert.doesNotMatch(pose, /a\.landing && t < /, 'nowhere');
-    assert.match(pose, /a\.phase === "pose" && a\.poseAs !== "landing"\)\) && a\.state === "aloft"\) \{ air = lift;/, 'a drawn move up there stays up there');
+    assert.match(pose, /a\.phase === "pose" && a\.poseAs !== "landing"\)\) && a\.state === "aloft"\) \{\n\s+var cu = a\.upT !== undefined \? a\.upT : 9;/, 'a drawn move up there stays up there');
+    // 2026-12-10 (same day): held at full height, a blow taken as it went up hid the take-off.
+    assert.match(pose, /if \(cu < 0\.8\) \{[\s\S]{0,200}if \(f\.takeoff !== undefined && cu < 0\.25\) \{ name = "takeoff";/, 'struck while it climbs, it shows the climb, take-off first');
   });
   // 2026-11-07: a piece in the lockbox could not be mended or taken up in hand
   // without first fetching it to the pack.
