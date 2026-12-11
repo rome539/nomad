@@ -16819,9 +16819,10 @@ var MAN_VH = 42;
 var MOB_P = 0.45;
 var MOB_K = 42 / Math.pow(22, MOB_P);
 // THE DRAKES ARE NOT SQUEEZED (2026-12-10): on the curve a drake came out barely over a
-// strand thief. They stand at their full number, twice a standing man; a narrow window
-// still fits the row (fitMobRow). Spelled inside the function: the preview lifts it alone.
-function mobVh(id) { return id === "the-drake" || id === "the-pale-drake" ? MAN_VH * MOB_SPRITE[id] / 22 : MOB_K * Math.pow(MOB_SPRITE[id], MOB_P); }
+// strand thief (57); at its full number (84) it filled the picture. It stands at 70, set
+// by eye: about 1.4 times the thief. A narrow window still fits the row (fitMobRow).
+// Spelled inside the function: the preview lifts it alone.
+function mobVh(id) { return id === "the-drake" || id === "the-pale-drake" ? 70 : MOB_K * Math.pow(MOB_SPRITE[id], MOB_P); }
 // A SHARE OF THE PICTURE, WRITTEN AS CSS. Every number in MOB_SPRITE and
 // MOB_LINE is a percentage of the FRAME, and the frame is now a box inside the
 // window rather than the window itself - so the unit is --picth and not vh.

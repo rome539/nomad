@@ -5094,9 +5094,9 @@ try {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const fn = pub.match(/function mobVh\(id\) \{[^\n]*\}/)[0];
     const mobVh = new Function('MAN_VH', 'MOB_K', 'MOB_P', 'MOB_SPRITE', fn + '; return mobVh;')(42, 42 / Math.pow(22, 0.45), 0.45, { 'the-drake': 44, 'the-pale-drake': 44, 'strand-thief': 32 });
-    assert.equal(mobVh('the-drake'), 84, 'twice a man at full height');
-    assert.equal(mobVh('the-pale-drake'), 84, 'and the pale one with it');
-    assert.ok(mobVh('the-drake') / mobVh('strand-thief') > 1.6, 'well over the thief');
+    assert.equal(mobVh('the-drake'), 70, 'set by eye at 70, between the squeezed 57 and the full 84');
+    assert.equal(mobVh('the-pale-drake'), 70, 'and the pale one with it');
+    assert.ok(mobVh('the-drake') / mobVh('strand-thief') > 1.35, 'well over the thief');
     assert.ok(Math.abs(mobVh('strand-thief') - 49.7) < 0.1, 'everything else still on the curve');
   });
   check('the drake has its own words and sounds walking, eating, taking off and landing (2026-12-10)', () => {
@@ -8881,7 +8881,7 @@ try {
     const hush = await bulk('the-hush'), wolf = await bulk('grey-wolf');
     if (hush === null || wolf === null) return;
     assert.ok(Math.abs(hush / wolf - 1) <= 0.05, 'the hush has ' + (hush / wolf * 100).toFixed(0) + '% of a grey wolf\'s body on screen');
-    assert.match(pub, /var MOB_P = 0\.45;\nvar MOB_K = 42 \/ Math\.pow\(22, MOB_P\);\n[\s\S]{0,400}function mobVh\(id\) \{ return id === "the-drake" \|\| id === "the-pale-drake" \? MAN_VH \* MOB_SPRITE\[id\] \/ 22 : MOB_K \* Math\.pow\(MOB_SPRITE\[id\], MOB_P\); \}/, 'and the curve this measures by is still the one the page draws with (the drakes alone off it, 2026-12-10)');
+    assert.match(pub, /var MOB_P = 0\.45;\nvar MOB_K = 42 \/ Math\.pow\(22, MOB_P\);\n[\s\S]{0,400}function mobVh\(id\) \{ return id === "the-drake" \|\| id === "the-pale-drake" \? 70 : MOB_K \* Math\.pow\(MOB_SPRITE\[id\], MOB_P\); \}/, 'and the curve this measures by is still the one the page draws with (the drakes alone off it, 2026-12-10)');
   });
 
   check('what a creature is doing reads as a storied line of its own under its look (2026-11-19)', () => {
