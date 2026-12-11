@@ -6571,8 +6571,8 @@ async function connect() {
     } else if (f.t === "beat") {
       // A creature that swung shows its attack; one that was hit recoils. Both
       // are one-shot: they run once and drop back to whatever they were doing.
-      mobBeat(f.swung, f.struck, f.died, f.fed, f.grazed, f.posed, f.pose, f.one, f.sw, f.st);
-      mobCalls(f.died, (f.swung || []).concat(f.one || [])); // the round's voices, at the swings mobBeat just set
+      var heldDeath = mobBeat(f.swung, f.struck, f.died, f.fed, f.grazed, f.posed, f.pose, f.one, f.sw, f.st, f.pw) === true || (f.died && landDeaths && landDeaths.indexOf(f.died[0]) >= 0);
+      mobCalls(heldDeath ? null : f.died, (f.swung || []).concat(f.one || [])); // the round's voices, at the swings mobBeat just set
     } else if (f.t === "bolt") {
       lightningBolt(!!f.hit, false, f.d);
     } else if (f.t === "thunder") {
@@ -17779,6 +17779,17 @@ function updateMobs(ids, doing, dead, loose, chests) {
 function paintMobs(ids, doing, dead) {
   if (!mobsEl) return;
   if (mobHold && Date.now() < mobHold) { mobPending = ids; mobPendingRest = doing; mobPendingDead = dead; return; }
+  // the kill a landing is coming down on still stands until touchdown (landDeaths)
+  var heldSlots = [];
+  if (landDeaths && ids && dead) {
+    ids = ids.slice(); dead = dead.slice(); doing = doing ? doing.slice() : doing;
+    for (var h0 = 0; h0 < landDeaths.length; h0++) {
+      var hk = dead.indexOf(landDeaths[h0]);
+      if (hk < 0) continue;
+      dead.splice(hk, 1); heldSlots.push(ids.length); ids.push(landDeaths[h0]);
+      if (doing) doing.push("");
+    }
+  }
   var list = [];
   if (viewMode === "image" && ids && ids.length) {
     // EACH SPRITE CARRIES WHERE IT CAME FROM. The server sends one state per
@@ -17843,6 +17854,7 @@ function paintMobs(ids, doing, dead) {
   var bySlot = function (l) { return l.slice().sort(function (p, q) { return p.slot - q.slot; }); };
   var wasAir = {}, seenK = {}, oldA = bySlot(anims);
   for (var a1 = 0; a1 < oldA.length; a1++) {
+    if (oldA[a1].away) continue; // gone up and out: not one of the ones still here
     var ak = oldA[a1].id + "#" + (seenK[oldA[a1].id] = (seenK[oldA[a1].id] || 0) + 1);
     if (oldA[a1].phase !== "death" && (oldA[a1].swoop || oldA[a1].state === "aloft")) wasAir[ak] = { state: oldA[a1].state, swoop: !!oldA[a1].swoop };
   }
@@ -18050,6 +18062,13 @@ function paintMobs(ids, doing, dead) {
     if (was) { newA[a2].state = was.state; newA[a2].swoop = was.swoop; if (was.state === "aloft") newA[a2].upT = 9; }
   }
   applyState(doing);
+  // a landing kept for it (landDue) plays from this first frame; this is the room it
+  // lands in, so the window for its kill closes here and nothing is kept past it
+  for (var l0 = 0; l0 < anims.length; l0++) {
+    if (landDue[anims[l0].id] > Date.now() && anims[l0].spec.f.landing !== undefined) { anims[l0].phase = "pose"; anims[l0].t = 0; anims[l0].poseAs = "landing"; }
+    if (heldSlots.indexOf(anims[l0].slot) >= 0) anims[l0].heldKill = true;
+  }
+  landDue = {}; landOpen = false;
   fitMobRow();
   // DRAWN AS IT IS FROM THE FIRST FRAME (rome, 2026-11-14: a skeleton killed beside a
   // lurking crawler, and the crawler stood up plain in its idle frame before it sank
@@ -18666,6 +18685,10 @@ function poseAt(a, now) {
       if (wing) name = wing;
     }
   }
+  // LEAVING BY AIR: past the climb it keeps going up, out of the top of the picture
+  if (a.away && a.phase !== "death" && (a.upT || 0) > 0.8) air += (a.upT - 0.8) * AWAY_RISE * lift;
+  // KILLED IN THE AIR: it falls from where it was, and lies where it lands
+  if (a.phase === "death" && a.fallFrom) air = a.fallFrom * (1 - Math.min(t / FALL_S, 1));
   var roof = typeof ROOF_HANGERS !== "undefined" && ROOF_HANGERS[a.id] && a.phase !== "death"
     && typeof MOB_SPRITE !== "undefined" && MOB_SPRITE[a.id];
   if (roof) air = a.el && a.el._roofAir !== undefined ? a.el._roofAir : ROOF_RISE / mobVh(a.id);
@@ -18688,6 +18711,11 @@ var ATTACK_S = 1.7, HIT_S = 0.9, DEATH_S = 1.1, FEED_S = 2.4;
 var EAT_CYCLE_S = 7, EAT_DOWN_S = 4.5; // a long meal: head down, then up to look round
 var POSE_S = 2.6;         // how long an event pose (the salute, the rise) is held
 var LAND_S = 0.9;         // a bird coming down out of the sky, from height to its feet
+// LEAVING BY AIR (2026-12-11): a flier that leaves the room ("away") takes off, climbs
+// and keeps climbing out of the picture, fading, while the room waits (mobHold) to drop it.
+var AWAY_S = 1.4, AWAY_RISE = 1.6, AWAY_FADE_AT = 0.9;
+// ...and one killed up there falls to the ground over this long, not in one frame.
+var FALL_S = 0.45;
 var ROUND_S = 4;          // COMBAT_ROUND_MS, and the beat everything here answers to
 var STAGGER_S = 0.75;     // how far apart blows in the same round are spread
 // WHAT A SLEEPING ONE LOOKS LIKE, best pose first. A wolf curls up, an adder
@@ -18742,7 +18770,65 @@ var WATCH_POSES = ["alert", "watch", "alert-alarm", "listen", "stand-ground",
                    "recover", "idle"];
 // A body stays where it fell for a beat before the room repaints without it.
 var mobHold = 0, mobPending = null, mobPendingRest = null, mobPendingDead = null;
-function mobBeat(swung, struck, died, fed, grazed, posed, pose, one, sw, st) {
+// A LANDING FOR ONE NOT DRAWN YET (2026-12-11). The drake's catch sends its landing
+// before the room has the drake in it; thrown away, the drake stood there without
+// ever coming down. It is kept a moment and played from the first frame the drake
+// is drawn (paintMobs). The kill it lands on dies at touchdown, not before the drake
+// is even in the sky: its death waits LAND_S, and the room keeps it standing till then.
+// Only a death that comes between the landing and the room it lands in is the kill
+// under it (landOpen): the drake's catch sends exactly that. Any other death, while
+// a bird lands somewhere in the same second, falls when it happens.
+var landDue = {}, landOpen = false, landDeaths = null, LAND_DUE_MS = 1500;
+function landTouchdown() {
+  var d = landDeaths;
+  landDeaths = null;
+  if (!d) return;
+  // the one kept standing, and only that one: not another of its kind beside it,
+  // nor one in the next room if you walked on in the meantime
+  var fell = [];
+  for (var i = 0; i < anims.length; i++) {
+    var a = anims[i];
+    if (!a.heldKill || a.phase === "death") continue;
+    a.heldKill = false;
+    if (a.spec.f.death === undefined) continue;
+    a.phase = "death"; a.asleep = false; a.t = 0; a.fallFrom = 0;
+    fell.push(a.id);
+  }
+  if (fell.length) { mobHold = Date.now() + 1000 * DEATH_S; mobCalls(fell, null); }
+  // the room as it really is, once the body is down (mobHold, as any death)
+  if (!lastMobFrame) return;
+  if (mobHold) { mobPending = lastMobFrame.ids; mobPendingRest = lastMobFrame.doing; mobPendingDead = lastMobFrame.dead; }
+  else paintMobs(lastMobFrame.ids, lastMobFrame.doing, lastMobFrame.dead);
+}
+function mobBeat(swung, struck, died, fed, grazed, posed, pose, one, sw, st, pw) {
+  if (posed && pose === "away") {
+    // THE ONE THAT WENT (pw, the creature's id): with two of a kind here, the one
+    // staying is not the one drawn leaving. Without it, the first of its kind.
+    var pwSlot = pw ? mobWho.indexOf(pw) : -1;
+    for (var w0 = 0; w0 < posed.length; w0++)
+      for (var w1 = 0; w1 < anims.length; w1++) {
+        var aw = anims[w1];
+        if (aw.id !== posed[w0] || aw.phase === "death" || aw.away) continue;
+        if (pwSlot >= 0 && aw.slot !== pwSlot && anims.some(function (o) { return o.slot === pwSlot && o.id === posed[w0]; })) continue;
+        aw.away = true; aw.state = "aloft"; aw.upT = 0; aw.phase = "idle"; aw.t = 0;
+        aw.landing = false; aw.swoop = false; aw.asleep = false;
+        mobHold = Math.max(mobHold, Date.now() + AWAY_S * 1000);
+        break;
+      }
+    return;
+  }
+  if (posed && pose === "landing")
+    for (var q = 0; q < posed.length; q++) {
+      var here = false;
+      for (var q2 = 0; q2 < anims.length; q2++) if (anims[q2].id === posed[q] && anims[q2].phase !== "death") here = true;
+      if (!here) { landDue[posed[q]] = Date.now() + LAND_DUE_MS; landOpen = true; }
+    }
+  if (died && died.length && landOpen) {
+    if (!landDeaths) setTimeout(landTouchdown, LAND_S * 1000);
+    landDeaths = (landDeaths || []).concat(died);
+    died = null;
+    if (!swung && !struck && !fed && !grazed && !one) return true; // held: no cry yet either
+  }
   // Each entry reports ONE death, not every creature with that template.
   // Consume it once so killing one rat cannot make a whole group fall.
   var deaths = died ? died.slice() : [];
@@ -18779,6 +18865,8 @@ function mobBeat(swung, struck, died, fed, grazed, posed, pose, one, sw, st) {
     if (deathAt >= 0 && a.spec.f.death !== undefined && a.phase !== "death") {
       deaths.splice(deathAt, 1);
       a.phase = "death"; a.t = 0; a.asleep = false;
+      // killed up in the air, it falls the height it was at (poseAt), not in one frame
+      a.fallFrom = a.air > 0.02 ? a.air : 0;
       // It goes down right where it stands (rome, 2026-11-08), its death frame
       // up in the same instant, on its own feet line, and its body is laid on
       // that same spot (paintMobs, fitMobRow).
@@ -18786,7 +18874,8 @@ function mobBeat(swung, struck, died, fed, grazed, posed, pose, one, sw, st) {
         var fdrop = typeof FRAME_DROP !== "undefined" && FRAME_DROP[a.id] && FRAME_DROP[a.id].death || 0;
         a.el.style.backgroundPositionX = (a.spec.f.death * 100 / (a.spec.n - 1)) + "%";
         if (a.el.dataset) a.el.dataset.death = "1";
-        a.el.style.transform = "translate(0%," + ((fdrop - (a.lift || 0)) * 100).toFixed(1) + "%) rotate(0deg) scale(1)";
+        // ...and on the floor at once, unless it is falling there from the air (poseAt)
+        if (!a.fallFrom) a.el.style.transform = "translate(0%," + ((fdrop - (a.lift || 0)) * 100).toFixed(1) + "%) rotate(0deg) scale(1)";
       }
       mobHold = Date.now() + DEATH_S * 1000;
     } else if (a.phase === "death") continue;
@@ -18867,7 +18956,9 @@ function stepAnims() {
     a.el.style.backgroundPositionX = (p.k * 100 / (a.spec.n - 1)) + "%";
     if (MOB_EYES[a.id]) eyeColour(a, p.k);
     // the strike itself comes out of the dark whole
-    a.el.style.opacity = a.state === "lurk" && a.phase !== "attack" && a.phase !== "death" ? String(LURK_FADE) : "";
+    a.el.style.opacity = a.away && (a.upT || 0) > AWAY_FADE_AT ? String(Math.max(0, 1 - (a.upT - AWAY_FADE_AT) / (AWAY_S - AWAY_FADE_AT)))
+      : a.state === "lurk" && a.phase !== "attack" && a.phase !== "death" ? String(LURK_FADE) : "";
+    a.air = p.air; // how high it is drawn: one killed up there falls from it
     if (a.el.dataset) a.el.dataset.death = p.k === a.spec.f.death ? "1" : "";
     a.el.style.transform = "translate(" + (p.x * 100).toFixed(1) + "%,"
       + (-(p.air + (a.lift || 0) + (seat ? seat.up : 0) - drop) * 100).toFixed(1) + "%)"

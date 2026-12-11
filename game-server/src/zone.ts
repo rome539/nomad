@@ -7420,10 +7420,12 @@ export class ZoneDO implements DurableObject {
   // the client used to cut to them on an idle clock, so a hollow soldier saluted
   // an empty hall every few seconds. They are events now and the picture waits
   // for the world: the pose goes out the same tick as the line that tells it.
-  public fxPose(roomId: string, templateId: string, pose: string): void {
+  // `who`, the creature's own id, says WHICH of its kind did it (2026-12-11: with two
+  // of a kind in the room, the one staying was drawn flying off).
+  public fxPose(roomId: string, templateId: string, pose: string, who?: string): void {
     for (const s of this.sessions.values()) {
       if (s.roomId !== roomId || !seesArt(s.pubkey) || this.outOfWorld(s)) continue;
-      try { s.ws.send(JSON.stringify({ v: 0, t: "beat", posed: [templateId], pose })); } catch {}
+      try { s.ws.send(JSON.stringify({ v: 0, t: "beat", posed: [templateId], pose, pw: who })); } catch {}
     }
   }
 

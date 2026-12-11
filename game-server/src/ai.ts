@@ -5469,6 +5469,7 @@ export function drakePassage(z: ZoneDO, now: number): void {
     skySight(z, "mountain", "Something comes up off the summit, and keeps coming up, and then it is over you and going west. Every living thing on this mountain has gone into the rock.", creature.roomId);
     z.creatureNoise(creature.roomId);
     z.noteCreaturesChanged(); // it is off the map from this instant: no room holds it
+    z.fxPose(creature.roomId, creature.templateId, "away", creature.id); // the picture takes off and goes up out of it (public.ts), before the room drops it
     z.refreshRoomCtx(creature.roomId);
   }
 }
@@ -5498,6 +5499,11 @@ function drakeStoops(z: ZoneDO, creature: Creature, band: string): boolean {
   z.roomFeed(roomId, `The whole room goes dark at once, and then something enormous comes down out of it onto ${vt.name}, and the ground takes the weight. ${cap(tmpl.name)} stands over what it killed and eats, and it does not go back up.`);
   z.roomSound(roomId, "Something screams once {dir}, and then there is a sound like a sail coming down, very large, and then the sound of something very big eating.", undefined, undefined, false, { act: "scream" });
   skySight(z, band, "Something comes down out of the sky a long way off, and does not go back up.", roomId);
+  // THE LANDING GOES OUT FIRST (2026-12-11): sent after the kill and the room, the
+  // picture had already dropped the hind dead by itself and thrown the landing away
+  // (the drake was not drawn yet), so it stood there without ever coming down. The
+  // page keeps a landing for one not drawn yet, and holds the kill's death to touchdown.
+  z.fxPose(roomId, creature.templateId, "landing");
   preyFalls(z, victim, vt, creature.templateId);
   // ONE KILL DOES NOT FILL IT (rome, 2026-12-05): it eats what it took by size,
   // like any hunter (mealOf), and a deer is a mouthful to it, so it is still
@@ -5523,7 +5529,6 @@ function drakeStoops(z: ZoneDO, creature: Creature, band: string): boolean {
   z.creatureNoise(roomId);
   z.noteCreaturesChanged(); // on the map again, a long way from home
   z.refreshRoomCtx(roomId);
-  z.fxPose(roomId, creature.templateId, "landing");
   return true;
 }
 
@@ -5575,6 +5580,7 @@ function drakeGoesHome(z: ZoneDO, creature: Creature, tmpl: MobTemplate, now: nu
   skySight(z, band, "Something huge comes up off the ground a long way off and goes east, toward the mountain.", from);
   z.creatureNoise(from);
   z.noteCreaturesChanged(); // off the map from this instant
+  z.fxPose(from, creature.templateId, "away", creature.id); // seen to take off, not gone between two frames
   z.refreshRoomCtx(from);
 }
 
@@ -5616,6 +5622,9 @@ function drakeLands(z: ZoneDO, creature: Creature, tmpl: MobTemplate): void {
   z.roomSound(creature.roomId, "Wind comes down {dir}, very large, and the ground jars under something landing.", undefined, undefined, false, { mob: creature.templateId, act: "bigwings" });
   z.creatureNoise(creature.roomId);
   z.noteCreaturesChanged(); // it is on the map again — the bowl has its animal back
+  // ...and seen to come down into it, as the words have it (2026-12-11: it was simply
+  // standing there). Before the room, so it is never drawn on the floor first.
+  z.fxPose(creature.roomId, creature.templateId, "landing");
   z.refreshRoomCtx(creature.roomId);
 }
 

@@ -1271,7 +1271,7 @@ try {
     const mk = () => ({
       world: { rooms, mobVariants: [{ baseId: 'roe-deer', variantId: 'white-roe', chance: 1 }], mobTemplates: new Map([['roe-deer', roeT], ['white-roe', whiteT]]), entryRooms: new Set(), safeRooms: new Set(), mobSpawns: [] },
       creatures: new Map(), sessions: new Map(), inGatehouse: new Set(), fed: [],
-      regionOf: (r) => rooms.get(r)?.region, noteCreaturesChanged() {}, refreshRoomCtx() {}, roomFeed(_r, t) { this.fed.push(t); }, roomFeedBands() {},
+      regionOf: (r) => rooms.get(r)?.region, noteCreaturesChanged() {}, refreshRoomCtx() {}, fxPose() {}, roomFeed(_r, t) { this.fed.push(t); }, roomFeedBands() {},
     });
     const z = mk();
     assert.equal(rollBloodline(z, roeT, 'ride').id, 'white-roe', 'the wood can still roll one');
@@ -1315,7 +1315,7 @@ try {
     const mk = (list) => {
       const z = { world, nearby, regionOf: () => 'mountain', variantBase: new Map(), creatures: new Map(), sessions: new Map(), traces: new Map(), feed: [],
         groups: { at: 0, packs: {}, gone: {} }, withinRadius: (a, b, n) => nearby(b, n).has(a), creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r),
-        roomFeed(_, t) { this.feed.push(t); }, roomSound() {}, fxClash() {}, refreshRoomCtx() {}, noteCreaturesChanged() {} };
+        roomFeed(_, t) { this.feed.push(t); }, roomSound() {}, fxClash() {}, refreshRoomCtx() {}, fxPose() {}, noteCreaturesChanged() {} };
       for (const c of list) z.creatures.set(c.id, { hp: 20, hunger: 0, nextWanderAt: 0, roomId: c.home, ...c });
       return z;
     };
@@ -1535,7 +1535,7 @@ try {
     const z = { world: { mobTemplates: new Map([['rat', { id: 'rat', name: 'a scabby rat', max_hp: 11 }], ['brood-rat', { id: 'brood-rat', name: 'a brood-mother' }]]) },
       creatures: new Map(), conditions: new Map([['den', { kind: 'murrain', line: 'rat', since: now }]]), regionOf: () => 'den',
       creaturesInRoom(r) { return [...this.creatures.values()].filter((c) => c.roomId === r); },
-      noteCreaturesChanged() {}, roomFeed() {}, roomSound() {}, refreshRoomCtx() {} };
+      noteCreaturesChanged() {}, roomFeed() {}, roomSound() {}, refreshRoomCtx() {}, fxPose() {} };
     const mother = { id: 'm', templateId: 'brood-rat', roomId: 'nest', home: 'nest', hp: 30, grudges: [], target: null, nextBirthAt: now - 1 };
     z.creatures.set('m', mother);
     broodBirths(z, mother, now);
@@ -1962,7 +1962,7 @@ try {
     const z = { events: new Map(), creatures: new Map(), sessions: new Map(),
       world: { rooms, exits, safeRooms: new Set(), entryRooms: new Set(), mobTemplates: new Map([tmpl('wrack-crab'), tmpl('devil-crab')]),
         mobSpawns: [{ template_id: 'wrack-crab', room_id: 'the-wrack-line' }, { template_id: 'grey-wolf', room_id: 'the-strand' }] },
-      roomFeedBands() {}, roomFeed() {}, noteCreaturesChanged() {}, refreshRoomCtx() {} };
+      roomFeedBands() {}, roomFeed() {}, noteCreaturesChanged() {}, refreshRoomCtx() {}, fxPose() {} };
     let t = 1_000_000_000_000;
     z.events.set('crabs', { phase: 'idle', until: t });
     await tickCrabs(z, t);
@@ -1999,7 +1999,7 @@ try {
     const H = 3_600_000, NEVER = 9_000_000_000_000_000;
     const z = { events: new Map(), creatures: new Map(), sessions: new Map(),
       world: { mobTemplates: new Map([['the-gaunt', { id: 'the-gaunt', max_hp: 90 }]]), rooms: new Map([['the-deep-hall', {}]]), safeRooms: new Set() },
-      regionOf: () => 'deep', roomFeedBands() {}, roomFeed() {}, noteCreaturesChanged() {}, refreshRoomCtx() {} };
+      regionOf: () => 'deep', roomFeedBands() {}, roomFeed() {}, noteCreaturesChanged() {}, refreshRoomCtx() {}, fxPose() {} };
     let t = 1_000_000_000_000;
     await tickEscape(z, t);
     const first = z.events.get('escape').until - t;
@@ -2211,7 +2211,7 @@ try {
     const z = { campfires: new Map(), events: new Map(), env: { DB: { prepare: () => ({ bind: () => ({ run: async () => ({}), first: async () => null }) }) } },
       outOfWorld: () => false, inCombat: () => false, regionOf: () => 'road', carriesLight: (s) => (s.litUntil ?? 0) > Date.now(),
       isDark: () => false, describeRoom: () => 'the room',
-      send: (s, m) => said.push(m), roomFeed: () => {}, refreshRoomCtx: () => {}, markSimDirty: () => {}, ensureAlarm: async () => {},
+      send: (s, m) => said.push(m), roomFeed: () => {}, refreshRoomCtx: () => {}, fxPose: () => {}, markSimDirty: () => {}, ensureAlarm: async () => {},
       sessions: new Map(), inDen: new Map(), dens: new Map(), sendStatus: () => {}, sendCtx: () => {}, findCarried: () => null,
       grantItem: async () => true, world: { itemTemplates: new Map() } };
     campfire.sky.raining = () => false; campfire.sky.windy = () => false;
@@ -3333,7 +3333,7 @@ try {
       regionOf: () => 'wood', outOfWorld: () => false, roomDist: () => 1, rollCarry: () => undefined,
       // the wood lives (2026-11-17), so its groups ask what is near: rooms with no ways between them are near only themselves
       nearby: (from) => new Map([[from, 0]]), withinRadius: (a, b) => a === b,
-      noteCreaturesChanged() {}, roomFeed() {}, roomSound() {}, refreshRoomCtx() {} };
+      noteCreaturesChanged() {}, roomFeed() {}, roomSound() {}, refreshRoomCtx() {}, fxPose() {} };
     const add = (t, room) => { const id = 'c' + Math.random(); z.creatures.set(id, { id, templateId: t, roomId: room, home: room, hp: 1 }); };
     const count = (t) => [...z.creatures.values()].filter((c) => c.templateId === t).length;
     return { z, add, count };
@@ -3632,7 +3632,7 @@ try {
   check('a cave lion feeds eight hungry great vultures and two hungry hill wolves', () => {
     const mobTemplates = new Map([['cave-lion', { id: 'cave-lion', name: 'the cave lion', max_hp: 96 }], ['great-vulture', { id: 'great-vulture', name: 'a great vulture', max_hp: 56 }], ['hill-wolf', { id: 'hill-wolf', name: 'a hill wolf', max_hp: 36 }]]);
     const mouths = (eater) => {
-      const z = { world: { mobTemplates }, creatures: new Map(), traces: new Map([['r', [{ kind: 'remains', at: 1, prey: 'cave-lion' }]]]), fxFed() {}, refreshRoomCtx() {}, roomFeed() {}, roomSound() {}, sessions: new Map() };
+      const z = { world: { mobTemplates }, creatures: new Map(), traces: new Map([['r', [{ kind: 'remains', at: 1, prey: 'cave-lion' }]]]), fxFed() {}, refreshRoomCtx() {}, fxPose() {}, roomFeed() {}, roomSound() {}, sessions: new Map() };
       let n = 0;
       for (let i = 0; i < 40; i++) { const c = { id: 'c' + i, templateId: eater, roomId: 'r', hunger: 90, hp: 1, fed: 9, nextWanderAt: 0 }; z.creatures.set(c.id, c); scavengerFeeds(z, c, true); if (c.meal) n++; }
       return n;
@@ -4919,7 +4919,7 @@ try {
     assert.match(carving.lookPlaced(z, s, 'second owl'), /base: Mira\./);
     assert.match(carving.lookPlaced(z, s, '3.owl'), /base: Tam\./);
     assert.equal(carving.lookPlaced(z, s, 'owl 4'), null, 'there is no fourth');
-    Object.assign(z, { packRoom: () => true, refreshRoomCtx() {}, roomFeed() {}, sendStatus() {}, markSimDirty() {} });
+    Object.assign(z, { packRoom: () => true, refreshRoomCtx() {}, fxPose() {}, roomFeed() {}, sendStatus() {}, markSimDirty() {} });
     assert.equal(await carving.pickUp(z, s, 'owl'), false, 'the first is not yours to take');
     assert.equal(await carving.pickUp(z, s, 'owl 2'), true, 'the second is');
     assert.deepEqual(z.carvings.get('the-green').map((c) => c.id), ['c0', 'c2'], 'and only that one comes up');
@@ -5060,7 +5060,7 @@ try {
     const traces = new Map([['r', [{ kind: 'blood', at: t, label: 'mountain hare', prey: 'mountain-hare' }]]]);
     const tm = (id, name, max_hp) => [id, { id, name, max_hp }];
     const z = { world: { mobTemplates: new Map([tm('snow-fox', 'snow fox', 10), tm('hill-wolf', 'hill wolf', 22), tm('mountain-hare', 'mountain hare', 8)]) },
-      traces, creatures: new Map(), addTrace(r, tr) { traces.set(r, [...(traces.get(r) ?? []), tr]); }, refreshRoomCtx() {} };
+      traces, creatures: new Map(), addTrace(r, tr) { traces.set(r, [...(traces.get(r) ?? []), tr]); }, refreshRoomCtx() {}, fxPose() {} };
     const full = biteOf('mountain-hare', 8).size;
     const body = traces.get('r')[0];
     const fox = { id: 'f', templateId: 'snow-fox', roomId: 'r', hunger: 20, hp: 10, nextWanderAt: 0 };
@@ -5119,7 +5119,7 @@ try {
       const you = { pubkey: 'you', roomId: 'the-burnt-cot', target: 'd1' };
       const z = { world: { rooms: new Map(), mobTemplates: new Map([['the-drake', tmpl]]) }, creatures: new Map(), sessions: new Map([['you', you]]),
         regionOf: (r) => (r === 'the-summit' ? 'mountain' : 'crossing'), roomFeed: (r, t) => lines.push(t), roomSound() {}, send() {}, outOfWorld: () => false, shelteredInDen: () => false,
-        creatureNoise() {}, noteCreaturesChanged() {}, refreshRoomCtx() {} };
+        creatureNoise() {}, noteCreaturesChanged() {}, refreshRoomCtx() {}, fxPose() {} };
       roll(0.1);
       let d = mk({ hp: 80 });
       assert.equal(T_drakeBreaksOff(z, d, tmpl, now), false, 'over half, it fights on');
@@ -5237,7 +5237,7 @@ try {
         mobTemplates: new Map([['white-roe', { id: 'white-roe', name: 'a white roe', max_hp: 20 }], ['the-follower', { id: 'the-follower', name: 'the follower' }], ['grey-wolf', { id: 'grey-wolf', name: 'a grey wolf' }]]) },
       creatures: new Map(), sessions: new Map(), inGatehouse: new Set(),
       regionOf: () => 'wood', roomDist: dist, reachable: () => true,
-      noteCreaturesChanged() {}, refreshRoomCtx() {}, roomFeed() {}, said: [], send(_s, t) { this.said.push(t); }, bands: [], roomFeedBands(_b, t) { this.bands.push(t); },
+      noteCreaturesChanged() {}, refreshRoomCtx() {}, fxPose() {}, roomFeed() {}, said: [], send(_s, t) { this.said.push(t); }, bands: [], roomFeedBands(_b, t) { this.bands.push(t); },
     };
     const now = Date.now();
     const roe = whiteroe.comes(z, now);
@@ -5461,7 +5461,7 @@ try {
       bandOf(r) { return this.world.rooms.get(r)?.region ?? ''; },
       world: { rooms, mobTemplates: new Map([[FEVER_RAT, { id: FEVER_RAT, name: 'the fever rat', max_hp: 85, is_boss: 1 }]]) },
       events: new Map(), creatures: new Map(), worn: new Set(),
-      noteCreaturesChanged() {}, refreshRoomCtx() {}, fed: [], roomFeed(_r, t) { this.fed.push(t); },
+      noteCreaturesChanged() {}, refreshRoomCtx() {}, fxPose() {}, fed: [], roomFeed(_r, t) { this.fed.push(t); },
       bands: [], roomFeedBands(b, t) { this.bands.push([[...b].sort().join(','), t]); },
       wearsTrait(s, tag) { return tag === FEVER_CLOTH_TRAIT && this.worn.has(s.pubkey); },
     };
@@ -5514,7 +5514,7 @@ try {
     const z = {
       bandOf(r) { return this.world.rooms.get(r)?.region || 'upper'; },
       world: { rooms, mobTemplates: new Map([[FEVER_RAT, { id: FEVER_RAT, name: 'the fever rat', max_hp: 85, is_boss: 1 }]]) },
-      events: new Map(), creatures: new Map(), noteCreaturesChanged() {}, refreshRoomCtx() {}, roomFeed() {},
+      events: new Map(), creatures: new Map(), noteCreaturesChanged() {}, refreshRoomCtx() {}, fxPose() {}, roomFeed() {},
       feeds: [], roomFeedBands(b) { this.feeds.push([...b].sort().join(',')); },
     };
     const ground = { 'the-fever-graves': ['ride', 'the-fever-graves'], 'the-strand-graves': ['marsh', 'the-strand-graves'], 'the-hill-graves': ['slope', 'the-hill-graves'] };
@@ -6047,7 +6047,7 @@ try {
       variantBase: new Map([['the-bat-mother', 'cave-bat'], ['brood-rat', 'rat']]),
       creatures: new Map(), conditions: new Map(), regionOf: () => 'cave', feed: [],
       creaturesInRoom(r) { return [...this.creatures.values()].filter((c) => c.roomId === r); },
-      noteCreaturesChanged() {}, roomFeed(_r, t) { this.feed.push(t); }, roomSound() {}, refreshRoomCtx() {} };
+      noteCreaturesChanged() {}, roomFeed(_r, t) { this.feed.push(t); }, roomSound() {}, refreshRoomCtx() {}, fxPose() {} };
     const mother = { id: 'm', templateId: 'the-bat-mother', roomId: 'the-north-roost', home: 'the-north-roost', hp: 16, grudges: [], target: null, nextBirthAt: now - 1 };
     z.creatures.set('m', mother);
     broodBirths(z, mother, now);
@@ -7825,7 +7825,7 @@ try {
     const traces = [];
     const cat = { id: 'c1', templateId: 'cave-cougar', roomId: 'home', home: 'home', hp: 20, dragTo: 'home', dragMeal: 10, prey: 'a hare', walkingTo: 'home', nextWanderAt: 0 };
     const z = { world: { mobTemplates: new Map([['cave-cougar', { name: 'a cave cougar' }]]) }, creatures: new Map([['c1', cat]]), traces: new Map(),
-      addTrace: (r, t) => traces.push([r, t.kind]), roomFeed() {}, fxFed() {}, refreshRoomCtx() {} };
+      addTrace: (r, t) => traces.push([r, t.kind]), roomFeed() {}, fxFed() {}, refreshRoomCtx() {}, fxPose() {} };
     caveMod.tick(z, Date.now());
     assert.equal(cat.dragTo, undefined, 'the world beat sets it down at home');
     assert.deepEqual(traces, [['home', 'remains']], 'and what it leaves lies there');
@@ -7962,7 +7962,7 @@ try {
   check('the cook lays out salt-fish in the Drowned Kitchens, two at most (2026-11-28)', () => {
     // "Lays out what nobody will eat": he laid out nothing.
     const ground = new Map(), fed = [];
-    const z = { ground, stampFresh() {}, roomFeed: (r, t) => fed.push(t), refreshRoomCtx() {} };
+    const z = { ground, stampFresh() {}, roomFeed: (r, t) => fed.push(t), refreshRoomCtx() {}, fxPose() {} };
     let laid = 0;
     for (let i = 0; i < 500; i++) if (T_worldwork.cookLays(z, 'the-drowned-kitchens')) laid++;
     assert.equal(laid, 2, 'he lays out salt-fish');
@@ -7973,7 +7973,7 @@ try {
 
   check('a great gull has the food left lying where it is (2026-11-28)', () => {
     const ground = new Map([['the-first-pier', ['salt-fish', 'scrap-iron']]]);
-    const z = { ground, roamed: new Set(), roomFeed() {}, refreshRoomCtx() {},
+    const z = { ground, roamed: new Set(), roomFeed() {}, refreshRoomCtx() {}, fxPose() {},
       world: { itemTemplates: new Map([['salt-fish', { name: 'a strip of salt-fish', lure: 1 }], ['scrap-iron', { name: 'scrap', lure: 0 }]]) } };
     let took = false;
     for (let i = 0; i < 100 && !took; i++) took = T_worldwork.gullTakes(z, 'the-first-pier');
@@ -8005,7 +8005,7 @@ try {
     const events = new Map([['cave-work', { phase: 'idle', until: Number.MAX_SAFE_INTEGER, data: JSON.stringify({ silk, crawls: [] }) }]]);
     const said = [];
     const z = { events, world: { exits: new Map([['x', [{ dir: 'east', to_room: 'y' }]]]), mobTemplates: new Map([['brown-bear', { name: 'a brown bear' }]]) },
-      variantBase: new Map(), roomFeed() {}, refreshRoomCtx() {}, send: (s, t) => said.push(t) };
+      variantBase: new Map(), roomFeed() {}, refreshRoomCtx() {}, fxPose() {}, send: (s, t) => said.push(t) };
     assert.match(T_cavework.lookLines(z, 'x')[0], /Silk is strung across the way east/, 'the room shows it');
     const me = { roomId: 'x', name: 'Rustpilgrim', pubkey: 'pk' };
     assert.equal(T_cavework.silkStops(z, me, 'y', false), true, 'it holds a wanderer a moment');
@@ -8031,7 +8031,7 @@ try {
     assert.ok(T_cavework.CRAWL_GRUBBETS < 5, 'a colony fits under the room\'s crowd cap of five');
     for (let i = 0; i < 4; i++) creatures.set('g' + i, { id: 'g' + i, templateId: 'grubbet', roomId: 'burrow', hp: 6 });
     const z = { events: new Map(), creatures, variantBase: new Map(), world: { rooms, exits, mobTemplates: new Map() },
-      regionOf: () => 'cave', roomFeed() {}, refreshRoomCtx() {}, noteExitsChanged() {} };
+      regionOf: () => 'cave', roomFeed() {}, refreshRoomCtx() {}, fxPose() {}, noteExitsChanged() {} };
     let t = 2e12;
     for (let i = 0; i < 2000 && !(exits.get('burrow') ?? []).length; i++) T_cavework.tick(z, t += 61_000);
     const way = exits.get('burrow')[0];
@@ -8059,7 +8059,7 @@ try {
     };
     const ev = new Map(), creatures = new Map();
     const z = { world: { ...build(), mobTemplates: new Map([['digger', { id: 'digger', name: 'a digger' }]]) }, events: ev, creatures, openDoors: new Set(), variantBase: new Map(),
-      bandOf: () => 'wood', regionOf: () => 'cave', roomFeed() {}, roomSound() {}, noteExitsChanged() {}, refreshRoomCtx() {} };
+      bandOf: () => 'wood', regionOf: () => 'cave', roomFeed() {}, roomSound() {}, noteExitsChanged() {}, refreshRoomCtx() {}, fxPose() {} };
     let t = 2.2e12;
     const FAR = 9e15;
     const ways = (w) => ev.set('cave-ways', { phase: 'idle', until: Number.MAX_SAFE_INTEGER, data: JSON.stringify({ falls: [], stone: [], shut: [], level: 0, levelAt: t, nextFallAt: FAR, nextStoneAt: FAR, ...w }) });
@@ -8165,7 +8165,7 @@ try {
     };
     const ev = new Map();
     const z = { world: { ...build(), mobTemplates: new Map() }, events: ev, creatures: new Map(), openDoors: new Set(), variantBase: new Map(),
-      bandOf: () => 'wood', regionOf: () => 'cave', roomFeed() {}, roomSound() {}, noteExitsChanged() {}, refreshRoomCtx() {} };
+      bandOf: () => 'wood', regionOf: () => 'cave', roomFeed() {}, roomSound() {}, noteExitsChanged() {}, refreshRoomCtx() {}, fxPose() {} };
     let t = 2.3e12;
     ev.set('cave-ways', { phase: 'idle', until: Number.MAX_SAFE_INTEGER, data: JSON.stringify({ falls: [], stone: [], shut: [], level: 0, levelAt: t, nextFallAt: 9e15, nextStoneAt: t }) });
     const S = [...caveShift.STONE_ROOMS].filter((r) => z.world.rooms.has(r));
@@ -8236,7 +8236,7 @@ try {
     let n = 0;
     for (const r of ids) for (let i = 0; i < 5; i++) creatures.set('r' + n, { id: 'r' + n++, templateId: 'rat', roomId: r, hp: 5, target: null });
     const z = { world: { exits, rooms: new Map(), entryRooms: new Set(['g']), safeRooms: new Set(), mobTemplates: new Map([['brood-rat', { id: 'brood-rat', max_hp: 16 }]]), mobSpawns: Array.from({ length: 25 }, () => ({ template_id: 'rat' })) },
-      creatures, sessions: new Map(), noteCreaturesChanged() {}, roomFeed() {}, roomSound() {}, refreshRoomCtx() {}, regionOf: () => 'den', bandOf: () => 'den', events: new Map(),
+      creatures, sessions: new Map(), noteCreaturesChanged() {}, roomFeed() {}, roomSound() {}, refreshRoomCtx() {}, fxPose() {}, regionOf: () => 'den', bandOf: () => 'den', events: new Map(),
       nearby(src, max) { const d = new Map([[src, 0]]), q = [src]; for (let k = 0; k < q.length; k++) { if (d.get(q[k]) >= max) continue; for (const e of exits.get(q[k]) ?? []) if (!d.has(e.to_room)) { d.set(e.to_room, d.get(q[k]) + 1); q.push(e.to_room); } } return d; } };
     for (let i = 0; i < 5; i++) creatures.set('more' + i, { id: 'more' + i, templateId: 'rat', roomId: 'x20', hp: 5, target: null }); // ten rats: a full room
     const bodies = creatures.size, perRoom = () => ids.map((r) => [...creatures.values()].filter((c) => c.roomId === r).length);
@@ -8716,7 +8716,7 @@ try {
       const feed = [];
       const z = { world, creatures: new Map(), traces: new Map([['b', traces]]), groups: { at: 0, packs: {}, gone: {} },
         creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r && c.aloft === undefined),
-        roomFeed: (_, t) => feed.push(t), roomSound() {}, refreshRoomCtx() {}, feed };
+        roomFeed: (_, t) => feed.push(t), roomSound() {}, refreshRoomCtx() {}, fxPose() {}, feed };
       for (const [id, t, extra] of list) z.creatures.set(id, { id, templateId: t, roomId: 'b', hunger: 50, hp: 30, nextWanderAt: 0, ...extra });
       return z;
     };
@@ -8799,7 +8799,7 @@ try {
     const tm = (id, name) => [id, { id, name, max_hp: 20 }];
     const z = { world: { mobTemplates: new Map([tm('the-follower', 'the follower'), tm('scarp-raven', 'a scarp raven')]), variantBase: new Map() },
       traces: new Map(), groups: {}, creatures: new Map([['f', follower], ['v', raven]]),
-      creaturesInRoom: () => [follower, raven], roomFeed: (r, t) => fed.push(t), roomSound: (r, t) => sounds.push(t), refreshRoomCtx: () => {} };
+      creaturesInRoom: () => [follower, raven], roomFeed: (r, t) => fed.push(t), roomSound: (r, t) => sounds.push(t), refreshRoomCtx: () => {}, fxPose: () => {} };
     const rnd = crypto.getRandomValues; crypto.getRandomValues = (a) => { a.fill(0); return a; }; // the game's dice, not Math.random: every roll lands
     try { assert.equal(await holdBody(z, follower, now, async (c) => fled.push(c.id)), true, 'the follower takes its turn on the raven'); } finally { crypto.getRandomValues = rnd; }
     assert.deepEqual(fled, ['v'], 'the raven gives up the body and goes');
@@ -9002,7 +9002,7 @@ try {
     const scene = (list, traces = [{ kind: 'remains', label: 'a red hind', at: now - 1000, meat: 30 }]) => {
       const z = { world, variantBase, creatures: new Map(), traces: new Map([['b', traces]]), groups: { at: 0, packs: {}, gone: {} },
         creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r && c.aloft === undefined),
-        roomFeed() {}, roomSound() {}, refreshRoomCtx() {} };
+        roomFeed() {}, roomSound() {}, refreshRoomCtx() {}, fxPose() {} };
       for (const [id, t, extra] of list) z.creatures.set(id, { id, templateId: t, roomId: 'b', hunger: 50, hp: 30, nextWanderAt: 0, ...extra });
       return z;
     };
@@ -9056,7 +9056,7 @@ try {
       const z = { world, nearby, regionOf: () => 'mountain', variantBase: new Map(), creatures: new Map(), sessions: new Map(),
         arrivals: new Map(), herds: new Map(), traces: new Map([['m6', traces]]), ground: new Map(), groups: { at: 0, packs: { p: { line: 'hill-wolf', home: 'm6', size: 4, peak: 2 } }, gone: {} },
         withinRadius: (a, b, n) => nearby(b, n).has(a), creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r),
-        roomFeed: (_, t) => feed.push(t), roomSound() {}, fxFed() {}, fxDied() {}, fxClash() {}, refreshRoomCtx() {}, noteCreaturesChanged() {}, addTrace() {}, stampFresh() {}, feed };
+        roomFeed: (_, t) => feed.push(t), roomSound() {}, fxFed() {}, fxDied() {}, fxClash() {}, refreshRoomCtx() {}, fxPose() {}, noteCreaturesChanged() {}, addTrace() {}, stampFresh() {}, feed };
       const base = { templateId: 'hill-wolf', roomId: 'm6', home: 'm6', hunger: 80, hp: 30, nextWanderAt: 0, group: 'p' };
       z.wolf = { ...base, id: 'w', ...wolfExtra };
       z.fox = { templateId: 'hill-fox', id: 'f', roomId: 'm6', home: 'm7', hunger: 10, hp: 20, nextWanderAt: 0, ...foxExtra };
@@ -9170,7 +9170,7 @@ try {
     const mk = () => {
       const feed = [];
       const z = { world, nearby, feed, regionOf: () => 'mountain', variantBase: new Map(), creatures: new Map(), sessions: new Map(), traces: new Map(),
-        groups: { at: 0, packs: {}, gone: {} }, noteCreaturesChanged() {}, refreshRoomCtx() {}, roomFeed: (r, t) => feed.push([r, t]),
+        groups: { at: 0, packs: {}, gone: {} }, noteCreaturesChanged() {}, refreshRoomCtx() {}, fxPose() {}, roomFeed: (r, t) => feed.push([r, t]),
         posed: [], fxPose(r, id, p) { this.posed.push([r, id, p]); },
         creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r && c.aloft === undefined) };
       return z;
@@ -9288,7 +9288,7 @@ try {
     const mk = () => {
       const feed = [];
       const z = { world, nearby, feed, regionOf: () => 'mountain', variantBase: new Map(), creatures: new Map(), sessions: new Map(), traces: new Map(),
-        groups: { at: 0, packs: {}, gone: {} }, noteCreaturesChanged() {}, refreshRoomCtx() {}, roomFeed: (r, t) => feed.push([r, t]),
+        groups: { at: 0, packs: {}, gone: {} }, noteCreaturesChanged() {}, refreshRoomCtx() {}, fxPose() {}, roomFeed: (r, t) => feed.push([r, t]),
         posed: [], fxPose(r, id, p) { this.posed.push([r, id, p]); },
         creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r && c.aloft === undefined) };
       return z;
@@ -9764,7 +9764,7 @@ try {
       itemTemplates: new Map([item('cargo-plate', 'epic', 'armor'), item('chain-lined-mantle', 'epic', 'cloak'), item('grave-glaive', 'epic')]),
       caches: [{ keyItem: 'strongbox-key', roomId: 'rd', loot: [{ itemId: 'cargo-plate', chance: 0.06 }] }, { keyItem: 'clerks-key', roomId: 'rd', loot: [{ itemId: 'grave-glaive', chance: 0.05 }] }] };
     assert.deepEqual(findsMod.pool(roadWorld, 'road', 'epic'), ['cargo-plate', 'chain-lined-mantle', 'grave-glaive'], "the road's epic find is one of three: the two from the clerk's chests are given to its draw by name");
-    const mkz = () => ({ world, ground: new Map([['w0', ['wood-rare']]]), roamed: new Set(), finds: new Set(), nextFindAt: 0, groundRolled: new Map(), rollTraits: () => 'keen', refreshRoomCtx() {} });
+    const mkz = () => ({ world, ground: new Map([['w0', ['wood-rare']]]), roamed: new Set(), finds: new Set(), nextFindAt: 0, groundRolled: new Map(), rollTraits: () => 'keen', refreshRoomCtx() {}, fxPose() {} });
     const real = crypto.getRandomValues;
     const miss = () => { crypto.getRandomValues = (a) => { a.fill(0xffffffff); return a; }; };
     const hit = () => { crypto.getRandomValues = (a) => { a.fill(0); return a; }; };
@@ -9900,7 +9900,7 @@ try {
   check('a crude map left on the floor goes to pulp inside the hour; one in a pack, or any other map, is untouched (2026-11-13)', () => {
     const fed = [];
     const z = { rot: [], ground: new Map([['boat', ['crude-map', 'oar']]]), groundInstances: new Map([['hall', [{ itemId: 'crude-map', journalId: 'm1' }, { itemId: 'surveyor-map', journalId: 'm2' }, { itemId: 'hunters-journal', journalId: 'j1' }]]]),
-      roomFeed: (room, text) => fed.push([room, text]), refreshRoomCtx() {} };
+      roomFeed: (room, text) => fed.push([room, text]), refreshRoomCtx() {}, fxPose() {} };
     z.dropInstance = (room, itemId) => { const h = z.groundInstances.get(room) ?? []; h.push({ itemId }); z.groundInstances.set(room, h); };
     const armed = []; z.armStrayDecay = (room) => armed.push(room);
     const t0 = 10_000_000;
@@ -10167,7 +10167,7 @@ try {
         mobSpawns: [{ template_id: 'scarp-raven', room_id: 'm1' }, { template_id: 'scarp-raven', room_id: 'm2' }, { template_id: 'scarp-raven', room_id: 'w1' }, { template_id: 'scarp-raven', room_id: 'w2' }] };
       const z = { world, creatures: new Map(), sessions: new Map(), arrivals: new Map([['scarp-raven', 0]]), variantBase: new Map(), groups: { at: 0, packs: {}, gone: {} },
         regionOf: (r) => reg[r] ?? 'wood', roomDist: () => 1, nearby: (from) => new Map([[from, 0]]), rollCarry: () => undefined,
-        noteCreaturesChanged() {}, roomFeed() {}, roomSound() {}, refreshRoomCtx() {}, roomFeedBands() {} };
+        noteCreaturesChanged() {}, roomFeed() {}, roomSound() {}, refreshRoomCtx() {}, fxPose() {}, roomFeedBands() {} };
       for (const [id, home] of [['a', 'w3'], ['b', 'w4'], ['c', 'm3']]) z.creatures.set(id, { id, templateId: 'scarp-raven', roomId: home, home, hp: 20, hunger: 0 });
       applyArrivals(z, 1, true);
       const born = [...z.creatures.values()].filter((c) => !['a', 'b', 'c'].includes(c.id));
@@ -10287,8 +10287,8 @@ try {
 
   check('a rebuilt room draws each creature as it is at once: a lurker stays faint when something beside it dies (2026-11-14)', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
-    assert.match(pub, /applyState\(doing\);\n  fitMobRow\(\);\n(?:  \/\/.*\n)*  stepAnims\(\);\n  runAnims\(\);\n\}/, 'the pose, the fade and the place are drawn before the clock ticks');
-    assert.match(pub, /a\.el\.style\.opacity = a\.state === "lurk" && a\.phase !== "attack" && a\.phase !== "death" \? String\(LURK_FADE\) : "";/, 'and that step is what fades a lurker');
+    assert.match(pub, /applyState\(doing\);\n(?:  .*landDue.*\n|  \/\/.*\n|  for \(var l0 .*\n|  \}\n|    .*\n|      .*\n)*  fitMobRow\(\);\n(?:  \/\/.*\n)*  stepAnims\(\);\n  runAnims\(\);\n\}/, 'the pose, the fade and the place are drawn before the clock ticks');
+    assert.match(pub, /a\.el\.style\.opacity = a\.away && [^\n]*\n\s+: a\.state === "lurk" && a\.phase !== "attack" && a\.phase !== "death" \? String\(LURK_FADE\) : "";/, 'and that step is what fades a lurker');
   });
 
   check('everything in a room is drawn: five in the Carrion Gallery showed four (2026-11-14)', () => {
@@ -10495,7 +10495,7 @@ try {
   await checkAsync('a spare rusting through in the pack says the pack, not your grip (2026-11-17)', async () => {
     const said = [];
     const db = { prepare: () => ({ bind: () => ({ run: async () => ({}) }) }) };
-    const z = Object.assign(Object.create(ZoneDO.prototype), { env: { DB: db }, send: (_s, t) => said.push(t), sendStatus() {}, refreshRoomCtx() {} });
+    const z = Object.assign(Object.create(ZoneDO.prototype), { env: { DB: db }, send: (_s, t) => said.push(t), sendStatus() {}, refreshRoomCtx() {}, fxPose() {} });
     const tmpl = { id: 'widow-maker', name: 'a widow-maker', slot: 'weapon', traits: '' };
     const spare = { rowId: 'r1', itemId: 'widow-maker', condition: 36, equipped: false, serial: null };
     const session = { roomId: 'x', items: [spare] };
@@ -10610,7 +10610,7 @@ try {
     assert.match(zd, /\["rat", 1\]/); assert.match(zd, /\["stone-adder", 1\]/); assert.match(zd, /\["rat-king", 8\]/);
     // a dead adder feeds a wolf an adder's worth, not twenty-two
     const mobTemplates = new Map([['stone-adder', { id: 'stone-adder', name: 'a stone adder', max_hp: 22 }], ['grey-wolf', { id: 'grey-wolf', name: 'a grey wolf', max_hp: 26 }], ['skeleton', { id: 'skeleton', name: 'a rattling skeleton', max_hp: 20 }]]);
-    const mk = (prey) => ({ world: { mobTemplates }, creatures: new Map(), traces: new Map([['r', [{ kind: 'remains', at: 1, prey }]]]), fxFed() {}, refreshRoomCtx() {}, roomFeed() {}, roomSound() {}, sessions: new Map() });
+    const mk = (prey) => ({ world: { mobTemplates }, creatures: new Map(), traces: new Map([['r', [{ kind: 'remains', at: 1, prey }]]]), fxFed() {}, refreshRoomCtx() {}, fxPose() {}, roomFeed() {}, roomSound() {}, sessions: new Map() });
     let z = mk('stone-adder');
     const w = { id: 'w', templateId: 'grey-wolf', roomId: 'r', hunger: 90, hp: 1, fed: 9, nextWanderAt: 0 }; z.creatures.set('w', w);
     scavengerFeeds(z, w, true);
@@ -10626,7 +10626,7 @@ try {
   check('a raven eats a body in one sitting, with one line, and starts no meal while it eats (2026-11-18)', () => {
     const mobTemplates = new Map([['scarp-raven', { id: 'scarp-raven', name: 'a scarp raven', max_hp: 20 }], ['roe-deer', { id: 'roe-deer', name: 'a roe deer', max_hp: 16 }]]);
     const lines = [];
-    const z = { world: { mobTemplates }, creatures: new Map(), traces: new Map([['r', [{ kind: 'remains', at: 1, prey: 'roe-deer' }]]]), fxFed() {}, refreshRoomCtx() {}, roomFeed(_r, t) { lines.push(t); }, roomSound() {}, sessions: new Map() };
+    const z = { world: { mobTemplates }, creatures: new Map(), traces: new Map([['r', [{ kind: 'remains', at: 1, prey: 'roe-deer' }]]]), fxFed() {}, refreshRoomCtx() {}, fxPose() {}, roomFeed(_r, t) { lines.push(t); }, roomSound() {}, sessions: new Map() };
     const c = { id: 'c', templateId: 'scarp-raven', roomId: 'r', hunger: 100, hp: 20, fed: 0, nextWanderAt: 0 };
     z.creatures.set('c', c);
     for (let i = 0; i < 10; i++) scavengerFeeds(z, c, false);
@@ -11673,7 +11673,7 @@ try {
     };
     const feed = [];
     const mk = (events, creatures = new Map()) => ({ world: { ...build(), mobTemplates: new Map([['digger', { id: 'digger', name: 'a digger' }]]) }, events, creatures, openDoors: new Set(), variantBase: new Map(), sessions: new Map(),
-      mapGrid: 'stale', exitsVersion: 0, bandOf: () => 'wood', regionOf: () => 'cave', roomFeed(r, l) { feed.push(l); }, roomSound() {}, noteExitsChanged() { this.exitsVersion++; }, refreshRoomCtx() {}, sendCtx() {} });
+      mapGrid: 'stale', exitsVersion: 0, bandOf: () => 'wood', regionOf: () => 'cave', roomFeed(r, l) { feed.push(l); }, roomSound() {}, noteExitsChanged() { this.exitsVersion++; }, refreshRoomCtx() {}, fxPose() {}, sendCtx() {} });
     const FAR = 9e15;
     let t = 2_000_000_000_000;
     // a floor that has shifted many times
@@ -12093,7 +12093,7 @@ try {
       const exits = new Map([['web-a', [{ dir: 'east', to_room: 'web-b' }]], ['web-b', [{ dir: 'west', to_room: 'web-a' }]]]);
       const spider = { id: 's1', templateId: 'cave-spider', roomId: 'web-a', hp: 10, ...state };
       const z = { events: new Map(), creatures: new Map([['s1', spider]]), variantBase: new Map(), world: { rooms, exits, mobTemplates: new Map([['cave-spider', { name: 'a cave spider' }]]) },
-        regionOf: () => 'cave', roomFeed() {}, refreshRoomCtx() {}, noteExitsChanged() {} };
+        regionOf: () => 'cave', roomFeed() {}, refreshRoomCtx() {}, fxPose() {}, noteExitsChanged() {} };
       for (let i = 0; i < 1500; i++) T_cavework.tick(z, spinAt += 61_000);
       return T_cavework.lookLines(z, 'web-a').some((l) => /Silk is strung/.test(l));
     };
@@ -12129,7 +12129,7 @@ try {
       assert.ok(T_worldwork.FISH_EATERS[base] && T_worldwork.FISH_EATERS[rare], rare + ' fishes as the ' + base + ' does');
     }
     const ground = new Map([['the-first-pier', ['salt-fish']]]), gfed = [];
-    const gz = { ground, roamed: new Set(), roomFeed: (_r, t) => gfed.push(t), refreshRoomCtx() {}, world: { itemTemplates: new Map([['salt-fish', { name: 'a strip of salt-fish', lure: 1 }]]) } };
+    const gz = { ground, roamed: new Set(), roomFeed: (_r, t) => gfed.push(t), refreshRoomCtx() {}, fxPose() {}, world: { itemTemplates: new Map([['salt-fish', { name: 'a strip of salt-fish', lure: 1 }]]) } };
     let took = false;
     for (let i = 0; i < 100 && !took; i++) took = T_worldwork.gullTakes(gz, 'the-first-pier', 'black-backed-gull');
     assert.ok(took && /^A black-backed gull comes down/.test(gfed[0]), 'the black-back has the food too, as itself');
@@ -13150,7 +13150,7 @@ try {
     const z = {
       world: { mobTemplates: new Map([['the-drake', tmpl]]) }, creatures: new Map([['d1', drake]]), sessions: new Map([['you', you]]),
       regionOf: (r) => (r === 'ring' ? 'mountain' : 'road'), roomFeed: (r, t) => lines.push(t), roomSound() {}, send() {}, outOfWorld: () => false, shelteredInDen: () => false,
-      creatureNoise() {}, noteCreaturesChanged() {}, refreshRoomCtx() {},
+      creatureNoise() {}, noteCreaturesChanged() {}, refreshRoomCtx() {}, fxPose() {},
     };
     assert.equal(T_drakeAfield(drake), 'field', 'down on the ground where it killed');
     T_drakePassage(z, now);
@@ -13190,7 +13190,7 @@ try {
         const z = {
           world: { mobTemplates: new Map([[id, tmpl], ['red-deer', { id: 'red-deer', name: 'a red deer', max_hp: 30 }]]) }, creatures, sessions: new Map([['you', you]]),
           regionOf: (r) => (r === 'ring' ? 'mountain' : 'road'), roomFeed() {}, roomSound() {}, send() {}, outOfWorld: () => false, shelteredInDen: () => false,
-          creatureNoise() {}, noteCreaturesChanged() {}, refreshRoomCtx() {}, creaturesInRoom: (r) => [...creatures.values()].filter((c) => c.roomId === r),
+          creatureNoise() {}, noteCreaturesChanged() {}, refreshRoomCtx() {}, fxPose() {}, creaturesInRoom: (r) => [...creatures.values()].filter((c) => c.roomId === r),
         };
         return { z, drake, you };
       };
@@ -13236,6 +13236,55 @@ try {
     assert.doesNotMatch(stoop, /creature\.hunger = 0;/, 'the stoop does not fill it');
     assert.match(stoop, /const kd = eatsOffKill\(z, creature, victim\.templateId, now\);/, 'it eats the kill by size, off the body');
     assert.match(ai, /if \(drakeAfield\(creature\) !== undefined\) \{\n    const here = new Set\(z\.creaturesInRoom\(creature\.roomId\)\.map\(\(c\) => c\.templateId\)\.filter\(\(id\) => drakeEats\(z, id, !!creature\.manHunter\)\)\);/, 'and on the ground it hunts what it would have stooped on');
+  });
+
+  check('the drake\'s catch: it comes down first and the kill dies at touchdown, not before (2026-12-11)', () => {
+    const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    const stoop = ai.slice(ai.indexOf('function drakeStoops('), ai.indexOf('export function drakeAfield('));
+    const pose = stoop.indexOf('z.fxPose(roomId, creature.templateId, "landing");');
+    assert.ok(pose > 0, 'the stoop sends its landing');
+    assert.ok(pose < stoop.indexOf('preyFalls(z, victim, vt, creature.templateId);'), 'before the kill\'s death');
+    assert.ok(pose < stoop.indexOf('z.refreshRoomCtx(roomId);'), 'and before the room is sent');
+    assert.equal(stoop.split('"landing"').length - 1, 1, 'once');
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const beat = pub.slice(pub.indexOf('function mobBeat('), pub.indexOf('function mobBeat(') + 3000);
+    assert.match(beat, /if \(!here\) \{ landDue\[posed\[q\]\] = Date\.now\(\) \+ LAND_DUE_MS; landOpen = true; \}/, 'a landing for one not drawn yet is kept');
+    assert.match(beat, /if \(died && died\.length && landOpen\) \{\n    if \(!landDeaths\) setTimeout\(landTouchdown, LAND_S \* 1000\);/, 'and the kill under it dies at touchdown');
+    assert.match(pub, /landDue = \{\}; landOpen = false;/, 'only a death between the landing and its room: any other death falls when it happens');
+    assert.match(pub, /dead\.splice\(hk, 1\); heldSlots\.push\(ids\.length\); ids\.push\(landDeaths\[h0\]\);/, 'the one kept standing is marked by its place');
+    assert.match(pub, /if \(heldSlots\.indexOf\(anims\[l0\]\.slot\) >= 0\) anims\[l0\]\.heldKill = true;/, 'on the sprite');
+    const touch = pub.slice(pub.indexOf('function landTouchdown('), pub.indexOf('function mobBeat('));
+    assert.match(touch, /if \(!a\.heldKill \|\| a\.phase === "death"\) continue;/, 'and only that one dies at touchdown, not another of its kind or one in the next room');
+    assert.doesNotMatch(touch, /mobBeat\(null, null, d\)/, 'not the first of its kind by name');
+    const paint = pub.slice(pub.indexOf('function paintMobs('), pub.indexOf('function fitMobRow('));
+    assert.match(paint, /ids\.push\(landDeaths\[h0\]\);/, 'standing until then');
+    assert.match(paint, /anims\[l0\]\.phase = "pose"; anims\[l0\]\.t = 0; anims\[l0\]\.poseAs = "landing";/, 'and the drake is drawn coming down from its first frame');
+    assert.ok(paint.indexOf('anims[l0].poseAs = "landing"') < paint.indexOf('\n  stepAnims();'), 'before that first frame is drawn');
+  });
+
+  check('every flight is drawn: seen to take off and go, seen to land before it stands, seen to fall when killed up there (2026-12-11)', () => {
+    const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    const fl = readFileSync(new URL('../src/flight.ts', import.meta.url), 'utf8');
+    const fn = (src, name) => { const i = src.indexOf('function ' + name + '('); return src.slice(i, src.indexOf('\n}\n', i)); };
+    const before = (body, a, b, what) => { const i = body.indexOf(a), j = body.indexOf(b); assert.ok(i > 0 && j > i, what); };
+    before(fn(fl, 'takeOff'), 'z.fxPose(from, c.templateId, "away", c.id);', 'z.refreshRoomCtx(from);', 'a bird taking off is seen to go, before the room drops it');
+    before(fn(fl, 'land'), 'z.fxPose(to, c.templateId, "landing");', 'z.refreshRoomCtx(to);', 'a bird landing comes down before it is drawn standing');
+    before(fn(ai, 'drakeGoesHome'), 'z.fxPose(from, creature.templateId, "away", creature.id);', 'z.refreshRoomCtx(from);', 'the drake going home is seen to take off');
+    before(fn(ai, 'drakeLands'), 'z.fxPose(creature.roomId, creature.templateId, "landing");', 'z.refreshRoomCtx(creature.roomId);', 'the drake landing home comes down into the ring');
+    const lift = ai.slice(ai.indexOf('// ---- it goes ----'), ai.indexOf('// ---- it goes ----') + 3000);
+    before(lift, 'z.fxPose(creature.roomId, creature.templateId, "away", creature.id);', 'z.refreshRoomCtx(creature.roomId);', 'the drake leaving the summit to hunt is seen to go');
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const beat = pub.slice(pub.indexOf('function mobBeat('), pub.indexOf('function mobBeat(') + 900);
+    assert.match(beat, /aw\.away = true; aw\.state = "aloft"; aw\.upT = 0;[^\n]*\n[^\n]*\n\s+mobHold = Math\.max\(mobHold, Date\.now\(\) \+ AWAY_S \* 1000\);/, 'the page takes it up and holds the room until it is gone');
+    assert.match(pub, /if \(a\.away && a\.phase !== "death" && \(a\.upT \|\| 0\) > 0\.8\) air \+= \(a\.upT - 0\.8\) \* AWAY_RISE \* lift;/, 'climbing on out of the picture');
+    assert.match(pub, /if \(oldA\[a1\]\.away\) continue;/, 'and one of its kind left behind does not go up with it');
+    assert.match(pub, /a\.fallFrom = a\.air > 0\.02 \? a\.air : 0;/, 'killed in the air, it falls from the height it was drawn at');
+    assert.match(pub, /if \(a\.phase === "death" && a\.fallFrom\) air = a\.fallFrom \* \(1 - Math\.min\(t \/ FALL_S, 1\)\);/, 'over FALL_S, not in one frame');
+    assert.match(pub, /a\.air = p\.air;/, 'the height is kept as it is drawn');
+    assert.match(pub, /if \(a\.el\) \{\n\s+var fdrop[^\n]*\n\s+a\.el\.style\.backgroundPositionX = \(a\.spec\.f\.death [^\n]*\n[^\n]*\n[^\n]*\n\s+if \(!a\.fallFrom\) a\.el\.style\.transform/, 'its death frame at once, even falling');
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zone, /posed: \[templateId\], pose, pw: who \}/, 'the server says which one of its kind went');
+    assert.match(pub, /var pwSlot = pw \? mobWho\.indexOf\(pw\) : -1;/, 'and the page lifts that one');
   });
 
   console.log(`\n${passed} regression checks pass`);

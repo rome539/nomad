@@ -148,6 +148,7 @@ function takeOff(z: ZoneDO, c: Creature, to: string, dist: number, now: number):
   c.awayUntil = undefined; c.awayAt = undefined;
   c.huntFor = undefined;
   z.noteCreaturesChanged();
+  z.fxPose(from, c.templateId, "away", c.id); // seen to take off and go up out of the picture (public.ts), before the room drops it
   z.refreshRoomCtx(from);
 }
 
@@ -184,8 +185,10 @@ function land(z: ZoneDO, c: Creature, now: number): void {
   }
   z.noteCreaturesChanged();
   z.roomFeed(to, `${cap(t.name)} comes down out of the sky.`, undefined, false);
+  // the picture brings it down too (public.ts): sent BEFORE the room (2026-12-11), or it
+  // was drawn standing for a moment, then jumped into the sky to come down
+  z.fxPose(to, c.templateId, "landing");
   z.refreshRoomCtx(to);
-  z.fxPose(to, c.templateId, "landing"); // and the picture brings it down too (public.ts)
 }
 
 export function tick(z: ZoneDO, now: number): void {
