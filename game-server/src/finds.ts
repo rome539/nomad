@@ -14,6 +14,7 @@
 import type { ZoneDO } from "./zone";
 import type { ItemTemplate, World } from "./world";
 import { chance, randInt } from "./rng";
+import * as floorstamp from "./floorstamp";
 import {
   FIND_SLOTS, FIND_ROLL_MIN_MS, FIND_ROLL_MAX_MS, FIND_NEVER, FIND_CHEST_KEYS, FIND_ALSO,
   GEAR_REGROW_ODDS, RARE_REGROW_ODDS, EPIC_REGROW_ODDS,
@@ -112,7 +113,7 @@ export function tickFinds(z: ZoneDO, now: number): void {
         z.roamed.add(key);
         z.finds.add(key);
         const rolled = z.rollTraits(world.itemTemplates.get(itemId));
-        if (rolled) z.groundRolled.set(key, rolled); else z.groundRolled.delete(key);
+        floorstamp.lay(z, itemId, roomId, { r: rolled || undefined }); // its own copy, over any already lying here (B26)
         z.refreshRoomCtx(roomId);
       }
     }

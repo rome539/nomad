@@ -131,13 +131,15 @@ export async function attackPlayer(z: ZoneDO, session: Session, other: Session):
   // 171). Fires on the SWING, not the kill: the betrayal is drawing on your host
   // at all, and a failed murder must not be cheaper than a successful one.
   await den.bloodDrawn(z, session.roomId, session, other);
-  if (unaware) await swingAt(z, session, other, { body: true, ambush: true });
+  // the opener is a blow landing like any other: the crowd cap holds it too (B44)
+  const opened = unaware && z.canLandBlow(other.pubkey);
+  if (opened) await swingAt(z, session, other, { body: true, ambush: true });
   // A heavy blunt opener was the whole beat (2026-08-20): the same cost the
   // PvE opener pays (zone.ts sets openedHeavy for a stun weapon's ambush) —
   // tickPvp consumes the flag and skips the next round's swings, so a skull-
   // headed maul doesn't get the free ×1.5 AND the full round on top.
   const openerWeapon = z.equippedItem(session, "weapon");
-  if (unaware && other.hp > 0 && openerWeapon && openerWeapon.tmpl.stun > 0) {
+  if (opened && other.hp > 0 && openerWeapon && openerWeapon.tmpl.stun > 0) {
     session.openedHeavy = true;
   }
   z.refreshRoomCtx(session.roomId);

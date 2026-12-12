@@ -282,7 +282,11 @@ function skyClears(z: ZoneDO, band: string, sky: string | undefined): void {
 // is up the wet spell keeps its clear sky without it, and the ground hears so.
 function tickRainbows(z: ZoneDO, now: number): void {
   for (const [key, e] of z.events) {
-    if (!key.startsWith(AFTER_PREFIX) || !e.data || !e.data.startsWith("clear:") || e.until <= now) continue;
+    if (!key.startsWith(AFTER_PREFIX)) continue;
+    // The wet ground dried: every reader asks until > now, so the entry is done.
+    // Left in, its "aftermath" kept the world on its busy beat forever (B9).
+    if (e.until <= now) { z.events.delete(key); continue; }
+    if (!e.data || !e.data.startsWith("clear:") || e.until <= now) continue;
     if (now < Number(e.data.slice(6))) continue;
     e.data = "clear";
     const band = key.slice(AFTER_PREFIX.length);
@@ -544,7 +548,7 @@ export function foggy(z: ZoneDO, roomId: string): boolean {
     // THE CLOUD-DOWN is the mountain's own fog (8a): the cloud base descends and
     // the high tiers white-out. It rides this same chain — spot odds down both
     // ways, unreadable shapes — at altitude instead of under a canopy.
-    || (phaseOf(z, "clouddown") === "active" && z.world!.rooms.get(roomId)?.region === "mountain");
+    || (phaseOf(z, "clouddown") === "active" && OUTDOOR_ROOMS.has(roomId) && z.world!.rooms.get(roomId)?.region === "mountain");
 }
 
 // THE EEL RUN (8b). The new-moon night is when the eels move — real eel
@@ -597,7 +601,7 @@ export function coldBites(z: ZoneDO, roomId: string): boolean {
   return (phaseOf(z, "cold") === "active" && ((OUTDOOR_ROOMS.has(roomId) && wxCovers(z, "cold", roomId)) || deepRoom(z, roomId)))
     // THE SNOW KEEPS THE COLD (5d): the season outlasts the weather that made
     // it, so the mountain's cold tax holds while the snow lies.
-    || (z.snowUntil > Date.now() && z.world!.rooms.get(roomId)?.region === "mountain");
+    || (z.snowUntil > Date.now() && OUTDOOR_ROOMS.has(roomId) && z.world!.rooms.get(roomId)?.region === "mountain");
 }
 
 // THE HIGH GROUND IS COLD (rome, 2026-11-11: the top of the mountain is cold,
@@ -1072,7 +1076,8 @@ export function skyClause(z: ZoneDO, roomId: string): string {
     if (ecl === "active") return " " + pick(region === "mountain" ? ECLIPSE_MOUNTAIN_LINES : ECLIPSE_TOTAL_LINES);
     return " " + pick(ECLIPSE_AFTER_LINES);
   }
-  if (isBloodMoon()) return " " + pick(BLOOD_MOON_LINES);
+  // the moon only when it can be seen, as the ambient and the picture (B14)
+  if (isBloodMoon() && !weatherNow(z, roomId)) return " " + pick(BLOOD_MOON_LINES);
   if (region === "wood") {
     switch (phaseOf(z, "rut")) {
       case "telegraph": return " Somewhere off through the trees a stag is roaring, and being answered.";
@@ -1263,7 +1268,7 @@ export function skyLook(z: ZoneDO, roomId: string, arg?: string): string | null 
   // THE RED NIGHT answers what you looked at (rome, 2026-11-05: sky, clouds,
   // stars and moon all gave the same moon line). The moon is the moon's line;
   // the rest say what the picture shows under it. The sun falls through to its own.
-  if (isNight() && isBloodMoon()) {
+  if (isNight() && isBloodMoon() && !weatherNow(z, roomId)) {
     const w = (arg ?? "").trim().toLowerCase().replace(/^the /, "");
     if (/^(stars?)$/.test(w)) return BLOOD_MOON_STARS;
     if (/^(clouds?)$/.test(w)) return BLOOD_MOON_CLOUDS;
@@ -1450,7 +1455,7 @@ export function dayLine(z: ZoneDO, roomId: string, now = Date.now()): string {
 
 // IS THE SUN OUT over this room: day, no eclipse, no cover, nothing in the air.
 export function sunOut(z: ZoneDO, roomId: string, now = Date.now()): boolean {
-  return !isNight(now) && eclipsePhase(now) !== "active" && !skyCovered(now) && !weatherNow(z, roomId);
+  return OUTDOOR_ROOMS.has(roomId) && !isNight(now) && eclipsePhase(now) !== "active" && !skyCovered(now) && !weatherNow(z, roomId);
 }
 
 // WHAT THE PICTURE HAS IN THE AIR over an open room, in its own order (zone
@@ -1636,6 +1641,17 @@ export function eventAmbient(z: ZoneDO, roomId: string): string | null {
   // exactly this band should speak before the general outdoor weather does,
   // or the wood would report fog while the woodward walked through it.
   const region = z.world!.rooms.get(roomId)?.region;
+  // Under a roof (a bear cave, the charcoal hut, the Kept Room) the ground's
+  // weather and seasons stay outside; only a fever reaches in (B13).
+  const open = OUTDOOR_ROOMS.has(roomId);
+  if (!open) {
+    const fb = region === "wood" || region === "den" || region === "crossing" || region === "mountain" ? region : "";
+    if (fb && feverPhase(z, fb) === "active") {
+      const graves = fb === "wood" ? "" : fb === "den" ? FEVER_RAT_HOME : feverGravesOf(fb);
+      return graves && feverrat.rat(z, graves) && chance(FEVER_RAT_AMBIENT_ODDS) ? pick(FEVER_RAT_AMBIENT) : pick(FEVER_AMBIENT);
+    }
+    return null;
+  }
   if (region === "wood") {
     if (phaseOf(z, "walk") === "active") return pick(WALK_AMBIENT);
     if (phaseOf(z, "quiet") === "active") return pick(QUIET_AMBIENT);
@@ -1659,7 +1675,6 @@ export function eventAmbient(z: ZoneDO, roomId: string): string | null {
     if (phaseOf(z, "scree") === "active") return pick(SCREE_AMBIENT);
     if (snowed(z, roomId)) return pick(SNOW_AMBIENT);
   }
-  if (!OUTDOOR_ROOMS.has(roomId)) return null;
   if (crabsOn(z, roomId) === "active") return pick(CRAB_AMBIENT);
   if (region === "crossing" && eelRunOn(z, roomId)) return pick(EEL_RUN_AMBIENT);
   const p = wxPhase(z, "rain", roomId);
@@ -1691,6 +1706,7 @@ export function eventAmbient(z: ZoneDO, roomId: string): string | null {
 // The hooded lantern is the point of the trade — it does not care.
 export function rainSoaksTorch(z: ZoneDO, session: Session): void {
   if (!raining(z, session.roomId)) return;
+  if (z.outOfWorld(session) || z.inDen?.has(session.pubkey)) return; // under a roof (B11)
   if (session.litSource !== "torch" || !z.carriesLight(session)) return;
   session.litUntil = undefined;
   session.litSource = undefined; session.litRow = undefined;
@@ -2313,7 +2329,7 @@ async function tickScree(z: ZoneDO, now: number): Promise<void> {
   // everything, and it is never the thing that kills you.
   if (st.phase === "active") {
     for (const s of [...z.sessions.values()]) {
-      if (s.hp <= 0 || z.outOfWorld(s) || !SCREE_ROOMS.has(s.roomId)) continue;
+      if (s.hp <= 0 || z.outOfWorld(s) || z.inDen?.has(s.pubkey) || !SCREE_ROOMS.has(s.roomId)) continue;
       if (!chance(SCREEFALL_ODDS)) continue;
       s.hp = Math.max(1, s.hp - SCREEFALL_BITE);
       z.send(s, "The slope lets go under you — stone comes down, and the bruise of it stays.", "dmgin");
@@ -2945,7 +2961,7 @@ function openRooms(z: ZoneDO, band: string): string[] {
 }
 // Under the open sky (the picture may still roof it: the page decides the flash).
 function underSky(z: ZoneDO, s: Session): boolean {
-  return !z.outOfWorld(s) && OUTDOOR_ROOMS.has(s.roomId);
+  return !z.outOfWorld(s) && !z.inDen?.has(s.pubkey) && OUTDOOR_ROOMS.has(s.roomId);
 }
 // A STORM IS BORN, now and then, out of the rain over one of its grounds.
 function stormMaybe(z: ZoneDO, rain: EventState, now: number): void {
@@ -3145,12 +3161,7 @@ async function tickRain(z: ZoneDO, now: number): Promise<void> {
   if (st.phase === "active" && st.data === "settled") {
     for (const s of [...z.sessions.values()]) {
       if (!fordUp(z, s.roomId) || !waterBites(z, s, now)) continue;
-      s.hp -= SPATE_BITE;
-      if (s.hp <= 0) {
-        z.send(s, "The rain-fed ford takes your feet and then the rest of you, and the brown water closes over you.", "death big");
-        await z.onPlayerDeath(s, null);
-        continue;
-      }
+      s.hp = Math.max(1, s.hp - SPATE_BITE); // a toll, never a wall: it stops at 1, as the fen does (B16)
       z.send(s, pick([
         `The rain has the ford up — brown water to the knee, running, and pushing at you. [${hpLabel(s.hp, s.maxHp)}]`,
         `The ford is a river under this rain, and every step is a guess. [${hpLabel(s.hp, s.maxHp)}]`,
@@ -3959,7 +3970,7 @@ async function tickCold(z: ZoneDO, now: number): Promise<void> {
   // rotting — a chance to go through, and it is never the ice's fault.
   if (st.phase === "aftermath") {
     for (const s of [...z.sessions.values()]) {
-      if (s.hp <= 0 || z.outOfWorld(s) || !FISHING_SURFACE.has(s.roomId)) continue;
+      if (s.hp <= 0 || z.outOfWorld(s) || z.inDen?.has(s.pubkey) || !FISHING_SURFACE.has(s.roomId)) continue;
       if (!chance(ICE_THAW_ODDS)) continue;
       s.hp = Math.max(1, s.hp - ICE_THAW_BITE);
       z.send(s, "The ice gives under you — you go through to the knee, and the water is a shock that stays with you.", "dmgin");

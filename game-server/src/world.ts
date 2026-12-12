@@ -517,6 +517,15 @@ export async function loadInventory(db: D1Database, pubkey: string): Promise<Car
 export async function setItemCondition(db: D1Database, rowId: string, condition: number): Promise<void> {
   await db.prepare("UPDATE player_items SET condition = ? WHERE id = ?").bind(Math.max(0, Math.round(condition)), rowId).run();
 }
+// ...and the wear on many pieces at once: one trip to the database a hundred
+// rows, not one a piece (a logout, a rebuilt body, a stiffening).
+export async function setItemConditions(db: D1Database, items: { rowId: string; condition: number }[]): Promise<void> {
+  if (!items.length) return;
+  const st = db.prepare("UPDATE player_items SET condition = ? WHERE id = ?");
+  for (let i = 0; i < items.length; i += 100) {
+    await db.batch(items.slice(i, i + 100).map((c) => st.bind(Math.max(0, Math.round(c.condition)), c.rowId)));
+  }
+}
 // What is in a lantern's well, in ms of burning (mig 301).
 export async function setItemFuel(db: D1Database, rowId: string, fuel: number): Promise<void> {
   await db.prepare("UPDATE player_items SET fuel = ? WHERE id = ?").bind(Math.max(0, Math.round(fuel)), rowId).run();

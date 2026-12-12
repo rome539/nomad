@@ -37,6 +37,7 @@ import * as cavework from "./cavework";
 import * as beats from "./beats";
 import * as wildTraits from "./wild-traits";
 import * as light from "./light";
+import * as floorstamp from "./floorstamp";
 import * as events from "./events";
 import * as follow from "./follow";
 import * as pvp from "./pvp";
@@ -446,8 +447,9 @@ async function cookAtGate(z: ZoneDO, session: Session, arg: string): Promise<voi
   if (packIdx !== -1) session.items.splice(packIdx, 1);
   await removeItemRow(z.env.DB, carried.rowId);
   const rowId = uuid();
-  await insertLoot(z.env.DB, rowId, session.pubkey, outId, null);
-  session.items.push({ rowId, itemId: outId, serial: null, equipped: false, condition: 100 });
+  const cookedAt = Math.floor(Date.now() / 1000); // its own clock, in hand as in the save (B37)
+  await insertLoot(z.env.DB, rowId, session.pubkey, outId, null, 100, cookedAt);
+  session.items.push({ rowId, itemId: outId, serial: null, equipped: false, condition: 100, acquiredAt: cookedAt });
   z.send(session, `You lay ${rawT.name} on the brazier's iron and the keeper moves the kettle along without being asked. It comes off in a minute or two: ${world.itemTemplates.get(outId)!.name}. (It will not keep. That is what the racks are for.)`, "gain");
   gatehouseFeed(z, `${session.name} cooks a catch on the brazier.`, session.pubkey);
   z.sendStatus(session);
@@ -1460,8 +1462,11 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     : Math.max(ENTRY_STEALTH_MIN, Math.min(1, moveLoad(z, session) / DODGE_ZERO_AT));
   // Before you slip out, a dormant listener may hear you move for the door
   // and swing as you go — you still leave (if you live), but not always clean.
+  // A death sets hp back to full and moves you to a gate, so "felled" is read
+  // off the death count, not hp (B39: hp <= 0 never held, and the dead walked on).
+  const deathsBefore = session.deaths;
   if (await ai.wakeListeners(z, session, session.roomId, WAKE_EXIT * stealthMult, "hears you move — and swings as you slip past!")) {
-    if (session.hp <= 0) return; // felled on the way out
+    if (session.deaths !== deathsBefore || session.hp <= 0) return; // felled on the way out
   }
   session.target = null;
   session.staggered = false; // the opening closes behind you
@@ -2258,28 +2263,26 @@ export async function cmdGet(z: ZoneDO, session: Session, arg: string, fromDive 
   // Gear on the floor carries the wear it landed with (a dropped or fumbled
   // blade doesn't heal by touching the ground). Un-stamped gear is fresh to the
   // floor — spilled off the dead or seeded here — so it rolls scavenged. Non-gear → 100.
-  const condKey = `${itemId}@${session.roomId}`;
   // A stamp means somebody SAW this arrive — a drop at your feet, a spill off a
   // corpse, a coffer too full to hold it. Unstamped means the world laid it here
   // and no living thing watched it happen, which is the only piece with a
   // history worth telling (the last hand, below).
-  const worldLaid = !z.groundCond.has(condKey);
+  // ONE COPY'S STAMP (B26): the top one comes up with this piece, and the
+  // next copy's own stamp takes its place on the floor (floorstamp.ts).
+  const stamp = floorstamp.lift(z, itemId, session.roomId);
+  const worldLaid = stamp?.c === undefined;
   const condition = worldLaid
     ? rollGearCondition(tmpl.slot, false)
-    : z.groundCond.get(condKey)!;
-  z.groundCond.delete(condKey);
+    : stamp!.c!;
   // An engraved piece keeps its mark through the pickup — the ledger changes
   // hands with the steel (a NEW owner only enters the chain when they SEAL it).
-  const loreId = z.groundLore.get(condKey);
-  z.groundLore.delete(condKey);
+  const loreId = stamp?.l;
   // Whatever this copy rolled when it entered the world rides the stones the
   // same way (099) — a floor piece with no entry is simply plain, never re-rolled.
-  const rolled = z.groundRolled.get(condKey) ?? "";
-  z.groundRolled.delete(condKey);
+  const rolled = stamp?.r ?? "";
   // A heart off the floor is as old as the cut that made it — the stones give
   // back exactly what was set down, still rotting. Anything else is born now.
-  const heartAt = itemId === DEEP_HEART ? z.groundHeart.get(condKey) : undefined;
-  z.groundHeart.delete(condKey);
+  const heartAt = itemId === DEEP_HEART ? stamp?.h : undefined;
   const acquiredAt = heartAt ?? Math.floor(Date.now() / 1000);
   // A lantern's well rides the stones beside its wear. One the world laid
   // here, that nobody saw set down, has whatever was left in it: up to a lump.
@@ -2444,14 +2447,15 @@ export async function dropCarried(z: ZoneDO, session: Session, carried: CarriedI
   } else {
     z.ground.set(session.roomId, [...(z.ground.get(session.roomId) ?? []), itemId]);
     z.stampFresh(session.roomId, itemId);
-    if (z.isGear(itemId)) z.groundCond.set(`${itemId}@${session.roomId}`, carried.condition); // gear (and the stone) keeps its wear on the floor
+    // Its own stamp, over any copy already lying here (floorstamp.ts, B26): gear
+    // (and the stone) keeps its wear, the engraving stays in the steel, and its
+    // roll rides along. A heart keeps its hour on the stones: setting it down
+    // does not make it fresh again, the rot follows it to the floor and back.
+    floorstamp.lay(z, itemId, session.roomId, {
+      c: z.isGear(itemId) ? carried.condition : undefined, l: carried.loreId, r: carried.rolledTraits,
+      h: itemId === DEEP_HEART ? carried.acquiredAt : undefined,
+    });
     if (isLantern(itemId)) z.groundCond.set(light.fuelKey(session.roomId), light.wellOf(session, carried)); // ...and a lantern its fat
-    if (carried.loreId) z.groundLore.set(`${itemId}@${session.roomId}`, carried.loreId); // the engraving stays in the steel, wherever it lies
-    // A heart keeps its hour on the stones. Setting it down does not make it
-    // fresh again — the rot follows it to the floor and back into any hand.
-    if (itemId === DEEP_HEART && carried.acquiredAt !== undefined) {
-      z.groundHeart.set(`${itemId}@${session.roomId}`, carried.acquiredAt);
-    }
     if (tmpl.edible && !FOOD_KEEPS.has(itemId)) z.rot.push({ itemId, roomId: session.roomId, at: Date.now() + ROT_MS }); // cured/dried/salted food keeps forever — on the floor as in the hand (rome, 2026-07-17)
     z.armStrayDecay(session.roomId); // a growing consumable set down off its spawn floor spoils fast — rock crumbles, torch soddens, physic wilts
   }
@@ -2607,6 +2611,10 @@ export async function cmdEquip(z: ZoneDO, session: Session, arg: string): Promis
   }
   // One item per slot — set down whatever occupies it first.
   const current = z.equippedItem(session, tmpl.slot);
+  // what comes off goes into the pack, unless it is going back into the box (B28)
+  if (current && !putAway && z.gearSwapOverfills(session, carried, current.carried)) {
+    return z.send(session, `Your pack is full. Make room for ${z.displayName(current.carried)} before you change it.`);
+  }
   await equipCarried(z.env.DB, carried, current?.carried);
   if (fighting) session.staggered = true;
   // Raising a shield tells you its price up front: you fight around it, and the
@@ -2650,6 +2658,8 @@ export async function cmdRemove(z: ZoneDO, session: Session, arg: string): Promi
   if (pocketed && z.slotsUsed(session.items) >= PACK_CAP) {
     return z.send(session, `Your pack rides over ${PACK_CAP} without ${tmpl.name}'s pockets — and the coat wants a slot of its own once it is off your back. Shed down to ${PACK_CAP - 1} before you take it off.`);
   }
+  // ...and any piece off your back needs a slot in the pack to go to (B28)
+  if (z.gearSwapOverfills(session, undefined, carried)) return z.send(session, `Your pack is full. Make room before you take off ${z.displayName(carried)}.`);
   carried.equipped = false;
   await setEquipped(z.env.DB, carried.rowId, false);
   if (fighting) session.staggered = true;
@@ -4015,11 +4025,10 @@ export async function cmdFeed(z: ZoneDO, session: Session, arg: string): Promise
     floor.push(id);
     z.ground.set(session.roomId, floor);
     z.stampFresh(session.roomId, id);
-    if (world.itemTemplates.get(id)?.slot !== "") {
-      z.groundCond.set(`${id}@${session.roomId}`, rollGearCondition("weapon", false)); // a nest piece is a carried piece — scavenged
-    }
     const rolled = z.rollTraits(world.itemTemplates.get(id)!);
-    if (rolled) z.groundRolled.set(`${id}@${session.roomId}`, rolled);
+    floorstamp.lay(z, id, session.roomId, { // a nest piece is a carried piece — scavenged (its own stamp, B26)
+      c: world.itemTemplates.get(id)?.slot !== "" ? rollGearCondition("weapon", false) : undefined, r: rolled || undefined,
+    });
     const shown = cap(z.floorLootName(id, session.roomId));
     z.send(session, `The raven cocks its head, considers the meal — and fetches ${shown} from its nest, laying it at your feet.`, "gain");
     z.roomFeed(session.roomId, `The raven lays ${shown} at ${session.name}'s feet.`, session.pubkey, false);

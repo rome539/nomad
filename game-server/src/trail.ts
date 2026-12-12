@@ -19,9 +19,22 @@ function of(z: ZoneDO, pubkey: string): Set<string> {
   return mine;
 }
 
+// THE TRAILS OF THE ONES WHO NEVER CAME BACK (B64) were kept in the save for good.
+// A step moves your trail to the newest end; past this many, the stalest trail
+// of somebody not in the world now is let go.
+const TRAILS_KEPT = 1000;
+
 /** The room underfoot goes on the trail. */
 export function note(z: ZoneDO, session: Session): void {
-  of(z, session.pubkey).add(session.roomId);
+  const mine = of(z, session.pubkey);
+  mine.add(session.roomId);
+  z.trail.delete(session.pubkey); z.trail.set(session.pubkey, mine); // newest last
+  if (z.trail.size > TRAILS_KEPT) {
+    for (const pk of z.trail.keys()) {
+      if (z.trail.size <= TRAILS_KEPT) break;
+      if (!z.sessions.has(pk)) z.trail.delete(pk);
+    }
+  }
 }
 
 /** Through the gatehouse door, or dead: the way you came is gone. */

@@ -16,7 +16,7 @@
 
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
-import { type CarriedItem, hasTrait, loadContainer, setContainer, setEquipped } from "./world";
+import { type CarriedItem, hasTrait, loadContainer, setContainer, setEquipped, setItemConditions } from "./world";
 import { BODY_HOLD_MS, BODY_SWEEP_MS } from "./zone-data";
 
 export const BODY_PREFIX = "body:";
@@ -73,6 +73,8 @@ export function batches<T>(xs: T[]): T[][] {
 export async function stiffen(z: ZoneDO, victim: Session, rows: CarriedItem[], roomId: string): Promise<void> {
   if (!rows.length) return;
   const now = Date.now();
+  // the wear the fight put on it goes onto the body with it, never a free mend (B35)
+  await setItemConditions(z.env.DB, rows.filter((c) => z.isGear(c.itemId)));
   // The equipped flag stays on the rows: what you wore, the body still wears,
   // and 'fetch' puts it back on you rather than into a pack it would not fit.
   for (const ids of batches(rows.map((c) => c.rowId))) {

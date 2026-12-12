@@ -92,6 +92,7 @@ export interface Session {
   pvpTarget?: string | null; // pubkey of the wanderer this one has steel out against (transient — a deploy ends the exchange, never the grudge)
   linkdeadUntil?: number; // ms epoch a mid-fight disconnect holds the body in the world until; unset = normally connected (or normally gone)
   hobbled?: boolean; // a leg wound: you can still flee, but only after limping clear (a set delay), cured by rest
+  idleClosedAt?: number; // the idle sweep closed this socket at (B49): no close came back a minute on, it leaves anyway
   miredUntil?: number; // ms epoch the quicksand lets go of your leg (QUICKSAND_ROOMS); until then you cannot walk out
   limpingSince?: number; // ms epoch you started dragging your bad leg toward the exit; flee lands once HOBBLE_FLEE_MS passes
   markedUntil?: number; // MARKERS (the toll clerk): the road knows your face — earshot heeds you harder while this holds; scrubbed at a gate
@@ -385,6 +386,7 @@ export interface GroundInstance {
 // Everything the world needs to keep existing while nobody watches.
 export interface SimState {
   savedAt: number;
+  creaturesAt?: Record<string, number>; // creature shard -> ms its blob last landed: the hunger a restart must still charge (B50)
   creatures: Creature[];
   ground: Record<string, string[]>;
   groundInstances?: Record<string, GroundInstance[]>; // instanced items on the floor (journals: they carry their pages)
@@ -420,6 +422,7 @@ export interface SimState {
   campfires?: Record<string, number>; // roomId -> ms epoch a campfire burns until (campfire.ts)
   groundLore?: Record<string, string>; // "itemId@roomId" -> lore_id of engraved gear on the floor, so the mark survives too (077)
   groundRolled?: Record<string, string>; // "itemId@roomId" -> rolled_traits of lottery gear on the floor, so the roll survives a drop/pickup (099)
+  groundStack?: Record<string, { c?: number; l?: string; r?: string; h?: number }[]>; // "itemId@roomId" -> stamps of the copies under the top one (floorstamp.ts, B26)
   groundHeart?: Record<string, number>; // "itemId@roomId" -> a dropped heart's acquired_at, so the floor can't wash its rot off
   inGatehouse?: string[]; // pubkeys standing INSIDE — a dropped socket must not throw you out the door
   inDen?: [string, string][]; // pubkey -> the holder whose den they stepped into (mig 172); a dropped socket must not put you out on the street

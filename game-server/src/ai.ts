@@ -38,6 +38,7 @@ import * as whiteroe from "./whiteroe";
 import * as groups from "./groups";
 import * as squads from "./squads";
 import { underCover, MAP_QUARTERS } from "./detail";
+import * as floorstamp from "./floorstamp";
 import {
   tiedHome, FORGET_MS, FORGET_DEFAULT, GRUDGE_MAX, SCAVENGERS, CARRION_TOO, trueScavenger, boldFromKills, eatsCarrion, haulsLoot, HYENA_LINE, DRINKERS, AGGRO_SCAVENGERS, SCAVENGER_BOLD_AT, SCAVENGER_CARRY_CAP, SCOOP_GRACE_MS, SCOOP_NOSE_MS, SCENT_FRESH_MS, SCENT_HEED_ODDS,
   HOARDERS, HOARD_CARRY_CAP, HOARD_KEEP, HOARD_DEN_MS, HOARD_TRAIL_MS, HOARD_SPOOK_MS,
@@ -408,6 +409,10 @@ export function reconcilePopulation(z: ZoneDO, world: World): number {
       byLine.set(line, list);
     }
     let culled = 0;
+    const named = new Set<string>();
+    const noteJob = (j: { target?: string; parts?: { id?: string }[] }) => { if (j.target) named.add(j.target); for (const p of j.parts ?? []) if (p.id) named.add(p.id); };
+    for (const t of z.jobsTaken.values()) noteJob(t.job);
+    for (const b of z.jobBoards.values()) for (const j of b.jobs) noteJob(j);
     for (const [line, list] of byLine) {
       // Mothers keep their own law (rome, 2026-07-10): one to a room, dens of
       // her line only. Anything stacked or off-den sheds; the spread ones stay.
@@ -444,7 +449,10 @@ export function reconcilePopulation(z: ZoneDO, world: World): number {
         ? Math.min(...homes.map((h) => z.roomDist(c.roomId, h)))
         : Number.POSITIVE_INFINITY;
       // Most-removable first: farthest from a den, then variants before base.
+      // A beast a keeper's note names, taken or posted, goes last of all (B61).
       const doomed = [...list].sort((a, b) => {
+        const na = named.has(a.id) ? 1 : 0, nb = named.has(b.id) ? 1 : 0;
+        if (na !== nb) return na - nb;
         const da = distToDen(a), db = distToDen(b);
         if (da !== db) return db - da;
         const va = z.variantBase.has(a.templateId) ? 0 : 1;
@@ -1097,6 +1105,7 @@ export async function wakeListeners(z: ZoneDO, session: Session, roomId: string,
 export async function provokeGrudges(z: ZoneDO, session: Session, ambush: boolean): Promise<void> {
     if (z.outOfWorld(session)) return; // out of the world at a gate — nothing can mark you
     const now = Date.now();
+    const deathsBefore = session.deaths; // a death resets hp to full, so it is read off the count (B39)
     let struck = false;
     for (const creature of z.creatures.values()) {
       if (creature.roomId !== session.roomId || creature.target) continue;
@@ -1202,7 +1211,7 @@ export async function provokeGrudges(z: ZoneDO, session: Session, ambush: boolea
       if (ambush && !struck && !AMBUSH_ONLY.has(creature.templateId)) {
         struck = true;
         await z.creatureFirstStrike(creature, tmpl, session);
-        if (session.hp <= 0) return; // felled by the ambush — already moved to a gate
+        if (session.deaths !== deathsBefore || session.hp <= 0) return; // felled by the ambush — already moved to a gate
       }
     }
   }
@@ -1661,7 +1670,10 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       if (carrion === creature.roomId) return;
       // A bird down from the sky walks the ground round where it landed (flight.ts).
       const landed = creature.awayUntil !== undefined && creature.aloft === undefined ? creature.awayAt : undefined;
-      const anchor = creature.wateringTo ?? quarry ?? stalk ?? carrion ?? landed ?? forageErrand(z, creature, now) ?? huntGround(z, creature, now) ?? herds.roundGround(z, creature, now) ?? creature.home;
+      // A walk to somewhere is the ground it keeps to until it gets there: the edge
+      // of its home range no longer holds a man-hunter, a vulture or the cantor's
+      // dead back from where they are going (B52).
+      const anchor = (mode === "wander" ? creature.walkingTo : undefined) ?? creature.wateringTo ?? quarry ?? stalk ?? carrion ?? landed ?? forageErrand(z, creature, now) ?? huntGround(z, creature, now) ?? herds.roundGround(z, creature, now) ?? creature.home;
       // ONE capped walk out from the den answers both halves — am I inside my
       // range, and which of these exits are. This is the hottest distance query
       // in the game (every wandering creature, every beat); routing it through
@@ -2659,7 +2671,7 @@ export async function predation(z: ZoneDO, creature: Creature, now: number): Pro
     // THE HENHOUSE KILL: it does not eat it, and it does not hold on to it.
     if (sport) {
       if (victim.hp <= 0) {
-        preyFalls(z, victim, vt, creature.templateId);
+        preyFalls(z, victim, vt, creature.templateId, now);
         z.roomFeed(creature.roomId, `${cap(tmpl.name)} kills ${vt.name}, and leaves it lying, and does not eat.`, undefined, false);
         z.roomSound(creature.roomId, "A short, wet scuffle ends somewhere {dir}.", undefined, undefined, false, { mob: creature.templateId, act: "fight" });
         z.refreshRoomCtx(creature.roomId);
@@ -2670,12 +2682,12 @@ export async function predation(z: ZoneDO, creature: Creature, now: number): Pro
       return true;
     }
     if (victim.hp <= 0) {
-      preyFalls(z, victim, vt, creature.templateId);
-      const k4 = eatsOffKill(z, creature, victim.templateId); // by body (BODY_SIZE), off the body it killed
+      preyFalls(z, victim, vt, creature.templateId, now); // on the replay's clock, not the wall's (B51)
+      const k4 = eatsOffKill(z, creature, victim.templateId, now); // by body (BODY_SIZE), off the body it killed
       // ...unless it takes it home: the cave cougar drags its kill down (cave.ts).
       const dragged = cave.dragsKill(z, creature, k4.drop);
       if (dragged) creature.prey = vt.name;
-      else { ate(creature, undefined, undefined, k4.drop, k4.body, victim.templateId); keepTillEaten(creature, k4.trace); }
+      else { ate(creature, now, undefined, k4.drop, k4.body, victim.templateId); keepTillEaten(creature, k4.trace); }
       creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(2, Math.round(vt.max_hp / 6)));
       if (boldFromKills(creature.templateId)) creature.fed = (creature.fed ?? 0) + 1;
       const drake4 = SUMMIT_BOSSES.has(tmpl.id); // its own words for a kill on foot (2026-12-10)
@@ -2752,11 +2764,11 @@ export async function worryPrey(z: ZoneDO, creature: Creature, now: number): Pro
     if (spined(z, creature, tmpl, victim, vt)) return true;
     if (victim.hp > 0) return true;
     releaseHold(z, creature);
-    preyFalls(z, victim, vt, creature.templateId);
-    const k5 = eatsOffKill(z, creature, victim.templateId); // by body (BODY_SIZE), off the body it killed
+    preyFalls(z, victim, vt, creature.templateId, now); // on the replay's clock (B51)
+    const k5 = eatsOffKill(z, creature, victim.templateId, now); // by body (BODY_SIZE), off the body it killed
     const dragged = cave.dragsKill(z, creature, k5.drop); // the cave cougar takes it home (cave.ts)
     if (dragged) creature.prey = vt.name;
-    else { ate(creature, undefined, undefined, k5.drop, k5.body, victim.templateId); keepTillEaten(creature, k5.trace); }
+    else { ate(creature, now, undefined, k5.drop, k5.body, victim.templateId); keepTillEaten(creature, k5.trace); }
     creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(2, Math.round(vt.max_hp / 6)));
     if (boldFromKills(creature.templateId)) creature.fed = (creature.fed ?? 0) + 1;
     const drake5 = SUMMIT_BOSSES.has(tmpl.id);
@@ -2789,7 +2801,7 @@ function spined(z: ZoneDO, creature: Creature, tmpl: MobTemplate, victim: Creatu
   // corpse-key, no revenant rise — just a body. Its spoils drop where it fell
   // (emergent loot to recover), a corpse trace feeds the scavengers, and
   // migration refills it like any other death.
-export function preyFalls(z: ZoneDO, victim: Creature, vt: MobTemplate, by?: string): void {
+export function preyFalls(z: ZoneDO, victim: Creature, vt: MobTemplate, by?: string, at = Date.now()): void {
     if (by) beasts.noteKill(z, victim, by);
     releaseHold(z, victim); // it may have had something by the throat itself
     for (const s of z.sessions.values()) {
@@ -2806,8 +2818,9 @@ export function preyFalls(z: ZoneDO, victim: Creature, vt: MobTemplate, by?: str
       z.ground.set(victim.roomId, [...(z.ground.get(victim.roomId) ?? []), ...spoils]);
       for (const id of spoils) z.stampFresh(victim.roomId, id); // a fresh kill site stays hot a while
     }
-    z.addTrace(victim.roomId, { kind: HOLLOW.has(victim.templateId) ? "remains" : "blood", at: Date.now(), label: vt.name, prey: victim.templateId });
+    z.addTrace(victim.roomId, { kind: HOLLOW.has(victim.templateId) ? "remains" : "blood", at, label: vt.name, prey: victim.templateId });
     z.fxDied(victim.roomId, victim.templateId);
+    offTheBody(z, victim, at); // killed at a meal: what it had not eaten goes back on the body (B57)
     z.creatures.delete(victim.id);
     z.noteCreaturesChanged(); // eaten between beats: nothing may still find it in the room
     scheduleArrivals(z, Date.now());
@@ -3115,6 +3128,9 @@ export function beginDrift(z: ZoneDO, creature: Creature, templateId: string): v
   if (countOn(z, templateId, here) <= MIGRATE_KEEP) return;
   creature.drift = 0;
   creature.driftFrom = creature.home ?? creature.roomId;
+  // A migrant walks off alone: it leaves its group as it goes, so the group is
+  // never kept for it, nor its new ground pulled back to the group's (B55).
+  if (creature.group) { creature.group = undefined; creature.lone = true; }
 }
 
 /**
@@ -4368,7 +4384,7 @@ export function scavengerScoops(z: ZoneDO, creature: Creature): void {
     // The beast doesn't read: a dragged-off engraving is LOST (its ledger ends
     // in a hyena's jaws — a fate the steel records by simply going silent).
     // The key must go with it, or a later plain drop would wear a dead man's mark.
-    z.groundLore.delete(`${targetId}@${creature.roomId}`);
+    floorstamp.lift(z, targetId, creature.roomId); // that copy's whole stamp goes with it, and the next copy's comes up (B26)
     // If this was a wandered copy, the register stops claiming it lies here. A
     // hyena is the one scavenger with no spawn guard (it takes gear off floors
     // by design), so it is the one that can carry one of these off — and a stale
@@ -4439,7 +4455,7 @@ export function scavengerScoops(z: ZoneDO, creature: Creature): void {
     const targetId = floor[idx];
     floor.splice(idx, 1);
     z.ground.set(creature.roomId, floor);
-    z.groundLore.delete(`${targetId}@${creature.roomId}`); // a taken engraving goes silent, like the hyena's
+    floorstamp.lift(z, targetId, creature.roomId); // a taken engraving goes silent, like the hyena's; the next copy keeps its own (B26)
     z.roamed.delete(`${targetId}@${creature.roomId}`); // guarded above, but the register never outlives the thing
     // Straight into the pool: the piece is home the moment it is taken.
     const pool = z.nests.get(nest) ?? [];
@@ -4481,12 +4497,10 @@ export function scavengerScoops(z: ZoneDO, creature: Creature): void {
     const from = `${id}@${creature.roomId}`, to = `${id}@${HOARD_HOLE}`;
     floor.splice(idx, 1);
     z.ground.set(creature.roomId, floor);
-    const cond = z.groundCond.get(from), rolled = z.groundRolled.get(from);
-    z.groundCond.delete(from); z.groundRolled.delete(from);
-    z.groundLore.delete(from); z.groundFreshAt.delete(from); z.roamed.delete(from);
-    if (cond !== undefined) z.groundCond.set(to, cond);
-    if (rolled !== undefined) z.groundRolled.set(to, rolled);
+    const st = floorstamp.lift(z, id, creature.roomId); // this copy's own stamp, the next one's comes up (B26)
+    z.groundFreshAt.delete(from); z.roamed.delete(from);
     z.ground.set(HOARD_HOLE, [...pile, id]);
+    floorstamp.lay(z, id, HOARD_HOLE, { c: st?.c, r: st?.r }); // wear and roll go into the hole; the engraving does not
     z.stampFresh(HOARD_HOLE, id);
     z.armStrayDecay(HOARD_HOLE);
     const g = z.world!.itemTemplates.get(id);
@@ -5504,7 +5518,7 @@ function drakeStoops(z: ZoneDO, creature: Creature, band: string): boolean {
   // (the drake was not drawn yet), so it stood there without ever coming down. The
   // page keeps a landing for one not drawn yet, and holds the kill's death to touchdown.
   z.fxPose(roomId, creature.templateId, "landing");
-  preyFalls(z, victim, vt, creature.templateId);
+  preyFalls(z, victim, vt, creature.templateId, now);
   // ONE KILL DOES NOT FILL IT (rome, 2026-12-05): it eats what it took by size,
   // like any hunter (mealOf), and a deer is a mouthful to it, so it is still
   // hungry on the ground and goes on killing there until it is fed.
@@ -5523,7 +5537,7 @@ function drakeStoops(z: ZoneDO, creature: Creature, band: string): boolean {
   // ...and it eats down there, where it now is: a meal booked before it was moved
   // was booked in the sky, and the next beat cut it and gave its hunger back.
   const kd = eatsOffKill(z, creature, victim.templateId, now);
-  ate(creature, undefined, undefined, kd.drop, kd.body, victim.templateId);
+  ate(creature, now, undefined, kd.drop, kd.body, victim.templateId);
   keepTillEaten(creature, kd.trace);
   creature.nextWanderAt = Math.max(creature.nextWanderAt, now + randInt(WANDER_MIN_MS, WANDER_MAX_MS)); // not off before it has eaten
   z.creatureNoise(roomId);
@@ -5980,7 +5994,7 @@ export function hungers(templateId: string): boolean {
 // refuses a meal is exactly the ground that charges for the wait — no third
 // definition of "cold enough" to drift. Anything that does not hunger at all
 // never reaches here: the callers gate on hungers() first.
-export function hungerRate(z: ZoneDO, creature: Creature): number {
+export function hungerRate(z: ZoneDO, creature: Creature, sheltered = false): number {
   // STARVELING burns it faster than its kind does, always — so it reaches
   // HUNGRY_AT sooner, hunts sooner, scavenges bolder, and is far likelier to be
   // at STARVING_AT when you meet it, which is where the behaviour tables start
@@ -5993,7 +6007,8 @@ export function hungerRate(z: ZoneDO, creature: Creature): number {
   const big = SUMMIT_BOSSES.has(creature.templateId) ? DRAKE_HUNGER_MULT : 1;
   const slow = SLOW_EATERS[creature.templateId] ?? 1;
   // A HEAP KEEPS ITS WARMTH (huddled): kin asleep together pay the sheltered rate.
-  const cold = events.coldBites(z, creature.roomId) && !huddled(z, creature);
+  // sheltered: the replay of hours already gone, whose weather nobody kept (zone.catchUp)
+  const cold = !sheltered && events.coldBites(z, creature.roomId) && !huddled(z, creature);
   return (cold ? HUNGER_PER_MIN * COLD_HUNGER_MULT : HUNGER_PER_MIN) * starving * big * slow;
 }
 

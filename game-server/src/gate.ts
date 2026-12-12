@@ -873,7 +873,8 @@ export async function offerCore(z: ZoneDO, session: Session, carried: CarriedIte
   const onCounter: { entry: { row: string; from: string }; item: CarriedItem }[] = [];
   for (const e of trade.escrow) {
     const item = (boxes.get(e.from) ?? []).find((c) => c.rowId === e.row);
-    if (item) onCounter.push({ entry: e, item });
+    // a piece put on since it was laid down is on your back, not the counter (B30)
+    if (item && !item.equipped) onCounter.push({ entry: e, item });
   }
   trade.escrow = onCounter.map((o) => o.entry);
   trade.paid = roundTender(onCounter.reduce((sum, o) => sum + goodsWorth(z, o.item), 0));
@@ -1414,13 +1415,14 @@ export async function salvageCore(z: ZoneDO, session: Session, carried: CarriedI
   }
   await removeItemRow(z.env.DB, carried.rowId);
   // Linen is a dressing, and dressings ride a carried ceiling: what the pack
-  // cannot take goes on the vault shelf rather than vanishing in the vice.
+  // cannot take goes on the vault shelf rather than vanishing in the vice. A
+  // full pack is the same: no room, the vault (B29).
   let shelved = false;
   for (const o of outs) {
     for (let i = 0; i < o.n; i++) {
       const id = uuid();
       await insertLoot(z.env.DB, id, session.pubkey, o.id, null);
-      if (z.dressingCapped(session, o.id)) { await setContainer(z.env.DB, id, "vault"); shelved = true; }
+      if (!z.packRoom(session, o.id)) { await setContainer(z.env.DB, id, "vault"); shelved = true; }
       else session.items.push({ rowId: id, itemId: o.id, serial: null, equipped: false, condition: 100 });
     }
   }
@@ -1631,9 +1633,12 @@ export async function wantsMending(z: ZoneDO, session: Session): Promise<string>
 
 /** Would 'repair' mend this where you stand? The bench reaches your keeping; a whetstone
  *  only what is on you, and only up to a working edge. */
+// What the stone works: gear, but never the hammerstone (never mended) or a lantern
+// (a bench mend in iron), which it used to put right for nothing (B27).
+const whettable = (z: ZoneDO, c: CarriedItem): boolean => z.isGear(c.itemId) && !THROW_TOUGH.has(c.itemId) && !isLantern(c.itemId);
 export function mendsHere(z: ZoneDO, session: Session, c: CarriedItem, onBody: boolean): boolean {
   if (!z.isGear(c.itemId) || z.inCombat(session)) return false;
-  if (WHETSTONE_ROOMS.has(session.roomId) || den.hasWork(z, session, "whet")) return onBody && Math.round(c.condition) < WHET_CAP;
+  if (WHETSTONE_ROOMS.has(session.roomId) || den.hasWork(z, session, "whet")) return onBody && whettable(z, c) && Math.round(c.condition) < WHET_CAP;
   return !z.benchGuard(session, "bench work") && !THROW_TOUGH.has(c.itemId) && c.condition < 100;
 }
 
@@ -1648,17 +1653,17 @@ export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promi
     if (!arg) {
       // Bare `repair` at the stone names what it can still work: pack gear
       // below the stone's cap. The stone never reaches the lockbox.
-      const dull = session.items.filter((c) => z.isGear(c.itemId) && Math.round(c.condition) < WHET_CAP);
+      const dull = session.items.filter((c) => whettable(z, c) && Math.round(c.condition) < WHET_CAP);
       return z.send(session, dull.length
         ? ["Repair what? The stone could put an edge back on:", ...dull.map((c) => wornLine(z, c))].join("\n")
         : "Repair what? Nothing in your pack is dull enough for the stone. (it keeps a working edge — it will not make good steel)");
     }
     const chosen = await inspect.choose(z, session, arg, "repair", ["equipped", "pack"],
-      { prefer: (c) => c.kind === "owned" && z.isGear(c.item.itemId) && Math.round(c.item.condition) < WHET_CAP });
+      { prefer: (c) => c.kind === "owned" && whettable(z, c.item) && Math.round(c.item.condition) < WHET_CAP });
     if (!chosen) return;
     if (chosen === "none" || chosen.kind !== "owned") return z.send(session, "You carry nothing like that.");
     const carried = chosen.item;
-    if (!z.isGear(carried.itemId)) return z.send(session, "The stone keeps an edge. It has nothing for that.");
+    if (!whettable(z, carried)) return z.send(session, "The stone keeps an edge. It has nothing for that.");
     // In WHOLE numbers, as the condition is shown and saved (rome, 2026-10-23:
     // a glaive at 59.6 read 60, kept its repair chip, and a tap moved it 0.4
     // with the whole "an edge again" line). The stone judges what you see.
@@ -1947,6 +1952,7 @@ export async function benchEquip(z: ZoneDO, session: Session, row: string): Prom
     const bar = handRefusal(z, session, tmpl);
     if (bar) return bar;
     const current = z.equippedItem(session, tmpl.slot);
+    if (current && !putAway && z.gearSwapOverfills(session, carried, current.carried)) return `Your pack is full. Make room for ${z.displayName(current.carried)} before you change it.`; // B28
     if (current) {
       current.carried.equipped = false;
       await setEquipped(z.env.DB, current.carried.rowId, false);
@@ -1961,6 +1967,7 @@ export async function benchRemove(z: ZoneDO, session: Session, row: string): Pro
     const carried = session.items.find((c) => c.rowId === row);
     if (!carried) return "You aren't carrying that.";
     if (!carried.equipped) return undefined;
+    if (z.gearSwapOverfills(session, undefined, carried)) return `Your pack is full. Make room before you take off ${z.displayName(carried)}.`; // B28
     carried.equipped = false;
     await setEquipped(z.env.DB, carried.rowId, false);
     return undefined;
@@ -1994,15 +2001,21 @@ async function salvageBoxed(z: ZoneDO, session: Session, carried: CarriedItem, k
   if (gone.meta.changes !== 1) return "That has already gone from the box.";
   const wasSealed = carried.serial !== null;
   if (wasSealed) await voidMint(z.env.DB, carried.serial!);
+  // a full lockbox sends what it can't take on to the vault (B29)
+  const boxNow = key === "lockbox" ? await loadContainer(z.env.DB, session.pubkey, "lockbox") : [];
+  let spilled = false;
   for (const o of outs) {
     for (let i = 0; i < o.n; i++) {
       const id = uuid();
       await insertLoot(z.env.DB, id, session.pubkey, o.id, null);
-      await setContainer(z.env.DB, id, key);
+      const to = key === "lockbox" && !z.hasRoom(boxNow, o.id, LOCKBOX_CAP, "lockbox") ? "vault" : key;
+      if (to !== key) spilled = true;
+      else if (key === "lockbox") boxNow.push({ rowId: id, itemId: o.id, serial: null, equipped: false, condition: 100 });
+      await setContainer(z.env.DB, id, to);
     }
   }
   const box = key === "vault" ? "the vault" : "the lockbox";
-  return `You lift ${tmpl.name} out of ${box}, crank it into the vice and break it down.${wasSealed ? " The gate's seal cracks as it goes in." : ""} ${cap(stuffList(z, outs))} go back into ${box}.`;
+  return `You lift ${tmpl.name} out of ${box}, crank it into the vice and break it down.${wasSealed ? " The gate's seal cracks as it goes in." : ""} ${cap(stuffList(z, outs))} go back into ${box}.${spilled ? " What the lockbox can't hold of it goes on the vault shelf." : ""}`;
 }
 
 export async function benchRepair(z: ZoneDO, session: Session, row: string): Promise<string | undefined> {

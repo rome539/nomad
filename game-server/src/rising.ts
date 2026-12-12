@@ -54,6 +54,11 @@ export function fall(z: ZoneDO, killer: Session, c: Creature, tmpl: MobTemplate,
   list(z).push({ c, roomId: c.roomId, at: now + randInt(RISE_MIN_MS, RISE_MAX_MS), body, by: killer.pubkey });
 }
 
+/** Is this creature lying in its false death, to get up again? */
+export function isFallen(z: ZoneDO, id: string): boolean {
+  return (fallen.get(z) ?? []).some((f) => f.c.id === id);
+}
+
 export function tick(z: ZoneDO, now: number): void {
   const l = fallen.get(z);
   if (!l?.length) return;

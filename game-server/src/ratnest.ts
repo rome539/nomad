@@ -84,6 +84,11 @@ export function tick(z: ZoneDO, now: number): void {
     // grip or one somebody is fighting.
     const rat = crowd.get(roomId)!.find((c) => !c.heldBy && ![...z.sessions.values()].some((s) => s.target === c.id));
     if (!rat) continue;
+    // whatever it had by the throat goes free: the mother is a new body and holds nothing (B54)
+    if (rat.holding) {
+      const held = z.creatures.get(rat.holding);
+      if (held && held.heldBy === rat.id) held.heldBy = undefined;
+    }
     z.creatures.set(rat.id, {
       id: rat.id,
       templateId: BROOD_RAT,

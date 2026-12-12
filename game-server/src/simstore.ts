@@ -57,7 +57,7 @@ const FULL_FLUSH_MS = 20 * 60_000; // all four blobs land at least this often â€
 const VOLATILE = new Set(["hunger", "nextWanderAt", "thirstAt", "forageFrom", "huntRestUntil", "refusedWater", "sleepUntil", "repositionAt", "murmuredAt", "danceUntil", "lastBlowAt", "blownUntil", "fatigue", "openUntil", "turnHp", "groundedUntil", "roundFor", "roundAt", "flightRestUntil", "eatSayAt"]);
 // The meta churn fields: same idea at the singleton level. savedAt moves
 // every save by definition; arrivals shifts every beat.
-const CHURN_META = new Set(["savedAt", "arrivals", "herds", "condTrack"]);
+const CHURN_META = new Set(["savedAt", "creaturesAt", "arrivals", "herds", "condTrack"]);
 
 // The blob keys. Everything else found in sim_kv is a stale row from an
 // older shape, swept on the first save.
@@ -162,11 +162,11 @@ const SHARD_FALLBACK = "world";
 // field and the store silently forgets it on restart" is a tsc error, not a
 // haunting.
 type PerBlobField = "creatures" | "ground" | "groundInstances" | "groundCond"
-  | "groundLore" | "groundRolled" | "groundHeart" | "groundTorch" | "traces"
+  | "groundLore" | "groundRolled" | "groundHeart" | "groundStack" | "groundTorch" | "traces"
   | "walked" | "wallMarks" | "trail" | "placedSpawns" | "seededDens" | "jobBoards";
 type MetaField = Exclude<keyof SimState, PerBlobField>;
 const META_FIELDS = [
-  "savedAt", "regrow", "roamRocks", "roamedGround", "finds", "nextFindAt", "altarHearts", "gibbetCut", "arrivals", "herds", "groups", "conditions", "condTrack", "openDoors", "doorCloseAt", "fenceOut", "fenceMats", "glut", "nextGlutAt",
+  "savedAt", "creaturesAt", "regrow", "roamRocks", "roamedGround", "finds", "nextFindAt", "altarHearts", "gibbetCut", "arrivals", "herds", "groups", "conditions", "condTrack", "openDoors", "doorCloseAt", "fenceOut", "fenceMats", "glut", "nextGlutAt",
   "bloodOn", "nextStoneAt", "nextBrandAt", "nextSmokeTorchAt", "nextCarrionAt", "rot", "inGatehouse", "inDen", "board", "stoneNames",
   "campfires", "cacheSpent", "cacheRoom", "nextSurfaceAt", "events", "fishStock", "works", "nextWorksAt", "nextChainmanAt", "snowUntil",
   "nests", "nextFenceChurnAt", "keeperBowl",
@@ -189,6 +189,12 @@ export interface SimCache {
   // so its stray sweep has nothing to take. Set from env SIM_LEDGERS_IN_META=1.
   ledgersInMeta?: boolean;
   foldTold?: boolean; // the fold's line has been logged for this load (once is enough)
+  // WHEN EACH CREATURE SHARD LAST LANDED (B50). A shard's hunger and clocks are
+  // churn, written only when the shard changes or on the 20-minute flush, while
+  // savedAt lands every minute: so a restart could hydrate creatures up to 20
+  // minutes stale and replay only the last minute. Meta carries these times, and
+  // the catch-up charges each shard from its own.
+  creaturesAt?: Record<string, number>;
 }
 
 export function newCache(): SimCache {
@@ -255,6 +261,7 @@ interface RoomBundle {
   l?: Record<string, string>; // itemId -> loreId
   r?: Record<string, string>; // itemId -> rolled_traits (099)
   h?: Record<string, number>; // itemId -> heart cut-time
+  s?: Record<string, { c?: number; l?: string; r?: string; h?: number }[]>; // itemId -> the copies under the top one (B26)
   t?: number; // a torch burning on the floor, until (ms)
   tr?: Trace[]; // traces
 }
@@ -279,12 +286,13 @@ function groundBlobs(state: SimState, shardOfRoom?: (roomId: string) => string):
   const lores = byRoom(state.groundLore);
   const rolls = byRoom(state.groundRolled);
   const hearts = byRoom(state.groundHeart);
+  const stacks = byRoom(state.groundStack);
   const rooms = [...new Set<string>([
     ...Object.keys(state.ground),
     ...Object.keys(state.groundInstances ?? {}),
     ...Object.keys(state.groundTorch ?? {}),
     ...Object.keys(state.traces ?? {}),
-    ...conds.keys(), ...lores.keys(), ...rolls.keys(), ...hearts.keys(),
+    ...conds.keys(), ...lores.keys(), ...rolls.keys(), ...hearts.keys(), ...stacks.keys(),
   ])].sort();
   const buckets = new Map<string, Record<string, RoomBundle>>();
   for (const roomId of rooms) {
@@ -301,6 +309,8 @@ function groundBlobs(state: SimState, shardOfRoom?: (roomId: string) => string):
     if (r && r.length) b.r = sortedRecord(r);
     const h = hearts.get(roomId);
     if (h && h.length) b.h = sortedRecord(h);
+    const st = stacks.get(roomId);
+    if (st && st.length) b.s = sortedRecord(st);
     const t = (state.groundTorch ?? {})[roomId];
     if (t) b.t = t;
     const tr = (state.traces ?? {})[roomId];
@@ -407,6 +417,7 @@ function emptyState(): Record<string, unknown> {
     groundLore: {} as Record<string, string>,
     groundRolled: {} as Record<string, string>,
     groundHeart: {} as Record<string, number>,
+    groundStack: {} as Record<string, { c?: number; l?: string; r?: string; h?: number }[]>,
     groundTorch: {} as Record<string, number>,
     traces: {} as Record<string, Trace[]>,
     regrow: [],
@@ -424,6 +435,7 @@ function expandBundle(state: Record<string, unknown>, roomId: string, b: RoomBun
   for (const [itemId, lore] of Object.entries(b.l ?? {})) (state.groundLore as Record<string, string>)[`${itemId}@${roomId}`] = lore;
   for (const [itemId, roll] of Object.entries(b.r ?? {})) (state.groundRolled as Record<string, string>)[`${itemId}@${roomId}`] = roll;
   for (const [itemId, at] of Object.entries(b.h ?? {})) (state.groundHeart as Record<string, number>)[`${itemId}@${roomId}`] = at;
+  for (const [itemId, st] of Object.entries(b.s ?? {})) (state.groundStack as Record<string, unknown>)[`${itemId}@${roomId}`] = st;
   if (b.t) (state.groundTorch as Record<string, number>)[roomId] = b.t;
   if (b.tr) (state.traces as Record<string, Trace[]>)[roomId] = b.tr;
 }
@@ -617,6 +629,7 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
     cache.walkedWroteAt = 0;
   }
   cache.lastFullFlushAt = now;
+  cache.creaturesAt = { ...(state.creaturesAt ?? {}) }; // what the disk says, until a shard lands again
   return state;
 }
 
@@ -638,14 +651,18 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   // creature crossing a border correctly dirties BOTH shards, because both
   // buckets come out different.
   const shards = shardCreatures(state.creatures, shardOfRoom && ((c) => shardOfRoom(c.roomId)));
+  const shardAt: Record<string, number> = { ...(cache.creaturesAt ?? {}) };
   for (const [shard, list] of shards) {
     const key = B_CREATURES_PREFIX + shard;
     const stable = stableCreatures(list);
     if (fullFlush || cache.vals.get(key) !== stable) {
       puts.push([key, creaturesBlob(list)]);
       cacheAs.push([key, stable]);
+      shardAt[shard] = now;
     }
   }
+  for (const k of Object.keys(shardAt)) if (!shards.has(k)) delete shardAt[k];
+  state.creaturesAt = shardAt; // rides meta (churn: it never dirties meta alone)
   const floors = groundBlobs(state, shardOfRoom);
   for (const [k, g] of floors) {
     if (fullFlush || cache.vals.get(k) !== g) {
@@ -741,6 +758,7 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   for (const [k, v] of cacheAs) cache.vals.set(k, v);
   if (wroteMeta) cache.metaWroteAt = now;
   if (wroteWalked) cache.walkedWroteAt = now;
+  cache.creaturesAt = shardAt;
   for (const k of dels) cache.vals.delete(k);
   // THE FOLD SAYS WHEN IT HAS LANDED (2026-12-01): the rollback waits for this line,
   // logged by the prep version (wrangler tail's scriptVersion), before switching.

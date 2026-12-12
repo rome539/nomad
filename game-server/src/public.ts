@@ -518,12 +518,12 @@ export const PAGE = `<!doctype html>
   #bench .bempty { color: var(--dim); font-size: 12px; font-style: italic; padding: 4px 0; }
   #bench .bitem { display: flex; flex-direction: column; gap: 4px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
   #bench .bitem:last-child { border-bottom: none; }
-  #bench .bitem .nm { color: var(--cream); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+  #bench .bitem .nm { color: var(--cream); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
   #bench .bitem .nm .seal { color: var(--gold); }
   #bench .bitem .nm .mult { color: var(--gold); font-weight: 700; }
   #bench .bitem .nm .cond { color: var(--dim); font-style: italic; }
   #bench .bitem .nm .stat { color: var(--bone); }
-  #bench .bitem .nm .tag { font-size: 11.5px; }
+  #bench .bitem .nm .tag { font-size: 12.5px; }
   #bench .bitem .nm .worn { color: var(--heal); }
   #bench .bitem .acts { display: flex; flex-wrap: wrap; gap: 4px; }
   #bench .bitem button {
@@ -3984,7 +3984,12 @@ function scapeStop() {
 // reload. Now: anything short of running is woken, a closed one is built
 // again, and whenever it stops running the wake goes back on.
 function sndInit() {
-  if (actx && actx.state === "closed") { actx = null; amaster = null; ambNodes = null; scape = null; }
+  if (actx && actx.state === "closed") {
+    // the old sound's clocks stop with it, or they ran on beside the new one's and
+    // the wind and the drift went at double speed (B22)
+    if (scape && scape.timers) for (var ti = 0; ti < scape.timers.length; ti++) { clearInterval(scape.timers[ti]); clearTimeout(scape.timers[ti]); }
+    actx = null; amaster = null; ambNodes = null; scape = null;
+  }
   if (!actx) {
     try { actx = new AudioContext(); } catch (e) { return; }
     amaster = actx.createGain();
@@ -5614,7 +5619,17 @@ async function login() {
   var evt = { kind: 27235, created_at: Math.floor(Date.now()/1000), tags: [["u", location.origin + "/auth/verify"], ["method", "POST"]], content: ch.challenge };
   var ev;
   if (method === "bunker") ev = await (await ensureBunkerClient()).signEvent(evt);
-  else if (method === "ext" && window.nostr) ev = await window.nostr.signEvent(evt);
+  // an extension that never answers must not hold the door shut for good: past a
+  // minute it is a failed login, and the reweave tries again (B23)
+  else if (method === "ext" && window.nostr) {
+    var signWait;
+    try {
+      ev = await Promise.race([
+        window.nostr.signEvent(evt),
+        new Promise(function (_, rej) { signWait = setTimeout(function () { rej(new Error("the signer did not answer")); }, 60000); }),
+      ]);
+    } finally { clearTimeout(signWait); } // answered: the minute's timer goes, and never fails on its own later
+  }
   else ev = finalizeEvent(evt, sk);
   if (epoch !== identityEpoch) throw new Error("identity changed");
   var r = await fetchJson("/auth/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ event: ev }) }, 8000);
@@ -6548,6 +6563,15 @@ async function connect() {
     } else if (f.t === "ctx" && Array.isArray(f.suggest)) {
       lastEyes = Array.isArray(f.eyes) ? f.eyes : null;
       mobWho = Array.isArray(f.who) ? f.who : [];   // which creature stands in each slot (chips.ts)
+      // A NEW ROOM ENDS ANY HOLD ON THE OLD ONE'S ROW (B21): a kill or a bird going
+      // held the row a second (with reduced motion, for good), and the old room's
+      // creatures stood in the new one until it let go.
+      if (f.rid !== undefined && f.rid !== mobRid) {
+        mobRid = f.rid;
+        mobHold = 0; mobPending = null; mobPendingRest = null; mobPendingDead = null;
+        landDue = {}; landOpen = false; landDeaths = null;
+        clearTimeout(landTimer); landTimer = 0; // the old room's touchdown never lands on the new room's
+      }
       updateMobs(f.mobs, f.doing, f.dead, f.loose, f.chests);
       mobsCameIn(f.mobs, f.rid, f.doing);
       inGatehouseNow = !!f.gh; // in the tavern the input line is a mouth
@@ -6747,7 +6771,7 @@ document.addEventListener("visibilitychange", function () {
   if (!document.hidden) wakeReconnect();
 });
 
-var history = [];
+var cmdHistory = []; // not "history": that name hid window.history and the invite clean-up threw (B18)
 var histAt = -1;
 
 // Is this line a thing you SAID, rather than a thing you did? Two ways to be:
@@ -6868,7 +6892,7 @@ function sendCmd(text) {
     return;
   }
   if (typeof doorMenuCommand === "function" && doorMenuCommand(t)) return; // the door's menu: who are you (kept out of history)
-  history.unshift(text); histAt = -1;
+  cmdHistory.unshift(text); histAt = -1;
   if (guideCommand(t)) return;
   // Speech doesn't need an echo. The server answers every spoken line with
   // 'You say, "..."' \\u2014 so echoing the command first just prints the words twice
@@ -9012,6 +9036,8 @@ function inspectAsk(it,place,description){
  var what=it.look||(place==='recipe'||place==='stock'?{source:place,row:String(it.id)}:it.row!=null&&it.row!==''?{source:place,row:String(it.row)}:null);
  if(!what||!ws||ws.readyState!==1)return false;
  var req=++inspectSeq;inspectAsked[req]=description;
+ // an answer that never comes lets go of the line it was for, not keeps it for good (B24)
+ setTimeout(function(){delete inspectAsked[req]},30000);
  ws.send(JSON.stringify({v:0,t:'inspect',source:what.source,row:what.row,req:req}));
  return true;
 }
@@ -10371,10 +10397,10 @@ cmd.addEventListener("keydown", function (e) {
     submitCommand();
   } else if (e.key === "ArrowUp") {
     if (typeof doorPwWait !== "undefined" && doorPwWait) { e.preventDefault(); return; } // no old commands into the password line
-    if (histAt < history.length - 1) { histAt++; cmd.value = history[histAt]; }
+    if (histAt < cmdHistory.length - 1) { histAt++; cmd.value = cmdHistory[histAt]; }
     e.preventDefault();
   } else if (e.key === "ArrowDown") {
-    if (histAt > 0) { histAt--; cmd.value = history[histAt]; } else { histAt = -1; cmd.value = ""; }
+    if (histAt > 0) { histAt--; cmd.value = cmdHistory[histAt]; } else { histAt = -1; cmd.value = ""; }
     e.preventDefault();
   }
 });
@@ -10913,6 +10939,7 @@ async function keySave(typed) {
     var ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: KEYSAVE_AAD }, d.aes, secret));
     if (epoch !== identityEpoch || choice !== identityChoice || sk !== secret || sessionToken !== token) { print("\\u2014 your keys changed; nothing saved \\u2014", "sys"); return; }
     var r = await keySaveMutation("/keysave", { salt: ksB64(salt), iter: KEYSAVE_ITER, iv: ksB64(iv), ct: ksB64(ct), check: d.check }, secret, token);
+    if (r.status === 409) { print("\\u2014 another wanderer answers to your name too. Take one of your own with 'name', then save again \\u2014", "sys"); return; }
     if (!r.ok) { print("\\u2014 the save did not take; try again in a moment \\u2014", "sys"); return; }
     var j = await r.json();
     keySaveNote(getPublicKey(secret), true);
@@ -11237,16 +11264,20 @@ function applyThemeColors(c) {
 // swapped face to the monospace x-height so a big display font can't blow up
 // the layout. Built-in themes carry no _font, so this clears back to mono.
 function clearThemeFont() {
+  themeFontTurn++; // a font still loading for the theme before is not wanted now (B24)
   document.documentElement.style.removeProperty("--theme-font");
   document.documentElement.style.removeProperty("--theme-fadjust");
 }
 function safeFontFamily(name) {
   return String(name || "").replace(/[^a-zA-Z0-9 _-]/g, "").trim().slice(0, 40);
 }
+var themeFontTurn = 0; // which theme's font is wanted now: a slow one from an older theme never lands (B24)
 function applyThemeFont(f) {
+  var turn = ++themeFontTurn;
   var fam = f && safeFontFamily(f.family);
   if (!fam) { clearThemeFont(); return; }
   function wear() {
+    if (turn !== themeFontTurn) return;
     document.documentElement.style.setProperty("--theme-font", '"' + fam + '", ui-monospace, "SF Mono", Menlo, Consolas, monospace');
     document.documentElement.style.setProperty("--theme-fadjust", "0.52");
   }
@@ -11255,7 +11286,7 @@ function applyThemeFont(f) {
   if (ok && window.FontFace) {
     try {
       var ff = new FontFace(fam, "url(" + JSON.stringify(url) + ")");
-      ff.load().then(function (loaded) { document.fonts.add(loaded); wear(); }).catch(clearThemeFont);
+      ff.load().then(function (loaded) { if (turn !== themeFontTurn) return; document.fonts.add(loaded); wear(); }).catch(function () { if (turn === themeFontTurn) clearThemeFont(); });
       return;
     } catch (e) {}
   }
@@ -11497,8 +11528,10 @@ function fetchThemes36767(onTheme, onDone) {
             }
           } catch (err) {}
         };
-        ws.onerror = function () { markDone(); };
-        ws.onclose = function () { markDone(); };
+        // a refused relay fires both: it counts once, or the list stopped before the rest had answered (B24)
+        var counted1 = false, once = function () { if (!counted1) { counted1 = true; markDone(); } };
+        ws.onerror = once;
+        ws.onclose = once;
       } catch (err) { markDone(); }
     })(THEME_RELAYS[r]);
   }
@@ -15902,15 +15935,19 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   var skyLay = sky && typeof SKY_LAYERED !== "undefined" ? SKY_LAYERED[skyName(sky)] : null;
   var skyParts = skyLay ? [skyLay.far].concat(skyLay.disc ? [skyLay.disc] : [], (skyLay.clouds || []).map(function (c) { return c[0]; })) : [];
   // ...and not for the named picture, which a layered sky never shows.
-  var waiting = 7 + Math.max(1, skyParts.length), ready = true, preparedFx = null;
+  var waiting = 7 + Math.max(1, skyParts.length), ready = true, preparedFx = null, sceneOk = !scene;
+  // Once every part has answered the room goes up, even if a layer failed: a
+  // missing sky, fog or lamp is a gap in the new room, never the old room's
+  // picture under the new room's words (B19). Only the room's own picture failing
+  // keeps the last good one up: a blank is worse, and the next look retries it.
   function loaded(ok) {
     ready = ready && ok;
-    if (--waiting === 0 && ready) put();
+    if (--waiting === 0 && sceneOk) put();
   }
   // The decoded picture and light map, kept to draw the torch on the snow from in put().
   var sceneImg = null, snowMaskImg = null, snowPlateImg = null;
   var keep = function (set) { return function (ok, img) { set(ok && img ? img : null); loaded(ok); }; };
-  readySceneImage(scene ? scene + "?v=" + BG_V : "", keep(function (i) { sceneImg = i; }));
+  readySceneImage(scene ? scene + "?v=" + BG_V : "", keep(function (i) { sceneImg = i; sceneOk = !scene || !!i; }));
   if (!skyParts.length) readySceneImage(sky ? sky + "?v=" + SKY_V : "", loaded);
   for (var sp = 0; sp < skyParts.length; sp++) readySceneImage("/sky/" + skyParts[sp] + ".webp?v=" + SKY_V, loaded);
   var fogImg = null;   // the decoded mask, kept to draw the fog from in put()
@@ -16544,6 +16581,7 @@ function fxRun() {
 // THE MITES THROW NONE (rome, 2026-12-03): a swarm spread thin over the stone is no
 // body standing in the light.
 var FX_NO_SHADOW = { "stone-mites": 1, "red-mites": 1 };
+var fxMobFailAt = {}; // sprite id -> when its shadow strip last failed to load
 function fxMobs(box) {
   var gl = fxGl, out = [];
   if (!mobsEl) return out;
@@ -16555,14 +16593,17 @@ function fxMobs(box) {
     if (!spec) continue;
     var tx = fxMobTex[id];
     fxMobSeen[id] = ++fxMobClock;
-    if (tx === undefined) {
+    if (tx === undefined && !(fxMobFailAt[id] > Date.now() - 30000)) {
       fxMobTex[id] = null;                       // asked for; drawn once it lands
       (function (mid, url) {
         // only into a slot still waiting: one pruned meanwhile, or already filled, is left alone
-        fxLoad(url).then(function (im) { if (fxMobTex[mid] === null) fxMobTex[mid] = fxUpload(6, im, false); });
+        fxLoad(url).then(function (im) { if (fxMobTex[mid] === null) fxMobTex[mid] = fxUpload(6, im, false); })
+          // a failed download is asked for again in a while, not never (B24)
+          .catch(function () { if (fxMobTex[mid] === null) { delete fxMobTex[mid]; fxMobFailAt[mid] = Date.now(); } });
       })(id, loot ? "/loot/" + loot + ".webp?v=" + LOOT_V : "/mob/" + id + ".webp?v=" + MOB_V);
       continue;
     }
+    if (tx === undefined) continue;
     if (!tx) continue;
     var r = el.getBoundingClientRect();
     var fr = Math.round((parseFloat(el.style.backgroundPositionX) || 0) / 100 * (spec.n - 1));
@@ -18779,7 +18820,8 @@ var WATCH_POSES = ["alert", "watch", "alert-alarm", "listen", "stand-ground",
                    "hold-ground", "inspect-upright", "advance", "rise-from-the-turf",
                    "recover", "idle"];
 // A body stays where it fell for a beat before the room repaints without it.
-var mobHold = 0, mobPending = null, mobPendingRest = null, mobPendingDead = null;
+var mobHold = 0, mobPending = null, mobPendingRest = null, mobPendingDead = null, mobRid; // mobRid: the room the row is of
+var landTimer = 0; // the landing's touchdown, waiting
 // A LANDING FOR ONE NOT DRAWN YET (2026-12-11). The drake's catch sends its landing
 // before the room has the drake in it; thrown away, the drake stood there without
 // ever coming down. It is kept a moment and played from the first frame the drake
@@ -18846,14 +18888,17 @@ function mobBeat(swung, struck, died, fed, grazed, posed, pose, one, sw, st, pw)
       }
     return;
   }
-  if (posed && pose === "landing")
+  // Only the picture holds a death for a landing: in text view nothing paints the
+  // room to close the window, and every death after the first landing went quiet (B20).
+  if (posed && pose === "landing" && viewMode === "image")
     for (var q = 0; q < posed.length; q++) {
       var here = false;
       for (var q2 = 0; q2 < anims.length; q2++) if (anims[q2].id === posed[q] && anims[q2].phase !== "death") here = true;
       if (!here) { landDue[posed[q]] = Date.now() + LAND_DUE_MS; landOpen = true; }
     }
+  if (viewMode !== "image") { landOpen = false; landDue = {}; }
   if (died && died.length && landOpen) {
-    if (!landDeaths) setTimeout(landTouchdown, LAND_S * 1000);
+    if (!landDeaths) landTimer = setTimeout(landTouchdown, LAND_S * 1000);
     landDeaths = (landDeaths || []).concat(died);
     died = null;
     if (!swung && !struck && !fed && !grazed && !one) return true; // held: no cry yet either
@@ -19821,6 +19866,7 @@ async function doorSaveNow() {
   if (w.secret !== sk || method !== "guest" || !token) return;
   try {
     var r = await keySaveMutation("/keysave", w.lock, w.secret, token);
+    if (r.status === 409) { print("\\u2014 another wanderer answers to your name too. Take one of your own with 'name', then 'keys save' \\u2014", "sys"); return; }
     if (!r.ok) throw new Error("save");
     var j = await r.json();
     keySaveNote(getPublicKey(w.secret), true);

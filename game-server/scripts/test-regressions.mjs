@@ -39,6 +39,7 @@ try {
         "export * as T_jobs from './jobs';",
         "export { signBadgeDefinition as T_signBadgeDefinition, signBadgeAward as T_signBadgeAward } from './signing';",
         "export {CAVE_CROSSERS as T_CAVE_CROSSERS, MIGRATE_BANDS as T_MIGRATE_BANDS, ROOM_HOLDS as T_ROOM_HOLDS, roomTaken as T_roomTaken} from './zone-data';",
+        "export * as T_floorstamp from './floorstamp';",
         "export {parse} from './parser';",
         "export * as den from './den';",
         "export {cmdMap, copyCounts, worldGrid, inkRooms} from './lore';",
@@ -145,7 +146,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, rottedAway, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, setRottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken } = await import(pathToFileURL(output));
+  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, rottedAway, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, setRottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -830,10 +831,12 @@ try {
     // Like D1: at most 100 bound values, and real errors surface. Only a table
     // this test never made (mints, deeds...) is let through as a no-op.
     const go = (fn, empty) => { try { return fn(); } catch (e) { if (/no such table/.test(e.message)) return empty; throw e; } };
-    const D1 = { prepare(q) { let args = []; const st = { bind: (...a) => { if (a.length > 100) throw new Error('D1: too many SQL variables (' + a.length + ')'); args = a; return st; },
+    // Like D1 too: bind hands back a NEW bound statement (one prepare, many binds), and batch runs them in turn.
+    const stmt = (q, args) => ({ bind: (...a) => { if (a.length > 100) throw new Error('D1: too many SQL variables (' + a.length + ')'); return stmt(q, a); },
       run: async () => go(() => ({ meta: { changes: db.prepare(q).run(...args).changes } }), { meta: { changes: 0 } }),
       all: async () => go(() => ({ results: db.prepare(q).all(...args) }), { results: [] }),
-      first: async () => go(() => db.prepare(q).get(...args) ?? null, null) }; return st; } };
+      first: async () => go(() => db.prepare(q).get(...args) ?? null, null) });
+    const D1 = { prepare: (q) => stmt(q, []), batch: async (sts) => { const out = []; for (const st of sts) out.push(await st.run()); return out; } };
     return { db, D1 };
   }
   function bodyWorld() {
@@ -847,7 +850,7 @@ try {
     const { db, D1 } = sqliteD1(); z.env = { DB: D1 };
     z.world = new Proxy({ itemTemplates: new Map([['knife', { id: 'knife', name: 'a knife', slot: 'weapon' }], ['tin', { id: 'tin', name: 'a tin', slot: '' }]]),
       rooms: new Map([['moor', { id: 'moor', name: 'The Moor' }]]) }, { get: (t, k) => k in t ? t[k] : (typeof k === 'string' ? (t[k] = new Map()) : undefined) });
-    for (const k of ['creatures', 'sessions', 'ground', 'groundCond', 'groundRolled', 'groundLore', 'groundHeart', 'groundTorch', 'groundInstances', 'altarHearts', 'dens', 'inDen']) z[k] = new Map();
+    for (const k of ['creatures', 'sessions', 'ground', 'groundCond', 'groundRolled', 'groundLore', 'groundHeart', 'groundStack', 'groundTorch', 'groundInstances', 'altarHearts', 'dens', 'inDen']) z[k] = new Map();
     z.tradeLocked = new Set(); z.rot = [];
     const me = { pubkey: 'me', name: 'Rome', roomId: 'moor', items: [], deaths: 0 };
     z.sessions.set('me', me);
@@ -1442,6 +1445,7 @@ try {
   await checkAsync('in the snow a calm, fed hare stays with its kind, but a bolt still runs and hunger still goes to food (2026-12-09)', async () => {
     const z = new ZoneDO({}, {});
     z.snowUntil = Date.now() + 3600_000; // the mountain's snow keeps the cold
+    for (const id of ['a', 'kin', 'food']) OUTDOOR_ROOMS.add(id); // open ground: the snow's cold is out under the sky (B12)
     const ex = (pairs) => pairs.map(([dir, to_room]) => ({ dir, to_room, key_item: null }));
     const room = (id) => [id, { id, region: 'mountain' }];
     z.world = { mobTemplates: new Map([['mountain-hare', { id: 'mountain-hare', name: 'a mountain hare', max_hp: 10, is_boss: 0 }]]), mobSpawns: [],
@@ -1466,6 +1470,7 @@ try {
   await checkAsync('in the snow an animal on its way somewhere goes on past its kind (2026-12-10 audit)', async () => {
     const z = new ZoneDO({}, {});
     z.snowUntil = Date.now() + 3600_000;
+    for (const id of ['a', 'kin', 'far']) OUTDOOR_ROOMS.add(id); // open ground (B12)
     const ex = (pairs) => pairs.map(([dir, to_room]) => ({ dir, to_room, key_item: null }));
     const room = (id) => [id, { id, region: 'mountain' }];
     z.world = { mobTemplates: new Map([['mountain-hare', { id: 'mountain-hare', name: 'a mountain hare', max_hp: 10, is_boss: 0 }]]), mobSpawns: [],
@@ -1489,7 +1494,7 @@ try {
     const now = Date.now();
     const z = {
       world: { entryRooms: new Set(['g']), rooms: new Map([['g', { name: 'Gate', region: 'wood' }], ['far', { name: 'Far', region: 'wood' }]]), mobTemplates: new Map(), itemTemplates: new Map(), fenceStock: [] },
-      env: { DB: { prepare: () => ({ bind: () => ({ run: async () => ({ meta: {} }) }) }) } },
+      env: { DB: { prepare: () => ({ bind: () => ({ run: async () => ({ meta: {} }), all: async () => ({ results: [] }) }) }) } }, // an empty lockbox (B58 reads it)
       works: new Map(), jobBoards: new Map(), jobsTaken: new Map(), groundInstances: new Map(), creatures: new Map(), sessions: new Map(), refreshed: [],
       markSimDirty() {}, refreshRoomCtx(r) { this.refreshed.push(r); }, packRoom: () => true, outOfWorld: () => false, send() {},
       // writing a note waits on the database: a second press lands in that wait
@@ -3709,7 +3714,7 @@ try {
   // found became any rare wanted, with change. Breaking gives under the forge cost.
   check('breaking gear down gives less than forging its rarity costs', () => {
     const zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
-    assert.match(zd, /export const SALVAGE_YIELD: Record<string, number> = \{ common: 1, uncommon: 1, rare: 2, epic: 4 \};/);
+    assert.match(zd, /export const SALVAGE_YIELD: Record<string, number> = \{ common: 1, uncommon: 1, rare: 2, epic: 4, legendary: 5 \};/);
     const mig = readFileSync(new URL('../migrations/382_gear_found_where_it_belongs.sql', import.meta.url), 'utf8');
     assert.match(mig, /UPDATE mob_templates SET gear_item = NULL, gear_drop = 0 WHERE id = 'cave-lion';/);
     assert.match(mig, /UPDATE fence_stock SET cost = 40 WHERE item_id = 'strongbox-key';/);
@@ -3839,7 +3844,7 @@ try {
   check('the torch on the snow is drawn from the light map loaded with the picture', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.match(pub, /readySceneImage\(snowLight, keep\(function \(i\) \{ snowMaskImg = i; \}\)\);/, 'the light map is kept as it loads');
-    assert.match(pub, /readySceneImage\(scene \? scene \+ "\?v=" \+ BG_V : "", keep\(function \(i\) \{ sceneImg = i; \}\)\);/, 'and the picture');
+    assert.match(pub, /readySceneImage\(scene \? scene \+ "\?v=" \+ BG_V : "", keep\(function \(i\) \{ sceneImg = i;( sceneOk = !scene \|\| !!i;)? \}\)\);/, 'and the picture');
     assert.match(pub, /listeners\.forEach\(function \(fn\) \{ fn\(ok, ok \? img : null\); \}\);/, 'handed over by the loader, not looked up in a cache that may have let it go');
     assert.match(pub, /slX\.drawImage\(slBase, 0, 0, slW, slH\);\n\s+slX\.globalCompositeOperation = "destination-in";\n\s+slX\.drawImage\(snowMaskImg, 0, 0, slW, slH\);/, 'drawn through the map');
     assert.match(pub, /snowLightEl\.style\.webkitMaskImage = snowLightEl\.style\.maskImage = snowLight && !slDrawn \?/, 'and the CSS mask only when it could not be drawn');
@@ -3897,17 +3902,17 @@ try {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const at = pub.indexOf('function mobBeat(');
     const src = pub.slice(at, pub.indexOf('\n}\n', at) + 2);
-    const run = new Function('anims', 'mobWho', 'STAGGER_S', 'DEATH_S', 'mobHold', src + '; return mobBeat;');
+    const run = new Function('anims', 'mobWho', 'STAGGER_S', 'DEATH_S', 'mobHold', 'viewMode', 'landOpen', 'landDue', src + '; return mobBeat;');
     const mk = () => [{ id: 'scarp-raven', slot: 0, phase: 'idle', strike: 'peck', spec: { f: {} } }, { id: 'scarp-raven', slot: 1, phase: 'idle', strike: 'peck', spec: { f: {} } }];
     let anims = mk();
-    run(anims, ['c-aside', 'c-fight'], 0.3, 1, 0)(['scarp-raven'], ['scarp-raven'], [], [], [], [], '', [], ['c-fight'], ['c-fight']);
+    run(anims, ['c-aside', 'c-fight'], 0.3, 1, 0, 'image', false, {})(['scarp-raven'], ['scarp-raven'], [], [], [], [], '', [], ['c-fight'], ['c-fight']);
     assert.equal(anims[0].phase, 'idle', 'the raven standing aside does nothing');
     assert.equal(anims[1].phase, 'attack', 'the one fighting swings');
     anims = mk();
-    run(anims, ['c-aside', 'c-fight'], 0.3, 1, 0)([], ['scarp-raven'], [], [], [], [], '', [], [], ['c-fight']);
+    run(anims, ['c-aside', 'c-fight'], 0.3, 1, 0, 'image', false, {})([], ['scarp-raven'], [], [], [], [], '', [], [], ['c-fight']);
     assert.deepEqual(anims.map((a) => a.phase), ['idle', 'hit'], 'and the one hit is the one that recoils');
     anims = mk();
-    run(anims, [], 0.3, 1, 0)(['scarp-raven'], [], [], [], [], [], '', []);
+    run(anims, [], 0.3, 1, 0, 'image', false, {})(['scarp-raven'], [], [], [], [], [], '', []);
     assert.equal(anims.filter((a) => a.phase === 'attack').length, 1, 'with no ids it still moves just one, as before');
     const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zs, /\(kind === "swung" \? e\.sw : e\.st\)\.push\(creature\.id\);/, 'the round says which');
@@ -7039,7 +7044,7 @@ try {
 
   check('on a red night each look gets its own answer: sky, clouds, stars and moon are not one line (2026-11-05)', () => {
     const ev = readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8');
-    const i = ev.indexOf('if (isNight() && isBloodMoon()) {'), red = ev.slice(i, ev.indexOf('\n  }\n', i));
+    const i = ev.indexOf('if (isNight() && isBloodMoon() && !weatherNow(z, roomId)) {'), red = ev.slice(i, ev.indexOf('\n  }\n', i));
     assert.ok(i > 0, 'the red night reads the word it was asked');
     assert.match(red, /return BLOOD_MOON_STARS;/); assert.match(red, /return BLOOD_MOON_CLOUDS;/); assert.match(red, /return BLOOD_MOON_SKY;/);
     assert.match(red, /if \(!\/\^sun\$\/\.test\(w\)\) return pick\(BLOOD_MOON_LINES\);/, 'the moon keeps its line, the sun its own');
@@ -7529,7 +7534,7 @@ try {
     const n = Number((ev.match(/const SHADOW_AMBIENT_SUN = (\d+);/) || [])[1]);
     assert.ok(lines.slice(n).every((l) => !/sun|shadow crosses/i.test(l)), 'what is left says no sun');
     assert.ok(lines.slice(0, n).some((l) => /crosses the sun/.test(l)), 'the sun line is one of the kept-back');
-    assert.match(ev, /export function sunOut\(z: ZoneDO, roomId: string, now = Date\.now\(\)\): boolean \{\n  return !isNight\(now\) && eclipsePhase\(now\) !== "active" && !skyCovered\(now\) && !weatherNow\(z, roomId\);/);
+    assert.match(ev, /export function sunOut\(z: ZoneDO, roomId: string, now = Date\.now\(\)\): boolean \{\n  return OUTDOOR_ROOMS\.has\(roomId\) && !isNight\(now\) && eclipsePhase\(now\) !== "active" && !skyCovered\(now\) && !weatherNow\(z, roomId\);/);
     // ...and the other lines that need the sun, and the blood moon that needs the moon
     assert.match(ev, /if \(isNight\(\) && isBloodMoon\(\) && !weatherNow\(z, roomId\)\) return pick\(BLOOD_MOON_AMBIENT\);/);
     const zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
@@ -8308,7 +8313,7 @@ try {
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zone, /worldwork\.tick\(this, now\);/, 'the world runs the work every beat');
     const ww = readFileSync(new URL('../src/worldwork.ts', import.meta.url), 'utf8');
-    assert.match(ww, /c\.target \|\| c\.asleep \|\| c\.hp <= 0\) continue;/, 'not mid-fight, asleep or dead');
+    assert.match(ww, /c\.target \|\| c\.asleep \|\| c\.hp <= 0( \|\| c\.aloft !== undefined)?\) continue;/, 'not mid-fight, asleep or dead');
   });
 
   check('brood-rats come only from a nest the rats make, one for every ten rats the world spawns (2026-11-28)', () => {
@@ -8508,6 +8513,7 @@ try {
     // Its room says warm air; the game let the cold bite there like the rest of
     // the mountain. Warm, not snowless: the snow still lies on it.
     const now = Date.now(), H = 3_600_000;
+    OUTDOOR_ROOMS.add('the-summit-gate'); // open mountain, as the world load folds it in (B12)
     const z = { snowUntil: now + H, events: new Map([['cold', { phase: 'active', until: now + H }]]),
       world: { rooms: new Map([['the-summit', { region: 'mountain' }], ['the-summit-gate', { region: 'mountain' }]]) },
       regionOf: (r) => z.world.rooms.get(r)?.region ?? '' };
@@ -9456,7 +9462,7 @@ try {
       assert.equal(c.aloft, undefined, 'a scavenger still waits out its time'); }
 
     // ...and the walk is anchored where it came down (ai.creatureMoves).
-    assert.match(readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8'), /const anchor = creature\.wateringTo \?\? quarry \?\? stalk \?\? carrion \?\? landed \?\?/, 'it walks the ground round where it landed');
+    assert.match(readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8'), /const anchor = (?:\(mode === "wander" \? creature\.walkingTo : undefined\) \?\? )?creature\.wateringTo \?\? quarry \?\? stalk \?\? carrion \?\? landed \?\?/, 'it walks the ground round where it landed');
 
     // A BIRD THAT EATS ONLY THE DEAD FLIES TO BODIES CLOSE BY (2026-11-07): a vulture
     // two rooms from the dead passed them over, too near to fly to, too far to smell.
@@ -9550,7 +9556,7 @@ try {
     // The slow world leaves one in the air alone, in both of its loops.
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zone, /if \(c\.aloft !== undefined\) continue; \/\/ in the air/, 'the far world');
-    assert.match(zone, /if \(c\.aloft !== undefined && !tmpl\.is_boss\) continue;/, 'the catch-up');
+    assert.match(zone, /private async catchUp\(\)[^]*?\n        if \(c\.aloft !== undefined\) continue;\n/, 'the catch-up, the drake too (B3)');
 
     // The lynx draws only from rooms with living prey close by, when any have it.
     const f = mk();
@@ -9851,7 +9857,7 @@ try {
       itemTemplates: new Map([item('cargo-plate', 'epic', 'armor'), item('chain-lined-mantle', 'epic', 'cloak'), item('grave-glaive', 'epic')]),
       caches: [{ keyItem: 'strongbox-key', roomId: 'rd', loot: [{ itemId: 'cargo-plate', chance: 0.06 }] }, { keyItem: 'clerks-key', roomId: 'rd', loot: [{ itemId: 'grave-glaive', chance: 0.05 }] }] };
     assert.deepEqual(findsMod.pool(roadWorld, 'road', 'epic'), ['cargo-plate', 'chain-lined-mantle', 'grave-glaive'], "the road's epic find is one of three: the two from the clerk's chests are given to its draw by name");
-    const mkz = () => ({ world, ground: new Map([['w0', ['wood-rare']]]), roamed: new Set(), finds: new Set(), nextFindAt: 0, groundRolled: new Map(), rollTraits: () => 'keen', refreshRoomCtx() {}, fxPose() {} });
+    const mkz = () => ({ world, ground: new Map([['w0', ['wood-rare']]]), roamed: new Set(), finds: new Set(), nextFindAt: 0, groundRolled: new Map(), groundCond: new Map(), groundLore: new Map(), groundHeart: new Map(), groundStack: new Map(), rollTraits: () => 'keen', refreshRoomCtx() {}, fxPose() {} });
     const real = crypto.getRandomValues;
     const miss = () => { crypto.getRandomValues = (a) => { a.fill(0xffffffff); return a; }; };
     const hit = () => { crypto.getRandomValues = (a) => { a.fill(0); return a; }; };
@@ -10734,7 +10740,7 @@ try {
     assert.equal(bodyErrand(z, { ...f, templateId: 'grey-wolf' }), undefined, 'only the follower walks this far for the dead');
     const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
     assert.match(ai, /const carrion = quarry \|\| stalk \|\| creature\.wateringTo \? undefined : bodyErrand\(z, creature\);\n\s+if \(carrion === creature\.roomId\) return;/, 'there, it stays to eat');
-    assert.match(ai, /const anchor = creature\.wateringTo \?\? quarry \?\? stalk \?\? carrion \?\?/, 'its walk closes on the body');
+    assert.match(ai, /const anchor = (?:\(mode === "wander" \? creature\.walkingTo : undefined\) \?\? )?creature\.wateringTo \?\? quarry \?\? stalk \?\? carrion \?\?/, 'its walk closes on the body');
   });
 
   check('a wood pack keeps to its big game: on the way to its boar or stag it passes a roe by until starving, and big game in the room comes first (2026-11-18)', () => {
@@ -11323,8 +11329,8 @@ try {
 
   check('carried gear keeps its wear through a deploy, a wake or a second tab (2026-11-30)', () => {
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zone, /wear: Object\.fromEntries\(s\.items\.filter\(\(c\) => c\.serial === null && this\.isGear\(c\.itemId\)\)\.map\(\(c\) => \[c\.rowId, c\.condition\]\)\)/, 'the body journal no longer holds the wear');
-    assert.match(zone, /if \(pending\?\.wear\) for \(const c of items\) \{ const w = pending\.wear\[c\.rowId\]; if \(typeof w === "number" && c\.serial === null\) c\.condition = w; \}/, 'a rebuilt session reads its gear from D1 again');
+    assert.match(zone, /wear: Object\.fromEntries\(s\.items\.filter\(\(c\) => this\.isGear\(c\.itemId\)\)\.map\(\(c\) => \[c\.rowId, c\.condition\]\)\)/, 'the body journal no longer holds the wear');
+    assert.match(zone, /if \(pending\?\.wear\) for \(const c of items\) \{ const w = pending\.wear\[c\.rowId\]; if \(typeof w === "number"\) c\.condition = w; \}/, 'a rebuilt session reads its gear from D1 again');
     assert.match(zone, /const worn = new Map\(displaced\.items\.map\(\(c\) => \[c\.rowId, c\.condition\]\)\);/, 'a second tab takes the gear unworn');
     const leave = zone.slice(zone.indexOf('private async onLeave('), zone.indexOf('private async releaseLinkdead('));
     assert.ok(leave.lastIndexOf('setItemCondition') < leave.lastIndexOf('await this.trySavePlayer(session.pubkey, session.roomId, session.hp, session)'), 'leaving drops the journal before the wear is written');
@@ -11660,7 +11666,7 @@ try {
     assert.equal(await wantsMending(z, s), 'Repair what? Nothing in your pack or lockbox wants mending.');
     const gsrc = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
     assert.match(gsrc, /if \(!arg\) return z\.send\(session, await wantsMending\(z, session\)\);/, 'the bench answers a bare repair with the list');
-    assert.match(gsrc, /const dull = session\.items\.filter\(\(c\) => z\.isGear\(c\.itemId\) && Math\.round\(c\.condition\) < WHET_CAP\);/, 'the stone lists what it can work');
+    assert.match(gsrc, /const dull = session\.items\.filter\(\(c\) => whettable\(z, c\) && Math\.round\(c\.condition\) < WHET_CAP\);/, 'the stone lists what it can work');
   });
 
   await checkAsync('a bare salvage, equip or remove names what it could take (2026-12-02)', async () => {
@@ -11965,6 +11971,7 @@ try {
   check('in the cold a heap of one kind asleep together pays the sheltered hunger rate; alone, or beside another kind, pays the cold (2026-12-09)', () => {
     const z = new ZoneDO({}, {});
     z.snowUntil = Date.now() + 3600_000; // the mountain's snow keeps the cold
+    OUTDOOR_ROOMS.add('scree'); // open ground (B12)
     const tm = (id) => [id, { id, name: id, max_hp: 10, is_boss: 0 }];
     z.world = { mobTemplates: new Map([tm('mountain-hare'), tm('hill-fox')]), rooms: new Map([['scree', { id: 'scree', name: 'Scree', region: 'mountain' }]]), exits: new Map() };
     const mk = (id, templateId, asleep = true) => ({ id, templateId, roomId: 'scree', hp: 10, hunger: 0, grudges: [], nextWanderAt: 0, asleep });
@@ -13330,13 +13337,13 @@ try {
     const stoop = ai.slice(ai.indexOf('function drakeStoops('), ai.indexOf('export function drakeAfield('));
     const pose = stoop.indexOf('z.fxPose(roomId, creature.templateId, "landing");');
     assert.ok(pose > 0, 'the stoop sends its landing');
-    assert.ok(pose < stoop.indexOf('preyFalls(z, victim, vt, creature.templateId);'), 'before the kill\'s death');
+    assert.ok(pose < stoop.indexOf('preyFalls(z, victim, vt, creature.templateId, now);'), 'before the kill\'s death');
     assert.ok(pose < stoop.indexOf('z.refreshRoomCtx(roomId);'), 'and before the room is sent');
     assert.equal(stoop.split('"landing"').length - 1, 1, 'once');
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const beat = pub.slice(pub.indexOf('function mobBeat('), pub.indexOf('function mobBeat(') + 3000);
     assert.match(beat, /if \(!here\) \{ landDue\[posed\[q\]\] = Date\.now\(\) \+ LAND_DUE_MS; landOpen = true; \}/, 'a landing for one not drawn yet is kept');
-    assert.match(beat, /if \(died && died\.length && landOpen\) \{\n    if \(!landDeaths\) setTimeout\(landTouchdown, LAND_S \* 1000\);/, 'and the kill under it dies at touchdown');
+    assert.match(beat, /if \(died && died\.length && landOpen\) \{\n    if \(!landDeaths\) (?:landTimer = )?setTimeout\(landTouchdown, LAND_S \* 1000\);/, 'and the kill under it dies at touchdown');
     assert.match(pub, /landDue = \{\}; landOpen = false;/, 'only a death between the landing and its room: any other death falls when it happens');
     assert.match(pub, /dead\.splice\(hk, 1\); heldSlots\.push\(ids\.length\); ids\.push\(landDeaths\[h0\]\);/, 'the one kept standing is marked by its place');
     assert.match(pub, /if \(heldSlots\.indexOf\(anims\[l0\]\.slot\) >= 0\) anims\[l0\]\.heldKill = true;/, 'on the sprite');
@@ -13383,6 +13390,374 @@ try {
     assert.match(touch, /if \(bit\) setTimeout\(landKillFalls, LAND_BITE_S \* 1000\);\n  else landKillFalls\(\);/, 'and the kill falls under it, not before');
     assert.match(pub, /var gatherTo = woundUp \? 0\.45 : 0\.20,/, 'the 0.2 is where an unwound blow lands');
     assert.match(pub, /"the-drake":\s+\{ n: 12, [^\n]*"bite":1/, 'and the drake has a bite drawn');
+  });
+
+  check('the wet ground after rain dries off the books, so the world can go back to its quiet beat (B9, 2026-12-11)', () => {
+    const src = readFileSync(join(root, 'events.ts'), 'utf8');
+    const fn = src.slice(src.indexOf('function tickRainbows('), src.indexOf('function tickRainbows(') + 600);
+    assert.match(fn, /if \(e\.until <= now\) \{ z\.events\.delete\(key\); continue; \}/, 'a dried after: entry is removed, not left in aftermath');
+  });
+  check('weather stays outside a roof: no lightning or drowned torch in a den or the gatehouse, no snow cold, mountain fog, sun or season lines indoors (B10-B13, 2026-12-11)', () => {
+    const src = readFileSync(join(root, 'events.ts'), 'utf8');
+    assert.match(src, /return !z\.outOfWorld\(s\) && !z\.inDen\?\.has\(s\.pubkey\) && OUTDOOR_ROOMS\.has\(s\.roomId\);/, 'lightning never finds a den');
+    const soak = src.slice(src.indexOf('export function rainSoaksTorch('), src.indexOf('export function rainSoaksTorch(') + 300);
+    assert.match(soak, /if \(z\.outOfWorld\(session\) \|\| z\.inDen\?\.has\(session\.pubkey\)\) return;/, 'the rain never reaches a torch under a roof');
+    assert.match(src, /return OUTDOOR_ROOMS\.has\(roomId\) && !isNight\(now\)/, 'no sun indoors');
+    const z = new ZoneDO({}, {});
+    const open = [...OUTDOOR_ROOMS][0];
+    z.events = new Map([['clouddown', { phase: 'active', until: Date.now() + 60_000 }]]);
+    z.snowUntil = Date.now() + 60_000;
+    z.world = { rooms: new Map([['the-kept-room', { id: 'the-kept-room', region: 'mountain' }], [open, { id: open, region: 'mountain' }]]), entryRooms: new Set() };
+    z.bandOf = () => 'mountain';
+    assert.ok(!OUTDOOR_ROOMS.has('the-kept-room'), 'the Kept Room is under a roof');
+    assert.ok(!coldBites(z, 'the-kept-room'), 'the lying snow does not chill the Kept Room');
+    assert.ok(coldBites(z, open), 'it still chills the open mountain');
+    assert.ok(!foggy(z, 'the-kept-room'), 'the cloud coming down does not fog the Kept Room');
+    assert.ok(foggy(z, open), 'it still fogs the open mountain');
+    assert.equal(eventAmbient(z, 'the-kept-room'), null, 'no weather line indoors');
+    assert.ok(eventAmbient(z, open), 'the open mountain hears it');
+  });
+  check('the red moon is not told through rain, snow or fog, which the picture shows instead (B14, 2026-12-11)', () => {
+    const src = readFileSync(join(root, 'events.ts'), 'utf8');
+    assert.match(src, /if \(isBloodMoon\(\) && !weatherNow\(z, roomId\)\) return " " \+ pick\(BLOOD_MOON_LINES\);/, 'the room words');
+    assert.match(src, /if \(isNight\(\) && isBloodMoon\(\) && !weatherNow\(z, roomId\)\) \{\n\s+const w = /, 'look sky');
+  });
+  check('the chill never builds or bites inside the Wayside Shelter or the Withy Hut (B15, 2026-12-11)', () => {
+    const src = readFileSync(join(root, 'cough.ts'), 'utf8');
+    assert.match(src, /\} else if \(!out && !SHELTER_ROOMS\.has\(s\.roomId\) && coldHere\(z, s\.roomId\)/, 'the chill skips the shelters');
+    assert.match(src, /z\.inDen\?\.has\(s\.pubkey\) \|\| SHELTER_ROOMS\.has\(s\.roomId\)\) return false; \/\/ under a roof/, 'and their roof keeps the rain off');
+  });
+  check('falling scree and the thawing ice never reach a wanderer in their den; a murrain on a line with no herd here ends (B17, 2026-12-11)', () => {
+    const src = readFileSync(join(root, 'events.ts'), 'utf8');
+    assert.match(src, /z\.outOfWorld\(s\) \|\| z\.inDen\?\.has\(s\.pubkey\) \|\| !SCREE_ROOMS\.has\(s\.roomId\)/, 'scree');
+    assert.match(src, /z\.outOfWorld\(s\) \|\| z\.inDen\?\.has\(s\.pubkey\) \|\| !FISHING_SURFACE\.has\(s\.roomId\)/, 'ice');
+    const cond = readFileSync(join(root, 'conditions.ts'), 'utf8');
+    assert.match(cond, /if \(k <= 0 \|\| herd\.length < k \* CONDITION_MURRAIN_ENDS\) \{ end/, 'a murrain with no cap ends');
+  });
+
+  check('a flame in hand outlives the server waking, as it does a reconnect (B46, 2026-12-11)', () => {
+    const src = readFileSync(join(root, 'zone.ts'), 'utf8');
+    const hy = src.slice(src.indexOf('private async hydrateSessions('), src.indexOf('private async hydrateSessions(') + 2500);
+    assert.match(hy, /await light\.restoreFlame\(this, rebuilt\);/, 'the wake rebuild takes the flame back up before keepFlames can forget it');
+  });
+  check('killed on the way out of a room, or by the ambush on the way in, the dead do not walk on (B39, 2026-12-11)', () => {
+    const verbs = readFileSync(join(root, 'verbs.ts'), 'utf8');
+    assert.match(verbs, /const deathsBefore = session\.deaths;\n\s+if \(await ai\.wakeListeners\([\s\S]{0,140}\n\s+if \(session\.deaths !== deathsBefore \|\| session\.hp <= 0\) return; \/\/ felled on the way out/, 'the exit reads the death count: a death resets hp to full');
+    const ai = readFileSync(join(root, 'ai.ts'), 'utf8');
+    assert.match(ai, /if \(session\.deaths !== deathsBefore \|\| session\.hp <= 0\) return; \/\/ felled by the ambush/, 'the ambush too');
+    const zone = readFileSync(join(root, 'zone.ts'), 'utf8');
+    assert.match(zone, /victim\.hp = victim\.maxHp;/, 'which is why: death puts hp back to full');
+  });
+  check('no grip holds the dead: the ferryman lets go when you die (B40, 2026-12-11)', () => {
+    const zone = readFileSync(join(root, 'zone.ts'), 'utf8');
+    const d = zone.slice(zone.indexOf('private async onPlayerDeathInner('), zone.indexOf('victim.deaths += 1;'));
+    assert.match(d, /victim\.seizedBy = undefined; victim\.draggedRooms = 0;/);
+  });
+  check('sealed gear\'s wear is saved like any other gear\'s, so it does not come back mended after a restart (B25, 2026-12-11)', () => {
+    const zone = readFileSync(join(root, 'zone.ts'), 'utf8');
+    assert.doesNotMatch(zone, /c\.serial === null && this\.isGear\(c\.itemId\)/, 'no wear save skips sealed pieces');
+    assert.match(zone, /wear: Object\.fromEntries\(s\.items\.filter\(\(c\) => this\.isGear\(c\.itemId\)\)/, 'the body journal carries sealed wear');
+    assert.match(zone, /const w = worn\.get\(c\.rowId\); if \(w !== undefined\) c\.condition = w; \}/, 'a reconnect keeps it');
+    assert.match(zone, /const w = pending\.wear\[c\.rowId\]; if \(typeof w === "number"\) c\.condition = w; \}/, 'a rebuild keeps it');
+  });
+  check('the snare line gives three nights at most for the whole time away, not three a visit; taking back a bunk only turns them out of this den (B32, B33, 2026-12-11)', () => {
+    const den = readFileSync(join(root, 'den.ts'), 'utf8');
+    assert.match(den, /d\.snareAt = Math\.max\(d\.snareAt \+ tries \* DEN_SNARE_EVERY_MS, now - \(\(now - d\.snareAt\) % DEN_SNARE_EVERY_MS\)\);/, 'the nights past the third are gone');
+    const every = 1000, t0 = 0, now = 20 * every + 300;
+    const tries = Math.min(3, Math.floor((now - t0) / every));
+    const after = Math.max(t0 + tries * every, now - ((now - t0) % every));
+    assert.equal(Math.floor((now - after) / every), 0, 'stepping out and in again straight after gets nothing');
+    assert.equal(after, now - 300, 'the part-night already run is kept');
+    assert.match(den, /if \(z\.inDen\.get\(target\) === den\.holder\) z\.inDen\.delete\(target\);/, 'unbunk');
+  });
+  check('one kill ticks one keeper\'s note, however many are held (B58, 2026-12-11)', () => {
+    const z = new ZoneDO({}, {});
+    z.send = () => {}; z.markSimDirty = () => {};
+    z.jobsTaken = new Map([
+      ['n1', { job: { kind: 'hunt', target: 'c1' }, at: Date.now(), by: 'p' }],
+      ['n2', { job: { kind: 'hunt', target: 'c1' }, at: Date.now(), by: 'p' }],
+      ['n3', { job: { kind: 'cull', target: 'rat', region: 'den', n: 3 }, at: Date.now(), by: 'p' }],
+      ['n4', { job: { kind: 'cull', target: 'rat', region: 'den', n: 3 }, at: Date.now(), by: 'p' }],
+    ]);
+    z.regionOf = () => 'den'; z.variantBase = new Map();
+    const note = (id) => ({ rowId: id, itemId: 'job-note', serial: null, equipped: false, condition: 100, journalId: id });
+    const killer = { pubkey: 'p', items: [note('n1'), note('n2'), note('n3'), note('n4')] };
+    T_jobs.noteKill(z, killer, 'c1', 'stag', 'r');
+    assert.equal([...z.jobsTaken.values()].filter((t) => t.done).length, 1, 'one hunt note done, not both');
+    T_jobs.noteKill(z, killer, 'r1', 'rat', 'r');
+    assert.equal([...z.jobsTaken.values()].reduce((n, t) => n + (t.count ?? 0), 0), 1, 'one rat counts once');
+    const jobs = readFileSync(join(root, 'jobs.ts'), 'utf8');
+    assert.doesNotMatch(jobs, /already have a note of his put by/, 'work set aside in the lockbox still leaves you free to take more, as it always has');
+  });
+  check('a dead note takes its parcel or find with it from the pack, the lockbox and the vault too (B59, 2026-12-11)', () => {
+    const z = new ZoneDO({}, {});
+    const ran = [];
+    z.env = { DB: { prepare: (q) => ({ bind: (...a) => ({ run: async () => { ran.push([q, a]); } }) }) } };
+    z.markSimDirty = () => {}; z.refreshRoomCtx = () => {};
+    const told = []; z.sendStatus = (x) => told.push(x.pubkey);
+    z.groundInstances = new Map();
+    z.jobsTaken = new Map([['n1', { job: { kind: 'carry' }, at: 0, by: 'p' }]]);
+    z.jobBoards = new Map(); z.world = { rooms: new Map(), fenceStock: [] };
+    const s = { pubkey: 'p', items: [{ rowId: 'a', itemId: 'job-parcel', journalId: 'n1' }, { rowId: 'b', itemId: 'job-note', journalId: 'n1' }, { rowId: 'c', itemId: 'job-parcel', journalId: 'n2' }] };
+    z.sessions = new Map([['p', s]]);
+    T_jobs.tickJobs(z, 10 * 24 * 3_600_000);
+    assert.deepEqual(s.items.map((c) => c.rowId), ['b', 'c'], 'this note\'s parcel goes from the pack; the note stays as paper, another note\'s parcel stays');
+    assert.ok(ran.some(([q, a]) => /DELETE FROM player_items WHERE journal_id = \? AND item_id IN/.test(q) && a[0] === 'n1'), 'and every saved row of it, boxed or not');
+    assert.deepEqual(told, ['p'], 'and the one who held it is told: the load, and an open pack window, show it gone');
+  });
+  check('a kill in the overnight replay is stamped with the replay\'s time, so the killer and the scavengers go on (B51, 2026-12-11)', () => {
+    const ai = readFileSync(join(root, 'ai.ts'), 'utf8');
+    assert.match(ai, /export function preyFalls\(z: ZoneDO, victim: Creature, vt: MobTemplate, by\?: string, at = Date\.now\(\)\): void \{/, 'the body takes a time');
+    assert.match(ai, /kind: HOLLOW\.has\(victim\.templateId\) \? "remains" : "blood", at, label/, 'and is laid at it');
+    assert.doesNotMatch(ai, /ate\(creature, undefined, undefined, k[45d]\.drop/, 'the meal is booked on the same clock');
+    assert.equal((ai.match(/preyFalls\(z, victim, vt, creature\.templateId, now\)/g) ?? []).length, 4, 'predation, sport, worrying and the drake');
+  });
+  check('the invite code is cleared from the address bar: nothing on the page hides the browser\'s history (B18, 2026-12-11)', () => {
+    const pub = readFileSync(join(root, 'public.ts'), 'utf8');
+    assert.doesNotMatch(pub, /^\s*(var|let|const) history\b/m, 'no page variable named history');
+    assert.match(pub, /history\.replaceState\(history\.state, "", inviteUrl\.pathname/, 'the clean-up is the browser\'s');
+  });
+
+  check('the ford is a toll, never a wall: its bite stops at 1 health, as the fen does (B16, 2026-12-11)', () => {
+    const src = readFileSync(join(root, 'events.ts'), 'utf8');
+    assert.match(src, /s\.hp = Math\.max\(1, s\.hp - SPATE_BITE\);/, 'the ford leaves you standing');
+    assert.doesNotMatch(src, /The rain-fed ford takes your feet and then the rest of you/, 'and has no death of its own');
+  });
+
+  check('a legendary is mended and broken down one step past an epic, not at a common\'s 1 (B31, 2026-12-11)', () => {
+    const zd = readFileSync(join(root, 'zone-data.ts'), 'utf8');
+    assert.match(zd, /SALVAGE_YIELD: Record<string, number> = \{[^}]*epic: 4, legendary: 5 \}/, 'breaking one gives 5 of its stuff');
+    assert.match(zd, /REPAIR_COST: Record<string, number> = \{[^}]*epic: 3, legendary: 4 \}/, 'mending one takes 4');
+    // the two forgeable legendaries cost 4 bars' worth (20 of their stuff, or 15 and a bar) and a scale: 5 back is far under
+    assert.ok(5 < 4 * 5 - 5, 'breaking a forged legendary never gives back what it cost');
+  });
+
+  check("dying never spills rows that are mid-trade: they are the other side's (B42, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "zone.ts"), 'utf8');
+    assert.ok(src.includes("const scattered = victim.items.filter((c) => !onBody.includes(c) && !this.tradeLocked.has(c.rowId));"), "const scattered = victim.items.filter((c) => !onBody.include");
+  });
+  check("two wanderers never share a name, and a name-and-password restore never guesses between two (B63, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "keysave.ts"), 'utf8');
+    assert.ok(src.includes("if ((same?.n ?? 0) > 1) return json({ error: \"name_shared\" }, 409);"), "if ((same?.n ?? 0) > 1) return json({ error: \"name_shared\" }");
+    assert.ok(src.includes("return rows.length === 1 ? rows[0]! : null;"), "return rows.length === 1 ? rows[0]! : null;");
+  });
+  check("the numbered fallback name is checked too (B63, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "names.ts"), 'utf8');
+    assert.ok(src.includes("const name = randomName() + randInt(2, 9999);"), "const name = randomName() + randInt(2, 9999);");
+  });
+  check("a socket that vanished without a close leaves the world a minute after the idle sweep closed it (B49, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "zone.ts"), 'utf8');
+    assert.ok(src.includes("if (now - session.idleClosedAt >= 60_000 && this.sessions.get(session.pubkey) === session) await this.onLeave(session).catch(() => {});"), "if (now - session.idleClosedAt >= 60_000 && this.sessions.ge");
+    assert.ok(src.includes("session.idleClosedAt = now;"), "session.idleClosedAt = now;");
+  });
+  check("a second tab is the same body: the grip, the mark, the soup's warmth and the wet carry over (B48, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "zone.ts"), 'utf8');
+    assert.ok(src.includes("session.seizedBy = displaced.seizedBy;"), "session.seizedBy = displaced.seizedBy;");
+    assert.ok(src.includes("session.markedUntil = displaced.markedUntil;"), "session.markedUntil = displaced.markedUntil;");
+    assert.ok(src.includes("session.warmUntil = displaced.warmUntil;"), "session.warmUntil = displaced.warmUntil;");
+    assert.ok(src.includes("session.wetUntil = displaced.wetUntil;"), "session.wetUntil = displaced.wetUntil;");
+  });
+  check("a piece put on after it was laid on the keeper's counter is not sold off your back (B30, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "gate.ts"), 'utf8');
+    assert.ok(src.includes("if (item && !item.equipped) onCounter.push({ entry: e, item });"), "if (item && !item.equipped) onCounter.push({ entry: e, item ");
+  });
+  check("the catch-up charges each creature its own hunger, keeps wounds open and leaves birds in the air alone (B1-B3, 2026-12-11)", () => {
+    const zs = readFileSync(join(root, "zone.ts"), 'utf8'), as = readFileSync(join(root, "ai.ts"), 'utf8');
+    const cu = zs.slice(zs.indexOf('private async catchUp(): Promise<void> {'), zs.indexOf('this.rustFloors(now, true);'));
+    assert.ok(cu.includes("c.hunger = Math.min(HUNGER_MAX, c.hunger + ai.hungerRate(this, c, true) * mins);"), 'the drake and a starveling at their own rate (B1)');
+    assert.ok(!/SLOW_EATERS/.test(cu), 'not the flat one');
+    assert.ok(as.includes("const cold = !sheltered && events.coldBites(z, creature.roomId)"), 'the replay never bills today\'s cold');
+    assert.ok(cu.includes("if (!c.bleedTicks) c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);"), 'a bleeding thing does not heal overnight (B2)');
+    assert.ok(cu.includes("        if (c.aloft !== undefined) continue;\n"), 'the drake in the air is not fed off the summit floor (B3)');
+  });
+  check("a world loaded from its save replays the gap even with tabs parked, and charges the hunger a restart lost (B47, B50, 2026-12-11)", () => {
+    const zs = readFileSync(join(root, "zone.ts"), 'utf8'), ss = readFileSync(join(root, "simstore.ts"), 'utf8');
+    assert.ok(zs.includes("      this.owesCatchUp = true;\n      this.creaturesAt = saved.creaturesAt ?? null;"), 'loading a save owes the gap');
+    assert.ok(zs.includes("await this.catchUpIfOwed(this.state.getWebSockets().length === 0 && this.sessions.size === 0);"), 'a connection runs it');
+    assert.ok(zs.includes('if (this.owesCatchUp) { await this.catchUpIfOwed(false); mark("catchup"); }'), 'and so does the alarm, before it ticks');
+    assert.ok(zs.includes("const at = owed[this.shardOf(c.roomId)];"), 'each shard charged from its own save (B50)');
+    assert.ok(zs.includes("    this.lastEcologyAt = now;\n    this.lastTickAt = now;"), 'the first beat after does not bill the same 30 seconds again');
+    assert.ok(ss.includes("shardAt[shard] = now;") && ss.includes('const CHURN_META = new Set(["savedAt", "creaturesAt",'), 'the save records when each shard landed, without dirtying meta');
+  });
+  check("a piece that left the floor some other way leaves no record behind for the next hand; every copy rusts (audit 2026-12-11)", () => {
+    const F = T_floorstamp;
+    const z = { ground: new Map([['moor', []]]), groundCond: new Map(), groundLore: new Map(), groundRolled: new Map(), groundHeart: new Map(), groundStack: new Map() };
+    const floor = z.ground.get('moor');
+    for (const c of [10, 20, 30]) { floor.push('sword'); F.lay(z, 'sword', 'moor', { c, l: 'deed-' + c }); }
+    floor.splice(0, 2); // two of them rot away, with no hand on them
+    floor.splice(0, 1); // the last is picked up
+    assert.deepEqual(F.lift(z, 'sword', 'moor'), { c: 30, l: 'deed-30' }, 'the one taken is the one on top');
+    assert.equal(z.groundCond.size + z.groundLore.size + z.groundStack.size, 0, 'and nothing is left over: no ghost wear or engraving for the next sword dropped here');
+    floor.push('sword', 'sword', 'sword');
+    F.lay(z, 'sword', 'moor', { c: 50 }); F.lay(z, 'sword', 'moor', { c: 60 }); F.lay(z, 'sword', 'moor', { c: 70 });
+    floor.splice(0, 2); // two go, one is picked up
+    F.lift(z, 'sword', 'moor');
+    assert.equal(F.under(z, 'sword', 'moor').length, 0, 'never more waiting than lie there');
+    const zs = readFileSync(join(root, "zone.ts"), 'utf8');
+    assert.ok(zs.includes("if (u.c > 0 || left <= 0) continue;"), 'a copy underneath rusts even when it is the last stray');
+    assert.ok(zs.includes("ruined(); // off the floor first: the lift keeps only what still lies here\n        floorstamp.lift(this, itemId, roomId);"), 'the rusted piece is off the floor before its record is lifted');
+  });
+  check("the audit's small ones: the signer's timer is cleared, the old room's landing is cancelled, the name search stops, the wear goes in one trip (audit 2026-12-11)", () => {
+    const pub = readFileSync(join(root, "public.ts"), 'utf8'), nm = readFileSync(join(root, "names.ts"), 'utf8'), zs = readFileSync(join(root, "zone.ts"), 'utf8'), wd = readFileSync(join(root, "world.ts"), 'utf8');
+    assert.ok(pub.includes("} finally { clearTimeout(signWait); }"), 'a signer that answers leaves no timer to fail a minute later');
+    assert.ok(pub.includes("clearTimeout(landTimer); landTimer = 0;"), 'a new room cancels the old room\'s touchdown');
+    assert.ok(/for \(let i = 0; i < 50; i\+\+\) \{[^]*?return randomName\(\) \+ randInt\(10000, 99999\);/.test(nm), 'the numbered name search is bounded');
+    assert.ok(wd.includes("export async function setItemConditions(db: D1Database"), 'one batch for many pieces');
+    assert.equal((zs.match(/await setItemConditions\(this\.env\.DB, (session|s)\.items\.filter\(\(c\) => this\.isGear\(c\.itemId\)\)\);/g) ?? []).length, 3, 'the fray, the leaving and the rebuilt body each write it in one trip');
+  });
+  check("two copies of one piece on one floor each keep their own wear, roll and engraving (B26, 2026-12-11)", () => {
+    const F = T_floorstamp;
+    const z = { ground: new Map([['moor', []]]), groundCond: new Map(), groundLore: new Map(), groundRolled: new Map(), groundHeart: new Map(), groundStack: new Map() };
+    const drop = (s) => { z.ground.get('moor').push('sword'); F.lay(z, 'sword', 'moor', s); };
+    const take = () => { z.ground.get('moor').splice(z.ground.get('moor').indexOf('sword'), 1); return F.lift(z, 'sword', 'moor'); };
+    drop({ c: 40, l: 'deed-1', r: 'keen' });
+    drop({ c: 90 });
+    assert.equal(z.groundCond.get('sword@moor'), 90, 'the top copy reads its own wear');
+    assert.equal(z.groundLore.get('sword@moor'), undefined, 'and not the engraving under it');
+    assert.deepEqual(take(), { c: 90 }, 'the plain one comes up as it went down');
+    assert.deepEqual(take(), { c: 40, l: 'deed-1', r: 'keen' }, 'and the engraved one keeps its wear, mark and roll');
+    assert.equal(take(), null, 'nothing left, nothing stamped');
+    assert.equal(z.groundStack.size, 0);
+    drop({ c: 10 }); drop({ c: 20 }); drop({ c: 30 }); z.ground.set('moor', ['sword']); drop({ c: 50 });
+    assert.ok(F.under(z, 'sword', 'moor').length <= 1, 'never more stamps than copies lying there');
+    const zs = readFileSync(join(root, "zone.ts"), 'utf8'), vs = readFileSync(join(root, "verbs.ts"), 'utf8'), ss = readFileSync(join(root, "simstore.ts"), 'utf8');
+    assert.ok(vs.includes("const stamp = floorstamp.lift(z, itemId, session.roomId);"), 'a pickup takes one copy\'s stamp');
+    assert.ok(vs.includes("floorstamp.lay(z, itemId, session.roomId, {"), 'a drop lays its own');
+    assert.ok(zs.includes("floorstamp.lay(this, c.itemId, fell, {"), 'so does every piece spilled at a death');
+    assert.ok(zs.includes("for (const u of [...floorstamp.under(this, itemId, roomId)]) {"), 'the copies underneath rust too');
+    assert.ok(ss.includes("if (st && st.length) b.s = sortedRecord(st);"), 'and the copies underneath are saved with the room');
+  });
+  check("the whetstone never mends the hammerstone or a lantern (B27, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "gate.ts"), 'utf8');
+    assert.ok(src.includes("const whettable = (z: ZoneDO, c: CarriedItem): boolean => z.isGear(c.itemId) && !THROW_TOUGH.has(c.itemId) && !isLantern(c.itemId);"), "const whettable = (z: ZoneDO, c: CarriedItem): boolean => z.");
+    assert.ok(src.includes("if (!whettable(z, carried)) return z.send(session, \"The stone keeps an edge. It has nothing for that.\");"), "if (!whettable(z, carried)) return z.send(session, \"The ston");
+  });
+  check("taking gear off, or swapping it, never overfills the pack, typed or in the window (B28, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "gate.ts"), 'utf8');
+    assert.ok(src.includes("if (z.gearSwapOverfills(session, undefined, carried)) return"), "if (z.gearSwapOverfills(session, undefined, carried)) return");
+    assert.ok(src.includes("if (current && !putAway && z.gearSwapOverfills(session, carried, current.carried)) return"), "if (current && !putAway && z.gearSwapOverfills(session, carr");
+  });
+  check("taking gear off typed needs pack room too (B28, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "verbs.ts"), 'utf8');
+    assert.ok(src.includes("if (z.gearSwapOverfills(session, undefined, carried)) return z.send(session,"), "if (z.gearSwapOverfills(session, undefined, carried)) return");
+    assert.ok(src.includes("if (current && !putAway && z.gearSwapOverfills(session, carried, current.carried)) {"), "if (current && !putAway && z.gearSwapOverfills(session, carr");
+  });
+  check("salvage into a full pack or lockbox sends what will not fit to the vault (B29, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "gate.ts"), 'utf8');
+    assert.ok(src.includes("if (!z.packRoom(session, o.id)) { await setContainer(z.env.DB, id, \"vault\"); shelved = true; }"), "if (!z.packRoom(session, o.id)) { await setContainer(z.env.D");
+    assert.ok(src.includes("const to = key === \"lockbox\" && !z.hasRoom(boxNow, o.id, LOCKBOX_CAP, \"lockbox\") ? \"vault\" : key;"), "const to = key === \"lockbox\" && !z.hasRoom(boxNow, o.id, LOC");
+  });
+  check("a burning lantern that leaves your hands goes out with its fat in its own well, never another's (B34, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "light.ts"), 'utf8');
+    assert.ok(src.includes("if (session.litRow) return session.items.find((c) => c.rowId === session.litRow);"), "if (session.litRow) return session.items.find((c) => c.rowId");
+    assert.ok(src.includes("if (s.litSource === \"lantern\" && s.litRow && s.litUntil && !s.items.some((c) => c.rowId === s.litRow)) {"), "if (s.litSource === \"lantern\" && s.litRow && s.litUntil && !");
+  });
+  check("the cold store saves the wear going in (B35, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "den.ts"), 'utf8');
+    assert.ok(src.includes("if (z.isGear(carried.itemId)) await setItemCondition(z.env.DB, carried.rowId, carried.condition); // its wear goes in with it (B35)"), "if (z.isGear(carried.itemId)) await setItemCondition(z.env.D");
+  });
+  check("a stiffened body keeps the wear the fight put on its gear (B35, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "body.ts"), 'utf8');
+    assert.ok(src.includes("await setItemConditions(z.env.DB, rows.filter((c) => z.isGear(c.itemId)));"), "the stiffened body's wear is written");
+  });
+  check("the den hearth needs pack room for what comes off it, and the cooked thing starts its own clock (B37, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "den.ts"), 'utf8');
+    assert.ok(src.includes("const room = z.packRoom(session, outId);"), "const room = z.packRoom(session, outId);");
+    assert.ok(src.includes("session.items.push({ rowId, itemId: outId, serial: null, equipped: false, condition: 100, acquiredAt: cookedAt });"), "session.items.push({ rowId, itemId: outId, serial: null, equ");
+  });
+  check("the brazier's cooked catch starts its own clock (B37, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "verbs.ts"), 'utf8');
+    assert.ok(src.includes("session.items.push({ rowId, itemId: outId, serial: null, equipped: false, condition: 100, acquiredAt: cookedAt });"), "session.items.push({ rowId, itemId: outId, serial: null, equ");
+  });
+  check("snares never overfill the shelf, a new larder slows only from when it stood, and 'den' lists the bolt-hole (B38, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "den.ts"), 'utf8');
+    assert.ok(src.includes("if (!z.hasRoom(shelf.filter((c) => !z.isGear(c.itemId)), id, denCap(d), \"lockbox\")) { freed++; continue; }"), "if (!z.hasRoom(shelf.filter((c) => !z.isGear(c.itemId)), id,");
+    assert.ok(src.includes("if (key === \"larder\" || key === \"cellar\") {"), "if (key === \"larder\" || key === \"cellar\") {");
+    assert.ok(src.includes("const built = Object.entries(DEN_BUILDS).filter(([k]) => isBuilt(here, k)).map(([, b]) => b.name);"), "const built = Object.entries(DEN_BUILDS).filter(([k]) => isB");
+  });
+  check("the sweeping arc never kills, and an ambusher's opener is its one blow that beat (B41, B43, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "zone.ts"), 'utf8');
+    assert.ok(src.includes("other.hp = Math.max(1, other.hp - arcDef);"), "other.hp = Math.max(1, other.hp - arcDef);");
+    assert.ok(src.includes("this.openedThisTick.add(creature.id);"), "this.openedThisTick.add(creature.id);");
+    assert.ok(src.includes("if (this.openedThisTick.has(creature.id)) continue;"), "if (this.openedThisTick.has(creature.id)) continue;");
+  });
+  check("a creature's opener carries its snag-tooth and shadow-born traits (B44, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "zone.ts"), 'utf8');
+    assert.ok(src.includes("dmg = Math.round(dmg * ai.mobDmgMult(creature.traits));\n    if (creature.traits?.includes(\"shadow-born\") && events.shadowing(this, creature.roomId)) dmg = Math.round(dmg * MOB_SHADOW_DMG_MULT);\n    // REACH blunts the rush"), "dmg = Math.round(dmg * ai.mobDmgMult(creature.traits));\n    ");
+  });
+  check("a wanderer's opening blow obeys the crowd cap (B44, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "pvp.ts"), 'utf8');
+    assert.ok(src.includes("const opened = unaware && z.canLandBlow(other.pubkey);"), "const opened = unaware && z.canLandBlow(other.pubkey);");
+    assert.ok(src.includes("if (opened && other.hp > 0 && openerWeapon && openerWeapon.tmpl.stun > 0) {"), "if (opened && other.hp > 0 && openerWeapon && openerWeapon.t");
+  });
+  check("the cold lining hands back only the time it was worn through (B45, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "legendary.ts"), 'utf8');
+    assert.ok(src.includes("if (last === undefined || now - last > 60_000) continue;"), "if (last === undefined || now - last > 60_000) continue;");
+  });
+  check("a sleeper neither guards a meal nor hunts a wanderer (B53, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "zone.ts"), 'utf8');
+    assert.ok(src.includes("if (!creature.target && !creature.asleep && ai.hyenaGuardsMeal(this, creature)) {"), "if (!creature.target && !creature.asleep && ai.hyenaGuardsMe");
+    assert.ok(src.includes("if (!creature.target && !creature.asleep && !ai.hyenaGuardsMeal(this, creature) && !ai.eatingNow(creature, now) && ai.starvingHunts(this, creature)) {"), "if (!creature.target && !creature.asleep && !ai.hyenaGuardsM");
+  });
+  check("a rat turned nest mother lets go of what it held (B54, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "ratnest.ts"), 'utf8');
+    assert.ok(src.includes("if (held && held.heldBy === rat.id) held.heldBy = undefined;"), "if (held && held.heldBy === rat.id) held.heldBy = undefined;");
+  });
+  check("a migrant leaves its group; a walk to somewhere leads it past its home range (B52, B55, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "ai.ts"), 'utf8');
+    assert.ok(src.includes("if (creature.group) { creature.group = undefined; creature.lone = true; }"), "if (creature.group) { creature.group = undefined; creature.l");
+    assert.ok(src.includes("const anchor = (mode === \"wander\" ? creature.walkingTo : undefined) ?? creature.wateringTo"), "const anchor = (mode === \"wander\" ? creature.walkingTo : und");
+  });
+  check("birds in the air take nothing from a room (B56, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "worldwork.ts"), 'utf8');
+    assert.ok(src.includes("|| c.hp <= 0 || c.aloft !== undefined) continue;"), "|| c.hp <= 0 || c.aloft !== undefined) continue;");
+    assert.ok(src.includes("if (c.hp <= 0 || c.target || c.asleep || c.aloft !== undefined) continue;"), "if (c.hp <= 0 || c.target || c.asleep || c.aloft !== undefin");
+  });
+  check("an eater killed mid-meal gives its uneaten share back to the body (B57, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "ai.ts"), 'utf8');
+    assert.ok(src.includes("offTheBody(z, victim, at); // killed at a meal"), "offTheBody(z, victim, at); // killed at a meal");
+  });
+  check("killed by a wanderer mid-meal, the same (B57, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "zone.ts"), 'utf8');
+    assert.ok(src.includes("ai.offTheBody(this, creature); // killed at a meal"), "ai.offTheBody(this, creature); // killed at a meal");
+  });
+  check("the white roe dead to an animal is not shunned for the rest of the beat (B57, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "whiteroe.ts"), 'utf8');
+    assert.ok(src.includes("if (s.seenAt === now && (!s.roe || (z.creatures.get(s.roe.id) === s.roe && s.roe.hp > 0))) return s.roe;"), "if (s.seenAt === now && (!s.roe || (z.creatures.get(s.roe.id");
+  });
+  check("a hunt note on a revenant lying in its false death is not lost (B60, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "jobs.ts"), 'utf8');
+    assert.ok(src.includes("return t.job.kind === \"hunt\" && !t.done && !z.creatures.has(t.job.target!) && !rising.isFallen(z, t.job.target!);"), "return t.job.kind === \"hunt\" && !t.done && !z.creatures.has(");
+  });
+  check("the load-time cull takes a beast a keeper's note names last of all (B61, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "ai.ts"), 'utf8');
+    assert.ok(src.includes("const na = named.has(a.id) ? 1 : 0, nb = named.has(b.id) ? 1 : 0;"), "const na = named.has(a.id) ? 1 : 0, nb = named.has(b.id) ? 1");
+    assert.ok(src.includes("for (const t of z.jobsTaken.values()) noteJob(t.job);"), "for (const t of z.jobsTaken.values()) noteJob(t.job);");
+  });
+  check("no hand-in while a note is being written; a map already given is never given twice (B62, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "jobs.ts"), 'utf8');
+    assert.ok(src.includes("if (takingNow.has(s.pubkey)) return \"The keeper is still writing out the last one.\";\n"), "if (takingNow.has(s.pubkey)) return \"The keeper is still wri");
+    assert.ok(src.includes("SELECT 1 AS x FROM player_items WHERE id = ? OR journal_id = ? LIMIT 1"), "SELECT 1 AS x FROM player_items WHERE id = ? OR journal_id =");
+  });
+  check("the trails of the ones who never come back are let go past a thousand (B64, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "trail.ts"), 'utf8');
+    assert.ok(src.includes("const TRAILS_KEPT = 1000;"), "const TRAILS_KEPT = 1000;");
+    assert.ok(src.includes("if (!z.sessions.has(pk)) z.trail.delete(pk);"), "if (!z.sessions.has(pk)) z.trail.delete(pk);");
+  });
+  check("the page: a failed picture never leaves the old room up; text view keeps its death sounds; a new room ends the row's hold (B19, B20, B21, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "public.ts"), 'utf8');
+    assert.ok(src.includes("    if (--waiting === 0 && sceneOk) put();"), "a failed layer never holds the room; a failed room picture keeps the last good one");
+    assert.ok(src.includes("if (posed && pose === \"landing\" && viewMode === \"image\")"), "if (posed && pose === \"landing\" && viewMode === \"image\")");
+    assert.ok(src.includes("if (f.rid !== undefined && f.rid !== mobRid) {"), "if (f.rid !== undefined && f.rid !== mobRid) {");
+  });
+  check("the page: sound clocks stop with a closed sound, a silent signer times out, and the small leaks are shut (B22, B23, B24, 2026-12-11)", () => {
+    const src = readFileSync(join(root, "public.ts"), 'utf8');
+    assert.ok(src.includes("if (scape && scape.timers) for (var ti = 0; ti < scape.timers.length; ti++)"), "if (scape && scape.timers) for (var ti = 0; ti < scape.timer");
+    assert.ok(src.includes("rej(new Error(\"the signer did not answer\")); }, 60000);"), "rej(new Error(\"the signer did not answer\")); }, 60000);");
+    assert.ok(src.includes("if (turn !== themeFontTurn) return;"), "if (turn !== themeFontTurn) return;");
+    assert.ok(src.includes("var counted1 = false, once = function () { if (!counted1) { counted1 = true; markDone(); } };"), "var counted1 = false, once = function () { if (!counted1) { ");
+    assert.ok(src.includes("fxMobFailAt[mid] = Date.now();"), "fxMobFailAt[mid] = Date.now();");
+    assert.ok(src.includes("setTimeout(function(){delete inspectAsked[req]},30000);"), "setTimeout(function(){delete inspectAsked[req]},30000);");
   });
 
   console.log(`\n${passed} regression checks pass`);

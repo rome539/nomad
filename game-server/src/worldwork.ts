@@ -166,12 +166,13 @@ export function tick(z: ZoneDO, now: number): void {
   if (!z.world) return;
   for (const c of z.creatures.values()) {
     const line = FISH_EATERS[c.templateId];
-    if (!line || !FISHING_ROOMS.has(c.roomId) || c.target || c.asleep || c.hp <= 0) continue;
+    // a bird up in the air is in no room and takes nothing from one (B56)
+    if (!line || !FISHING_ROOMS.has(c.roomId) || c.target || c.asleep || c.hp <= 0 || c.aloft !== undefined) continue;
     if (events.frozen(z, c.roomId) || !chance(FISH_TAKE_ODDS)) continue;
     if (takeCatch(z, c.roomId, now)) z.roomFeed(c.roomId, line, undefined, false);
   }
   for (const c of z.creatures.values()) {
-    if (c.hp <= 0 || c.target || c.asleep) continue;
+    if (c.hp <= 0 || c.target || c.asleep || c.aloft !== undefined) continue;
     if (c.templateId === COOK) cookLays(z, c.roomId);
     else if (GULLS.has(c.templateId)) gullTakes(z, c.roomId, c.templateId);
     else if (BOARS.has(c.templateId) && grass.isGrassRoom(z, c.roomId) && chance(ROOT_ODDS)) grass.root(z, c.roomId, now);

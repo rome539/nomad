@@ -74,7 +74,7 @@ export const weather = {
 // Is the water landing on you? The rain on open ground (not under the canopy,
 // not under a roof), and the tide, the sea or the flooded fen you are standing in.
 function wetting(z: ZoneDO, s: Session): boolean {
-  if (z.inGatehouse.has(s.pubkey) || z.inDen?.has(s.pubkey)) return false; // under a roof
+  if (z.inGatehouse.has(s.pubkey) || z.inDen?.has(s.pubkey) || SHELTER_ROOMS.has(s.roomId)) return false; // under a roof (the shelters too, B15)
   return (weather.raining(z, s.roomId) && !underCover(s.roomId)) || weather.inWater(z, s.roomId);
 }
 
@@ -149,7 +149,7 @@ export function tick(z: ZoneDO, now: number): void {
       const wasChilled = !!s.chilled;
       s.chilled = false; s.chillMs = 0;
       if (wasChilled) { z.send(s, "The warmth gets into your chest at last, and the cough lets go of you."); z.sendStatus(s); }
-    } else if (!out && coldHere(z, s.roomId) && (isWet(s, now) || z.wearsTrait(s, "sodden")) && !z.wearsTrait(s, SIG.chillProof)) { // SIGNATURE: the long-hunger shroud
+    } else if (!out && !SHELTER_ROOMS.has(s.roomId) && coldHere(z, s.roomId) && (isWet(s, now) || z.wearsTrait(s, "sodden")) && !z.wearsTrait(s, SIG.chillProof)) { // SIGNATURE: the long-hunger shroud
       s.chillMs = (s.chillMs ?? 0) + 60_000;
       if (!s.chilled && s.chillMs >= COUGH_CHILL_AFTER_MS) {
         s.chilled = true;

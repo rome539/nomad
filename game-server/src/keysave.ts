@@ -72,11 +72,14 @@ const nameOf = (b: Record<string, unknown> | null): string =>
 
 async function saveForName(env: Env, name: string) {
   if (!name) return null;
-  return await env.DB.prepare(
+  const res = await env.DB.prepare(
     `SELECT k.minted, k.pubkey, k.salt, k.iter, k.iv, k.ct, k.check_hash, k.tries, k.tries_at
        FROM players p JOIN key_saves k ON k.pubkey = p.pubkey
-      WHERE p.name = ? COLLATE NOCASE LIMIT 1`,
-  ).bind(name).first<{ minted: number; pubkey: string; salt: string; iter: number; iv: string; ct: string; check_hash: string; tries: number; tries_at: number }>();
+      WHERE p.name = ? COLLATE NOCASE LIMIT 2`,
+  ).bind(name).all<{ minted: number; pubkey: string; salt: string; iter: number; iv: string; ct: string; check_hash: string; tries: number; tries_at: number }>();
+  // Two saves under one name: never guess which wanderer to open (B63).
+  const rows = res.results ?? [];
+  return rows.length === 1 ? rows[0]! : null;
 }
 
 // POST /keysave/salt { name } -> { salt, iter }
@@ -142,6 +145,9 @@ export async function handleKeySave(req: Request, env: Env): Promise<Response> {
   }
   const player = await env.DB.prepare("SELECT name FROM players WHERE pubkey = ?").bind(pubkey).first<{ name: string }>();
   if (!player) return json({ error: "no_wanderer" }, 404);
+  // A name another wanderer also answers to cannot be the key to a save (B63).
+  const same = await env.DB.prepare("SELECT count(*) AS n FROM players WHERE name = ? COLLATE NOCASE").bind(player.name).first<{ n: number }>();
+  if ((same?.n ?? 0) > 1) return json({ error: "name_shared" }, 409);
   await env.DB.prepare(
     `INSERT INTO key_saves (pubkey, salt, iter, iv, ct, check_hash, tries, tries_at, saved_at, minted)
      VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, 1)

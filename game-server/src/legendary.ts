@@ -150,7 +150,9 @@ export async function tickColdLining(z: ZoneDO, now: number, perishes: (itemId: 
     if (!z.wearsTrait(s, SIG.coldKeep)) { coldAt.delete(s.pubkey); continue; }
     const last = coldAt.get(s.pubkey);
     coldAt.set(s.pubkey, now);
-    if (last === undefined) continue;
+    // only the beats it was worn through: a gap longer than a minute is time away
+    // (logged off on a warm server), never hours handed back at once (B45)
+    if (last === undefined || now - last > 60_000) continue;
     const back = (now - last) / 1000 * (1 - SIG_FOOD_AGE_MULT);
     const food: CarriedItem[] = s.items.filter((c) => c.acquiredAt !== undefined && perishes(c.itemId));
     if (!food.length) continue;

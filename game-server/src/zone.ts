@@ -55,7 +55,7 @@ import {
   loadInventory,
   loadContainer,
   setEquipped,
-  setItemCondition,
+  setItemCondition, setItemConditions,
   insertLoot,
   removeItemRow,
   clearCarriedInventory,
@@ -80,6 +80,8 @@ import { parse, HELP_TEXT, type Command } from "./parser";
 import { randInt, chance, uuid, pick } from "./rng";
 import { saveMark, cap, dirPhrase, nameMatches, parseOrdinal, rollGearCondition, shortName, isNight, isFullMoon, isDusk, isDawn, terrainOf, moonPhase, moonriseLine, worldDay, nightHuntMult, eclipsePhase, isBloodMoon, fullMoonTonight, hashSeed, skyCovered, cometNight, moonKind } from "./zone-util";
 import type { Stance, Session, Creature, Regrow, Trace, RotEntry, GroundInstance, SimState, EventState } from "./zone-types";
+import * as floorstamp from "./floorstamp";
+import type { Stamp } from "./floorstamp";
 import { isGameKeyConfigured, signLootEvent, signSheetEvent, signFeedEvent, signScoreEvent, gamePubkey } from "./signing";
 import { publishEvent, publishScore, relayList } from "./relay";
 import * as gate from "./gate";
@@ -147,7 +149,7 @@ import { FORGE_STOCK,
   GEAR_ROLL_MIN_MS, GEAR_ROLL_MAX_MS, RELIABLE_GEAR, DICE_REGROW, STRAY_DECAY, WILT_LINES,
   MAP_ITEMS, NOT_A_BOOK, JOB_NOTE, JOB_FIND, JOB_PARCEL, JOURNAL_ITEM, RATE_CAPACITY, RATE_REFILL_PER_SEC, REST_REGEN_PER_TICK, FIRE_REST_REGEN_PER_TICK, COLD_REST_SKIP, WIND_HEED_MULT, WIND_CHILL_REST_SKIP, FEVER_MEND_MULT, MOB_BLOODTHIRSTY_FLEE_MULT, MOB_BUTTERFINGERS_MULT, MOB_WEAKGRIP_MULT, MOB_SKITTISH_FLEE_MULT, MOB_MARKED_FLEE_MULT, MOB_KEEPS_DROP_MULT, MOB_SHADOW_DMG_MULT, MOB_PATIENT_MULT, MOB_UNDERTOW_MULT, RUT_NOISE_MASK, FLUSH_INTERVAL_MS, PLAYER_SAVE_MAX_MS, SIM_STEP_MS, CATCHUP_CAP_MS, CATCHUP_MAX_STEPS,
   FOOD_LOCKBOX_STACK, FLOOR_ITEMS_BRIEF,
-  CREATURE_HEAL_PER_MIN, HUNGER_PER_MIN, SLOW_EATERS, HUNGER_MAX, HUNGRY_AT, WANDER_MIN_MS, WANDER_MAX_MS, 
+  CREATURE_HEAL_PER_MIN, HUNGER_MAX, HUNGRY_AT, WANDER_MIN_MS, WANDER_MAX_MS, 
   FLEE_BELOW, FLEE_CHANCE, COMBAT_NOISE_EVERY_MS, NOISE_HEED_ODDS, DOGPILE_CAP, CROWD_CAP, LINKDEAD_MS, RAIN_NOISE_MASK,
   huntRareBloodsAsBase, ARMOR_SLOTS, BLEED_TICKS, BLEED_STACK_CAP, BLEED_KILL_ODDS, BANDAGE_FRACTION, TRACE_LIFE_MS, TRACE_CAP, CARVE_CAP, ROT_MS, PICKED_CLEAN_MS, LORE_LINE,
   WEATHER_NIGHT, NIGHT_COMET, SUMMIT_BOSSES, SUN_LINES, HOLLOW, BLOODLESS, GRAVE_FLESH, DROWNED_GOD, GOD_ROUSE_MS, KING_WORDS, THIEVES, RUNNERS, BROODERS, SENTINELS, AGGRESSIVE, HOUND_WAKE_MS, HOUND_HEADS,
@@ -420,6 +422,7 @@ export class ZoneDO implements DurableObject {
   // picture moved whichever came first in the row, the one standing aside included
   // (rome, 2026-11-07). The client matches the id to the slot the ctx gave it.
   private combatFx = new Map<string, { swung: string[]; struck: string[]; sw: string[]; st: string[]; seen: Set<string> }>();
+  private openedThisTick = new Set<string>(); // creature ids that landed an opening blow this tick: no round swing on top of it (B41)
   private blowsThisTick = new Map<string, number>(); // pubkey -> blows landed on them this tick (DOGPILE_CAP), across swings AND entry first-strikes
   public arrivals = new Map<string, number>();
   public conditions = new Map<string, conditions.Condition>(); // what is going on in each region (conditions.ts)
@@ -476,6 +479,7 @@ export class ZoneDO implements DurableObject {
   public groundTorch = new Map<string, number>(); // roomId -> ms epoch a torch dropped/fallen onto the floor keeps burning until; while now < it the room is lit for EVERYONE in it, and it's an open flame (fire-fear flees, lurkers can't spring). Burns its remaining life down, then guts out.
   public groundLore = new Map<string, string>(); // "itemId@roomId" -> the engraving on floor gear, so the mark survives the stones (077)
   public groundRolled = new Map<string, string>(); // "itemId@roomId" -> what this copy rolled (099), so a lottery trait survives a drop/pickup like the engraving does
+  public groundStack = new Map<string, Stamp[]>(); // "itemId@roomId" -> the stamps of the copies lying under the top one (floorstamp.ts, B26)
   public groundHeart = new Map<string, number>(); // "itemId@roomId" -> a dropped heart's cut-time: the stones don't make it fresh again
   // Who is INSIDE. A session is rebuilt from nothing on every connect, so without
   // this a dropped socket threw you out the gatehouse door and into the dungeon —
@@ -923,6 +927,7 @@ export class ZoneDO implements DurableObject {
       this.groundLore = new Map(Object.entries(saved.groundLore ?? {}));
       this.groundRolled = new Map(Object.entries(saved.groundRolled ?? {}));
       this.groundHeart = new Map(Object.entries(saved.groundHeart ?? {}));
+      this.groundStack = new Map(Object.entries(saved.groundStack ?? {}));
       this.inGatehouse = new Set(saved.inGatehouse ?? []);
       this.inDen = new Map(saved.inDen ?? []);
       // Two shapes: the old communal ARRAY, and the per-pubkey record that
@@ -953,6 +958,11 @@ export class ZoneDO implements DurableObject {
       this.fishStock = new Map(Object.entries(saved.fishStock ?? {}));
       this.nests = new Map(Object.entries(saved.nests ?? {}));
       this.savedAt = saved.savedAt;
+      // A WORLD LOADED FROM ITS SAVE OWES THE GAP (B47): the time since that save
+      // passed with nothing in memory to run it, parked sockets or not. And the
+      // creatures' own clocks can be older than savedAt (B50): each shard's time.
+      this.owesCatchUp = true;
+      this.creaturesAt = saved.creaturesAt ?? null;
       // Territory backfill: pre-territory saves carry no den. Tie each creature
       // to its bloodline's NEAREST den — which repatriates any deep-dweller
       // that drifted upstairs (it now walks home). Den-less stock (an evicted
@@ -991,7 +1001,7 @@ export class ZoneDO implements DurableObject {
           // shipment of new floor gear is not a shipment of plain gear.
           if (newT && newT.slot !== "") {
             const rolled = this.rollTraits(newT);
-            if (rolled) this.groundRolled.set(`${g.item_id}@${g.room_id}`, rolled);
+            if (rolled) floorstamp.lay(this, g.item_id, g.room_id, { r: rolled });
           }
           if (newT?.edible && !FOOD_KEEPS.has(g.item_id)) {
             this.rot.push({ itemId: g.item_id, roomId: g.room_id, at: Date.now() + ROT_MS });
@@ -1112,7 +1122,7 @@ export class ZoneDO implements DurableObject {
         const seedT = world.itemTemplates.get(g.item_id);
         if (seedT && seedT.slot !== "") {
           const rolled = this.rollTraits(seedT);
-          if (rolled) this.groundRolled.set(`${g.item_id}@${g.room_id}`, rolled);
+          if (rolled) floorstamp.lay(this, g.item_id, g.room_id, { r: rolled });
         }
         // The larder starts its clock at first light.
         if (world.itemTemplates.get(g.item_id)?.edible && !FOOD_KEEPS.has(g.item_id)) {
@@ -1145,6 +1155,22 @@ export class ZoneDO implements DurableObject {
   // retry would replay the same hours again on top of what is already there: the
   // half-replayed world is dropped, and the next comer wakes it again from the save.
   private catchingUp: Promise<void> | null = null;
+  private owesCatchUp = false; // set when init loads a saved world (B47)
+  private creaturesAt: Record<string, number> | null = null; // shard -> when its creatures were saved, for the first catch-up (B50)
+  // The shard a room's creatures and floor are filed under (simstore).
+  private shardOf(roomId: string): string {
+    const band = this.bandOf(roomId);
+    return band === "mountain" ? band + ":" + (MAP_QUARTERS[roomId] ?? "0") : band;
+  }
+  // Run the catch-up a reloaded world owes, or the one an unwatched world wakes to.
+  private async catchUpIfOwed(unwatched: boolean): Promise<void> {
+    if (!this.owesCatchUp && !unwatched) return;
+    this.owesCatchUp = false;
+    const now = Date.now(), from = Math.max(this.savedAt, now - CATCHUP_CAP_MS);
+    await this.runCatchUp();
+    // ...and the sky, which catchUp never moved (see WEATHER_REPLAY_STEP_MS).
+    if (this.world && from < now) await events.replayWeather(this, from, now);
+  }
   private runCatchUp(): Promise<void> {
     if (this.catchingUp) return this.catchingUp;
     const run = this.catchUp()
@@ -1162,6 +1188,21 @@ export class ZoneDO implements DurableObject {
     for (const c of this.creatures.values()) {
       exhaustion.recoverCreature(c, this.savedAt, false);
       exhaustion.recoverCreature(c, now, false);
+    }
+    // THE HUNGER A RESTART LOST (B50). A creature shard is written when it
+    // changes or on the 20-minute flush, savedAt every minute: so its hunger
+    // can be older than savedAt by up to the flush. Those minutes are charged
+    // first, each shard from its own save, on the same rules as the replay below.
+    const owed = this.creaturesAt;
+    this.creaturesAt = null;
+    if (owed) for (const c of this.creatures.values()) {
+      const at = owed[this.shardOf(c.roomId)];
+      if (at === undefined || at >= this.savedAt || c.aloft !== undefined) continue;
+      const tmpl = world.mobTemplates.get(c.templateId);
+      if (!tmpl) continue;
+      const mins = Math.min(this.savedAt - at, CATCHUP_CAP_MS) / 60_000;
+      if (!c.bleedTicks) c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);
+      if (ai.hungers(c.templateId)) c.hunger = Math.min(HUNGER_MAX, c.hunger + ai.hungerRate(this, c, true) * mins);
     }
     // Replaying every minute of a sleeping world made the first login exhaust
     // the DO's CPU budget. Reset then restored the same old save, so every
@@ -1186,20 +1227,22 @@ export class ZoneDO implements DurableObject {
 
       for (const c of this.creatures.values()) {
         const tmpl = world.mobTemplates.get(c.templateId)!;
-        if (c.aloft !== undefined && !tmpl.is_boss) continue; // a bird in the air (flight.ts)
+        // A bird in the air is in no room, the drake included (B3): the live
+        // beat and the slow clock leave it alone, and the replay fed the drake
+        // off the summit's floor while it flew. It comes down when the world runs.
+        if (c.aloft !== undefined) continue;
         c.target = null;
-        c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);
-        // THE FLAT RATE ON PURPOSE, and this is the one hunger site that does
-        // NOT read ai.hungerRate. The other two are real-time ticks, so "is it
-        // cold right now" is a true statement about the minutes they are
-        // charging for. This one replays hours that already happened, and the
-        // weather it would ask about is TODAY'S — billing a whole night of
-        // catch-up at the cold rate because there happens to be a cold on when
-        // somebody logs in is not a simulation, it is a coincidence with a
-        // multiplier. The sim does not keep a weather history, so the honest
-        // rate for unobserved time is the sheltered one.
+        // A bleed pauses unwatched, and an open wound does not close (B2): as the slow clock.
+        if (!c.bleedTicks) c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);
+        // THE SHELTERED RATE ON PURPOSE. This replays hours that already
+        // happened, and the weather it would ask about is TODAY'S: billing a
+        // whole night at the cold rate because there happens to be a cold on
+        // when somebody logs in is a coincidence with a multiplier. The sim
+        // keeps no weather history, so the honest rate is the sheltered one.
+        // Everything else in the rate is the creature's own and true of every
+        // hour (B1): the drake's slow appetite, a starveling's fast one.
         if (ai.hungers(c.templateId)) {
-          c.hunger = Math.min(HUNGER_MAX, c.hunger + HUNGER_PER_MIN * (SLOW_EATERS[c.templateId] ?? 1) * mins);
+          c.hunger = Math.min(HUNGER_MAX, c.hunger + ai.hungerRate(this, c, true) * mins);
           ai.digest(this, c, t); // a meal already begun goes on, asleep or not
         } else c.hunger = 0; // clears whatever the old rules already banked, so a live drowner isn't stuck "restless" forever
         // Same "stays put" rule as the live tick: the drowned holds its water and
@@ -1282,8 +1325,10 @@ export class ZoneDO implements DurableObject {
     this.noteCreaturesChanged(); // the whole world just moved, offline
     this.savedAt = now;
     // The catch-up just advanced EVERYONE to now — the slow clock restarts from
-    // here, or it would replay the same gap onto the frozen world.
+    // here, or it would replay the same gap onto the frozen world. So does the
+    // beat's own step, or its first tick bills up to 30s of hunger again (B50).
     this.lastEcologyAt = now;
+    this.lastTickAt = now;
   }
 
   // THE SLOW CLOCK: everything outside the bubbles, advanced by real elapsed
@@ -1404,6 +1449,7 @@ export class ZoneDO implements DurableObject {
       groundLore: Object.fromEntries(this.groundLore),
       groundRolled: Object.fromEntries(this.groundRolled),
       groundHeart: Object.fromEntries(this.groundHeart),
+      groundStack: Object.fromEntries(this.groundStack),
       inGatehouse: [...this.inGatehouse],
       inDen: [...this.inDen],
       // Empty hands are not saved. wallOf() creates a set the moment anyone so
@@ -1452,10 +1498,7 @@ export class ZoneDO implements DurableObject {
     // existing shard key is byte-for-byte what it was.
     // ...and the floor shards by the same rooms (2026-11-27), so a creature and
     // the ground it stands on are filed under the same key.
-    simstore.saveSim(this.state.storage, state, this.sim, (roomId) => {
-      const band = this.bandOf(roomId);
-      return band === "mountain" ? band + ":" + (MAP_QUARTERS[roomId] ?? "0") : band;
-    });
+    simstore.saveSim(this.state.storage, state, this.sim, (roomId) => this.shardOf(roomId));
   }
 
   // Blow away the whole world sim and rebuild it from first light. Drops the
@@ -1512,6 +1555,7 @@ export class ZoneDO implements DurableObject {
     this.groundLore.clear();
     this.groundRolled.clear();
     this.groundHeart.clear();
+    this.groundStack.clear();
     // THE WALL IS NOT THE WORLD'S (2026-08-12). Both of these were cleared
     // here, so a reseed — a thing meant to touch mobs and floor litter and
     // nothing a player owns — took every chart in the game with it. A player's
@@ -1675,12 +1719,8 @@ export class ZoneDO implements DurableObject {
     // The first observer in a while collapses the elapsed time. "Observed" now
     // means a live socket, hibernated or not (getWebSockets) — while any socket
     // is parked the alarm keeps ticking the world, so it was never truly dark.
-    if (this.state.getWebSockets().length === 0 && this.sessions.size === 0) {
-      const now = Date.now(), from = Math.max(this.savedAt, now - CATCHUP_CAP_MS);
-      await this.runCatchUp();
-      // ...and the sky, which catchUp never moved (see WEATHER_REPLAY_STEP_MS).
-      if (this.world && from < now) await events.replayWeather(this, from, now);
-    }
+    // A world just loaded from its save owes the gap whoever is parked here (B47).
+    await this.catchUpIfOwed(this.state.getWebSockets().length === 0 && this.sessions.size === 0);
 
     const { row, created } = await getOrCreatePlayer(this.env.DB, pubkey, this.randomGate());
     const invited = created && qs.has("invite") && await invites.claim(this, pubkey, qs.get("invite")!);
@@ -1759,10 +1799,22 @@ export class ZoneDO implements DurableObject {
       session.litSource = displaced.litSource;
       session.litRow = displaced.litRow;
       session.torchWarned = displaced.torchWarned;
+      // ...and what has hold of it, what the road knows of it, and how warm and
+      // wet it is: a second tab is the same body, never a way out of a grip (B48)
+      session.seizedBy = displaced.seizedBy;
+      session.draggedRooms = displaced.draggedRooms;
+      session.miredUntil = displaced.miredUntil;
+      session.markedUntil = displaced.markedUntil;
+      session.warmUntil = displaced.warmUntil;
+      session.wetUntil = displaced.wetUntil;
+      session.chilled = displaced.chilled;
+      session.chillMs = displaced.chillMs;
+      session.chillBiteAt = displaced.chillBiteAt;
+      session.waterTollAt = displaced.waterTollAt;
       session.linkdeadUntil = undefined;
       // ...and the wear on what it carries, which D1 has not heard of yet.
       const worn = new Map(displaced.items.map((c) => [c.rowId, c.condition]));
-      for (const c of session.items) { const w = worn.get(c.rowId); if (w !== undefined && c.serial === null) c.condition = w; }
+      for (const c of session.items) { const w = worn.get(c.rowId); if (w !== undefined) c.condition = w; }
     }
     // ...and a flame still burning when the server last went down (a deploy) is
     // handed back with the time it had left (rome, 2026-11-11: an update put his
@@ -1964,7 +2016,7 @@ export class ZoneDO implements DurableObject {
       // a second tab rebuilt the wanderer from D1 and every scratch since login
       // was gone: a free repair with each update. Kept here, where the body is
       // written after every command and every beat, a rebuild puts it back.
-      wear: Object.fromEntries(s.items.filter((c) => c.serial === null && this.isGear(c.itemId)).map((c) => [c.rowId, c.condition])) as Record<string, number>,
+      wear: Object.fromEntries(s.items.filter((c) => this.isGear(c.itemId)).map((c) => [c.rowId, c.condition])) as Record<string, number>,
       savedAt: Date.now(), roundAt: this.lastCombatRound, offlineAt,
     };
   }
@@ -2079,11 +2131,7 @@ export class ZoneDO implements DurableObject {
       // value, and the next hit re-crossed the SAME "about to fail" threshold
       // as if for the first time — the same warning firing over and over
       // across repeated frays (rome, 2026-07-22, reported live).
-      for (const c of session.items) {
-        if (c.serial === null && this.isGear(c.itemId)) {
-          await setItemCondition(this.env.DB, c.rowId, c.condition);
-        }
-      }
+      await setItemConditions(this.env.DB, session.items.filter((c) => this.isGear(c.itemId))); // one trip, not one a piece
       await this.ensureAlarm(); // the last socket may already be closed
       return;
     }
@@ -2112,14 +2160,10 @@ export class ZoneDO implements DurableObject {
       if (other.pvpTarget === session.pubkey) other.pvpTarget = null;
     }
     this.noteCreaturesChanged(); // targetedBy must not still hold a name that left
-    // Flush the worn-down condition of any provisional gear (rust ticks live in
-    // memory; D1 catches up here). Sealed gear is frozen, no need. BEFORE the
+    // Flush the worn-down condition of the gear, sealed too (rust ticks live in
+    // memory; D1 catches up here). Sealed gear wears, only slower (B25). BEFORE the
     // save below, which drops the body journal that is the wear's other copy.
-    for (const c of session.items) {
-      if (c.serial === null && this.isGear(c.itemId)) {
-        await setItemCondition(this.env.DB, c.rowId, c.condition);
-      }
-    }
+    await setItemConditions(this.env.DB, session.items.filter((c) => this.isGear(c.itemId))); // one trip, not one a piece
     await this.trySavePlayer(session.pubkey, session.roomId, session.hp, session);
     await this.checkpointPlayers();
     await this.persist();
@@ -2148,7 +2192,7 @@ export class ZoneDO implements DurableObject {
     const world = this.world!;
     const pending = bodyNewerThanSave(this.bodyJournal.get(row.pubkey), row);   // never a copy older than the save
     if (pending?.offlineAt !== undefined) row = { ...row, hp: pending.hp, room_id: pending.roomId, exhaustion: JSON.stringify(pending.exhaustion) };
-    if (pending?.wear) for (const c of items) { const w = pending.wear[c.rowId]; if (typeof w === "number" && c.serial === null) c.condition = w; } // the wear since the last flush (bodySnapshot)
+    if (pending?.wear) for (const c of items) { const w = pending.wear[c.rowId]; if (typeof w === "number") c.condition = w; } // the wear since the last flush (bodySnapshot)
     const roomId = world.rooms.has(row.room_id) ? row.room_id : this.randomGate();
     const fatigue = exhaustion.readExhaustion(row.exhaustion, Date.now());
     if (fatigue.mode !== "combat") fatigue.mode = "passive";
@@ -2238,6 +2282,7 @@ export class ZoneDO implements DurableObject {
         rebuilt.stepText = rebuilt.away;
       }
       await this.loadWall(rebuilt.pubkey); // a hibernation rebuild must not read an empty wall
+      await light.restoreFlame(this, rebuilt); // the flame in hand outlives the wake, as it does a reconnect (B46)
       await paths.loadKnownPaths(this, rebuilt.pubkey);
       // buildSession stamps lastActiveAt = now, which would read a long-parked
       // socket as JUST arrived and dodge the idle sweep across every eviction —
@@ -2282,7 +2327,7 @@ export class ZoneDO implements DurableObject {
       Object.assign(s, rest);
       this.lastCombatRound = Math.max(this.lastCombatRound, body.roundAt);
       if (body.offlineAt !== undefined) {
-        for (const c of s.items) if (c.serial === null && this.isGear(c.itemId)) await setItemCondition(this.env.DB, c.rowId, c.condition); // its wear, before the journal goes
+        await setItemConditions(this.env.DB, s.items.filter((c) => this.isGear(c.itemId))); // its wear, before the journal goes
         await this.trySavePlayer(s.pubkey, s.roomId, s.hp, s);
         continue;
       }
@@ -3174,9 +3219,8 @@ export class ZoneDO implements DurableObject {
       if (carried.inviteCode) this.dropInstance(session.roomId, carried.itemId, undefined, carried.inviteCode);
     else this.ground.set(session.roomId, [...(this.ground.get(session.roomId) ?? []), carried.itemId]);
       this.stampFresh(session.roomId, carried.itemId);
-      if (this.isGear(carried.itemId)) this.groundCond.set(`${carried.itemId}@${session.roomId}`, carried.condition); // a thrown blade (or stone) keeps its wear where it lands
-      if (carried.loreId) this.groundLore.set(`${carried.itemId}@${session.roomId}`, carried.loreId); // and the engraving rides the landing
-      if (carried.rolledTraits) this.groundRolled.set(`${carried.itemId}@${session.roomId}`, carried.rolledTraits); // and whatever it rolled (099)
+      // a thrown blade (or stone) keeps its wear, engraving and roll where it lands, as its own copy (B26)
+      floorstamp.lay(this, carried.itemId, session.roomId, { c: this.isGear(carried.itemId) ? carried.condition : undefined, l: carried.loreId, r: carried.rolledTraits });
       if (itmpl.edible && !FOOD_KEEPS.has(carried.itemId)) this.rot.push({ itemId: carried.itemId, roomId: session.roomId, at: Date.now() + ROT_MS });
       // A thrown consumable lies off its spawn floor now — the stray law applies
       // the same as a drop (this landing was the gap that let thrown copies
@@ -3244,9 +3288,8 @@ export class ZoneDO implements DurableObject {
     if (carried.inviteCode) this.dropInstance(session.roomId, carried.itemId, undefined, carried.inviteCode);
     else this.ground.set(session.roomId, [...(this.ground.get(session.roomId) ?? []), carried.itemId]);
     this.stampFresh(session.roomId, carried.itemId);
-    if (this.isGear(carried.itemId)) this.groundCond.set(`${carried.itemId}@${session.roomId}`, carried.condition); // wear rides the landing
-    if (carried.loreId) this.groundLore.set(`${carried.itemId}@${session.roomId}`, carried.loreId); // the engraving too
-    if (carried.rolledTraits) this.groundRolled.set(`${carried.itemId}@${session.roomId}`, carried.rolledTraits); // its roll too (099)
+    // wear, engraving and roll ride the landing, as its own copy (B26)
+    floorstamp.lay(this, carried.itemId, session.roomId, { c: this.isGear(carried.itemId) ? carried.condition : undefined, l: carried.loreId, r: carried.rolledTraits });
     // The noise-throw's landing obeys the stray law too — a lure you retrieve
     // in minutes never notices; only the abandoned copy spoils.
     this.armStrayDecay(session.roomId);
@@ -3584,8 +3627,7 @@ export class ZoneDO implements DurableObject {
       } else {
         this.ground.set(session.roomId, [...(this.ground.get(session.roomId) ?? []), item.id]);
         this.stampFresh(session.roomId, item.id);
-        if (item.slot !== "") this.groundCond.set(`${item.id}@${session.roomId}`, rollGearCondition(item.slot, true));
-        if (rolled) this.groundRolled.set(`${item.id}@${session.roomId}`, rolled);
+        floorstamp.lay(this, item.id, session.roomId, { c: item.slot !== "" ? rollGearCondition(item.slot, true) : undefined, r: rolled || undefined });
         this.send(session, `Inside: ${this.gearName(item.id)}.${this.itemStat(item)}${this.rarityTag(item)} — but your pack is full, so it falls at your feet.`);
       }
     }
@@ -4148,6 +4190,23 @@ export class ZoneDO implements DurableObject {
     return this.slotsUsed(items, store) < cap;
   }
 
+  // WOULD THIS CHANGE OF GEAR OVERFILL THE PACK (B28)? A piece taken off goes into
+  // the pack, and pockets taken off shrink it: the change is tried in memory and
+  // undone, and true means the pack would ride over its cap.
+  public gearSwapOverfills(session: Session, on: CarriedItem | undefined, off: CarriedItem | undefined): boolean {
+    // Only a change that leaves it fuller than it was: someone already over can
+    // still swap like for like (a blade mid-fight).
+    const excess = () => this.slotsUsed(session.items, "pack") - this.packCap(session);
+    const before = excess();
+    const was = [on?.equipped, off?.equipped];
+    if (on) on.equipped = true;
+    if (off) off.equipped = false;
+    const after = excess();
+    if (on) on.equipped = was[0]!;
+    if (off) off.equipped = was[1]!;
+    return after > 0 && after > before;
+  }
+
   public packRoom(session: Session, itemId: string): boolean {
     // Food is capped in the pack by COUNT, on top of the slot cap: it free-stacks
     // (a kind is one slot however deep), so without this a run could carry endless
@@ -4359,8 +4418,7 @@ export class ZoneDO implements DurableObject {
   // with no afflictions beyond the raw hit (no new stun/bleed/hobble/mark —
   // the arc is a side-effect, not a fresh attack). Rolled per extra body so a
   // crowded bridge is where you bleed. A body already at 0 hp is skipped; the
-  // arc can never be the killing blow (it folds into the normal death path
-  // below the same as any hit).
+  // arc can never be the killing blow: it leaves at least 1.
   public async sweepArc(roomId: string, attacker: Creature, tmpl: MobTemplate, exceptPubkey?: string): Promise<void> {
     if (!SWEEPERS.has(tmpl.id)) return;
     for (const other of this.sessions.values()) {
@@ -4377,15 +4435,10 @@ export class ZoneDO implements DurableObject {
       const arc = exhaustion.creatureDamage(attacker, Math.max(1, Math.round(randInt(tmpl.dmg_min, tmpl.dmg_max) / 2)));
       const arcWorn = Math.max(1, Math.round(arc * ARMOR_K / (this.equippedArmor(other) + ARMOR_K)));
       const arcDef = Math.max(1, Math.round(arcWorn * STANCE[other.stance].def));
-      other.hp -= arcDef;
+      // the arc is never the killing blow: it stops at 1, as its note says (B43)
+      other.hp = Math.max(1, other.hp - arcDef);
       this.send(other, `${cap(tmpl.name)} swings on through — the arc of the blow catches you for ${arcDef}. [${hpLabel(other.hp, other.maxHp)}]`, "dmgin");
       this.sendStatus(other);
-      if (other.hp <= 0) {
-        // Awaited (2026-08-20), like every other death path: a detached death
-        // could reject unhandled on a D1 hiccup, and the tick used to keep
-        // mutating a mid-death session between the arc and the respawn.
-        await this.onPlayerDeath(other, tmpl);
-      }
     }
   }
 
@@ -4754,6 +4807,9 @@ export class ZoneDO implements DurableObject {
     // (and doesn't mistake a full world for an empty one).
     await this.hydrateSessions();
     mark("hydrate");
+    // A cold start under parked sockets used to stamp the gap since the save as
+    // done and skip it (B47): the far world and floor rust stood still across it.
+    if (this.owesCatchUp) { await this.catchUpIfOwed(false); mark("catchup"); }
     const world = this.world!;
     const now = Date.now();
 
@@ -4771,6 +4827,7 @@ export class ZoneDO implements DurableObject {
     // Fresh dogpile budget each tick: no player takes more than DOGPILE_CAP blows
     // in one tick, whether from swings in the fight or creatures storming the room.
     this.blowsThisTick.clear();
+    this.openedThisTick.clear();
     this.noteCreaturesChanged(); // the room index rebuilds once per beat
 
     // Players swing first — the living get initiative. You FOCUS one foe and
@@ -5186,7 +5243,7 @@ export class ZoneDO implements DurableObject {
       // in a blink: it lifts its head, hackles up, and takes DIRE_ROUSE_MS to
       // commit — a wind-up you can back out of the room to escape, or preempt by
       // striking first (which puts it in a normal fight and cancels the tell).
-      if (!creature.target && ai.hyenaGuardsMeal(this, creature)) {
+      if (!creature.target && !creature.asleep && ai.hyenaGuardsMeal(this, creature)) { // a sleeper guards nothing and hunts no one (B53)
         const prey = [...this.sessions.values()].find((s) => s.roomId === creature.roomId && this.reachable(s) && !wildTraits.lightShy(this, creature, s));
         if (!prey) {
           creature.rouseAt = undefined; // the room emptied — it drops back to its meal
@@ -5214,7 +5271,7 @@ export class ZoneDO implements DurableObject {
       // the block above. See ai.starvingHunts for the guardrails.
       // ...and never with its head in a meal (2026-11-25: a starving cave cougar fed on
       // a kill and wound up on a player in the same breath). It finishes eating first.
-      if (!creature.target && !ai.hyenaGuardsMeal(this, creature) && !ai.eatingNow(creature, now) && ai.starvingHunts(this, creature)) {
+      if (!creature.target && !creature.asleep && !ai.hyenaGuardsMeal(this, creature) && !ai.eatingNow(creature, now) && ai.starvingHunts(this, creature)) {
         const prey = [...this.sessions.values()].find((s) => s.roomId === creature.roomId && this.reachable(s) && !wildTraits.lightShy(this, creature, s));
         if (!prey) {
           creature.rouseAt = undefined; // no one to hunt — the hunger settles back
@@ -5258,7 +5315,7 @@ export class ZoneDO implements DurableObject {
       // Excludes anything the block above already claimed (a genuinely
       // starving predator's own hunger is reason enough — this is the
       // separate case of a fed one smelling blood on someone stumbling).
-      if (!creature.target && !ai.hyenaGuardsMeal(this, creature) && !ai.eatingNow(creature, now) && !ai.starvingHunts(this, creature) && ai.woundedPreyHunts(this, creature)) {
+      if (!creature.target && !creature.asleep && !ai.hyenaGuardsMeal(this, creature) && !ai.eatingNow(creature, now) && !ai.starvingHunts(this, creature) && ai.woundedPreyHunts(this, creature)) {
         const prey = [...this.sessions.values()].find((s) => s.roomId === creature.roomId && this.reachable(s) && s.hp < s.maxHp * WOUNDED_FRACTION && !wildTraits.lightShy(this, creature, s));
         if (!prey) {
           creature.rouseAt = undefined; // healed up, left, or died — the interest settles
@@ -5404,6 +5461,9 @@ export class ZoneDO implements DurableObject {
         // in the fight, which is what makes a slow kill expensive: the pack is
         // the price of taking too long (ai.packCall).
         ai.packCall(this, creature, now);
+        // its opening blow this beat was its swing: the owl out of the dark does
+        // not strike again in the same breath (B41)
+        if (this.openedThisTick.has(creature.id)) continue;
         // THE SUMMIT'S ANIMAL acts before it swings, and sometimes instead of
         // swinging: a drawn breath, a body in the air, and the landing are each
         // a whole beat (ai.drakeBeat). Everything else in this loop is the
@@ -6684,6 +6744,13 @@ export class ZoneDO implements DurableObject {
     for (const session of [...this.sessions.values()]) {
       if (session.linkdeadUntil) continue;
       if (now - session.lastActiveAt < IDLE_TIMEOUT_MS) continue;
+      // A socket that vanished without a close never answers the close below, and
+      // its session stood in the world for good (B49): a minute on, it leaves anyway.
+      if (session.idleClosedAt !== undefined) {
+        if (now - session.idleClosedAt >= 60_000 && this.sessions.get(session.pubkey) === session) await this.onLeave(session).catch(() => {});
+        continue;
+      }
+      session.idleClosedAt = now;
       this.send(session, "You drift where you stand, and the Door sets you gently down. (idle — reconnect anytime)");
       try { session.ws.close(1000, "idle"); } catch {}
     }
@@ -7150,28 +7217,43 @@ export class ZoneDO implements DurableObject {
         // what the dial says. That also made the two callers disagree, the live
         // tick running at 6/hour while catchUp's one-pass gap ran at the honest 4.
         const corroding = green.has(roomId) && materialOf(itemId) === "steel";
-        const after = Math.round((before - amount * (corroding ? worldwork.VERDIGRIS_FLOOR_MULT : 1)) * 1000) / 1000;
+        const bite = amount * (corroding ? worldwork.VERDIGRIS_FLOOR_MULT : 1);
+        const ruined = (): void => {
+          const idx = floor.indexOf(itemId);
+          if (idx !== -1) { floor.splice(idx, 1); changed = true; }
+          if (silent) return;
+          if (corroding) this.roomFeed(roomId, `${cap(t.name)}, left lying where the verdigris-thing has been, has bloomed green and flaked away to nothing.`, undefined, false);
+          else this.roomFeed(roomId, `${cap(t.name)}, left lying on ${groundWord(this.regionOf(roomId), roomId)}, has gone to ruin — the ground takes what nobody comes back for.`, undefined, false); // housekeeping stays off the relay, like every other decay
+        };
+        // The copies lying under the top one rust on their own wear (B26), and
+        // one that rusts through leaves the stones by itself.
+        // Every one of them rusts; one only leaves while a stray is left to go.
+        let left = strays;
+        for (const u of [...floorstamp.under(this, itemId, roomId)]) {
+          if (u.c === undefined) continue;
+          u.c = Math.round((u.c - bite) * 1000) / 1000;
+          if (u.c > 0 || left <= 0) continue;
+          floorstamp.dropUnder(this, itemId, roomId, u);
+          left--;
+          ruined();
+        }
+        if (left <= 0) continue; // the strays are gone: what is left is the world's own
+        const after = Math.round((before - bite) * 1000) / 1000;
         if (after > 0) { this.groundCond.set(key, after); continue; }
-        // Gone: ONE copy leaves the stones. A floor keeps one condition per item
-        // id and not one per copy, so whatever is still lying here starts its own
-        // life rather than inheriting a corpse's zero — a pile drains a piece at
-        // a time, which is also how it should read to somebody standing in it.
-        const idx = floor.indexOf(itemId);
-        if (idx !== -1) { floor.splice(idx, 1); changed = true; }
-        if (strays > 1) this.groundCond.set(key, rollGearCondition(t.slot, false));
+        // Gone: ONE copy leaves the stones, its own stamp with it, and the next
+        // copy's own stamp comes up (floorstamp.ts). A copy here with no stamp of
+        // its own starts its own life rather than inheriting a corpse's zero: a
+        // pile drains a piece at a time, which is also how it should read.
+        ruined(); // off the floor first: the lift keeps only what still lies here
+        floorstamp.lift(this, itemId, roomId);
+        if (left > 1) { if (!this.groundCond.has(key)) this.groundCond.set(key, rollGearCondition(t.slot, false)); }
         else {
           // The last stray is out. Its stamps go with it — a stamp with no item
           // is a ghost, the same one applyRot's freshness fix exists to stop.
           // Any seeded copy still here re-rolls on pickup, as an un-stamped
           // world piece always has.
-          this.groundCond.delete(key);
+          floorstamp.clear(this, itemId, roomId);
           this.groundFreshAt.delete(key);
-          this.groundRolled.delete(key);
-          this.groundLore.delete(key);
-        }
-        if (!silent) {
-          if (corroding) this.roomFeed(roomId, `${cap(t.name)}, left lying where the verdigris-thing has been, has bloomed green and flaked away to nothing.`, undefined, false);
-          else this.roomFeed(roomId, `${cap(t.name)}, left lying on ${groundWord(this.regionOf(roomId), roomId)}, has gone to ruin — the ground takes what nobody comes back for.`, undefined, false); // housekeeping stays off the relay, like every other decay
         }
       }
       if (!changed) continue;
@@ -7200,10 +7282,24 @@ export class ZoneDO implements DurableObject {
           this.refreshRoomCtx(roomId);
         }
       }
-      this.groundHeart.delete(key);
-      this.groundCond.delete(key);
-      this.groundLore.delete(key);
-      this.groundRolled.delete(key);
+      floorstamp.lift(this, itemId, roomId); // that heart's stamp goes; a second heart here keeps its own hour (B26)
+    }
+    // ...and a heart lying under another one spoils on its own hour too.
+    for (const [key, st] of [...this.groundStack]) {
+      const at = key.indexOf("@");
+      const itemId = key.slice(0, at), roomId = key.slice(at + 1);
+      for (const u of [...st]) {
+        if (u.h === undefined || nowSec - u.h < HEART_ROT_SEC) continue;
+        floorstamp.dropUnder(this, itemId, roomId, u);
+        const floor = this.ground.get(roomId);
+        const idx = floor ? floor.indexOf(itemId) : -1;
+        if (idx === -1) continue;
+        floor!.splice(idx, 1);
+        if (!silent) {
+          this.roomFeed(roomId, "The spoiled heart sinks into a smear of slime, and is gone.", undefined, false);
+          this.refreshRoomCtx(roomId);
+        }
+      }
     }
   }
 
@@ -7250,8 +7346,7 @@ export class ZoneDO implements DurableObject {
       // A renewed piece is a fresh piece, so it gets a fresh roll.
       if (t && t.slot !== "") {
         const rolled = this.rollTraits(t);
-        const key = `${g.itemId}@${home}`;
-        if (rolled) this.groundRolled.set(key, rolled); else this.groundRolled.delete(key);
+        floorstamp.lay(this, g.itemId, home, { r: rolled || undefined }); // a renewed piece, its own copy (B26)
       }
       // It has a new address. Remembered so the stray-decay sweep knows this one
       // is the world's own (it has no spawn row where it now lies, and without
@@ -7360,9 +7455,8 @@ export class ZoneDO implements DurableObject {
       if (weapon.carried.serial !== null) await voidMint(this.env.DB, weapon.carried.serial);
       this.ground.set(session.roomId, [...(this.ground.get(session.roomId) ?? []), weapon.carried.itemId]);
       this.stampFresh(session.roomId, weapon.carried.itemId);
-      this.groundCond.set(`${weapon.carried.itemId}@${session.roomId}`, weapon.carried.condition); // a dropped blade keeps its wear when you snatch it back
-      if (weapon.carried.loreId) this.groundLore.set(`${weapon.carried.itemId}@${session.roomId}`, weapon.carried.loreId); // and its mark
-      if (weapon.carried.rolledTraits) this.groundRolled.set(`${weapon.carried.itemId}@${session.roomId}`, weapon.carried.rolledTraits); // and its roll (099)
+      // a dropped blade keeps its wear, its mark and its roll when you snatch it back, as its own copy (B26)
+      floorstamp.lay(this, weapon.carried.itemId, session.roomId, { c: weapon.carried.condition, l: weapon.carried.loreId, r: weapon.carried.rolledTraits });
       // TWO CLAUSES, NOT ONE. throwLand's lines carry their own subject ("{w}
       // cracks against the stone"), so appending one after "and" produced "the
       // axe spins from your grip and IT cracks against the stone". Cut at the
@@ -7508,6 +7602,7 @@ export class ZoneDO implements DurableObject {
     // it may not create one. See the note above reconcilePopulation in ai.ts.)
     this.fxDied(creature.roomId, creature.templateId);
     beasts.noteKill(this, creature, "wanderers");
+    ai.offTheBody(this, creature); // killed at a meal: what it had not eaten goes back on the body (B57)
     this.creatures.delete(creature.id);
     if (creature.templateId === RAT_KING) ratking.fell(this); // its rats go leaderless (ratking.ts)
     if (creature.templateId === WHITE_ROE) whiteroe.slain(this, killer); // the wood turns on its killer (whiteroe.ts)
@@ -7656,7 +7751,7 @@ export class ZoneDO implements DurableObject {
         } else {
           this.ground.set(creature.roomId, [...(this.ground.get(creature.roomId) ?? []), item.id]);
           this.stampFresh(creature.roomId, item.id);
-          if (rolled) this.groundRolled.set(`${item.id}@${creature.roomId}`, rolled);
+          floorstamp.lay(this, item.id, creature.roomId, { r: rolled || undefined }); // its own copy (B26)
           this.send(killer, `${cap(this.floorLootName(item.id, creature.roomId))} falls from ${tmpl.name} — your pack is full, so it lies here.${this.rarityTag(item)}`);
         }
         // Same rule as a pickup off the floor: junk stays in the room. Only a
@@ -7710,6 +7805,7 @@ export class ZoneDO implements DurableObject {
     // its own worn gear, which spills like any other's below.)
     if (creature.carries?.length) {
       const floor = this.ground.get(creature.roomId) ?? [];
+      this.ground.set(creature.roomId, floor); // in place first, so each copy's stamp counts the copies lying here (B26)
       for (const id of creature.carries) {
         const g = this.world!.itemTemplates.get(id);
         floor.push(id);
@@ -7717,11 +7813,10 @@ export class ZoneDO implements DurableObject {
         if (g) {
           // Gear off the dead is battered — it fought in this, and lost. Stamp it
           // scavenged so its wear sticks when the killer stoops for it.
-          if (g.slot !== "") this.groundCond.set(`${id}@${creature.roomId}`, rollGearCondition(g.slot, false));
           // A fresh piece off the dead is world-loot: it may have rolled a trait
           // (099). Set it before the message so the name reads what it rolled.
           const rolled = this.rollTraits(g);
-          if (rolled) this.groundRolled.set(`${id}@${creature.roomId}`, rolled);
+          floorstamp.lay(this, id, creature.roomId, { c: g.slot !== "" ? rollGearCondition(g.slot, false) : undefined, r: rolled || undefined }); // its own copy (B26)
           const shown = cap(this.floorLootName(id, creature.roomId));
           this.send(killer, `${shown} clatters free of the fallen — it lies here.${this.rarityTag(g)}`);
           this.roomFeed(creature.roomId, `${shown} spills from the dead ${tmpl.name.replace(/^an? /, "")}.`, killer.pubkey, false); // local: loot on the ground is a shopping-list beacon
@@ -7776,10 +7871,15 @@ export class ZoneDO implements DurableObject {
       return;
     }
     exhaustion.creatureAttempt(creature, Date.now());
+    this.openedThisTick.add(creature.id);
     const cHurt = creature.hp < tmpl.max_hp * WOUNDED_FRACTION;
     let dmg = randInt(tmpl.dmg_min, tmpl.dmg_max) + (tmpl.is_boss ? (creature.phase ?? 0) * 3 : 0);
     if (ai.scavengerBold(this, creature)) dmg = Math.round(dmg * BOLD_DMG_MULT);
     if (ai.bloodMoonHollowMult(creature.templateId) > 1) dmg = Math.round(dmg * ai.bloodMoonHollowMult(creature.templateId));
+    // its own traits, as the round's blow has them (B44): the snag-tooth's soft
+    // bite, and the shadow-born harder under the shadow
+    dmg = Math.round(dmg * ai.mobDmgMult(creature.traits));
+    if (creature.traits?.includes("shadow-born") && events.shadowing(this, creature.roomId)) dmg = Math.round(dmg * MOB_SHADOW_DMG_MULT);
     // REACH blunts the rush: a haft held at length means the thing arrives on
     // the point first — the blow still lands, but without the ambush's weight.
     const weapon = this.equippedItem(victim, "weapon");
@@ -7846,22 +7946,19 @@ export class ZoneDO implements DurableObject {
       if (this.world!.itemTemplates.get(c.itemId)?.edible && !FOOD_KEEPS.has(c.itemId)) {
         this.rot.push({ itemId: c.itemId, roomId: fell, at: Date.now() + ROT_MS });
       }
-      if (this.isGear(c.itemId)) this.groundCond.set(`${c.itemId}@${fell}`, c.condition); // the spill keeps its wear
+      // EACH PIECE ITS OWN STAMP (B26), so two of a kind in one death come back
+      // up as what they were: the spill keeps its wear, whatever it rolled (the
+      // looter inherits the roll, 099), its engraving, and a heart the hour it
+      // was cut (whoever pries it off your body inherits what's LEFT of it).
+      floorstamp.lay(this, c.itemId, fell, {
+        c: this.isGear(c.itemId) ? c.condition : undefined, l: c.loreId, r: c.rolledTraits,
+        h: c.itemId === DEEP_HEART ? c.acquiredAt : undefined,
+      });
       if (isLantern(c.itemId)) this.groundCond.set(light.fuelKey(fell), c.fuel ?? 0); // ...and a lantern its fat
-      if (c.rolledTraits) this.groundRolled.set(`${c.itemId}@${fell}`, c.rolledTraits); // and whatever it rolled — the looter inherits the roll (099)
       // The scar: an engraved piece writes its owner's death into the ledger,
       // and the mark rides the stones for whoever takes it up next. Your gear
       // loses you — and carries you.
-      if (c.loreId) {
-        await deedsBump(this.env.DB, c.loreId, "deaths");
-        this.groundLore.set(`${c.itemId}@${fell}`, c.loreId);
-      }
-      // A heart that falls with you keeps the hour it was cut. Whoever pries
-      // it off your body inherits what's LEFT of it, not a fresh one — steal a
-      // heart off a corpse and you're already running out of time.
-      if (c.itemId === DEEP_HEART && c.acquiredAt !== undefined) {
-        this.groundHeart.set(`${c.itemId}@${fell}`, c.acquiredAt);
-      }
+      if (c.loreId) await deedsBump(this.env.DB, c.loreId, "deaths");
     }
     this.armStrayDecay(fell); // rock, torch, physic — anything renewable spilled where you fell spoils, unless this is its spawn floor
   }
@@ -7909,6 +8006,7 @@ export class ZoneDO implements DurableObject {
     light.saveWell(this, victim); // a lantern falls shuttered, with what it had not burned
     victim.litUntil = undefined; victim.litSource = undefined; victim.litRow = undefined; victim.torchWarned = undefined;
     victim.buying = undefined; // death ends any open trade; the counter clears
+    victim.seizedBy = undefined; victim.draggedRooms = 0; // no grip holds the dead: the gate is not on the rope (B40)
     trade.cancelDealForSession(this, victim); // and any open deal with another wanderer
     dice.endGamesFor(this, victim.pubkey); // a dead hand plays no bones — nothing staked changes hands
     victim.deaths += 1;
@@ -7945,7 +8043,8 @@ export class ZoneDO implements DurableObject {
     const stiff = vital && !!tmpl && !slayerName;
     const onBody = stiff ? victim.items.filter((c) => !this.tradeLocked.has(c.rowId)) : [];
     if (onBody.length) await body.stiffen(this, victim, onBody, fell);
-    const scattered = victim.items.filter((c) => !onBody.includes(c));
+    // rows mid-trade are the other side's now: never spilled as well (B42)
+    const scattered = victim.items.filter((c) => !onBody.includes(c) && !this.tradeLocked.has(c.rowId));
     const hadSealed = scattered.some((c) => c.serial !== null);
     if (scattered.length > 0) {
       await this.spillCarried(fell, scattered);

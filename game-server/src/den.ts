@@ -552,20 +552,28 @@ async function checkSnares(z: ZoneDO, session: Session, d: Den): Promise<void> {
   const now = Date.now();
   const tries = Math.min(3, Math.floor((now - d.snareAt) / DEN_SNARE_EVERY_MS));
   if (tries <= 0) return;
-  d.snareAt += tries * DEN_SNARE_EVERY_MS;
+  // Three at most for the whole absence, not per visit: the nights past the
+  // third are gone, keeping only the part-night already run (B32).
+  d.snareAt = Math.max(d.snareAt + tries * DEN_SNARE_EVERY_MS, now - ((now - d.snareAt) % DEN_SNARE_EVERY_MS));
   const caught: string[] = [];
+  // the shelf holds what it holds: a catch past that is let go (B38)
+  const shelf = await loadContainer(z.env.DB, session.pubkey, container(d.roomId));
+  let freed = 0;
   for (let i = 0; i < tries; i++) {
     if (Math.random() >= DEN_SNARE_ODDS) continue;
     const id = DEN_SNARE_CATCH[Math.floor(Math.random() * DEN_SNARE_CATCH.length)]!;
+    if (!z.hasRoom(shelf.filter((c) => !z.isGear(c.itemId)), id, denCap(d), "lockbox")) { freed++; continue; }
+    shelf.push({ rowId: "", itemId: id, serial: null, equipped: false, condition: 100 });
     const rowId = uuid();
     await insertLoot(z.env.DB, rowId, session.pubkey, id, null);
     await setContainer(z.env.DB, rowId, container(d.roomId));
     caught.push(z.world!.itemTemplates.get(id)?.name ?? id);
   }
   await z.env.DB.prepare("UPDATE dens SET snare_at = ? WHERE room_id = ? AND holder = ?").bind(d.snareAt, d.roomId, d.holder).run();
-  z.send(session, caught.length
+  const letGo = freed ? ` There is no room on the shelf for ${freed > 1 ? "the rest" : "another"}, and you let ${freed > 1 ? "them" : "it"} go.` : "";
+  z.send(session, (caught.length
     ? `On the way in you walk the snare line. It held ${caught.join(" and ")}, and that goes on the shelf.`
-    : "On the way in you walk the snare line. Nothing in it, and one of them sprung and empty.", caught.length ? "gain" : undefined);
+    : freed ? "On the way in you walk the snare line." : "On the way in you walk the snare line. Nothing in it, and one of them sprung and empty.") + letGo, caught.length ? "gain" : undefined);
 }
 
 // THE BOLT-HOLE (mig 329). Out through the tunnel and up in the next room over,
@@ -817,6 +825,17 @@ export async function cmdBuild(z: ZoneDO, session: Session, arg: string): Promis
     den.bolthole = (z.world!.exits.get(den.roomId) ?? []).find((e) => e.dir === boltDir)!.to_room;
     await z.env.DB.prepare("UPDATE dens SET bolthole = ? WHERE room_id = ? AND holder = ?").bind(den.bolthole, den.roomId, den.holder).run();
   } else {
+    // A NEW LARDER OR CELLAR SLOWS THE CLOCK FROM NOW ON (B38): the shelf is read
+    // up to this moment at the rate it had, and its stamps moved to now, so the
+    // days before it stood are never handed back at the new rate.
+    if (key === "larder" || key === "cellar") {
+      const owners = (await z.env.DB.prepare("SELECT DISTINCT pubkey FROM player_items WHERE container = ?").bind(container(den.roomId)).all<{ pubkey: string }>()).results ?? [];
+      const now = Date.now();
+      for (const { pubkey } of owners) {
+        await rustShelf(z, await loadContainer(z.env.DB, pubkey, container(den.roomId)), den);
+      }
+      await z.env.DB.prepare("UPDATE player_items SET container_at = ? WHERE container = ?").bind(now, container(den.roomId)).run();
+    }
     (den as unknown as Record<string, boolean>)[key] = true;
     if (key === "snares") den.snareAt = Date.now();
     // The column name is the key itself, from a fixed table, never the player's words.
@@ -911,7 +930,8 @@ export async function cmdUnbunk(z: ZoneDO, session: Session, arg: string): Promi
   if (!target) return z.send(session, "Nobody of that name has a bunk here.");
   den.keys.delete(target);
   await z.env.DB.prepare("DELETE FROM den_keys WHERE room_id = ? AND holder = ? AND pubkey = ?").bind(den.roomId, den.holder, target).run();
-  z.inDen.delete(target); // if they were inside it, they are outside it now
+  // if they were inside THIS den they are outside it now; their own, or another's, is not this key's (B33)
+  if (z.inDen.get(target) === den.holder) z.inDen.delete(target);
   const room = z.world!.rooms.get(den.roomId)!;
   z.send(session, `You take the key back. Their bunk is somebody else's now.`);
   const s = z.sessions.get(target);
@@ -1005,6 +1025,7 @@ export async function cmdStow(z: ZoneDO, session: Session, arg: string): Promise
     if (idx === -1) return z.send(session, "That's already left your pack.");
     session.items.splice(idx, 1);
     carried.equipped = false;
+    if (z.isGear(carried.itemId)) await setItemCondition(z.env.DB, carried.rowId, carried.condition); // its wear goes in with it (B35)
     await setContainer(z.env.DB, carried.rowId, COLD_CONTAINER);
     z.send(session, `You set ${tmpl.name} into the cold. It will keep here — the cold does not age anything.`);
     z.roomFeed(session.roomId, `${session.name} sets something into the cold.`, session.pubkey, false);
@@ -1340,7 +1361,7 @@ export async function cmdDen(z: ZoneDO, session: Session): Promise<void> {
     lines.push(`${room.name} — ${mine ? "yours" : `${holderName(z, here)}'s`}.`);
     lines.push(here.barred ? "The bar is on the door." : "The door does not shut. Anything out there can walk in.");
     if (mine) {
-      const built = Object.entries(DEN_BUILDS).filter(([k]) => here[k as keyof Den] === true).map(([, b]) => b.name);
+      const built = Object.entries(DEN_BUILDS).filter(([k]) => isBuilt(here, k)).map(([, b]) => b.name); // the bolt-hole too (B38)
       lines.push(built.length ? `Built in it: ${built.join(", ")}.${built.length < Object.keys(DEN_BUILDS).length ? " ('build' for the rest)" : ""}` : "Nothing built in it yet but the walls. ('build' lists what it could have.)");
       lines.push(bunkList(z, here));
       if (here.barred) {
@@ -1739,6 +1760,13 @@ export async function denCook(z: ZoneDO, session: Session, arg: string): Promise
   if (carried.serial !== null) { z.send(session, "That one's sealed for extraction. Break the seal before you'd put it on a fire."); return true; }
   const age = await itemAcquiredAt(z.env.DB, carried.rowId);
   if (foodState(age ?? undefined, carried.itemId) === "spoiled") { z.send(session, `${cap(rawT.name)} has gone. The fire will not take the rot back out.`); return true; }
+  // room for what comes off the fire, the raw one gone (B37), before any wood is burnt
+  const at = session.items.indexOf(carried);
+  if (at === -1) { z.send(session, "That's already left your pack."); return true; }
+  session.items.splice(at, 1);
+  const room = z.packRoom(session, outId);
+  session.items.splice(at, 0, carried);
+  if (!room) { z.send(session, `Your pack is full, and ${world.itemTemplates.get(outId)!.name} would have nowhere to go. Make room first.`); return true; }
   const lit = await kindle(z, session, d);
   if (lit === null) { z.send(session, "The hearth is cold, and you have no split wood on you to light it."); return true; }
   const idx = session.items.indexOf(carried);
@@ -1746,8 +1774,9 @@ export async function denCook(z: ZoneDO, session: Session, arg: string): Promise
   session.items.splice(idx, 1);
   await removeItemRow(z.env.DB, carried.rowId);
   const rowId = uuid();
-  await insertLoot(z.env.DB, rowId, session.pubkey, outId, null);
-  session.items.push({ rowId, itemId: outId, serial: null, equipped: false, condition: 100 });
+  const cookedAt = Math.floor(Date.now() / 1000); // the cooked thing starts its own clock, in hand as in the save (B37)
+  await insertLoot(z.env.DB, rowId, session.pubkey, outId, null, 100, cookedAt);
+  session.items.push({ rowId, itemId: outId, serial: null, equipped: false, condition: 100, acquiredAt: cookedAt });
   z.send(session, lit + `You set ${rawT.name} over the hearth and turn it once. It comes off as ${world.itemTemplates.get(outId)!.name}. (It will not keep. That is what the rack is for.)`, "gain");
   z.sendStatus(session);
   z.sendCtx(session);

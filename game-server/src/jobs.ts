@@ -45,7 +45,8 @@ import {
   type JobKind, type JobPay, type JobWants,
 } from "./zone-data";
 import { only } from "./inspect";
-import { inStock, matLeft, takeMat, putMat } from "./gate";
+import { inStock, matLeft, takeMat, putMat, sendBench } from "./gate";
+import * as rising from "./rising";
 
 export type JobCond = "night" | "low-water" | "full-moon" | "snow";
 /** One line of a job that names several: a beast by its own id, or so many of a kind. */
@@ -235,6 +236,19 @@ function closeNote(z: ZoneDO, id: string): void {
   z.jobsTaken.delete(id);
   giveBack(z, t);
   clearCargo(z, id);
+  // ...and the parcel or find in a pack, the lockbox or the vault goes too, not
+  // only one on a floor (B59): in hand at once, and every saved row of it.
+  for (const s of z.sessions.values()) {
+    let took = false;
+    for (let i = s.items.length - 1; i >= 0; i--) {
+      const c = s.items[i]!;
+      if (CARGO.has(c.itemId) && c.journalId === id) { s.items.splice(i, 1); took = true; }
+    }
+    if (!took) continue;
+    z.sendStatus(s); // the load it was
+    if (s.sorting) void sendBench(z, s).catch(() => {}); // and an open pack window shows it gone
+  }
+  void z.env.DB.prepare("DELETE FROM player_items WHERE journal_id = ? AND item_id IN (?, ?)").bind(id, JOB_FIND, JOB_PARCEL).run().catch(() => {});
   z.markSimDirty();
 }
 // WHAT A DEAD NOTE WAS FOR GOES WITH IT (2026-12-10 audit). Taking a fetch lays its
@@ -584,27 +598,32 @@ function condPhrase(cond: JobCond | undefined): string {
 // ---- KILLS ---------------------------------------------------------------------------
 /** A wanderer killed a creature: a hunt or a cull may be the better for it. */
 export function noteKill(z: ZoneDO, killer: Session, creatureId: string, templateId: string, roomId: string): void {
+  // One kill is one tick on one note: several notes in hand never make one
+  // body pay several times over (B58).
   for (const [, t] of liveNotes(z, killer.items)) {
     if (t.job.kind === "hunt" && t.job.target === creatureId && !t.done) {
       t.done = true; z.markSimDirty();
       z.send(killer, `That was the one on the keeper's note. Take it to a gate.`);
+      return;
     } else if (t.job.kind === "cull" && (t.job.any ? t.job.any.includes(templateId) || t.job.any.includes(z.variantBase.get(templateId) ?? "") : t.job.target === templateId)
         && z.regionOf(roomId) === t.job.region && (t.count ?? 0) < (t.job.n ?? 1)) {
       t.count = (t.count ?? 0) + 1; z.markSimDirty();
       z.send(killer, t.count >= (t.job.n ?? 1) ? `That makes ${t.job.n}. Take the note to a gate.` : `That is ${t.count} of ${t.job.n} for the keeper.`);
+      return;
     } else if (t.job.kind === "several") {
       const parts = t.job.parts!, tally = (t.tally ??= parts.map(() => 0));
       const i = parts.findIndex((p, k) => tally[k] < p.n && (p.id ? p.id === creatureId : p.tmpl === templateId && z.regionOf(roomId) === t.job.region));
       if (i === -1) continue;
       tally[i]++; z.markSimDirty();
       z.send(killer, partsLeft(z, t).length ? `That one was on the keeper's note. ${progressLine(z, t)}` : "That is the last of them on the keeper's note. Take it to a gate.");
+      return;
     }
   }
 }
 /** A beast named on a note of several that died, and not by the hand that held it. */
 function lostPart(z: ZoneDO, t: TakenJob, i: number): boolean {
   const p = t.job.parts![i];
-  return !!p.id && !(t.tally?.[i]) && !z.creatures.has(p.id);
+  return !!p.id && !(t.tally?.[i]) && !z.creatures.has(p.id) && !rising.isFallen(z, p.id); // a revenant down is not gone (B60)
 }
 /** What on a note of several is still to be done, the lost ones left out. */
 function partsLeft(z: ZoneDO, t: TakenJob): number[] {
@@ -656,7 +675,7 @@ function goodsWord(z: ZoneDO, goods: [string, number][]): string {
 export function progressLine(z: ZoneDO, t: TakenJob): string {
   const j = t.job;
   if (t.settling) return "Handed in, and the keeper still owes you for it.";
-  if (j.kind === "hunt") return t.done ? "It is dead. Take the note to a gate." : !z.creatures.has(j.target!) ? "Word is it is dead, and not by the hand that held this note." : "It is still out there.";
+  if (j.kind === "hunt") return t.done ? "It is dead. Take the note to a gate." : !z.creatures.has(j.target!) && !rising.isFallen(z, j.target!) ? "Word is it is dead, and not by the hand that held this note." : "It is still out there.";
   if (j.kind === "cull") return `${t.count ?? 0} of ${j.n} so far.`;
   if (j.kind === "several") {
     const said = j.parts!.map((p, i) => `${cap(p.n > 1 ? plural(p.name) : p.name)}: ${lostPart(z, t, i) ? "dead, and not by the hand that held this note" : p.n > 1 ? `${t.tally?.[i] ?? 0} of ${p.n}` : t.tally?.[i] ? "done" : "still to do"}.`).join(" ");
@@ -769,7 +788,7 @@ export async function drop(z: ZoneDO, s: Session, noteId?: string): Promise<stri
 /** Nothing on it can be done any more, and nothing was: someone else got there first. */
 function lostHunt(z: ZoneDO, t: TakenJob): boolean {
   if (t.job.kind === "several") return t.job.parts!.every((_, i) => lostPart(z, t, i));
-  return t.job.kind === "hunt" && !t.done && !z.creatures.has(t.job.target!);
+  return t.job.kind === "hunt" && !t.done && !z.creatures.has(t.job.target!) && !rising.isFallen(z, t.job.target!); // B60
 }
 /** Can this job be handed in here, now? Returns the refusal, or null. */
 async function readyHere(z: ZoneDO, s: Session, t: TakenJob, id: string): Promise<string | null> {
@@ -786,7 +805,7 @@ async function readyHere(z: ZoneDO, s: Session, t: TakenJob, id: string): Promis
   }
   if (j.kind === "cull") return (t.count ?? 0) >= (j.n ?? 1) ? null : `He wants ${j.n}. You have put down ${t.count ?? 0}.`;
   if (j.kind === "several") return partsLeft(z, t).length ? `That is not all of it. ${progressLine(z, t)}` : null;
-  if (j.kind === "hunt") return t.done ? null : !z.creatures.has(j.target!) ? "It is dead, and not by the hand that held this note. There is nothing to pay." : "It is still out there.";
+  if (j.kind === "hunt") return t.done ? null : !z.creatures.has(j.target!) && !rising.isFallen(z, j.target!) ? "It is dead, and not by the hand that held this note. There is nothing to pay." : "It is still out there.";
   return t.done ? null : `You have not stood at ${at(z, j.room, j.cond, true)} yet.`; // witness
 }
 
@@ -794,6 +813,8 @@ async function readyHere(z: ZoneDO, s: Session, t: TakenJob, id: string): Promis
  *  window's row) is that note and no other (2026-12-08: the window
  *  showed one job and handed in another). */
 export async function handIn(z: ZoneDO, s: Session, noteId?: string): Promise<string> {
+  // not while he is still writing one out: the new note is not old paper (B62)
+  if (takingNow.has(s.pubkey)) return "The keeper is still writing out the last one.";
   // a hand-in that broke off is finished first, exactly as it was promised
   for (const [id, t] of z.jobsTaken) if (t.settling?.to === s.pubkey && (noteId === undefined || id === noteId)) return payOut(z, s, id, t);
   const rows = await heldRows(z, s, JOB_NOTE, noteId);
@@ -937,7 +958,10 @@ async function payMap(z: ZoneDO, s: Session, id: string, region: string): Promis
   const ink = z.env.DB.prepare("INSERT OR IGNORE INTO map_ink (map_id, room_id) VALUES (?, ?)");
   for (let i = 0; i < rooms.length; i += 100) await z.env.DB.batch(rooms.slice(i, i + 100).map((r) => ink.bind(journalId, r)));
   const drawn = `He draws ${regionWord(region)} onto a surveyor's map`;
-  if ((await rowsThere(z, [rowId])).has(rowId) || z.groundInstances.get(s.roomId)?.some((g) => g.journalId === journalId)) return `${drawn} and gives it you.`;
+  // Already given, wherever it is now: written to anyone (picked up off a floor it
+  // is a new row with the same ink), or lying on any floor, not only this gate's (B62).
+  const given = await z.env.DB.prepare("SELECT 1 AS x FROM player_items WHERE id = ? OR journal_id = ? LIMIT 1").bind(rowId, journalId).first();
+  if (given || [...z.groundInstances.values()].some((here) => here.some((g) => g.journalId === journalId))) return `${drawn} and gives it you.`;
   if (await z.grantItem(s, DETAILED_MAP, { condition: 100, journalId, rowId })) return `${drawn} and gives it you. It is in your pack.`;
   // no room in the pack: it goes in the vault, ink and all
   const vault = await loadContainer(z.env.DB, s.pubkey, "vault");
@@ -997,7 +1021,8 @@ export function boardLines(z: ZoneDO, s: Session): string[] {
 /** A hunt whose beast is dead: it stays where it stands on the board, so the numbers
  *  under it do not move, but it can no longer be taken (dot, 2026-12-07). */
 function crossedOff(z: ZoneDO, j: Job): boolean {
-  return j.kind === "hunt" ? !z.creatures.has(j.target!) : !!j.parts?.some((p) => p.id && !z.creatures.has(p.id));
+  const gone = (id: string) => !z.creatures.has(id) && !rising.isFallen(z, id); // a revenant down is not gone (B60)
+  return j.kind === "hunt" ? gone(j.target!) : !!j.parts?.some((p) => p.id && gone(p.id));
 }
 const STILL_OWED = "You have handed that one in, and the keeper still owes you for it. Hand it in again and he will finish paying.";
 /** Your notes by their ids, in the pack and (at a gate) the lockbox; at a gate also

@@ -197,7 +197,8 @@ export function tick(z: ZoneDO, now: number, silent: boolean): void {
       const key = `${cond.line}@${region}`;
       const herd = standing.get(key) ?? [];
       const k = caps.get(key) ?? 0;
-      if (herd.length < k * CONDITION_MURRAIN_ENDS) { end(z, region, now); continue; }
+      // a line with no spawn rows here any more has nothing left to sicken (B17)
+      if (k <= 0 || herd.length < k * CONDITION_MURRAIN_ENDS) { end(z, region, now); continue; }
       sicken(z, herd, hours, now, silent);
       continue;
     }

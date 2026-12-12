@@ -28,5 +28,12 @@ export async function uniqueName(db: D1Database): Promise<string> {
       .first();
     if (!taken) return name;
   }
-  return randomName() + randInt(2, 999);
+  // the numbered fallback is checked too: two wanderers never share a name (B63)
+  // ...a bounded number of times: past that, a five-figure number is as good as free
+  for (let i = 0; i < 50; i++) {
+    const name = randomName() + randInt(2, 9999);
+    const taken = await db.prepare("SELECT 1 AS x FROM players WHERE name = ? COLLATE NOCASE").bind(name).first();
+    if (!taken) return name;
+  }
+  return randomName() + randInt(10000, 99999);
 }

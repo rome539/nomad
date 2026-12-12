@@ -50,7 +50,8 @@ function st(z: ZoneDO): State {
 // every beat, so it is looked up once a beat and kept.
 export function roe(z: ZoneDO, now = Date.now()): Creature | null {
   const s = st(z);
-  if (s.seenAt === now) return s.roe;
+  // ...unless it has died since, to an animal as to a hand (B57)
+  if (s.seenAt === now && (!s.roe || (z.creatures.get(s.roe.id) === s.roe && s.roe.hp > 0))) return s.roe;
   s.seenAt = now;
   s.roe = null;
   for (const c of z.creatures.values()) {

@@ -30,7 +30,10 @@ export function fuelKey(roomId: string): string {
 // The lantern that is burning in your hand right now, if one is.
 export function litLantern(session: Session): CarriedItem | undefined {
   if (session.litSource !== "lantern" || !session.litUntil) return undefined;
-  return session.items.find((c) => c.rowId === session.litRow) ?? session.items.find((c) => isLantern(c.itemId));
+  // its own row and no other: a lantern put away must not hand its fat to the
+  // next one in the pack (B34)
+  if (session.litRow) return session.items.find((c) => c.rowId === session.litRow);
+  return session.items.find((c) => isLantern(c.itemId));
 }
 // THE BELT LAMP TAKES NO HAND (mig 410): a light burning at the belt costs the
 // shield nothing, and a two-handed weapon leaves it lit.
@@ -126,6 +129,14 @@ export const TORCH_IN_HAND_LINE = "a torch, burning in your hand";
 export interface Flame { until: number; source: "torch" | "lantern" | "brand"; row?: string }
 export function keepFlames(z: ZoneDO, now: number): void {
   for (const s of z.sessions.values()) {
+    // A BURNING LANTERN THAT LEFT YOUR HANDS (B34): stowed, sold, traded or put on
+    // a shelf, it goes out with what it had not burned still in its own well,
+    // wherever it went, and your hand is dark.
+    if (s.litSource === "lantern" && s.litRow && s.litUntil && !s.items.some((c) => c.rowId === s.litRow)) {
+      setItemFuel(z.env.DB, s.litRow, Math.max(0, s.litUntil - now)).catch(() => {});
+      s.litUntil = undefined; s.litSource = undefined; s.litRow = undefined; s.torchWarned = false;
+      z.sendStatus(s);
+    }
     const lit = carriesLight(s) && s.litSource ? s.litUntil! : 0;
     const key = lit ? lit + "|" + s.litSource + "|" + (s.litRow ?? "") : "";
     if (key === s.flameSaved) continue;
