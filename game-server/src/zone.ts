@@ -767,8 +767,9 @@ export class ZoneDO implements DurableObject {
     if (this.waking) return this.waking;
     if (this.world && this.worldReady) return Promise.resolve(this.world);
     this.worldReady = false;
+    const wokeFrom = Date.now();
     const wake = this.wakeWorld(zone)
-      .then((w) => { this.worldReady = true; return w; }, (e) => { this.world = null; this.worldReady = false; throw e; })
+      .then((w) => { this.worldReady = true; console.log(`world woke in ${Date.now() - wokeFrom}ms, ${this.creatures.size} creatures`); return w; }, (e) => { this.world = null; this.worldReady = false; throw e; })
       .finally(() => { if (this.waking === wake) this.waking = null; });
     this.waking = wake;
     return wake;
@@ -1168,8 +1169,11 @@ export class ZoneDO implements DurableObject {
     this.owesCatchUp = false;
     const now = Date.now(), from = Math.max(this.savedAt, now - CATCHUP_CAP_MS);
     await this.runCatchUp();
+    const ran = Date.now();
     // ...and the sky, which catchUp never moved (see WEATHER_REPLAY_STEP_MS).
     if (this.world && from < now) await events.replayWeather(this, from, now);
+    // Diagnostic: what the catch-up cost, laid beside the wake's size line.
+    console.log(`catch-up ${Math.round((now - from) / 60000)}min away: ${ran - now}ms, weather ${Date.now() - ran}ms, ${this.creatures.size} creatures`);
   }
   private runCatchUp(): Promise<void> {
     if (this.catchingUp) return this.catchingUp;

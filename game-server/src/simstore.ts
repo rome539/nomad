@@ -549,6 +549,7 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
     rows.set(row.k, row.v);
   }
   if (rows.size === 0) return null;
+  console.log(sizeReport(rows));
   cache.vals.clear();
   const now = Date.now();
   const hasBlobs = rows.has(B_CREATURES) || rows.has(B_GROUND) || rows.has(B_META)
@@ -789,6 +790,18 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
 
 const sizedBlobs = new Set<string>();
 /** The three largest top-level fields of a JSON blob, by serialized size. */
+// One line per wake: how much the saved world weighs as it comes off disk,
+// and its six heaviest rows, so a memory spike on the Metrics chart can be
+// laid against what the wake had to read (the logs carry no memory figures).
+export function sizeReport(rows: Map<string, string>): string {
+  let total = 0;
+  const sized: [string, number][] = [];
+  for (const [k, v] of rows) { total += v.length; sized.push([k, v.length]); }
+  sized.sort((a, b) => b[1] - a[1]);
+  const kb = (n: number) => Math.round(n / 1024);
+  return `simstore: wake reads ${rows.size} rows, ${kb(total)}KB — ` + sized.slice(0, 6).map(([k, n]) => `${k} ${kb(n)}KB`).join(", ");
+}
+
 export function biggestFields(json: string): string {
   try {
     const o = JSON.parse(json) as Record<string, unknown>;
