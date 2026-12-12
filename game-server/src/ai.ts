@@ -52,7 +52,7 @@ import {
   SUMMER_PEOPLE, SUMMER_DANCE_ODDS, SUMMER_DANCE_MS, SUMMER_DANCE_BEGIN_LINES, SUMMER_DANCE_JOIN_LINES, SUMMER_DANCE_DOG_LINE, SUMMER_DANCE_END_LINES, SUMMER_DANCE_SOUNDS, WITNESSED_ODDS, WITNESSED_LINES, PAIR_LINES, PRESENCE_ODDS, PRESENCE_ROOM_MS, PRESENCE_LINES, PRESENCE_OWN, PRESENCE_HANGING, FOLK, CUTTHROATS,
   ALARM_CALLERS, ALARM_CALL_WORDS, ALARM_HEEDS, WINDS_UP, WINDUP_MS, LORE_LINE, ALARM_AVOID_MS, ALARM_DRAW_ODDS, PACK_CALLERS, PACK_CALL_ODDS,
   CROUCH_SETTLE_ODDS, CROUCH_SETTLE,
-  MEAL_GRAZE, MEAL_ITEM, MEAL_CORPSE, SMALL_PREY, HUNGER_MAX, HUNGER_FLOOR, STOMACH_MEAL, mealOf, FORAGE_FIND_MS, HUNT_SUCCESS, HUNT_SUCCESS_DEFAULT, HUNT_REST_MIN, HUNT_REST_MAX, CHASE_RUSH_MS, DARK_HUNT_MULT, DAY_BLIND_HUNTERS, DAY_BLIND_MULT, SIGHT_HUNTERS, SIGHT_DARK_MULT,
+  MEAL_GRAZE, MEAL_ITEM, MEAL_CORPSE, SMALL_PREY, HUNGER_MAX, HUNGER_FLOOR, STOMACH_MEAL, mealOf, FORAGE_FIND_MS, HUNT_SUCCESS, HUNT_SUCCESS_DEFAULT, PREY_SETTLE_MS, HUNT_REST_MIN, HUNT_REST_MAX, CHASE_RUSH_MS, DARK_HUNT_MULT, DAY_BLIND_HUNTERS, DAY_BLIND_MULT, SIGHT_HUNTERS, SIGHT_DARK_MULT,
   NAPPERS, NOCTURNAL, REST_LINES, FLEE_WIND_MIN, FLEE_WIND_MAX, FLEE_WIND_MS, FLEE_SHOWN_MS, NAP_ODDS, NAP_MIN_MS, NAP_MAX_MS, GORGE_NAP_ODDS, NAP_ODDS_DAY_OUT, NAP_ODDS_NIGHT_OUT, NAP_ODDS_MOON_OUT,
   MOON_PACK_HUNT_MULT, MOON_PACK_CALL_MULT, ALARM_MOON_ODDS,
   WATER_ROOMS, THIRST_MIN_MS, THIRST_MAX_MS, THIRST_RADIUS, THIRST_LATE_MS,
@@ -2009,6 +2009,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // What beat it colors how it runs — read before the flee clears the target.
     const fledFrom = mode === "flee" ? creature.target : null;
     creature.roomId = exit.to_room;
+    markArrived(creature, now); // just in: nothing rushes it before it has been seen (PREY_SETTLE_MS)
     creature.eatingUntil = undefined; // it has walked off its meal (eatingNow)
     z.noteCreaturesChanged(); // the room index must not remember where it stood
     if (!creature.hidden) rattle(z, creature.roomId); // a bone rattle on a den door here hears it come
@@ -2536,7 +2537,7 @@ function strayFor(z: ZoneDO, hunter: Creature, c: Creature): boolean {
 export async function rivalsFight(z: ZoneDO, creature: Creature, now: number): Promise<boolean> {
   if (!RAT_RIVALS.has(creature.templateId) || creature.target || creature.stunned) return false;
   if ((creature.rivalRestUntil ?? 0) > now) return false;
-  const rival = z.creaturesInRoom(creature.roomId).find((c) => c.id !== creature.id && c.templateId === creature.templateId
+  const rival = z.creaturesInRoom(creature.roomId).find((c) => c.id !== creature.id && !justArrived(c, now) && c.templateId === creature.templateId
     && !c.target && !c.stunned && (c.rivalRestUntil ?? 0) <= now);
   if (!rival) return false;
   if ((creature.hidden || rival.hidden) && playerPresent(z, creature.roomId)) return false;
@@ -2571,6 +2572,17 @@ export function catchMult(z: ZoneDO, victim: Creature): number {
   const line = z.variantBase.get(victim.templateId) ?? victim.templateId;
   const bird = FOOD_FLIERS.has(line) ? BIRD_CATCH_MULT : 1;
   return REED_COVER.has(line) && GROUND_OF.get(victim.roomId)?.includes("reed") ? bird * REED_COVER_MULT : bird;
+}
+
+// WHEN EACH ANIMAL CAME INTO ITS ROOM. Held beside the creature, never on it: on it,
+// every animal that ever walked carried the stamp into the save (2026-12-12 audit).
+// Forgotten with the animal, and on a restart, which costs nothing but a 6 s grace.
+const ARRIVED = new WeakMap<Creature, number>();
+export function markArrived(c: Creature, now: number): void { ARRIVED.set(c, now); }
+/** Just in, it is seen before anything goes for it (PREY_SETTLE_MS). */
+export function justArrived(c: Creature, now: number): boolean {
+  const at = ARRIVED.get(c);
+  return at !== undefined && now - at < PREY_SETTLE_MS;
 }
 
 export async function predation(z: ZoneDO, creature: Creature, now: number): Promise<boolean> {
@@ -2608,6 +2620,9 @@ export async function predation(z: ZoneDO, creature: Creature, now: number): Pro
     for (const c of order) {
       if (onQuarry && c.id !== onQuarry) continue;
       if (c.id === creature.id || packmates(creature, c) || !(prey?.has(c.templateId) || (strays && strayFor(z, creature, c)))) continue;
+      // JUST IN, IT IS SEEN FIRST (2026-12-12: a rat crept in and was rushed out of
+      // the room in the same second, too fast to read). A hunter on a chase is not held.
+      if (justArrived(c, now)) continue;
       // THE MOSS (rome, 2026-10-21): a sloth is a green-grey lump moving too
       // slowly to catch the eye, and a hunter often looks straight past it - no
       // rush, no miss, it never knew.
@@ -5101,6 +5116,7 @@ export function applyArrivals(z: ZoneDO, now: number, silent: boolean): void {
       }
       let home = homes[randInt(0, Math.max(0, homes.length - 1))] ?? world.entryRoom;
       const creature = mintCreature(z, baseTmpl, home, now);
+      markArrived(creature, now); // come onto the map: seen before it is rushed
       const tmpl = world.mobTemplates.get(creature.templateId)!;
       const roomId = creature.roomId;
       home = creature.home!;
@@ -5176,6 +5192,7 @@ export function surfaceDeepKin(z: ZoneDO, now: number): boolean {
     const dest = rooms[randInt(0, rooms.length - 1)];
     const tmpl = world.mobTemplates.get(c.templateId)!;
     c.roomId = dest;
+    markArrived(c, now);
     z.noteCreaturesChanged();
     c.surfaced = true;
     c.surfacedAt = now;

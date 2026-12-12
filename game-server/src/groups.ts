@@ -14,7 +14,7 @@ import { chance, randInt, uuid } from "./rng";
 import { cap } from "./zone-util";
 import * as beasts from "./beasts";
 import * as grass from "./grass";
-import { ate, creatureMoves, deadEatsAt, eatingNow, eatsOffKill, edibleBody, hungers, livingHomes, offTheBody, preyFalls } from "./ai";
+import { ate, creatureMoves, deadEatsAt, eatingNow, eatsOffKill, edibleBody, hungers, justArrived, livingHomes, offTheBody, preyFalls } from "./ai";
 import {
   CARRION_ROOMS, BODY_HOLD_SOUND, GROUND_CHASE_ODDS, GROUND_DRIVEN, GROUND_DRIVEN_LEAVES, GROUND_HOLDERS, GROUND_KILL_ODDS, KILL_FRESH_MS,
   DAY_CYCLE_MS, HOME_FED_EXTRA_DAYS, HOME_MAX_DAYS, HOME_MIN_DAYS, HUNGER_FLOOR, mealOf, RIVAL_AVOID_MS, RIVAL_REST_MS, SMALL_PREY, GROUP_GONE_MS, GROUP_LEAN_MS, GROUP_SWEEP_MS, HUNGRY_AT, roamsIn, groupOf,
@@ -310,7 +310,7 @@ export async function holdGround(
   if ((wolf.rivalRestUntil ?? 0) > now) return false;
   const roomId = wolf.roomId;
   const rival = z.creaturesInRoom(roomId).find((c) => c.id !== wolf.id && GROUND_DRIVEN.has(lineOf(z, c.templateId))
-    && !c.target && !c.hidden && !c.heldBy && !c.holding);
+    && !c.target && !c.hidden && !c.heldBy && !c.holding && !justArrived(c, now));
   if (!rival) return false;
   const kill = (z.traces.get(roomId) ?? []).find((t) => t.kind === "blood" && t.prey && now - t.at < KILL_FRESH_MS && edibleBody(t)); // a kill picked clean is not worth taking
   const group = wolf.group ? z.groups.packs[wolf.group] : undefined;
@@ -398,7 +398,7 @@ export async function holdBody(
   // Several ravens are not run off: they push the eagle out instead (mobEagle).
   if ([...MOBBERS.values()].includes(holderLine) && ravensIn(z, roomId, holderLine) >= MOB_AT) return false;
   const rival = z.creaturesInRoom(roomId).find((c) => c.id !== holder.id && (driven.has(c.templateId) || driven.has(lineOf(z, c.templateId)))
-    && !c.target && !c.hidden && !c.heldBy && !c.holding);
+    && !c.target && !c.hidden && !c.heldBy && !c.holding && !justArrived(c, now));
   if (!rival || !chance(BODY_CHASE_ODDS)) return false;
   const world = z.world!;
   const ht = world.mobTemplates.get(holder.templateId)!, rt = world.mobTemplates.get(rival.templateId)!;
@@ -426,7 +426,7 @@ export async function mobEagle(
   if (!eagleId || raven.target || raven.asleep || raven.stunned || raven.holding || raven.heldBy) return false;
   if ((raven.rivalRestUntil ?? 0) > now) return false;
   const roomId = raven.roomId;
-  const eagle = z.creaturesInRoom(roomId).find((c) => lineOf(z, c.templateId) === eagleId && !c.target && !c.heldBy && !c.holding);
+  const eagle = z.creaturesInRoom(roomId).find((c) => lineOf(z, c.templateId) === eagleId && !c.target && !c.heldBy && !c.holding && !justArrived(c, now));
   if (!eagle || ravensIn(z, roomId, eagleId) < MOB_AT || !chance(MOB_ODDS)) return false;
   const world = z.world!;
   const et = world.mobTemplates.get(eagle.templateId)!;
@@ -515,7 +515,7 @@ export async function holdLand(
   const roomId = holder.roomId;
   if (!z.withinRadius(roomId, holder.home, TERRITORY_RADIUS)) return false;
   const rival = z.creaturesInRoom(roomId).find((c) => c.id !== holder.id && c.home !== holder.home && LAND_HOLDERS.has(lineOf(z, c.templateId))
-    && keepsOff(z, line, lineOf(z, c.templateId)) && !c.target && !c.hidden && !c.heldBy && !c.holding);
+    && keepsOff(z, line, lineOf(z, c.templateId)) && !c.target && !c.hidden && !c.heldBy && !c.holding && !justArrived(c, now));
   if (!rival || !chance(GROUND_CHASE_ODDS)) return false;
   const world = z.world!;
   const ht = world.mobTemplates.get(holder.templateId)!, rt = world.mobTemplates.get(rival.templateId)!;

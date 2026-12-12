@@ -8,7 +8,7 @@
 // held, hurt or asleep does not go, so flying is never an escape.
 import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
-import { forageGround, hungers, edibleBody, eatingNow, roomFor } from "./ai";
+import { forageGround, hungers, edibleBody, eatingNow, roomFor, markArrived } from "./ai";
 import { MOUNTAIN_QUARTER_ROOMS } from "./detail";
 import { cap, isNight } from "./zone-util";
 import * as beasts from "./beasts";
@@ -168,6 +168,7 @@ function land(z: ZoneDO, c: Creature, now: number): void {
   // A body in its own home is still one it was run off (2026-12-08): it comes down beside.
   if (to === home && keptOff(c, home, now)) to = nearHome(z, c, home, now);
   c.roomId = to;
+  markArrived(c, now); // down out of the air: seen before anything goes for it
   const wentHome = c.flightTo === home;
   c.flightTo = undefined;
   c.aloft = undefined;

@@ -6311,6 +6311,9 @@ export const PREY_WORRY_MULT = 1.0;   // damage per beat while held (a grip is n
 // it is one that runs its prey down (CHASE_PREY), which goes after it.
 // Anything asleep is twice as easy to take. Unlisted hunters use the default.
 export const HUNT_SUCCESS_DEFAULT = 0.3;
+// An animal that has just walked into a room is not rushed for this long, so the
+// room sees it come in before anything goes for it.
+export const PREY_SETTLE_MS = 6_000;
 export const HUNT_SUCCESS: Record<string, number> = {
   // pack runners: a long chase, and the quarry usually outlasts it
   "grey-wolf": 0.2, "dire-wolf": 0.2, "hill-wolf": 0.2, "lead-wolf": 0.2,

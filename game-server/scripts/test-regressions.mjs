@@ -13766,6 +13766,25 @@ try {
     assert.ok(zs.includes("console.log(`world woke in ${Date.now() - wokeFrom}ms"), "the wake's own time is logged");
     assert.ok(zs.includes("console.log(`catch-up ${Math.round((now - from) / 60000)}min away"), "the catch-up's cost is logged");
   });
+  check("a bird up in a fight strikes from the air, never dropping to the floor for its own blow (2026-12-12)", () => {
+    const src = readFileSync(join(root, "public.ts"), 'utf8');
+    assert.ok(src.includes('if (a.phase === "attack" && a.state === "aloft" && !a.swoop) {'), "its attack keeps the height");
+    assert.ok(src.includes("air = Math.max(air, lift * Math.min(1, au / 0.8));"), "the height it has");
+  });
+  check("an animal that has just come in is seen before anything rushes it, and the stamp is never saved (2026-12-12)", () => {
+    const ai = readFileSync(join(root, "ai.ts"), 'utf8'), gr = readFileSync(join(root, "groups.ts"), 'utf8');
+    const fl = readFileSync(join(root, "flight.ts"), 'utf8'), types = readFileSync(join(root, "zone-types.ts"), 'utf8');
+    assert.ok(ai.includes("const ARRIVED = new WeakMap<Creature, number>();"), "held beside the creature, not on it");
+    assert.ok(!types.includes("arrivedAt"), "so it never goes into the save");
+    assert.ok(ai.includes("markArrived(creature, now); // just in"), "a step into a room stamps it");
+    assert.ok(ai.includes("markArrived(creature, now); // come onto the map"), "so does coming onto the map");
+    assert.ok(ai.includes("    c.roomId = dest;\n    markArrived(c, now);"), "and surfacing");
+    assert.ok(fl.includes("markArrived(c, now); // down out of the air"), "and a bird landing");
+    assert.ok(ai.includes("if (justArrived(c, now)) continue;"), "the lone hunter's rush waits");
+    assert.ok(ai.includes("c.id !== creature.id && !justArrived(c, now) && c.templateId === creature.templateId"), "a rival of its own kind waits");
+    assert.equal((gr.match(/!c\.holding && !justArrived\(c, now\)\)/g) ?? []).length, 4, "holding ground, a body, its land, and the ravens' mob all wait");
+    assert.match(readFileSync(join(root, "zone-data.ts"), 'utf8'), /export const PREY_SETTLE_MS = 6_000;/);
+  });
 
   console.log(`\n${passed} regression checks pass`);
 } finally {

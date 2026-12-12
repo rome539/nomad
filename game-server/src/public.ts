@@ -18721,6 +18721,14 @@ function poseAt(a, now) {
       else { name = f.up !== undefined ? cb : a.watch; air = lift * Math.min(1, cu / 0.8); }
     } else { air = lift; if (wing) name = wing; }
   }
+  // ...AND ITS OWN STRIKE IS STRUCK UP THERE (2026-12-12: every blow it threw put it
+  // on the floor and back up). It holds the height it has, beats its wings through
+  // the gather and the recovery, and shows the strike frame only for the blow.
+  if (a.phase === "attack" && a.state === "aloft" && !a.swoop) {
+    var au = a.upT !== undefined ? a.upT : 9;
+    air = Math.max(air, lift * Math.min(1, au / 0.8));
+    if (wing && au >= 0.8 && name !== (a.blow || a.strike)) name = wing;
+  }
   // A blow struck as it comes down starts in the air and finishes on the ground,
   // instead of the bird dropping out of the sky the moment it swings (2026-12-10).
   if (a.landing && a.phase !== "idle" && a.phase !== "death") air = Math.max(air, lift * (1 - Math.min((a.landT || 0) / 0.7, 1)));
