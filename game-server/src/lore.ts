@@ -626,11 +626,11 @@ export function findOnPaper(z: ZoneDO, shown: Set<string>, q: string): string[] 
   const want = q.trim().toLowerCase().replace(/^the\s+/, "");
   if (!want) return [];
   const names = [...shown].map((id) => [id, (z.world!.rooms.get(id)?.name ?? "").toLowerCase().replace(/^the\s+/, "")] as const);
-  for (const test of [(n: string) => n === want, (n: string) => n.startsWith(want), (n: string) => n.includes(want)]) {
-    const hit = names.filter(([, n]) => test(n)).map(([id]) => id);
-    if (hit.length) return hit;
-  }
-  return [];
+  // every match, best first, as the map's search box lists them (2026-12-12)
+  const rank = (n: string): number => (n === want ? 0 : n.startsWith(want) ? 1 : n.includes(want) ? 2 : 3);
+  return names.filter(([, n]) => rank(n) < 3)
+    .sort((a, b) => rank(a[1]) - rank(b[1]) || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0))
+    .map(([id]) => id);
 }
 
 // ---- the journal: study + blood fill in the bestiary ----

@@ -5142,7 +5142,8 @@ try {
   // 2026-12-10: a drake fed afield kept walking the road until its twenty minutes ran out.
   check('a fed drake flies home once it has eaten, not when its time runs out (2026-12-10)', () => {
     const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
-    assert.match(ai, /const fed = \(creature\.hunger \?\? 0\) <= 0;\n\s+if \(\(!fed && \(now < \(creature\.awayUntil \?\? 0\) \|\| creature\.asleep\)\) \|\| creature\.target \|\| creature\.heldBy \|\| eatingNow\(creature, now\)\) continue;/, 'full and done eating, it goes; short of full, it stays its time');
+    assert.match(ai, /const fed = \(creature\.hunger \?\? 0\) <= 0;\n\s+if \(!fed && now < \(creature\.awayUntil \?\? 0\)\) continue;/, 'short of full, it stays its time');
+    assert.ok(ai.includes(': eatingNow(creature, now) ? "eating"') && ai.includes(': !fed && creature.asleep ? "asleep, not full"'), 'full, it still finishes eating first, and a hungry sleeper stays down (2026-12-12: the same rule, now saying why)');
     assert.match(ai, /const hungry = creature\.hunger >= HUNGRY_AT \|\| \(drakeAfield\(creature\) !== undefined && creature\.hunger > 0\);/, 'and down afield it hunts until it is full');
   });
   // 2026-12-10: a fox ate its hare whole, a bone-breaker beside it ate the same hare
@@ -5242,15 +5243,15 @@ try {
     assert.ok(ai.includes('afield ? `${cap(tmpl.name)} lets it go, and the whole room goes white.`'), 'no summit bowl afield');
     assert.ok(ai.includes('${afield ? "" : " (the way out is west)"}'), 'no way west afield');
     assert.ok(ai.includes('comes down on the ${afield ? "ground" : "rock"}'), 'ground, not rock, afield');
-    assert.match(ai, /const hurtHome = creature\.homeward && creature\.hp < tmpl\.max_hp \/ 2;[\s\S]{0,800}if \(hurtHome\) \{[\s\S]{0,400}comes down into the ring badly, bleeding/, 'a hurt drake lands hurt');
+    assert.match(ai, /const hurtHome = creature\.homeward && creature\.hp < tmpl\.max_hp \/ 2;[\s\S]{0,1600}if \(hurtHome\) \{[\s\S]{0,400}comes down into the ring badly, bleeding/, 'a hurt drake lands hurt');
   });
   check('the census keeps a log of each drake, and of nothing else (2026-12-10)', () => {
     const z = { world: { rooms: new Map() }, regionOf: () => 'mountain' };
     const drake = { templateId: 'the-drake' }, wolf = { templateId: 'grey-wolf' };
-    for (let i = 0; i < 20; i++) drakeNote(z, drake, 'step ' + i, 1000 + i);
+    for (let i = 0; i < 25; i++) drakeNote(z, drake, 'step ' + i, 1000 + i);
     drakeNote(z, wolf, 'step');
-    assert.equal(drake.drakeLog.length, 15, 'its last fifteen moves');
-    assert.deepEqual(drake.drakeLog[14], [1019, 'step 19'], 'newest last, with its time');
+    assert.equal(drake.drakeLog.length, 20, 'its last twenty moves (fifteen until 2026-12-12, when the held-down lines came in)');
+    assert.deepEqual(drake.drakeLog[19], [1024, 'step 24'], 'newest last, with its time');
     assert.equal(wolf.drakeLog, undefined, 'nothing else keeps one');
     const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
     for (const what of ['to hunt, out as far as', 'and killed ${vt.name}', 'for home, ${placeOf', 'landed at ${placeOf'])
@@ -13784,6 +13785,54 @@ try {
     assert.ok(ai.includes("c.id !== creature.id && !justArrived(c, now) && c.templateId === creature.templateId"), "a rival of its own kind waits");
     assert.equal((gr.match(/!c\.holding && !justArrived\(c, now\)\)/g) ?? []).length, 4, "holding ground, a body, its land, and the ravens' mob all wait");
     assert.match(readFileSync(join(root, "zone-data.ts"), 'utf8'), /export const PREY_SETTLE_MS = 6_000;/);
+  });
+  check("the drake rests from its landing, says fed only when full, and logs what keeps it down past its time (2026-12-12)", () => {
+    const ai = readFileSync(join(root, "ai.ts"), 'utf8');
+    assert.ok(ai.includes("creature.nextHuntAt = Math.max(creature.nextHuntAt ?? 0, now + DRAKE_HUNT_WAIT_MS);"), "the rest runs from the landing");
+    assert.ok(ai.includes('const homeWord = creature.hunger <= 0 ? ", fed" : fedAfield ? `, part-fed (hunger ${h})` : `, still hungry (hunger ${h})`;'), "fed means full");
+    assert.ok(ai.includes("if (now >= (creature.awayUntil ?? 0)) drakeHeldDown(z, creature, why, now);"), "what holds it past its time is logged");
+    assert.ok(ai.includes(': !fed && creature.asleep ? "asleep, not full"'), "sleeping hungry is one of the reasons");
+    assert.ok(ai.includes("after ${downMin}m down"), "and the take-off home says how long it was down");
+  });
+  check("a gull's egg keeps, so the fire never calls it gone, at the fire, the brazier or the hearth (2026-12-12)", () => {
+    const vb = readFileSync(join(root, "verbs.ts"), 'utf8'), dn = readFileSync(join(root, "den.ts"), 'utf8');
+    const guard = 'if (!FOOD_KEEPS.has(carried.itemId) && foodState(age ?? undefined, carried.itemId) === "spoiled")';
+    assert.equal(vb.split(guard).length - 1, 2, "the fire and the brazier");
+    assert.equal(dn.split(guard).length - 1, 1, "the den hearth");
+    assert.ok(!/\n  if \(foodState\(age \?\? undefined, carried\.itemId\) === "spoiled"\)/.test(vb + dn), "no cook path left without the guard");
+  });
+  check("behind a barred den door, closing the pack or making a noise sets nothing outside on you (2026-12-12)", () => {
+    const ai = readFileSync(join(root, "ai.ts"), 'utf8');
+    const grudges = ai.slice(ai.indexOf("export async function provokeGrudges"), ai.indexOf("export async function provokeGrudges") + 600);
+    assert.ok(grudges.includes("if (!z.reachable(session)) return;"), "the grudge check asks whether you can be reached at all");
+    const wake = ai.slice(ai.indexOf("export async function wakeListeners"), ai.indexOf("export async function wakeListeners") + 400);
+    assert.ok(wake.includes("if (!z.reachable(session)) return false;"), "and so does the wake check");
+    assert.match(readFileSync(join(root, "gate.ts"), 'utf8'), /await provokeGrudges\(z, session, false\); \/\/ the dungeon holds nothing here/, "closing the pack is the path that reached him");
+  });
+  check("a dead animal keeps its traits on its body, and the keeper's read of the body lists them (2026-12-12)", () => {
+    const ai = readFileSync(join(root, "ai.ts"), 'utf8'), zs = readFileSync(join(root, "zone.ts"), 'utf8'), co = readFileSync(join(root, "conditions.ts"), 'utf8');
+    assert.ok(zs.includes("...(creature.traits?.length ? { traits: [...creature.traits] } : {}),"), "killed by a wanderer");
+    assert.ok(ai.includes("prey: victim.templateId, ...(victim.traits?.length ? { traits: [...victim.traits] } : {}) });"), "killed by another animal");
+    assert.ok(co.includes("sick: true, ...(c.traits?.length ? { traits: [...c.traits] } : {}) });"), "dead of the murrain");
+    const tr = { kind: 'blood', at: Date.now(), label: 'a scabby rat', id: 'scabby-rat', traits: ['twitchy', 'runt'] };
+    const z = { world: { mobTemplates: new Map([['scabby-rat', { id: 'scabby-rat', max_hp: 6 }]]) }, creatures: new Map() };
+    assert.match(keeperBodyRead(z, 'r1', tr, 'scabby-rat'), /traits: twitchy, runt/);
+    assert.match(keeperBodyRead(z, 'r1', { ...tr, traits: undefined }, 'scabby-rat'), /traits: none/);
+  });
+  check("the map's search lists every place with the word in it, best first, not only the names it starts (2026-12-12)", () => {
+    const rooms = new Map([['g1', { id: 'g1', name: 'The Gravel Race', region: 'mountain' }], ['g2', { id: 'g2', name: 'The Grave Verge', region: 'road' }], ['h', { id: 'h', name: 'The Hill Graves', region: 'mountain' }], ['x', { id: 'x', name: 'Lost Toft', region: 'mountain' }]]);
+    const z = { world: { rooms }, regionOf: (id) => rooms.get(id)?.region ?? '' };
+    assert.deepEqual(T_findOnPaper(z, new Set(['g1', 'g2', 'h', 'x']), 'grave'), ['g2', 'g1', 'h'], 'the names it starts, then the one it is in');
+    assert.deepEqual(T_findOnPaper(z, new Set(['g1', 'g2', 'h', 'x']), 'grave verge'), ['g2'], 'a whole name stays first');
+    const page = readFileSync(join(root, "public.ts"), 'utf8');
+    assert.ok(page.includes("return all.filter(function (a) { return rank(a.n) < 3; })"), "the page's box lists all of them too");
+    assert.ok(!page.includes("if (hit.length) return hit;"), "no tier stops the list short");
+  });
+  check("the Culver House plate is taken down: it paints the open ground, as the Cider House does (2026-12-12)", () => {
+    const page = readFileSync(join(root, "public.ts"), 'utf8'), zd = readFileSync(join(root, "zone-data.ts"), 'utf8');
+    assert.ok(!page.includes('"the-culver-house":'), "no plate and no sheltered entry on the page");
+    const art = zd.slice(zd.indexOf("export const ART_ROOMS"), zd.indexOf("]);", zd.indexOf("export const ART_ROOMS")));
+    assert.ok(!art.includes('"the-culver-house"'), "and the server no longer asks for it by name");
   });
 
   console.log(`\n${passed} regression checks pass`);

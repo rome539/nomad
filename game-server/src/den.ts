@@ -1759,7 +1759,8 @@ export async function denCook(z: ZoneDO, session: Session, arg: string): Promise
   }
   if (carried.serial !== null) { z.send(session, "That one's sealed for extraction. Break the seal before you'd put it on a fire."); return true; }
   const age = await itemAcquiredAt(z.env.DB, carried.rowId);
-  if (foodState(age ?? undefined, carried.itemId) === "spoiled") { z.send(session, `${cap(rawT.name)} has gone. The fire will not take the rot back out.`); return true; }
+  // food that keeps (FOOD_KEEPS: the gull's egg) never reads as gone (2026-12-12)
+  if (!FOOD_KEEPS.has(carried.itemId) && foodState(age ?? undefined, carried.itemId) === "spoiled") { z.send(session, `${cap(rawT.name)} has gone. The fire will not take the rot back out.`); return true; }
   // room for what comes off the fire, the raw one gone (B37), before any wood is burnt
   const at = session.items.indexOf(carried);
   if (at === -1) { z.send(session, "That's already left your pack."); return true; }

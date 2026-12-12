@@ -7699,6 +7699,7 @@ export class ZoneDO implements DurableObject {
       at: Date.now(),
       label: tmpl.name,
       id: tmpl.id,
+      ...(creature.traits?.length ? { traits: [...creature.traits] } : {}),
     });
     this.refreshRoomCtx(creature.roomId);
     if (tmpl.is_boss) {

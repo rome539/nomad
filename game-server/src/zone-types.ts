@@ -335,6 +335,7 @@ export interface Trace {
   // can identify is simply not painted.
   id?: string;
   words?: string;
+  traits?: string[]; // the dead thing's own marks (mob trait lottery), kept on its body for the keeper's read
 }
 
 // A room event mid-arc (events.ts): which phase the sky is in, and when it

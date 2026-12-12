@@ -358,7 +358,8 @@ export async function cmdCook(z: ZoneDO, session: Session, arg: string): Promise
   // carried too far. But a fire cannot un-rot anything, and if it could, food
   // would never spoil again — you would simply cook the spoilage away.
   const age = await itemAcquiredAt(z.env.DB, carried.rowId);
-  if (foodState(age ?? undefined, carried.itemId) === "spoiled") {
+  // food that keeps (FOOD_KEEPS: the gull's egg) never reads as gone (2026-12-12)
+  if (!FOOD_KEEPS.has(carried.itemId) && foodState(age ?? undefined, carried.itemId) === "spoiled") {
     return z.send(session, `${cap(rawT.name)} has gone. The fire will not take the rot back out of it — it would only make it hot and rotten.`);
   }
 
@@ -439,7 +440,8 @@ async function cookAtGate(z: ZoneDO, session: Session, arg: string): Promise<voi
   }
   if (carried.serial !== null) return z.send(session, "That one's sealed for extraction. Break the seal before you'd put it on the coals.");
   const age = await itemAcquiredAt(z.env.DB, carried.rowId);
-  if (foodState(age ?? undefined, carried.itemId) === "spoiled") {
+  // food that keeps (FOOD_KEEPS: the gull's egg) never reads as gone (2026-12-12)
+  if (!FOOD_KEEPS.has(carried.itemId) && foodState(age ?? undefined, carried.itemId) === "spoiled") {
     return z.send(session, `${cap(rawT.name)} has gone, and the keeper watches you consider the brazier with it. The fire will not take the rot back out.`);
   }
   if (!z.packRoom(session, outId)) return z.send(session, `Your pack is full, and ${world.itemTemplates.get(outId)!.name} would have nowhere to go. Stow something first.`);

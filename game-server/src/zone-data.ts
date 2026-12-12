@@ -10081,7 +10081,7 @@ export const ART_ROOMS = new Set<string>([
   "the-crossroads-grave",
   "the-mine-gallery",
   "the-camouflet",
-  "the-culver-house",
+  // the-culver-house: its plate taken down (2026-12-12); it paints the open ground like the Cider House
   "the-charnel",
   "stair",
   "crypt-steps",

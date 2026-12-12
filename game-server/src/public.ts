@@ -9931,12 +9931,12 @@ function mapFindHits(q) {
     if (!mapGraph.placed[k]) continue;
     all.push({ k: k, n: (mapGraph.nodes[k].name || "").toLowerCase().replace(/^the\\s+/, "") });
   }
-  var tests = [function (n) { return n === want; }, function (n) { return n.indexOf(want) === 0; }, function (n) { return n.indexOf(want) >= 0; }];
-  for (var t = 0; t < tests.length; t++) {
-    var hit = all.filter(function (a) { return tests[t](a.n); }).map(function (a) { return a.k; });
-    if (hit.length) return hit;
-  }
-  return [];
+  // EVERY MATCH, BEST FIRST (2026-12-12: 'grave' found the Gravel rooms and dropped
+  // Hill Graves, because only the first tier with a hit was ever returned).
+  var rank = function (n) { return n === want ? 0 : n.indexOf(want) === 0 ? 1 : n.indexOf(want) >= 0 ? 2 : 3; };
+  return all.filter(function (a) { return rank(a.n) < 3; })
+    .sort(function (a, b) { return rank(a.n) - rank(b.n) || (a.n < b.n ? -1 : a.n > b.n ? 1 : 0); })
+    .map(function (a) { return a.k; });
 }
 function mapFindList() {
   var box = document.getElementById("mapfound"), q = document.getElementById("mapq").value;
@@ -9948,7 +9948,7 @@ function mapFindList() {
     none.textContent = "Nothing on this map by that name.";
     box.appendChild(none);
   }
-  hits.slice(0, 8).forEach(function (k) {
+  hits.slice(0, 40).forEach(function (k) { // the list scrolls (#mapfound)
     var nd = mapGraph.nodes[k], b = document.createElement("button"), where = document.createElement("span");
     b.type = "button";
     b.appendChild(document.createTextNode(nd.name));
@@ -12257,7 +12257,6 @@ var ROOM_PLATE = {
   "the-crossroads-grave":   "day night night-torch fog rain snow",
   "the-mine-gallery":       "day night night-torch",
   "the-camouflet":          "day night night-torch",
-  "the-culver-house":       "day night night-torch",
   "the-charnel":            "day night night-torch",
   "stair":                  "night",
   "crypt-steps":            "night",
@@ -12774,7 +12773,6 @@ var SHELTERED = {
   // galleries met, the dovecote and the bone shed.
   "the-mine-gallery": 1,
   "the-camouflet": 1,
-  "the-culver-house": 1,
   "the-charnel": 1,
   // ---- THE FORTRESS UNDERGROUND (2026-09-23). Not a roof with a slot in it
   // like the shelter above - no opening at all, and a great deal of stone. The

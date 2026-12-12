@@ -986,6 +986,7 @@ export function creatureTell(z: ZoneDO, creature: Creature, viewer: string): str
   // Returns true if one woke (so a caller mid-exit can check for a killing blow).
 export async function wakeListeners(z: ZoneDO, session: Session, roomId: string, odds: number, tell: string, fromNoise = false): Promise<boolean> {
     if (session.away) return false;
+    if (!z.reachable(session)) return false; // behind a barred door, nothing outside wakes onto you (2026-12-12)
     // QUIET gear (felt soles, the grave-shroud) halves what the bones hear —
     // your footfall, your slip past, your reach for the door. Worn, not carried.
     odds *= z.ward(session, "quiet", QUIET_WAKE_MULT);
@@ -1103,7 +1104,9 @@ export async function wakeListeners(z: ZoneDO, session: Session, roomId: string,
   // exposure), so a grudge-holder gets the first strike. On a reconnect
   // (blinking back into being) it's false — no free hit for the reconnection.
 export async function provokeGrudges(z: ZoneDO, session: Session, ambush: boolean): Promise<void> {
-    if (z.outOfWorld(session)) return; // out of the world at a gate — nothing can mark you
+    // Out of the world at a gate, or behind your own barred door (2026-12-12: closing the
+    // pack in a barred den set a drove master outside on him through the bar): nothing can mark you.
+    if (!z.reachable(session)) return;
     const now = Date.now();
     const deathsBefore = session.deaths; // a death resets hp to full, so it is read off the count (B39)
     let struck = false;
@@ -2833,7 +2836,7 @@ export function preyFalls(z: ZoneDO, victim: Creature, vt: MobTemplate, by?: str
       z.ground.set(victim.roomId, [...(z.ground.get(victim.roomId) ?? []), ...spoils]);
       for (const id of spoils) z.stampFresh(victim.roomId, id); // a fresh kill site stays hot a while
     }
-    z.addTrace(victim.roomId, { kind: HOLLOW.has(victim.templateId) ? "remains" : "blood", at, label: vt.name, prey: victim.templateId });
+    z.addTrace(victim.roomId, { kind: HOLLOW.has(victim.templateId) ? "remains" : "blood", at, label: vt.name, prey: victim.templateId, ...(victim.traits?.length ? { traits: [...victim.traits] } : {}) });
     z.fxDied(victim.roomId, victim.templateId);
     offTheBody(z, victim, at); // killed at a meal: what it had not eaten goes back on the body (B57)
     z.creatures.delete(victim.id);
@@ -5385,7 +5388,16 @@ function drakeEats(z: ZoneDO, templateId: string, manEater: boolean): boolean {
 
 // THE DRAKE LOG (2026-12-10): what each drake did and when, for the census, so where it
 // went is read off the record instead of guessed. Its last DRAKE_LOG_KEEP moves.
-const DRAKE_LOG_KEEP = 15;
+const DRAKE_LOG_KEEP = 20;
+// WHAT KEEPS IT DOWN PAST ITS TIME (2026-12-12: one stayed down 81 minutes against
+// the usual 20, and the log could not say why). One line each time the reason
+// changes; held beside the drake, never saved.
+const DRAKE_HELD = new WeakMap<Creature, string>();
+function drakeHeldDown(z: ZoneDO, creature: Creature, why: string, now: number): void {
+  if (DRAKE_HELD.get(creature) === why) return;
+  DRAKE_HELD.set(creature, why);
+  drakeNote(z, creature, `kept down at ${placeOf(z, creature.roomId)} past its time: ${why} (hunger ${Math.round(creature.hunger ?? 0)})`, now);
+}
 export function drakeNote(z: ZoneDO, creature: Creature, line: string, now = Date.now()): void {
   if (!SUMMIT_BOSSES.has(creature.templateId)) return;
   (creature.drakeLog ??= []).push([now, line]);
@@ -5408,22 +5420,30 @@ export function drakePassage(z: ZoneDO, now: number): void {
       // first. Only just under hungry is not full: one hind and home, it was hungry
       // again within the half hour, so short of full it hunts on until its time is up.
       const fed = (creature.hunger ?? 0) <= 0;
-      if ((!fed && (now < (creature.awayUntil ?? 0) || creature.asleep)) || creature.target || creature.heldBy || eatingNow(creature, now)) continue;
-      if (creature.asleep) { creature.asleep = false; creature.sleepUntil = undefined; }
-      if ([...z.sessions.values()].some((s) => s.target === creature.id)) continue; // never out of a fight
+      if (!fed && now < (creature.awayUntil ?? 0)) continue; // its time down: hunting on foot
       // NOR OUT OF A KILL (2026-12-05 audit): the time ran out while it had a deer by the
       // throat and it let go and flew. A grip on a live animal in the same room, held
       // from both ends, is finished first; a grip whose other end is gone or dead or
       // elsewhere is stale and does not keep it on the ground (going home lets it go).
       const held = creature.holding ? z.creatures.get(creature.holding) : undefined;
-      if (held && held.hp > 0 && held.roomId === creature.roomId && held.heldBy === creature.id) continue;
+      const why = creature.target || [...z.sessions.values()].some((s) => s.target === creature.id) ? "in a fight" // never out of a fight
+        : creature.heldBy ? "caught by something"
+        : eatingNow(creature, now) ? "eating"
+        : !fed && creature.asleep ? "asleep, not full"
+        : held && held.hp > 0 && held.roomId === creature.roomId && held.heldBy === creature.id ? "holding its kill"
+        : "";
+      if (why) {
+        if (now >= (creature.awayUntil ?? 0)) drakeHeldDown(z, creature, why, now);
+        continue;
+      }
+      if (creature.asleep) { creature.asleep = false; creature.sleepUntil = undefined; }
       drakeGoesHome(z, creature, tmpl, now);
       continue;
     }
 
     // ---- it is out ----
     if (creature.aloft !== undefined) {
-      if (now >= creature.aloft) { drakeLands(z, creature, tmpl); continue; }
+      if (now >= creature.aloft) { drakeLands(z, creature, tmpl, now); continue; }
       if (now < (creature.flightAt ?? 0)) continue;
       const plan = creature.flightPlan ?? [];
       const idx = (creature.flightIdx ?? 0) + 1;
@@ -5592,6 +5612,8 @@ function drakeGoesHome(z: ZoneDO, creature: Creature, tmpl: MobTemplate, now: nu
   const from = creature.roomId;
   const band = z.regionOf(from);
   const at = DRAKE_RANGE.indexOf(band);
+  const downMin = creature.awayUntil !== undefined ? Math.round((now - (creature.awayUntil - DRAKE_AFIELD_MS)) / 60_000) : undefined;
+  DRAKE_HELD.delete(creature);
   const plan = at > 0 ? DRAKE_RANGE.slice(0, at + 1).reverse() : [band, DRAKE_RANGE[0]];
   creature.awayUntil = undefined;
   creature.awayAt = undefined;
@@ -5601,7 +5623,7 @@ function drakeGoesHome(z: ZoneDO, creature: Creature, tmpl: MobTemplate, now: nu
   creature.aloft = now + plan.length * DRAKE_HOME_LEG_MS;
   creature.flightAt = now + DRAKE_HOME_LEG_MS;
   creature.roomId = creature.home ?? from;
-  drakeNote(z, creature, `took off from ${placeOf(z, from)} for home, ${placeOf(z, creature.roomId)}`, now);
+  drakeNote(z, creature, `took off from ${placeOf(z, from)} for home, ${placeOf(z, creature.roomId)}${downMin !== undefined ? `, after ${downMin}m down` : ""} (hunger ${Math.round(creature.hunger ?? 0)})`, now);
   releaseHold(z, creature);
   for (const s of z.sessions.values()) if (s.target === creature.id) s.target = null;
   z.roomFeed(from, hurt
@@ -5619,7 +5641,7 @@ function drakeGoesHome(z: ZoneDO, creature: Creature, tmpl: MobTemplate, now: nu
 // Nothing here makes that happen: it is AGGRESSIVE, so the next ordinary beat
 // sets it on whoever is standing there. You were told it was coming — you
 // watched it go the other way.
-function drakeLands(z: ZoneDO, creature: Creature, tmpl: MobTemplate): void {
+function drakeLands(z: ZoneDO, creature: Creature, tmpl: MobTemplate, now = Date.now()): void {
   const prey = creature.prey;
   creature.aloft = undefined;
   creature.flightPlan = undefined;
@@ -5629,8 +5651,16 @@ function drakeLands(z: ZoneDO, creature: Creature, tmpl: MobTemplate): void {
   // ...and one that broke off a fight comes home hurt, and says so (2026-12-10)
   const hurtHome = creature.homeward && creature.hp < tmpl.max_hp / 2;
   const fedAfield = creature.homeward && creature.hunger < HUNGRY_AT;
-  drakeNote(z, creature, `landed at ${placeOf(z, creature.roomId)}${hurtHome ? `, hurt (${Math.round(creature.hp)}/${tmpl.max_hp})` : ""}${creature.homeward ? (fedAfield ? ", fed" : ", still hungry") : prey ? " with its kill" : ", nothing caught"}`);
+  // "FED" IS FULL (2026-12-12): it read "fed" anywhere under hungry, and came home
+  // part-eaten and out again within the hour under that word.
+  const h = Math.round(creature.hunger ?? 0);
+  const homeWord = creature.hunger <= 0 ? ", fed" : fedAfield ? `, part-fed (hunger ${h})` : `, still hungry (hunger ${h})`;
+  drakeNote(z, creature, `landed at ${placeOf(z, creature.roomId)}${hurtHome ? `, hurt (${Math.round(creature.hp)}/${tmpl.max_hp})` : ""}${creature.homeward ? homeWord : prey ? " with its kill" : ", nothing caught"}`);
   creature.homeward = undefined;
+  // THE REST RUNS FROM THE LANDING (2026-12-12: it was counted from the take-off, so
+  // after a long trip it had run out on the way, and the drake came home hungry and
+  // went straight out again two minutes later).
+  creature.nextHuntAt = Math.max(creature.nextHuntAt ?? 0, now + DRAKE_HUNT_WAIT_MS);
   creature.nextWanderAt = Date.now();
   if (hurtHome) {
     skySight(z, "mountain", "It comes back over the mountain low and labouring, one wing beating short, and goes down into the summit.", creature.roomId);
@@ -5944,7 +5974,8 @@ export function keeperBodyRead(z: ZoneDO, roomId: string, tr: Trace, id: string,
     at.push(`${c.templateId} (${share} still on its share, ${Math.ceil((m.to - now) / 1000)}s)`);
   }
   const age = Math.round((now - tr.at) / 60_000);
-  return `  keeper: body ${id} · meat ${left}/${full} left · ${eaten} eaten (${full ? Math.round(100 * eaten / full) : 0}%) · lying ${age}m`
+  // ...and its marks, if it died with any (2026-12-12), as the living read lists them
+  return `  keeper: body ${id} · meat ${left}/${full} left · ${eaten} eaten (${full ? Math.round(100 * eaten / full) : 0}%) · lying ${age}m · traits: ${tr.traits?.length ? tr.traits.join(", ") : "none"}`
     + (at.length ? `\n  eating it: ${at.join(", ")}` : "\n  eating it: nothing");
 }
 function sameBody(t: Trace, b: MealBody): boolean {
