@@ -12246,6 +12246,7 @@ var ROOM_PLATE = {
   "the-fish-stew":          "day night night-torch fog rain snow",
   "the-orchard-rows":       "day night night-torch fog rain snow",
   "the-cider-house":        "day night night-torch fog rain snow",
+  "the-culver-house":       "day night night-torch fog rain snow",
   // the waste fields (mig 347)
   "the-windfall-bank":      "day night night-torch snow",
   "the-field-gate":         "day night night-torch snow",
@@ -12431,7 +12432,6 @@ var ROOM_PLATE = {
   "the-holloway":         "night night-torch",
   // THE FIVE SHELTERS (2026-11-16): roofed, dark inside at every hour, as the black hut is
   "the-carters-rest": "night night-torch",
-  "the-shepherds-bothy": "night night-torch",
   "the-mill-loft": "night night-torch",
   "the-shelter-stone": "night night-torch",
   "the-charcoal-hut": "night night-torch",
@@ -12556,6 +12556,7 @@ var PLATE_OF = {
   "the-fish-stew":          "fort-waste",
   "the-orchard-rows":       "fort-waste",
   "the-cider-house":        "fort-waste",
+  "the-culver-house":       "fort-waste",
   // THE WASTE FIELDS (mig 347): the old fields gone back to thorn, its own plate (2026-10-29)
   "the-windfall-bank":      "waste-fields",
   "the-field-gate":         "waste-fields",
@@ -12949,7 +12950,6 @@ var SHELTERED = {
   "the-holloway": 1,
   // the five shelters (2026-11-16)
   "the-carters-rest": 1,
-  "the-shepherds-bothy": 1,
   "the-mill-loft": 1,
   "the-shelter-stone": 1,
   "the-charcoal-hut": 1,
@@ -13728,7 +13728,7 @@ var MOB_LINE = {
   // walls and roots; the pool and the drowned alders stand creatures on the bank, below the water.
   "hideaway-wood": 63, "hideaway-road": 63, "hideaway-crossing": 65, "the-black-pool": 70, "the-dead-alders": 70, "the-holloway": 63,
   // THE FIVE SHELTERS (2026-11-16), read off the torch plates: where each floor opens out
-  "the-carters-rest": 72, "the-shepherds-bothy": 70, "the-mill-loft": 68, "the-shelter-stone": 70, "the-charcoal-hut": 76,
+  "the-carters-rest": 72, "the-mill-loft": 68, "the-shelter-stone": 70, "the-charcoal-hut": 76,
 };
 // THE KING SITS IN HIS THRONE (rome, 2026-09-26). A king's "keep-the-seat" frame
 // is drawn sitting on nothing, and every creature stands on the one foot line -

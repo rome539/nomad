@@ -9747,8 +9747,8 @@ export const ROAD_RULES: [string, RegExp][] = [
   ["alder",    /^the-(postern-carr|withy-beds|osier-island|sunken-alders|hanging-wood|otter-holt|peat-cuttings|dead-alders|osier-landing|willow-landing|peat-cuts|oak-hollow|hollow-oak)$/],
   ["the-cart-ruts",     /^the-(spring-bank|mill-leat|drowned-mill|mill-loft|tail-race|fall-shelter|spring-line|beck-head|beck-stair|scarp-spring|bothy-spring|tussock-ford|flooded-quarry)$/],
   ["marsh",    /^the-(millpond|flood-mead|marl-hole|fen-edge|fen-gut|quaking-flat|open-water|ditch-end|lapwing-flat)$/],
-  ["the-cart-ruts", /^the-(moss-path|turf-road|wet-furlong|dam-walk|plank-crossing|plank-bridge|sinking-path|drowned-hurdles|rush-shore|waste-foot)$/],
-  ["reed",     /^the-(rush-ground|trap-line|eel-traps|heron-stand)$/],
+  ["the-cart-ruts", /^the-(moss-path|turf-road|wet-furlong|dam-walk|plank-crossing|plank-bridge|sinking-path|drowned-hurdles|waste-foot)$/],
+  ["reed",     /^the-(rush-ground|rush-shore|trap-line|eel-traps|heron-stand)$/],
   ["scree",    /^the-scree-run$/],
   // --- THE RISE. The scarp face and the shelf above it, where the road is a
   // track cut into rock and rock is what you see.
@@ -10081,7 +10081,7 @@ export const ART_ROOMS = new Set<string>([
   "the-crossroads-grave",
   "the-mine-gallery",
   "the-camouflet",
-  // the-culver-house: its plate taken down (2026-12-12); it paints the open ground like the Cider House
+  "the-culver-house", // its own plate taken down (2026-12-12): it borrows the orchard ground
   "the-charnel",
   "stair",
   "crypt-steps",
@@ -10252,7 +10252,7 @@ export const ART_ROOMS = new Set<string>([
   // THE HIDEAWAYS (2026-11-14): the always-dark rooms, on their region's shared picture or their own
   "the-boundary-cave", "the-boundary-cave-slope", "the-oak-cave", "the-oak-cave-crawl", "the-oak-cave-hall", "the-oak-cave-neck", "the-pile-cave", "the-ridge-cave", "the-ridge-cave-drop", "the-ridge-cave-fork", "the-ridge-cave-pocket", "the-ridge-cave-squeeze", "the-wall-cave", "the-wall-cave-passage", "the-wall-cave-turn", "the-oak-hollow", "the-road-kiln", "the-fall-shelter", "the-grave-drain", "the-blowhole", "the-drowned-chamber", "the-fallen-roof", "the-sand-crawl", "the-shingle-bank", "the-weed-gallery", "the-black-pool", "the-dead-alders", "the-holloway",
   // THE FIVE SHELTERS (2026-11-16): roofs that painted their region's open ground; an inside of their own now
-  "the-carters-rest", "the-shepherds-bothy", "the-mill-loft", "the-shelter-stone", "the-charcoal-hut",
+  "the-carters-rest", "the-mill-loft", "the-shelter-stone", "the-charcoal-hut",
 ]);
 
 // A ROOF WHOSE PICTURE IS THE GROUND OUTSIDE (rome, 2026-10-25: the Marshal's
@@ -10281,7 +10281,7 @@ export const MOUTH_WEATHER: Record<string, string> = {
   snow: "Snow is falling in the wood overhead, and a little of it drifts down the way in and melts on the ground.",
 };
 export const CAVE_MOUTHS = new Set<string>(["the-ditch-sink", "the-root-fall", "the-heave", "the-break-pool", "the-spring-throat", "the-fern-hole"]);
-export const ROOF_SHOWS_OUTSIDE = new Set<string>(["the-mine-mouth", "the-village-smithy"]);
+export const ROOF_SHOWS_OUTSIDE = new Set<string>(["the-mine-mouth", "the-village-smithy", "the-culver-house"]);
 export const INDOOR_ROOMS = new Set<string>([
   // THE BEAR CAVES (mig 319): every room behind a mouth. The mouths keep the
   // day, the way the sea cave's does.

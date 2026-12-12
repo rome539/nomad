@@ -4521,7 +4521,7 @@ try {
     const zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const art = zd.match(/export const ART_ROOMS = new Set<string>\(\[([\s\S]*?)\]\);/)[1].replace(/\/\/.*$/gm, '');
-    for (const r of ['the-carters-rest', 'the-shepherds-bothy', 'the-mill-loft', 'the-shelter-stone', 'the-charcoal-hut']) {
+    for (const r of ['the-carters-rest', 'the-mill-loft', 'the-shelter-stone', 'the-charcoal-hut']) {
       assert.ok(art.includes('"' + r + '"'), r + ' is not sent its place');
       assert.match(pub, new RegExp('"' + r + '": "night night-torch",'), r + ' has no plate');
       assert.match(pub.slice(pub.indexOf('var SHELTERED = {')), new RegExp('^  "' + r + '": 1,', 'm'), r + ' takes the weather on its floor');
@@ -13828,13 +13828,27 @@ try {
     assert.ok(page.includes("return all.filter(function (a) { return rank(a.n) < 3; })"), "the page's box lists all of them too");
     assert.ok(!page.includes("if (hit.length) return hit;"), "no tier stops the list short");
   });
-  check("the Culver House plate is taken down: it paints the open ground, as the Cider House does (2026-12-12)", () => {
+  check("the Culver House shows the orchard ground, never a black picture (2026-12-12)", () => {
     const page = readFileSync(join(root, "public.ts"), 'utf8'), zd = readFileSync(join(root, "zone-data.ts"), 'utf8');
-    assert.ok(!page.includes('"the-culver-house":'), "no plate and no sheltered entry on the page");
+    assert.ok(page.includes('"the-culver-house":       "fort-waste",'), "borrows the orchard ground");
+    assert.ok(page.includes('"the-culver-house":       "day night night-torch fog rain snow",'), "with every hour of it");
     const art = zd.slice(zd.indexOf("export const ART_ROOMS"), zd.indexOf("]);", zd.indexOf("export const ART_ROOMS")));
-    assert.ok(!art.includes('"the-culver-house"'), "and the server no longer asks for it by name");
+    assert.ok(art.includes('"the-culver-house"'), "the server sends its place");
+    assert.match(zd, /ROOF_SHOWS_OUTSIDE = new Set<string>\(\[[^\]]*"the-culver-house"/, "and the outside's hour on it");
   });
-
+  check("the Rush Shore is drawn as the rush it walks through, not the cart ruts (2026-12-12)", () => {
+    const zd = readFileSync(join(root, "zone-data.ts"), 'utf8');
+    const rules = zd.slice(zd.indexOf("export const ROAD_RULES"), zd.indexOf("];", zd.indexOf("export const ROAD_RULES")));
+    const line = (name) => rules.split("\n").filter((l) => l.includes(`["${name}"`) && l.includes("rush-shore"));
+    assert.equal(line("the-cart-ruts").length, 0, "off the cart-ruts line");
+    assert.equal(line("reed").length, 1, "on the reed line with the Rush Ground");
+  });
+  check("the Shepherd's Bothy plate is taken down: it paints the fold (2026-12-12)", () => {
+    const page = readFileSync(join(root, "public.ts"), 'utf8'), zd = readFileSync(join(root, "zone-data.ts"), 'utf8');
+    assert.ok(!page.includes('"the-shepherds-bothy":'), "no plate, no sheltered floor, no mob line on the page");
+    const art = zd.slice(zd.indexOf("export const ART_ROOMS"), zd.indexOf("]);", zd.indexOf("export const ART_ROOMS")));
+    assert.ok(!art.includes('"the-shepherds-bothy"'), "and the server no longer asks for it by name");
+  });
   console.log(`\n${passed} regression checks pass`);
 } finally {
   await rm(dir, { recursive: true, force: true });
