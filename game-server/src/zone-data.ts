@@ -9745,9 +9745,9 @@ export const ROAD_RULES: [string, RegExp][] = [
   // come back to it until the scarp: a ditch, a carr, a mill, a gill.
   ["the-frost-heaved-paving",    /^the-(postern-ditch|drain-mouth|grave-drain|culvert)$/],
   ["alder",    /^the-(postern-carr|withy-beds|osier-island|sunken-alders|hanging-wood|otter-holt|peat-cuttings|dead-alders|osier-landing|willow-landing|peat-cuts|oak-hollow|hollow-oak)$/],
-  ["the-cart-ruts",     /^the-(spring-bank|mill-leat|drowned-mill|mill-loft|tail-race|fall-shelter|spring-line|beck-head|beck-stair|scarp-spring|bothy-spring|tussock-ford|flooded-quarry)$/],
-  ["marsh",    /^the-(millpond|flood-mead|marl-hole|fen-edge|fen-gut|quaking-flat|open-water|ditch-end|lapwing-flat)$/],
-  ["the-cart-ruts", /^the-(moss-path|turf-road|wet-furlong|dam-walk|plank-crossing|plank-bridge|sinking-path|drowned-hurdles|waste-foot)$/],
+  ["the-cart-ruts",     /^the-(spring-bank|mill-leat|drowned-mill|mill-loft|tail-race|fall-shelter|spring-line|beck-head|beck-stair|scarp-spring|bothy-spring|flooded-quarry)$/],
+  ["marsh",    /^the-(millpond|flood-mead|marl-hole|fen-edge|fen-gut|quaking-flat|open-water|ditch-end|lapwing-flat|sinking-path|drowned-hurdles|tussock-ford|peat-road|waste-foot)$/],
+  ["the-cart-ruts", /^the-(moss-path|turf-road|wet-furlong|dam-walk|plank-crossing|plank-bridge)$/],
   ["reed",     /^the-(rush-ground|rush-shore|trap-line|eel-traps|heron-stand)$/],
   ["scree",    /^the-scree-run$/],
   // --- THE RISE. The scarp face and the shelf above it, where the road is a
@@ -9763,7 +9763,7 @@ export const ROAD_RULES: [string, RegExp][] = [
   // under them without being told: dressed stone, then stone the frost has
   // lifted, then no stone at all.
   // No stone left: two ruts and a spine of turf. The droves and the green lanes.
-  ["the-cart-ruts", /^the-(beck-lane|gorse-break|lych-way|sledge-track|cross-field|coffin-stone|cart-road|track|rutted-track|drovers-turn|drovers-stance|gorse-tunnel|haul-road|spoil-banks|peat-road|drove-green|drove-head|grid-drop|cattle-grid|thorn-drop|grave-verge|wind-row|broken-cross|high-verge)$/],
+  ["the-cart-ruts", /^the-(beck-lane|gorse-break|lych-way|sledge-track|cross-field|coffin-stone|cart-road|track|rutted-track|drovers-turn|drovers-stance|gorse-tunnel|haul-road|spoil-banks|drove-green|drove-head|grid-drop|cattle-grid|thorn-drop|grave-verge|wind-row|broken-cross|high-verge)$/],
   // The stone still there and no longer flat: lifted, tipped, grass in the joints.
   ["the-frost-heaved-paving", /^the-(broken-paving|weed-paving|last-paving|paving-end|broken-culvert)$/],
   // Dressed, kerbed, cambered, draining. Everything the road still is.
@@ -10252,7 +10252,7 @@ export const ART_ROOMS = new Set<string>([
   // THE HIDEAWAYS (2026-11-14): the always-dark rooms, on their region's shared picture or their own
   "the-boundary-cave", "the-boundary-cave-slope", "the-oak-cave", "the-oak-cave-crawl", "the-oak-cave-hall", "the-oak-cave-neck", "the-pile-cave", "the-ridge-cave", "the-ridge-cave-drop", "the-ridge-cave-fork", "the-ridge-cave-pocket", "the-ridge-cave-squeeze", "the-wall-cave", "the-wall-cave-passage", "the-wall-cave-turn", "the-oak-hollow", "the-road-kiln", "the-fall-shelter", "the-grave-drain", "the-blowhole", "the-drowned-chamber", "the-fallen-roof", "the-sand-crawl", "the-shingle-bank", "the-weed-gallery", "the-black-pool", "the-dead-alders", "the-holloway",
   // THE FIVE SHELTERS (2026-11-16): roofs that painted their region's open ground; an inside of their own now
-  "the-carters-rest", "the-mill-loft", "the-shelter-stone", "the-charcoal-hut",
+  "the-carters-rest", "the-shepherds-bothy", "the-mill-loft", "the-shelter-stone", "the-charcoal-hut",
 ]);
 
 // A ROOF WHOSE PICTURE IS THE GROUND OUTSIDE (rome, 2026-10-25: the Marshal's

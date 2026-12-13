@@ -4521,7 +4521,7 @@ try {
     const zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const art = zd.match(/export const ART_ROOMS = new Set<string>\(\[([\s\S]*?)\]\);/)[1].replace(/\/\/.*$/gm, '');
-    for (const r of ['the-carters-rest', 'the-mill-loft', 'the-shelter-stone', 'the-charcoal-hut']) {
+    for (const r of ['the-carters-rest', 'the-shepherds-bothy', 'the-mill-loft', 'the-shelter-stone', 'the-charcoal-hut']) {
       assert.ok(art.includes('"' + r + '"'), r + ' is not sent its place');
       assert.match(pub, new RegExp('"' + r + '": "night night-torch",'), r + ' has no plate');
       assert.match(pub.slice(pub.indexOf('var SHELTERED = {')), new RegExp('^  "' + r + '": 1,', 'm'), r + ' takes the weather on its floor');
@@ -13843,11 +13843,15 @@ try {
     assert.equal(line("the-cart-ruts").length, 0, "off the cart-ruts line");
     assert.equal(line("reed").length, 1, "on the reed line with the Rush Ground");
   });
-  check("the Shepherd's Bothy plate is taken down: it paints the fold (2026-12-12)", () => {
-    const page = readFileSync(join(root, "public.ts"), 'utf8'), zd = readFileSync(join(root, "zone-data.ts"), 'utf8');
-    assert.ok(!page.includes('"the-shepherds-bothy":'), "no plate, no sheltered floor, no mob line on the page");
-    const art = zd.slice(zd.indexOf("export const ART_ROOMS"), zd.indexOf("]);", zd.indexOf("export const ART_ROOMS")));
-    assert.ok(!art.includes('"the-shepherds-bothy"'), "and the server no longer asks for it by name");
+  check("no room on the three fen ways paints the cart ruts; the Shepherd's Bothy keeps its own inside (2026-12-12)", () => {
+    const zd = readFileSync(join(root, "zone-data.ts"), 'utf8'), page = readFileSync(join(root, "public.ts"), 'utf8');
+    const rules = zd.slice(zd.indexOf("export const ROAD_RULES"), zd.indexOf("];", zd.indexOf("export const ROAD_RULES")));
+    const fen = zd.match(/export const FEN_ROOMS = new Set<string>\(\[([\s\S]*?)\]\);/)[1].match(/"the-[a-z-]+"/g).map((x) => x.slice(1, -1));
+    for (const line of rules.split("\n").filter((l) => l.includes('["the-cart-ruts"'))) {
+      const re = new RegExp(line.match(/\/(\^[^/]*\$)\//)[1]);
+      for (const r of fen) assert.ok(!re.test(r), r + " still paints the cart ruts");
+    }
+    assert.match(page, /"the-shepherds-bothy": "night night-torch",/, "the bothy's plate is back");
   });
   console.log(`\n${passed} regression checks pass`);
 } finally {
