@@ -3926,7 +3926,7 @@ try {
     const cs = readFileSync(new URL('../src/chips.ts', import.meta.url), 'utf8');
     assert.match(cs, /const firstMob = stale \? undefined : z\.creaturesInRoom\(session\.roomId\)\.find\(/, 'from the room index');
     const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zs, /if \(c\.aloft !== undefined\) continue;\n\s+const list = m\.get\(c\.roomId\)/, 'which leaves out anything in the air');
+    assert.match(zs, /const key = c\.aloft !== undefined \? undefined : c\.roomId;/, 'which leaves out anything in the air');
   });
   // 2026-11-07: `look slate` read out the weather where every other look in the
   // gatehouse tells you what the thing is. Now `look slate` says what the slate
@@ -4586,7 +4586,7 @@ try {
   });
   check('the herds run through the offline catch-up and are saved with the world (2026-10-25)', () => {
     const zsrc = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zsrc, /ai\.scheduleArrivals\(this, t\);\n\s*herds\.tick\(this, t, true\)/);
+    assert.match(zsrc, /ai\.scheduleArrivals\(this, t\); \}\);\n\s*counted\("herds", \(\) => herds\.tick\(this, t, true\)\)/);
     assert.match(zsrc, /ai\.scheduleArrivals\(this, now\);\n\s*herds\.tick\(this, now, false\)/);
     assert.match(zsrc, /herds: Object\.fromEntries\(this\.herds\)/);
     assert.match(zsrc, /this\.herds = new Map\(Object\.entries\(saved\.herds/);
@@ -13852,6 +13852,42 @@ try {
       for (const r of fen) assert.ok(!re.test(r), r + " still paints the cart ruts");
     }
     assert.match(page, /"the-shepherds-bothy": "night night-torch",/, "the bothy's plate is back");
+  });
+  check("the catch-up counts its work and who each phase added, since its timer always read 0ms (2026-12-13)", () => {
+    const zs = readFileSync(join(root, "zone.ts"), 'utf8');
+    const body = zs.slice(zs.indexOf("private async catchUp(): Promise<void>"), zs.indexOf("private async slowEcology("));
+    assert.ok(body.includes("W.tries++;") && body.includes("W.moves++;"), "the hunt tries and wanders are counted");
+    for (const k of ["regrow", "arrivals", "herds", "conditions"]) assert.ok(body.includes(`counted("${k}"`), k + " is counted");
+    assert.ok(body.includes("console.log(`catch-up work: "), "and the count is logged");
+  });
+  check("the room index is mended, not rebuilt, and still answers exactly as a full rebuild did (2026-12-13)", () => {
+    const z = new ZoneDO({}, {});
+    const rooms = ['r0', 'r1', 'r2', 'r3', 'r4'];
+    const full = () => { const m = new Map(); for (const c of z.creatures.values()) { if (c.aloft !== undefined) continue; const l = m.get(c.roomId) ?? []; l.push(c); m.set(c.roomId, l); } return m; };
+    const same = (why) => { const m = full(); for (const r of rooms) assert.deepEqual(z.creaturesInRoom(r).map((c) => c.id), (m.get(r) ?? []).map((c) => c.id), why + ' in ' + r); };
+    let n = 0;
+    const add = () => { const c = { id: 'c' + n++, roomId: rooms[n % 5], templateId: 't' }; z.creatures.set(c.id, c); return c; };
+    for (let i = 0; i < 40; i++) add();
+    z.noteCreaturesChanged(); same('first build');
+    let seed = 7; const rnd = (k) => (seed = (seed * 16807) % 2147483647) % k;
+    for (let i = 0; i < 2000; i++) {
+      const all = [...z.creatures.values()], c = all[rnd(all.length)], op = rnd(6);
+      if (op <= 2) c.roomId = rooms[rnd(5)];
+      else if (op === 3) z.creatures.delete(c.id);
+      else if (op === 4) add();
+      else c.aloft = c.aloft === undefined ? 1 : undefined;
+      z.noteCreaturesChanged();
+      if (rnd(3) === 0) same('after change ' + i);
+    }
+    same('at the end');
+    const r = z.creaturesInRoom('r1'); const held = [...r];
+    for (const c of r) { c.roomId = 'r2'; z.noteCreaturesChanged(); z.creaturesInRoom('r2'); }
+    assert.deepEqual(r.map((c) => c.id), held.map((c) => c.id), 'a list already handed out is not changed under its reader');
+    const fresh = new Map([...z.creatures].map(([id, c]) => [id, { ...c }]));
+    z.creatures = fresh; z.noteCreaturesChanged(); same('a new creature map starts it over');
+    assert.ok(z.creaturesInRoom('r2').every((c) => fresh.get(c.id) === c), 'and serves the new bodies, not the old');
+    const zs = readFileSync(join(root, "zone.ts"), 'utf8');
+    assert.ok(!/creaturesInRoom\(roomId: string\): Creature\[\] \{\s*if \(!this\.byRoomValid\) \{\s*const m = new Map/.test(zs), 'no full rebuild on every change');
   });
   console.log(`\n${passed} regression checks pass`);
 } finally {

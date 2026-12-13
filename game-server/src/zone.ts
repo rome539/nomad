@@ -1221,6 +1221,14 @@ export class ZoneDO implements DurableObject {
     // a long sleep, on the one thread the whole zone shares. This is the clock it
     // charges from.
     this.lastFloorRustAt = t;
+    // WHAT THE CATCH-UP DID, COUNTED (2026-12-13). The Workers clock stands still
+    // while code runs, so timing this read 0ms and named nothing; the heavy part is
+    // found by counting the work and the creatures each phase added or took away.
+    const items = () => { let n = 0; for (const v of this.ground.values()) n += v.length; return n; };
+    const traceN = () => { let n = 0; for (const v of this.traces.values()) n += v.length; return n; };
+    const W = { steps: 0, tries: 0, moves: 0, sweep: 0, regrow: 0, arrivals: 0, herds: 0, conditions: 0 };
+    const startN = this.creatures.size, startItems = items(), startTraces = traceN();
+    const counted = (key: "regrow" | "arrivals" | "herds" | "conditions", f: () => void) => { const n = this.creatures.size; f(); W[key] += this.creatures.size - n; };
 
     this.replaying = true; // the night's hunts are said to empty rooms; none of it goes to the relays
     try {
@@ -1228,6 +1236,8 @@ export class ZoneDO implements DurableObject {
       const step = Math.min(stepMs, now - t);
       t += step;
       const mins = step / 60_000;
+      W.steps++;
+      const sweepN = this.creatures.size;
 
       for (const c of this.creatures.values()) {
         const tmpl = world.mobTemplates.get(c.templateId)!;
@@ -1295,6 +1305,7 @@ export class ZoneDO implements DurableObject {
         let hunted = false;
         for (let k = 0; hunts && !hunted && k < beats && c.hp > 0 && this.creatures.has(c.id); k++) {
           const at = t - step + Math.round((k + 1) * step / beats);
+          W.tries++;
           hunted = (await ai.worryPrey(this, c, at)) || await ai.predation(this, c, at) || await ai.rivalsFight(this, c, at) || await groups.holdGround(this, c, at) || await groups.holdBody(this, c, at) || await groups.mobEagle(this, c, at) || await groups.holdLand(this, c, at);
           for (let b = k + 1; hunted && c.holding && c.hp > 0 && b < beats; b++) {
             if (!(await ai.worryPrey(this, c, t - step + Math.round((b + 1) * step / beats)))) break;
@@ -1310,20 +1321,23 @@ export class ZoneDO implements DurableObject {
           // at once until the loop ended. Measured on the local world: ~165 MB held
           // after a 10-hour gap. That is what put the world server over its 128 MB at
           // the first login after the nights of 12-03 and 12-04.
+          W.moves++;
           await ai.creatureMoves(this, c, t, "wander", true);
         }
       }
+      W.sweep += this.creatures.size - sweepN;
       this.applyRot(t, true);
       this.sweepSpoiledHearts(t, true);
-      this.applyRegrow(t, true);
-      ai.applyArrivals(this, t, true);
-      ai.scheduleArrivals(this, t);
-      herds.tick(this, t, true); // the herds breed and drift in through the gap too
-      conditions.tick(this, t, true); // and the ground goes on doing whatever it was doing
+      counted("regrow", () => this.applyRegrow(t, true));
+      counted("arrivals", () => { ai.applyArrivals(this, t, true); ai.scheduleArrivals(this, t); });
+      counted("herds", () => herds.tick(this, t, true)); // the herds breed and drift in through the gap too
+      counted("conditions", () => conditions.tick(this, t, true)); // and the ground goes on doing whatever it was doing
       ai.rangePack(this, t); // the coyotes keep choosing ground while the world sleeps, and the wander above walks them to it
       verbs.noteCensus(this, t); // the census's hourly reading, through the gap too (saved by the next live tick)
     }
     } finally { this.replaying = false; }
+    const sg = (n: number) => (n >= 0 ? "+" : "") + n;
+    console.log(`catch-up work: ${W.steps} steps of ${Math.round(stepMs / 60_000)}min, ${W.tries} hunt tries, ${W.moves} wanders; creatures ${startN}->${this.creatures.size} (hunts+wanders ${sg(W.sweep)}, regrow ${sg(W.regrow)}, arrivals ${sg(W.arrivals)}, herds ${sg(W.herds)}, conditions ${sg(W.conditions)}); ground items ${startItems}->${items()}, traces ${startTraces}->${traceN()}`);
     this.rustFloors(now, true); // the gap's whole weather on the floors, in one pass
     this.pruneTraces(now);
     this.noteCreaturesChanged(); // the whole world just moved, offline
@@ -8262,25 +8276,82 @@ export class ZoneDO implements DurableObject {
   // between beats. Rebuilds are still far cheaper than what they replace —
   // a handful of mutations a beat against 4-6 scans per creature per round.
   // ADD A CALL WITH ANY NEW MUTATOR, or it will serve a room that has moved on.
+  //
+  // MENDED, NOT REBUILT (2026-12-13). A change used to throw the whole index away
+  // and the next read built it again from every creature: a fresh list for every
+  // room, each time. The night's catch-up makes ~40,000 changes (35,000 wanders,
+  // the births and the kills), so it built the whole index tens of thousands of
+  // times in a few seconds, and the discarded copies piled up faster than they
+  // were collected: a 473-minute replay of the morning of 12-13 peaked at 156 MB
+  // against the world's 128 MB, and the world fell over half an hour after it.
+  // Now a read after a change walks the creatures once and moves only the ones
+  // whose room differs from where the index has them. The answer is the same,
+  // order included: each room lists its creatures in the order the creature map
+  // holds them, as the full build did (the first-found rival, goat or eagle).
+  // A room whose list changes gets a NEW list, so a caller still walking the old
+  // one (a kill inside a loop over the room) walks what it was handed, as before.
   private byRoomValid = false;
   private byRoomMap = new Map<string, Creature[]>();
+  private byRoomOf: Map<string, Creature> | null = null; // the creature map the index was built from
+  private byRoomAt = new Map<string, { c: Creature; key: string | undefined; seq: number; gen: number }>();
+  private byRoomSeq = 0;
+  private byRoomGen = 0;
   public noteCreaturesChanged(): void { this.byRoomValid = false; }
+  private byRoomSeqOf(c: Creature): number { return this.byRoomAt.get(c.id)?.seq ?? Infinity; }
+  private byRoomRemove(key: string, c: Creature): void {
+    const list = this.byRoomMap.get(key);
+    const i = list ? list.indexOf(c) : -1;
+    if (!list || i < 0) return;
+    if (list.length === 1) { this.byRoomMap.delete(key); return; }
+    this.byRoomMap.set(key, [...list.slice(0, i), ...list.slice(i + 1)]);
+  }
+  private byRoomAdd(key: string, c: Creature, seq: number): void {
+    const list = this.byRoomMap.get(key);
+    if (!list) { this.byRoomMap.set(key, [c]); return; }
+    let i = list.length;
+    while (i > 0 && this.byRoomSeqOf(list[i - 1]) > seq) i--;
+    this.byRoomMap.set(key, [...list.slice(0, i), c, ...list.slice(i)]);
+  }
   public creaturesInRoom(roomId: string): Creature[] {
     if (!this.byRoomValid) {
-      const m = new Map<string, Creature[]>();
+      // A new creature map (a load, a restore) starts the index over.
+      if (this.byRoomOf !== this.creatures) {
+        this.byRoomOf = this.creatures;
+        this.byRoomMap = new Map();
+        this.byRoomAt = new Map();
+        this.byRoomSeq = 0;
+      }
+      const gen = ++this.byRoomGen;
       for (const c of this.creatures.values()) {
         // OFF THE MAP (ai.drakePassage): the summit's animal, out over the world
-        // and in no room at all. Skipping it HERE is the whole implementation of
+        // and in no room at all. Leaving it out HERE is the whole implementation of
         // being gone — the room description, the chips, targeting, the crowd
         // counts and the ecology all read this index, so the bowl is empty to
         // every one of them at once. Its roomId still says the summit, because
         // that is where it comes back to.
-        if (c.aloft !== undefined) continue;
-        const list = m.get(c.roomId) ?? [];
-        list.push(c);
-        m.set(c.roomId, list);
+        const key = c.aloft !== undefined ? undefined : c.roomId;
+        let e = this.byRoomAt.get(c.id);
+        if (e && e.c !== c) { // the same id on a new body: the old one goes, the new one comes in last
+          if (e.key !== undefined) this.byRoomRemove(e.key, e.c);
+          this.byRoomAt.delete(c.id);
+          e = undefined;
+        }
+        if (!e) {
+          e = { c, key: undefined, seq: ++this.byRoomSeq, gen };
+          this.byRoomAt.set(c.id, e);
+        }
+        e.gen = gen;
+        if (e.key === key) continue;
+        if (e.key !== undefined) this.byRoomRemove(e.key, c);
+        if (key !== undefined) this.byRoomAdd(key, c, e.seq);
+        e.key = key;
       }
-      this.byRoomMap = m;
+      // ...and the ones no longer in the world leave it.
+      for (const [id, e] of this.byRoomAt) {
+        if (e.gen === gen) continue;
+        if (e.key !== undefined) this.byRoomRemove(e.key, e.c);
+        this.byRoomAt.delete(id);
+      }
       this.byRoomValid = true;
     }
     return this.byRoomMap.get(roomId) ?? [];
