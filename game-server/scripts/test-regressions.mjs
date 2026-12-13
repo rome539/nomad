@@ -13889,6 +13889,38 @@ try {
     const zs = readFileSync(join(root, "zone.ts"), 'utf8');
     assert.ok(!/creaturesInRoom\(roomId: string\): Creature\[\] \{\s*if \(!this\.byRoomValid\) \{\s*const m = new Map/.test(zs), 'no full rebuild on every change');
   });
+  check("a night's catch-up asks the hunt beats only of animals that could take them, and the room index makes no pair per creature (2026-12-13)", () => {
+    const zs = readFileSync(join(root, "zone.ts"), 'utf8'), as = readFileSync(join(root, "ai.ts"), 'utf8'), gs = readFileSync(join(root, "groups.ts"), 'utf8');
+    const body = zs.slice(zs.indexOf("private async catchUp(): Promise<void>"), zs.indexOf("private async slowEcology("));
+    for (const [g, f] of [["ai.mayWorry(c)", "ai.worryPrey"], ["ai.mayHunt(c)", "ai.predation"], ["ai.mayRival(c)", "ai.rivalsFight"], ["groups.mayHoldGround(this, c)", "groups.holdGround"], ["groups.mayHoldBody(this, c)", "groups.holdBody"], ["groups.mayMobEagle(this, c)", "groups.mobEagle"], ["groups.mayHoldLand(this, c)", "groups.holdLand"]])
+      assert.ok(body.includes(`(${g} && await ${f}(this, c, at))`), f + " is asked plainly first");
+    // each guard is the beat's own first line, so a no from it is a no the beat would have given
+    assert.match(as, /export async function rivalsFight[^{]*\{\s*if \(!RAT_RIVALS\.has\(creature\.templateId\)/, "rivals: same first line");
+    assert.match(as, /export async function worryPrey[^{]*\{\s*if \(!creature\.holding\) return false;/, "worry: same first line");
+    assert.match(gs, /const driven = BODY_HOLDERS\.get\(holder\.templateId\) \?\? BODY_HOLDERS\.get\(holderLine\);\s*if \(!driven/, "body: same first line");
+    assert.match(gs, /if \(!LAND_HOLDERS\.has\(line\) \|\| !holder\.home/, "land: same first line");
+    assert.match(gs, /if \(!GROUND_HOLDERS\.has\(lineOf\(z, wolf\.templateId\)\)/, "ground: same first line");
+    assert.match(as, /if \(\(!prey && !strays\) \|\| creature\.stunned/, "hunt: no prey and no strays is a no");
+    assert.ok(!zs.includes("for (const [id, e] of this.byRoomAt)"), "the index walks its entries, not [id, entry] pairs");
+  });
+  check("a creature that could never hunt is never handed to the hunt (mayHunt covers every way predation finds prey) (2026-12-13)", () => {
+    const as = readFileSync(join(root, "ai.ts"), 'utf8');
+    const ph = as.slice(as.indexOf("function preyHere("), as.indexOf("function preyHere(") + 1200);
+    assert.ok(ph.includes("drakeAfield(creature)") && ph.includes("withPeople(creature, PREYS_ON.get(") && ph.includes("PACK_PREY.get("), "preyHere's ways in");
+    const g = as.slice(as.indexOf("export function mayHunt("), as.indexOf("export function mayRival("));
+    for (const w of ["creature.manHunter", "drakeAfield(creature)", "PREYS_ON.has(t)", "PACK_PREY.has(t)", "huntsStrays(t)"]) assert.ok(g.includes(w), "mayHunt covers " + w);
+  });
+  check("a step into a room and a look for hunting ground make no copy of the whole world (2026-12-13)", () => {
+    const as = readFileSync(join(root, "ai.ts"), 'utf8');
+    const ah = as.slice(as.indexOf("export async function arrivalHabits("), as.indexOf("export async function arrivalHabits(") + 1500);
+    assert.ok(!ah.includes("[...z.creatures.values()]"), "arrival: no copy of every creature");
+    assert.ok(ah.includes("z.creatures.forEach((c) => { if (c.id !== creature.id && c.roomId === here) others.push(c); });"), "arrival: the same creatures, in the same order, with no step object per creature");
+    const hg0 = as.slice(as.indexOf("function huntGround("), as.indexOf("function huntGround(") + 3000);
+    assert.ok(!hg0.slice(0, hg0.indexOf("creature.huntFor = best;")).includes("for (const c of z.creatures.values())"), "hunting ground: no for-of over the whole world");
+    const hg = as.slice(as.indexOf("function huntGround("), as.indexOf("function huntGround(") + 1800);
+    assert.ok(!hg.includes("new Set((creature.avoids"), "hunting ground: no set built for animals that avoid nothing");
+    assert.ok(hg.includes("if (a.until > now) (barred ??= new Set()).add(a.roomId);"), "hunting ground: the same rooms barred when there are some");
+  });
   console.log(`\n${passed} regression checks pass`);
 } finally {
   await rm(dir, { recursive: true, force: true });

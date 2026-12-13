@@ -302,6 +302,11 @@ function moveIfLean(
 }
 
 /** A wolf's beat on a smaller hunter sharing its room. True when it took the wolf's turn. */
+// The holds' first lines, by kind, asked plainly before the async call (ai.mayHunt).
+export function mayHoldGround(z: ZoneDO, c: Creature): boolean { return GROUND_HOLDERS.has(lineOf(z, c.templateId)); }
+export function mayHoldBody(z: ZoneDO, c: Creature): boolean { return !!(BODY_HOLDERS.get(c.templateId) ?? BODY_HOLDERS.get(lineOf(z, c.templateId))); }
+export function mayMobEagle(z: ZoneDO, c: Creature): boolean { return MOBBERS.has(lineOf(z, c.templateId)); }
+export function mayHoldLand(z: ZoneDO, c: Creature): boolean { return !!c.home && LAND_HOLDERS.has(lineOf(z, c.templateId)); }
 export async function holdGround(
   z: ZoneDO, wolf: Creature, now: number,
   flee: (c: Creature) => Promise<unknown> = (c) => creatureMoves(z, c, now, "flee", false),

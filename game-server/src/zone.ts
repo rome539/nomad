@@ -1306,7 +1306,7 @@ export class ZoneDO implements DurableObject {
         for (let k = 0; hunts && !hunted && k < beats && c.hp > 0 && this.creatures.has(c.id); k++) {
           const at = t - step + Math.round((k + 1) * step / beats);
           W.tries++;
-          hunted = (await ai.worryPrey(this, c, at)) || await ai.predation(this, c, at) || await ai.rivalsFight(this, c, at) || await groups.holdGround(this, c, at) || await groups.holdBody(this, c, at) || await groups.mobEagle(this, c, at) || await groups.holdLand(this, c, at);
+          hunted = (ai.mayWorry(c) && await ai.worryPrey(this, c, at)) || (ai.mayHunt(c) && await ai.predation(this, c, at)) || (ai.mayRival(c) && await ai.rivalsFight(this, c, at)) || (groups.mayHoldGround(this, c) && await groups.holdGround(this, c, at)) || (groups.mayHoldBody(this, c) && await groups.holdBody(this, c, at)) || (groups.mayMobEagle(this, c) && await groups.mobEagle(this, c, at)) || (groups.mayHoldLand(this, c) && await groups.holdLand(this, c, at));
           for (let b = k + 1; hunted && c.holding && c.hp > 0 && b < beats; b++) {
             if (!(await ai.worryPrey(this, c, t - step + Math.round((b + 1) * step / beats)))) break;
           }
@@ -1399,7 +1399,7 @@ export class ZoneDO implements DurableObject {
       if (HOARDERS.has(c.templateId) || haulsLoot(c.templateId)) ai.scavengerScoops(this, c);
       // ...and two crawlers sharing a room out here fight for it too (rome,
       // 2026-10-18: the far world is not frozen, so neither are they).
-      const hunted = (await ai.worryPrey(this, c, now)) || await ai.predation(this, c, now) || await ai.rivalsFight(this, c, now) || await groups.holdGround(this, c, now) || await groups.holdBody(this, c, now) || await groups.mobEagle(this, c, now) || await groups.holdLand(this, c, now);
+      const hunted = (ai.mayWorry(c) && await ai.worryPrey(this, c, now)) || (ai.mayHunt(c) && await ai.predation(this, c, now)) || (ai.mayRival(c) && await ai.rivalsFight(this, c, now)) || (groups.mayHoldGround(this, c) && await groups.holdGround(this, c, now)) || (groups.mayHoldBody(this, c) && await groups.holdBody(this, c, now)) || (groups.mayMobEagle(this, c) && await groups.mobEagle(this, c, now)) || (groups.mayHoldLand(this, c) && await groups.holdLand(this, c, now));
       if (!hunted && c.nextWanderAt <= now && (!bossStands(tmpl) || PATROLS[tmpl.id]) && c.hp >= tmpl.max_hp * FLEE_BELOW
           && !BROODERS.has(c.templateId) && (!DROWNERS.has(c.templateId) || WALKING_DEAD.has(c.templateId)) && !SENTINELS.has(c.templateId) && (!AGGRESSIVE.has(c.templateId) || ai.walksAnyway(c)) && !ROOTED.has(c.templateId)) {
         await ai.creatureMoves(this, c, now, "wander", true);
@@ -8322,7 +8322,9 @@ export class ZoneDO implements DurableObject {
         this.byRoomSeq = 0;
       }
       const gen = ++this.byRoomGen;
+      let seen = 0;
       for (const c of this.creatures.values()) {
+        seen++;
         // OFF THE MAP (ai.drakePassage): the summit's animal, out over the world
         // and in no room at all. Leaving it out HERE is the whole implementation of
         // being gone — the room description, the chips, targeting, the crowd
@@ -8346,11 +8348,15 @@ export class ZoneDO implements DurableObject {
         if (key !== undefined) this.byRoomAdd(key, c, e.seq);
         e.key = key;
       }
-      // ...and the ones no longer in the world leave it.
-      for (const [id, e] of this.byRoomAt) {
-        if (e.gen === gen) continue;
-        if (e.key !== undefined) this.byRoomRemove(e.key, e.c);
-        this.byRoomAt.delete(id);
+      // ...and the ones no longer in the world leave it. Only walked when something
+      // left: walking it as [id, entry] pairs made a throwaway pair per creature
+      // per read, ~1.9 GB over a night's catch-up (the 12-13 allocation profile).
+      if (this.byRoomAt.size > seen) {
+        for (const e of this.byRoomAt.values()) {
+          if (e.gen === gen) continue;
+          if (e.key !== undefined) this.byRoomRemove(e.key, e.c);
+          this.byRoomAt.delete(e.c.id);
+        }
       }
       this.byRoomValid = true;
     }

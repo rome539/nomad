@@ -138,7 +138,12 @@ export async function arrivalHabits(z: ZoneDO, creature: Creature, tmpl: MobTemp
   // runs onto them, once a night, and is hurt but never killed by it.
   const staked = den.stakesBite(z, here, { name: tmpl.name, hp: creature.hp, maxHp: tmpl.max_hp }, silent);
   if (staked) creature.hp -= staked;
-  const others = [...z.creatures.values()].filter((c) => c.id !== creature.id && c.roomId === here);
+  // Gathered by forEach (2026-12-13): a for-of over every creature made a throwaway
+  // step object per creature per step into a room, and the copy it replaced made a
+  // list of the whole world: ~250 MB, then ~1.1 GB, over a night's catch-up (the
+  // 12-13 allocation profiles). forEach makes neither. Same creatures, same order.
+  const others: Creature[] = [];
+  z.creatures.forEach((c) => { if (c.id !== creature.id && c.roomId === here) others.push(c); });
   // The bear takes the wolves' kill.
   const gives = KILL_TAKERS.get(tmpl.id);
   if (gives && !creature.target) {
@@ -1423,11 +1428,11 @@ export function lionStalks(z: ZoneDO, creature: Creature): string | undefined {
   if (!prey?.size) return undefined;
   const ground = z.nearby(creature.home ?? creature.roomId, TERRITORY_RADIUS);
   let best: string | undefined, bestD = Infinity;
-  for (const c of z.creatures.values()) {
-    if (!prey.has(c.templateId) || c.hp <= 0 || c.aloft !== undefined || !ground.has(c.roomId)) continue;
+  z.creatures.forEach((c) => {
+    if (!prey.has(c.templateId) || c.hp <= 0 || c.aloft !== undefined || !ground.has(c.roomId)) return;
     const d = c.roomId === creature.roomId ? 0 : z.roomDist(creature.roomId, c.roomId);
     if (d < bestD) { bestD = d; best = c.roomId; }
-  }
+  });
   return best;
 }
 
@@ -1443,14 +1448,18 @@ function huntGround(z: ZoneDO, creature: Creature, now: number): string | undefi
   if ((creature.huntAt ?? 0) > now) return creature.huntFor;
   creature.huntAt = now + HUNT_RECHECK_MS;
   // A room it was just run out of is not a meal to it (RAT_RIVALS).
-  const barred = new Set((creature.avoids ?? []).filter((a) => a.until > now).map((a) => a.roomId));
+  // Only built when it holds something (2026-12-13): two lists and a set per call,
+  // for animals that mostly avoid nothing, were ~245 MB over a night's catch-up.
+  let barred: Set<string> | undefined;
+  for (const a of creature.avoids ?? []) if (a.until > now) (barred ??= new Set()).add(a.roomId);
   // Anything it eats already standing on its own ground: stay home and hunt it.
   const range = z.nearby(creature.home ?? creature.roomId, TERRITORY_RADIUS);
-  for (const c of z.creatures.values()) {
-    if (prey.has(c.templateId) && range.has(c.roomId) && !barred.has(c.roomId)) {
-      creature.huntFor = undefined;
-      return undefined;
-    }
+  // forEach, not for-of, over the whole world (2026-12-13): see arrivalHabits.
+  let atHome = false;
+  z.creatures.forEach((c) => { if (!atHome && prey.has(c.templateId) && range.has(c.roomId) && !barred?.has(c.roomId)) atHome = true; });
+  if (atHome) {
+    creature.huntFor = undefined;
+    return undefined;
   }
   // Nothing at home. The nearest room that holds a meal, out to the limit of
   // what an animal can be said to know about.
@@ -1464,12 +1473,12 @@ function huntGround(z: ZoneDO, creature: Creature, now: number): string | undefi
   const deepSide = DEEP_ROOMS.has(creature.home ?? creature.roomId);
   const out = z.nearby(creature.roomId, HUNT_RANGE);
   let best: string | undefined, bestD = Infinity;
-  for (const c of z.creatures.values()) {
-    if (!prey.has(c.templateId)) continue;
-    if (DEEP_ROOMS.has(c.roomId) !== deepSide || barred.has(c.roomId)) continue;
+  z.creatures.forEach((c) => {
+    if (!prey.has(c.templateId)) return;
+    if (DEEP_ROOMS.has(c.roomId) !== deepSide || barred?.has(c.roomId)) return;
     const d = out.get(c.roomId);
     if (d !== undefined && d < bestD) { bestD = d; best = c.roomId; }
-  }
+  });
   creature.huntFor = best;
   return best;
 }
@@ -2537,6 +2546,17 @@ function strayFor(z: ZoneDO, hunter: Creature, c: Creature): boolean {
 // RIVAL_AVOID_MS, and both take RIVAL_REST_MS before the next. Neither one is
 // busy with a player. While a player stands in the room and either of them is
 // still hidden it waits - a fight is not allowed to give away the dark.
+// WHO COULD EVEN TRY (2026-12-13). Each beat below is an async call that says no on
+// its first line for almost every animal, and the night's catch-up asks it ~680,000
+// times: each ask still made a promise and its await, ~2.5 GB of throwaway memory in
+// one wake-up (the 12-13 allocation profile). These are those first lines, by kind,
+// asked plainly first; a beat a creature could never take is not called at all.
+export function mayWorry(creature: Creature): boolean { return !!creature.holding; }
+export function mayHunt(creature: Creature): boolean {
+  const t = creature.templateId;
+  return !!creature.manHunter || drakeAfield(creature) !== undefined || PREYS_ON.has(t) || PACK_PREY.has(t) || huntsStrays(t);
+}
+export function mayRival(creature: Creature): boolean { return RAT_RIVALS.has(creature.templateId); }
 export async function rivalsFight(z: ZoneDO, creature: Creature, now: number): Promise<boolean> {
   if (!RAT_RIVALS.has(creature.templateId) || creature.target || creature.stunned) return false;
   if ((creature.rivalRestUntil ?? 0) > now) return false;
