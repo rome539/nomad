@@ -13773,6 +13773,11 @@ export const GATEHOUSE_AMBIENT_CEILING_MS = 300_000; // and never later than 5 (
 export const FORTRESS_BANDS = new Set<string>(["gate", "upper", "deep"]);
 // And the surface's own news, for the things that happen out here.
 export const SURFACE_BANDS = new Set<string>(["gate", "out", "road", "wood", "mountain", "den", "crossing"]);
+// THE WOOD'S HOWL STOPS AT THE FORTRESS (2026-12-13). The "gate" band is the
+// fortress's own two gates (every other gate has a region of its own), so the
+// full-moon howl reached the fortress gatehouses: everywhere on the surface
+// but the fortress hears it.
+export const HOWL_BANDS = new Set<string>([...SURFACE_BANDS].filter((b) => b !== "gate"));
 
 // WHO ELSE HEARS IT (rome, 2026-08-10, reading the feed: the fortress was
 // nearly MUTE). Thirteen of the world's nineteen arcs spoke only to whoever was

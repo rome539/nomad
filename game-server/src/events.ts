@@ -422,6 +422,14 @@ function tickBugle(z: ZoneDO, now: number): void {
   const call = pick(isNight(now) ? BUGLE_TAPS : BUGLE_REVEILLE);
   const rooms = new Set<string>();
   for (const s of z.sessions.values()) if (!z.outOfWorld(s)) rooms.add(s.roomId);
+  // THE FORTRESS'S OWN GATES HEAR IT TOO (2026-12-13), the gatehouse behind the door
+  // included: the gate is in the keep's wall, and the watchman's call at the same
+  // nightfall already reached them. Anyone there the rooms below do not reach.
+  for (const s of z.sessions.values()) {
+    if (z.bandOf(s.roomId) !== "gate") continue;
+    if (!z.outOfWorld(s) && (keepRoom(z, s.roomId) || [...z.creatures.values()].some((c) => c.roomId === s.roomId && BUGLE_SALUTERS.has(c.templateId) && !c.target && !c.asleep && !c.hidden))) continue;
+    try { s.ws.send(JSON.stringify({ v: 0, kind: 24913, room: "*", text: call, cls: "evt", far: "bugle" })); } catch {}
+  }
   for (const roomId of rooms) {
     const standing = [...z.creatures.values()].filter((c) => c.roomId === roomId
       && BUGLE_SALUTERS.has(c.templateId) && !c.target && !c.asleep && !c.hidden);

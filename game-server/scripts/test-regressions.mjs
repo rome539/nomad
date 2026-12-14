@@ -13921,6 +13921,16 @@ try {
     assert.ok(!hg.includes("new Set((creature.avoids"), "hunting ground: no set built for animals that avoid nothing");
     assert.ok(hg.includes("if (a.until > now) (barred ??= new Set()).add(a.roomId);"), "hunting ground: the same rooms barred when there are some");
   });
+  check("the full-moon howl is not heard anywhere in the fortress, and taps reach the fortress gatehouses (2026-12-13)", () => {
+    const zd = readFileSync(join(root, "zone-data.ts"), 'utf8'), zs = readFileSync(join(root, "zone.ts"), 'utf8'), ev = readFileSync(join(root, "events.ts"), 'utf8');
+    assert.match(zd, /export const HOWL_BANDS = new Set<string>\(\[\.\.\.SURFACE_BANDS\]\.filter\(\(b\) => b !== "gate"\)\);/, "the howl's bands leave out the fortress's gates");
+    assert.ok(zs.includes('this.roomFeedBands(HOWL_BANDS, sang.size > 2'), "the moon howl uses them");
+    const fb = zd.match(/export const FORTRESS_BANDS = new Set<string>\(\[([^\]]*)\]\)/)[1];
+    const sb = zd.match(/export const SURFACE_BANDS = new Set<string>\(\[([^\]]*)\]\)/)[1];
+    for (const b of fb.match(/"[a-z]+"/g)) if (sb.includes(b)) assert.equal(b, '"gate"', "no other fortress band is in the surface's: " + b);
+    const tb = ev.slice(ev.indexOf("function tickBugle("), ev.indexOf("function tickBugle(") + 2600);
+    assert.ok(tb.includes('if (z.bandOf(s.roomId) !== "gate") continue;') && tb.includes('far: "bugle"'), "the bugle plays at the fortress gates, behind the door too");
+  });
   console.log(`\n${passed} regression checks pass`);
 } finally {
   await rm(dir, { recursive: true, force: true });

@@ -176,7 +176,7 @@ import { FORGE_STOCK,
   LB_GENRES, LB_BOSS_PTS, LB_PVP_PTS, LB_ACCOUNT_PTS, LB_CHART_PTS,
   TRAIT_POOL, TRAIT_ROLL_ODDS, KEEN_BARE_BLEED_ODDS, WEAPON_CLASS_TRAIT, TRAIT_MATERIAL, materialOf, traitAdj, traitTell, playerBleedOdds,
   POSES, GUARD_SPOIL_ODDS, GUARD_SPOIL,
-  STARVING_AT, WHITE_ROE, WALKING_DEAD, FEVER_RAT, bossStands, DARK_ROOMS, seesArt, ART_ROOMS, OUTDOOR_ROOMS, OUTDOOR_REGIONS, INDOOR_ROOMS, ROOF_SHOWS_OUTSIDE, CAVE_MOUTHS, MOUTH_WEATHER, FORAGE_ROOMS, FORAGE_REGIONS, FORTRESS_BANDS, SURFACE_BANDS, MOUNTAIN_HEARD_BANDS, DARK_TOUCH, PATROLS, CURE_RECIPES, COOK_RECIPES, SMOKEHOUSE_ROOM, FOOD_KEEPS, SCRAP_ID, SMELT_SCRAP_PER_IRON,
+  STARVING_AT, WHITE_ROE, WALKING_DEAD, FEVER_RAT, HOWL_BANDS, bossStands, DARK_ROOMS, seesArt, ART_ROOMS, OUTDOOR_ROOMS, OUTDOOR_REGIONS, INDOOR_ROOMS, ROOF_SHOWS_OUTSIDE, CAVE_MOUTHS, MOUTH_WEATHER, FORAGE_ROOMS, FORAGE_REGIONS, FORTRESS_BANDS, SURFACE_BANDS, MOUNTAIN_HEARD_BANDS, DARK_TOUCH, PATROLS, CURE_RECIPES, COOK_RECIPES, SMOKEHOUSE_ROOM, FOOD_KEEPS, SCRAP_ID, SMELT_SCRAP_PER_IRON,
   SMOKE_TORCH_ROLL_MIN_MS, SMOKE_TORCH_ROLL_MAX_MS, SMOKE_TORCH_MINT_ODDS, SMOKE_TORCH_GROUND_CAP,
   CARRION_ROLL_MIN_MS, CARRION_ROLL_MAX_MS, CARRION_MINT_ODDS, CORPSE_TRACES,
   LANTERN_ITEM, LANTERN_FAT_MS, FAT_ITEM, FAT_DROPS, isLantern, lumpMs, LEATHER_DROPS, BONE_DROPS, LEATHER_ID, BONE_BITS_ID, TORCH_ITEM, PACK_TORCH_CAP, PACK_DRESSING_CAP,
@@ -6054,7 +6054,7 @@ export class ZoneDO implements DurableObject {
         this.roomSound(c.roomId, "A howl goes up {dir}, and hangs.", undefined, undefined, false, { mob: c.templateId, act: "call" });
       }
       if (sang.size) {
-        this.roomFeedBands(SURFACE_BANDS, sang.size > 2
+        this.roomFeedBands(HOWL_BANDS, sang.size > 2
           ? "The howling starts somewhere west and is answered, and answered again, until the whole wood is at it."
           : "Somewhere out under the moon, something howls, and is answered.", "evt", true, "howl");
       }
@@ -10440,28 +10440,13 @@ export class ZoneDO implements DurableObject {
   }
 
   /**
-   * A line for a whole band or several.
+   * A line for a whole band or several, and the gatehouses in it HEAR IT: the
+   * fortress bell, the tide, the beck, the deep's breath, all of it, through the
+   * door (the default, carries = true; see the note below, 2026-08-31).
    *
-   * SOUND STOPS AT THE DOOR; WORD DOES NOT (2026-08-21, on a report of the
-   * fortress bell being heard from inside a gatehouse). roomFeed has skipped
-   * anyone behind a door since the day the gatehouse was built — the gate's own
-   * noise does not carry through it — and this, the arc feed, never checked at
-   * all. So a wanderer sitting in the one room in the world whose entire job is
-   * being shut away from it heard every bell, every tide, every breath out of
-   * the deep, exactly as if the door were open.
-   *
-   * A blanket guard would have been wrong, though, and that is why this took a
-   * flag instead of a fix: the works announcements are the most gatehouse-
-   * relevant lines in the game, and the keeper's chalk is chalked ON that room's
-   * own hatch. The distinction the writing already draws is the one that works —
-   * half these lines open with the literal word "Word". So:
-   *
-   *   carries = false (default)  SOUND, or a thing seen. The bell, the tide, the
-   *                              deep's breath, lights over the fen. A closed
-   *                              door cuts it.
-   *   carries = true             WORD — news that travels because people carry
-   *                              it. It reaches you inside, because somebody in
-   *                              there with you is the one telling you.
+   * (An earlier rule, 2026-08-21, stopped these at the gatehouse door and called
+   * false the default. It was turned round ten days later and no longer holds:
+   * pass carries = false only for a line that truly must not reach a gatehouse.)
    *
    * The relay copy is never gated: a watcher is watching the world, not sitting
    * in a room of it.
