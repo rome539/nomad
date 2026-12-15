@@ -6091,7 +6091,7 @@ export const PREYS_ON = new Map<string, Set<string>>([
   // eel, the bittern and the raven stay OFF every list — the eel and the
   // bittern already carry the crossing's own web, and a raven does not get
   // caught by a dog.
-  ["dire-hyena", new Set(["rat", "fleet-rat", "grave-hyena", "roe-deer", "white-roe", "grey-wolf", "wrack-crab", "devil-crab", "oystercatcher", "otter", "dog-otter", "great-gull", "black-backed-gull", "feral-goat", "old-billy"])], // drives off the plain hyena AND the plain wolf: 45hp/armor against 26hp — and at that size the gull is no argument either
+  ["dire-hyena", new Set(["rat", "fleet-rat", "roe-deer", "white-roe", "grey-wolf", "wrack-crab", "devil-crab", "oystercatcher", "otter", "dog-otter", "great-gull", "black-backed-gull", "feral-goat", "old-billy"])], // no longer kills the plain hyena (2026-12-15: the dires were overrunning the graves); still drives off the plain wolf: 45hp/armor against 26hp — and at that size the gull is no argument either
   ["grave-hyena", new Set(["rat", "fleet-rat", "roe-deer", "white-roe", "gibbet-crow", "wrack-crab", "devil-crab", "oystercatcher", "otter", "dog-otter", "feral-goat", "old-billy"])], // vermin when there is nothing better, deer when there is — and on the grave ground, what came for the carrion. A hyena on a strand is the least surprising animal in the world
   ["albino-rat", new Set(["rat", "fleet-rat"])],                              // apex vermin bullies its own kind
   // THE WOLF WORKS THE TIDELINE TOO (rome, 2026-08-12). Its list was three

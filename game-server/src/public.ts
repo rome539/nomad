@@ -14344,7 +14344,11 @@ var skyDrift = (function () {
     // its days and its nights, on every open sky but the eclipse. PINNED TO THE
     // FAR SKY as the stars are (rome, 2026-11-11: it moved about between rooms),
     // so it holds one place behind the skyline whatever the box.
-    if (!lay.path && tnComet) drawComet(c, (w - fw) / 2 + fw * .3, ft + fh * .3, Math.max(2, Math.round(s * 3)));
+    // IN THE SKY THAT SHOWS (rome, 2026-12-15). Thirty percent down the far sky
+    // sat at the very top edge of a wide box, under a tree's crown, with its tail
+    // run off the top: the words said a comet and the picture showed none. It
+    // keeps one spot in every room, but never higher than its tail can fit.
+    if (!lay.path && tnComet) { var cB = Math.max(2, Math.round(s * 3)); drawComet(c, (w - fw) / 2 + fw * .55, Math.max(ft + fh * .3, cB * 16), cB); }
     // tonight's clouds, the farther strip first, each at its pace
     var pick = layerPlan.pick, tonight = pick.set;
     for (var k = 0; k < tonight.length; k++) {

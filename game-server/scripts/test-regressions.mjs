@@ -7741,7 +7741,7 @@ try {
     assert.match(zs, /if \(!SUMMIT_BOSSES\.has\(c\.templateId\) \|\| c\.aloft === undefined \|\| !c\.flightPlan\) continue;\n\s+if \(c\.flightPlan\[c\.flightIdx \?\? 0\] === band\) return c\.id \+ ":" \+ \(c\.flightIdx \?\? 0\);/, 'only while one is aloft over your ground');
     assert.match(zs, /this\.drakeOverFor\(s\) !== \(s\.artDrake \?\? ""\)/, 'its passing re-sends the picture');
     // the comet pinned to the far sky, as the stars are
-    assert.match(pub, /drawComet\(c, \(w - fw\) \/ 2 \+ fw \* \.3, ft \+ fh \* \.3,/);
+    assert.match(pub, /drawComet\(c, \(w - fw\) \/ 2 \+ fw \* \.55, Math\.max\(ft \+ fh \* \.3, cB \* 16\), cB\)/);
   });
 
   await checkAsync('a flame in hand outlives a deploy (2026-11-11)', async () => {
@@ -7823,7 +7823,7 @@ try {
     assert.match(src, /var tnAurora = SKY_FX\.aurora \|\| skyAuroraNight\(layerPlan\.roll\), tnComet = SKY_FX\.comet \|\| skyCometNight\(layerPlan\.roll\);/);
     assert.match(src, /var turning = fxNight, /);
     // the comet still, or it is carried off the sky; behind the clouds, as the rest of the sky (2026-11-11)
-    const cAt = src.indexOf('if (!lay.path && tnComet) drawComet(c, (w - fw) / 2 + fw * .3, ft + fh * .3,'), clAt = src.indexOf('if (row) c.drawImage(row, x0, top, tw * copies, th);');
+    const cAt = src.indexOf('if (!lay.path && tnComet) { var cB = Math.max(2, Math.round(s * 3)); drawComet(c, (w - fw) / 2 + fw * .55,'), clAt = src.indexOf('if (row) c.drawImage(row, x0, top, tw * copies, th);');
     assert.ok(cAt > 0 && cAt < clAt, 'the comet is drawn before the clouds, behind them');
     assert.equal((src.match(/\bdrawComet\(c, (?!x, y, B\))/g) || []).length, 1, 'drawn in one place only');
     // ...and by day too, said under the open day skies that draw it (rome, 2026-11-11)
@@ -14461,6 +14461,25 @@ try {
     const bad = [...set("DEEP_ROOMS")].filter((r) => { const c = RP[PO[r] || r] || RP[r]; return c && c.split(" ")[0] === "night" && c.includes("night-torch") && !DARK.has(r); });
     assert.deepEqual(bad, [], 'black without a flame, so dark in the words too');
     assert.ok(DARK.has("the-cantors-door"), "the Cantors' Door");
+  });
+
+  check('a dire hyena does not kill grave hyenas (2026-12-15)', () => {
+    const z = readFileSync(join(root, "zone-data.ts"), 'utf8');
+    const row = z.match(/\["dire-hyena", new Set\(\[([^\]]*)\]\)\]/)[1];
+    assert.ok(!row.includes('"grave-hyena"'), 'the grave hyena is off its prey list');
+  });
+
+  check('the comet shows whole in a wide picture box, not off its top edge (2026-12-15)', () => {
+    const pub = readFileSync(join(root, "public.ts"), 'utf8');
+    assert.ok(pub.includes("drawComet(c, (w - fw) / 2 + fw * .55, Math.max(ft + fh * .3, cB * 16), cB);"), 'placed in the sky that shows');
+    // the box from the report: a wide window, 1210 x 355
+    for (const [w, h] of [[1210, 355], [1600, 300], [400, 300]]) {
+      const s = Math.max(w / 1584, h / 993), fh = 993 * s, fw = 1584 * s, ft = fh >= h ? (h - fh) * .55 : 0;
+      const B = Math.max(2, Math.round(s * 3)), y = Math.max(ft + fh * .3, B * 16), x = (w - fw) / 2 + fw * .55;
+      assert.ok(y - B * 22 * .6 >= 0 && y - B * 2.5 >= 0, `${w}x${h}: head and tail inside the top edge`);
+      assert.ok(x > 0 && x + B * 22 <= w, `${w}x${h}: and inside the sides`);
+      assert.ok(y < h * .5, `${w}x${h}: and up in the sky`);
+    }
   });
 
   console.log(`\n${passed} regression checks pass`);
