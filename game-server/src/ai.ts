@@ -990,7 +990,7 @@ export function creatureTell(z: ZoneDO, creature: Creature, viewer: string): str
   // first strike, like being jumped. Grudge-holders are skipped (they wake on
   // their own); a still, silent wanderer rolls nothing and is walked right past.
   // Returns true if one woke (so a caller mid-exit can check for a killing blow).
-export async function wakeListeners(z: ZoneDO, session: Session, roomId: string, odds: number, tell: string, fromNoise = false): Promise<boolean> {
+export async function wakeListeners(z: ZoneDO, session: Session, roomId: string, odds: number, tell: string, _fromNoise = false): Promise<boolean> {
     if (session.away) return false;
     if (!z.reachable(session)) return false; // behind a barred door, nothing outside wakes onto you (2026-12-12)
     // QUIET gear (felt soles, the grave-shroud) halves what the bones hear —
@@ -1050,10 +1050,9 @@ export async function wakeListeners(z: ZoneDO, session: Session, roomId: string,
       // GLINTING (2026-08-20) is the same answer by daylight's other shape:
       // polished steel gives a waiting lurker nowhere to hide, like the flame.
       if (lurker && lurkerFoundBy(z, session, now)) continue;
-      // The din of a fight no longer rouses the bone-sleepers — they wake to
-      // movement (in or past) and to a grudge, not to noise alone. Blind lurkers
-      // still strike at sound; that's the whole of what they are.
-      if (fromNoise && !lurker) continue;
+      // NOISE WAKES THE BONE-SLEEPERS TOO (2026-12-15). A skeleton is blind and it
+      // HEARS: a fight, a clatter, ringing iron, a whistle or a tune in its room
+      // gets its one swing, the same as moving past it (no target, no fight).
       // Stone-deaf hears nothing to spring at; light-shy will not come at a light (wild-traits.ts).
       if (c.traits?.includes("stone-deaf") || wildTraits.lightShy(z, c, session)) continue;
       if (remembers(z, c, session.pubkey, now)) continue;

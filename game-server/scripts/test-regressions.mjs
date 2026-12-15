@@ -14436,6 +14436,33 @@ try {
     assert.deepEqual(f.ticks, [109_000, 119_000]);
     assert.equal(f.pending(), 121_000);
   }));
+  await checkAsync('a skeleton swings at noise in its room, not only at a footfall (2026-12-15)', async () => {
+    const z = new ZoneDO({}, {});
+    z.world = { mobTemplates: new Map([['skeleton', { id: 'skeleton', name: 'a skeleton', level: 3 }]]), mobSpawns: [], itemTemplates: new Map(),
+      rooms: new Map([['dry-cistern', { id: 'dry-cistern' }]]), exits: new Map(), entryRooms: new Set(), safeRooms: new Set() };
+    const bones = { id: 's', templateId: 'skeleton', roomId: 'dry-cistern', hp: 20, target: null, grudges: [] };
+    z.creatures = new Map([['s', bones]]);
+    let struck = 0, quietSwing = null;
+    z.send = () => {}; z.roomFeed = () => {}; z.refreshRoomCtx = () => {};
+    z.creatureFirstStrike = async (_c, _t, _v, quiet) => { struck++; quietSwing = quiet; };
+    z.wearsTrait = () => false; z.roomLit = () => false;
+    const me = { pubkey: 'me', name: 'Rome', roomId: 'dry-cistern', items: [], equipped: {} };
+    await wakeListeners(z, me, 'dry-cistern', 1, 'comes awake at the whistle and turns on you!', true);
+    assert.equal(struck, 1, 'the noise gets its swing');
+    assert.equal(quietSwing, true, 'one reflex blow');
+    assert.equal(bones.target, null, 'and it starts no fight');
+  });
+
+  check('no deep room shows the black plate while its words read it lit (2026-12-15)', () => {
+    const p = readFileSync(join(root, "public.ts"), 'utf8'), z = readFileSync(join(root, "zone-data.ts"), 'utf8');
+    const obj = (name) => { const i = p.indexOf("var " + name + " = {"), j = p.indexOf("\n};", i), m = {}; for (const r of p.slice(i, j).matchAll(/"([^"]+)":\s*("([^"]*)"|\d+)/g)) m[r[1]] = r[3] ?? r[2]; return m; };
+    const set = (name) => { const i = z.indexOf("export const " + name + " = new Set"), j = z.indexOf("]);", i); return new Set([...z.slice(i, j).replace(/\/\/.*$/gm, "").matchAll(/"([^"]+)"/g)].map((m) => m[1])); };
+    const RP = obj("ROOM_PLATE"), PO = obj("PLATE_OF"), DARK = set("DARK_ROOMS");
+    const bad = [...set("DEEP_ROOMS")].filter((r) => { const c = RP[PO[r] || r] || RP[r]; return c && c.split(" ")[0] === "night" && c.includes("night-torch") && !DARK.has(r); });
+    assert.deepEqual(bad, [], 'black without a flame, so dark in the words too');
+    assert.ok(DARK.has("the-cantors-door"), "the Cantors' Door");
+  });
+
   console.log(`\n${passed} regression checks pass`);
 } finally {
   await rm(dir, { recursive: true, force: true });

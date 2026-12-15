@@ -3095,8 +3095,7 @@ export class ZoneDO implements DurableObject {
       `You round on ${tmpl.name} and ready yourself.`,
     ]));
     this.actorFeed(session, session.roomId, `${session.name} attacks ${tmpl.name}!`);
-    // A fight is loud, but the blind sentinels sleep through the din now — only
-    // a lurker in the room strikes at the sound (WAKE_NOISE, fromNoise).
+    // A fight is loud: a lurker or a bone-sleeper in the room may strike at the din (WAKE_NOISE).
     await ai.wakeListeners(this, session, session.roomId, WAKE_NOISE, "clatters awake at the noise and turns on you!", true);
     await this.ensureAlarm();
   }

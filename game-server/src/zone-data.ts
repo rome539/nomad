@@ -8782,6 +8782,14 @@ export const DARK_ROOMS = new Set([
   // A room with a mountain over it and one iron door, and the door is shut most
   // of the time. There is nowhere for light to come from.
   "the-kept-room",
+  // THE DEEP'S PASSAGES AND THE TIDEWAY'S WORKS (2026-12-15). Their pictures are
+  // black without a flame and the words read them lit; the words go dark to match.
+  "the-descent", "silted-stair", "bone-processional", "worm-cloister", "the-undertow",
+  "the-marrow-road", "worm-bore", "the-sluice-walk", "the-charnel-chute", "the-feeling-wall",
+  "the-gnawed-arch", "the-bored-passage", "the-crawlway", "the-root-shaft", "the-choir-stair",
+  "the-cantors-door", "the-kings-stair",
+  "the-tide-gate", "the-under-weir", "the-drowning-stair", "the-eel-run", "the-salt-vault",
+  "the-sluice-gear", "the-cooperage", "the-cable-walk", "the-brine-cellar",
 ]);
 // The 058 blocks, named for the MAP's display regions only — game logic (chest
 // tiers, ambience fallback) still reads them as "upper" via regionOf. The map
