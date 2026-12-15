@@ -28,7 +28,7 @@ let fail = 0;
 const t = (n, c, e) => { console.log((c ? "  ok   " : "  FAIL ") + n + (e ? "   " + e : "")); if (!c) fail++; };
 
 // which stamp each asset directory must use
-const OWNS = { "mob": "MOB_V", "room-bg": "BG_V", "room-fx": "FX_V", "sky": "SKY_V", "card-bg": "CARD_V", "door-bg": "CARD_V" };
+const OWNS = { "mob": "MOB_V", "room-bg": "BG_V", "room-fx": "FX_V", "room-fog": "FOG_V", "sky": "SKY_V", "card-bg": "CARD_V", "door-bg": "CARD_V" };
 
 for (const v of new Set(Object.values(OWNS)))
   t(v + " is declared", new RegExp("var " + v + "\\s*=\\s*\"\\d+\"").test(src));
@@ -46,13 +46,13 @@ lines.forEach((l, i) => {
   // Each asset path on the line is checked against the stamp right after it,
   // so a line building two URLs (a loot picture or a mob picture) reads each.
   // A path inside indexOf() is a lookup, not a fetch.
-  const re = /["(]\/(mob|room-bg|room-fx|sky|card-bg|door-bg)\//g;
+  const re = /["(]\/(mob|room-bg|room-fx|room-fog|sky|card-bg|door-bg)\//g;
   let m;
   while ((m = re.exec(l))) {
     const dir = m[1];
     if (/indexOf\($/.test(l.slice(0, m.index))) continue;
     const rest = l.slice(m.index);
-    const next = rest.slice(1).search(/["(]\/(mob|room-bg|room-fx|sky|card-bg|door-bg|loot)\//);
+    const next = rest.slice(1).search(/["(]\/(mob|room-bg|room-fx|room-fog|sky|card-bg|door-bg|loot)\//);
     const own = next < 0 ? rest : rest.slice(0, next + 1);
     if (!/\?v=/.test(own)) { bare.push((i + 1) + ": /" + dir + "/"); continue; }
     const used = (own.match(/\?v=" \+ (\w+)/) || [])[1];
@@ -63,7 +63,7 @@ t("no asset URL is built without a version stamp", bare.length === 0, bare.join(
 t("no asset URL carries another kind's stamp", wrong.length === 0, wrong.join("; ") || "all correct");
 
 // the indirect ones: `scene` and `sky` are variables holding a path
-const indirect = lines.filter((l) => !/^\s*\/\//.test(l) && /\+ "\?v=" \+ \w+|"\?v=" \+ \w+/.test(l) && !/["(]\/(mob|room-bg|room-fx|sky|card-bg|door-bg)\//.test(l));
+const indirect = lines.filter((l) => !/^\s*\/\//.test(l) && /\+ "\?v=" \+ \w+|"\?v=" \+ \w+/.test(l) && !/["(]\/(mob|room-bg|room-fx|room-fog|sky|card-bg|door-bg)\//.test(l));
 t("the variable-path URLs (scene, sky) are stamped too", indirect.length >= 2,
   indirect.length + " found: " + indirect.map((l) => (l.match(/\?v=" \+ (\w+)/) || [])[1]).join(" "));
 

@@ -21,18 +21,26 @@ const hook=`FEAST_FORCE="none";window.demo={fitMobRow,setTheme, palettes:THEMES,
  mobBeat,stepAnims,
  controlFx:()=>{
   const load=fxLoad;window.fxStops=new Map();
-  window.holdFx=key=>{if(fxPrepare.cache)fxPrepare.cache.delete(key.split("/").pop().split(".")[0]);const h={calls:0};h.promise=new Promise((resolve,reject)=>{h.release=resolve;h.fail=reject;});fxStops.set(key,h);return h;};
+  window.holdFx=key=>{
+   // Force a separate generation for the stale-response checks below.
+   const name=key.split("/").pop().split(".")[0];
+   fxPrepare.cache?.delete(name);fxPrepare.pending?.delete(name);
+   const h={calls:0};h.promise=new Promise((resolve,reject)=>{h.release=resolve;h.fail=reject;});fxStops.set(key,h);return h;
+  };
   fxLoad=src=>{const found=[...fxStops].find(([key])=>src.includes(key));if(!found)return load(src);const h=found[1];h.calls++;return h.promise.then(()=>load(src));};
  }
 };`;
 const pageHTML=PAGE.replace(/<script src="https:\/\/accounts.google.com[^>]*><\/script>/,'').replace('</script>\n</body>',hook+'</script>\n</body>');
 const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
 try{
- const page=await browser.newPage();const errors=[],missing=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage();const errors=[],missing=[],cloudFiles=new Set();page.on('pageerror',e=>errors.push(e.message));
+ let failDawn=false,dawnFailures=0;
  await page.setRequestInterception(true);
  page.on('request',async r=>{
   const u=new URL(r.url());if(u.protocol==='data:')return r.continue();
+  if(u.pathname.startsWith('/sky/')&&u.pathname.includes('-clouds'))cloudFiles.add(u.pathname);
   if(u.hostname!=='nomad.test')return r.abort();
+  if(failDawn&&u.pathname.startsWith('/sky/dawn-clouds')){dawnFailures++;return r.abort();}
   if(u.pathname==='/')return r.respond({contentType:'text/html',body:pageHTML});
   if(['/world','/world.json','/manifest.json'].includes(u.pathname))return r.respond({contentType:'application/json',body:'{}'});
   const files={'/nostr.js':'src/nostr-bundle.js','/qrcode.js':'src/qrcode-bundle.js'};
@@ -81,6 +89,8 @@ try{
  assert.equal(await page.evaluate(()=>demo.view()),'image');
  assert.equal(await page.$eval('#setpanel',e=>e.classList.contains('open')),false,'phone switch reveals the room');
  assert.equal(await page.$eval('#viewbtn',e=>e.getAttribute('aria-checked')),'true');
+ assert.deepEqual([...cloudFiles],['/sky/day-clouds2.webp'],'day one downloads just its selected cloud');
+ console.log('PASS visible daytime cloud downloads:',[...cloudFiles]);
  assert.equal(await page.evaluate(()=>localStorage.getItem('nomad_view')),'image');
  assert.equal(await page.$eval('#mobs .dead',e=>e.style.backgroundImage.includes('red-hind')),true);
  const geom=()=>page.evaluate(()=>{const s=document.getElementById('scene'),m=document.querySelector('#mobs .mob'),l=document.getElementById('logbox');return {scene:s.getBoundingClientRect().toJSON(),mob:m.getBoundingClientRect().toJSON(),log:l.getBoundingClientRect().toJSON(),margin:parseFloat(getComputedStyle(l).marginTop)||0}});
@@ -189,6 +199,7 @@ try{
  // downloaded file is not ready to paint until the browser finishes decoding.
  await page.evaluate(()=>{
   const nativeDecode=HTMLImageElement.prototype.decode;
+  window.plateDecodes=0;
   window.decodeStops=new Map();window.failDecode='';
   window.holdDecode=key=>{
    const stop={reached:false};stop.promise=new Promise(r=>stop.release=r);
@@ -196,6 +207,7 @@ try{
   };
   HTMLImageElement.prototype.decode=function(){
    const src=this.src;
+   if(src.includes('/room-bg/undercroft-night.webp'))window.plateDecodes++;
    return nativeDecode.call(this).then(()=>{
     if(window.failDecode&&src.includes(window.failDecode))throw Error('test decode failure');
     const entry=[...decodeStops].find(([key])=>src.includes(key));
@@ -265,6 +277,7 @@ try{
  await page.evaluate(()=>fxStops.get('/room-fx/undercroft-night.png').release());
  await page.waitForFunction(()=>demo.painted()==='/room-bg/undercroft-night.webp');
  const mist=await page.evaluate(()=>({...demo.fxState(),display:document.getElementById('scene-fx').style.display}));
+ assert.equal(await page.evaluate(()=>plateDecodes),1,'the room and its effects share one decoded background');
  assert.equal(mist.name,'undercroft-night');assert.equal(mist.ready,true);
  assert.equal(mist.mist,1);assert.equal(mist.wet,1);assert.equal(mist.display,'block','first animated frame exists when room image commits');
  // No-mist room: old animated mist never hangs over the new image.
@@ -316,6 +329,20 @@ try{
  assert(skySwap.tiles.every(s=>s.includes('/sky/after-rain.webp')),'moving sky tiles switch synchronously');
  assert.equal(skySwap.layersOnRain,'none','the layers go the moment a single-picture sky goes up');assert.equal(skySwap.rainStars,'none');
  assert.equal(skySwap.hidden,'none');assert.equal(skySwap.layersHidden,'none');
+ // Fail a fresh cloud strip. The next room under the same sky must recover
+ // its canvas without a reload, even with motion turned down.
+ failDawn=true;
+ await page.evaluate(()=>demo.paintScene('mountain','dawn','scree','first-dawn',false,1,'',0,0,false));
+ await page.waitForFunction(()=>demo.painted()==='/room-bg/scree-day.webp'&&document.getElementById('sky').style.backgroundImage.includes('/sky/dawn'));
+ assert(dawnFailures>0,'the selected dawn cloud failed');
+ assert.equal(await page.$eval('#sky-layers',e=>e.style.display),'none');
+ await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
+ failDawn=false;
+ await page.evaluate(()=>demo.paintScene('mountain','dawn','cairn','next-dawn',false,1,'',0,0,false));
+ await page.waitForFunction(()=>demo.painted()==='/room-bg/cairn-day.webp');
+ assert.equal(await page.$eval('#sky-layers',e=>e.style.display),'block','successful retry restores the sky');
+ await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'no-preference'}]);
+ console.log('PASS failed cloud recovers on the next room under the same sky');
  // Keep outdoor weather with a delayed outdoor image, then remove it at the
  // exact indoor commit. A stale rainy request cannot restart it indoors.
  await page.evaluate(()=>demo.paintScene('mountain','rain','scree','wet-outside',false,1,'',0,0,false));

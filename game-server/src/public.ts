@@ -14058,6 +14058,25 @@ function skyCloudsTonight(list) {
   var sets = skyCloudSets(list), i = (h >>> 3) % (sets.length * 2);
   return { set: sets[i % sets.length], dir: i < sets.length ? 1 : -1 };
 }
+// Keep the visible sky's selection fixed until the incoming room is ready.
+// A clear sky needs no cloud files. Other skies draw only one or two strips.
+function skyLayerPlan(lay) {
+  var pick = skyCloudsTonight(lay.clouds);
+  var parts = [lay.far];
+  if (lay.disc) parts.push(lay.disc);
+  for (var i = 0; i < pick.set.length; i++) parts.push(pick.set[i][0][0]);
+  return { roll: skyRoll, pick: pick, parts: parts, images: Object.create(null) };
+}
+// Carry the decoded images through the swap. A failed part stays missing only
+// for this paint. The next paint can retry it, even on the same world day.
+function loadSkyParts(plan, done) {
+  plan.parts.forEach(function (part) {
+    readySceneImage("/sky/" + part + ".webp?v=" + SKY_V, function (ok, image) {
+      if (ok) plan.images[part] = image;
+      done(ok);
+    });
+  });
+}
 // How many the sky now showing has (the preview's R goes round that many).
 var skyLayNow = null; // the layered sky on screen, or null
 function skyCloudSetCount() { return skyLayNow ? skyCloudSets(skyLayNow.clouds).length * 2 + 1 : 1; }
@@ -14111,7 +14130,8 @@ var SKY_FX = { shoot: false, turn: false, aurora: false, comet: false, fast: fal
 var skyDrift = (function () {
   var shots = [], shotNext = 0, shotSeen = 0, shotFast = false, turnStars = {};
   var layer = null, tiles = [], starCv = null, starCtx = null, stars = {};
-  var layCv = null, layCtx = null, lay = null, layArt = {}, layStars = {}, layRow = {};
+  var layCv = null, layCtx = null, lay = null, layStars = {}, layRow = {};
+  var layerPlan = null;
   var name = "", dir = 1, frame = null, stamp = 0, t = 0, geo = null, img = "";
   var still = typeof window !== "undefined" && window.matchMedia
     ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: true };
@@ -14127,20 +14147,11 @@ var skyDrift = (function () {
     skyEl.appendChild(layer); skyEl.appendChild(starCv); skyEl.appendChild(layCv);
     return true;
   }
-  // A layered sky's pictures, fetched once each; drawn only when all are in.
-  function layImg(n) {
-    if (!layArt[n]) {
-      var im = new Image(); layArt[n] = { im: im, ok: false };
-      im.onload = function () { layArt[n].ok = true; if (lay) run(); };
-      im.src = "/sky/" + n + ".webp?v=" + SKY_V;
-    }
-    return layArt[n];
-  }
   function layReady() {
-    if (!lay) return false;
-    var all = [lay.far].concat(lay.disc ? [lay.disc] : [], lay.clouds.map(function (c) { return c[0]; })), ok = true;
-    for (var i = 0; i < all.length; i++) if (!layImg(all[i]).ok) ok = false; // every fetch starts, not just the first
-    return ok;
+    if (!lay || !layerPlan) return false;
+    var all = layerPlan.parts;
+    for (var i = 0; i < all.length; i++) if (!layerPlan.images[all[i]]) return false;
+    return true;
   }
   // The stars are the page's own, in the same places for everyone (a fixed
   // seed), thinning toward the low sky where the air is lighter.
@@ -14248,7 +14259,7 @@ var skyDrift = (function () {
   function layCloudRow(n, copies, tint, hue) {
     var key = n + "x" + copies + "|" + (tint || "") + "|" + (hue || ""), row = layRow[key];
     if (row) return row;
-    var im = layArt[n].im, cv = document.createElement("canvas");
+    var im = layerPlan.images[n], cv = document.createElement("canvas");
     cv.width = im.naturalWidth * copies; cv.height = im.naturalHeight;
     var x = cv.getContext && cv.getContext("2d");
     if (!x) return null;
@@ -14272,7 +14283,7 @@ var skyDrift = (function () {
     var c = layCtx, w = geo.w, h = geo.h, s = geo.px;
     c.setTransform(geo.sc, 0, 0, geo.sc, 0, 0); c.clearRect(0, 0, w, h);
     // the far sky, still, centred
-    var far = layArt[lay.far].im, fw = 1584 * s, fh = 993 * s, ft = skyTop(h, fh);
+    var far = layerPlan.images[lay.far], fw = 1584 * s, fh = 993 * s, ft = skyTop(h, fh);
     c.drawImage(far, (w - fw) / 2, ft, fw, fh);
     // farHue takes the sky's colour and keeps its light and dark, so no blue is left in it
     if (lay.farHue) { c.globalCompositeOperation = "color"; c.fillStyle = lay.farHue; c.fillRect(0, 0, w, h); c.globalCompositeOperation = "source-over"; }
@@ -14280,7 +14291,7 @@ var skyDrift = (function () {
     if (farTint) { c.fillStyle = farTint; c.fillRect(0, 0, w, h); }
     // the moon's place tonight, and how big
     var at = lay.path === "eclipse" ? skyEclipseAt(skyEclipseThrough(Date.now())) : skyMoonAt(skyNightThrough(Date.now()));
-    var moonKindNow = SKY_FX.moon || skyMoonKind(skyRoll);
+    var moonKindNow = SKY_FX.moon || skyMoonKind(layerPlan.roll);
     var moonLook = name === "moon" ? SKY_MOON_LOOK[moonKindNow] : null;
     var md = h * ((moonLook && moonLook.size) || lay.discSize || 0.16);
     var mx = at.x * w, my = at.y * h;
@@ -14288,7 +14299,7 @@ var skyDrift = (function () {
     // the stars, fading out in the moon's light
     // (the night's extras, off in the game: see SKY_FX)
     var fxNight = lay.stars > 0 && !lay.path;
-    var tnAurora = SKY_FX.aurora || skyAuroraNight(skyRoll), tnComet = SKY_FX.comet || skyCometNight(skyRoll);
+    var tnAurora = SKY_FX.aurora || skyAuroraNight(layerPlan.roll), tnComet = SKY_FX.comet || skyCometNight(layerPlan.roll);
     var turning = fxNight, poleX = w * .5, poleY = -h * .45, low = ft + .78 * fh;
     var turnA = SKY_FX.fast ? t * .05 : (skyNightThrough(Date.now()) - .5) * 1.1;
     var poleR = Math.hypot(Math.max(poleX, w - poleX), Math.min(h, low) - poleY);
@@ -14324,7 +14335,8 @@ var skyDrift = (function () {
     var gl = (moonLook && moonLook.glow) || lay.glow || "190,205,232";
     halo.addColorStop(0, "rgba(" + gl + ",.30)"); halo.addColorStop(.35, "rgba(" + gl + ",.12)"); halo.addColorStop(1, "rgba(" + gl + ",0)");
     c.fillStyle = halo; c.fillRect(mx - md * 2.6, my - md * 2.6, md * 5.2, md * 5.2);
-    c.drawImage(moonLook ? skyMoonDisc(moonKindNow, layArt[lay.disc].im) : layArt[lay.disc].im, mx - md / 2, my - md / 2, md, md);
+    var disc = layerPlan.images[lay.disc];
+    c.drawImage(moonLook ? skyMoonDisc(moonKindNow, disc) : disc, mx - md / 2, my - md / 2, md, md);
     }
     // THE COMET, STILL (2026-11-11: turning with the stars it was carried off the
     // top of the sky for the early night while the words said it stood there),
@@ -14334,9 +14346,9 @@ var skyDrift = (function () {
     // so it holds one place behind the skyline whatever the box.
     if (!lay.path && tnComet) drawComet(c, (w - fw) / 2 + fw * .3, ft + fh * .3, Math.max(2, Math.round(s * 3)));
     // tonight's clouds, the farther strip first, each at its pace
-    var pick = skyCloudsTonight(lay.clouds), tonight = pick.set;
+    var pick = layerPlan.pick, tonight = pick.set;
     for (var k = 0; k < tonight.length; k++) {
-      var cl = tonight[k][0], cs = s * (cl[2] || lay.cloudScale || 1) * SKY_CLOUD_SIZE, im = layArt[cl[0]].im, tw = cl[1][0] * cs, th = cl[1][1] * cs, top = skyTop(h, th);
+      var cl = tonight[k][0], cs = s * (cl[2] || lay.cloudScale || 1) * SKY_CLOUD_SIZE, im = layerPlan.images[cl[0]], tw = cl[1][0] * cs, th = cl[1][1] * cs, top = skyTop(h, th);
       var m = (t * w * SKY_DRIFT * tonight[k][1] * pick.dir) % tw, x0 = -((m + tw) % tw);
       // enough copies that the row's own ends are always off the box
       var copies = Math.ceil(w / tw) + 1, row = layCloudRow(cl[0], copies, cl[3] || lay.cloudTint || (lay.dark ? "rgba(2,5,16," + lay.dark + ")" : ""), lay.cloudHue);
@@ -14452,7 +14464,7 @@ var skyDrift = (function () {
     if (layCv) layCv.style.display = layOn ? "block" : "none";
   }
   // The sky picture the room just put up, as its url, or "" for none.
-  function show(url) {
+  function show(url, plan) {
     var next = skyName(url);
     var base = next.replace(/-\\d+$/, "");
     if (!SKY_PAINTED[base]) next = "";
@@ -14461,8 +14473,18 @@ var skyDrift = (function () {
       name = next; geo = null; t = kept.t; dir = kept.dir;
       img = name ? "url(/sky/" + name + ".webp?v=" + SKY_V + ")" : "";
       lay = skyLayNow = SKY_LAYERED[name] || null;
+      layerPlan = null;
       build();
-      if (lay) layReady(); // start the fetches
+    }
+    if (lay && (!layReady() || layerPlan.roll !== skyRoll)) {
+      // Direct preview calls have no room preloader. Start their loads once,
+      // never from a frame callback, and ignore a superseded preview.
+      if (!plan) {
+        plan = skyLayerPlan(lay);
+        loadSkyParts(plan, function () { if (layerPlan === plan && layReady()) run(); });
+      }
+      layerPlan = plan;
+      geo = null;
     }
     if (!name) { stop(); return; }
     run();
@@ -15208,28 +15230,49 @@ function fogAtLine(url, line) {
   if (f >= 0) memo[key] = f;
   return f;
 }
-function readySceneImage(url, done) {
+// Only the destination's main background gets a priority hint. Keep an old
+// load available for backtracking without continuing to ask for high priority.
+function focusSceneImage(url) {
+  var prior = readySceneImage.focus;
+  if (prior && prior.url !== url) {
+    prior.image.fetchPriority = "auto";
+    readySceneImage.focus = null;
+  }
+}
+function readySceneImage(url, done, main) {
+  if (main) focusSceneImage(url);
   if (!url) { done(true); return; }
   var cache = readySceneImage.cache || (readySceneImage.cache = new Map());
   var entry = cache.get(url);
   if (entry) {
     cache.delete(url); cache.set(url, entry);
-    if (entry.ready) done(true, entry.image); else entry.wait.push(done);
+    done(true, entry.image);
     return;
   }
-  var img = new Image();
+  // Pending requests live only until completion or timeout. Rotating the
+  // eight decoded images must never start a second decode of a pending URL.
+  var pending = readySceneImage.pending || (readySceneImage.pending = new Map());
+  var active = pending.get(url);
+  var img = active ? active.image : new Image();
+  if (main && !readySceneImage.focus) {
+    img.fetchPriority = "high";
+    readySceneImage.focus = { url: url, image: img };
+  }
+  if (active) { active.wait.push(done); return; }
   entry = { image: img, ready: false, wait: [done] };
-  cache.set(url, entry);
-  // Eight decoded plates/skies bound mobile memory; the browser retains its
-  // own compressed HTTP cache for older visits.
-  while (cache.size > 8) cache.delete(cache.keys().next().value);
+  pending.set(url, entry);
   var settled = false, decoding = false, timer = setTimeout(function () { finish(false); }, 15000);
   function finish(ok) {
     if (settled) return;
     settled = true; clearTimeout(timer);
     img.onload = img.onerror = null;
-    entry.ready = ok;
-    if (!ok && cache.get(url) === entry) cache.delete(url);
+    pending.delete(url);
+    if (readySceneImage.focus && readySceneImage.focus.image === img) readySceneImage.focus = null;
+    if (ok) {
+      entry.ready = true;
+      cache.set(url, entry);
+      while (cache.size > 8) cache.delete(cache.keys().next().value);
+    }
     var listeners = entry.wait; entry.wait = [];
     listeners.forEach(function (fn) { fn(ok, ok ? img : null); });
   }
@@ -15370,7 +15413,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   if (torch !== undefined && torch !== null) lastTorch = !!torch;
   if (roll !== undefined && roll !== null) skyRoll = roll;
   if (terrain !== undefined && terrain !== null) lastTerrain = terrain;
-  if (!sceneEl || viewMode !== "image") { setWeather(""); if (typeof sceneFx !== "undefined") sceneFx.stop(); return; }
+  if (!sceneEl || viewMode !== "image") { focusSceneImage(""); setWeather(""); if (typeof sceneFx !== "undefined") sceneFx.stop(); return; }
   // Weather stays with the visible room until put() commits its replacement.
   // Terrain first, band second: the room's own ground beats its region's.
   // ROOM ART ONLY. The threshold's paintings were never room art: they are oil,
@@ -15794,7 +15837,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
       // from the last room would mirror a sky that was never asked to be.
       skyEl.style.transform = turn;
       fitSky();
-      if (typeof skyDrift !== "undefined") skyDrift.show(sky);
+      if (typeof skyDrift !== "undefined") skyDrift.show(sky, skyPlan);
       if (typeof skyLife !== "undefined") skyLife.show(sky, lastSky, lastBand, typeof lastBow !== "undefined" ? lastBow : 0);
     }
     // No overlay on a layered room — the sky is real. The only thing that
@@ -15939,7 +15982,8 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // 2026-11-05: stepping out of the gatehouse the first time, the room came in
   // with the sky blank, and the sky arrived after it).
   var skyLay = sky && typeof SKY_LAYERED !== "undefined" ? SKY_LAYERED[skyName(sky)] : null;
-  var skyParts = skyLay ? [skyLay.far].concat(skyLay.disc ? [skyLay.disc] : [], (skyLay.clouds || []).map(function (c) { return c[0]; })) : [];
+  var skyPlan = skyLay ? skyLayerPlan(skyLay) : null;
+  var skyParts = skyPlan ? skyPlan.parts : [];
   // ...and not for the named picture, which a layered sky never shows.
   var waiting = 7 + Math.max(1, skyParts.length), ready = true, preparedFx = null, sceneOk = !scene;
   // Once every part has answered the room goes up, even if a layer failed: a
@@ -15953,9 +15997,9 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // The decoded picture and light map, kept to draw the torch on the snow from in put().
   var sceneImg = null, snowMaskImg = null, snowPlateImg = null;
   var keep = function (set) { return function (ok, img) { set(ok && img ? img : null); loaded(ok); }; };
-  readySceneImage(scene ? scene + "?v=" + BG_V : "", keep(function (i) { sceneImg = i; sceneOk = !scene || !!i; }));
+  readySceneImage(scene ? scene + "?v=" + BG_V : "", keep(function (i) { sceneImg = i; sceneOk = !scene || !!i; }), true);
   if (!skyParts.length) readySceneImage(sky ? sky + "?v=" + SKY_V : "", loaded);
-  for (var sp = 0; sp < skyParts.length; sp++) readySceneImage("/sky/" + skyParts[sp] + ".webp?v=" + SKY_V, loaded);
+  else loadSkyParts(skyPlan, loaded);
   var fogImg = null;   // the decoded mask, kept to draw the fog from in put()
   readySceneImage(fogMask, function (ok) {
     var e = fogMask && readySceneImage.cache ? readySceneImage.cache.get(fogMask) : null;
@@ -16390,6 +16434,12 @@ function fxUpload(unit, img, linear) {
   return tx;
 }
 function fxLoad(src) { return new Promise(function (ok, no) {
+  // The visible plate is already being decoded for the room swap. Share that
+  // result with WebGL instead of creating a second Image for the same URL.
+  if (src.indexOf("/room-bg/") === 0) {
+    readySceneImage(src, function (loaded, image) { if (loaded) ok(image); else no(); });
+    return;
+  }
   var i = new Image();
   i.onload = function () { if (i.decode) i.decode().then(function () { ok(i); }, no); else ok(i); };
   i.onerror = no; i.src = src;
@@ -16441,26 +16491,31 @@ function fxPrepare(scene, tint, done) {
   if (!entry) { done(null); return; }
   if (entry.snow && !entry.t && !fxSnowGlint && !FX_FLOOD_NEXT) { done(null); return; } // nothing to show on it right now
   var cache = fxPrepare.cache || (fxPrepare.cache = new Map());
-  var pending = cache.get(name);
-  if (pending) {
-    cache.delete(name); cache.set(name, pending);
-    if (pending.ready) done(pending.data); else pending.wait.push(done);
+  var cached = cache.get(name);
+  if (cached) {
+    cache.delete(name); cache.set(name, cached);
+    done(cached);
     return;
   }
-  pending = { ready: false, data: null, wait: [done] };
-  cache.set(name, pending);
-  // Three recent effect sets; the browser still caches older downloads.
-  while (cache.size > 3) cache.delete(cache.keys().next().value);
+  var loads = fxPrepare.pending || (fxPrepare.pending = new Map());
+  var pending = loads.get(name);
+  if (pending) { pending.push(done); return; }
+  pending = [done];
+  loads.set(name, pending);
   var settled = false, timer = setTimeout(function () { finish(null); }, 15000);
   function finish(data) {
     if (settled) return;
     settled = true; clearTimeout(timer);
-    pending.ready = true; pending.data = data;
-    // a set prepared without its fitting picture is used once and asked for again
-    // next time, so a picture that failed to come once is not lost for the session
-    if ((!data || data.degraded) && cache.get(name) === pending) cache.delete(name);
-    var listeners = pending.wait; pending.wait = [];
-    listeners.forEach(function (fn) { fn(data); });
+    if (loads.get(name) === pending) {
+      loads.delete(name);
+      // Only complete sets occupy the three slots. Retry a degraded fit next time.
+      if (data && !data.degraded) {
+        cache.set(name, data);
+        while (cache.size > 3) cache.delete(cache.keys().next().value);
+      }
+    }
+    pending.forEach(function (fn) { fn(data); });
+    pending.length = 0;
   }
   // A BORROWED DEPTH MAP IS FITTED TO THE PICTURE IT WAS MADE FOR (rome,
   // 2026-12-05: the wet ways flooded one way by night and another by torch).

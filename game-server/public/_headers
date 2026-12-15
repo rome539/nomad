@@ -44,6 +44,12 @@
 # file; this is what makes forgetting it expensive.
 /room-bg/*
   Cache-Control: public, max-age=31536000, immutable
+# The effect and fog maps and their indexes use FX_V and FOG_V respectively.
+# Change the stamp whenever the corresponding index or a map changes.
+/room-fx/*
+  Cache-Control: public, max-age=31536000, immutable
+/room-fog/*
+  Cache-Control: public, max-age=31536000, immutable
 /sky/*
   Cache-Control: public, max-age=31536000, immutable
 /mob/*

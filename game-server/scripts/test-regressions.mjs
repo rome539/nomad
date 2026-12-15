@@ -3883,7 +3883,7 @@ try {
   check('the torch on the snow is drawn from the light map loaded with the picture', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.match(pub, /readySceneImage\(snowLight, keep\(function \(i\) \{ snowMaskImg = i; \}\)\);/, 'the light map is kept as it loads');
-    assert.match(pub, /readySceneImage\(scene \? scene \+ "\?v=" \+ BG_V : "", keep\(function \(i\) \{ sceneImg = i;( sceneOk = !scene \|\| !!i;)? \}\)\);/, 'and the picture');
+    assert.match(pub, /readySceneImage\(scene \? scene \+ "\?v=" \+ BG_V : "", keep\(function \(i\) \{ sceneImg = i; sceneOk = !scene \|\| !!i; \}\), true\);/, 'and the main picture');
     assert.match(pub, /listeners\.forEach\(function \(fn\) \{ fn\(ok, ok \? img : null\); \}\);/, 'handed over by the loader, not looked up in a cache that may have let it go');
     assert.match(pub, /slX\.drawImage\(slBase, 0, 0, slW, slH\);\n\s+slX\.globalCompositeOperation = "destination-in";\n\s+slX\.drawImage\(snowMaskImg, 0, 0, slW, slH\);/, 'drawn through the map');
     assert.match(pub, /snowLightEl\.style\.webkitMaskImage = snowLightEl\.style\.maskImage = snowLight && !slDrawn \?/, 'and the CSS mask only when it could not be drawn');
@@ -6524,6 +6524,26 @@ try {
     }
     assert.match(pub, /if \(name === fxName && fxReady && !\(fxDegraded && !prepared\.degraded\)\)/, 'the same room again takes up a fitting picture that has come');
 
+    // Filling the three completed slots must not evict an outstanding map.
+    {
+      const { W, api, prep, tick } = world();
+      const index = {};
+      api.setIndex(index);
+      for (const name of ['one', 'two', 'three', 'four', 'five']) {
+        index[name] = { w: 1 };
+        W.files['/room-bg/' + name + '.webp'] = 1;
+        W.files['/room-fx/' + name + '.png'] = name === 'one' ? 'slow' : 1;
+      }
+      const first = prep('/room-bg/one.webp');
+      for (const name of ['two', 'three', 'four', 'five']) assert.ok(await prep('/room-bg/' + name + '.webp'));
+      const again = prep('/room-bg/one.webp');
+      assert.equal(W.loads.filter(k => k === '/room-fx/one.png').length, 1);
+      assert.equal(api.fxPrepare.cache.size, 3);
+      await tick(15001);
+      assert.deepEqual(await Promise.all([first, again]), [null, null]);
+      assert.equal(api.fxPrepare.pending.size, 0);
+    }
+
     // 3. the index: slow, failed, shared
     {
       const { W, api, tick, prep } = world(); W.files = { '/room-bg/cave-camp-night-torch.webp': 1, '/room-fx/cave-camp-night-torch.png': 1 };
@@ -7800,7 +7820,7 @@ try {
     assert.ok(au > 150 && au < 320, au + ' aurora nights');
     assert.ok(co > 180 && co < 260, co + ' comet nights');
     // drawn in the game, not only when the preview asks
-    assert.match(src, /var tnAurora = SKY_FX\.aurora \|\| skyAuroraNight\(skyRoll\), tnComet = SKY_FX\.comet \|\| skyCometNight\(skyRoll\);/);
+    assert.match(src, /var tnAurora = SKY_FX\.aurora \|\| skyAuroraNight\(layerPlan\.roll\), tnComet = SKY_FX\.comet \|\| skyCometNight\(layerPlan\.roll\);/);
     assert.match(src, /var turning = fxNight, /);
     // the comet still, or it is carried off the sky; behind the clouds, as the rest of the sky (2026-11-11)
     const cAt = src.indexOf('if (!lay.path && tnComet) drawComet(c, (w - fw) / 2 + fw * .3, ft + fh * .3,'), clAt = src.indexOf('if (row) c.drawImage(row, x0, top, tw * copies, th);');
@@ -8582,14 +8602,68 @@ try {
     assert.ok(!written.includes('b:seeded'), 'and are not rewritten unchanged');
   });
 
-  check('a room waits for every layer of its sky before it shows (2026-11-05)', () => {
+  check('versioned fog and effect assets can be reused without checking the network on each visit', () => {
+    const headers = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
+    for (const folder of ['room-bg', 'room-fog', 'room-fx', 'sky']) {
+      assert.ok(headers.includes('/' + folder + '/*\n  Cache-Control: public, max-age=31536000, immutable'), folder);
+    }
+  });
+  check('a room waits for the visible sky layers only, including the selected clouds and disc', () => {
     // Stepping out of the gatehouse the first time, the room came in with a
     // blank sky: a layered sky shows its far sky, disc and clouds, and the room
     // waited only for the named picture, which a layered sky never shows.
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
-    assert.match(pub, /var skyParts = skyLay \? \[skyLay\.far\]\.concat\(skyLay\.disc \? \[skyLay\.disc\] : \[\], \(skyLay\.clouds \|\| \[\]\)\.map\(/, 'the far sky, the disc and every cloud strip are the sky');
+    const planFor = Function('skyCloudsTonight', 'skyRoll', pub.slice(pub.indexOf('function skyLayerPlan('), pub.indexOf('// How many the sky now showing')) + 'return skyLayerPlan;');
+    const clouds = [['a'], ['b'], ['c'], ['d']];
+    for (const set of [[], [[clouds[2], 1]], [[clouds[0], .55], [clouds[3], 1]]]) {
+      const pick = {set, dir: -1};
+      const plan = planFor(() => pick, 11)({far: 'far', disc: 'moon-disc', clouds});
+      assert.deepEqual(plan.parts, ['far', 'moon-disc', ...set.map(([cloud]) => cloud[0])]);
+      assert.equal(plan.pick, pick);
+    }
+    assert.match(pub, /skyDrift\.show\(sky, skyPlan\)/, 'the renderer receives the preloaded selection');
+    assert.match(pub, /var all = layerPlan\.parts/, 'unused strips cannot hold the canvas back');
     assert.match(pub, /var waiting = 7 \+ Math\.max\(1, skyParts\.length\)/, 'the room counts each of them');
-    assert.match(pub, /for \(var sp = 0; sp < skyParts\.length; sp\+\+\) readySceneImage\("\/sky\/" \+ skyParts\[sp\] \+ "\.webp\?v=" \+ SKY_V, loaded\);/, 'and waits for each before it paints');
+    assert.match(pub, /else loadSkyParts\(skyPlan, loaded\);/, 'and waits for each before it paints');
+  });
+
+  check('rapid room changes share pending images across cache eviction, failure and timeout', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const src = pub.slice(pub.indexOf('function focusSceneImage('), pub.indexOf('// Freeze only the departing scenery'));
+    const images = [], timers = new Set(), results = [];
+    class Image { constructor() { images.push(this); this.naturalWidth = 1; this.fetchPriority = 'auto'; } }
+    const load = Function('Image', 'setTimeout', 'clearTimeout', src + 'return readySceneImage;')(
+      Image, fn => { timers.add(fn); return fn; }, fn => timers.delete(fn));
+    const a = '/room-bg/a.webp', b = '/room-bg/b.webp';
+    const collect = (ok, img) => results.push(ok && img);
+    load(a, collect, true);
+    const first = images[0];
+    assert.equal(first.fetchPriority, 'high');
+    load(b, collect, true);
+    assert.equal(first.fetchPriority, 'auto');
+    assert.equal(images[1].fetchPriority, 'high');
+    for (let i = 0; i < 10; i++) {
+      load('/room-bg/extra-' + i + '.webp', () => {});
+      assert.equal(images.at(-1).fetchPriority, 'auto');
+      images.at(-1).onload();
+    }
+    load(a, collect, true);
+    assert.equal(images.length, 12, 'return to the original pending image');
+    assert.equal(first.fetchPriority, 'high');
+    assert.equal(images[1].fetchPriority, 'auto');
+    first.onload();
+    assert.deepEqual(results, [first, first]);
+    assert.equal(load.cache.size, 8);
+    images[1].onerror();
+    load(b, collect, true);
+    assert.equal(timers.size, 1);
+    [...timers][0]();
+    assert.equal(load.pending.size, 0);
+    assert.equal(load.focus, null);
+    load(b, collect, true);
+    images.at(-1).onload();
+    assert.deepEqual(results.slice(2), [false, false, images.at(-1)]);
+    assert.equal(timers.size, 0);
   });
 
   check('a drake that was fought does not fall asleep while the fighter is off mending (2026-11-05)', () => {
