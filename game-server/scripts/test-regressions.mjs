@@ -7741,7 +7741,7 @@ try {
     assert.match(zs, /if \(!SUMMIT_BOSSES\.has\(c\.templateId\) \|\| c\.aloft === undefined \|\| !c\.flightPlan\) continue;\n\s+if \(c\.flightPlan\[c\.flightIdx \?\? 0\] === band\) return c\.id \+ ":" \+ \(c\.flightIdx \?\? 0\);/, 'only while one is aloft over your ground');
     assert.match(zs, /this\.drakeOverFor\(s\) !== \(s\.artDrake \?\? ""\)/, 'its passing re-sends the picture');
     // the comet pinned to the far sky, as the stars are
-    assert.match(pub, /drawComet\(c, \(w - fw\) \/ 2 \+ fw \* \.55, Math\.max\(ft \+ fh \* \.3, cB \* 16\), cB\)/);
+    assert.match(pub, /drawComet\(c, \(w - fw\) \/ 2 \+ fw \* \.55, Math\.max\(ft \+ fh \* \.3, \(geo\.under \|\| 0\) \+ cB \* 16\), cB\)/);
   });
 
   await checkAsync('a flame in hand outlives a deploy (2026-11-11)', async () => {
@@ -14471,12 +14471,14 @@ try {
 
   check('the comet shows whole in a wide picture box, not off its top edge (2026-12-15)', () => {
     const pub = readFileSync(join(root, "public.ts"), 'utf8');
-    assert.ok(pub.includes("drawComet(c, (w - fw) / 2 + fw * .55, Math.max(ft + fh * .3, cB * 16), cB);"), 'placed in the sky that shows');
-    // the box from the report: a wide window, 1210 x 355
-    for (const [w, h] of [[1210, 355], [1600, 300], [400, 300]]) {
+    assert.ok(pub.includes("drawComet(c, (w - fw) / 2 + fw * .55, Math.max(ft + fh * .3, (geo.under || 0) + cB * 16), cB);"), 'placed in the sky that shows');
+    // the top bar covers the sky box's top edge: measured, and the comet counted from under it
+    assert.ok(pub.includes('under = barEl ? Math.max(0, barEl.getBoundingClientRect().bottom - r.top) : 0;'), 'the bar measured');
+    // the box from the report: a wide window, 1210 x 390 with a 35px bar over its top
+    for (const [w, h, bar] of [[1210, 390, 35], [1600, 300, 35], [400, 300, 50]]) {
       const s = Math.max(w / 1584, h / 993), fh = 993 * s, fw = 1584 * s, ft = fh >= h ? (h - fh) * .55 : 0;
-      const B = Math.max(2, Math.round(s * 3)), y = Math.max(ft + fh * .3, B * 16), x = (w - fw) / 2 + fw * .55;
-      assert.ok(y - B * 22 * .6 >= 0 && y - B * 2.5 >= 0, `${w}x${h}: head and tail inside the top edge`);
+      const B = Math.max(2, Math.round(s * 3)), y = Math.max(ft + fh * .3, bar + B * 16), x = (w - fw) / 2 + fw * .55;
+      assert.ok(y - B * 22 * .6 >= bar && y - B * 2.5 >= bar, `${w}x${h}: head and tail below the top bar`);
       assert.ok(x > 0 && x + B * 22 <= w, `${w}x${h}: and inside the sides`);
       assert.ok(y < h * .5, `${w}x${h}: and up in the sky`);
     }

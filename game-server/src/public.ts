@@ -14347,8 +14347,10 @@ var skyDrift = (function () {
     // IN THE SKY THAT SHOWS (rome, 2026-12-15). Thirty percent down the far sky
     // sat at the very top edge of a wide box, under a tree's crown, with its tail
     // run off the top: the words said a comet and the picture showed none. It
-    // keeps one spot in every room, but never higher than its tail can fit.
-    if (!lay.path && tnComet) { var cB = Math.max(2, Math.round(s * 3)); drawComet(c, (w - fw) / 2 + fw * .55, Math.max(ft + fh * .3, cB * 16), cB); }
+    // keeps one spot in every room, but never higher than its tail can fit -
+    // counted from under the top bar, which covers the box's top edge (the
+    // first fix put it 32px down, and the bar is 35px: still hidden).
+    if (!lay.path && tnComet) { var cB = Math.max(2, Math.round(s * 3)); drawComet(c, (w - fw) / 2 + fw * .55, Math.max(ft + fh * .3, (geo.under || 0) + cB * 16), cB); }
     // tonight's clouds, the farther strip first, each at its pace
     var pick = layerPlan.pick, tonight = pick.set;
     for (var k = 0; k < tonight.length; k++) {
@@ -14376,7 +14378,9 @@ var skyDrift = (function () {
     // picture is at that scale - never shorter than the box, so two copies
     // always fill it
     var s = skyScale(w, h), tw = size[0] * s, th = size[1] * s;
-    geo = { w: w, h: h, tw: tw, th: th, top: skyTop(h, th), px: s };
+    // what of the box the top bar covers (it sits over the sky's top edge)
+    var barEl = document.getElementById("bar"), under = barEl ? Math.max(0, barEl.getBoundingClientRect().bottom - r.top) : 0;
+    geo = { w: w, h: h, tw: tw, th: th, top: skyTop(h, th), px: s, under: under };
     // cssText REPLACES the whole style, so the picture goes in with it - set
     // apart, a resize wiped it and the layer slid nothing over the still sky.
     for (var j = 0; j < 2; j++) tiles[j].style.cssText = "left:" + (j * tw) + "px;top:0;width:" + tw + "px;height:" + th + "px;background-image:" + img;
