@@ -75,8 +75,21 @@ function inTheAir(z: ZoneDO, s: Session): boolean {
 // keeper at the hatch says what that used to mean. (Its cough went to the
 // fever, rome 2026-11-05: it is the fever that sets people coughing now,
 // events.feverCoughs, and the king only shows himself in the signs.)
-const keeperSaid = new Map<string, number>(); // pubkey -> when the keeper last spoke of the king to them
+// WHEN THE KEEPER LAST SPOKE OF IT, per wanderer, is kept in z.events, which is
+// saved with the world (2026-12-14: in a module map it was forgotten every time
+// the world slept between quiet beats, about every thirty seconds, so the gap
+// never held and he said it again and again). An idle
+// entry: no arc, no clock, nothing that walks the events acts on it.
+const KEEPER_SAID = "ratking-keeper";
+function keeperSaid(z: ZoneDO, now: number): Record<string, number> {
+  let e = z.events.get(KEEPER_SAID);
+  if (!e) { e = { phase: "idle", until: 0, since: {} }; z.events.set(KEEPER_SAID, e); }
+  const said = (e.since ??= {});
+  for (const pk of Object.keys(said)) if (now - said[pk]! >= RAT_KING_KEEPER_GAP_MS) delete said[pk];
+  return said;
+}
 function omens(z: ZoneDO, now: number): void {
+  const keeper = keeperSaid(z, now);
   for (const s of z.sessions.values()) {
     if (z.inGatehouse.has(s.pubkey)) {
       // HIS OWN GROUND ONLY (rome, 2026-11-02): the king is the fortress's, so
@@ -84,9 +97,9 @@ function omens(z: ZoneDO, now: number): void {
       // is still the gate you came in by, and the fortress's gates carry no
       // region of their own.
       if (z.world?.rooms?.get(s.roomId)?.region) continue;
-      const said = keeperSaid.get(s.pubkey) ?? 0;
-      if (Date.now() - said >= RAT_KING_KEEPER_GAP_MS && chance(RAT_KING_KEEPER_PER_MIN)) {
-        keeperSaid.set(s.pubkey, Date.now());
+      if (keeper[s.pubkey] === undefined && chance(RAT_KING_KEEPER_PER_MIN)) {
+        keeper[s.pubkey] = now;
+        z.markSimDirty(); // saved in this same tick: the world sleeps between quiet beats and forgets the rest
         z.send(s, pick(RAT_KING_KEEPER_LINES), "amb");
       }
       continue;

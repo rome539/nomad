@@ -1273,8 +1273,8 @@ try {
     const roeT = { id: 'roe-deer' }, whiteT = { id: 'white-roe', name: 'a white roe', max_hp: 20 };
     const mk = () => ({
       world: { rooms, mobVariants: [{ baseId: 'roe-deer', variantId: 'white-roe', chance: 1 }], mobTemplates: new Map([['roe-deer', roeT], ['white-roe', whiteT]]), entryRooms: new Set(), safeRooms: new Set(), mobSpawns: [] },
-      creatures: new Map(), sessions: new Map(), inGatehouse: new Set(), fed: [],
-      regionOf: (r) => rooms.get(r)?.region, noteCreaturesChanged() {}, refreshRoomCtx() {}, fxPose() {}, roomFeed(_r, t) { this.fed.push(t); }, roomFeedBands() {},
+      creatures: new Map(), sessions: new Map(), inGatehouse: new Set(), fed: [], events: new Map(),
+      regionOf: (r) => rooms.get(r)?.region, noteCreaturesChanged() {}, refreshRoomCtx() {}, fxPose() {}, roomFeed(_r, t) { this.fed.push(t); }, roomFeedBands() {}, markSimDirty() {},
     });
     const z = mk();
     assert.equal(rollBloodline(z, roeT, 'ride').id, 'white-roe', 'the wood can still roll one');
@@ -13965,6 +13965,22 @@ try {
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(ai, /Something remembers its shape\."\s*,\s*undefined, false, SURFACE_BANDS\.has/, 'the reforming line keeps out');
     assert.match(zone, /The dark has taken back its door\.", undefined, false, "grind"\)/, 'the door closing keeps out');
+  });
+  check("the keeper's rat king line is not said again when the world sleeps between quiet beats: when he last said it is saved with the world (2026-12-14)", () => {
+    const rk = readFileSync(new URL('../src/ratking.ts', import.meta.url), 'utf8');
+    assert.doesNotMatch(rk, /const keeperSaid = new Map/, 'not in a module map, which a restart wipes');
+    assert.match(rk, /const KEEPER_SAID = "ratking-keeper";/);
+    assert.match(rk, /z\.events\.set\(KEEPER_SAID, e\)/, 'kept in z.events, which is saved');
+    assert.match(rk, /if \(keeper\[s\.pubkey\] === undefined && chance\(RAT_KING_KEEPER_PER_MIN\)\) \{\s*keeper\[s\.pubkey\] = now;\s*z\.markSimDirty\(\);/, 'and saved in the same tick, before the world can sleep');
+    assert.match(rk, /now - said\[pk\]! >= RAT_KING_KEEPER_GAP_MS\) delete said\[pk\]/, 'old entries are let go once the gap is up');
+  });
+  check("the keeper's white roe line is not said again when the world sleeps between quiet beats: when he last said it is saved with the world (2026-12-14)", () => {
+    const wr = readFileSync(new URL('../src/whiteroe.ts', import.meta.url), 'utf8');
+    assert.doesNotMatch(wr, /const keeperSaid = new Map/, 'not in a module map, which a sleep wipes');
+    assert.match(wr, /const KEEPER_SAID = "whiteroe-keeper";/);
+    assert.match(wr, /z\.events\.set\(KEEPER_SAID, e\)/, 'kept in z.events, which is saved');
+    assert.match(wr, /if \(said\[s\.pubkey\] !== undefined \|\| !chance\(WHITE_ROE_KEEPER_PER_MIN\)\) continue;\s*said\[s\.pubkey\] = now;\s*z\.markSimDirty\(\);/, 'and saved in the same tick');
+    assert.match(wr, /now - said\[pk\]! >= WHITE_ROE_KEEPER_GAP_MS\) delete said\[pk\]/, 'old entries are let go once the gap is up');
   });
   console.log(`\n${passed} regression checks pass`);
 } finally {

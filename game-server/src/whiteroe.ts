@@ -127,15 +127,27 @@ export function comes(z: ZoneDO, now: number): Creature | null {
   return c;
 }
 
-const keeperSaid = new Map<string, number>(); // pubkey -> when the keeper last spoke of the roe to them
+// WHEN THE KEEPER LAST SPOKE OF IT, per wanderer, is saved with the world in
+// z.events (2026-12-14), as the rat king's is: in a module map it was forgotten
+// every time the world slept between quiet beats, so the gap never held.
+const KEEPER_SAID = "whiteroe-keeper";
+function keeperSaid(z: ZoneDO, now: number): Record<string, number> {
+  let e = z.events.get(KEEPER_SAID);
+  if (!e) { e = { phase: "idle", until: 0, since: {} }; z.events.set(KEEPER_SAID, e); }
+  const said = (e.since ??= {});
+  for (const pk of Object.keys(said)) if (now - said[pk]! >= WHITE_ROE_KEEPER_GAP_MS) delete said[pk];
+  return said;
+}
 function keeper(z: ZoneDO, now: number): void {
+  const said = keeperSaid(z, now);
   for (const s of z.sessions.values()) {
     if (!z.inGatehouse.has(s.pubkey)) continue;
     // His own ground only (rome, 2026-11-02): the roe is the wood's, so only a
     // keeper at a wood gate speaks of it (roomId is the gate you came in by).
     if (z.world!.rooms.get(s.roomId)?.region !== "wood") continue;
-    if (now - (keeperSaid.get(s.pubkey) ?? 0) < WHITE_ROE_KEEPER_GAP_MS || !chance(WHITE_ROE_KEEPER_PER_MIN)) continue;
-    keeperSaid.set(s.pubkey, now);
+    if (said[s.pubkey] !== undefined || !chance(WHITE_ROE_KEEPER_PER_MIN)) continue;
+    said[s.pubkey] = now;
+    z.markSimDirty(); // saved in this same tick, before the world can sleep
     z.send(s, pick(WHITE_ROE_KEEPER_LINES), "amb");
   }
 }
