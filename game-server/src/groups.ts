@@ -510,10 +510,10 @@ export function rehome(z: ZoneDO, rival: Creature, home: string): void {
 }
 
 /** A land holder's beat on an intruder in its room on its own land. True when it took its turn. */
-export async function holdLand(
+export function holdLand(
   z: ZoneDO, holder: Creature, now: number,
-  flee: (c: Creature) => Promise<unknown> = (c) => creatureMoves(z, c, now, "flee", false),
-): Promise<boolean> {
+  flee?: (c: Creature) => Promise<unknown>,
+): false | Promise<boolean> {
   const line = lineOf(z, holder.templateId);
   if (!LAND_HOLDERS.has(line) || !holder.home || holder.target || holder.asleep || holder.stunned || holder.holding || holder.heldBy || holder.hidden) return false;
   if ((holder.rivalRestUntil ?? 0) > now) return false;
@@ -522,6 +522,14 @@ export async function holdLand(
   const rival = z.creaturesInRoom(roomId).find((c) => c.id !== holder.id && c.home !== holder.home && LAND_HOLDERS.has(lineOf(z, c.templateId))
     && keepsOff(z, line, lineOf(z, c.templateId)) && !c.target && !c.hidden && !c.heldBy && !c.holding && !justArrived(c, now));
   if (!rival || !chance(GROUND_CHASE_ODDS)) return false;
+  return driveOffLand(z, holder, rival, now, flee);
+}
+
+async function driveOffLand(
+  z: ZoneDO, holder: Creature, rival: Creature, now: number,
+  flee: (c: Creature) => Promise<unknown> = (c) => creatureMoves(z, c, now, "flee", false),
+): Promise<boolean> {
+  const roomId = holder.roomId;
   const world = z.world!;
   const ht = world.mobTemplates.get(holder.templateId)!, rt = world.mobTemplates.get(rival.templateId)!;
   holder.rivalRestUntil = now + RIVAL_REST_MS;
@@ -542,7 +550,7 @@ export async function holdLand(
   rival.huntAt = 0;
   rival.huntFor = undefined;
   // Only one LIVING on the land gives up its home; one passing through is just run off.
-  const livesHere = !!rival.home && z.withinRadius(rival.home, holder.home, TERRITORY_RADIUS);
+  const livesHere = !!rival.home && z.withinRadius(rival.home, holder.home!, TERRITORY_RADIUS);
   if (livesHere && (rival.drivenOff = (rival.drivenOff ?? 0) + 1) >= GROUND_DRIVEN_LEAVES) {
     rival.drivenOff = undefined;
     const home = pickHome(z, lineOf(z, rival.templateId), now, holder.home, z.regionOf(rival.home ?? rival.roomId));

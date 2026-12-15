@@ -107,7 +107,7 @@ function gates(z: ZoneDO): string[] {
 /** HOW FAR A GATE IS FROM A ROOM. While a board is being written every gate's
  *  distances are walked once and kept (2026-12-08: asking room by room pushed each
  *  other's answers out of the world's small cache, and one board took a second). */
-let gateMaps: Map<string, Map<string, number>> | null = null;
+let gateMaps: Map<string, ReadonlyMap<string, number>> | null = null;
 function gateDist(z: ZoneDO, gate: string, room: string): number {
   if (!gateMaps) return z.roomDist(gate, room);
   let m = gateMaps.get(gate);

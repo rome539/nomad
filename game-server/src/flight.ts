@@ -7,6 +7,7 @@
 // has left does not sit out its time: it flies to the next thing it eats. A bird in a fight,
 // held, hurt or asleep does not go, so flying is never an escape.
 import type { ZoneDO } from "./zone";
+import { searchRooms } from "./room-distances";
 import type { Creature } from "./zone-types";
 import { forageGround, hungers, edibleBody, eatingNow, roomFor, markArrived } from "./ai";
 import { MOUNTAIN_QUARTER_ROOMS } from "./detail";
@@ -67,14 +68,18 @@ function findFood(
   const world = z.world!;
   const summit = MOUNTAIN_QUARTER_ROOMS.summit ?? [];
   const region = z.regionOf(c.home ?? c.roomId);
-  let best: { room: string; dist: number } | undefined;
-  for (const [room, dist] of z.nearby(c.roomId, FLIGHT_RANGE)) {
-    if (best && dist >= best.dist) continue;
-    if (z.regionOf(room) !== region || !underSky(z, room) || world.entryRooms.has(room) || world.safeRooms.has(room) || summit.includes(room)) continue;
-    if (keptOff(c, room, now)) continue;
-    if (feeds(room) && hasSpace(z, room, c.templateId)) best = { room, dist };
-  }
-  return best && (nearToo || best.dist > TERRITORY_RADIUS) ? best : undefined;
+  // nearby visits rooms nearest first, in exit order for ties.
+  return searchRooms(z, c.roomId, FLIGHT_RANGE, (reach) => {
+    for (const room of reach.keys()) {
+      if (z.regionOf(room) !== region || !underSky(z, room) || world.entryRooms.has(room) || world.safeRooms.has(room) || summit.includes(room)) continue;
+      if (keptOff(c, room, now)) continue;
+      if (feeds(room) && hasSpace(z, room, c.templateId)) {
+        const dist = reach.get(room)!;
+        return nearToo || dist > TERRITORY_RADIUS ? { room, dist } : undefined;
+      }
+    }
+    return undefined;
+  });
 }
 
 /** It eats only the dead (no prey, no grazing): nothing to find on foot on the way, so near bodies are worth the flight (rome, 2026-11-07). */

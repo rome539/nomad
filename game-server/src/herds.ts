@@ -79,15 +79,22 @@ export function ratesFor(
   return [births, strays + floor];
 }
 
-/** Advance every herd to `now`. Live tick and offline catch-up both call it. */
-export function tick(z: ZoneDO, now: number, silent: boolean): void {
-  const world = z.world;
-  if (!world) return;
-  const last = z.herds.get(AT);
-  z.herds.set(AT, now);
-  if (last === undefined || now <= last) return; // the first beat only starts the clock
-  const hours = (now - last) / 3_600_000;
+// Spawn rows and the regions they belong to are fixed for a world load.
+// Arrival timers and herds use the same limits, but count live animals
+// differently (current room versus home), so neither live count is cached.
+interface SpawnCounts {
+  rows: World["mobSpawns"];
+  size: number;
+  capOf: Map<string, number>;
+  capsBand: Map<string, Map<string, number>>;
+  rowsBy: Map<string, Map<string, number>>;
+}
+const spawnCountsByWorld = new WeakMap<World, SpawnCounts>();
 
+export function spawnCounts(z: ZoneDO): SpawnCounts {
+  const world = z.world!;
+  const cached = spawnCountsByWorld.get(world);
+  if (cached && cached.rows === world.mobSpawns && cached.size === world.mobSpawns.length) return cached;
   // What the land carries, by line and region, and where each line's rows are.
   const capOf = new Map<string, number>();
   const capsBand = new Map<string, Map<string, number>>();
@@ -102,13 +109,26 @@ export function tick(z: ZoneDO, now: number, silent: boolean): void {
     if (!r) { r = new Map(); rowsBy.set(s.template_id, r); }
     r.set(s.room_id, (r.get(s.room_id) ?? 0) + 1);
   }
+  const result = { rows: world.mobSpawns, size: world.mobSpawns.length, capOf, capsBand, rowsBy };
+  spawnCountsByWorld.set(world, result);
+  return result;
+}
+
+/** Advance every herd to `now`. Live tick and offline catch-up both call it. */
+export function tick(z: ZoneDO, now: number, silent: boolean): void {
+  const world = z.world;
+  if (!world) return;
+  const last = z.herds.get(AT);
+  z.herds.set(AT, now);
+  if (last === undefined || now <= last) return; // the first beat only starts the clock
+  const hours = (now - last) / 3_600_000;
+
+  const { capOf, capsBand, rowsBy } = spawnCounts(z);
   // What is standing, counted the way the timers count it: a variant with its
   // own rows is its own line, a rolled promotion folds into its base.
   const lineOf = (id: string): string => capOf.has(id) ? id : (z.variantBase.get(id) ?? id);
   const alive = new Map<string, number>();
   const aliveBand = new Map<string, Map<string, number>>();
-  const homed = new Map<string, Map<string, number>>();
-  const mates = new Map<string, string[]>(); // "line@band" -> rooms its living members stand in
   for (const c of z.creatures.values()) {
     const line = lineOf(c.templateId);
     alive.set(line, (alive.get(line) ?? 0) + 1);
@@ -119,17 +139,30 @@ export function tick(z: ZoneDO, now: number, silent: boolean): void {
     let m = aliveBand.get(line);
     if (!m) { m = new Map(); aliveBand.set(line, m); }
     m.set(band, (m.get(band) ?? 0) + 1);
-    const at = c.home ?? c.roomId;
-    let h = homed.get(line);
-    if (!h) { h = new Map(); homed.set(line, h); }
-    h.set(at, (h.get(at) ?? 0) + 1);
-    if (z.regionOf(c.roomId) === band) { // a birth starts beside one that is home
-      const key = `${line}@${band}`;
-      const list = mates.get(key) ?? [];
-      list.push(c.roomId);
-      mates.set(key, list);
-    }
   }
+  // Most beats have no births or arrivals. Take a single snapshot of
+  // homes and possible parents only when the first one is due. Newborns
+  // occupy homes immediately but cannot parent another birth this beat.
+  let homesReady = false;
+  const homed = new Map<string, Map<string, number>>();
+  const mates = new Map<string, string[]>(); // "line@band" -> rooms its living members stand in
+  const countHomes = () => {
+    for (const c of z.creatures.values()) {
+      const line = lineOf(c.templateId);
+      const band = z.regionOf(c.home ?? c.roomId);
+      const at = c.home ?? c.roomId;
+      let h = homed.get(line);
+      if (!h) { h = new Map(); homed.set(line, h); }
+      h.set(at, (h.get(at) ?? 0) + 1);
+      if (z.regionOf(c.roomId) === band) { // a birth starts beside one that is home
+        const key = `${line}@${band}`;
+        const list = mates.get(key) ?? [];
+        list.push(c.roomId);
+        mates.set(key, list);
+      }
+    }
+    homesReady = true;
+  };
   // Who is out hunting, by region. A player at a gate is not on the ground.
   const hunters = new Map<string, number>();
   for (const s of z.sessions.values()) {
@@ -157,6 +190,7 @@ export function tick(z: ZoneDO, now: number, silent: boolean): void {
       let owed = (z.herds.get(key) ?? 0) + total * hours;
       let standing = n;
       while (owed >= 1 && standing < k && (alive.get(line) ?? 0) < (capOf.get(line) ?? 0)) {
+        if (!homesReady) countHomes();
         // An open home in this region: a room not yet holding as many of the
         // line as it has rows for. Every row full means nowhere to put it.
         const rows = [...(rowsBy.get(line) ?? new Map<string, number>())]

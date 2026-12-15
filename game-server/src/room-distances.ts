@@ -1,0 +1,157 @@
+import type { World } from "./world";
+import type { ZoneDO } from "./zone";
+
+// Bare exits only. Creature-specific door, flood and crawl rules live in routes.ts.
+type Exits = World["exits"];
+const MAX_ROWS = 64;
+
+class Graph {
+  readonly index = new Map<string, number>();
+  readonly names: string[] = [];
+  readonly edges: number[][] = [];
+  readonly incoming: number[][] = [];
+
+  constructor(readonly exits: Exits) {
+    const slot = (name: string) => {
+      let i = this.index.get(name);
+      if (i === undefined) {
+        i = this.names.length;
+        this.names.push(name);
+        this.index.set(name, i);
+        this.edges.push([]);
+        this.incoming.push([]);
+      }
+      return i;
+    };
+    for (const [from, ways] of exits) {
+      const source = slot(from);
+      for (const way of ways) {
+        const target = slot(way.to_room);
+        this.edges[source].push(target);
+        this.incoming[target].push(source);
+      }
+    }
+  }
+}
+
+// A synchronous walk uses the queue as its ordered result. Only touched
+// slots need resetting. Zero means unseen, one means the starting room.
+class Walk {
+  private readonly queue: Uint16Array | Uint32Array;
+  private readonly steps: Uint16Array | Uint32Array;
+  private count = 0;
+
+  constructor(private readonly graph: Graph) {
+    const size = graph.names.length;
+    const BufferType = size <= 65535 ? Uint16Array : Uint32Array;
+    this.queue = new BufferType(size);
+    this.steps = new BufferType(size);
+  }
+
+  run(start: number, depth: number, edgesByRoom = this.graph.edges): void {
+    const { steps, queue } = this;
+    for (let i = 0; i < this.count; i++) steps[queue[i]] = 0;
+    queue[0] = start;
+    steps[start] = 1;
+    this.count = 1;
+    for (let head = 0; head < this.count; head++) {
+      const at = queue[head], next = steps[at];
+      if (next - 1 >= depth) break;
+      const edges = edgesByRoom[at];
+      for (let i = 0; i < edges.length; i++) {
+        const to = edges[i];
+        if (steps[to]) continue;
+        steps[to] = next + 1;
+        queue[this.count++] = to;
+      }
+    }
+  }
+
+  get(name: string): number | undefined {
+    const i = this.graph.index.get(name);
+    return i === undefined || !this.steps[i] ? undefined : this.steps[i] - 1;
+  }
+
+  *keys(): IterableIterator<string> {
+    for (let i = 0; i < this.count; i++) yield this.graph.names[this.queue[i]];
+  }
+}
+
+interface Search {
+  get(room: string): number | undefined;
+  keys(): IterableIterator<string>;
+}
+
+export class RoomDistances {
+  private graph?: Graph;
+  // Forward rows use room indices. Reverse rows use the next block of indices.
+  private readonly rows = new Map<number, Walk>();
+  private lastSource = -1;
+  private scratch?: Walk;
+
+  clear(): void {
+    this.graph = undefined;
+    this.rows.clear();
+    this.lastSource = -1;
+    this.scratch = undefined;
+  }
+
+  private graphFor(exits: Exits): Graph {
+    if (this.graph?.exits !== exits) {
+      this.clear();
+      this.graph = new Graph(exits);
+    }
+    return this.graph;
+  }
+
+  distance(exits: Exits, from: string, to: string): number {
+    if (from === to) return 0;
+    const graph = this.graphFor(exits);
+    const source = graph.index.get(from), target = graph.index.get(to);
+    if (source === undefined || target === undefined) return Infinity;
+    const reverseKey = graph.names.length + target;
+    const repeatSource = source === this.lastSource;
+    this.lastSource = source;
+    const backward = this.rows.get(reverseKey);
+    if (backward) return backward.get(from) ?? Infinity;
+    const forward = this.rows.get(source);
+    if (forward) return forward.get(to) ?? Infinity;
+
+    // Many creatures hear the same sound. Walk incoming exits once from
+    // that sound so one-way paths stay directed. A creature comparing several
+    // destinations also gets a forward row on its second miss.
+    let row: Walk;
+    if (this.rows.size === MAX_ROWS) {
+      const oldest = this.rows.keys().next().value!;
+      row = this.rows.get(oldest)!;
+      this.rows.delete(oldest);
+    } else row = new Walk(graph);
+    row.run(repeatSource ? source : target, Infinity, repeatSource ? graph.edges : graph.incoming);
+    this.rows.set(repeatSource ? source : reverseKey, row);
+    return row.get(repeatSource ? to : from) ?? Infinity;
+  }
+
+  // The caller consumes the result immediately. A nested search gets a
+  // separate buffer, and a changed graph never takes an old buffer back.
+  search<T>(z: ZoneDO, from: string, depth: number, choose: (rooms: Search) => T): T {
+    const graph = this.graphFor(z.world!.exits);
+    const start = graph.index.get(from);
+    if (start === undefined) return choose(z.nearby(from, depth));
+    const walk = this.scratch ?? new Walk(graph);
+    this.scratch = undefined;
+    try {
+      walk.run(start, depth);
+      return choose(walk);
+    } finally {
+      if (this.graph === graph) this.scratch = walk;
+    }
+  }
+}
+
+// Only large, synchronous replay searches borrow storage. Ordinary nearby()
+// results can be retained by the caller, including across awaits.
+export function searchRooms<T>(z: ZoneDO, from: string, depth: number, choose: (rooms: Search) => T): T {
+  return z.replaying && z.roomDists
+    ? z.roomDists.search(z, from, depth, choose)
+    : choose(z.nearby(from, depth));
+}

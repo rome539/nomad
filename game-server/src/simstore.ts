@@ -219,8 +219,12 @@ function sortedRecord<T>(entries: [string, T][]): Record<string, T> {
 // A creature minus the churn — the dirt-judgement form.
 function stableCreatureCopy(c: Creature): Record<string, unknown> {
   const copy: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(c)) {
-    if (!VOLATILE.has(k) && v !== undefined) copy[k] = v;
+  // Every save checks every creature, even when no shard needs a write.
+  // Enumerate its own fields without building an array of key/value pairs.
+  for (const k in c) {
+    if (!Object.hasOwn(c, k) || VOLATILE.has(k)) continue;
+    const v = c[k as keyof Creature];
+    if (v !== undefined) copy[k] = v;
   }
   return copy;
 }
@@ -229,12 +233,10 @@ function byId(a: Creature, b: Creature): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-function creaturesBlob(creatures: Creature[]): string {
-  return JSON.stringify([...creatures].sort(byId));
-}
-
+// Both callers pass a private shard array (freshly parsed or bucketed).
+// Keep that array sorted for the full write if this shard has changed.
 function stableCreatures(creatures: Creature[]): string {
-  return JSON.stringify([...creatures].sort(byId).map(stableCreatureCopy));
+  return JSON.stringify(creatures.sort(byId).map(stableCreatureCopy));
 }
 
 /** Bucket the population by shard. Deterministic: the same world always
@@ -315,11 +317,11 @@ function groundBlobs(state: SimState, shardOfRoom?: (roomId: string) => string):
     if (t) b.t = t;
     const tr = (state.traces ?? {})[roomId];
     if (tr && tr.length) b.tr = tr;
-    if (!Object.keys(b).length) continue;
+    if (!b.g && !b.i && !b.c && !b.l && !b.r && !b.h && !b.s && !b.t && !b.tr) continue;
     // rooms run sorted, so every bucket fills in sorted order too
     const key = B_GROUND_PREFIX + ((shardOfRoom ? shardOfRoom(roomId) : SHARD_FALLBACK) || SHARD_FALLBACK);
     let out = buckets.get(key);
-    if (!out) { out = {}; buckets.set(key, out); }
+    if (!out) { out = Object.create(null) as Record<string, RoomBundle>; buckets.set(key, out); }
     out[roomId] = b;
   }
   const blobs = new Map<string, string>();
@@ -639,7 +641,6 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
 export function saveSim(storage: DurableObjectStorage, state: SimState, cache: SimCache, shardOfRoom?: (roomId: string) => string): void {
   const now = Date.now();
   const fullFlush = now - cache.lastFullFlushAt >= FULL_FLUSH_MS;
-  if (fullFlush) cache.lastFullFlushAt = now;
 
   const puts: [string, string][] = [];
   const cacheAs: [string, string][] = []; // what the cache should believe per put — applied ONLY after the disk commits
@@ -657,7 +658,7 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
     const key = B_CREATURES_PREFIX + shard;
     const stable = stableCreatures(list);
     if (fullFlush || cache.vals.get(key) !== stable) {
-      puts.push([key, creaturesBlob(list)]);
+      puts.push([key, JSON.stringify(list)]);
       cacheAs.push([key, stable]);
       shardAt[shard] = now;
     }
@@ -756,6 +757,7 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
     }
   });
   // The disk took it — NOW the cache may believe it.
+  if (fullFlush) cache.lastFullFlushAt = now;
   for (const [k, v] of cacheAs) cache.vals.set(k, v);
   if (wroteMeta) cache.metaWroteAt = now;
   if (wroteWalked) cache.walkedWroteAt = now;

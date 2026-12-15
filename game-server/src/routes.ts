@@ -14,7 +14,14 @@ type Row = { room_id: string; dir: string; to_room: string; key_item: string | n
 // A kept route is one small number per room (Int16Array by room index), not a Map
 // of room names: 400 Maps of 1,831 rooms held about 23 MB, and the world server
 // went over its 128 MB and was reset over and over (2026-12-03, 7:00 to 7:24 AM).
-interface Cache { stamp: string; exits: unknown; rev: Map<string, [string, Row][]>; index: Map<string, number>; dists: Map<string, Int16Array> }
+interface Cache {
+  stamp: string;
+  exits: unknown;
+  rev: Map<string, [string, Row][]>;
+  index: Map<string, number>;
+  dists: Map<string, Int16Array>;
+  queue: string[];
+}
 const caches = new WeakMap<ZoneDO, Cache>();
 const MAX_KEPT = 400;
 const UNREACHED = -1;
@@ -36,7 +43,7 @@ function cacheFor(z: ZoneDO): Cache {
       l.push([from, e]);
       rev.set(e.to_room, l);
     }
-    c = { stamp, exits: world.exits, rev, index, dists: new Map() };
+    c = { stamp, exits: world.exits, rev, index, dists: new Map(), queue: [] };
     caches.set(z, c);
   }
   return c;
@@ -51,7 +58,14 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
   const ix = cache.index;
   let arr = cache.dists.get(key);
   if (!arr) {
-    arr = new Int16Array(ix.size).fill(UNREACHED);
+    // Only numbers escape this synchronous walk. Reuse the oldest buffer
+    // once it drops out of the cache, and the same queue for every target.
+    if (cache.dists.size >= MAX_KEPT) {
+      const oldest = cache.dists.keys().next().value!;
+      arr = cache.dists.get(oldest)!;
+      cache.dists.delete(oldest);
+    } else arr = new Int16Array(ix.size);
+    arr.fill(UNREACHED);
     const flooded = new Set(swims ? [] : floodShutRooms(z));
     // walked backwards from the target: every room that has a legal step into one
     // already counted is one further
@@ -59,8 +73,10 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
     if (bi !== undefined) {
       arr[bi] = 0;
       if (!flooded.has(b)) {
-        const q = [b];
-        for (let h = 0; h < q.length; h++) {
+        const q = cache.queue;
+        q[0] = b;
+        let tail = 1;
+        for (let h = 0; h < tail; h++) {
           const to = q[h], d = arr[ix.get(to)!];
           for (const [from, e] of cache.rev.get(to) ?? []) {
             const fi = ix.get(from)!;
@@ -68,13 +84,12 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
             if (e.key_item && !z.openDoors?.has(`${from}:${e.dir}`)) continue;
             if (e.crawl && !fits) continue;
             arr[fi] = d + 1;
-            q.push(from);
+            q[tail++] = from;
           }
         }
       }
     }
     cache.dists.set(key, arr);
-    if (cache.dists.size > MAX_KEPT) cache.dists.delete(cache.dists.keys().next().value!);
   }
   const dist = { get: (id: string) => { const i = ix.get(id); return i === undefined || arr![i] === UNREACHED ? undefined : arr![i]; } };
   const d = dist.get(a);

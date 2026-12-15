@@ -35,7 +35,7 @@ try {
   };
   const state = { storage, getWebSockets: () => [], waitUntil: () => {} };
   const env = { DB: { prepare: statement, batch: async rows => Promise.all(rows.map(row => row.all())) }, RELAYS: '' };
-  const z = Object.assign(new ZoneDO(state, env), { catchUpPauseMs: 0 });
+  const z = new ZoneDO(state, env);
   await z.init('door');
   assert.ok(z.world.rooms.size > 1200);
   assert.ok(z.creatures.size > 600); // a full world, not a broken load (659 after the 2026-10-20 thinning, migs 315-318)
@@ -96,7 +96,7 @@ try {
     }
     z.seededDens.add('00000000-dead-creature-id-not-a-den'); // what an old world carried
     await z.persist();
-    const restored = Object.assign(new ZoneDO(state, env), { catchUpPauseMs: 0 });
+    const restored = new ZoneDO(state, env);
     await restored.init('door');
     assert.equal(restored.savedAt, now);
     // THE DEN LIST HOLDS DENS (2026-10-25): what is not a den is dropped on load.
@@ -122,7 +122,7 @@ try {
       await restored.persist();
       Date.now = () => wakeAt;
       const snap = (w) => [...w.creatures.values()].map((c) => `${c.id}@${c.roomId}:${Math.round(c.hp)}:${Math.round(c.hunger)}`).sort().join('|');
-      const a = Object.assign(new ZoneDO(state, env), { catchUpPauseMs: 0 });
+      const a = new ZoneDO(state, env);
       await a.init('door');
       const before = snap(a);
       assert.equal(a.savedAt, saveAt);
@@ -130,6 +130,7 @@ try {
       let sweeps = 0;
       a.applyRot = (...x) => { if (++sweeps === 2) throw new Error('forced failure on sweep two'); return rot(...x); };
       await assert.rejects(a.runCatchUp(), /sweep two/);
+      assert.equal(a.replayWalks, null, 'failure releases the replay walks');
       assert.equal(a.world, null, 'the half-replayed world is dropped');
       assert.equal(a.worldReady, false, 'and is not taken as awake');
       delete a.applyRot;
@@ -142,6 +143,7 @@ try {
       const p1 = a.runCatchUp(), p2 = a.runCatchUp();
       assert.equal(p1, p2, 'a second comer waits on the one replay');
       await p1;
+      assert.equal(a.replayWalks, null, 'success releases the replay walks');
       assert.equal(n, Math.min(Math.ceil(GAP / SIM_STEP_MS), CATCHUP_MAX_STEPS), 'the gap is replayed once');
       assert.equal(a.savedAt, wakeAt);
       Date.now = () => now;

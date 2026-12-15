@@ -7,6 +7,7 @@ import { SIG } from "./legendary";
 // boss's rage, and the migration that refills the world. Free functions over a
 // ZoneDO (its tick and combat live in zone.ts and call in here).
 import type { ZoneDO } from "./zone";
+import { searchRooms } from "./room-distances";
 import * as den from "./den";
 import * as herds from "./herds";
 import * as conditions from "./conditions";
@@ -1402,10 +1403,11 @@ function forageErrand(z: ZoneDO, creature: Creature, now: number): string | unde
   if (own.has(creature.roomId)) return (creature.forageFor = creature.roomId);
   if ((creature.forageAt ?? 0) > now && creature.forageFor) return creature.forageFor;
   creature.forageAt = now + HUNT_RECHECK_MS;
-  const out = z.nearby(creature.roomId, OWN_FORAGE_RANGE);
-  let best: string | undefined, bestD = Infinity;
-  for (const id of own) { const d = out.get(id); if (d !== undefined && d < bestD) { bestD = d; best = id; } }
-  return (creature.forageFor = best);
+  return (creature.forageFor = searchRooms(z, creature.roomId, OWN_FORAGE_RANGE, (out) => {
+    let best: string | undefined, bestD = Infinity;
+    for (const id of own) { const d = out.get(id); if (d !== undefined && d < bestD) { bestD = d; best = id; } }
+    return best;
+  }));
 }
 
 /** The follower, hungry: the nearest body with meat on it within BODY_ERRAND_RANGE (BODY_ERRANDS). */
@@ -1414,11 +1416,12 @@ export function bodyErrand(z: ZoneDO, creature: Creature): string | undefined {
   // ...only in its own region (rome, 2026-11-18: one walked out of the wood to a
   // body in the fortress and attacked a wanderer there)
   const own = z.regionOf(creature.home ?? creature.roomId);
-  let best: string | undefined, bestD = Infinity;
-  for (const [room, d] of z.nearby(creature.roomId, BODY_ERRAND_RANGE)) {
-    if (d < bestD && z.regionOf(room) === own && (z.traces.get(room) ?? []).some(edibleBody)) { bestD = d; best = room; }
-  }
-  return best;
+  return searchRooms(z, creature.roomId, BODY_ERRAND_RANGE, (out) => {
+    for (const room of out.keys()) {
+      if (z.regionOf(room) === own && z.traces.get(room)?.some(edibleBody)) return room;
+    }
+    return undefined;
+  });
 }
 
 /** The cave lion, hungry: the nearest room on its own ground with something it eats. */
@@ -1471,13 +1474,15 @@ function huntGround(z: ZoneDO, creature: Creature, now: number): string | undefi
   // there, because nothing ordinary may cross the hound's post. A deep thing
   // hunts the deep; a thing of the upper world hunts the upper world.
   const deepSide = DEEP_ROOMS.has(creature.home ?? creature.roomId);
-  const out = z.nearby(creature.roomId, HUNT_RANGE);
-  let best: string | undefined, bestD = Infinity;
-  z.creatures.forEach((c) => {
-    if (!prey.has(c.templateId)) return;
-    if (DEEP_ROOMS.has(c.roomId) !== deepSide || barred?.has(c.roomId)) return;
-    const d = out.get(c.roomId);
-    if (d !== undefined && d < bestD) { bestD = d; best = c.roomId; }
+  const best = searchRooms(z, creature.roomId, HUNT_RANGE, (out) => {
+    let room: string | undefined, bestD = Infinity;
+    z.creatures.forEach((c) => {
+      if (!prey.has(c.templateId)) return;
+      if (DEEP_ROOMS.has(c.roomId) !== deepSide || barred?.has(c.roomId)) return;
+      const d = out.get(c.roomId);
+      if (d !== undefined && d < bestD) { bestD = d; room = c.roomId; }
+    });
+    return room;
   });
   creature.huntFor = best;
   return best;
@@ -2023,7 +2028,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     creature.roomId = exit.to_room;
     markArrived(creature, now); // just in: nothing rushes it before it has been seen (PREY_SETTLE_MS)
     creature.eatingUntil = undefined; // it has walked off its meal (eatingNow)
-    z.noteCreaturesChanged(); // the room index must not remember where it stood
+    z.noteCreaturesChanged(creature); // only this creature changed rooms
     if (!creature.hidden) rattle(z, creature.roomId); // a bone rattle on a den door here hears it come
     clues.leaveTracks(z, creature, from, exit.dir, now); // under snow or in mud, it leaves prints going this way
     herds.leaveSign(z, creature, from, now); // and the round leaves its sign: where it fed, where it lay
@@ -2518,9 +2523,14 @@ function preyHere(z: ZoneDO, creature: Creature): Set<string> | null {
   for (const c of z.creaturesInRoom(creature.roomId)) {
     if ((z.variantBase.get(c.templateId) ?? c.templateId) === line) strength++;
   }
-  const set = new Set(solo ?? []);
-  for (const [prey, need] of pack) if (strength >= need) set.add(prey);
-  return set.size ? set : null;
+  // Most checks have no eligible pack prey. Copy the shared diet only
+  // when adding an actual extra target, and never mutate the base set.
+  let set: Set<string> | undefined;
+  pack.forEach((need, prey) => {
+    if (strength < need || solo?.has(prey)) return;
+    (set ??= new Set(solo ?? [])).add(prey);
+  });
+  return set ?? (solo?.size ? solo : null);
 }
 
 // A STRAY IS ANYBODY'S (rome, 2026-10-17, after an otter turned up in the
@@ -2608,7 +2618,9 @@ export function justArrived(c: Creature, now: number): boolean {
   return at !== undefined && now - at < PREY_SETTLE_MS;
 }
 
-export async function predation(z: ZoneDO, creature: Creature, now: number): Promise<boolean> {
+// An empty hunt is the common case during catch-up. Only a real encounter
+// needs a promise, since a fleeing victim can move before the next beat.
+export function predation(z: ZoneDO, creature: Creature, now: number): false | Promise<boolean> {
     const prey = preyHere(z, creature);
     const strays = huntsStrays(creature.templateId);
     if ((!prey && !strays) || creature.stunned || creature.bleedTicks) return false;
@@ -2668,6 +2680,11 @@ export async function predation(z: ZoneDO, creature: Creature, now: number): Pro
       creature.sportAt = now + SURPLUS_REARM_MS;
       if (!chance(SURPLUS_ODDS)) return false;
     }
+    return resolveHunt(z, creature, victim, now, sport);
+}
+
+async function resolveHunt(z: ZoneDO, creature: Creature, victim: Creature, now: number, sport: boolean): Promise<boolean> {
+    const world = z.world!;
     const tmpl = world.mobTemplates.get(creature.templateId)!;
     const vt = world.mobTemplates.get(victim.templateId)!;
     // MOST HUNTS FAIL (HUNT_SUCCESS). The rush is the whole of it: a miss and the
@@ -4749,23 +4766,8 @@ export function rollDen(z: ZoneDO, templateId: string, fallback: string): string
 
 export function scheduleArrivals(z: ZoneDO, now: number): void {
     const world = z.world!;
-    const caps = new Map<string, number>();
-    for (const spawn of world.mobSpawns) {
-      caps.set(spawn.template_id, (caps.get(spawn.template_id) ?? 0) + 1);
-    }
-    // A variant counts against its bloodline's cap: a den holding a dire
-    // hyena is a hyena den held, not a hyena short (or the world would refill
-    // around every promotion and swell past its caps).
-    // ...and the same counts kept BY BAND, which is what the food web actually
-    // runs on: a wolf in the wood is not fed by a crab on the shore. Both are
-    // built here, once, off data already in hand — no extra reads.
-    const capsBand = new Map<string, Map<string, number>>();
-    for (const spawn of world.mobSpawns) {
-      const band = z.regionOf(spawn.room_id);
-      let m = capsBand.get(spawn.template_id);
-      if (!m) { m = new Map(); capsBand.set(spawn.template_id, m); }
-      m.set(band, (m.get(band) ?? 0) + 1);
-    }
+    const { capOf: caps, capsBand } = herds.spawnCounts(z);
+    // Timers count a creature where it stands. Herds count it at home.
     const aliveBand = new Map<string, Map<string, number>>();
     const alive = new Map<string, number>();
     for (const c of z.creatures.values()) {
