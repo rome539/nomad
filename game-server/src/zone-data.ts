@@ -36,12 +36,15 @@ export const TICK_SLOW_LOG_MS = 1500;
 // costs ~43,200 rows/day for as long as ANY socket stays connected. But the
 // alarm only drives AMBIENT sim (wander, rot, regrow); player commands arrive
 // over the socket and never wait for it. So a LIVE world beats at TICK_MS and
-// a quiet one stretches to IDLE_TICK_MS (~2,880 rows/day) — "live" decided by
+// a quiet one stretches to IDLE_TICK_MS — "live" decided by
 // worldIsHot: a fight, someone resting, an event arc, or any command inside
 // HOT_WINDOW_MS. Big steps are safe: catchUp already fast-forwards a world
 // that slept. A hot world waiting on a quiet-length alarm re-arms early, so
 // the first swing of a fresh fight never waits on the slow beat.
 export const IDLE_TICK_MS = 15_000;
+// A pending local timer keeps a connected world resident. After it fires,
+// fewer than 10 idle seconds remain before the durable gameplay alarm.
+export const IDLE_MIDPOINT_MS = IDLE_TICK_MS / 2;
 export const HOT_WINDOW_MS = 60_000;
 // A socket silent this long isn't a player, it's a meter running — its mere
 // connection keeps the alarm chain billing. The tick puts it to sleep via the

@@ -133,7 +133,7 @@ import type { WorksPlan } from "./works";
 import { MAP_QUARTERS, QUARTER_AMBIENCE, QUARTER_DARK, DOOR_ARC_LINES, DOOR_BOARD_TOP, SIGNPOSTS, WAYSTONES, waystoneLine, wayFar } from "./detail";
 import { FORGE_STOCK,
   TURNING_BOARS,
-  TICK_MS, TICK_SIM_FLUSH_MS, TICK_SLOW_LOG_MS, IDLE_TICK_MS, HOT_WINDOW_MS, IDLE_TIMEOUT_MS, COMBAT_ROUND_MS, PLAYER_DMG_MIN, PLAYER_DMG_MAX, CRIT_CHANCE, FUMBLE_CHANCE, 
+  TICK_MS, TICK_SIM_FLUSH_MS, TICK_SLOW_LOG_MS, IDLE_TICK_MS, IDLE_MIDPOINT_MS, HOT_WINDOW_MS, IDLE_TIMEOUT_MS, COMBAT_ROUND_MS, PLAYER_DMG_MIN, PLAYER_DMG_MAX, CRIT_CHANCE, FUMBLE_CHANCE,
   GROUND_ROOTED,
   WEAPON_WEAR, ARMOR_WEAR, SEALED_WEAR_MULT, GEAR_WORN_AT, GEAR_FAILING_AT, ARMOR_K, RUST_PER_TICK, PACK_RUST_FLOOR, FLOOR_RUST_PER_HOUR, FLOOR_RUST_STEP_MS, materialDamp, MATERIAL_STONE, MATERIAL_BONE, MATERIAL_WOOD, MATERIAL_HIDE, MATERIAL_CLOTH, WOUNDED_FRACTION, WOUNDED_DMG_MULT,
   WOUNDED_FUMBLE_BONUS, WOUNDED_DROP_ODDS, AUTO_EAT_FRACTION, AMBUSH_MULT, THROW_DMG_MIN, THROW_DMG_MAX,
@@ -368,11 +368,10 @@ export class ZoneDO implements DurableObject {
   // How many failed blows a box's latch has taken since it last opened (LATCH_GIVE_STEP).
   private cacheBent = new Map<string, number>();
   private leftAt = new Map<string, number>(); // pubkey -> ms it last disconnected (a quick return is a reconnect, not an arrival)
-  // The alarm's own memory (ensureAlarm, 2026-08-22): what this DO last armed,
-  // so a per-message getAlarm read is skipped while it is still pending. Both
-  // zero after a wake — the first call falls through to the storage read once.
+  // The durable alarm always names the actual gameplay tick. Only the
+  // optional midpoint timer is disposable on a restart.
   private alarmArmedAt = 0;
-  private alarmArmedHot = false;
+  private idleTimer: number | null = null;
   public creatures = new Map<string, Creature>();
   public ground = new Map<string, string[]>(); // roomId -> item template ids
   // Items on the floor that carry per-instance state a bare template id can't:
@@ -2195,6 +2194,14 @@ export class ZoneDO implements DurableObject {
     await this.trySavePlayer(session.pubkey, session.roomId, session.hp, session);
     await this.checkpointPlayers();
     await this.persist();
+    // Leave the final alarm in place if an offline save still needs a retry.
+    if (this.sessions.size === 0 && this.state.getWebSockets().length === 0) {
+      this.clearIdleTimer();
+      if (!this.dirtySaves.size && this.alarmArmedAt > Date.now()) {
+        await this.state.storage.deleteAlarm();
+        this.alarmArmedAt = 0;
+      }
+    }
   }
 
   private async releaseLinkdead(now: number): Promise<void> {
@@ -4799,6 +4806,10 @@ export class ZoneDO implements DurableObject {
   }
 
   private async handleAlarm(): Promise<void> {
+    // Consume the deadline here, inside the queue. A command ahead of a
+    // delivered alarm must never move an overdue tick into the future.
+    this.alarmArmedAt = 0;
+    this.clearIdleTimer();
     try {
       await this.tick();
     } catch (e) {
@@ -4806,7 +4817,9 @@ export class ZoneDO implements DurableObject {
     } finally {
       // The tick's own tail persists + reschedules; this is the backstop for
       // the tick that never reached its tail. ensureAlarm is idempotent.
-      try { await this.ensureAlarm(); } catch {}
+      if (!this.alarmArmedAt) {
+        try { await this.ensureAlarm(); } catch {}
+      }
     }
   }
 
@@ -7749,7 +7762,16 @@ export class ZoneDO implements DurableObject {
     if (creature.surfaced) {
       const heart = await this.grantItem(killer, DEEP_HEART);
       if (heart) this.send(killer, `You cut the still-cold heart from ${tmpl.name}. It steams in the cold air. [the deep door will take it — while it's fresh]`, "gain big");
-      else this.send(killer, `A still-cold heart could be cut from ${tmpl.name} — but your pack is full, and it will not keep on the floor.`);
+      else {
+        // A FULL PACK DROPS IT, it is not lost (rome, 2026-12-14): the heart goes on
+        // the floor where the thing fell, cut now, and rots on the stones on the
+        // same clock as in a hand (groundHeart, sweepSpoiledHearts).
+        this.ground.set(creature.roomId, [...(this.ground.get(creature.roomId) ?? []), DEEP_HEART]);
+        this.stampFresh(creature.roomId, DEEP_HEART);
+        floorstamp.lay(this, DEEP_HEART, creature.roomId, { h: Math.floor(Date.now() / 1000) });
+        this.send(killer, `You cut the still-cold heart from ${tmpl.name}, but your pack is full, and it drops to the stones at your feet. It steams in the cold air. [the deep door will take it — while it's fresh]`, "gain big");
+        this.refreshRoomCtx(creature.roomId);
+      }
     }
 
     // Drops are provisional: the dungeon signs nothing here. The seal waits
@@ -8197,40 +8219,36 @@ export class ZoneDO implements DurableObject {
     return false;
   }
 
+  private clearIdleTimer(): void {
+    if (this.idleTimer !== null) clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+  }
+
   public async ensureAlarm(): Promise<void> {
     // The tick runs while any socket is connected — hibernated or not; a parked
     // socket is still a player in the world. Disconnected combat bodies also
     // need ticks until they fade, even after the last socket closes.
-    if (this.state.getWebSockets().length === 0
-        && ![...this.sessions.values()].some((s) => s.linkdeadUntil !== undefined)) return;
-    // Two speeds (see IDLE_TICK_MS): every setAlarm is a billed row written,
-    // so the 2s beat is for fights and fresh footsteps, not for a dungeon
-    // holding its breath.
+    const connected = this.state.getWebSockets().length > 0;
+    if (!connected) {
+      this.clearIdleTimer();
+      if (![...this.sessions.values()].some((s) => s.linkdeadUntil !== undefined)) return;
+    }
+
     const now = Date.now();
-    const hot = this.worldIsHot(now);
-    // THE ALARM'S OWN MEMORY (2026-08-22). ensureAlarm runs after EVERY
-    // message (webSocketMessage) and every tick, and getAlarm was one storage
-    // round-trip per keystroke on the shared thread. The only writer of the
-    // alarm is this function, so the DO can remember what it last armed: while
-    // that alarm is still pending and the world's heat hasn't changed, the
-    // storage read is skipped entirely. A hibernated DO wakes with no memory
-    // (both fields 0/false) and falls through to the read exactly once.
-    if (this.alarmArmedAt > now && this.alarmArmedHot === hot) return;
-    const current = await this.state.storage.getAlarm();
-    // An overdue alarm is a dead alarm (dev reloads leave them wedged) —
-    // setAlarm overwrites, so reschedule rather than trust it. A HOT world
-    // waiting on a quiet-length alarm re-arms early: the fight can't wait.
-    if (current === null || current < now || (hot && current > now + TICK_MS)) {
-      const at = now + (hot ? TICK_MS : IDLE_TICK_MS);
-      await this.state.storage.setAlarm(at);
-      this.alarmArmedAt = at;
-      this.alarmArmedHot = hot;
-    } else if (current !== null) {
-      // Not re-arming — but remember what IS pending, so a quiet spell after
-      // a hot one (or a hot one after a quiet one) doesn't re-read every
-      // message: the pending alarm is still this function's own doing.
-      this.alarmArmedAt = current;
-      this.alarmArmedHot = current <= now + TICK_MS;
+    // Only this object writes the alarm. A pending fast or overdue alarm
+    // already satisfies any request, including a command ahead of its tick.
+    if (this.alarmArmedAt && this.alarmArmedAt <= now + TICK_MS) return;
+    const current = this.alarmArmedAt || await this.state.storage.getAlarm();
+    const deadline = now + (this.worldIsHot(now) ? TICK_MS : IDLE_TICK_MS);
+    const at = current === null ? deadline : Math.min(current, deadline);
+    if (current !== at) await this.state.storage.setAlarm(at);
+    this.alarmArmedAt = at;
+    // Cloudflare can hibernate a quiet object after 10s with no pending
+    // callbacks. One local timer splits the idle gap without a storage
+    // write, world scan or gameplay tick. Losing it cannot advance the game.
+    if (!connected || at - now <= IDLE_MIDPOINT_MS) this.clearIdleTimer();
+    else if (this.idleTimer === null) {
+      this.idleTimer = setTimeout(() => { this.idleTimer = null; }, IDLE_MIDPOINT_MS);
     }
   }
 

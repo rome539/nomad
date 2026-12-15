@@ -13992,6 +13992,165 @@ try {
     assert.ok(returned.every((r) => rows(add398).includes(r)), 'each in the room 398 gave it');
     assert.equal(10 + returned.length, 16);
   });
+  await checkAsync('a surfaced kill with a full pack drops a dated heart, and only the last copy clears the grace stamp', async () => {
+    const realNow = Date.now;
+    let now = 1_800_000_000_000;
+    Date.now = () => now;
+    try {
+      const db = { prepare: () => ({ bind: () => ({ run: async () => ({ success: true }) }) }) };
+      const z = new ZoneDO({}, { DB: db });
+      const room = 'well', heart = 'deep-heart', key = heart + '@' + room;
+      const tmpl = { id: 'pale-crawler', name: 'a pale crawler', is_boss: 0 };
+      z.world = { rooms: new Map([[room, {}]]), entryRooms: new Set(), mobSpawns: [], mobKeys: [],
+        mobTemplates: new Map([[tmpl.id, tmpl]]), itemTemplates: new Map([[heart, { id: heart, slot: '' }]]) };
+      const player = { pubkey: 'p', name: 'Tester', roomId: room, items: [], kills: 0 };
+      z.packCap = () => 0;
+      for (const fn of ['fxDied', 'actorFeed', 'send', 'roomSound', 'creatureNoise', 'addTrace', 'refreshRoomCtx']) z[fn] = () => {};
+      const kill = async id => {
+        const c = { id, roomId: room, templateId: tmpl.id, surfaced: true, hp: 0 };
+        z.creatures.set(id, c);
+        await z.onCreatureDeath(player, c, tmpl);
+      };
+      const first = now;
+      await kill('first');
+      assert.equal(player.items.length, 0);
+      assert.deepEqual(z.ground.get(room), [heart]);
+      assert.equal(z.groundHeart.get(key), first / 1000);
+      now += 60_000;
+      await kill('second');
+      assert.equal(z.groundFreshAt.get(key), now);
+      z.sweepSpoiledHearts(first + 720_000, true);
+      assert.deepEqual(z.ground.get(room), [heart], 'the older heart underneath expired');
+      assert.equal(z.groundHeart.get(key), now / 1000);
+      assert.equal(z.groundFreshAt.get(key), now, 'the newer heart still has its own grace');
+      z.sweepSpoiledHearts(now + 720_000, true);
+      assert.deepEqual(z.ground.get(room), []);
+      assert.ok(!z.groundHeart.has(key) && !z.groundStack.has(key) && !z.groundFreshAt.has(key));
+      now += 721_000;
+      await kill('third');
+      z.ground.get(room).pop();
+      assert.deepEqual(T_floorstamp.lift(z, heart, room), { h: now / 1000 });
+      assert.ok(!z.groundFreshAt.has(key), 'pickup clears the final stamp too');
+      z.packCap = () => 1;
+      await kill('fourth');
+      assert.deepEqual(player.items.map(c => c.itemId), [heart], 'a free slot still takes the heart');
+      assert.deepEqual(z.ground.get(room), []);
+    } finally { Date.now = realNow; }
+  });
+
+  // Durable storage survives a restart. The local timer and ZoneDO do not.
+  async function withAlarmClock(run) {
+    const realNow = Date.now, realSet = globalThis.setTimeout, realClear = globalThis.clearTimeout;
+    let now = 100_000, pending = null, seq = 0;
+    const timers = new Map(), sockets = [{}, {}, {}], writes = [], ticks = [];
+    const storage = {
+      getAlarm: async () => pending,
+      setAlarm: async at => { pending = at; writes.push(at); },
+      deleteAlarm: async () => { pending = null; },
+    };
+    const fresh = () => {
+      const z = new ZoneDO({ getWebSockets: () => sockets, storage }, {});
+      z.tick = async () => { ticks.push(now); await z.ensureAlarm(); };
+      return z;
+    };
+    Date.now = () => now;
+    globalThis.setTimeout = (fn, delay) => { timers.set(++seq, { fn, at: now + delay }); return seq; };
+    globalThis.clearTimeout = id => timers.delete(id);
+    try {
+      await run({ zone: fresh(), sockets, writes, ticks, timers, pending: () => pending,
+        restart() { timers.clear(); return fresh(); },
+        advance(at) {
+          now = at;
+          for (const [id, timer] of timers) if (timer.at <= now) { timers.delete(id); timer.fn(); }
+        },
+        fire(z) {
+          assert.ok(pending !== null && pending <= now, 'alarm is due');
+          pending = null;
+          return z.alarm();
+        },
+      });
+    } finally {
+      Date.now = realNow;
+      globalThis.setTimeout = realSet;
+      globalThis.clearTimeout = realClear;
+    }
+  }
+  await checkAsync('quiet midpoint does no game work and leaves the durable deadline alone', () => withAlarmClock(async f => {
+    const z = f.zone;
+    await z.ensureAlarm();
+    await z.ensureAlarm();
+    assert.deepEqual(f.writes, [115_000]);
+    assert.deepEqual([...f.timers.values()].map(t => t.at), [107_500], 'one local timer for three sockets');
+    const hot = z.worldIsHot;
+    z.worldIsHot = () => assert.fail('midpoint scanned the world');
+    f.advance(108_000);
+    z.worldIsHot = hot;
+    assert.equal(f.timers.size, 0);
+    assert.deepEqual(f.ticks, []);
+    assert.deepEqual(f.writes, [115_000]);
+    f.advance(115_000);
+    await f.fire(z);
+    assert.deepEqual(f.ticks, [115_000]);
+    assert.deepEqual(f.writes, [115_000, 130_000]);
+    assert.equal(f.timers.size, 1);
+    f.sockets.length = 0;
+    const s = { pubkey: 'p', name: 'Tester', roomId: 'gate', items: [], hp: 60 };
+    z.sessions.set(s.pubkey, s);
+    for (const fn of ['trySavePlayer', 'actorFeed', 'refreshRoomCtx', 'checkpointPlayers', 'persist']) z[fn] = async () => {};
+    await z.onLeave(s);
+    assert.equal(f.pending(), null);
+    assert.equal(f.timers.size, 0, 'last departure releases the world');
+  }));
+  await checkAsync('a command finishing ahead of a queued overdue alarm cannot skip a combat tick', () => withAlarmClock(async f => {
+    const z = f.zone;
+    z.creatures.set('fox', { target: 'player' });
+    await z.ensureAlarm();
+    assert.equal(f.pending(), 102_000);
+    let release;
+    const barrier = new Promise(resolve => { release = resolve; });
+    const command = z.eventQueue.run(async () => { await barrier; await z.ensureAlarm(); });
+    f.advance(102_500);
+    const alarm = f.fire(z);
+    release();
+    await command;
+    await alarm;
+    assert.deepEqual(f.ticks, [102_500]);
+    assert.deepEqual(f.writes, [102_000, 104_500]);
+  }));
+  await checkAsync('a restart before the midpoint preserves the actual gameplay deadline', () => withAlarmClock(async f => {
+    await f.zone.ensureAlarm();
+    f.advance(101_000);
+    const cold = f.restart();
+    await cold.ensureAlarm();
+    assert.equal(f.pending(), 115_000);
+    f.advance(109_000);
+    assert.deepEqual(f.ticks, []);
+    assert.deepEqual(f.writes, [115_000]);
+    f.advance(116_000);
+    await f.fire(cold);
+    assert.deepEqual(f.ticks, [116_000]);
+  }));
+  await checkAsync('activity preempts a quiet beat on either side of the midpoint', () => withAlarmClock(async f => {
+    const z = f.zone;
+    await z.ensureAlarm();
+    f.advance(107_000);
+    z.lastCommandAt = Date.now();
+    await z.ensureAlarm();
+    assert.equal(f.timers.size, 0);
+    assert.equal(f.pending(), 109_000);
+    f.advance(109_000);
+    z.lastCommandAt = 0;
+    await f.fire(z);
+    assert.equal(f.pending(), 124_000);
+    f.advance(117_000);
+    z.creatures.set('fox', { target: 'player' });
+    await z.ensureAlarm();
+    assert.equal(f.pending(), 119_000);
+    f.advance(119_000);
+    await f.fire(z);
+    assert.deepEqual(f.ticks, [109_000, 119_000]);
+    assert.equal(f.pending(), 121_000);
+  }));
   console.log(`\n${passed} regression checks pass`);
 } finally {
   await rm(dir, { recursive: true, force: true });

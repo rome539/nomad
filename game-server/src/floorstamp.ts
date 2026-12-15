@@ -86,4 +86,6 @@ export function clear(z: ZoneDO, itemId: string, roomId: string): void {
   const k = keyOf(itemId, roomId);
   setTop(z, k, {});
   z.groundStack.delete(k);
+  // The scavenger grace belongs to the pile, so keep it until the last copy leaves.
+  z.groundFreshAt?.delete(k);
 }
