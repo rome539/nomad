@@ -28,6 +28,8 @@ export const BOSS_BADGES: Record<string, string> = {
   "stone-sleeper": "the Stone-Sleeper",
   // the stair's keeper (rome, 2026-12-04): not a boss by the book, but a badge all the same
   "three-hound": "the Three-Headed Hound",
+  // its runt cousin on the same stair (rome, 2026-12-14): a badge of its own
+  "two-hound": "the Two-Headed Hound",
 };
 
 // THE SEND, AND WHETHER IT TOOK (2026-12-10 audit). The award row was written and

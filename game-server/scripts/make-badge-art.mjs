@@ -1,7 +1,7 @@
 // The boss badges' pictures (NIP-58, src/badges.ts): each boss's own sprite,
 // its idle frame (frame 0 on every strip), trimmed and set square on a clear
 // ground. Writes public/badge/<id>.png (1024) and public/badge/<id>-256.png.
-// Run again after a boss is redrawn: node scripts/make-badge-art.mjs
+// Run again after a boss is redrawn: node scripts/make-badge-art.mjs [id ...]
 import sharp from "sharp";
 import { readFileSync, mkdirSync } from "node:fs";
 
@@ -14,9 +14,13 @@ const ids = [...list.matchAll(/^\s*"([a-z-]+)":/gm)].map((m) => m[1]);
 mkdirSync(pub + "badge", { recursive: true });
 // A badge drawn from another frame than the standing one, by the frame's name
 // in the strip's MOB_ANIM row (rome, 2026-12-04: the hound asleep on its stair).
-const BADGE_FRAME = { "three-hound": "rest", "the-drake": "bite", "the-pale-drake": "bite" };
+const BADGE_FRAME = { "three-hound": "rest", "two-hound": "rest", "the-drake": "bite", "the-pale-drake": "bite" };
+// Ids named on the command line draw only those badges (and skip old blood);
+// none named draws every one.
+const only = process.argv.slice(2);
+for (const bad of only) if (!ids.includes(bad)) throw new Error(`${bad} is not in BOSS_BADGES`);
 
-for (const id of ids) {
+for (const id of only.length ? only : ids) {
   const m = src.match(new RegExp(`\\n\\s*"${id}":\\s*\\{\\s*n:\\s*(\\d+)`));
   if (!m) throw new Error(`no MOB_ANIM row for ${id}`);
   const n = Number(m[1]);
@@ -41,7 +45,7 @@ for (const id of ids) {
 }
 
 // Old blood (badges.ts OLD_BLOOD): the wanderer with the torch, from the cards.
-for (const [size, name] of [[1024, "old-blood.png"], [256, "old-blood-256.png"]]) {
+if (!only.length) for (const [size, name] of [[1024, "old-blood.png"], [256, "old-blood-256.png"]]) {
   await sharp(pub + "card-bg/nomad.jpg").resize(size, size, { fit: "cover" }).png({ compressionLevel: 9 }).toFile(pub + "badge/" + name);
 }
-console.log("old-blood from card-bg/nomad.jpg");
+if (!only.length) console.log("old-blood from card-bg/nomad.jpg");

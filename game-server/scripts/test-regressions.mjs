@@ -10498,7 +10498,7 @@ try {
     assert.doesNotMatch(pub + zone, /"mudroom-"/, 'no room tag goes out at all');
   });
 
-  check('the deep keeps ten rat rows, not sixteen (2026-11-15)', () => {
+  check('mig 400 took six of 398\'s deep rat rows off, leaving ten (2026-11-15; 434 puts them back)', () => {
     const add = readFileSync(new URL('../migrations/398_more_rats_in_the_deep.sql', import.meta.url), 'utf8');
     const cut = readFileSync(new URL('../migrations/400_fewer_rats_in_the_deep.sql', import.meta.url), 'utf8');
     const added = [...add.matchAll(/VALUES \('(rat-deep-\d+)', 'rat'/g)].map((m) => m[1]);
@@ -12926,9 +12926,10 @@ try {
       assert.ok(existsSync(new URL(`../public/badge/${id}.png`, import.meta.url)), `${id} picture`);
       assert.ok(existsSync(new URL(`../public/badge/${id}-256.png`, import.meta.url)), `${id} thumb`);
     }
-    assert.equal(Object.keys(T_badges.BOSS_BADGES).length, 11);
+    assert.equal(Object.keys(T_badges.BOSS_BADGES).length, 12);
     assert.equal(T_badges.BOSS_BADGES['three-hound'], 'the Three-Headed Hound', 'the stair\'s hound gives a badge (2026-12-04)');
-    assert.match(readFileSync(new URL('./make-badge-art.mjs', import.meta.url), 'utf8'), /const BADGE_FRAME = \{ "three-hound": "rest", "the-drake": "bite", "the-pale-drake": "bite" \};/, 'its badge is the hound asleep');
+    assert.equal(T_badges.BOSS_BADGES['two-hound'], 'the Two-Headed Hound', 'and its runt cousin on the same stair (2026-12-14)');
+    assert.match(readFileSync(new URL('./make-badge-art.mjs', import.meta.url), 'utf8'), /const BADGE_FRAME = \{ "three-hound": "rest", "two-hound": "rest", "the-drake": "bite", "the-pale-drake": "bite" \};/, 'both hounds\' badges are the hound asleep');
     for (const out of ['the-great-crab', 'the-great-devil-crab', 'fever-rat', 'the-old-grey']) assert.ok(!T_badges.BOSS_BADGES[out], `${out} gives no badge`);
     const def = T_signBadgeDefinition(env0, T_badges.badgeDef('rat-king'));
     assert.ok(verifyEvent(def));
@@ -13981,6 +13982,15 @@ try {
     assert.match(wr, /z\.events\.set\(KEEPER_SAID, e\)/, 'kept in z.events, which is saved');
     assert.match(wr, /if \(said\[s\.pubkey\] !== undefined \|\| !chance\(WHITE_ROE_KEEPER_PER_MIN\)\) continue;\s*said\[s\.pubkey\] = now;\s*z\.markSimDirty\(\);/, 'and saved in the same tick');
     assert.match(wr, /now - said\[pk\]! >= WHITE_ROE_KEEPER_GAP_MS\) delete said\[pk\]/, 'old entries are let go once the gap is up');
+  });
+  check("the deep has sixteen rat rows again: 434 puts back the six that 400 took, in their own rooms (2026-12-14)", () => {
+    const add398 = readFileSync(new URL('../migrations/398_more_rats_in_the_deep.sql', import.meta.url), 'utf8');
+    const back = readFileSync(new URL('../migrations/434_sixteen_rats_in_the_deep.sql', import.meta.url), 'utf8');
+    const rows = (sql) => [...sql.matchAll(/VALUES \('(rat-deep-\d+)', 'rat', '([^']+)'\)/g)].map((m) => m[1] + '@' + m[2]);
+    const returned = rows(back);
+    assert.deepEqual(returned.map((r) => r.split('@')[0]), ['rat-deep-11', 'rat-deep-12', 'rat-deep-13', 'rat-deep-14', 'rat-deep-15', 'rat-deep-16']);
+    assert.ok(returned.every((r) => rows(add398).includes(r)), 'each in the room 398 gave it');
+    assert.equal(10 + returned.length, 16);
   });
   console.log(`\n${passed} regression checks pass`);
 } finally {
