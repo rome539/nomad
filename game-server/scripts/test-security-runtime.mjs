@@ -120,7 +120,11 @@ print(json.dumps(out))
        };
        window.nostr={getPublicKey:async()=>pk,signEvent:event=>window.__auditSign(event)};
      },Buffer.from(guestKey).toString('hex'),getPublicKey(extensionKey));
-     await page.goto(origin,{waitUntil:'domcontentloaded'});
+     const firstPage=await page.goto(origin,{waitUntil:'domcontentloaded'});
+     const reportPolicy=firstPage.headers()['content-security-policy-report-only'];
+     assert.match(reportPolicy,/'strict-dynamic'/);
+     const nonce=await page.$eval('script[type=module]',script=>script.nonce);
+     assert.ok(nonce&&reportPolicy.includes("'nonce-"+nonce+"'"),'the page script carries this response\'s nonce');
      await page.click('#thr-enter');
      const named=async name=>page.waitForFunction(name=>window.__auditFrames.filter(f=>f.t==='status').at(-1)?.name===name,{timeout:15000},name);
      const command=async text=>{await page.$eval('#cmd',(el,text)=>{el.value=text;el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));},text);};
@@ -133,6 +137,7 @@ print(json.dumps(out))
      const secret=nip19.nsecEncode(sk);await command('LOGIN\t'+secret);await named('AuditOne');
      assert.equal(await page.evaluate(secret=>JSON.stringify(window.__auditSent).includes(secret)||document.querySelector('#log').textContent.includes(secret),secret),false);
      assert.deepEqual(browserErrors,[]);
+     console.log('PASS: report-only script policy carries a per-response nonce.');
      console.log('PASS: actual browser boot, guest login, extension signing, logout, and uppercase/tab key import; no key in socket frames or rendered history.');
      const {checkKeySaveBrowser}=await import('./keysave-browser.mjs');
      await checkKeySaveBrowser(browser,origin,db);

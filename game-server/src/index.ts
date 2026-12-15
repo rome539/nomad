@@ -65,7 +65,9 @@ const worker = {
         if (limited) return limited;
       }
       if (m === "GET" && (pathname === "/" || pathname === "/index.html")) {
-        const page = PAGE.replace("__GOOGLE_CLIENT_ID__", GOOGLE_CLIENT_ID).replace(
+        // Nonce only the static template's scripts, before substituting configuration.
+        const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
+        const page = PAGE.replaceAll("<script", `<script nonce="${nonce}"`).replace("__GOOGLE_CLIENT_ID__", GOOGLE_CLIENT_ID).replace(
           "__GOOGLE_PICKER_KEY__",
           GOOGLE_PICKER_KEY,
         ).replace("__BUILD__", BUILD_ID);
@@ -76,6 +78,9 @@ const worker = {
             // alive; plain `same-origin` makes them fail as popup_closed.
             "cross-origin-opener-policy": "same-origin-allow-popups",
             "content-security-policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+            // Observe locally. Sending CSP reports off-page can disclose URLs and source snippets.
+            "content-security-policy-report-only": `script-src 'nonce-${nonce}' 'strict-dynamic'; script-src-attr 'none'; object-src 'none'; base-uri 'none'; report-to nomad-local`,
+            "cache-control": "no-store",
             "x-content-type-options": "nosniff",
             "referrer-policy": "strict-origin-when-cross-origin",
           },

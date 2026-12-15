@@ -2513,6 +2513,9 @@ body[data-modal-layout="classic"] :is(#bclose,#tclose,#fclose,#byclose,#bgear):h
 <body>
   <script>/* Before paint, so a picture-mode player never sees the text layout
     flash past. Wrapped because a locked-down browser throws on storage. */
+    document.addEventListener("securitypolicyviolation", function (event) {
+      if (event.disposition === "report") console.warn("[NOMAD CSP]", event.effectiveDirective);
+    });
     try { document.body.setAttribute("data-view",
       localStorage.getItem("nomad_view") === "image" && localStorage.getItem("nomad_art") === "1"
         ? "image" : "text"); } catch (e) {}</script>
@@ -6346,7 +6349,10 @@ var connectingSince = 0; // when the in-flight handshake started, so a wedged
 // LIVE socket, and this tab used to go still forever). The flag closes the
 // prologue; the readyState===1 check closes the live-wire case.
 var connecting = false;
-var CONNECT_STALL_MS = 10000;
+// 20s, was 10 (2026-12-14): the first login after a quiet night waits while the
+// world replays the night in chunks (CATCHUP_PAUSE_MS), and the socket opens only
+// when that is done; at 10s that wake could be given up on and dialled again.
+var CONNECT_STALL_MS = 20000;
 // WHO IS DIALLING, AND WHICH DIAL THIS IS. Minted once per page load and counted
 // up per dial, sent to the server on every handshake. The server needs both to
 // tell a real second window from THIS page's own abandoned handshake arriving

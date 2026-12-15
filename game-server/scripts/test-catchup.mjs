@@ -35,7 +35,7 @@ try {
   };
   const state = { storage, getWebSockets: () => [], waitUntil: () => {} };
   const env = { DB: { prepare: statement, batch: async rows => Promise.all(rows.map(row => row.all())) }, RELAYS: '' };
-  const z = new ZoneDO(state, env);
+  const z = Object.assign(new ZoneDO(state, env), { catchUpPauseMs: 0 });
   await z.init('door');
   assert.ok(z.world.rooms.size > 1200);
   assert.ok(z.creatures.size > 600); // a full world, not a broken load (659 after the 2026-10-20 thinning, migs 315-318)
@@ -96,7 +96,7 @@ try {
     }
     z.seededDens.add('00000000-dead-creature-id-not-a-den'); // what an old world carried
     await z.persist();
-    const restored = new ZoneDO(state, env);
+    const restored = Object.assign(new ZoneDO(state, env), { catchUpPauseMs: 0 });
     await restored.init('door');
     assert.equal(restored.savedAt, now);
     // THE DEN LIST HOLDS DENS (2026-10-25): what is not a den is dropped on load.
@@ -122,7 +122,7 @@ try {
       await restored.persist();
       Date.now = () => wakeAt;
       const snap = (w) => [...w.creatures.values()].map((c) => `${c.id}@${c.roomId}:${Math.round(c.hp)}:${Math.round(c.hunger)}`).sort().join('|');
-      const a = new ZoneDO(state, env);
+      const a = Object.assign(new ZoneDO(state, env), { catchUpPauseMs: 0 });
       await a.init('door');
       const before = snap(a);
       assert.equal(a.savedAt, saveAt);

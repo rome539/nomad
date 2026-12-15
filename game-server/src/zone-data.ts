@@ -975,6 +975,15 @@ export const SIM_STEP_MS = 60_000; // catch-up granularity
 // ecology steps; elapsed-time healing, hunger, expiry and rust still reach now.
 export const CATCHUP_MAX_STEPS = 60;
 export const CATCHUP_CAP_MS = 14 * 24 * 3_600_000;
+// THE NIGHT IN CHUNKS (2026-12-14). The replay ran its 60 steps in one burst of
+// a few seconds, and the world server's memory jumped from ~53 MB to 78-100 MB
+// at every wake after a quiet night (4:17 on 12-14: 385 minutes replayed,
+// ~800 animals made and killed, half a million hunt tries). Now it stops for a
+// moment after every few steps, so what the last chunk threw away can be
+// cleared before the next one starts. The replay still finishes before anyone
+// steps into the world; the wake only takes a few seconds longer.
+export const CATCHUP_CHUNK_STEPS = 5;
+export const CATCHUP_PAUSE_MS = 500;
 // THE BUBBLE (rome, 2026-07-19): the full per-beat simulation runs only within
 // this many rooms of someone's boots. Noise carries 1 room and nothing moves
 // more than 1 room per beat, so radius 2 is the interaction range plus one beat
@@ -13777,7 +13786,7 @@ export const SURFACE_BANDS = new Set<string>(["gate", "out", "road", "wood", "mo
 // fortress's own two gates (every other gate has a region of its own), so the
 // full-moon howl reached the fortress gatehouses: everywhere on the surface
 // but the fortress hears it.
-export const HOWL_BANDS = new Set<string>([...SURFACE_BANDS].filter((b) => b !== "gate"));
+export const HOWL_BANDS = new Set<string>([...SURFACE_BANDS].filter((b) => !FORTRESS_BANDS.has(b)));
 
 // WHO ELSE HEARS IT (rome, 2026-08-10, reading the feed: the fortress was
 // nearly MUTE). Thirteen of the world's nineteen arcs spoke only to whoever was

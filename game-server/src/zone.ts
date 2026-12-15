@@ -163,7 +163,7 @@ import { FORGE_STOCK,
   SHELTER_ROOMS, YEW_ROOM, GIBBET_ROOM,
   WAKE_NOISE, RARITY_RANK,
   HOARDERS, HOARD_CARRY_CAP, HOARD_KEEP, feastCostume,
-  SCAVENGERS, trueScavenger, eatsCarrion, haulsLoot, VERMIN, DIRE_ROUSE_MS, STARVE_HUNTS_ODDS, WOUNDED_PREY_ODDS, THIEF_ROB_ODDS, MOON_THIEF_MULT, THIEF_LIFT_ODDS, THIEF_LIFT_DEFAULT, thiefWords, thiefSay, SEIZE_WORDS, BOLD_DMG_MULT, DROWNERS, SEIZE_ODDS, SEIZE_BREAK_ODDS, SEIZE_DMG_MULT, SEIZE_DROWN_ODDS, SEIZE_DROWN_FRACTION, LURKERS, ROOTED, FIREKEEPERS, PACK_CALLERS, MOON_HOWL_ODDS, MOON_KIND_ROOM, WATCH_CALLS, CANTOR_CUT_LINES, REVENANTS,
+  SCAVENGERS, trueScavenger, eatsCarrion, haulsLoot, VERMIN, DIRE_ROUSE_MS, STARVE_HUNTS_ODDS, WOUNDED_PREY_ODDS, THIEF_ROB_ODDS, MOON_THIEF_MULT, THIEF_LIFT_ODDS, THIEF_LIFT_DEFAULT, thiefWords, thiefSay, SEIZE_WORDS, BOLD_DMG_MULT, DROWNERS, SEIZE_ODDS, SEIZE_BREAK_ODDS, SEIZE_DMG_MULT, SEIZE_DROWN_ODDS, SEIZE_DROWN_FRACTION, LURKERS, ROOTED, FIREKEEPERS, MOON_KIND_ROOM, WATCH_CALLS, CANTOR_CUT_LINES, REVENANTS,
   CHAINMAN_TMPL, CHAINMAN_ROLL_MIN_MS, CHAINMAN_ROLL_MAX_MS, CHAINMAN_ODDS, CHAINMAN_STAY_MIN_MS, CHAINMAN_STAY_MAX_MS, CHAINMAN_LEAVES,
   BAD_TRAIT_POOL, BAD_TRAIT_SHARE, SECOND_TRAIT_ODDS, TEMPERED_WEAR_MULT, BRITTLE_WEAR_MULT, GREASED_RUST_MULT, PITTED_RUST_MULT, FLEECED_COLD_MULT, SODDEN_COLD_MULT, CHILL_MEND_MULT,
   REVIVE_FRAC, RISE_LIMIT, PLAYER_HIT, WEAPON_VERBS, PIERCE_TELL, PIERCE_TELL_FLESH, BLUNT_TELL, BLUNT_TELL_BONE, BLEED_TELL, BONE_DRY_TELL, CRIT_FLOURISH, CREATURE_HIT, CREATURE_VITALS, BITERS, BEAKS, COILS, SMALL_BITE, KILL_SMALL, KILL_BIG, MOB_HIT, MOB_VITALS,
@@ -172,11 +172,11 @@ import { FORGE_STOCK,
   DEEP_ROOMS, WARRENS_ROOMS, AMBIENCE, ROOM_AMBIENCE, MOTES, MOTES_ODDS, AMBIENT_COOLDOWN_MS, AMBIENT_ODDS, RECONNECT_GRACE_MS, SEAMLESS_RECONNECT_MS,
   GATEHOUSE_AMBIENT_COOLDOWN_MS, GATEHOUSE_AMBIENT_ODDS, GATEHOUSE_AMBIENT_CEILING_MS, KEEPER_DELAY_MIN_MS, KEEPER_DELAY_MAX_MS,
   DEEP_HEART, DEEP_DOOR_KEY, SURFACE_INTERVAL_MS, HEART_ROT_SEC, ALTAR_ROOMS,
-  SIM_RADIUS, SLOW_ECOLOGY_MS, CATCHUP_HUNT_BEATS_MAX, ESCAPE_TMPL,
+  SIM_RADIUS, SLOW_ECOLOGY_MS, CATCHUP_HUNT_BEATS_MAX, CATCHUP_CHUNK_STEPS, CATCHUP_PAUSE_MS, ESCAPE_TMPL,
   LB_GENRES, LB_BOSS_PTS, LB_PVP_PTS, LB_ACCOUNT_PTS, LB_CHART_PTS,
   TRAIT_POOL, TRAIT_ROLL_ODDS, KEEN_BARE_BLEED_ODDS, WEAPON_CLASS_TRAIT, TRAIT_MATERIAL, materialOf, traitAdj, traitTell, playerBleedOdds,
   POSES, GUARD_SPOIL_ODDS, GUARD_SPOIL,
-  STARVING_AT, WHITE_ROE, WALKING_DEAD, FEVER_RAT, HOWL_BANDS, bossStands, DARK_ROOMS, seesArt, ART_ROOMS, OUTDOOR_ROOMS, OUTDOOR_REGIONS, INDOOR_ROOMS, ROOF_SHOWS_OUTSIDE, CAVE_MOUTHS, MOUTH_WEATHER, FORAGE_ROOMS, FORAGE_REGIONS, FORTRESS_BANDS, SURFACE_BANDS, MOUNTAIN_HEARD_BANDS, DARK_TOUCH, PATROLS, CURE_RECIPES, COOK_RECIPES, SMOKEHOUSE_ROOM, FOOD_KEEPS, SCRAP_ID, SMELT_SCRAP_PER_IRON,
+  STARVING_AT, WHITE_ROE, WALKING_DEAD, FEVER_RAT, bossStands, DARK_ROOMS, seesArt, ART_ROOMS, OUTDOOR_ROOMS, OUTDOOR_REGIONS, INDOOR_ROOMS, ROOF_SHOWS_OUTSIDE, CAVE_MOUTHS, MOUTH_WEATHER, FORAGE_ROOMS, FORAGE_REGIONS, FORTRESS_BANDS, SURFACE_BANDS, MOUNTAIN_HEARD_BANDS, DARK_TOUCH, PATROLS, CURE_RECIPES, COOK_RECIPES, SMOKEHOUSE_ROOM, FOOD_KEEPS, SCRAP_ID, SMELT_SCRAP_PER_IRON,
   SMOKE_TORCH_ROLL_MIN_MS, SMOKE_TORCH_ROLL_MAX_MS, SMOKE_TORCH_MINT_ODDS, SMOKE_TORCH_GROUND_CAP,
   CARRION_ROLL_MIN_MS, CARRION_ROLL_MAX_MS, CARRION_MINT_ODDS, CORPSE_TRACES,
   LANTERN_ITEM, LANTERN_FAT_MS, FAT_ITEM, FAT_DROPS, isLantern, lumpMs, LEATHER_DROPS, BONE_DROPS, LEATHER_ID, BONE_BITS_ID, TORCH_ITEM, PACK_TORCH_CAP, PACK_DRESSING_CAP,
@@ -1156,6 +1156,7 @@ export class ZoneDO implements DurableObject {
   // retry would replay the same hours again on top of what is already there: the
   // half-replayed world is dropped, and the next comer wakes it again from the save.
   private catchingUp: Promise<void> | null = null;
+  catchUpPauseMs = CATCHUP_PAUSE_MS; // the stop between the replay's chunks (test-catchup sets 0)
   private owesCatchUp = false; // set when init loads a saved world (B47)
   private creaturesAt: Record<string, number> | null = null; // shard -> when its creatures were saved, for the first catch-up (B50)
   // The shard a room's creatures and floor are filed under (simstore).
@@ -1226,7 +1227,7 @@ export class ZoneDO implements DurableObject {
     // found by counting the work and the creatures each phase added or took away.
     const items = () => { let n = 0; for (const v of this.ground.values()) n += v.length; return n; };
     const traceN = () => { let n = 0; for (const v of this.traces.values()) n += v.length; return n; };
-    const W = { steps: 0, tries: 0, moves: 0, sweep: 0, regrow: 0, arrivals: 0, herds: 0, conditions: 0 };
+    const W = { steps: 0, pauses: 0, tries: 0, moves: 0, sweep: 0, regrow: 0, arrivals: 0, herds: 0, conditions: 0 };
     const startN = this.creatures.size, startItems = items(), startTraces = traceN();
     const counted = (key: "regrow" | "arrivals" | "herds" | "conditions", f: () => void) => { const n = this.creatures.size; f(); W[key] += this.creatures.size - n; };
 
@@ -1334,10 +1335,19 @@ export class ZoneDO implements DurableObject {
       counted("conditions", () => conditions.tick(this, t, true)); // and the ground goes on doing whatever it was doing
       ai.rangePack(this, t); // the coyotes keep choosing ground while the world sleeps, and the wander above walks them to it
       verbs.noteCensus(this, t); // the census's hourly reading, through the gap too (saved by the next live tick)
+      // THE NIGHT IN CHUNKS (2026-12-14, see CATCHUP_PAUSE_MS): a moment's stop after
+      // every few steps, so what they threw away is cleared before the next. Every
+      // way into the world waits in the one eventQueue meanwhile, so nothing lands
+      // in a world half way through its night. Only while nobody is connected: a
+      // player already here would wait out every stop before their next command.
+      if (t < now && W.steps % CATCHUP_CHUNK_STEPS === 0 && this.catchUpPauseMs > 0 && this.state.getWebSockets().length === 0) {
+        W.pauses++;
+        await new Promise<void>((r) => setTimeout(r, this.catchUpPauseMs));
+      }
     }
     } finally { this.replaying = false; }
     const sg = (n: number) => (n >= 0 ? "+" : "") + n;
-    console.log(`catch-up work: ${W.steps} steps of ${Math.round(stepMs / 60_000)}min, ${W.tries} hunt tries, ${W.moves} wanders; creatures ${startN}->${this.creatures.size} (hunts+wanders ${sg(W.sweep)}, regrow ${sg(W.regrow)}, arrivals ${sg(W.arrivals)}, herds ${sg(W.herds)}, conditions ${sg(W.conditions)}); ground items ${startItems}->${items()}, traces ${startTraces}->${traceN()}`);
+    console.log(`catch-up work: ${W.steps} steps of ${Math.round(stepMs / 60_000)}min in ${W.pauses + 1} chunks, ${W.tries} hunt tries, ${W.moves} wanders; creatures ${startN}->${this.creatures.size} (hunts+wanders ${sg(W.sweep)}, regrow ${sg(W.regrow)}, arrivals ${sg(W.arrivals)}, herds ${sg(W.herds)}, conditions ${sg(W.conditions)}); ground items ${startItems}->${items()}, traces ${startTraces}->${traceN()}`);
     this.rustFloors(now, true); // the gap's whole weather on the floors, in one pass
     this.pruneTraces(now);
     this.noteCreaturesChanged(); // the whole world just moved, offline
@@ -6045,19 +6055,7 @@ export class ZoneDO implements DurableObject {
     // ...and on a full moon the wood answers it. Only at moonrise, only from
     // things with a voice, and it changes nothing at all.
     if (this.lastNightPhase !== undefined && this.lastNightPhase !== nightNow && nightNow && isFullMoon(now)) {
-      const sang = new Set<string>();
-      for (const c of this.creatures.values()) {
-        if (!PACK_CALLERS.has(c.templateId) || c.asleep || c.target) continue;
-        if (sang.has(c.roomId) || !chance(MOON_HOWL_ODDS)) continue;
-        sang.add(c.roomId);
-        this.roomFeed(c.roomId, "It puts its head back and howls up at the moon — long, and not at anything.", undefined, false, "evt");
-        this.roomSound(c.roomId, "A howl goes up {dir}, and hangs.", undefined, undefined, false, { mob: c.templateId, act: "call" });
-      }
-      if (sang.size) {
-        this.roomFeedBands(HOWL_BANDS, sang.size > 2
-          ? "The howling starts somewhere west and is answered, and answered again, until the whole wood is at it."
-          : "Somewhere out under the moon, something howls, and is answered.", "evt", true, "howl");
-      }
+      events.moonHowl(this);
     }
     // THE LAST WATCHMAN CALLS THE HOUR. He has walked the high circuit since
     // before anything here died, and at nightfall he reports the watch — to a
@@ -6212,7 +6210,7 @@ export class ZoneDO implements DurableObject {
       this.doorCloseAt.delete(key);
       if (!this.openDoors.delete(key)) continue;
       if (key === cave.RING_DOOR) { cave.ringSettles(this); continue; } // the breathing stone lies down again
-      this.roomFeedBands(FORTRESS_BANDS, "Deep below, iron grinds slowly shut. The dark has taken back its door.", undefined, true, "grind");
+      this.roomFeedBands(FORTRESS_BANDS, "Deep below, iron grinds slowly shut. The dark has taken back its door.", undefined, false, "grind"); // a boss line: never by the gatehouse fire
     }
 
     // Bodies and appetites advance by WALL-CLOCK elapsed, not the nominal
@@ -10193,10 +10191,18 @@ export class ZoneDO implements DurableObject {
   // the client can play it as well as print it - from the way it came, through
   // the wall. Only lines that name a creature or a plain kind of noise carry it;
   // the rest stay words alone.
+  // opts.heardIn, when given, is the only ground the sound may be made in or
+  // carried through: a room it rejects neither sends the sound, hears it, nor
+  // passes it on to the wind's second hop (the full-moon howl keeps out of the
+  // fortress this way, 2026-12-14). Without it, sound carries as it always has.
+  // This is player hearing only: creatures hear through creatureNoise, never here.
   public roomSound(sourceRoomId: string, template: string, excludeRoomId?: string, cls?: string, loud = false,
-    snd?: { mob?: string; act: "pipe" | "idle" | "footstep" | "rustle" | "wings" | "bigwings" | "metal" | "impact" | "murmur" | "scream" | "move" | "flee" | "feed" | "fight" | "clash" | "call" | "keys" | "whistle" | "harmonica" | "bell" | "wetbell" | "rubble" | "stoneshift" | "scurry" | "cough" }): void {
+    snd?: { mob?: string; act: "pipe" | "idle" | "footstep" | "rustle" | "wings" | "bigwings" | "metal" | "impact" | "murmur" | "scream" | "move" | "flee" | "feed" | "fight" | "clash" | "call" | "keys" | "whistle" | "harmonica" | "bell" | "wetbell" | "rubble" | "stoneshift" | "scurry" | "cough" },
+    opts?: { heardIn?: (roomId: string) => boolean }): void {
     const world = this.world;
     if (!world) return;
+    const heardIn = opts?.heardIn;
+    if (heardIn && !heardIn(sourceRoomId)) return;
     // A downpour eats sound made under it — half of what happens in the rain
     // simply never carries. (Hunting weather.)
     if (events.raining(this, sourceRoomId) && chance(RAIN_NOISE_MASK)) return;
@@ -10212,11 +10218,12 @@ export class ZoneDO implements DurableObject {
     // fire per combat blow. The reverse index maps a room to the rooms with an
     // exit INTO it — built once, cleared by the breach arc (the one thing that
     // changes exits after load, via noteExitsChanged). Keyed doors still mute
-    // below, exactly as before.
+    // below, unless open: opened by hand, or the bell door while the bell holds it
+    // (bellDoorOpen).
     for (const rid of this.adjacentTo(sourceRoomId)) {
-      if (rid === sourceRoomId || rid === excludeRoomId) continue;
+      if (rid === sourceRoomId || rid === excludeRoomId || (heardIn && !heardIn(rid))) continue;
       const toward = (world.exits.get(rid) ?? []).find(
-        (e) => e.to_room === sourceRoomId && (!e.key_item || this.openDoors.has(`${rid}:${e.dir}`)),
+        (e) => e.to_room === sourceRoomId && (!e.key_item || this.openDoors.has(`${rid}:${e.dir}`) || this.bellDoorOpen(e)),
       );
       if (!toward) continue;
       firstHop.add(rid);
@@ -10244,9 +10251,9 @@ export class ZoneDO implements DurableObject {
     if (events.windy(this, sourceRoomId) && OUTDOOR_ROOMS.has(sourceRoomId)) {
       for (const mid of firstHop) {
         for (const rid of this.adjacentTo(mid)) {
-          if (rid === mid || rid === sourceRoomId || rid === excludeRoomId || firstHop.has(rid)) continue;
+          if (rid === mid || rid === sourceRoomId || rid === excludeRoomId || firstHop.has(rid) || (heardIn && !heardIn(rid))) continue;
           const toward = (world.exits.get(rid) ?? []).find(
-            (e) => e.to_room === mid && (!e.key_item || this.openDoors.has(`${rid}:${e.dir}`)),
+            (e) => e.to_room === mid && (!e.key_item || this.openDoors.has(`${rid}:${e.dir}`) || this.bellDoorOpen(e)),
           );
           if (!toward) continue;
           const line = template.replace("{dir}", dirPhrase(toward.dir));
@@ -10260,6 +10267,13 @@ export class ZoneDO implements DurableObject {
         }
       }
     }
+  }
+
+  // THE BELL DOOR STANDS OPEN WHILE THE BELL RINGS (2026-12-14), and sound comes
+  // through it then, as `listen` has always heard it (verbs.ts). A method, not a
+  // closure in roomSound: that runs on every blow and step.
+  private bellDoorOpen(e: { key_item?: string | null }): boolean {
+    return e.key_item === BELL_DOOR_KEY && events.bellOpen(this);
   }
 
   // A fight is continuous noise; ring out at most once per window per room.

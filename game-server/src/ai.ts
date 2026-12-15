@@ -5172,7 +5172,7 @@ export function applyArrivals(z: ZoneDO, now: number, silent: boolean): void {
           z.roomFeedBands(bands, SURFACE_BANDS.has(z.regionOf(roomId))
             ? "Out west, something heavy settles back onto ground it has always kept."
             : "Deep below, iron grinds shut. Something remembers its shape.",
-            undefined, true, SURFACE_BANDS.has(z.regionOf(roomId)) ? "thud" : "grind");
+            undefined, false, SURFACE_BANDS.has(z.regionOf(roomId)) ? "thud" : "grind"); // a boss line: never by the gatehouse fire
         }
       } else if (!silent) {
         z.roomFeed(roomId, `${cap(tmpl.name)} creeps out of the dark.`, undefined, false);

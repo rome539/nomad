@@ -7036,7 +7036,7 @@ try {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const z = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     const bugle = ev.slice(ev.indexOf('function tickBugle('), ev.indexOf('\n}\n', ev.indexOf('function tickBugle(')));
-    assert.match(bugle, /z\.roomFeed\(roomId, inKeep \? call : BUGLE_FAR, undefined, false, "evt", undefined, undefined, "bugle"\);/, 'the call carries the bugle sound');
+    assert.ok(bugle.includes('text: call, cls: "evt", far: "bugle" })') && bugle.includes('text: BUGLE_FAR, cls: "evt", far: "bugle" })'), 'the call carries the bugle sound (sent once to each listener since 2026-12-14; behaviour in test-acoustics)');
     const far = pub.slice(pub.indexOf('var FAR = {'), pub.indexOf('\n};', pub.indexOf('var FAR = {')));
     assert.match(far, /\n  bugle: function \(t, o\) \{ VOX\.voc\(t, \{ f: \[\[0, 185\], \[1\.0, 178\]\]/, 'the client has the bugle, the same two notes');
     assert.doesNotMatch(far, /\n  watch: function/, 'and no sound left under the old name');
@@ -13923,13 +13923,48 @@ try {
   });
   check("the full-moon howl is not heard anywhere in the fortress, and taps reach the fortress gatehouses (2026-12-13)", () => {
     const zd = readFileSync(join(root, "zone-data.ts"), 'utf8'), zs = readFileSync(join(root, "zone.ts"), 'utf8'), ev = readFileSync(join(root, "events.ts"), 'utf8');
-    assert.match(zd, /export const HOWL_BANDS = new Set<string>\(\[\.\.\.SURFACE_BANDS\]\.filter\(\(b\) => b !== "gate"\)\);/, "the howl's bands leave out the fortress's gates");
-    assert.ok(zs.includes('this.roomFeedBands(HOWL_BANDS, sang.size > 2'), "the moon howl uses them");
+    assert.match(zd, /export const HOWL_BANDS = new Set<string>\(\[\.\.\.SURFACE_BANDS\]\.filter\(\(b\) => !FORTRESS_BANDS\.has\(b\)\)\);/, "the howl's bands leave out every fortress band");
+    assert.ok(ev.includes('z.roomFeedBands(HOWL_BANDS, sang.size > 2') && zs.includes('events.moonHowl(this);'), "the moon howl uses them (events.moonHowl since 2026-12-14; behaviour in test-acoustics)");
     const fb = zd.match(/export const FORTRESS_BANDS = new Set<string>\(\[([^\]]*)\]\)/)[1];
     const sb = zd.match(/export const SURFACE_BANDS = new Set<string>\(\[([^\]]*)\]\)/)[1];
     for (const b of fb.match(/"[a-z]+"/g)) if (sb.includes(b)) assert.equal(b, '"gate"', "no other fortress band is in the surface's: " + b);
     const tb = ev.slice(ev.indexOf("function tickBugle("), ev.indexOf("function tickBugle(") + 2600);
-    assert.ok(tb.includes('if (z.bandOf(s.roomId) !== "gate") continue;') && tb.includes('far: "bugle"'), "the bugle plays at the fortress gates, behind the door too");
+    assert.ok(tb.includes('const atGate = z.bandOf(s.roomId) === "gate";') && tb.includes('if (atGate) frame = callFrame;') && tb.includes('far: "bugle"'), "the bugle plays at the fortress gates, behind the door too (behaviour in test-acoustics)");
+  });
+  check("the night's replay runs in chunks with a stop between, only while nobody is connected, and the page waits long enough for it (2026-12-14)", () => {
+    const zd = readFileSync(join(root, "zone-data.ts"), 'utf8'), zs = readFileSync(join(root, "zone.ts"), 'utf8');
+    assert.match(zd, /export const CATCHUP_CHUNK_STEPS = 5;/, "five steps a chunk");
+    assert.match(zd, /export const CATCHUP_PAUSE_MS = 500;/, "half a second between");
+    const cu = zs.slice(zs.indexOf("private async catchUp(): Promise<void> {"), zs.indexOf("private async catchUp(): Promise<void> {") + 14000);
+    assert.ok(cu.includes("if (t < now && W.steps % CATCHUP_CHUNK_STEPS === 0 && this.catchUpPauseMs > 0 && this.state.getWebSockets().length === 0) {"), "the stop: between chunks, never after the last, never with a socket here");
+    assert.ok(cu.indexOf("await new Promise<void>((r) => setTimeout(r, this.catchUpPauseMs));") < cu.indexOf("} finally { this.replaying = false; }"), "inside the replay, before it ends");
+    const ps = readFileSync(join(root, "public.ts"), 'utf8');
+    assert.match(ps, /var CONNECT_STALL_MS = 20000;/, "the page waits out the slower wake before dialling again");
+  });
+  check("the full-moon howl stays out of the fortress at every stage, the open bell door carries sound, and the bugle reaches each listener once (2026-12-14)", () => {
+    const zs = readFileSync(join(root, "zone.ts"), 'utf8'), ev = readFileSync(join(root, "events.ts"), 'utf8');
+    const rs = zs.slice(zs.indexOf("public roomSound("), zs.indexOf("private combatNoiseAt"));
+    assert.ok(rs.includes("if (heardIn && !heardIn(sourceRoomId)) return;"), "not made in rejected ground");
+    assert.equal(rs.split("(heardIn && !heardIn(rid))").length - 1, 2, "nor heard or carried on through it, at either hop");
+    assert.ok(!rs.includes("shelteredInDen"), "a barred den still hears what is close by (2026-12-14)");
+    assert.equal(rs.split("|| this.bellDoorOpen(e))").length - 1, 2, "the bell door lets sound through while it stands open, at both hops, as listen hears it");
+    const mh = ev.slice(ev.indexOf("export function moonHowl("), ev.indexOf("export function moonHowl(") + 1600);
+    assert.ok(mh.includes("if (!howlGround(c.roomId) || sang.has(c.roomId) || !chance(MOON_HOWL_ODDS)) continue;") && mh.includes("{ heardIn: howlGround }"), "the howl's caller and its carry both keep to the howl's ground");
+    const tb = ev.slice(ev.indexOf("export function tickBugle("), ev.indexOf("export function tickBugle(") + 4000);
+    assert.ok(!tb.includes("[...z.creatures.values()]"), "the saluters are found once, not per room or per listener");
+    assert.ok(existsSync(join(root, "..", "scripts", "test-acoustics.mjs")), "the behaviour is run in test-acoustics.mjs");
+  });
+  check("the Gaunt's cries, getting loose and being put down, are not heard in the gatehouses (2026-12-14)", () => {
+    const ev = readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8');
+    const cries = ev.split('\n').filter((l) => /starving cry/.test(l) && /roomFeedBands\(/.test(l));
+    assert.equal(cries.length, 2, 'both cries found');
+    for (const l of cries) assert.match(l, /"evt", false, "cry"\)/, 'sent with carries off: ' + l.trim().slice(0, 60));
+  });
+  check("a boss coming back, its door grinding shut, is not heard in the gatehouses (2026-12-14)", () => {
+    const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(ai, /Something remembers its shape\."\s*,\s*undefined, false, SURFACE_BANDS\.has/, 'the reforming line keeps out');
+    assert.match(zone, /The dark has taken back its door\.", undefined, false, "grind"\)/, 'the door closing keeps out');
   });
   console.log(`\n${passed} regression checks pass`);
 } finally {

@@ -18,7 +18,7 @@ import { hpLabel } from "./util";
 import * as cough from "./cough";
 import { MOUNTAIN_QUARTERS } from "./detail";
 import type { ZoneDO } from "./zone";
-import type { Session, EventState } from "./zone-types";
+import type { Session, EventState, Creature } from "./zone-types";
 import { pick, randInt, uuid, chance } from "./rng";
 import * as den from "./den";
 import * as feverrat from "./feverrat";
@@ -93,6 +93,7 @@ import {
   DAY_CYCLE_MS, BUGLE_EVERY_DAYS, BUGLE_SALUTERS, BUGLE_REVEILLE, BUGLE_TAPS, BUGLE_FAR, BUGLE_SALUTE_ONE, BUGLE_SALUTE_MANY,
   WARM_ROOMS,
   PALE_DRAKE, PALE_SNOW_HOLD_MS, CAVE_STANDING_WATER,
+  PACK_CALLERS, MOON_HOWL_ODDS, HOWL_BANDS,
 } from "./zone-data";
 
 // An idle arc waits here until the roll (or the bell's hours) wakes it.
@@ -413,31 +414,45 @@ function gloamCan(z: ZoneDO, roomId: string): boolean {
 // already sounded, so a restart never blows an extra call. Nothing is caught
 // up either: a bugle nobody was in the keep to hear did nothing anyway.
 const bugleHalf = new WeakMap<ZoneDO, number>();
-function tickBugle(z: ZoneDO, now: number): void {
+export function tickBugle(z: ZoneDO, now: number): void {
   const half = Math.floor(now / (DAY_CYCLE_MS / 2));
   const last = bugleHalf.get(z);
   bugleHalf.set(z, half);
   if (last === undefined || last === half) return;
   if (Math.floor(half / 2) % BUGLE_EVERY_DAYS !== 0) return; // the garrison's off days
   const call = pick(isNight(now) ? BUGLE_TAPS : BUGLE_REVEILLE);
-  const rooms = new Set<string>();
-  for (const s of z.sessions.values()) if (!z.outOfWorld(s)) rooms.add(s.roomId);
-  // THE FORTRESS'S OWN GATES HEAR IT TOO (2026-12-13), the gatehouse behind the door
-  // included: the gate is in the keep's wall, and the watchman's call at the same
-  // nightfall already reached them. Anyone there the rooms below do not reach.
+  // WHO SALUTES, found once: the standing, awake, unhidden saluters, by room.
+  const saluting = new Map<string, Creature[]>();
+  z.creatures.forEach((c) => {
+    if (!BUGLE_SALUTERS.has(c.templateId) || c.target || c.asleep || c.hidden) return;
+    const here = saluting.get(c.roomId);
+    if (here) here.push(c); else saluting.set(c.roomId, [c]);
+  });
+  // THE SOUND, ONCE TO EACH LISTENER (2026-12-14). The fortress's own gates hear
+  // the call itself, whoever stands there and whatever they are doing: in the
+  // open, crouched over pack or lockbox, or behind the gatehouse door (the gate is
+  // in the keep's wall, and the watchman's call at the same nightfall reaches
+  // them too). The keep hears the call; a room where a saluter stands hears it
+  // far off; a barred house hears nothing of the street. Nobody else hears it.
+  const salutedRooms = new Set<string>();
+  // ...and the bugle is heard, as well as read (rome, 2026-11-05): FAR.bugle
+  const callFrame = JSON.stringify({ v: 0, kind: 24913, room: "*", text: call, cls: "evt", far: "bugle" });
+  const farFrame = JSON.stringify({ v: 0, kind: 24913, room: "*", text: BUGLE_FAR, cls: "evt", far: "bugle" });
   for (const s of z.sessions.values()) {
-    if (z.bandOf(s.roomId) !== "gate") continue;
-    if (!z.outOfWorld(s) && (keepRoom(z, s.roomId) || [...z.creatures.values()].some((c) => c.roomId === s.roomId && BUGLE_SALUTERS.has(c.templateId) && !c.target && !c.asleep && !c.hidden))) continue;
-    try { s.ws.send(JSON.stringify({ v: 0, kind: 24913, room: "*", text: call, cls: "evt", far: "bugle" })); } catch {}
+    const atGate = z.bandOf(s.roomId) === "gate";
+    let frame: string;
+    if (atGate) frame = callFrame;
+    else if (z.outOfWorld(s) || z.shelteredInDen(s.pubkey)) continue;
+    else if (keepRoom(z, s.roomId)) frame = callFrame;
+    else if (saluting.has(s.roomId)) frame = farFrame;
+    else continue;
+    try { s.ws.send(frame); } catch {}
+    if (!z.outOfWorld(s) && saluting.has(s.roomId)) salutedRooms.add(s.roomId);
   }
-  for (const roomId of rooms) {
-    const standing = [...z.creatures.values()].filter((c) => c.roomId === roomId
-      && BUGLE_SALUTERS.has(c.templateId) && !c.target && !c.asleep && !c.hidden);
-    const inKeep = keepRoom(z, roomId);
-    if (!inKeep && !standing.length) continue;
-    // ...and the bugle is heard, as well as read (rome, 2026-11-05): FAR.bugle
-    z.roomFeed(roomId, inKeep ? call : BUGLE_FAR, undefined, false, "evt", undefined, undefined, "bugle");
-    if (!standing.length) continue;
+  // THE SALUTE, SEEN: only by those standing in the room with the saluters
+  // (roomFeed's own rules: not behind the gatehouse door, not behind a bar).
+  for (const roomId of salutedRooms) {
+    const standing = saluting.get(roomId)!;
     // Counted by what they are called, not their template (two wardens of two
     // kinds are still "two hollow wardens").
     const counts = new Map<string, number>();
@@ -451,6 +466,29 @@ function tickBugle(z: ZoneDO, now: number): void {
     const line = (standing.length === 1 ? BUGLE_SALUTE_ONE : BUGLE_SALUTE_MANY).replace("{a}", cap(who));
     z.roomFeed(roomId, line, undefined, false, "amb");
     for (const t of new Set(standing.map((c) => c.templateId))) z.fxPose(roomId, t, "hold-the-salute");
+  }
+}
+
+// THE FULL MOON'S HOWL: at moonrise the wood answers it, only from things with a
+// voice, and it changes nothing at all (player hearing only: roomSound and the
+// band line move no creature, wake none, and draw none). The zone's tick calls it
+// once, on the night a full moon rises.
+// NONE OF IT INSIDE THE FORTRESS (2026-12-14): a caller standing in it does not
+// howl, and a howl out on the ground does not carry in through a gate.
+export function moonHowl(z: ZoneDO): void {
+  const howlGround = (roomId: string) => HOWL_BANDS.has(z.bandOf(roomId));
+  const sang = new Set<string>();
+  for (const c of z.creatures.values()) {
+    if (!PACK_CALLERS.has(c.templateId) || c.asleep || c.target) continue;
+    if (!howlGround(c.roomId) || sang.has(c.roomId) || !chance(MOON_HOWL_ODDS)) continue;
+    sang.add(c.roomId);
+    z.roomFeed(c.roomId, "It puts its head back and howls up at the moon — long, and not at anything.", undefined, false, "evt");
+    z.roomSound(c.roomId, "A howl goes up {dir}, and hangs.", undefined, undefined, false, { mob: c.templateId, act: "call" }, { heardIn: howlGround });
+  }
+  if (sang.size) {
+    z.roomFeedBands(HOWL_BANDS, sang.size > 2
+      ? "The howling starts somewhere west and is answered, and answered again, until the whole wood is at it."
+      : "Somewhere out under the moon, something howls, and is answered.", "evt", true, "howl");
   }
 }
 
@@ -3746,7 +3784,7 @@ export async function tickEscape(z: ZoneDO, now: number): Promise<void> {
       // Someone put it down. The world can exhale.
       st.phase = "aftermath";
       st.until = now + ESCAPE_AFTERMATH_MS;
-      z.roomFeedBands(FORTRESS_BANDS, "Far off, a long starving cry cuts short — and does not come again.", "evt", true, "cry");
+      z.roomFeedBands(FORTRESS_BANDS, "Far off, a long starving cry cuts short — and does not come again.", "evt", false, "cry"); // a boss line: never by the gatehouse fire
     } else {
       if (gaunt.nextWanderAt > now + ESCAPE_STRIDE_MAX_MS) {
         gaunt.nextWanderAt = now + randInt(ESCAPE_STRIDE_MIN_MS, ESCAPE_STRIDE_MAX_MS);
@@ -3791,7 +3829,7 @@ export async function tickEscape(z: ZoneDO, now: number): Promise<void> {
       if (phaseOf(z, "bell") !== "idle" || phaseOf(z, "tide") !== "idle") return;
       st.phase = "telegraph";
       st.until = now + ESCAPE_TELEGRAPH_MS;
-      z.roomFeedBands(FORTRESS_BANDS, "From somewhere far under the keep, a long, starving cry rolls up through the stone — and then the sound of something giving way.", "evt", true, "cry");
+      z.roomFeedBands(FORTRESS_BANDS, "From somewhere far under the keep, a long, starving cry rolls up through the stone — and then the sound of something giving way.", "evt", false, "cry"); // a boss line: never by the gatehouse fire
       break;
     }
     case "telegraph": {
