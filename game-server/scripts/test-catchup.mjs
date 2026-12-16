@@ -126,11 +126,24 @@ try {
       await a.init('door');
       const before = snap(a);
       assert.equal(a.savedAt, saveAt);
+      const room = [...a.creatures.values()].find(c => c.aloft === undefined).roomId;
+      const liveList = a.creaturesInRoom(room);
+      assert.ok(liveList.length);
+      assert.equal(a.replayRooms, null);
       const rot = a.applyRot.bind(a);
       let sweeps = 0;
-      a.applyRot = (...x) => { if (++sweeps === 2) throw new Error('forced failure on sweep two'); return rot(...x); };
+      a.applyRot = (...x) => {
+        if (++sweeps === 2) throw new Error('forced failure on sweep two');
+        assert.equal(a.byRoomMap.size, 0, 'catch-up drops the live room lists');
+        assert.equal(a.byRoomOf, null);
+        assert.notEqual(a.creaturesInRoom(room), liveList);
+        assert.equal(a.replayRooms.byRoomAt.size, a.creatures.size);
+        return rot(...x);
+      };
       await assert.rejects(a.runCatchUp(), /sweep two/);
       assert.equal(a.replayWalks, null, 'failure releases the replay walks');
+      assert.equal(a.replayRooms, null, 'failure releases the entire incremental room index');
+      assert.equal(a.byRoomMap.size, 0);
       assert.equal(a.world, null, 'the half-replayed world is dropped');
       assert.equal(a.worldReady, false, 'and is not taken as awake');
       delete a.applyRot;
@@ -139,11 +152,18 @@ try {
       assert.equal(snap(a), before, 'and from the save\'s creatures, not the half-replayed ones');
       let n = 0;
       const rot2 = a.applyRot.bind(a);
-      a.applyRot = (...x) => { n++; return rot2(...x); };
+      a.applyRot = (...x) => {
+        if (++n === 1) assert.ok(a.replayRooms, 'the retry starts a new incremental index');
+        return rot2(...x);
+      };
       const p1 = a.runCatchUp(), p2 = a.runCatchUp();
       assert.equal(p1, p2, 'a second comer waits on the one replay');
       await p1;
       assert.equal(a.replayWalks, null, 'success releases the replay walks');
+      assert.equal(a.replayRooms, null, 'success releases the entire incremental room index');
+      const expected = [...a.creatures.values()].filter(c => c.roomId === room && c.aloft === undefined);
+      assert.deepEqual(a.creaturesInRoom(room), expected, 'live queries use the final population');
+      assert.equal(a.replayRooms, null, 'live reads leave tracking off');
       assert.equal(n, Math.min(Math.ceil(GAP / SIM_STEP_MS), CATCHUP_MAX_STEPS), 'the gap is replayed once');
       assert.equal(a.savedAt, wakeAt);
       Date.now = () => now;

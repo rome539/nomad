@@ -3964,8 +3964,14 @@ try {
   check('the study chip only offers what is in the room, not a bird in the air', () => {
     const cs = readFileSync(new URL('../src/chips.ts', import.meta.url), 'utf8');
     assert.match(cs, /const firstMob = stale \? undefined : z\.creaturesInRoom\(session\.roomId\)\.find\(/, 'from the room index');
-    const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zs, /const key = c\.aloft !== undefined \? undefined : c\.roomId;/, 'which leaves out anything in the air');
+    const z = new ZoneDO({}, {});
+    const bird = { id: "bird", roomId: "summit", aloft: 0 };
+    const goat = { id: "goat", roomId: "summit" };
+    z.creatures = new Map([[bird.id, bird], [goat.id, goat]]);
+    assert.deepEqual(z.creaturesInRoom("summit"), [goat], "an airborne bird keeps its roomId but occupies no slot");
+    delete bird.aloft;
+    z.noteCreaturesChanged();
+    assert.deepEqual(z.creaturesInRoom("summit"), [bird, goat], "a landing restores the original order");
   });
   // 2026-11-07: `look slate` read out the weather where every other look in the
   // gatehouse tells you what the thing is. Now `look slate` says what the slate
@@ -14037,8 +14043,9 @@ try {
     for (const k of ["regrow", "arrivals", "herds", "conditions"]) assert.ok(body.includes(`counted("${k}"`), k + " is counted");
     assert.ok(body.includes("console.log(`catch-up work: "), "and the count is logged");
   });
-  check("the room index is mended, not rebuilt, and still answers exactly as a full rebuild did (2026-12-13)", () => {
+  for (const mode of ["live", "catchUp"]) check(`${mode} room lists match a full scan after moves, births, deaths and flight`, () => {
     const z = new ZoneDO({}, {});
+    if (mode === "catchUp") z.resetRoomIndex(mode);
     const rooms = ['r0', 'r1', 'r2', 'r3', 'r4'];
     const full = () => { const m = new Map(); for (const c of z.creatures.values()) { if (c.aloft !== undefined) continue; const l = m.get(c.roomId) ?? []; l.push(c); m.set(c.roomId, l); } return m; };
     const same = (why) => { const m = full(); for (const r of rooms) assert.deepEqual(z.creaturesInRoom(r).map((c) => c.id), (m.get(r) ?? []).map((c) => c.id), why + ' in ' + r); };
@@ -14049,11 +14056,13 @@ try {
     let seed = 7; const rnd = (k) => (seed = (seed * 16807) % 2147483647) % k;
     for (let i = 0; i < 2000; i++) {
       const all = [...z.creatures.values()], c = all[rnd(all.length)], op = rnd(6);
+      const from = c.roomId;
       if (op <= 2) c.roomId = rooms[rnd(5)];
       else if (op === 3) z.creatures.delete(c.id);
       else if (op === 4) add();
       else c.aloft = c.aloft === undefined ? 1 : undefined;
-      z.noteCreaturesChanged();
+      if (op <= 2) z.noteCreaturesChanged(c, from);
+      else z.noteCreaturesChanged();
       if (rnd(3) === 0) same('after change ' + i);
     }
     same('at the end');
@@ -14061,10 +14070,66 @@ try {
     for (const c of r) { c.roomId = 'r2'; z.noteCreaturesChanged(); z.creaturesInRoom('r2'); }
     assert.deepEqual(r.map((c) => c.id), held.map((c) => c.id), 'a list already handed out is not changed under its reader');
     const fresh = new Map([...z.creatures].map(([id, c]) => [id, { ...c }]));
-    z.creatures = fresh; z.noteCreaturesChanged(); same('a new creature map starts it over');
+    z.creatures = fresh; same('a new creature map starts it over even without an invalidation');
     assert.ok(z.creaturesInRoom('r2').every((c) => fresh.get(c.id) === c), 'and serves the new bodies, not the old');
-    const zs = readFileSync(join(root, "zone.ts"), 'utf8');
-    assert.ok(!/creaturesInRoom\(roomId: string\): Creature\[\] \{\s*if \(!this\.byRoomValid\) \{\s*const m = new Map/.test(zs), 'no full rebuild on every change');
+  });
+  check("live moves leave other rooms alone and weather never enables per-creature tracking", () => {
+    const z = new ZoneDO({}, {});
+    const a = { id: "a", roomId: "west" }, b = { id: "b", roomId: "north" };
+    z.creatures = new Map([[a.id, a], [b.id, b]]);
+    const west = z.creaturesInRoom("west"), north = z.creaturesInRoom("north");
+    const index = z.byRoomMap;
+    a.roomId = "east";
+    z.noteCreaturesChanged(a, "west");
+    assert.equal(z.byRoomValid, true, "an ordinary step needs no rebuild");
+    assert.equal(z.creaturesInRoom("north"), north);
+    assert.equal(z.creaturesInRoom("east"), west, "a lone mover reuses its list in an empty room");
+    assert.deepEqual(z.creaturesInRoom("west"), []);
+    assert.deepEqual(west, [a], "previous readers keep their list");
+    assert.equal(z.replayRooms, null);
+    z.replaying = true; // weather only
+    a.aloft = 1;
+    z.noteCreaturesChanged(a);
+    assert.equal(z.byRoomValid, false, "an unknown change is reconciled lazily");
+    assert.deepEqual(z.creaturesInRoom("east"), []);
+    assert.equal(z.creaturesInRoom("north"), north, "bulk reconciliation reuses unchanged lists");
+    assert.equal(z.byRoomMap, index);
+    assert.equal(index.size, 1, "empty rooms are removed");
+    assert.equal(z.replayRooms, null);
+  });
+  for (const mode of ["live", "catchUp"]) check(`${mode} follows map order through replacement, reinsertion and the next move`, () => {
+    const z = new ZoneDO({}, {});
+    const a = { id: "a", roomId: "r" }, b = { id: "b", roomId: "s" }, c = { id: "c", roomId: "r" };
+    z.creatures = new Map([[a.id, a], [b.id, b], [c.id, c]]);
+    if (mode === "catchUp") z.resetRoomIndex(mode);
+    const original = z.creaturesInRoom("r");
+    const replacement = { ...a };
+    z.creatures.set("a", replacement);
+    z.noteCreaturesChanged();
+    const replaced = z.creaturesInRoom("r");
+    assert.equal(replaced[0], replacement, "replacement keeps the first position");
+    assert.equal(replaced[1], c);
+    assert.equal(original[0], a, "the previous array still holds the old body");
+    b.roomId = "r";
+    z.noteCreaturesChanged(b, "s");
+    assert.deepEqual(z.creaturesInRoom("r"), [replacement, b, c]);
+    assert.deepEqual(replaced, [replacement, c]);
+    z.creatures.delete("a");
+    z.creatures.set("a", replacement);
+    z.noteCreaturesChanged();
+    assert.deepEqual(z.creaturesInRoom("r"), [b, c, replacement], "reinsertion moves the same body to the end");
+    c.roomId = "s";
+    z.noteCreaturesChanged(c, "r");
+    assert.deepEqual(z.creaturesInRoom("r"), [b, replacement]);
+    c.roomId = "r";
+    z.noteCreaturesChanged(c, "s");
+    assert.deepEqual(z.creaturesInRoom("r"), [b, c, replacement], "later steps use the revised order");
+    z.creatures.delete("a");
+    z.noteCreaturesChanged();
+    b.roomId = "s";
+    z.noteCreaturesChanged(b, "r");
+    assert.deepEqual(z.creaturesInRoom("r"), [c], "a move cannot cancel pending removals");
+    assert.deepEqual(z.creaturesInRoom("s"), [b]);
   });
   check("a night's catch-up asks the hunt beats only of animals that could take them, and the room index makes no pair per creature (2026-12-13)", () => {
     const zs = readFileSync(join(root, "zone.ts"), 'utf8'), as = readFileSync(join(root, "ai.ts"), 'utf8'), gs = readFileSync(join(root, "groups.ts"), 'utf8');
@@ -14135,18 +14200,19 @@ try {
   });
   check("a replay step keeps room order and old snapshots without rescanning every creature", () => {
     const z = new ZoneDO({}, {});
-    z.replaying = true;
-    const a = { id: "a", roomId: "west" }, b = { id: "b", roomId: "east" };
-    z.creatures = new Map([[a.id, a], [b.id, b]]);
-    const west = z.creaturesInRoom("west"), east = z.creaturesInRoom("east");
-    const gen = z.byRoomGen;
+    const a = { id: "a", roomId: "west" }, b = { id: "b", roomId: "east" }, c = { id: "c", roomId: "north" };
+    z.creatures = new Map([[a.id, a], [b.id, b], [c.id, c]]);
+    z.resetRoomIndex("catchUp");
+    const west = z.creaturesInRoom("west"), east = z.creaturesInRoom("east"), north = z.creaturesInRoom("north");
+    const gen = z.replayRooms.byRoomGen;
     a.roomId = "east";
     z.noteCreaturesChanged(a);
     assert.deepEqual(z.creaturesInRoom("west"), []);
     assert.deepEqual(z.creaturesInRoom("east"), [a, b]);
     assert.deepEqual(west, [a]);
     assert.deepEqual(east, [b]);
-    assert.equal(z.byRoomGen, gen, "a single step needs no scan");
+    assert.equal(z.replayRooms.byRoomGen, gen, "a single step needs no scan");
+    assert.equal(z.creaturesInRoom("north"), north);
     a.aloft = 1;
     z.noteCreaturesChanged(a);
     assert.deepEqual(z.creaturesInRoom("east"), [b]);
@@ -14155,7 +14221,8 @@ try {
     delete a.aloft;
     z.noteCreaturesChanged(a);
     assert.deepEqual(z.creaturesInRoom("east"), [a], "a subsequent step cannot cancel an outstanding removal");
-    assert.equal(z.byRoomGen, gen + 1);
+    assert.equal(z.replayRooms.byRoomGen, gen + 1);
+    assert.equal(z.creaturesInRoom("north"), north, "bulk reconciliation preserves untouched lists");
   });
   check("many listeners share one directed distance row and one source can compare many destinations", () => {
     const z = new ZoneDO({}, {});

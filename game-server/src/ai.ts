@@ -2027,7 +2027,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     creature.roomId = exit.to_room;
     markArrived(creature, now); // just in: nothing rushes it before it has been seen (PREY_SETTLE_MS)
     creature.eatingUntil = undefined; // it has walked off its meal (eatingNow)
-    z.noteCreaturesChanged(creature); // only this creature changed rooms
+    z.noteCreaturesChanged(creature, from); // only this creature changed rooms
     if (!creature.hidden) rattle(z, creature.roomId); // a bone rattle on a den door here hears it come
     clues.leaveTracks(z, creature, from, exit.dir, now); // under snow or in mud, it leaves prints going this way
     herds.leaveSign(z, creature, from, now); // and the round leaves its sign: where it fed, where it lay

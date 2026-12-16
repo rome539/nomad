@@ -339,6 +339,118 @@ function mixedKillsLine(kills: Trace[], now: number, ground: string, num: (k: nu
   return `${killPick([`${cap(n)} kills here.`, `${cap(n)} kills on this ground.`, `Something has made ${n} kills here.`], at, "open")} ${parts.join(" ")}`;
 }
 
+// Readers can still be iterating a room when a creature moves or dies.
+// Keep the old list until its first difference, then copy the matching prefix.
+type RoomBucket = { list: Creature[]; seen: number; writing: boolean };
+type RoomLists = Map<string, RoomBucket>;
+type ReplayPosition = { c: Creature; key: string | undefined; seq: number; gen: number };
+
+function reconcileRooms(creatures: Map<string, Creature>, rooms: RoomLists,
+    positions?: Map<string, ReplayPosition>, gen = 0): void {
+  let seq = 0;
+  creatures.forEach((c) => {
+    const key = c.aloft === undefined ? c.roomId : undefined;
+    if (positions) {
+      // Map.set on an existing id keeps its place. Delete + insert moves it
+      // to the end. Take the order directly from the map, including fliers.
+      const entry = positions.get(c.id);
+      if (entry) {
+        entry.c = c;
+        entry.key = key;
+        entry.seq = seq;
+        entry.gen = gen;
+      } else positions.set(c.id, { c, key, seq, gen });
+      seq++;
+    }
+    if (key === undefined) return;
+    const room = rooms.get(key);
+    if (!room) {
+      rooms.set(key, { list: [c], seen: 1, writing: true });
+      return;
+    }
+    if (!room.writing && room.list[room.seen] !== c) {
+      room.list = room.list.slice(0, room.seen);
+      room.writing = true;
+    }
+    if (room.writing) room.list.push(c);
+    room.seen++;
+  });
+  rooms.forEach((room, key) => {
+    if (!room.seen) { rooms.delete(key); return; }
+    if (room.seen < room.list.length) room.list = room.list.slice(0, room.seen);
+    room.seen = 0;
+    room.writing = false;
+  });
+  if (positions && positions.size > seq) {
+    for (const entry of positions.values()) {
+      if (entry.gen !== gen) positions.delete(entry.c.id);
+    }
+  }
+}
+
+// A known step changes at most two lists. A lone creature can carry its
+// entire list to an empty room without changing anything a reader holds.
+function moveBetweenRooms(rooms: RoomLists, c: Creature, from: string | undefined,
+    to: string | undefined, insertAt: number): boolean {
+  if (from === to) return from === undefined || rooms.get(from)?.list.includes(c) === true;
+  const dest = to === undefined ? undefined : rooms.get(to);
+  if (from !== undefined) {
+    const source = rooms.get(from);
+    if (!source) return false;
+    const i = source.list.indexOf(c);
+    if (i < 0) return false;
+    if (source.list.length === 1) {
+      rooms.delete(from);
+      if (to !== undefined && !dest) { rooms.set(to, source); return true; }
+    } else {
+      const next = source.list.slice();
+      next.splice(i, 1);
+      source.list = next;
+    }
+  }
+  if (dest) {
+    const next = dest.list.slice();
+    next.splice(insertAt, 0, c);
+    dest.list = next;
+  } else if (to !== undefined) rooms.set(to, { list: [c], seen: 0, writing: false });
+  return true;
+}
+
+// Only catch-up keeps per-creature positions across its many thousands of moves.
+class ReplayRoomIndex {
+  private byRoomValid = false;
+  private readonly byRoomMap: RoomLists = new Map();
+  private readonly byRoomAt = new Map<string, ReplayPosition>();
+  private byRoomGen = 0;
+  constructor(readonly creatures: Map<string, Creature>) {}
+
+  public changed(moved?: Creature): void {
+    if (moved && this.byRoomValid && this.byRoomAt.size === this.creatures.size &&
+        this.creatures.get(moved.id) === moved) {
+      const entry = this.byRoomAt.get(moved.id);
+      if (entry?.c === moved) {
+        const key = moved.aloft === undefined ? moved.roomId : undefined;
+        const dest = key === undefined ? undefined : this.byRoomMap.get(key)?.list;
+        let i = dest?.length ?? 0;
+        while (dest && i > 0 && (this.byRoomAt.get(dest[i - 1].id)?.seq ?? Infinity) > entry.seq) i--;
+        if (moveBetweenRooms(this.byRoomMap, moved, entry.key, key, i)) {
+          entry.key = key;
+          return;
+        }
+      }
+    }
+    this.byRoomValid = false;
+  }
+
+  public inRoom(roomId: string): Creature[] {
+    if (!this.byRoomValid) {
+      reconcileRooms(this.creatures, this.byRoomMap, this.byRoomAt, ++this.byRoomGen);
+      this.byRoomValid = true;
+    }
+    return this.byRoomMap.get(roomId)?.list ?? [];
+  }
+}
+
 export class ZoneDO implements DurableObject {
   private readonly eventQueue = new EventQueue();
   private readonly privateMessages = new PrivateMessages();
@@ -733,10 +845,7 @@ export class ZoneDO implements DurableObject {
   private async wakeWorld(zone: string): Promise<World> {
     // A failed replay or reseed can leave an index of the previous population.
     // Release its references before loading the replacement, even on an in-place reset.
-    this.byRoomValid = false;
-    this.byRoomOf = null;
-    this.byRoomAt.clear();
-    this.byRoomMap.clear();
+    this.resetRoomIndex("live");
     // One line per cold start, with the build it woke on, so a deploy can be
     // watched landing in the logs (rome, 2026-10-13: updates stopped showing).
     console.log("world wakes", zone, "build", BUILD_ID, "sockets", this.state.getWebSockets().length);
@@ -1194,6 +1303,7 @@ export class ZoneDO implements DurableObject {
     this.replayWalks = { version: this.exitsVersion, rooms: 0, byDepth: new Map() };
     this.replaying = true; // the night's hunts are said to empty rooms; none of it goes to the relays
     try {
+    this.resetRoomIndex("catchUp");
     while (t < now) {
       const step = Math.min(stepMs, now - t);
       t += step;
@@ -1308,6 +1418,7 @@ export class ZoneDO implements DurableObject {
     } finally {
       this.replaying = false;
       this.replayWalks = null;
+      this.resetRoomIndex("live");
     }
     const sg = (n: number) => (n >= 0 ? "+" : "") + n;
     console.log(`catch-up work: ${W.steps} steps of ${Math.round(stepMs / 60_000)}min, ${W.tries} hunt tries, ${W.moves} wanders; creatures ${startN}->${this.creatures.size} (hunts+wanders ${sg(W.sweep)}, regrow ${sg(W.regrow)}, arrivals ${sg(W.arrivals)}, herds ${sg(W.herds)}, conditions ${sg(W.conditions)}); ground items ${startItems}->${items()}, traces ${startTraces}->${traceN()}`);
@@ -4836,7 +4947,7 @@ export class ZoneDO implements DurableObject {
     // in one tick, whether from swings in the fight or creatures storming the room.
     this.blowsThisTick.clear();
     this.openedThisTick.clear();
-    this.noteCreaturesChanged(); // the room index rebuilds once per beat
+    this.noteCreaturesChanged(); // reconcile on the first room read of the beat
 
     // Players swing first — the living get initiative. You FOCUS one foe and
     // turn to the next the moment it falls (or the moment something new is on
@@ -8249,7 +8360,8 @@ export class ZoneDO implements DurableObject {
 
   // THE ROOM INDEX (2026-08-22). The combat and ctx paths used to scan ALL
   // creatures per room-scoped question — 4-6 full scans per live creature per
-  // combat round. This caches creatures by room, rebuilt lazily on demand.
+  // combat round. A step updates the two rooms and bulk changes reconcile
+  // lazily on the next read.
   //
   // INVALIDATION IS THE WHOLE CORRECTNESS STORY. A beat is not the unit: the
   // world moves DURING a tick (wander, flee, migration, the dark stepping) and
@@ -8259,108 +8371,58 @@ export class ZoneDO implements DurableObject {
   // delete, calls noteCreaturesChanged: creatureMoves, the lurker's step,
   // surfaceDeepKin, the culls, predation's kill, brood/summon/arrival births,
   // the event spawns and sweeps, the chainman, catchUp, and a throw's kill
-  // between beats. Rebuilds are still far cheaper than what they replace —
-  // a handful of mutations a beat against 4-6 scans per creature per round.
+  // between beats. Supply the previous room only for a single known move.
   // ADD A CALL WITH ANY NEW MUTATOR, or it will serve a room that has moved on.
-  //
-  // MENDED, NOT REBUILT (2026-12-13). A change used to throw the whole index away
-  // and the next read built it again from every creature: a fresh list for every
-  // room, each time. The night's catch-up makes ~40,000 changes (35,000 wanders,
-  // the births and the kills), so it built the whole index tens of thousands of
-  // times in a few seconds, and the discarded copies piled up faster than they
-  // were collected: a 473-minute replay of the morning of 12-13 peaked at 156 MB
-  // against the world's 128 MB, and the world fell over half an hour after it.
-  // During replay an ordinary step updates just its two rooms. After bulk
-  // changes a read walks the creatures once to reconcile the index. The answer is the same,
-  // order included: each room lists its creatures in the order the creature map
-  // holds them, as the full build did (the first-found rival, goat or eagle).
-  // A room whose list changes gets a NEW list, so a caller still walking the old
-  // one (a kill inside a loop over the room) walks what it was handed, as before.
   private byRoomValid = false;
-  private byRoomMap = new Map<string, Creature[]>();
-  private byRoomOf: Map<string, Creature> | null = null; // the creature map the index was built from
-  private byRoomAt = new Map<string, { c: Creature; key: string | undefined; seq: number; gen: number }>();
-  private byRoomSeq = 0;
-  private byRoomGen = 0;
-  public noteCreaturesChanged(moved?: Creature): void {
-    // A single step changes two rooms. Never mark an already dirty index
-    // clean here: births, removals and bulk changes still require the scan.
-    if (this.replaying && moved && this.byRoomValid && this.byRoomOf === this.creatures &&
-        this.byRoomAt.size === this.creatures.size && this.creatures.get(moved.id) === moved) {
-      const entry = this.byRoomAt.get(moved.id);
-      if (entry?.c === moved) {
-        this.updateRoom(moved, entry);
-        return;
+  private readonly byRoomMap: RoomLists = new Map();
+  private byRoomCount = 0;
+  private byRoomOf: Map<string, Creature> | null = null;
+  private replayRooms: ReplayRoomIndex | null = null;
+
+  // Weather replay also sets replaying. Only the creature loop needs per-id
+  // tracking. Drop the previous cache before switching modes or loading a save.
+  private resetRoomIndex(mode: "live" | "catchUp"): void {
+    this.byRoomValid = false;
+    this.byRoomOf = null;
+    this.byRoomCount = 0;
+    this.byRoomMap.clear();
+    this.replayRooms = mode === "catchUp" ? new ReplayRoomIndex(this.creatures) : null;
+  }
+
+  public noteCreaturesChanged(moved?: Creature, from?: string): void {
+    if (this.replayRooms) { this.replayRooms.changed(moved); return; }
+    if (moved && from !== undefined && this.byRoomValid && this.byRoomOf === this.creatures &&
+        this.byRoomCount === this.creatures.size && this.creatures.get(moved.id) === moved) {
+      const to = moved.aloft === undefined ? moved.roomId : undefined;
+      const dest = to === undefined ? undefined : this.byRoomMap.get(to)?.list;
+      // An occupied destination needs the mover's place in map order. Stop
+      // at the mover or the last resident, with no daytime per-id table.
+      let i = 0;
+      if (dest && from !== to) {
+        for (const c of this.creatures.values()) {
+          if (c === moved) break;
+          if (c === dest[i]) i++;
+          if (i === dest.length) break;
+        }
       }
+      if (moveBetweenRooms(this.byRoomMap, moved, from, to, i)) return;
     }
     this.byRoomValid = false;
   }
-  private updateRoom(c: Creature, entry: { key: string | undefined; seq: number }): void {
-    // Airborne creatures retain their roomId for landing but occupy no room.
-    const key = c.aloft !== undefined ? undefined : c.roomId;
-    if (entry.key === key) return;
-    if (entry.key !== undefined) this.byRoomRemove(entry.key, c);
-    if (key !== undefined) this.byRoomAdd(key, c, entry.seq);
-    entry.key = key;
-  }
-  private byRoomSeqOf(c: Creature): number { return this.byRoomAt.get(c.id)?.seq ?? Infinity; }
-  private byRoomRemove(key: string, c: Creature): void {
-    const list = this.byRoomMap.get(key);
-    const i = list ? list.indexOf(c) : -1;
-    if (!list || i < 0) return;
-    if (list.length === 1) { this.byRoomMap.delete(key); return; }
-    const next = list.slice();
-    next.splice(i, 1);
-    this.byRoomMap.set(key, next);
-  }
-  private byRoomAdd(key: string, c: Creature, seq: number): void {
-    const list = this.byRoomMap.get(key);
-    if (!list) { this.byRoomMap.set(key, [c]); return; }
-    let i = list.length;
-    while (i > 0 && this.byRoomSeqOf(list[i - 1]) > seq) i--;
-    const next = list.slice();
-    next.splice(i, 0, c);
-    this.byRoomMap.set(key, next);
-  }
+
   public creaturesInRoom(roomId: string): Creature[] {
+    if (this.replayRooms) {
+      if (this.replayRooms.creatures !== this.creatures) this.replayRooms = new ReplayRoomIndex(this.creatures);
+      return this.replayRooms.inRoom(roomId);
+    }
     if (!this.byRoomValid || this.byRoomOf !== this.creatures) {
-      // A new creature map (a load, a restore) starts the index over.
-      if (this.byRoomOf !== this.creatures) {
-        this.byRoomOf = this.creatures;
-        this.byRoomMap = new Map();
-        this.byRoomAt = new Map();
-        this.byRoomSeq = 0;
-      }
-      const gen = ++this.byRoomGen;
-      let seen = 0;
-      this.creatures.forEach((c) => {
-        seen++;
-        let e = this.byRoomAt.get(c.id);
-        if (e && e.c !== c) { // the same id on a new body: the old one goes, the new one comes in last
-          if (e.key !== undefined) this.byRoomRemove(e.key, e.c);
-          this.byRoomAt.delete(c.id);
-          e = undefined;
-        }
-        if (!e) {
-          e = { c, key: undefined, seq: ++this.byRoomSeq, gen };
-          this.byRoomAt.set(c.id, e);
-        }
-        e.gen = gen;
-        this.updateRoom(c, e);
-      });
-      // ...and the ones no longer in the world leave it. Only walked when something
-      // left: walking it as [id, entry] pairs made a throwaway pair per creature
-      // per read, ~1.9 GB over a night's catch-up (the 12-13 allocation profile).
-      if (this.byRoomAt.size > seen) {
-        for (const e of this.byRoomAt.values()) {
-          if (e.gen === gen) continue;
-          if (e.key !== undefined) this.byRoomRemove(e.key, e.c);
-          this.byRoomAt.delete(e.c.id);
-        }
-      }
+      if (this.byRoomOf !== this.creatures) this.byRoomMap.clear();
+      reconcileRooms(this.creatures, this.byRoomMap);
+      this.byRoomOf = this.creatures;
+      this.byRoomCount = this.creatures.size;
       this.byRoomValid = true;
     }
-    return this.byRoomMap.get(roomId) ?? [];
+    return this.byRoomMap.get(roomId)?.list ?? [];
   }
 
   // The room, entered: full prose the first time you see it (and on `look`),
