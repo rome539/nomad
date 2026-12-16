@@ -13477,6 +13477,12 @@ var MOB_LINE_GATE = 63;
 // Horizontal floor limits at the standing line, measured on the shared plate.
 // Its alcove walls intrude into the outer edges of every room using this image.
 var MOB_FLOOR = { "keep-passage": [14, 86] };
+// THE OVERWORKS' BODIES LIE ON THE PAVING (rome, 2026-12-15: dead mobs on the
+// overworks were not fitting). A thing that falls where it stood lies at its
+// standing depth, and here that is the foot of the battlements: the body read
+// as laid along the wall. On these pictures every body lies out on the near
+// ground, as one that fell in a crowd already does (forward * .9).
+var BODIES_AHEAD = { "fort-overworks": 1 };
 // The Back Wall's scree begins at 62% and the Kept Room's floor at 65%, both
 // well below the 55% camera lock — at the default a small creature stands with
 // its feet in the rock face or in the far wall. Same fault the corries had.
@@ -15451,6 +15457,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // creatures read this rather than lastTorch, so nothing ever blazes on a
   // hillside the picture left unlit.
   var scene = "", sky = "", tint = "", lit = false, turn = "", line = MOB_LINE_DEFAULT, dawnTorch = "", dawnTorchSrc = "";
+  var bodyAhead = false; // BODIES_AHEAD: this picture lays every body out on the near ground
   var floor = [4, 96];
   var singleLayer = false, singleClass = "";
   var seatAt = "";   // the picture's name, so a throne in it can seat its king (SEAT_ON)
@@ -15579,6 +15586,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
     if (shut || phave.indexOf(" day ") < 0) mobHour = (lit || selfLit) ? "" : pbase;
     if (mobHour === "overcast") mobHour = "after-rain";   // grey daylight: the after-rain grade is the creatures' match for it
     line = MOB_LINE[stem] || MOB_LINE_DEFAULT;   // the standing line belongs to the PICTURE
+    bodyAhead = !!BODIES_AHEAD[stem];
     seatAt = typeof SEAT_ON !== "undefined" && SEAT_ON[stem] ? stem : "";   // a throne in the picture seats its king
   }
   if (!scene && gate && GATE_PLATE[gate] !== undefined) {
@@ -15905,6 +15913,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
         mobsEl.dataset.floorLine = String(line);
         mobsEl.dataset.floorLeft = String(floor[0]);
         mobsEl.dataset.floorRight = String(floor[1]);
+        mobsEl.dataset.bodyAhead = bodyAhead ? "1" : "";
       }
       fitMobRow();
     }
@@ -18326,21 +18335,27 @@ function fitMobRow() {
   // to the crowd's middle: they lie out to the room's own walls.
   var deadL = width / 2 - (Number(mobsEl.dataset.floorRight || 96) - Number(mobsEl.dataset.floorLeft || 4)) / 100 * width / scale / 2;
   var deadR = width - deadL, laid = [];
+  var ahead = mobsEl.dataset && mobsEl.dataset.bodyAhead === "1";
   bodies.forEach(function (item, i) {
     item.fit = Math.min(1, available / (item.w * 1.12));
     var fellAt = item.el.dataset ? parseFloat(item.el.dataset.fell) : NaN;
     var w = slotW(item), lie = item.w * item.fit * .85, centre = fellAt === fellAt ? fellAt : width / 2, best = null, bestCost = Infinity;
-    for (var x0 = deadL; x0 <= deadR - w + .5; x0 += 6) {
-      var a = x0 + (w - lie) / 2, z = a + lie, cover = 0, heap = 0;
-      for (var t = 0; t < taken.length; t++) cover += Math.max(0, Math.min(z, taken[t][1]) - Math.max(a, taken[t][0]));
-      for (var u = 0; u < laid.length; u++) heap += Math.max(0, Math.min(z, laid[u][1]) - Math.max(a, laid[u][0]));
-      var cost = cover * 1000 + heap * 4 + Math.abs(x0 + w / 2 - centre);
-      if (cost < bestCost) { bestCost = cost; best = x0; }
+    // A body moving forward must avoid the living at its new depth. Only
+    // bodies staying where they fell can skip the search for clear paving.
+    var stay = !ahead && item.el.dataset && item.el.dataset.stood === "1" && fellAt === fellAt;
+    if (stay) {
+      best = Math.max(deadL, Math.min(deadR - w, fellAt - w / 2));
+    } else {
+      for (var x0 = deadL; x0 <= deadR - w + .5; x0 += 6) {
+        var a = x0 + (w - lie) / 2, z = a + lie, cover = 0, heap = 0;
+        for (var t = 0; t < taken.length; t++) cover += Math.max(0, Math.min(z, taken[t][1]) - Math.max(a, taken[t][0]));
+        for (var u = 0; u < laid.length; u++) heap += Math.max(0, Math.min(z, laid[u][1]) - Math.max(a, laid[u][0]));
+        var cost = cover * 1000 + heap * 4 + Math.abs(x0 + w / 2 - centre);
+        if (cost < bestCost) { bestCost = cost; best = x0; }
+      }
+      if (best === null) best = centre - w / 2;
     }
-    if (best === null) best = centre - w / 2;
-    var stood = item.el.dataset && item.el.dataset.stood === "1" && fellAt === fellAt;
-    if (stood) best = Math.max(deadL, Math.min(deadR - w, fellAt - w / 2));
-    put(item, best, stood ? Number(item.el.dataset.depth) || 0 : forward * .9, true, i);
+    put(item, best, stay ? Number(item.el.dataset.depth) || 0 : forward * .9, true, i);
     laid.push([best + (w - lie) / 2, best + (w + lie) / 2]);
   });
 }

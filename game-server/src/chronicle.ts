@@ -105,12 +105,43 @@ function slainIsBack(z: ZoneDO, what: string): boolean {
   return false;
 }
 
-const recentOf = new WeakMap<ZoneDO, Entry[]>();
-const toldOf = new Map<string, Set<Entry>>(); // pubkey -> what the keeper has already told them
-function recent(z: ZoneDO): Entry[] {
+type News = Entry & { clock: number };
+const recentOf = new WeakMap<ZoneDO, News[]>();
+// Resolve each boss's lifetime once per story, using this world's templates.
+function news(z: ZoneDO, e: Entry): News {
+  const clock = e.kind === "slain" ? slainClock(z, e.what) : KEEPER_FORGETS_MS;
+  return Object.assign(e, { clock });
+}
+
+// Readers belong to the story. Evicting a story or unloading its zone
+// releases its audience, even if none of those players ever returns.
+const heardBy = new WeakMap<Entry, Set<string>>();
+function recent(z: ZoneDO): News[] {
   let r = recentOf.get(z);
   if (!r) { r = []; recentOf.set(z, r); }
   return r;
+}
+
+export function clearNews(z: ZoneDO): void {
+  recentOf.delete(z);
+}
+
+// A quiet world may never fill the 200 slots. Stories also expire by age,
+// including their audience, even when nobody asks for another story.
+export function pruneExpired(z: ZoneDO, now: number): void {
+  const entries = recentOf.get(z);
+  if (!entries) return;
+  let kept = 0;
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    if (now - e.at >= e.clock) {
+      heardBy.delete(e);
+      continue;
+    }
+    if (kept !== i) entries[kept] = e;
+    kept++;
+  }
+  if (kept !== entries.length) entries.length = kept;
 }
 
 // When the world wakes: the notable rows the keeper might still be telling.
@@ -120,11 +151,15 @@ function stillHunts(z: ZoneDO, at: number): boolean {
   return false;
 }
 export async function load(z: ZoneDO): Promise<void> {
-  const since = Date.now() - KEEPER_FORGETS_MS;
+  const now = Date.now();
+  const since = now - KEEPER_FORGETS_MS;
   const rows = await z.env.DB.prepare("SELECT at, region, room_id, kind, who, what FROM chronicle WHERE notable = 1 AND at > ? ORDER BY at DESC LIMIT ?")
     .bind(since, KEEPER_KEEPS).all<{ at: number; region: string; room_id: string; kind: Kind; who: string; what: string }>()
     .catch(() => ({ results: [] as never[] }));
-  recentOf.set(z, (rows.results ?? []).reverse().map((r) => ({ at: r.at, region: r.region, room: r.room_id, kind: r.kind, who: r.who, what: r.what, notable: true })));
+  recentOf.set(z, (rows.results ?? []).reverse().map((r) => news(z, {
+    at: r.at, region: r.region, room: r.room_id, kind: r.kind, who: r.who, what: r.what, notable: true,
+  })));
+  pruneExpired(z, now);
 }
 
 function regionOfRoom(z: ZoneDO, roomId: string): string {
@@ -138,7 +173,7 @@ export function record(z: ZoneDO, roomId: string, kind: Kind, who: string, what:
   const e: Entry = { at: now, region: regionOfRoom(z, roomId), room: roomId, kind, who, what, notable };
   if (notable) {
     const r = recent(z);
-    r.push(e);
+    r.push(news(z, e));
     if (r.length > KEEPER_KEEPS) r.splice(0, r.length - KEEPER_KEEPS);
   }
   try {
@@ -284,20 +319,18 @@ export function keeperLine(e: Entry, now: number, clock = KEEPER_SLAIN_DEFAULT_M
 // told back to them.
 export function keeperNews(z: ZoneDO, session: Session, now: number): boolean {
   const all = recent(z);
-  const told = toldOf.get(session.pubkey) ?? new Set<Entry>();
-  for (const e of told) if (!all.includes(e)) told.delete(e); // forgotten rows leave the set with him
   const yours = (e: Entry) => e.who === session.name || e.what === session.name;
   // A kill is told only as its creature's LATEST, and only while it is still down.
   const latest = new Map<string, Entry>();
   for (const e of all) if (e.kind === "slain") latest.set(e.what, e); // oldest first, so the last one wins
-  const clockOf = (e: Entry) => (e.kind === "slain" ? slainClock(z, e.what) : KEEPER_FORGETS_MS);
   const live = (e: Entry) => e.kind === "man-hunter" ? stillHunts(z, e.at)
     : e.kind !== "slain" || (latest.get(e.what) === e && !slainIsBack(z, e.what));
-  const fresh = all.filter((e) => !KEEPER_DEAF_TO.has(e.region) && !told.has(e) && !yours(e) && live(e) && keeperLine(e, now, clockOf(e)));
+  const fresh = all.filter((e) => now - e.at < e.clock && !KEEPER_DEAF_TO.has(e.region) && !heardBy.get(e)?.has(session.pubkey) && !yours(e) && live(e) && keeperLine(e, now, e.clock));
   if (!fresh.length || !chance(KEEPER_NEWS_ODDS)) return false;
   const e = pick(fresh.slice(-3)); // the newest few: what is being talked about
-  told.add(e);
-  toldOf.set(session.pubkey, told);
-  z.send(session, keeperLine(e, now, clockOf(e))!, "lore");
+  let listeners = heardBy.get(e);
+  if (!listeners) { listeners = new Set(); heardBy.set(e, listeners); }
+  listeners.add(session.pubkey);
+  z.send(session, keeperLine(e, now, e.clock)!, "lore");
   return true;
 }

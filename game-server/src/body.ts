@@ -16,7 +16,8 @@
 
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
-import { type CarriedItem, hasTrait, loadContainer, setContainer, setEquipped, setItemConditions } from "./world";
+import { loadContainer } from "./containers";
+import { type CarriedItem, hasTrait, setContainer, setEquipped, setItemConditions } from "./world";
 import { BODY_HOLD_MS, BODY_SWEEP_MS } from "./zone-data";
 
 export const BODY_PREFIX = "body:";
@@ -105,7 +106,7 @@ export async function reclaim(z: ZoneDO, session: Session): Promise<boolean> {
   if (!ix(z).loaded) await load(z); // a zone just woken has not swept yet
   if (!hasBody(z, session.roomId, session.pubkey)) return false;
   const keeping = keepingOf(session.roomId);
-  const held = await loadContainer(z.env.DB, session.pubkey, keeping);
+  const held = await loadContainer(z, session.pubkey, keeping);
   if (!held.length) { forget(z, session.roomId, session.pubkey); return false; }
   const worn = new Set(((await z.env.DB.prepare("SELECT id FROM player_items WHERE pubkey = ? AND container = ? AND equipped = 1")
     .bind(session.pubkey, keeping).all<{ id: string }>()).results ?? []).map((r) => r.id));
@@ -157,7 +158,7 @@ export async function sweep(z: ZoneDO, now: number): Promise<void> {
   for (const [roomId, list] of [...i.bodies]) {
     for (const b of [...list]) {
       if (b.at > cut) continue;
-      const held = await loadContainer(z.env.DB, b.pubkey, keepingOf(roomId));
+      const held = await loadContainer(z, b.pubkey, keepingOf(roomId));
       const due = held.filter((c) => (c.containerAt ?? 0) <= cut);
       if (due.length) {
         await z.spillCarried(roomId, due);

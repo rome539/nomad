@@ -21,9 +21,10 @@ import * as jobs from "./jobs";
 import * as invites from "./invites";
 import * as inspect from "./inspect";
 import { wearClause } from "./inspect";
+import { loadContainer } from "./containers";
 import {
   equipCarried, setItemInviteCode, setEquipped, setStance, removeItemRow, insertLoot, setItemJournalId,
-  journalLoad, mapInkLoad, renamePlayer, itemAcquiredAt, savePlayer, voidMint, loadContainer,
+  journalLoad, mapInkLoad, renamePlayer, itemAcquiredAt, savePlayer, voidMint,
   loadLeaderboard, leaderboardRank, playerFoodHeal,
   setItemLoreId, setItemFuel, deedsBump, trait, hasTrait, parseTraits,
 } from "./world";
@@ -106,7 +107,7 @@ export async function cmdSmoke(z: ZoneDO, session: Session, arg = ""): Promise<v
   // The lockbox rides with you, so a tin kept in it is still at hand; the vault
   // stays behind at the gate and is not.
   if (!session.items.some((c) => CIGARETTES.has(c.itemId))
-    && !(await loadContainer(z.env.DB, session.pubkey, "lockbox")).some((c) => CIGARETTES.has(c.itemId))) {
+    && !(await loadContainer(z, session.pubkey, "lockbox")).some((c) => CIGARETTES.has(c.itemId))) {
     return z.send(session, "You pat yourself down for a smoke and come up with nothing but lint.");
   }
   z.send(session, "You work one loose and light it. The first drag steadies your hands; for a breath, the dungeon is just a room you happen to be in.", "gain");
@@ -2528,7 +2529,7 @@ function wearable(z: ZoneDO, c: CarriedItem): boolean {
 }
 export async function equipList(z: ZoneDO, session: Session): Promise<string> {
   const pack = session.items.filter((c) => wearable(z, c));
-  const box = (await loadContainer(z.env.DB, session.pubkey, "lockbox")).filter((c) => wearable(z, c));
+  const box = (await loadContainer(z, session.pubkey, "lockbox")).filter((c) => wearable(z, c));
   if (!pack.length && !box.length) return "Equip what? You have nothing to wear or wield that isn't on you already.";
   const out = ["Equip what?"];
   if (pack.length) out.push("In your pack:", ...pack.map((c) => `  ${z.gearName(c.itemId)}`));
@@ -2553,7 +2554,7 @@ export async function cmdEquip(z: ZoneDO, session: Session, arg: string): Promis
   // pack and then into your hand, and what it replaces goes back into the box.
   let putAway: CarriedItem | undefined, boxedAlready = false;
   if (!carried) {
-    const boxed = (await loadContainer(z.env.DB, session.pubkey, "lockbox")).find((c) => { const t = z.world!.itemTemplates.get(c.itemId); return fits(t, t?.name ?? ""); });
+    const boxed = (await loadContainer(z, session.pubkey, "lockbox")).find((c) => { const t = z.world!.itemTemplates.get(c.itemId); return fits(t, t?.name ?? ""); });
     const bt = boxed ? z.world!.itemTemplates.get(boxed.itemId) : undefined;
     if (boxed && bt && bt.slot !== "") {
       if (z.inCombat(session) && bt.slot !== "weapon") return z.send(session, "You cannot change your gear while something wants your blood.");
@@ -2843,7 +2844,7 @@ export async function cmdInventory(z: ZoneDO, session: Session): Promise<void> {
   if (!atGate || boarded) {
     // The lockbox rides with you, so the crouch shows it too, as the bench
     // modal's Lockbox column does anywhere; the deep keep stays at the gates.
-    const lockbox = await loadContainer(z.env.DB, session.pubkey, "lockbox");
+    const lockbox = await loadContainer(z, session.pubkey, "lockbox");
     for (const [row, n] of await lore.copyCounts(z, session, lockbox)) counts.set(row, n);
     z.roomFeed(session.roomId, `${session.name} crouches to dig through a lockbox.`, session.pubkey, false);
     return z.send(session, [
@@ -2855,8 +2856,8 @@ export async function cmdInventory(z: ZoneDO, session: Session): Promise<void> {
       "('burn <item>' to destroy it, 'drop <item>' to shed it, 'equip'/'remove' to swap gear.)",
     ].join("\n"));
   }
-  const lockbox = await loadContainer(z.env.DB, session.pubkey, "lockbox");
-  const vault = await loadContainer(z.env.DB, session.pubkey, "vault");
+  const lockbox = await loadContainer(z, session.pubkey, "lockbox");
+  const vault = await loadContainer(z, session.pubkey, "vault");
   for (const [row, n] of await lore.copyCounts(z, session, lockbox, vault)) counts.set(row, n);
   const out: string[] = [];
   out.push(...keepingLines(z, session.items, carry, session, "pack", counts));

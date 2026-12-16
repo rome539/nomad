@@ -140,6 +140,23 @@ const BOOM_LATE_MS = 60_000; // an answer not given within a minute is not given
 const BOOM_AGAIN_MS = HOUR;
 type Boom = { at: number; room: string; tune: string };
 const booms = new WeakMap<ZoneDO, Map<string, Boom>>(); // bittern id -> its answer, owed
+// Unvisited rooms and creatures that never act again cannot clear these on read.
+export function pruneExpired(z: ZoneDO, now: number): void {
+  const timers = cool.get(z);
+  if (timers) for (const [key, until] of timers) if (until <= now) timers.delete(key);
+  const rooms = marks.get(z);
+  if (rooms) for (const [room, list] of rooms) {
+    if (!list.some(m => m.until <= now)) continue;
+    const live = list.filter(m => m.until > now);
+    if (live.length) rooms.set(room, live);
+    else rooms.delete(room);
+  }
+  const pending = booms.get(z);
+  if (pending) for (const [id, answer] of pending) {
+    if (now - answer.at > BOOM_LATE_MS || !z.creatures.has(id)) pending.delete(id);
+  }
+}
+
 // Heard where sound carries: the same room, or next door through a way that is not
 // a shut keyed door (roomSound's own rule).
 function hears(z: ZoneDO, listener: string, source: string): boolean {
@@ -651,4 +668,4 @@ export function act(z: ZoneDO, c: Creature, now: number): void {
   else if (t === "wood-sloth") slothBeat(z, c, now);
 }
 
-export const T = { ready, rest, leave, marks, kills, dogBound, booms, seaSeen, poolSeen, bolting, seaBy, fedBy, exitsSeen, SHED_ODDS, ANOINT_ODDS, SEA_ROOMS, FISHING_ROOMS, PREYS_ON, hunters };
+export const T = { ready, rest, cool, leave, marks, kills, dogBound, booms, seaSeen, poolSeen, bolting, seaBy, fedBy, exitsSeen, SHED_ODDS, ANOINT_ODDS, SEA_ROOMS, FISHING_ROOMS, PREYS_ON, hunters };

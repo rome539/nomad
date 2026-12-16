@@ -32,7 +32,8 @@
 
 import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
-import { type CarriedItem, type MobTemplate, insertLoot, loadContainer, removeItemRow, setContainer, voidMint, setItemJournalId } from "./world";
+import { loadContainer } from "./containers";
+import { type CarriedItem, type MobTemplate, insertLoot, removeItemRow, setContainer, voidMint, setItemJournalId } from "./world";
 import { randInt, pick, chance, uuid } from "./rng";
 import * as events from "./events";
 import { cap, nameMatches, isNight, isFullMoon } from "./zone-util";
@@ -690,7 +691,7 @@ export function progressLine(z: ZoneDO, t: TakenJob): string {
 async function heldRows(z: ZoneDO, s: Session, itemId: string, bound?: string): Promise<{ item: CarriedItem; boxed: boolean }[]> {
   const mine = (c: CarriedItem) => c.itemId === itemId && (bound === undefined || c.journalId === bound);
   const out = s.items.filter(mine).map((item) => ({ item, boxed: false }));
-  for (const c of await loadContainer(z.env.DB, s.pubkey, "lockbox")) if (mine(c)) out.push({ item: c, boxed: true });
+  for (const c of await loadContainer(z, s.pubkey, "lockbox")) if (mine(c)) out.push({ item: c, boxed: true });
   return out;
 }
 async function takeAway(z: ZoneDO, s: Session, row: { item: CarriedItem; boxed: boolean }): Promise<void> {
@@ -964,7 +965,7 @@ async function payMap(z: ZoneDO, s: Session, id: string, region: string): Promis
   if (given || [...z.groundInstances.values()].some((here) => here.some((g) => g.journalId === journalId))) return `${drawn} and gives it you.`;
   if (await z.grantItem(s, DETAILED_MAP, { condition: 100, journalId, rowId })) return `${drawn} and gives it you. It is in your pack.`;
   // no room in the pack: it goes in the vault, ink and all
-  const vault = await loadContainer(z.env.DB, s.pubkey, "vault");
+  const vault = await loadContainer(z, s.pubkey, "vault");
   if (z.hasRoom(vault, DETAILED_MAP, VAULT_CAP, "vault")) {
     await insertLoot(z.env.DB, rowId, s.pubkey, DETAILED_MAP, null, 100);
     await setItemJournalId(z.env.DB, rowId, journalId);
@@ -984,7 +985,7 @@ async function give(z: ZoneDO, s: Session, itemId: string, n: number, verb: stri
   let packed = 0, banked = 0, spilled = 0;
   const ids = Array.from({ length: n }, (_, i) => `${id}:${first + i}`);
   const there = await rowsThere(z, ids);
-  const vault = await loadContainer(z.env.DB, s.pubkey, "vault");
+  const vault = await loadContainer(z, s.pubkey, "vault");
   for (let i = 0; i < n; i++) {
     const k = first + i, rowId = ids[i];
     if (st.done.includes(k) || there.has(rowId)) { packed++; continue; }

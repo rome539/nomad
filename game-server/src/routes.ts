@@ -26,6 +26,9 @@ const caches = new WeakMap<ZoneDO, Cache>();
 const MAX_KEPT = 400;
 const UNREACHED = -1;
 
+// Drop obsolete distances and the old graph even if no creature asks for another route.
+export function clearRoutes(z: ZoneDO): void { caches.delete(z); }
+
 function cacheFor(z: ZoneDO): Cache {
   const world = z.world!;
   // anything that changes which ways are open: the exits themselves, a door left

@@ -8,7 +8,8 @@ import type { ZoneDO } from "./zone";
 import type { Region, World, Exit } from "./world";
 import type { Session } from "./zone-types";
 import type { CarriedItem, JournalRow } from "./world";
-import { journalLoad, journalStudy, creditAccount, creditChart, journalTraitsLoad, loadContainer, deedsLoad, setItemJournalId, mapInkLoad, mapInkAdd, setKeeperTold } from "./world";
+import { loadContainer } from "./containers";
+import { journalLoad, journalStudy, creditAccount, creditChart, journalTraitsLoad, deedsLoad, setItemJournalId, mapInkLoad, mapInkAdd, setKeeperTold } from "./world";
 import { cap, hashSeed, isNight, mulberry32, nameMatches } from "./zone-util";
 import { pick, chance } from "./rng";
 import { uuid } from "./rng";
@@ -707,7 +708,7 @@ async function whereIsJournal(z: ZoneDO, session: Session): Promise<"hand" | "st
   // a real journal is a journalId that isn't a map, or the base journal item.
   if (session.items.some((c) => (c.journalId && !NOT_A_BOOK.has(c.itemId)) || c.itemId === JOURNAL_ITEM)) return "hand";
   for (const key of ["lockbox", "vault"] as const) {
-    const held = await loadContainer(z.env.DB, session.pubkey, key);
+    const held = await loadContainer(z, session.pubkey, key);
     if (held.some((c) => c.itemId === JOURNAL_ITEM)) return "stored";
   }
   return "none";
@@ -868,7 +869,7 @@ export async function cmdJournal(z: ZoneDO, session: Session, arg = "", modal = 
   // pack. Writing still wants it in hand — see cmdStudy; this is a read only.
   if (!ids.length && z.world!.entryRooms.has(session.roomId)) {
     for (const key of ["lockbox", "vault"] as const) {
-      const held = await loadContainer(z.env.DB, session.pubkey, key);
+      const held = await loadContainer(z, session.pubkey, key);
       const stored = held.find((c) => c.itemId === JOURNAL_ITEM && c.journalId);
       if (stored?.journalId) { ids.push(stored.journalId); break; }
     }

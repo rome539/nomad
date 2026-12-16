@@ -143,13 +143,24 @@ export function fightMuffled(z: ZoneDO, roomId: string): boolean {
 // util foodState), so slowing it is the larder's trick (den.rustShelf): hand
 // back part of the time that passed by moving the stamp forward. Done in memory
 // every beat, written once a minute so a deploy loses at most that minute.
-const coldAt = new Map<string, number>();   // pubkey -> ms the clock was last handed back
-const coldSaved = new Map<string, number>(); // pubkey -> ms it was last written
+// Each login starts its own clock. A disconnected wearer must neither keep
+// a timer alive nor earn credit for time away on a quick return.
+const coldAt = new WeakMap<Session, number>();
+// A new session starts a new aging clock, but a second tab shares the
+// player's write budget until it expires. Only recent writers need a slot.
+const coldSaved = new WeakMap<ZoneDO, Map<string, number>>();
+export function pruneColdSaves(z: ZoneDO, now: number): void {
+  const saves = coldSaved.get(z);
+  if (!saves) return;
+  for (const [key, at] of saves) if (now - at >= SIG_FOOD_SAVE_MS) saves.delete(key);
+  if (!saves.size) coldSaved.delete(z);
+}
+
 export async function tickColdLining(z: ZoneDO, now: number, perishes: (itemId: string) => boolean): Promise<void> {
   for (const s of z.sessions.values()) {
-    if (!z.wearsTrait(s, SIG.coldKeep)) { coldAt.delete(s.pubkey); continue; }
-    const last = coldAt.get(s.pubkey);
-    coldAt.set(s.pubkey, now);
+    if (!z.wearsTrait(s, SIG.coldKeep)) { coldAt.delete(s); continue; }
+    const last = coldAt.get(s);
+    coldAt.set(s, now);
     // only the beats it was worn through: a gap longer than a minute is time away
     // (logged off on a warm server), never hours handed back at once (B45)
     if (last === undefined || now - last > 60_000) continue;
@@ -157,11 +168,14 @@ export async function tickColdLining(z: ZoneDO, now: number, perishes: (itemId: 
     const food: CarriedItem[] = s.items.filter((c) => c.acquiredAt !== undefined && perishes(c.itemId));
     if (!food.length) continue;
     for (const c of food) c.acquiredAt! += back;
-    if (now - (coldSaved.get(s.pubkey) ?? 0) < SIG_FOOD_SAVE_MS) continue;
-    coldSaved.set(s.pubkey, now);
+    let saves = coldSaved.get(z);
+    const saved = saves?.get(s.pubkey);
+    if (saved !== undefined && now - saved < SIG_FOOD_SAVE_MS) continue;
     for (const c of food) {
       await z.env.DB.prepare("UPDATE player_items SET acquired_at = ? WHERE id = ?").bind(Math.floor(c.acquiredAt!), c.rowId).run();
     }
+    if (!saves) { saves = new Map(); coldSaved.set(z, saves); }
+    saves.set(s.pubkey, now);
   }
 }
 

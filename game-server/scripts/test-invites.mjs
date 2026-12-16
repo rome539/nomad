@@ -12,8 +12,8 @@ const dir = mkdtempSync(join(tmpdir(), 'nomad-invites-'));
 const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
-  await build({stdin:{contents:"export {ZoneDO} from './zone'; export * as invites from './invites'; export * as world from './world'; export * as verbs from './verbs'; export {parse} from './parser'; export {PAGE} from './public';",resolveDir:join(root,'src'),loader:'ts'},bundle:true,platform:'node',format:'esm',outfile:join(dir,'test.mjs'),logLevel:'silent',plugins:[{name:'text',setup(b){b.onLoad({filter:/(?:nip46-bunker|(?:vault|nostr|qrcode)-bundle)\.js$/},a=>({contents:readFileSync(a.path,'utf8'),loader:'text'}));}}]});
-  const {ZoneDO,invites,world,verbs,parse,PAGE}=await import(pathToFileURL(join(dir,'test.mjs')));
+  await build({stdin:{contents:"export {ZoneDO} from './zone'; export * as invites from './invites'; export {loadContainer} from './containers'; export * as world from './world'; export * as verbs from './verbs'; export {parse} from './parser'; export {PAGE} from './public';",resolveDir:join(root,'src'),loader:'ts'},bundle:true,platform:'node',format:'esm',outfile:join(dir,'test.mjs'),logLevel:'silent',plugins:[{name:'text',setup(b){b.onLoad({filter:/(?:nip46-bunker|(?:vault|nostr|qrcode)-bundle)\.js$/},a=>({contents:readFileSync(a.path,'utf8'),loader:'text'}));}}]});
+  const {ZoneDO,invites,loadContainer,world,verbs,parse,PAGE}=await import(pathToFileURL(join(dir,'test.mjs')));
   db.exec(readFileSync(join(root,'schema.sql'),'utf8'));
   for(const f of readdirSync(join(root,'migrations')).filter(f=>f.endsWith('.sql')).sort())db.exec(readFileSync(join(root,'migrations',f),'utf8'));
   const statement=(q,args=[])=>({bind:(...a)=>statement(q,a),all:async()=>({results:db.prepare(q).all(...args)}),first:async()=>db.prepare(q).get(...args)??null,run:async()=>({meta:db.prepare(q).run(...args)})});
@@ -68,7 +68,7 @@ try {
   const inst=verbs.takeGroundInstance(z,newcomer.roomId,'letter');assert.equal(inst.inviteCode,first.code);
   await verbs.getInstanced(z,newcomer,inst);
   letter=newcomer.items.find(i=>i.inviteCode);
-  await world.setContainer(env.DB,letter.rowId,'lockbox');assert.equal((await world.loadContainer(env.DB,'newcomer','lockbox'))[0].inviteCode,first.code);
+  await world.setContainer(env.DB,letter.rowId,'lockbox');assert.equal((await loadContainer(z,'newcomer','lockbox'))[0].inviteCode,first.code);
   await world.withdrawContainer(env.DB,letter.rowId,'newcomer','lockbox');
   await world.transferItems(env.DB,[{rowId:letter.rowId,fromPubkey:'newcomer',toPubkey:'Geartest'}]);
   assert.equal((await world.loadInventory(env.DB,'Geartest'))[0].inviteCode,first.code);
@@ -94,7 +94,7 @@ try {
   console.log('PASS: every newcomer gets the kit, however many arrive in a day.');
   // A wanderer already on the road: a line and a day's supplies, once ever
   // (rome, 2026-10-23), the overflow banked in the vault; your own letter gives nothing.
-  const rowsOf=async(pk)=>[...(await world.loadInventory(env.DB,pk)),...(await world.loadContainer(env.DB,pk,'vault'))];
+  const rowsOf=async(pk)=>[...(await world.loadInventory(env.DB,pk)),...(await loadContainer(z,pk,'vault'))];
   const countOf=(rows,id)=>rows.filter(i=>i.itemId===id).length;
   { const vet=await make('Rustpilgrim');vet.name='Rustpilgrim';
     await invites.returning(z,vet,first.code);
@@ -114,7 +114,7 @@ try {
     try{await invites.returning(z,full,first.code);}finally{z.grantItem=grant;}
     const said=frames.filter(f=>/a day's supplies|went to your vault/.test(f.text||'')).at(-1).text;
     assert.match(said,/Your pack is full, so it all went to your vault: 4 x .*hardtack/);
-    const vault=await world.loadContainer(env.DB,full.pubkey,'vault');
+    const vault=await loadContainer(z,full.pubkey,'vault');
     assert.equal(countOf(vault,'hardtack'),4);assert.equal(countOf(vault,'torch'),2); }
   console.log('PASS: a wanderer already on the road gets a day\'s supplies once, a full pack banks them in the vault; the sender is told; your own letter gives nothing.');
   // THE CAP FOR THOSE ALREADY PLAYING (rome, 2026-10-23): three a letter a day.

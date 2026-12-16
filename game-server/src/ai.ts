@@ -6233,6 +6233,9 @@ export function waitingHere(z: ZoneDO, c: Creature): boolean {
 // Who the Drowned God has spoken to or fought, and when (pubkey -> ms). Kept in
 // memory like the keeper's own (ratking.keeperSaid): a deploy forgets it.
 export const godMet = new Map<string, number>();
+export function pruneGodMemory(now: number): void {
+  for (const [key, at] of godMet) if (now - at >= GOD_REMEMBERS_MS) godMet.delete(key);
+}
 export function godRemembers(pubkey: string, now: number): boolean {
   const at = godMet.get(pubkey);
   if (at !== undefined && now - at < GOD_REMEMBERS_MS) return true;

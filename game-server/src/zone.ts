@@ -43,6 +43,7 @@ import * as chase from "./chase";
 //   out : { v:0, t:"status", ... }            client UI helper, not protocol
 //   out : { v:0, t:"ctx", suggest }           client UI helper, not protocol
 import type { Env } from "./env";
+import { loadContainer, perishes } from "./containers";
 import {
   loadWorld,
   getOrCreatePlayer,
@@ -53,7 +54,6 @@ import {
   recordDeath,
   savePlayer,
   loadInventory,
-  loadContainer,
   setEquipped,
   setItemCondition, setItemConditions,
   insertLoot,
@@ -73,10 +73,10 @@ import {
   hasTrait,
   parseTraits,
   loadLeaderboard,
-  setRottedAway,
 } from "./world";
 import * as invites from "./invites";
 import { RoomDistances } from "./room-distances";
+import { clearRoutes } from "./routes";
 import { parse, HELP_TEXT, type Command } from "./parser";
 import { randInt, chance, uuid, pick } from "./rng";
 import { saveMark, cap, dirPhrase, nameMatches, parseOrdinal, rollGearCondition, shortName, isNight, isFullMoon, isDusk, isDawn, terrainOf, moonPhase, moonriseLine, worldDay, nightHuntMult, eclipsePhase, isBloodMoon, fullMoonTonight, hashSeed, skyCovered, cometNight, moonKind } from "./zone-util";
@@ -729,7 +729,9 @@ export class ZoneDO implements DurableObject {
 
   private buildWorldMaps(world: World): void {
     this.wayHome = lore.buildWayHome(world);
-    this.roomDists.clear();
+    this.variantBase.clear();
+    this.mapGrid = null;
+    this.noteExitsChanged();
     for (const v of world.mobVariants) this.variantBase.set(v.variantId, v.baseId);
     huntRareBloodsAsBase(world.mobVariants); // a rare blood is prey to whatever hunts its line (zone-data)
   }
@@ -794,6 +796,19 @@ export class ZoneDO implements DurableObject {
   // the old whole-world tick, and the rollback switch.
   // ms of the last slow-world advance (not persisted: a restart skips one slow beat, harmless)
   private lastEcologyAt = 0;
+  private nextCleanupAt = 0;
+
+  // Share the live tick. An independent timer would keep a sleeping world awake.
+  private pruneExpired(now: number): void {
+    if (now < this.nextCleanupAt) return;
+    this.nextCleanupAt = now + 60_000;
+    for (const [key, at] of this.leftAt) if (now - at >= RECONNECT_GRACE_MS) this.leftAt.delete(key);
+    beats.pruneExpired(this, now);
+    ai.pruneGodMemory(now);
+    legendary.pruneColdSaves(this, now);
+    chronicle.pruneExpired(this, now);
+  }
+
   // ms of the last floor-rust charge. Not persisted either, and it doesn't need
   // to be: catchUp seeds it from savedAt and walks it to now, so the gap a
   // restart leaves is charged there rather than lost.
@@ -830,13 +845,28 @@ export class ZoneDO implements DurableObject {
   // over from the save.
   private worldReady = false;
 
+  // A retry may fail before it ever gets to buildWorldMaps. Drop the old
+  // indexes here, while leaving player state and durable saves alone.
+  private discardWorld(): void {
+    this.world = null;
+    this.worldReady = false;
+    this.replayWalks = null;
+    this.resetRoomIndex("live");
+    this.noteExitsChanged();
+    this.mapGrid = null;
+    this.wayHome.clear();
+    this.variantBase.clear();
+    this.spawnKeptMemo = undefined;
+    chronicle.clearNews(this);
+  }
+
   private init(zone: string): Promise<World> {
     if (this.waking) return this.waking;
     if (this.world && this.worldReady) return Promise.resolve(this.world);
     this.worldReady = false;
     const wokeFrom = Date.now();
     const wake = this.wakeWorld(zone)
-      .then((w) => { this.worldReady = true; console.log(`world woke in ${Date.now() - wokeFrom}ms, ${this.creatures.size} creatures`); return w; }, (e) => { this.world = null; this.worldReady = false; throw e; })
+      .then((w) => { this.worldReady = true; console.log(`world woke in ${Date.now() - wokeFrom}ms, ${this.creatures.size} creatures`); return w; }, (e) => { this.discardWorld(); throw e; })
       .finally(() => { if (this.waking === wake) this.waking = null; });
     this.waking = wake;
     return wake;
@@ -851,7 +881,6 @@ export class ZoneDO implements DurableObject {
     console.log("world wakes", zone, "build", BUILD_ID, "sockets", this.state.getWebSockets().length);
     const world = await loadWorld(this.env.DB, zone);
     this.world = world;
-    setRottedAway((itemId, at, container) => events.rottedAway(this, itemId, at, container));
     this.spawnKeptMemo = undefined; // the world's spawn rows just changed under it (reset + reload takes this path too)
     this.dens = await den.loadDens(this);
     this.carvings = await carving.loadCarvings(this);
@@ -1248,7 +1277,7 @@ export class ZoneDO implements DurableObject {
   private runCatchUp(): Promise<void> {
     if (this.catchingUp) return this.catchingUp;
     const run = this.catchUp()
-      .catch((e) => { this.world = null; this.worldReady = false; throw e; })
+      .catch((e) => { this.discardWorld(); throw e; })
       .finally(() => { if (this.catchingUp === run) this.catchingUp = null; });
     this.catchingUp = run;
     return run;
@@ -1612,8 +1641,7 @@ export class ZoneDO implements DurableObject {
   private async reseed(zone: string): Promise<number> {
     simstore.clearSim(this.state.storage, this.sim); // the rows go the way the blob went
     await this.state.storage.delete("sim");
-    this.world = null; // force loadWorld + the first-light branch on the re-init below
-    this.worldReady = false;
+    this.discardWorld(); // force a fresh load before first light
     this.creatures.clear();
     this.ground.clear();
     this.groundInstances.clear();
@@ -3852,7 +3880,7 @@ export class ZoneDO implements DurableObject {
     }
     for (const key of ["lockbox", "vault"] as const) {
       if (left <= 0) break;
-      const held = await loadContainer(this.env.DB, session.pubkey, key);
+      const held = await loadContainer(this, session.pubkey, key);
       for (const c of held) {
         if (left <= 0) break;
         if (match(c)) {
@@ -3870,8 +3898,8 @@ export class ZoneDO implements DurableObject {
   public async gatePools(session: Session): Promise<CarriedItem[][]> {
     return [
       session.items,
-      await loadContainer(this.env.DB, session.pubkey, "lockbox"),
-      await loadContainer(this.env.DB, session.pubkey, "vault"),
+      await loadContainer(this, session.pubkey, "lockbox"),
+      await loadContainer(this, session.pubkey, "vault"),
     ];
   }
 
@@ -4627,8 +4655,8 @@ export class ZoneDO implements DurableObject {
     if (!isGameKeyConfigured(this.env) || !this.world) return;
     const trophyValue = (items: CarriedItem[]): number =>
       items.reduce((sum, c) => sum + (this.isTrophy(c.itemId) ? (this.world!.itemTemplates.get(c.itemId)?.barter ?? 0) : 0), 0);
-    const lockbox = await loadContainer(this.env.DB, session.pubkey, "lockbox");
-    const vault = await loadContainer(this.env.DB, session.pubkey, "vault");
+    const lockbox = await loadContainer(this, session.pubkey, "lockbox");
+    const vault = await loadContainer(this, session.pubkey, "vault");
     const trophies = Math.round(trophyValue(session.items) + trophyValue(lockbox) + trophyValue(vault));
     const legend = session.bossKills * LB_BOSS_PTS + session.pvpKills * LB_PVP_PTS + session.kills + (session.accounts ?? 0) * LB_ACCOUNT_PTS + (session.charted ?? 0) * LB_CHART_PTS;
     if (trophies <= 0 && legend <= 0) {
@@ -6092,7 +6120,7 @@ export class ZoneDO implements DurableObject {
     // closing back over, and a lantern's last burn spending the lantern.
     await light.tickLights(this, now);
     mark("lights");
-    await legendary.tickColdLining(this, now, (id) => events.perishes(this, id)); // SIGNATURE: the cold lining
+    await legendary.tickColdLining(this, now, (id) => perishes(this, id)); // SIGNATURE: the cold lining
     await events.tickFoodRot(this); // rotten food goes to nothing (events.ts)
 
     // The sky turns (events.ts): rain telegraphs, falls, and leaves mud —
@@ -6825,6 +6853,7 @@ export class ZoneDO implements DurableObject {
       this.nextSurfaceAt = 0; // door's open — reset so a fresh seal starts a fresh clock
     }
     this.pruneTraces(now);
+    this.pruneExpired(now);
     this.syncCombatCtx();
     await this.checkpointPlayers();
     for (const s of this.sessions.values()) if (s.exhaustion) this.sendStatus(s);
@@ -8341,7 +8370,12 @@ export class ZoneDO implements DurableObject {
   // mutates exits after load — clears it through noteExitsChanged.
   private soundAdj: Map<string, string[]> | null = null;
   public exitsVersion = 0; // bumped on every change to the ways (routes.ts keys its creature routes on it)
-  public noteExitsChanged(): void { this.soundAdj = null; this.roomDists.clear(); this.exitsVersion++; } // a way shut or opened changes every distance through it (cave-shift.ts)
+  public noteExitsChanged(): void {
+    this.soundAdj = null;
+    this.roomDists.clear();
+    clearRoutes(this);
+    this.exitsVersion++;
+  }
   private adjacentTo(roomId: string): string[] {
     if (!this.soundAdj) {
       const adj = new Map<string, string[]>();

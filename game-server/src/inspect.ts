@@ -12,7 +12,8 @@
 // before they act, and a throw takes the copy least worth keeping.
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
-import { type CarriedItem, type ForgeRecipe, loadContainer, parseTraits } from "./world";
+import { loadContainer } from "./containers";
+import { type CarriedItem, type ForgeRecipe, parseTraits } from "./world";
 import { nameMatches, heartProse, heartWord, foodProse, foodState, foodWord } from "./zone-util";
 import { DEEP_HEART, FOOD_KEEPS, JOB_NOTE, SLOT_WORD, isLantern, groundWord, traitAdj } from "./zone-data";
 import * as light from "./light";
@@ -67,7 +68,7 @@ async function reach(z: ZoneDO, s: Session, place: Place): Promise<Candidate[]> 
   const own = (p: OwnedPlace, items: CarriedItem[]): Candidate[] => items.map((item) => ({ kind: "owned", place: p, item, rows: [item.rowId] }));
   if (place === "pack") return own("pack", s.items.filter((c) => !c.equipped));
   if (place === "equipped") return own("equipped", s.items.filter((c) => c.equipped));
-  if (place === "lockbox" || place === "vault") return own(place, await loadContainer(z.env.DB, s.pubkey, place));
+  if (place === "lockbox" || place === "vault") return own(place, await loadContainer(z, s.pubkey, place));
   if (place === "shelf") return own("shelf", (await den.shelfRows(z, s))?.held ?? []);
   if (place === "recipe") return (z.world!.forgeRecipes ?? []).map((recipe) => ({ kind: "recipe", recipe }));
   if (place === "stock") return (z.world!.fenceStock ?? []).filter((x) => gate.inStock(z, x.itemId)).map((x) => ({ kind: "stock", itemId: x.itemId, cost: x.cost }));

@@ -8,7 +8,8 @@
 // handshake, same law as the gatehouse's own talk.
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
-import { type CarriedItem, deedsOwner, loadContainer, transferItems } from "./world";
+import { loadContainer } from "./containers";
+import { type CarriedItem, deedsOwner, transferItems } from "./world";
 import { uuid } from "./rng";
 import { PACK_CAP, PACK_FOOD_CAP, PACK_TORCH_CAP, PACK_DRESSING_CAP, TORCH_ITEM } from "./zone-data";
 import { keyOf, alike, tagsOf } from "./inspect";
@@ -79,11 +80,11 @@ async function tradePools(
 ): Promise<{ item: CarriedItem; pool: "" | "lockbox" | "vault" }[]> {
   const out: { item: CarriedItem; pool: "" | "lockbox" | "vault" }[] = [];
   for (const c of session.items) if (tradeable(c)) out.push({ item: c, pool: "" });
-  for (const c of await loadContainer(z.env.DB, session.pubkey, "lockbox")) {
+  for (const c of await loadContainer(z, session.pubkey, "lockbox")) {
     if (tradeable(c)) out.push({ item: c, pool: "lockbox" });
   }
   if (gatehouse) {
-    for (const c of await loadContainer(z.env.DB, session.pubkey, "vault")) {
+    for (const c of await loadContainer(z, session.pubkey, "vault")) {
       if (tradeable(c)) out.push({ item: c, pool: "vault" });
     }
   }

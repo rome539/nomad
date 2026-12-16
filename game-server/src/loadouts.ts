@@ -1,6 +1,7 @@
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
-import { hasTrait, loadContainer, type CarriedItem } from "./world";
+import { loadContainer } from "./containers";
+import { hasTrait, type CarriedItem } from "./world";
 import { uuid } from "./rng";
 
 const SLOTS = ["weapon", "shield", "helm", "armor", "cloak", "feet"] as const;
@@ -40,7 +41,7 @@ export async function handleLoadout(z: ZoneDO, session: Session, frame: any): Pr
     return `Updated ${chosen.name} from what you are wearing.`;
   }
   if (frame.action !== "loadout-equip") return "Unknown loadout action.";
-  const all = [...session.items, ...await loadContainer(z.env.DB, session.pubkey, "lockbox"), ...await loadContainer(z.env.DB, session.pubkey, "vault")];
+  const all = [...session.items, ...await loadContainer(z, session.pubkey, "lockbox"), ...await loadContainer(z, session.pubkey, "vault")];
   const target: CarriedItem[] = [], missing: string[] = [];
   for (const slot of SLOTS) {
     const wanted = chosen.slots[slot];

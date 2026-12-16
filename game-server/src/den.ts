@@ -44,7 +44,8 @@
 import * as chronicle from "./chronicle";
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
-import { type CarriedItem, hasTrait, loadContainer, setContainer, setItemCondition, setItemAcquiredAt, removeItemRow, insertLoot, itemAcquiredAt, savePlayer } from "./world";
+import { loadContainer, perishes } from "./containers";
+import { type CarriedItem, hasTrait, setContainer, setItemCondition, setItemAcquiredAt, removeItemRow, insertLoot, itemAcquiredAt, savePlayer } from "./world";
 import * as events from "./events";
 import * as body from "./body";
 import { SIG } from "./legendary";
@@ -557,7 +558,7 @@ async function checkSnares(z: ZoneDO, session: Session, d: Den): Promise<void> {
   d.snareAt = Math.max(d.snareAt + tries * DEN_SNARE_EVERY_MS, now - ((now - d.snareAt) % DEN_SNARE_EVERY_MS));
   const caught: string[] = [];
   // the shelf holds what it holds: a catch past that is let go (B38)
-  const shelf = await loadContainer(z.env.DB, session.pubkey, container(d.roomId));
+  const shelf = await loadContainer(z, session.pubkey, container(d.roomId));
   let freed = 0;
   for (let i = 0; i < tries; i++) {
     if (Math.random() >= DEN_SNARE_ODDS) continue;
@@ -620,7 +621,7 @@ export async function cmdAbandon(z: ZoneDO, session: Session): Promise<void> {
   // the shelf was full. The shelf outlives the door (it always has: the rows are
   // keyed to you and the room), so giving the door up leaves everything where
   // it is, still yours, fetched back from the ground in as many trips as it takes.
-  const kept = await loadContainer(z.env.DB, session.pubkey, container(den.roomId));
+  const kept = await loadContainer(z, session.pubkey, container(den.roomId));
   await drop(z, den);
   z.send(session, `You let ${z.world!.rooms.get(den.roomId)!.name} go. The door stands open behind you.${kept.length ? ` Your ${kept.length} thing${kept.length === 1 ? "" : "s"} on the shelf stay${kept.length === 1 ? "s" : ""} where ${kept.length === 1 ? "it is" : "they are"}, still yours — 'fetch' from this ground takes ${kept.length === 1 ? "it" : "them"} back.` : ""}`);
   z.roomFeed(den.roomId, `${session.name} gives up the hold here.`, session.pubkey, false);
@@ -670,7 +671,7 @@ export async function shelfCall(z: ZoneDO, session: Session): Promise<void> {
   if (!(z.world!.rooms.get(session.roomId)?.is_holding === 1 || densAt(z, session.roomId).length)) return;
   if (myDenAt(z, session.roomId, session.pubkey)) return;  // your own door: the room says it
   if (insideOf(z, session.pubkey)) return;           // you are indoors; this is the street's line
-  const held = await loadContainer(z.env.DB, session.pubkey, container(session.roomId));
+  const held = await loadContainer(z, session.pubkey, container(session.roomId));
   if (!held.length) return;
   z.send(session, `${held.length} thing${held.length === 1 ? "" : "s"} of yours ${held.length === 1 ? "is" : "are"} still on a shelf here, from when this was yours. ('fetch')`, "gain");
 }
@@ -832,7 +833,7 @@ export async function cmdBuild(z: ZoneDO, session: Session, arg: string): Promis
       const owners = (await z.env.DB.prepare("SELECT DISTINCT pubkey FROM player_items WHERE container = ?").bind(container(den.roomId)).all<{ pubkey: string }>()).results ?? [];
       const now = Date.now();
       for (const { pubkey } of owners) {
-        await rustShelf(z, await loadContainer(z.env.DB, pubkey, container(den.roomId)), den);
+        await rustShelf(z, await loadContainer(z, pubkey, container(den.roomId)), den);
       }
       await z.env.DB.prepare("UPDATE player_items SET container_at = ? WHERE container = ?").bind(now, container(den.roomId)).run();
     }
@@ -987,7 +988,7 @@ export async function rustShelf(z: ZoneDO, held: CarriedItem[], den?: Den): Prom
   // slowed its clock (rome, 2026-11-04; events.tickFoodRot for the pack).
   const kept: CarriedItem[] = [];
   for (const c of held) {
-    if (events.perishes(z, c.itemId) && foodGone(c.acquiredAt, c.itemId)) await removeItemRow(z.env.DB, c.rowId);
+    if (perishes(z, c.itemId) && foodGone(c.acquiredAt, c.itemId)) await removeItemRow(z.env.DB, c.rowId);
     else kept.push(c);
   }
   return kept;
@@ -1011,7 +1012,7 @@ export async function cmdStow(z: ZoneDO, session: Session, arg: string): Promise
   // Food stowed at any of them waits in the same cold and comes out as young
   // as the day it went in: the shrine's law, told for food.
   if (COLD_STORE_ROOMS.has(session.roomId)) {
-    const held = await loadContainer(z.env.DB, session.pubkey, COLD_CONTAINER);
+    const held = await loadContainer(z, session.pubkey, COLD_CONTAINER);
     if (!arg) return z.send(session, held.length
       ? `The cold keeps: ${held.map((c) => z.world!.itemTemplates.get(c.itemId)?.name ?? c.itemId).join(", ")}.`
       : "The cold is empty here. It is very good at keeping, and it has nothing to keep.");
@@ -1037,7 +1038,7 @@ export async function cmdStow(z: ZoneDO, session: Session, arg: string): Promise
   // it. Deep loot stops needing a gate run to be banked, which is what the
   // dead are for.
   if (session.roomId === OSSUARY_ROOM) {
-    const held = await loadContainer(z.env.DB, session.pubkey, OSSUARY_CONTAINER);
+    const held = await loadContainer(z, session.pubkey, OSSUARY_CONTAINER);
     if (!arg) return z.send(session, held.length
       ? `The dead keep: ${held.map((c) => z.world!.itemTemplates.get(c.itemId)?.name ?? c.itemId).join(", ")}.`
       : "The dead are keeping nothing for you here.");
@@ -1064,7 +1065,7 @@ export async function cmdStow(z: ZoneDO, session: Session, arg: string): Promise
         ? await noDoorNote(z, session)
         : "There is no shelf here, and nothing here to keep anything."));
   }
-  const held = await rustShelf(z, await loadContainer(z.env.DB, session.pubkey, container(den.roomId)), den);
+  const held = await rustShelf(z, await loadContainer(z, session.pubkey, container(den.roomId)), den);
   if (!arg) return z.send(session, shelfList(z, den, held));
   const carried = z.findCarried(session, arg);
   if (!carried) return z.send(session, "You carry nothing like that.");
@@ -1106,7 +1107,7 @@ export async function cmdFetch(z: ZoneDO, session: Session, arg: string): Promis
   // clock starts again only when it is in your hand. The shrine's law for
   // food, and the reason the institution has three doors.
   if (COLD_STORE_ROOMS.has(session.roomId)) {
-    const held = await loadContainer(z.env.DB, session.pubkey, COLD_CONTAINER);
+    const held = await loadContainer(z, session.pubkey, COLD_CONTAINER);
     if (!arg) return z.send(session, held.length
       ? `The cold keeps: ${held.map((c) => z.world!.itemTemplates.get(c.itemId)?.name ?? c.itemId).join(", ")}.`
       : "The cold is empty here. It is very good at keeping, and it has nothing to keep.");
@@ -1134,7 +1135,7 @@ export async function cmdFetch(z: ZoneDO, session: Session, arg: string): Promis
   // THE OSSUARY (2026-09-01): taking back what the dead were keeping. They give
   // it up without a word — and not one breath younger than it went in.
   if (session.roomId === OSSUARY_ROOM) {
-    const held = await loadContainer(z.env.DB, session.pubkey, OSSUARY_CONTAINER);
+    const held = await loadContainer(z, session.pubkey, OSSUARY_CONTAINER);
     if (!arg) return z.send(session, held.length
       ? `The dead keep: ${held.map((c) => z.world!.itemTemplates.get(c.itemId)?.name ?? c.itemId).join(", ")}.`
       : "The dead are keeping nothing for you here.");
@@ -1179,7 +1180,7 @@ export async function cmdFetch(z: ZoneDO, session: Session, arg: string): Promis
     if (note) return z.send(session, note);
   }
   const roomId = session.roomId;
-  const held = await rustShelf(z, await loadContainer(z.env.DB, session.pubkey, container(roomId)), keepingDen(z, session));
+  const held = await rustShelf(z, await loadContainer(z, session.pubkey, container(roomId)), keepingDen(z, session));
   if (held.length === 0) return z.send(session, "You have nothing of yours here.");
   if (!arg) return z.send(session, shelfList(z, keepingDen(z, session), held));
   const entry = held.find((c) => { const t = z.world!.itemTemplates.get(c.itemId); return t ? nameMatches(t.name, arg) : false; });
@@ -1232,7 +1233,7 @@ function keepAt(roomId: string): { container: string; name: string; label: strin
 export async function keepHere(z: ZoneDO, session: Session): Promise<{ name: string; held: CarriedItem[] } | null> {
   const keep = keepAt(session.roomId);
   if (!keep) return null;
-  return { name: keep.name, held: await loadContainer(z.env.DB, session.pubkey, keep.container) };
+  return { name: keep.name, held: await loadContainer(z, session.pubkey, keep.container) };
 }
 
 /** What you keep where you stand, for a look: the rows as they are, the larder's slow
@@ -1243,19 +1244,19 @@ export async function shelfRows(z: ZoneDO, session: Session): Promise<{ held: Ca
   const d = keepingDen(z, session);
   if (!d) return null;
   const now = Date.now();
-  const held = await loadContainer(z.env.DB, session.pubkey, container(d.roomId));
+  const held = await loadContainer(z, session.pubkey, container(d.roomId));
   if (d.larder) for (const c of held) {
     if (c.acquiredAt === undefined || !z.world!.itemTemplates.get(c.itemId)?.edible) continue;
     c.acquiredAt += Math.max(0, Math.floor((now - (c.containerAt ?? now)) / 1000 * (1 - (d.cellar ? DEN_CELLAR_AGE_MULT : DEN_LARDER_AGE_MULT))));
   }
-  return { held: held.filter((c) => !(events.perishes(z, c.itemId) && foodGone(c.acquiredAt, c.itemId))) };
+  return { held: held.filter((c) => !(perishes(z, c.itemId) && foodGone(c.acquiredAt, c.itemId))) };
 }
 export const shelfLabel = (z: ZoneDO, session: Session): string => keepAt(session.roomId)?.label ?? "On your shelf";
 
 export async function shelfHere(z: ZoneDO, session: Session): Promise<{ den: Den; held: CarriedItem[] } | null> {
   const den = keepingDen(z, session);
   if (!den) return null;
-  return { den, held: await rustShelf(z, await loadContainer(z.env.DB, session.pubkey, container(den.roomId)), den) };
+  return { den, held: await rustShelf(z, await loadContainer(z, session.pubkey, container(den.roomId)), den) };
 }
 
 // Pack -> shelf, one row, from the modal. Same law as cmdStow: gear is
@@ -1270,13 +1271,13 @@ export async function benchStow(z: ZoneDO, session: Session, row: string): Promi
   let carried = session.items.find((c) => c.rowId === row);
   let fromBox = false;
   if (!carried) {
-    carried = (await loadContainer(z.env.DB, session.pubkey, "lockbox")).find((c) => c.rowId === row);
+    carried = (await loadContainer(z, session.pubkey, "lockbox")).find((c) => c.rowId === row);
     fromBox = !!carried;
   }
   if (!carried) return "You aren't carrying that.";
   const held = keep
-    ? await loadContainer(z.env.DB, session.pubkey, keep.container)
-    : await rustShelf(z, await loadContainer(z.env.DB, session.pubkey, container(den!.roomId)), den!);
+    ? await loadContainer(z, session.pubkey, keep.container)
+    : await rustShelf(z, await loadContainer(z, session.pubkey, container(den!.roomId)), den!);
   if (!z.isGear(carried.itemId) && z.slotsUsed(held.filter((c) => !z.isGear(c.itemId)), "lockbox") >= denCap(den)) {
     return keep
       ? `${keep.label} ${denCap(den)} of that sort of thing for you and no more.`
@@ -1303,8 +1304,8 @@ export async function benchFetch(z: ZoneDO, session: Session, row: string): Prom
   const den = keep ? undefined : keepingDen(z, session);
   if (!keep && !den) return "There is no shelf of yours here.";
   const held = keep
-    ? await loadContainer(z.env.DB, session.pubkey, keep.container)
-    : await rustShelf(z, await loadContainer(z.env.DB, session.pubkey, container(den!.roomId)), den!);
+    ? await loadContainer(z, session.pubkey, keep.container)
+    : await rustShelf(z, await loadContainer(z, session.pubkey, container(den!.roomId)), den!);
   const entry = held.find((c) => c.rowId === row);
   if (!entry) return "Nothing of yours here by that name.";
   if (z.foodCapped(session, entry.itemId)) return z.foodFullNote();
@@ -1373,7 +1374,7 @@ export async function cmdDen(z: ZoneDO, session: Session): Promise<void> {
     } else if (here.keys.has(session.pubkey)) {
       lines.push("You have a bunk here.");
     }
-    const held = await rustShelf(z, await loadContainer(z.env.DB, session.pubkey, container(here.roomId)), here);
+    const held = await rustShelf(z, await loadContainer(z, session.pubkey, container(here.roomId)), here);
     if (held.length) lines.push(shelfList(z, here, held));
   } else if (doorHere(z, session)) {
     // A door of yours on this ground, and you outside it. The street is told
@@ -1466,7 +1467,7 @@ export async function lookInside(z: ZoneDO, session: Session, arg: string): Prom
   if (!d) return null;
   const a = arg.trim().toLowerCase().replace(/^(the|a|an|my|your)\s+/, "");
   if (/^(shelf|shelves|corner)$/.test(a)) {
-    const held = await loadContainer(z.env.DB, session.pubkey, container(d.roomId));
+    const held = await loadContainer(z, session.pubkey, container(d.roomId));
     if (!held.length) return "A plank shelf along the back wall. Your corner of it is bare.";
     const names = new Map<string, number>();
     for (const c of held) { const n = z.world!.itemTemplates.get(c.itemId)?.name ?? c.itemId; names.set(n, (names.get(n) ?? 0) + 1); }
@@ -1626,7 +1627,7 @@ export function doorHere(z: ZoneDO, session: Session): Den | undefined {
  * back. That was true the whole time. Nothing said it.
  */
 async function noDoorNote(z: ZoneDO, session: Session): Promise<string> {
-  const held = await loadContainer(z.env.DB, session.pubkey, container(session.roomId));
+  const held = await loadContainer(z, session.pubkey, container(session.roomId));
   if (held.length) {
     return `There is no door of yours on this ground — but ${held.length} thing${held.length === 1 ? " of yours is" : "s of yours are"} still on the shelf here, and a shelf is yours whoever holds the roof. ('fetch' takes ${held.length === 1 ? "it" : "them"} back.)`;
   }

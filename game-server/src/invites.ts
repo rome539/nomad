@@ -3,7 +3,8 @@ import { rand, randInt } from "./rng";
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
 import { only } from "./inspect";
-import { type CarriedItem, equipCarried, insertLoot, loadInventory, loadContainer, setItemInviteCode, setContainer } from "./world";
+import { loadContainer } from "./containers";
+import { type CarriedItem, equipCarried, insertLoot, loadInventory, setItemInviteCode, setContainer } from "./world";
 import { VAULT_CAP } from "./zone-data";
 
 export const CODE = /^[A-Za-z0-9]{10}$/;
@@ -158,7 +159,7 @@ export async function returning(z: ZoneDO, session: Session, code: string): Prom
   let vault: Awaited<ReturnType<typeof loadContainer>> | undefined;
   for (const id of rollRoadSupplies()) {
     if (await z.grantItem(session, id)) { packed.push(id); continue; }
-    vault ??= await loadContainer(z.env.DB, session.pubkey, "vault");
+    vault ??= await loadContainer(z, session.pubkey, "vault");
     if (z.hasRoom(vault, id, VAULT_CAP, "vault")) {
       const rowId = crypto.randomUUID();
       await insertLoot(z.env.DB, rowId, session.pubkey, id, null, 100, now, "");
@@ -204,7 +205,7 @@ export async function read(z: ZoneDO, session: Session, arg: string): Promise<bo
   let item = z.findCarried(session, arg);
   if (!item && z.outOfWorld(session)) {
     for (const container of ["lockbox", "vault"]) {
-      const items = await loadContainer(z.env.DB, session.pubkey, container);
+      const items = await loadContainer(z, session.pubkey, container);
       item = z.findCarried({ ...session, items }, arg);
       if (item) break;
     }

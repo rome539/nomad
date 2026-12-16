@@ -14,7 +14,8 @@ import type { Session } from "./zone-types";
 import type { Region } from "./world";
 import { playerFoodHeal } from "./world";
 import { provokeGrudges } from "./ai";
-import { type ForgeRecipe, type CarriedItem, type ItemTemplate, parseTraits, insertLoot, loadContainer, voidMint, removeItemRow, setEquipped, setItemCondition, setContainer, withdrawContainer, mintClaim, setMintEvent, setItemLoreId, deedsCreate, deedsOwner, hasTrait, mapInkLoad, journalLoad } from "./world";
+import { loadContainer } from "./containers";
+import { type ForgeRecipe, type CarriedItem, type ItemTemplate, parseTraits, insertLoot, voidMint, removeItemRow, setEquipped, setItemCondition, setContainer, withdrawContainer, mintClaim, setMintEvent, setItemLoreId, deedsCreate, deedsOwner, hasTrait, mapInkLoad, journalLoad } from "./world";
 import { isGameKeyConfigured, signLootEvent } from "./signing";
 import { uuid, randInt, chance, pick } from "./rng";
 import * as events from "./events";
@@ -867,7 +868,7 @@ export async function offerCore(z: ZoneDO, session: Session, carried: CarriedIte
   const boxes = new Map<string, CarriedItem[]>([["", session.items]]);
   for (const key of ["lockbox", "vault"] as const) {
     if (trade.escrow.some((e) => e.from === key)) {
-      boxes.set(key, await loadContainer(z.env.DB, session.pubkey, key));
+      boxes.set(key, await loadContainer(z, session.pubkey, key));
     }
   }
   const onCounter: { entry: { row: string; from: string }; item: CarriedItem }[] = [];
@@ -979,7 +980,7 @@ export async function offerCore(z: ZoneDO, session: Session, carried: CarriedIte
       // see. The bounty board has always put a full pack's pay in the vault;
       // the keeper's own goods go there too now, gear sealed as it goes in.
       if (!jid) {
-        vaultRows ??= await loadContainer(z.env.DB, session.pubkey, "vault");
+        vaultRows ??= await loadContainer(z, session.pubkey, "vault");
         if (z.hasRoom(vaultRows, bought.id, VAULT_CAP, "vault")) {
           const rowId = uuid();
           const condition = rollShopCondition(bought.slot);
@@ -1130,8 +1131,8 @@ export async function cmdOffer(z: ZoneDO, session: Session, arg: string): Promis
     const lines = [`You've laid ${trade.paid} of ${cartCost(trade)} on the counter so far. What you could offer:`];
     const places: Array<[string, CarriedItem[]]> = [
       ["pack", session.items],
-      ["lockbox", await loadContainer(z.env.DB, session.pubkey, "lockbox")],
-      ["vault", await loadContainer(z.env.DB, session.pubkey, "vault")],
+      ["lockbox", await loadContainer(z, session.pubkey, "lockbox")],
+      ["vault", await loadContainer(z, session.pubkey, "vault")],
     ];
     for (const [place, pool] of places) {
       const rows = new Map<string, { name: string; tag: string; n: number; w: number; id: string; usual: number }>();
@@ -1167,7 +1168,7 @@ export async function cmdOffer(z: ZoneDO, session: Session, arg: string): Promis
   if (!hit) return;
   if (hit === "none" || hit.kind !== "owned") return z.send(session, "You carry nothing like that.");
   const from = hit.place === "lockbox" || hit.place === "vault" ? hit.place : "";
-  const pool = from ? await loadContainer(z.env.DB, session.pubkey, from) : session.items;
+  const pool = from ? await loadContainer(z, session.pubkey, from) : session.items;
   if (session.buying !== trade) return; // the trade closed while the box was opened
   const key = inspect.keyOf(z, "pack", hit.item);
   const batch = pool.filter((c) => !laid(c) && !!c.equipped === !!hit.item.equipped && inspect.keyOf(z, "pack", c) === key);
@@ -1214,7 +1215,7 @@ export async function handleTrade(z: ZoneDO, session: Session, frame: any): Prom
       // The modal deals from any tab: pack, lockbox, or vault. Prefer an
       // unsealed copy — no point cracking a seal the trade doesn't need.
       const src = frame.src === "lockbox" || frame.src === "vault" ? frame.src : "";
-      const pool = src === "" ? session.items : await loadContainer(z.env.DB, session.pubkey, src);
+      const pool = src === "" ? session.items : await loadContainer(z, session.pubkey, src);
       // The row names a worth as well as a kind (a worn copy and a sound one
       // are separate rows), so the button offers a copy of the row it is on.
       const rowWorth = typeof frame.w === "number" ? frame.w : undefined;
@@ -1360,8 +1361,8 @@ export async function sendTrade(z: ZoneDO, session: Session, note?: string): Pro
   };
   const goods = {
     pack: tally(session.items, "pack"),
-    lockbox: tally(await loadContainer(z.env.DB, session.pubkey, "lockbox"), "lockbox"),
-    vault: tally(await loadContainer(z.env.DB, session.pubkey, "vault"), "vault"),
+    lockbox: tally(await loadContainer(z, session.pubkey, "lockbox"), "lockbox"),
+    vault: tally(await loadContainer(z, session.pubkey, "vault"), "vault"),
   };
   // The cart: every want named, its running total, and what's paid so far.
   // `want` stays the payload key (the client reads it) but now carries a list.
@@ -1623,7 +1624,7 @@ function wornLine(z: ZoneDO, c: CarriedItem): string {
 }
 export async function wantsMending(z: ZoneDO, session: Session): Promise<string> {
   const pack = session.items.filter((c) => mendable(z, c));
-  const box = (await loadContainer(z.env.DB, session.pubkey, "lockbox")).filter((c) => mendable(z, c));
+  const box = (await loadContainer(z, session.pubkey, "lockbox")).filter((c) => mendable(z, c));
   if (!pack.length && !box.length) return "Repair what? Nothing in your pack or lockbox wants mending.";
   const out = ["Repair what?"];
   if (pack.length) out.push("In your pack:", ...pack.map((c) => wornLine(z, c)));
@@ -1870,7 +1871,7 @@ export async function handleBench(z: ZoneDO, session: Session, frame: any): Prom
     // alone gave it no voice while every other move into a box clunked.
     const keepings = ["stash", "vault", "take"].includes(action);
     const keptState = async () => !keepings ? "" : JSON.stringify(await Promise.all((["lockbox", "vault"] as const)
-      .map(async (k) => (await loadContainer(z.env.DB, session.pubkey, k)).map((c) => c.rowId).sort())));
+      .map(async (k) => (await loadContainer(z, session.pubkey, k)).map((c) => c.rowId).sort())));
     const beforeKept = await keptState();
     const condBefore = new Map(session.items.map((c) => [c.rowId, c.condition]));
     let note: string | undefined;
@@ -1937,7 +1938,7 @@ export async function benchEquip(z: ZoneDO, session: Session, row: string): Prom
     // Out of the lockbox: into the pack, and what it replaces back into the box.
     let putAway: CarriedItem | undefined;
     if (!session.items.some((c) => c.rowId === row)) {
-      const boxed = (await loadContainer(z.env.DB, session.pubkey, "lockbox")).find((c) => c.rowId === row);
+      const boxed = (await loadContainer(z, session.pubkey, "lockbox")).find((c) => c.rowId === row);
       if (boxed) {
         const got = await boxToHand(z, session, boxed);
         if (got.stop) return got.stop;
@@ -1983,7 +1984,7 @@ export async function benchSalvage(z: ZoneDO, session: Session, row: string): Pr
     // it rests, and its scrap goes back into that same box - the forge and the
     // brazier both reach it there.
     for (const key of ["lockbox", "vault"] as const) {
-      const held = (await loadContainer(z.env.DB, session.pubkey, key)).find((c) => c.rowId === row);
+      const held = (await loadContainer(z, session.pubkey, key)).find((c) => c.rowId === row);
       if (held) return salvageBoxed(z, session, held, key);
     }
     return "You aren't carrying that.";
@@ -2002,7 +2003,7 @@ async function salvageBoxed(z: ZoneDO, session: Session, carried: CarriedItem, k
   const wasSealed = carried.serial !== null;
   if (wasSealed) await voidMint(z.env.DB, carried.serial!);
   // a full lockbox sends what it can't take on to the vault (B29)
-  const boxNow = key === "lockbox" ? await loadContainer(z.env.DB, session.pubkey, "lockbox") : [];
+  const boxNow = key === "lockbox" ? await loadContainer(z, session.pubkey, "lockbox") : [];
   let spilled = false;
   for (const o of outs) {
     for (let i = 0; i < o.n; i++) {
@@ -2049,7 +2050,7 @@ export async function benchBurn(z: ZoneDO, session: Session, row: string): Promi
     }
     if (!carried) {
       for (const key of ["lockbox", "vault"] as const) {
-        const held = await loadContainer(z.env.DB, session.pubkey, key);
+        const held = await loadContainer(z, session.pubkey, key);
         const found = held.find((c) => c.rowId === row);
         if (found) { carried = found; break; }
       }
@@ -2138,13 +2139,13 @@ export async function benchStore(z: ZoneDO, session: Session, row: string, key: 
     if (!carried) {
       for (const src of ["lockbox", "vault"] as const) {
         if (src === cfg.container || (src === "vault" && !atGate)) continue;
-        const held = await loadContainer(z.env.DB, session.pubkey, src);
+        const held = await loadContainer(z, session.pubkey, src);
         const found = held.find((c) => c.rowId === row);
         if (found) { carried = found; fromContainer = src; break; }
       }
     }
     if (!carried) return "You aren't carrying that.";
-    const held = await loadContainer(z.env.DB, session.pubkey, cfg.container);
+    const held = await loadContainer(z, session.pubkey, cfg.container);
     if (!z.hasRoom(held, carried.itemId, cfg.cap, cfg.container as "lockbox" | "vault")) return cfg.full;
     // THE VAULT SEALS WHAT GOES INTO IT (rome, 2026-10-14). It banks sealed
     // wealth and raw fungibles; unsealed gear used to be turned away with "seal
@@ -2170,7 +2171,7 @@ export async function benchStore(z: ZoneDO, session: Session, row: string, key: 
 export async function benchTake(z: ZoneDO, session: Session, row: string): Promise<string | undefined> {
     const atGate = z.gateServes(session);
     for (const key of ["lockbox", "vault"] as const) {
-      const held = await loadContainer(z.env.DB, session.pubkey, key);
+      const held = await loadContainer(z, session.pubkey, key);
       const entry = held.find((c) => c.rowId === row);
       if (entry) {
         if (key === "vault" && !atGate) return z.gateRefusal(session, "The vault's door opens only at a gate.");
@@ -2191,7 +2192,7 @@ export async function benchSeal(z: ZoneDO, session: Session, row: string): Promi
     // the gate's iron reaches into the box. (Vault gear is already sealed.)
     let carried = session.items.find((c) => c.rowId === row);
     if (!carried) {
-      const box = await loadContainer(z.env.DB, session.pubkey, "lockbox");
+      const box = await loadContainer(z, session.pubkey, "lockbox");
       carried = box.find((c) => c.rowId === row);
     }
     if (!carried) return "You aren't carrying that.";
@@ -2225,8 +2226,8 @@ const sortKit = (arr: any[]): any[] => arr.sort((a, b) =>
 
 export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?: string): Promise<void> {
     const world = z.world!;
-    const lockbox = await loadContainer(z.env.DB, session.pubkey, "lockbox");
-    const vault = await loadContainer(z.env.DB, session.pubkey, "vault");
+    const lockbox = await loadContainer(z, session.pubkey, "lockbox");
+    const vault = await loadContainer(z, session.pubkey, "vault");
     // THE DEN'S SHELF IS A COLUMN OF THIS MODAL when you are standing under a
     // roof you may keep things in (den.ts). Nothing else about the modal changes
     // — same box, same buttons — and it is gone the moment you step outside.
@@ -2370,7 +2371,7 @@ export async function cmdStore(z: ZoneDO, session: Session, arg: string, key: "l
     // The lockbox rides with you — reach it anywhere. The vault is the bank, bolted
     // into the gatehouse; you can only deposit there at a gate.
     if (key === "vault" && !z.gateServes(session)) return z.send(session, z.gateRefusal(session, cfg.absent));
-    const held = await loadContainer(z.env.DB, session.pubkey, cfg.container);
+    const held = await loadContainer(z, session.pubkey, cfg.container);
     if (!arg) {
       if (held.length === 0) return z.send(session, cfg.empty);
       // Match the bench modal: fungibles collapse to one line with a count, and
@@ -2416,7 +2417,7 @@ export async function cmdStore(z: ZoneDO, session: Session, arg: string, key: "l
     let carried = z.findCarried(session, arg);
     let fromContainer = false;
     if (!carried && key === "vault") {
-      const box = await loadContainer(z.env.DB, session.pubkey, "lockbox");
+      const box = await loadContainer(z, session.pubkey, "lockbox");
       const found = box.find((c) => {
         const t = world.itemTemplates.get(c.itemId);
         return t ? nameMatches(t.name, arg) : false;
@@ -2510,7 +2511,7 @@ export async function deathStash(z: ZoneDO, victim: Session): Promise<string[]> 
     if (w > bookBest) { bookBest = w; book = c; }
   }
 
-  const held = await loadContainer(z.env.DB, victim.pubkey, "lockbox");
+  const held = await loadContainer(z, victim.pubkey, "lockbox");
   const saved: string[] = [];
   // THE WHY, WRITTEN DOWN (2026-11-07): a map and a book went onto a stiff body
   // with the box showing room, and nothing on record said why. Every dying hand
@@ -2590,7 +2591,7 @@ export async function cmdRetrieve(z: ZoneDO, session: Session, arg: string, key:
     const world = z.world!;
     const cfg = storeCfg(z, key);
     if (key === "vault" && !z.gateServes(session)) return z.send(session, z.gateRefusal(session, cfg.absent));
-    const held = await loadContainer(z.env.DB, session.pubkey, cfg.container);
+    const held = await loadContainer(z, session.pubkey, cfg.container);
     if (held.length === 0) return z.send(session, cfg.empty);
     if (!arg) return z.send(session, cfg.takeEmpty);
     const entry = held.find((c) => {
