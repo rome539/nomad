@@ -179,6 +179,10 @@ const _metaComplete: MissingMeta extends never ? true : MissingMeta = true;
 void _metaComplete;
 
 export interface SimCache {
+  // Local counters only. No extra serialization, reads or persisted fields.
+  savedRows: number;
+  savedChars: number;
+  fullFlushes: number;
   vals: Map<string, string>; // blob key -> last-written serialization (STABLE form for b:creatures / b:meta) — plus stale legacy keys pending the first-save sweep, held with "" (never compared, only deleted)
   metaWroteAt: number; // ms b:meta last landed — the savedAt/arrivals churn throttle
   walkedWroteAt: number; // ms b:walked last landed — the walk churn throttle (0 = never, so a crossover's first write is never swallowed)
@@ -198,7 +202,7 @@ export interface SimCache {
 }
 
 export function newCache(): SimCache {
-  return { vals: new Map(), metaWroteAt: 0, walkedWroteAt: 0, lastFullFlushAt: 0 };
+  return { vals: new Map(), metaWroteAt: 0, walkedWroteAt: 0, lastFullFlushAt: 0, savedRows: 0, savedChars: 0, fullFlushes: 0 };
 }
 
 export function ensureTable(storage: DurableObjectStorage): void {
@@ -748,8 +752,10 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
     if (wroteWalked) cache.walkedWroteAt = now;   // looked and found nothing to write: still a minute to the next look
     return;
   }
+  let chars = 0;
   storage.transactionSync(() => {
     for (const [k, v] of puts) {
+      chars += v.length;
       storage.sql.exec("INSERT INTO sim_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", k, v);
     }
     for (const k of dels) {
@@ -757,7 +763,9 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
     }
   });
   // The disk took it — NOW the cache may believe it.
-  if (fullFlush) cache.lastFullFlushAt = now;
+  cache.savedRows += puts.length;
+  cache.savedChars += chars;
+  if (fullFlush) { cache.lastFullFlushAt = now; cache.fullFlushes++; }
   for (const [k, v] of cacheAs) cache.vals.set(k, v);
   if (wroteMeta) cache.metaWroteAt = now;
   if (wroteWalked) cache.walkedWroteAt = now;

@@ -40,11 +40,16 @@ try {
   assert.ok(z.world.rooms.size > 1200);
   assert.ok(z.creatures.size > 600); // a full world, not a broken load (659 after the 2026-10-20 thinning, migs 315-318)
   console.log(`World fixture: ${z.world.rooms.size} rooms, ${z.creatures.size} creatures.`);
-  const realNow = Date.now;
+  const realNow = Date.now, output = console.log;
   const now = realNow();
   Date.now = () => now;
   try {
     let steps = 0;
+    const checkpoints = [];
+    console.log = (...args) => {
+      if (args[0]?.message === 'NOMAD_MEM') checkpoints.push(args[0]);
+      output(...args);
+    };
     const applyRot = z.applyRot.bind(z);
     z.applyRot = (...args) => { steps++; return applyRot(...args); };
     for (const gap of [0, 30_000, 5 * SIM_STEP_MS, 8 * 3_600_000, CATCHUP_CAP_MS, 2 * CATCHUP_CAP_MS]) {
@@ -73,9 +78,18 @@ try {
         sleepers.set(c.id, due); sleptIn.set(c.id, c.roomId);
       }
       steps = 0;
+      checkpoints.length = 0;
       const started = performance.now();
       await z.catchUp();
       assert.equal(steps, Math.min(Math.ceil(gap / SIM_STEP_MS), CATCHUP_MAX_STEPS));
+      if (gap < 300_000) assert.deepEqual(checkpoints, []);
+      else {
+        assert.equal(checkpoints[0].step, 1);
+        assert.equal(checkpoints.at(-1).step, steps);
+        assert.ok(checkpoints.every(c => c.phase === 'replay' && c.roomLists > 0 && c.replayPositions > 0),
+          'checkpoints report the actual replay index');
+        assert.ok(checkpoints.length <= 5, 'bounded diagnostics even after a long sleep');
+      }
       assert.equal(z.savedAt, now);
       assert.equal(z.lastEcologyAt, now);
       let healed = 0, hurt = 0;
@@ -140,7 +154,15 @@ try {
         assert.equal(a.replayRooms.byRoomAt.size, a.creatures.size);
         return rot(...x);
       };
+      checkpoints.length = 0;
       await assert.rejects(a.runCatchUp(), /sweep two/);
+      const failure = checkpoints.at(-1);
+      assert.equal(failure.phase, 'replayFailed');
+      assert.equal(failure.replayStage, 'world');
+      assert.equal(failure.gapMs, GAP);
+      assert.equal(failure.step, 2);
+      assert.ok(failure.roomLists > 0 && failure.replayPositions > 0 && failure.replayRooms > 0);
+      assert.equal(checkpoints.filter(c => c.phase === 'replayFailed').length, 1);
       assert.equal(a.replayWalks, null, 'failure releases the replay walks');
       assert.equal(a.replayRooms, null, 'failure releases the entire incremental room index');
       assert.equal(a.byRoomMap.size, 0);
@@ -159,6 +181,10 @@ try {
       const p1 = a.runCatchUp(), p2 = a.runCatchUp();
       assert.equal(p1, p2, 'a second comer waits on the one replay');
       await p1;
+      const done = checkpoints.at(-1);
+      assert.equal(done.phase, 'caughtUp');
+      assert.equal(done.replayRooms + done.replayPositions, 0);
+      assert.ok(done.weatherStep > 0);
       assert.equal(a.replayWalks, null, 'success releases the replay walks');
       assert.equal(a.replayRooms, null, 'success releases the entire incremental room index');
       const expected = [...a.creatures.values()].filter(c => c.roomId === room && c.aloft === undefined);
@@ -256,7 +282,7 @@ try {
       }
       console.log('PASS: the replay feeds only the awake, eats the dead on its own clock, once, and leaves a sleeper\'s bait.');
     }
-  } finally { Date.now = realNow; }
+  } finally { Date.now = realNow; console.log = output; }
 } finally {
   db.close(); saved.close(); rmSync(dir, { recursive: true, force: true });
 }

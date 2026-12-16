@@ -48,6 +48,8 @@ class Walk {
     this.steps = new BufferType(size);
   }
 
+  get bytes(): number { return this.queue.byteLength + this.steps.byteLength; }
+
   run(start: number, depth: number, edgesByRoom = this.graph.edges): void {
     const { steps, queue } = this;
     for (let i = 0; i < this.count; i++) steps[queue[i]] = 0;
@@ -88,10 +90,27 @@ export class RoomDistances {
   private readonly rows = new Map<number, Walk>();
   private lastSource = -1;
   private scratch?: Walk;
+  private allocatedBytes = 0;
+  private rowBytes = 0;
+
+  private allocate(graph: Graph): Walk {
+    const walk = new Walk(graph);
+    this.rowBytes = walk.bytes;
+    this.allocatedBytes += this.rowBytes;
+    return walk;
+  }
+
+  // Only the typed array payloads. No graph construction or cache warming.
+  memoryStats() {
+    // The rows and scratch walk share one graph and one element width.
+    const distanceBytes = this.rows.size * this.rowBytes + (this.scratch?.bytes ?? 0);
+    return { distanceRows: this.rows.size, distanceBytes, distanceAllocBytes: this.allocatedBytes };
+  }
 
   clear(): void {
     this.graph = undefined;
     this.rows.clear();
+    this.rowBytes = 0;
     this.lastSource = -1;
     this.scratch = undefined;
   }
@@ -125,7 +144,7 @@ export class RoomDistances {
       const oldest = this.rows.keys().next().value!;
       row = this.rows.get(oldest)!;
       this.rows.delete(oldest);
-    } else row = new Walk(graph);
+    } else row = this.allocate(graph);
     row.run(repeatSource ? source : target, Infinity, repeatSource ? graph.edges : graph.incoming);
     this.rows.set(repeatSource ? source : reverseKey, row);
     return row.get(repeatSource ? to : from) ?? Infinity;
@@ -137,7 +156,7 @@ export class RoomDistances {
     const graph = this.graphFor(z.world!.exits);
     const start = graph.index.get(from);
     if (start === undefined) return choose(z.nearby(from, depth));
-    const walk = this.scratch ?? new Walk(graph);
+    const walk = this.scratch ?? this.allocate(graph);
     this.scratch = undefined;
     try {
       walk.run(start, depth);

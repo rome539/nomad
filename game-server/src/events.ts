@@ -1600,6 +1600,13 @@ const FEVER_AMBIENT = [
   "Flies, in numbers, on a day with no cause for them.",
   "You are sweating, and the wind is cold, and those two things are not agreeing.",
 ];
+// ...and IN THE RAIN the fever says so (2026-12-16): flies and a cold wind with no
+// word of the downpour read as if it were dry.
+const FEVER_RAIN_AMBIENT = [
+  "The rain is cold on your face, and you are sweating under it.",
+  "The rain does not wash the air. It comes off the graves warm and sweetish all the same.",
+];
+const feverLine = (z: ZoneDO, roomId: string): string => pick(raining(z, roomId) ? FEVER_RAIN_AMBIENT : FEVER_AMBIENT);
 // ...the first two need the sun to be out (rome, 2026-11-11: the shape crossed
 // the sun in a snowfall); under snow, rain, fog, cover or night only the rest.
 const SHADOW_AMBIENT_SUN = 2;
@@ -1664,7 +1671,7 @@ export function eventAmbient(z: ZoneDO, roomId: string): string | null {
   // the fortress under its fever, in and out (2026-11-04)
   const fortBand = z.bandOf(roomId);
   if ((fortBand === "upper" || fortBand === "gate" || fortBand === "out") && feverPhase(z, fortBand) === "active") {
-    return feverrat.rat(z, "the-fortress") && chance(FEVER_RAT_AMBIENT_ODDS) ? pick(FEVER_RAT_AMBIENT) : pick(FEVER_AMBIENT);
+    return feverrat.rat(z, "the-fortress") && chance(FEVER_RAT_AMBIENT_ODDS) ? pick(FEVER_RAT_AMBIENT) : feverLine(z, roomId);
   }
   if (deepRoom(z, roomId)) {
     if (phaseOf(z, "exhale") === "active") return pick(EXHALE_AMBIENT);
@@ -1683,7 +1690,7 @@ export function eventAmbient(z: ZoneDO, roomId: string): string | null {
     const fb = region === "wood" || region === "den" || region === "crossing" || region === "mountain" ? region : "";
     if (fb && feverPhase(z, fb) === "active") {
       const graves = fb === "wood" ? "" : fb === "den" ? FEVER_RAT_HOME : feverGravesOf(fb);
-      return graves && feverrat.rat(z, graves) && chance(FEVER_RAT_AMBIENT_ODDS) ? pick(FEVER_RAT_AMBIENT) : pick(FEVER_AMBIENT);
+      return graves && feverrat.rat(z, graves) && chance(FEVER_RAT_AMBIENT_ODDS) ? pick(FEVER_RAT_AMBIENT) : feverLine(z, roomId);
     }
     return null;
   }
@@ -1694,16 +1701,16 @@ export function eventAmbient(z: ZoneDO, roomId: string): string | null {
       return rutWolvesOut(z, Date.now()) && chance(0.3) ? pick(RUT_WOLF_AMBIENT) : pick(RUT_AMBIENT);
     }
     if (phaseOf(z, "mast") === "active") return pick(MAST_AMBIENT);
-    if (feverPhase(z, "wood") === "active") return pick(FEVER_AMBIENT);
+    if (feverPhase(z, "wood") === "active") return feverLine(z, roomId);
   } else if (region === "den") {
     if (phaseOf(z, "pack") === "active") return pick(PACK_AMBIENT);
     if (feverPhase(z, "den") === "active") {
       // the fever rat up in the graves: the old village sounds of it
-      return feverrat.rat(z, FEVER_RAT_HOME) && chance(FEVER_RAT_AMBIENT_ODDS) ? pick(FEVER_RAT_AMBIENT) : pick(FEVER_AMBIENT);
+      return feverrat.rat(z, FEVER_RAT_HOME) && chance(FEVER_RAT_AMBIENT_ODDS) ? pick(FEVER_RAT_AMBIENT) : feverLine(z, roomId);
     }
   } else if ((region === "crossing" || region === "mountain") && feverPhase(z, region) === "active") {
     // the hamlets' ground, under a fever off their own graves (2026-11-04)
-    return feverrat.rat(z, feverGravesOf(region)) && chance(FEVER_RAT_AMBIENT_ODDS) ? pick(FEVER_RAT_AMBIENT) : pick(FEVER_AMBIENT);
+    return feverrat.rat(z, feverGravesOf(region)) && chance(FEVER_RAT_AMBIENT_ODDS) ? pick(FEVER_RAT_AMBIENT) : feverLine(z, roomId);
   } else if (region === "mountain") {
     if (phaseOf(z, "shadow") === "active") return pick(sunOut(z, roomId) ? SHADOW_AMBIENT : SHADOW_AMBIENT.slice(SHADOW_AMBIENT_SUN));
     if (phaseOf(z, "clouddown") === "active") return pick(CLOUDDOWN_AMBIENT);
@@ -1969,11 +1976,12 @@ export async function tickEvents(z: ZoneDO, now: number): Promise<void> {
 // the fog, the cold, the wind and the mountain's cloud. Run by catchUp, so the
 // world is empty - nobody hears any of it - and z.replaying keeps the lines off
 // the watchers' feed, which would otherwise get a night of weather in a burst.
-export async function replayWeather(z: ZoneDO, from: number, to: number): Promise<void> {
+export async function replayWeather(z: ZoneDO, from: number, to: number, progress?: { weatherStep: number }): Promise<void> {
   z.replaying = true;
   try {
     for (let t = from + WEATHER_REPLAY_STEP_MS; ; t += WEATHER_REPLAY_STEP_MS) {
       const at = Math.min(t, to);
+      if (progress) progress.weatherStep++;
       tickSkyRoll(z, at);
       await tickRain(z, at);
       await tickFog(z, at);

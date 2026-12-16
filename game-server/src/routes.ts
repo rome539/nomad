@@ -14,12 +14,17 @@ type Row = { room_id: string; dir: string; to_room: string; key_item: string | n
 // A kept route is one small number per room (Int16Array by room index), not a Map
 // of room names: 400 Maps of 1,831 rooms held about 23 MB, and the world server
 // went over its 128 MB and was reset over and over (2026-12-03, 7:00 to 7:24 AM).
+// Keep cumulative allocation counts across invalidations, without keeping old graphs.
+type RouteTotals = { builds: number; allocated: number; reused: number };
+const totals = new WeakMap<ZoneDO, RouteTotals>();
 interface Cache {
+  totals: RouteTotals;
   stamp: string;
   exits: unknown;
   rev: Map<string, [string, Row][]>;
   index: Map<string, number>;
   dists: Map<string, Int16Array>;
+  rowBytes: number;
   queue: string[];
 }
 const caches = new WeakMap<ZoneDO, Cache>();
@@ -46,7 +51,10 @@ function cacheFor(z: ZoneDO): Cache {
       l.push([from, e]);
       rev.set(e.to_room, l);
     }
-    c = { stamp, exits: world.exits, rev, index, dists: new Map(), queue: [] };
+    let counts = totals.get(z);
+    if (!counts) { counts = { builds: 0, allocated: 0, reused: 0 }; totals.set(z, counts); }
+    counts.builds++;
+    c = { stamp, exits: world.exits, rev, index, dists: new Map(), rowBytes: index.size * Int16Array.BYTES_PER_ELEMENT, queue: [], totals: counts };
     caches.set(z, c);
   }
   return c;
@@ -67,7 +75,11 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
       const oldest = cache.dists.keys().next().value!;
       arr = cache.dists.get(oldest)!;
       cache.dists.delete(oldest);
-    } else arr = new Int16Array(ix.size);
+      cache.totals.reused++;
+    } else {
+      arr = new Int16Array(ix.size);
+      cache.totals.allocated += arr.byteLength;
+    }
     arr.fill(UNREACHED);
     const flooded = new Set(swims ? [] : floodShutRooms(z));
     // walked backwards from the target: every room that has a legal step into one
@@ -111,7 +123,15 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
 
 /** What the kept routes hold, in bytes (the memory test reads it). */
 export function routeCacheBytes(z: ZoneDO): number {
-  let n = 0;
-  for (const a of caches.get(z)?.dists.values() ?? []) n += a.byteLength;
-  return n;
+  // Every row is sized from the same immutable graph index.
+  const c = caches.get(z);
+  return c ? c.dists.size * c.rowBytes : 0;
+}
+
+export function routeMemoryStats(z: ZoneDO) {
+  const t = totals.get(z);
+  return {
+    routeRows: caches.get(z)?.dists.size ?? 0, routeBytes: routeCacheBytes(z),
+    routeBuilds: t?.builds ?? 0, routeAllocBytes: t?.allocated ?? 0, routeReuses: t?.reused ?? 0,
+  };
 }

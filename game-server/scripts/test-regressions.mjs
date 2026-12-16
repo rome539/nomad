@@ -9871,7 +9871,7 @@ try {
     // The slow world leaves one in the air alone, in both of its loops.
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zone, /if \(c\.aloft !== undefined\) continue; \/\/ in the air/, 'the far world');
-    assert.match(zone, /private async catchUp\(\)[^]*?\n        if \(c\.aloft !== undefined\) continue;\n/, 'the catch-up, the drake too (B3)');
+    assert.match(zone, /private async catchUp\([^]*?\n        if \(c\.aloft !== undefined\) continue;\n/, 'the catch-up, the drake too (B3)');
 
     // The lynx draws only from rooms with living prey close by, when any have it.
     const f = mk();
@@ -12170,7 +12170,7 @@ try {
     // held ~45,000 moves in memory at once (~165 MB) and the first login after the
     // nights of 12-03 and 12-04 put the world server over 128 MB. Each move is awaited.
     const zoneSrc = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    const cu = zoneSrc.slice(zoneSrc.indexOf('private async catchUp(): Promise<void> {'), zoneSrc.indexOf('this.rustFloors(now, true);'));
+    const cu = zoneSrc.slice(zoneSrc.indexOf('private async catchUp('), zoneSrc.indexOf('this.rustFloors(now, true);'));
     assert.ok(cu.length > 100, 'catchUp is async');
     assert.match(cu, /await ai\.creatureMoves\(this, c, t, "wander", true\);/, 'each catch-up move is awaited');
     assert.ok(!/void ai\.creatureMoves/.test(cu), 'no catch-up move is left parked');
@@ -12179,10 +12179,10 @@ try {
     // that fails part way has changed the world without moving its clock, so it is
     // thrown away and the next comer wakes from the save; and while one runs, a
     // second comer or the tick waits on it (scripts/test-catchup.mjs forces the failure).
-    assert.match(zoneSrc, /const run = this\.catchUp\(\)\s*\.catch\(\(e\) => \{ this\.discardWorld\(\); throw e; \}\)/, 'a failed replay drops the half-replayed world');
+    assert.match(zoneSrc, /const run = this\.catchUp\(progress\)[\s\S]*?await events\.replayWeather\(this, from, now, progress\);[\s\S]*?\.catch\(\(e\) => \{[\s\S]*?this\.discardWorld\(\);\s*throw e;/, 'creatures and weather share one recovery path');
     assert.match(zoneSrc, /if \(this\.catchingUp\) return this\.catchingUp;/, 'a second comer waits on the one replay');
     assert.match(zoneSrc, /if \(this\.catchingUp\) \{ try \{ await this\.catchingUp; \} catch \{\} \}/, 'the tick waits for the replay');
-    assert.ok(!/await this\.catchUp\(\)/.test(zoneSrc), 'nothing runs the replay around the guard');
+    assert.ok(!/await this\.catchUp\(/.test(zoneSrc), 'nothing runs the replay around the guard');
     // A WAKE'S OWN SAVE KEEPS THE CLOCK (2026-12-04): a wake that culled, rehomed or
     // filled a new den saved at once and stamped the clock now, so the replay after
     // it saw no night and replayed none.
@@ -13894,7 +13894,7 @@ try {
   });
   check("the catch-up charges each creature its own hunger, keeps wounds open and leaves birds in the air alone (B1-B3, 2026-12-11)", () => {
     const zs = readFileSync(join(root, "zone.ts"), 'utf8'), as = readFileSync(join(root, "ai.ts"), 'utf8');
-    const cu = zs.slice(zs.indexOf('private async catchUp(): Promise<void> {'), zs.indexOf('this.rustFloors(now, true);'));
+    const cu = zs.slice(zs.indexOf('private async catchUp('), zs.indexOf('this.rustFloors(now, true);'));
     assert.ok(cu.includes("c.hunger = Math.min(HUNGER_MAX, c.hunger + ai.hungerRate(this, c, true) * mins);"), 'the drake and a starveling at their own rate (B1)');
     assert.ok(!/SLOW_EATERS/.test(cu), 'not the flat one');
     assert.ok(as.includes("const cold = !sheltered && events.coldBites(z, creature.roomId)"), 'the replay never bills today\'s cold');
@@ -14090,6 +14090,190 @@ try {
     assert.ok(src.includes("fxMobFailAt[mid] = Date.now();"), "fxMobFailAt[mid] = Date.now();");
     assert.ok(src.includes("setTimeout(function(){delete inspectAsked[req]},30000);"), "setTimeout(function(){delete inspectAsked[req]},30000);");
   });
+  check('memory diagnostics are bounded, read-only and contain no player or world content', () => {
+    const prior = console.log, realNow = Date.now, samples = [];
+    let time = 1_000_000;
+    const secret = 'private-fixture-value';
+    Date.now = () => time;
+    console.log = m => samples.push(m);
+    try {
+      const z = new ZoneDO({ getWebSockets: () => [{ secret }] }, {});
+      z.world = { rooms: new Map([['a', {}], ['b', {}]]), exits: new Map([['a', [{ to_room: 'b', dir: 'n' }]]]) };
+      z.sessions.set(secret, { items: [secret] });
+      z.sim.vals.set(secret, secret);
+      z.traces.set(secret, [{ label: secret }]);
+      z.walked.set(secret, new Set([secret]));
+      z.events.set('rain', { phase: 'active', data: secret });
+      z.logMemory('loaded');
+      const start = samples[0];
+      assert.equal(start.message, 'NOMAD_MEM');
+      assert.equal(start.sockets, 1);
+      assert.equal(start.simChars, secret.length);
+      assert.equal(start.walked, 1);
+      assert.equal(start.traces, 1);
+      assert.equal(start.rain, true);
+      assert.equal(start.packItems, 1);
+      assert.equal(start.routeBuilds, 0);
+      assert.equal(start.distanceBytes, 0);
+      assert.equal(z.roomDists.graph, undefined, 'logging a cold cache must not build it');
+      time += 59_999;
+      z.logMemory('minute');
+      assert.equal(samples.length, 1);
+      T_routeDist(z, { templateId: 'grey-wolf' }, 'a', 'b');
+      z.roomDist('a', 'b');
+      z.memory.maxWaitMs = 20;
+      time++;
+      z.logMemory('minute');
+      z.logMemory('minute');
+      assert.equal(samples.length, 2);
+      assert.equal(samples[1].routeBytes, 4);
+      assert.equal(samples[1].distanceBytes, 8);
+      assert.equal(samples[1].maxWaitMs, 20);
+      z.noteExitsChanged();
+      time += 60_000;
+      z.logMemory('minute');
+      const end = samples[2];
+      assert.equal(end.maxWaitMs, 0);
+      assert.equal(end.routeBytes + end.distanceBytes, 0);
+      assert.equal(end.routeAllocBytes, 4);
+      assert.equal(end.distanceAllocBytes, 8);
+      assert.equal(end.routeBuilds, 1);
+      assert.equal(end.instance, start.instance);
+      assert.equal(end.seq, 3);
+      assert.equal(end.ageMs, 120_000);
+      z.logMemory('empty');
+      z.logMemory('empty');
+      assert.equal(samples.length, 4);
+      assert.ok(!JSON.stringify(samples).includes(secret));
+      assert.ok(samples.every(s => Object.values(s).every(v => v === null || typeof v !== 'object')));
+      console.log = () => { throw Error('log unavailable'); };
+      assert.doesNotThrow(() => z.logMemory('replayFailed'));
+    } finally { console.log = prior; Date.now = realNow; }
+  });
+
+  await checkAsync('queue diagnostics exclude the running job and preserve admission counts', async () => {
+    const z = new ZoneDO({}, {}), samples = [], log = console.log;
+    console.log = m => samples.push(m);
+    try {
+      const first = z.eventQueue.run(async () => {
+        assert.equal(z.eventQueue.pending, 2);
+        z.logMemory('loaded');
+      });
+      const second = z.eventQueue.run(async () => {
+        assert.equal(z.eventQueue.pending, 1);
+        z.logMemory('caughtUp');
+      });
+      await Promise.all([first, second]);
+      assert.deepEqual(samples.map(s => s.queued), [1, 0]);
+      assert.equal(z.eventQueue.pending, 0);
+    } finally { console.log = log; }
+  });
+
+  check('replay sampling reuses exploration totals and reads the active room index', () => {
+    const z = new ZoneDO({}, {}), log = console.log, samples = [];
+    z.creatures.set('c', { id: 'c', roomId: 'a' });
+    z.walked.set('reader', new Set(['one']));
+    z.resetRoomIndex('catchUp');
+    z.creaturesInRoom('a');
+    const progress = z.replayStart();
+    const counts = z.explorationCounts.bind(z);
+    let scans = 0;
+    z.explorationCounts = () => { scans++; return counts(); };
+    console.log = m => samples.push(m);
+    try {
+      for (const step of [1, 15, 30, 45, 60]) {
+        progress.step = step;
+        z.logMemory('replay', 3600000, progress);
+      }
+      assert.equal(scans, 1);
+      assert.equal(samples.length, 5);
+      assert.ok(samples.every(m => m.walked === 1 && m.roomLists === 1 && m.replayPositions === 1));
+      z.resetRoomIndex('live');
+      z.walked.get('reader').add('two');
+      z.logMemory('caughtUp', 3600000, progress);
+      assert.equal(samples.at(-1).step, 60);
+      assert.equal(samples.at(-1).walked, 2);
+      assert.equal(samples.at(-1).roomLists + samples.at(-1).replayPositions, 0);
+    } finally { console.log = log; }
+  });
+
+  await checkAsync('weather failure rejects all waiters, reports progress and forces rehydration', async () => {
+    const z = new ZoneDO({ getWebSockets: () => [] }, {});
+    const log = console.log, now = Date.now, samples = [];
+    const initial = 1_000_000, gap = 900_000;
+    Date.now = () => initial + gap;
+    console.log = m => { if (m?.message === 'NOMAD_MEM') samples.push(m); };
+    try {
+      z.world = {};
+      z.worldReady = z.owesCatchUp = z.bodiesLoaded = true;
+      z.sessions.set('reader', { items: [] });
+      z.savedAt = initial;
+      let calls = 0, joined;
+      z.catchUp = async progress => {
+        calls++;
+        progress.step = 15;
+        z.savedAt = progress.now;
+      };
+      const get = z.events.get.bind(z.events);
+      z.events.get = key => {
+        if (key === 'skyroll' && z.replaying) {
+          joined = z.runCatchUp();
+          throw Error('synthetic sky failure');
+        }
+        return get(key);
+      };
+      const run = z.runCatchUp();
+      const waiter = z.catchUpIfOwed(false);
+      const failed = await Promise.allSettled([run, waiter]);
+      assert.equal(joined, run, 'weather still owns the original guard');
+      assert.ok(failed.every(r => r.status === 'rejected' && /synthetic sky failure/.test(r.reason.message)));
+      assert.equal(calls, 1);
+      assert.equal(z.savedAt, initial);
+      assert.equal(z.world, null);
+      assert.ok(!z.worldReady && !z.replaying && !z.catchingUp);
+      assert.deepEqual(samples.map(m => [m.phase, m.replayStage, m.gapMs, m.step, m.weatherStep]),
+        [['replayFailed', 'weather', gap, 15, 1]]);
+      z.wakeWorld = async () => {
+        z.owesCatchUp = true;
+        z.world = {};
+        z.events = new Map();
+        return z.world;
+      };
+      z.catchUp = async progress => { calls++; assert.equal(progress.from, initial); };
+      // Retry the saved clock without running weather in this unit fixture.
+      Date.now = () => initial;
+      await z.hydrateSessions();
+      assert.ok(z.worldReady && !z.owesCatchUp);
+      assert.equal(calls, 2);
+      assert.equal(samples.at(-1).phase, 'caughtUp');
+      z.discardWorld();
+      await z.init('door'); // A public snapshot can load the save first.
+      assert.ok(z.worldReady && z.owesCatchUp);
+      await z.hydrateSessions();
+      assert.equal(calls, 3);
+      assert.ok(!z.owesCatchUp);
+      await z.hydrateSessions();
+      assert.equal(calls, 3, 'a live connection only replays the gap once');
+    } finally { Date.now = now; console.log = log; }
+  });
+
+  check('save diagnostics count only committed writes and never enter save rows', () => {
+    const state = { creatures: [], ground: {}, regrow: [], savedAt: 1 };
+    const cache = newCache(), payloads = [];
+    const storage = { sql: { exec(q, k, v) { if (q.startsWith('INSERT')) payloads.push(v); } },
+      transactionSync(fn) { fn(); throw Error('rolled back'); } };
+    assert.throws(() => saveSim(storage, state, cache), /rolled back/);
+    assert.equal(cache.savedRows + cache.savedChars + cache.fullFlushes, 0);
+    storage.transactionSync = fn => fn();
+    payloads.length = 0;
+    saveSim(storage, state, cache);
+    assert.ok(payloads.length > 0);
+    assert.equal(cache.savedRows, payloads.length);
+    assert.equal(cache.savedChars, payloads.reduce((n, v) => n + v.length, 0));
+    assert.equal(cache.fullFlushes, 1);
+    assert.doesNotMatch(payloads.join(''), /savedRows|savedChars|fullFlushes/);
+  });
+
   check("each wake logs what it read, how long it took, and what the catch-up cost (memory diagnostic, 2026-12-12)", () => {
     const line = sizeReport(new Map([["b:meta", "x".repeat(2048)], ["b:creatures:wood", "y".repeat(5120)], ["b:small", "z"]]));
     assert.equal(line, "simstore: wake reads 3 rows, 7KB — b:creatures:wood 5KB, b:meta 2KB, b:small 0KB");
@@ -14185,7 +14369,7 @@ try {
   });
   check("the catch-up counts its work and who each phase added, since its timer always read 0ms (2026-12-13)", () => {
     const zs = readFileSync(join(root, "zone.ts"), 'utf8');
-    const body = zs.slice(zs.indexOf("private async catchUp(): Promise<void>"), zs.indexOf("private async slowEcology("));
+    const body = zs.slice(zs.indexOf("private async catchUp("), zs.indexOf("private async slowEcology("));
     assert.ok(body.includes("W.tries++;") && body.includes("W.moves++;"), "the hunt tries and wanders are counted");
     for (const k of ["regrow", "arrivals", "herds", "conditions"]) assert.ok(body.includes(`counted("${k}"`), k + " is counted");
     assert.ok(body.includes("console.log(`catch-up work: "), "and the count is logged");
@@ -14280,7 +14464,7 @@ try {
   });
   check("a night's catch-up asks the hunt beats only of animals that could take them, and the room index makes no pair per creature (2026-12-13)", () => {
     const zs = readFileSync(join(root, "zone.ts"), 'utf8'), as = readFileSync(join(root, "ai.ts"), 'utf8'), gs = readFileSync(join(root, "groups.ts"), 'utf8');
-    const body = zs.slice(zs.indexOf("private async catchUp(): Promise<void>"), zs.indexOf("private async slowEcology("));
+    const body = zs.slice(zs.indexOf("private async catchUp("), zs.indexOf("private async slowEcology("));
     for (const [g, f] of [["ai.mayWorry(c)", "ai.worryPrey"], ["ai.mayRival(c)", "ai.rivalsFight"], ["groups.mayHoldGround(this, c)", "groups.holdGround"], ["groups.mayHoldBody(this, c)", "groups.holdBody"], ["groups.mayMobEagle(this, c)", "groups.mobEagle"]])
       assert.ok(body.includes(`(${g} && await ${f}(this, c, at))`), f + " is asked plainly first");
     assert.ok(body.includes("!hunted && ai.mayHunt(c) && ai.predation(this, c, at)"), "only a potential hunter looks for prey after a failed hold");
@@ -14324,7 +14508,7 @@ try {
   });
   check("the night advances without timer delays and the page waits through a cold wake", () => {
     const zs = readFileSync(join(root, "zone.ts"), 'utf8');
-    const cu = zs.slice(zs.indexOf("private async catchUp(): Promise<void> {"), zs.indexOf("private async slowEcology("));
+    const cu = zs.slice(zs.indexOf("private async catchUp("), zs.indexOf("private async slowEcology("));
     assert.ok(cu.includes('CATCHUP_MAX_STEPS') && !cu.includes('setTimeout('), "bounded replay without scheduled pauses");
     const z = new ZoneDO({}, {});
     assert.equal(predation(z, { templateId: 'lynx', huntRestUntil: 200 }, 100), false, "a resting hunter returns immediately without a promise");
@@ -14454,6 +14638,25 @@ try {
     z.wakeWorld = async () => { throw Error('failed retry'); };
     await assert.rejects(z.init('door'), /failed retry/);
     released();
+  });
+
+  check("path diagnostics count retained buffers through eviction, scratch use and clearing (2026-12-16)", () => {
+    const z = new ZoneDO({}, {}), wolf = { templateId: 'grey-wolf' };
+    const ids = Array.from({ length: 405 }, (_, i) => String(i));
+    const exits = new Map(ids.map(id => [id, []]));
+    z.world = { exits, rooms: new Map(ids.map(id => [id, {}])) };
+    for (let i = 1; i < ids.length; i++) {
+      T_routeDist(z, wolf, ids[i - 1], ids[i]);
+      z.roomDists.distance(exits, ids[i - 1], ids[i]);
+    }
+    const bytes = ids.length * 4;
+    assert.equal(T_routeCacheBytes(z), 400 * ids.length * 2);
+    assert.equal(z.roomDists.memoryStats().distanceBytes, 64 * bytes);
+    z.roomDists.search(z, ids[0], 2, () => {});
+    assert.deepEqual(z.roomDists.memoryStats(), { distanceRows: 64, distanceBytes: 65 * bytes, distanceAllocBytes: 65 * bytes });
+    z.noteExitsChanged();
+    assert.equal(T_routeCacheBytes(z), 0);
+    assert.deepEqual(z.roomDists.memoryStats(), { distanceRows: 0, distanceBytes: 0, distanceAllocBytes: 65 * bytes });
   });
 
   check("exit changes and replacement worlds release old routes before another query (2026-12-16)", () => {
@@ -14783,6 +14986,26 @@ try {
     assert.ok(pub.includes('var BODIES_AHEAD = { "fort-overworks": 1 };'), 'the overworks picture lays its bodies forward');
     assert.ok(pub.includes('bodyAhead = !!BODIES_AHEAD[stem];'), 'read off the picture');
     assert.ok(pub.includes('put(item, best, stay ? Number(item.el.dataset.depth) || 0 : forward * .9, true, i);'), 'even one that fell where it stood');
+  });
+
+  check('the fever speaks of the rain when it is raining on you (2026-12-16)', () => {
+    const now = Date.now, random = crypto.getRandomValues;
+    try {
+      Date.now = () => 5 * 3_600_000; // midday on cycle one, clear of eclipses and night
+      crypto.getRandomValues = a => a.fill(0xffffffff);
+      const open = [...OUTDOOR_ROOMS][0];
+      const z = { bandOf: () => 'gate', world: { rooms: new Map([[open, { id: open, region: 'door' }]]), mobTemplates: new Map() }, creatures: new Map(), sessions: new Map(),
+        regionOf: () => 'door', events: new Map([['fever-fortress', { phase: 'active', until: Date.now() + 3_600_000 }]]) };
+      assert.match(eventAmbient(z, open), /the wind is cold/);
+      const rain = { phase: 'active', bands: ['wood'], until: Date.now() + 3_600_000 };
+      z.events.set('rain', rain);
+      assert.match(eventAmbient(z, open), /the wind is cold/, 'rain elsewhere leaves the gate dry');
+      rain.bands = ['out'];
+      assert.match(eventAmbient(z, open), /rain/i);
+      crypto.getRandomValues = a => a.fill(0);
+      assert.match(eventAmbient(z, open), /rain/i);
+    } finally { Date.now = now; crypto.getRandomValues = random; }
+    assert.equal((readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8').match(/pick\(FEVER_AMBIENT\)/g) || []).length, 0, 'every ground asks the weather first');
   });
 
   console.log(`\n${passed} regression checks pass`);

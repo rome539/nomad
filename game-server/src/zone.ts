@@ -76,7 +76,7 @@ import {
 } from "./world";
 import * as invites from "./invites";
 import { RoomDistances } from "./room-distances";
-import { clearRoutes } from "./routes";
+import { clearRoutes, routeMemoryStats } from "./routes";
 import { parse, HELP_TEXT, type Command } from "./parser";
 import { randInt, chance, uuid, pick } from "./rng";
 import { saveMark, cap, dirPhrase, nameMatches, parseOrdinal, rollGearCondition, shortName, isNight, isFullMoon, isDusk, isDawn, terrainOf, moonPhase, moonriseLine, worldDay, nightHuntMult, eclipsePhase, isBloodMoon, fullMoonTonight, hashSeed, skyCovered, cometNight, moonKind } from "./zone-util";
@@ -424,6 +424,10 @@ class ReplayRoomIndex {
   private byRoomGen = 0;
   constructor(readonly creatures: Map<string, Creature>) {}
 
+  // Report the existing index, even if dirty. Sampling must never rebuild it.
+  get listCount(): number { return this.byRoomMap.size; }
+  get positionCount(): number { return this.byRoomAt.size; }
+
   public changed(moved?: Creature): void {
     if (moved && this.byRoomValid && this.byRoomAt.size === this.creatures.size &&
         this.creatures.get(moved.id) === moved) {
@@ -449,6 +453,36 @@ class ReplayRoomIndex {
     }
     return this.byRoomMap.get(roomId)?.list ?? [];
   }
+}
+
+// Scalars only. Distinguish a reload on the same object from another object
+// constructed in the same module, without storing a reference to either.
+let firstZoneAt: number | undefined;
+let zoneSequence = 0;
+type MemoryPhase = "loaded" | "beforeReplay" | "replay" | "caughtUp" | "minute" | "empty" | "wakeFailed" | "replayFailed";
+const MEMORY_INTERVAL_MS = 60_000;
+const LONG_REPLAY_MS = 5 * 60_000;
+
+interface ReplayProgress {
+  now: number;
+  from: number;
+  step: number;
+  weatherStep: number;
+  stage: "world" | "cleanup" | "weather";
+  exploration?: { walked: number; paths: number; wall: number; trail: number };
+  failedIndex?: { roomLists: number; replayPositions: number; replayRooms: number };
+}
+
+function countLists(lists: ReadonlyMap<string, readonly unknown[]>): number {
+  let n = 0;
+  for (const list of lists.values()) n += list.length;
+  return n;
+}
+
+function countRooms(sets: ReadonlyMap<string, Set<string>>): number {
+  let n = 0;
+  for (const rooms of sets.values()) n += rooms.size;
+  return n;
 }
 
 export class ZoneDO implements DurableObject {
@@ -657,6 +691,10 @@ export class ZoneDO implements DurableObject {
   // the newest code, so a build that disagrees with it is the OLD Worker still
   // draining, never a newer one (see fetch's build check).
   private readonly bornAt = Date.now();
+  private readonly memory = {
+    runtimeAt: firstZoneAt ??= this.bornAt, instance: ++zoneSequence, wake: 0, seq: 0,
+    nextMinute: 0, nextEmpty: 0, ticks: 0, fastTicks: 0, frames: 0, saves: 0, maxTickMs: 0, maxWaitMs: 0,
+  };
   private lastNightPhase: boolean | undefined; // the day/night world-clock's phase as of the last tick — undefined until first observed, so a cold wake never fires a false transition line
   private lastCommandAt = 0; // ms of the last player frame or connect — the world beats at TICK_MS while it's fresh (HOT_WINDOW_MS), stretches to IDLE_TICK_MS when quiet (see worldIsHot)
   private cacheRoom = new Map<string, string>(); // cacheId -> its CURRENT room; roaming chests relocate on refill
@@ -798,6 +836,62 @@ export class ZoneDO implements DurableObject {
   private lastEcologyAt = 0;
   private nextCleanupAt = 0;
 
+  private explorationCounts() {
+    return {
+      walked: countRooms(this.walked), paths: countRooms(this.knownPaths),
+      wall: countRooms(this.wallMarks), trail: countRooms(this.trail),
+    };
+  }
+
+  private roomIndexCounts() {
+    return {
+      roomLists: this.replayRooms?.listCount ?? this.byRoomMap.size,
+      replayPositions: this.replayRooms?.positionCount ?? 0,
+      replayRooms: this.replayWalks?.rooms ?? 0,
+    };
+  }
+
+  // Match NOMAD_MEM timestamps with the dashboard's isolate samples. Never
+  // stringify the world, player data or errors. No new alarms or storage reads.
+  private logMemory(phase: MemoryPhase, gapMs = 0, progress?: ReplayProgress): void {
+    try {
+      const m = this.memory, now = Date.now();
+      if (phase === "minute" && now < m.nextMinute) return;
+      if (phase === "empty") {
+        if (now < m.nextEmpty) return;
+        m.nextEmpty = now + MEMORY_INTERVAL_MS;
+      }
+      if (phase === "loaded" || phase === "minute") m.nextMinute = now + MEMORY_INTERVAL_MS;
+      // Player exploration cannot change during the serialized creature replay.
+      // Keep just four numbers locally for its checkpoints. Live samples stay fresh.
+      const exploration = phase === "replay" && progress
+        ? (progress.exploration ??= this.explorationCounts()) : this.explorationCounts();
+      let simChars = 0, activeEvents = 0, packItems = 0;
+      for (const v of this.sim.vals.values()) simChars += v.length;
+      for (const e of this.events.values()) if (e.phase !== "idle") activeEvents++;
+      for (const s of this.sessions.values()) packItems += s.items.length;
+      console.log({
+        message: "NOMAD_MEM", build: BUILD_ID, phase, at: now, seq: ++m.seq,
+        runtimeAt: m.runtimeAt, instance: m.instance, wake: m.wake, ageMs: now - this.bornAt,
+        gapMs, step: progress?.step ?? 0, weatherStep: progress?.weatherStep ?? 0, replayStage: progress?.stage ?? null,
+        sockets: this.state.getWebSockets?.().length ?? null, sessions: this.sessions.size,
+        // The queue includes this running event in the admission limit.
+        ticks: m.ticks, fastTicks: m.fastTicks, frames: m.frames, queued: Math.max(0, this.eventQueue.pending - 1),
+        maxTickMs: m.maxTickMs, maxWaitMs: m.maxWaitMs, alarmInMs: Math.max(0, this.alarmArmedAt - now),
+        creatures: this.creatures.size, items: countLists(this.ground), traces: countLists(this.traces),
+        rot: this.rot.length, regrow: this.regrow.length, activeEvents,
+        rain: this.events.get("rain")?.phase === "active", fog: this.events.get("fog")?.phase === "active",
+        packItems, journalBodies: this.bodyJournal.size, dirtyPlayers: this.dirtySaves.size,
+        ...exploration,
+        simRows: this.sim.vals.size, simChars, saves: m.saves, savedRows: this.sim.savedRows,
+        savedChars: this.sim.savedChars, fullFlushes: this.sim.fullFlushes,
+        ...(progress?.failedIndex ?? this.roomIndexCounts()),
+        exitsVersion: this.exitsVersion, ...routeMemoryStats(this), ...this.roomDists.memoryStats(),
+      });
+      m.maxTickMs = m.maxWaitMs = 0;
+    } catch { /* A failed diagnostic must never interrupt a wake, save or tick. */ }
+  }
+
   // Share the live tick. An independent timer would keep a sleeping world awake.
   private pruneExpired(now: number): void {
     if (now < this.nextCleanupAt) return;
@@ -865,8 +959,18 @@ export class ZoneDO implements DurableObject {
     if (this.world && this.worldReady) return Promise.resolve(this.world);
     this.worldReady = false;
     const wokeFrom = Date.now();
+    this.memory.wake++;
     const wake = this.wakeWorld(zone)
-      .then((w) => { this.worldReady = true; console.log(`world woke in ${Date.now() - wokeFrom}ms, ${this.creatures.size} creatures`); return w; }, (e) => { this.discardWorld(); throw e; })
+      .then((w) => {
+        this.worldReady = true;
+        console.log(`world woke in ${Date.now() - wokeFrom}ms, ${this.creatures.size} creatures`);
+        this.logMemory("loaded", Math.max(0, wokeFrom - this.savedAt));
+        return w;
+      }, (e) => {
+        this.logMemory("wakeFailed");
+        this.discardWorld();
+        throw e;
+      })
       .finally(() => { if (this.waking === wake) this.waking = null; });
     this.waking = wake;
     return wake;
@@ -1264,30 +1368,51 @@ export class ZoneDO implements DurableObject {
   }
   // Run the catch-up a reloaded world owes, or the one an unwatched world wakes to.
   private async catchUpIfOwed(unwatched: boolean): Promise<void> {
+    if (this.catchingUp) return this.catchingUp;
     if (!this.owesCatchUp && !unwatched) return;
-    this.owesCatchUp = false;
-    const now = Date.now(), from = Math.max(this.savedAt, now - CATCHUP_CAP_MS);
     await this.runCatchUp();
-    const ran = Date.now();
-    // ...and the sky, which catchUp never moved (see WEATHER_REPLAY_STEP_MS).
-    if (this.world && from < now) await events.replayWeather(this, from, now);
-    // Diagnostic: what the catch-up cost, laid beside the wake's size line.
-    console.log(`catch-up ${Math.round((now - from) / 60000)}min away: ${ran - now}ms, weather ${Date.now() - ran}ms, ${this.creatures.size} creatures`);
   }
+
+  private replayStart(): ReplayProgress {
+    const now = Date.now();
+    return { now, from: Math.max(this.savedAt, now - CATCHUP_CAP_MS), step: 0, weatherStep: 0, stage: "world" };
+  }
+
+  // The weather mutates the same world. Keep it inside the same promise and
+  // failure path so no caller can observe a successful half-replay.
   private runCatchUp(): Promise<void> {
     if (this.catchingUp) return this.catchingUp;
-    const run = this.catchUp()
-      .catch((e) => { this.discardWorld(); throw e; })
+    const loaded = this.owesCatchUp;
+    this.owesCatchUp = false;
+    const savedAt = this.savedAt;
+    const progress = this.replayStart();
+    const { now, from } = progress;
+    const gap = Math.max(0, now - from);
+    if (!loaded && gap >= LONG_REPLAY_MS) this.logMemory("beforeReplay", gap);
+    const run = this.catchUp(progress)
+      .then(async () => {
+        const ran = Date.now();
+        progress.stage = "weather";
+        if (this.world && from < now) await events.replayWeather(this, from, now, progress);
+        if (loaded || gap >= LONG_REPLAY_MS) this.logMemory("caughtUp", gap, progress);
+        console.log(`catch-up ${Math.round((now - from) / 60000)}min away: ${ran - now}ms, weather ${Date.now() - ran}ms, ${this.creatures.size} creatures`);
+      })
+      .catch((e) => {
+        this.logMemory("replayFailed", gap, progress);
+        this.savedAt = savedAt;
+        this.discardWorld();
+        throw e;
+      })
       .finally(() => { if (this.catchingUp === run) this.catchingUp = null; });
     this.catchingUp = run;
     return run;
   }
 
-  private async catchUp(): Promise<void> {
+  private async catchUp(progress = this.replayStart()): Promise<void> {
     const world = this.world;
     if (!world) return;
-    const now = Date.now();
-    let t = Math.max(this.savedAt, now - CATCHUP_CAP_MS);
+    const now = progress.now;
+    let t = progress.from;
     for (const c of this.creatures.values()) {
       exhaustion.recoverCreature(c, this.savedAt, false);
       exhaustion.recoverCreature(c, now, false);
@@ -1312,6 +1437,7 @@ export class ZoneDO implements DurableObject {
     // retry replayed the same gap and crashed again. Bound the number of world
     // sweeps, not elapsed time: long sleeps sample fewer walks and meals, while
     // time-based changes and due timers still advance across the whole gap.
+    const replayGap = now - t;
     const stepMs = Math.max(SIM_STEP_MS, Math.ceil((now - t) / CATCHUP_MAX_STEPS));
     // Floor rust is charged ONCE for the whole gap, after the loop, not stepped
     // through it. The law is linear in elapsed time so the arithmetic is
@@ -1323,8 +1449,8 @@ export class ZoneDO implements DurableObject {
     // WHAT THE CATCH-UP DID, COUNTED (2026-12-13). The Workers clock stands still
     // while code runs, so timing this read 0ms and named nothing; the heavy part is
     // found by counting the work and the creatures each phase added or took away.
-    const items = () => { let n = 0; for (const v of this.ground.values()) n += v.length; return n; };
-    const traceN = () => { let n = 0; for (const v of this.traces.values()) n += v.length; return n; };
+    const items = () => countLists(this.ground);
+    const traceN = () => countLists(this.traces);
     const W = { steps: 0, tries: 0, moves: 0, sweep: 0, regrow: 0, arrivals: 0, herds: 0, conditions: 0 };
     const startN = this.creatures.size, startItems = items(), startTraces = traceN();
     const counted = (key: "regrow" | "arrivals" | "herds" | "conditions", f: () => void) => { const n = this.creatures.size; f(); W[key] += this.creatures.size - n; };
@@ -1337,7 +1463,7 @@ export class ZoneDO implements DurableObject {
       const step = Math.min(stepMs, now - t);
       t += step;
       const mins = step / 60_000;
-      W.steps++;
+      progress.step = ++W.steps;
       const sweepN = this.creatures.size;
 
       for (const c of this.creatures.values()) {
@@ -1442,13 +1568,21 @@ export class ZoneDO implements DurableObject {
       counted("herds", () => herds.tick(this, t, true)); // the herds breed and drift in through the gap too
       counted("conditions", () => conditions.tick(this, t, true)); // and the ground goes on doing whatever it was doing
       ai.rangePack(this, t); // the coyotes keep choosing ground while the world sleeps, and the wander above walks them to it
+      if (replayGap >= LONG_REPLAY_MS && (W.steps === 1 || W.steps % 15 === 0 || t >= now)) {
+        this.logMemory("replay", replayGap, progress);
+      }
       verbs.noteCensus(this, t); // the census's hourly reading, through the gap too (saved by the next live tick)
     }
+    } catch (e) {
+      // Preserve counts only. The maps must still be released by finally.
+      progress.failedIndex = this.roomIndexCounts();
+      throw e;
     } finally {
       this.replaying = false;
       this.replayWalks = null;
       this.resetRoomIndex("live");
     }
+    progress.stage = "cleanup";
     const sg = (n: number) => (n >= 0 ? "+" : "") + n;
     console.log(`catch-up work: ${W.steps} steps of ${Math.round(stepMs / 60_000)}min, ${W.tries} hunt tries, ${W.moves} wanders; creatures ${startN}->${this.creatures.size} (hunts+wanders ${sg(W.sweep)}, regrow ${sg(W.regrow)}, arrivals ${sg(W.arrivals)}, herds ${sg(W.herds)}, conditions ${sg(W.conditions)}); ground items ${startItems}->${items()}, traces ${startTraces}->${traceN()}`);
     this.rustFloors(now, true); // the gap's whole weather on the floors, in one pass
@@ -1628,6 +1762,7 @@ export class ZoneDO implements DurableObject {
     // ...and the floor shards by the same rooms (2026-11-27), so a creature and
     // the ground it stands on are filed under the same key.
     simstore.saveSim(this.state.storage, state, this.sim, (roomId) => this.shardOf(roomId));
+    this.memory.saves++;
     // A failed transaction must leave the clock and any pending dirty flag intact.
     this.savedAt = state.savedAt;
     this.simDirty = false;
@@ -2301,6 +2436,7 @@ export class ZoneDO implements DurableObject {
     await this.persist();
     // Leave the final alarm in place if an offline save still needs a retry.
     if (this.sessions.size === 0 && this.state.getWebSockets().length === 0) {
+      this.logMemory("empty");
       this.clearIdleTimer();
       if (!this.dirtySaves.size && this.alarmArmedAt > Date.now()) {
         await this.state.storage.deleteAlarm();
@@ -2393,6 +2529,13 @@ export class ZoneDO implements DurableObject {
   // no-op while the DO is warm (sessions already present); does its D1 reads
   // only once per socket per cold wake.
   private async hydrateSessions(): Promise<void> {
+    // A failed replay drops the world but keeps connected players. A message
+    // or close can arrive before the next alarm. A public snapshot may have
+    // already reloaded the save without replaying its gap.
+    if (this.sessions.size && (!this.worldReady || this.owesCatchUp)) {
+      await this.init("door");
+      await this.catchUpIfOwed(false);
+    }
     const sockets = this.state.getWebSockets();
     if (!this.bodiesLoaded) {
       const saved = await this.state.storage.list<ReturnType<ZoneDO["bodySnapshot"]>>({ prefix: "body:" });
@@ -2492,6 +2635,8 @@ export class ZoneDO implements DurableObject {
         try { await this.handleWebSocketMessage(ws, message); }
         finally {
           const wait = startedAt - queuedAt, work = Date.now() - startedAt;
+          this.memory.frames++;
+          this.memory.maxWaitMs = Math.max(this.memory.maxWaitMs, wait);
           // No command text, keys or tickets: distinguish shared-queue stalls
           // from slow command handling without recording players' input.
           if (wait + work >= TICK_SLOW_LOG_MS) console.log("SLOWCMD wait=" + wait + "ms work=" + work + "ms");
@@ -6893,6 +7038,10 @@ export class ZoneDO implements DurableObject {
     await this.ensureAlarm();
     mark("alarm");
     const spent = Date.now() - t0;
+    this.memory.ticks++;
+    if (sinceTick < IDLE_TICK_MS / 2) this.memory.fastTicks++;
+    this.memory.maxTickMs = Math.max(this.memory.maxTickMs, spent);
+    if (Date.now() >= this.memory.nextMinute) this.logMemory("minute");
     if (spent >= TICK_SLOW_LOG_MS) console.log("SLOWTICK " + spent + "ms " + marks.join(" "));
   }
 

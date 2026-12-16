@@ -194,6 +194,46 @@ player's public key, name and inventory. The database may pause for the few
 seconds the export takes.
 
 
+## Investigating a memory rise
+
+Search the Worker logs for `NOMAD_MEM`. Compare the same minutes on the Door's
+[Durable Object memory chart](https://developers.cloudflare.com/durable-objects/observability/metrics-and-analytics/#memory-usage).
+Use a short time range and the same timezone. The chart samples the whole isolate.
+The logs measure specific caches and work in the game. They cannot identify a
+garbage collection or measure the entire heap.
+
+1. Group by `build`, `runtimeAt` and `instance`, then order by `seq`. The timestamp
+   `runtimeAt` marks the first zone constructed in this module. It is a correlation
+   hint and can coincide across isolates. A higher `wake` on the same instance means
+   another load. Check `sockets` for connections that survived a restart.
+2. For morning peaks, compare `loaded` or `beforeReplay` with the `replay` steps
+   and `caughtUp` after weather. Gaps of five minutes or more get at most five
+   checkpoints. Check `wakeFailed` and `replayFailed` alongside the next load.
+   For a world replay failure, the room counts reflect the index before cleanup.
+   During weather replay the temporary indexes have already been released.
+3. For daytime growth, compare consecutive `minute` records on one instance.
+   They follow completed ticks at least 60 seconds apart. An `empty` record
+   marks the last departure, rate limited to once per minute. A gap in records
+   does not imply zero memory. No timer wakes a sleeping world to collect data.
+
+| Fields | Interpretation |
+| --- | --- |
+| `routeBytes`, `distanceBytes` | Current typed array payloads in the two path caches. Excludes graph, map and object overhead. |
+| `routeAllocBytes`, `distanceAllocBytes`, `routeBuilds`, `routeReuses` | Cumulative per instance. Rising allocations with flat current bytes indicate buffers being replaced. Compare with `exitsVersion`. |
+| `simChars`, `simRows` | Current cached save strings in UTF-16 code units and number of rows. |
+| `saves`, `savedRows`, `savedChars`, `fullFlushes` | Cumulative save calls completed, committed row upserts, value code units and full flushes. Compare differences between samples. |
+| `ticks`, `fastTicks`, `frames` | Cumulative completed ticks, ticks with less than half the idle interval since the previous tick, and handled socket frames. |
+| `gapMs`, `replayStage`, `step`, `weatherStep` | Time being replayed and phase (world, cleanup or weather). Step counts include the step that started and failed. |
+| `roomLists`, `replayPositions`, `replayRooms` | Room lists in the active index, creature positions in the replay index and room entries in temporary walks. The last two should return to zero after replay. |
+| `queued` | Operations waiting behind the running operation. |
+| `maxTickMs`, `maxWaitMs` | Longest elapsed times for a completed tick and a socket queue wait since the previous record. |
+| `walked`, `paths`, `wall`, `trail` | Total room entries across the corresponding player collections, including offline history. Intermediate replay checkpoints reuse the first checkpoint’s counts. |
+
+If the counts stay flat while the chart rises, capture a short
+[production allocation profile](https://developers.cloudflare.com/workers/observability/profiling-in-production/)
+during the rise. Compare allocation sites with the counter changes. A profile
+cannot establish which allocations survived collection.
+
 ## The world server runs out of memory (the 2026-12-03 outage)
 
 **What happened.** About 7:00 AM Eastern on 2026-12-03 the world server (the
