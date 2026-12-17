@@ -3478,6 +3478,176 @@ try {
     await z.checkpointPlayers();
     assert.deepEqual([...z.creatures.values()].map(c => c.exertion.fighting), [true, false, true, true]);
   });
+  await checkAsync('prey holds and passive fatigue wait for the world flush while every player checkpoint lands', async () => {
+    const bodies = [], rows = new Map();
+    const z = new ZoneDO({ storage: {
+      put: async (key, body) => bodies.push([key, body.hp, body.savedAt, body.roundAt]),
+      transactionSync: fn => fn(),
+      sql: { exec(sql, key, value) {
+        if (sql.startsWith('INSERT INTO sim_kv')) rows.set(key, value);
+        return [];
+      } },
+    } }, {});
+    z.world = { rooms: new Map(), entryRooms: new Set() };
+    z.recoveryMode = () => 'passive';
+    const player = { pubkey: 'p', hp: 40, roomId: 'gate', items: [] };
+    z.sessions.set(player.pubkey, player);
+    const start = 1_000_000, realNow = Date.now;
+    z.lastTickFlushAt = start;
+    z.lastCombatRound = start;
+    const wolf = { id: 'wolf', templateId: 'grey-wolf', roomId: 'wood', holding: 'deer',
+      exertion: { at: start, fighting: true, effort: 8 } };
+    z.creatures.set(wolf.id, wolf);
+    try {
+      Date.now = () => start + 2000;
+      await z.checkpointPlayers();
+      assert.equal(z.shouldFlushSim(Date.now()), false);
+      assert.deepEqual(wolf.exertion, { at: Date.now(), fighting: true, effort: 8 });
+      wolf.holding = undefined;
+      player.hp = 39;
+      Date.now = () => start + 4000;
+      await z.checkpointPlayers();
+      assert.equal(wolf.exertion.fighting, false);
+      assert.equal(z.shouldFlushSim(Date.now()), false);
+      assert.equal(z.shouldFlushSim(start + 5999), false);
+      Date.now = () => start + 6000;
+      await z.checkpointPlayers();
+      assert.equal(wolf.exertion.effort, 6, 'recovery ran on time');
+      assert.equal(z.simDirty, false, 'the scheduled flush is sufficient');
+      assert.equal(z.shouldFlushSim(Date.now()), true);
+      await z.persist();
+      const shard = [...rows.keys()].find(k => k.startsWith('b:creatures:'));
+      assert.deepEqual(JSON.parse(rows.get(shard))[0].exertion, wolf.exertion);
+      assert.deepEqual(bodies, [
+        ['body:p', 40, start + 2000, start],
+        ['body:p', 39, start + 4000, start],
+        ['body:p', 39, start + 6000, start],
+      ]);
+    } finally { Date.now = realNow; }
+  });
+  await checkAsync('player combat in either direction, fleeing and pending saves keep their priority', async () => {
+    const z = new ZoneDO({}, {});
+    z.checkpointBody = async () => {};
+    z.syncExhaustion = () => {};
+    const player = { pubkey: 'p', roomId: 'wood', target: 'wolf' };
+    const wolf = { id: 'wolf', templateId: 'grey-wolf', roomId: 'wood', holding: 'deer',
+      exertion: { at: Date.now(), fighting: true, effort: 8 } };
+    z.sessions.set(player.pubkey, player);
+    z.creatures.set(wolf.id, wolf);
+    z.lastTickFlushAt = Date.now();
+    await z.checkpointPlayers();
+    assert.ok(z.simDirty && z.shouldFlushSim(z.lastTickFlushAt + 2000), 'player targets a hunting predator');
+    z.simDirty = false;
+    player.roomId = 'away';
+    await z.checkpointPlayers();
+    assert.equal(z.simDirty, false, 'stale target in another room');
+    player.target = null;
+    wolf.holding = undefined;
+    wolf.target = player.pubkey;
+    await z.checkpointPlayers();
+    assert.equal(z.simDirty, true, 'creature targets a player');
+    z.simDirty = false;
+    z.updateCreatureEffort(Date.now(), [player]);
+    wolf.target = null;
+    await z.checkpointPlayers();
+    assert.equal(z.simDirty, true, 'the fight ended during the tick');
+    z.simDirty = false;
+    await z.checkpointPlayers();
+    assert.equal(z.simDirty, false, 'passive recovery alone needs no early save');
+    z.markSimDirty();
+    await z.checkpointPlayers();
+    assert.ok(z.shouldFlushSim(z.lastTickFlushAt + 2000), 'the checkpoint cannot cancel another save');
+  });
+  await checkAsync('look checkpoints the player without promoting an unrelated hunt to a world save', async () => {
+    const bodies = [], commands = [];
+    const ws = { serializeAttachment() {} };
+    const z = new ZoneDO({ storage: { put: async (key, body) => bodies.push([key, body.hp]) } }, {});
+    const p = { ws, pubkey: 'reader', hp: 41, roomId: 'road', items: [], tokens: 6, tokensAt: Date.now() };
+    Object.assign(z, { hydrateSessions: async () => {}, wsPubkey: () => p.pubkey,
+      wsAttachment: () => ({}), ensureAlarm: async () => {}, syncCombatCtx() {},
+      outOfWorld: () => false, carriesLight: () => false, refreshRoomCtx() {},
+      recoveryMode: s => s.target ? 'combat' : 'passive',
+      dispatch: async (session, cmd) => { commands.push(cmd.verb); session.target = null; },
+    });
+    z.sessions.set(p.pubkey, p);
+    const wolf = { id: 'wolf', templateId: 'grey-wolf', roomId: 'wood', holding: 'deer',
+      exertion: { fighting: true, effort: 3, at: Date.now() } };
+    z.creatures.set(wolf.id, wolf);
+    await z.webSocketMessage(ws, JSON.stringify({ t: 'cmd', text: 'look' }));
+    assert.deepEqual(commands, ['look']);
+    assert.deepEqual(bodies, [['body:reader', 41]]);
+    assert.equal(z.simDirty, false);
+    assert.equal(wolf.exertion.fighting, true);
+    p.target = wolf.id;
+    wolf.roomId = p.roomId;
+    await z.webSocketMessage(ws, JSON.stringify({ t: 'cmd', text: 'look' }));
+    assert.equal(p.target, null);
+    assert.equal(z.simDirty, true, 'a command can end an existing fight');
+    assert.equal(bodies.length, 2);
+  });
+  function combatStorage() {
+    const rows = new Map();
+    return { transactionSync: write => write(), sql: { exec(q, key, value) {
+      if (q.startsWith('SELECT k, v FROM sim_kv')) return [...rows].map(([k, v]) => ({ k, v }));
+      if (q.startsWith('INSERT INTO sim_kv')) rows.set(key, value);
+      if (q.startsWith('DELETE FROM sim_kv')) rows.delete(key);
+      return [];
+    } } };
+  }
+  await checkAsync('stolen gear is saved on the thief before flight, even with no exertion', async () => {
+    const storage = combatStorage(), z = new ZoneDO({ storage }, {});
+    z.world = { rooms: new Map(), entryRooms: new Set() };
+    const c = { id: 'thief', templateId: 'cutpurse', roomId: 'road', hp: 10 };
+    z.creatures.set(c.id, c);
+    z.lastTickFlushAt = Date.now();
+    await z.saveStolenLoot(c, { itemId: 'journal', journalId: 'book' });
+    const saved = loadSim(storage, newCache()).creatures.find(a => a.id === c.id);
+    assert.deepEqual([saved.stole, saved.stoleJournal], ['journal', 'book']);
+    assert.equal(z.shouldFlushSim(z.savedAt + 2000), false, 'no duplicate timer save');
+    const src = readFileSync(join(root, 'zone.ts'), 'utf8');
+    const theft = src.slice(src.indexOf('victim.items.splice(victim.items.indexOf(loot)'));
+    assert.match(theft.slice(0, theft.indexOf('await ai.creatureMoves(')), /await this\.saveStolenLoot\(creature, loot\)/);
+    storage.transactionSync = () => { throw Error('write interrupted'); };
+    const other = { ...c, id: 'second' };
+    z.creatures.set(other.id, other);
+    await assert.rejects(z.saveStolenLoot(other, { itemId: 'invite', inviteCode: 'ticket' }), /write interrupted/);
+    assert.equal(z.simDirty, true, 'failed transfer stays due for a retry');
+    assert.equal(other.stoleInvite, 'ticket');
+  });
+  await checkAsync('a final kill saves the removal and stolen journal together before kill credit', async () => {
+    const storage = combatStorage(), credits = [];
+    const db = { prepare: sql => ({ bind: () => ({ run: async () => {
+      if (sql.includes('kills = kills + 1')) credits.push(loadSim(storage, newCache()));
+      return { success: true };
+    } }) }) };
+    const z = new ZoneDO({ storage }, { DB: db });
+    const tmpl = { id: 'cutpurse', name: 'a cutpurse', is_boss: 0 };
+    z.world = { rooms: new Map([['road', {}]]), entryRooms: new Set(), mobSpawns: [], mobKeys: [],
+      mobTemplates: new Map([[tmpl.id, tmpl]]), itemTemplates: new Map() };
+    for (const fn of ['fxDied', 'actorFeed', 'send', 'roomSound', 'creatureNoise', 'refreshRoomCtx']) z[fn] = () => {};
+    const player = { pubkey: 'p', name: 'Tester', roomId: 'road', items: [], kills: 0, target: 'thief' };
+    const c = { id: 'thief', roomId: 'road', templateId: tmpl.id, hp: 1, stole: 'journal', stoleJournal: 'book' };
+    z.creatures.set(c.id, c);
+    z.sessions.set(player.pubkey, player);
+    await z.persist();
+    z.lastTickFlushAt = Date.now();
+    c.hp = 0;
+    await z.onCreatureDeath(player, c, tmpl);
+    assert.equal(credits.length, 1);
+    assert.equal(credits[0].creatures.length, 0);
+    assert.equal(z.condTrack.get('kills:' + z.regionOf(c.roomId)), 1, 'the region records the kill exactly once');
+    assert.deepEqual(credits[0].groundInstances.road, [{ itemId: 'journal', journalId: 'book' }]);
+    assert.equal(player.target, null);
+    storage.transactionSync = () => { throw Error('kill save failed'); };
+    const other = { id: 'other', roomId: 'road', templateId: tmpl.id, hp: 0 };
+    z.creatures.set(other.id, other);
+    z.addTrace = () => {};
+    z.ground.set('road', ['stone']);
+    await assert.rejects(z.onCreatureDeath(player, other, tmpl), /kill save failed/);
+    assert.equal(credits.length, 1, 'no database credit after a failed world save');
+    assert.equal(player.kills, 1);
+    assert.equal(z.simDirty, true);
+  });
   check('an emptied region never stays at zero: the floor walks one in (2026-10-25)', () => {
     const { z, count } = herdWorld();
     herds.tick(z, 0, true);
@@ -4506,7 +4676,7 @@ try {
     const zsrc = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zsrc, /conditions\.tick\(this, t, true\)/);
     assert.match(zsrc, /conditions\.tick\(this, now, false\)/);
-    assert.match(zsrc, /killer\.kills \+= 1;\n\s*conditions\.noteKill/);
+    assert.match(zsrc, /conditions\.noteKill\(this, this\.regionOf\(creature\.roomId\), Date\.now\(\)\);/);
     assert.match(zsrc, /const going = conditions\.ambient\(this, roomId\);/);
     assert.match(zsrc, /conditions: Object\.fromEntries\(this\.conditions\)/);
   });
@@ -14758,7 +14928,7 @@ try {
     Date.now = () => now;
     try {
       const db = { prepare: () => ({ bind: () => ({ run: async () => ({ success: true }) }) }) };
-      const z = new ZoneDO({}, { DB: db });
+      const z = new ZoneDO({ storage: combatStorage() }, { DB: db });
       const room = 'well', heart = 'deep-heart', key = heart + '@' + room;
       const tmpl = { id: 'pale-crawler', name: 'a pale crawler', is_boss: 0 };
       z.world = { rooms: new Map([[room, {}]]), entryRooms: new Set(), mobSpawns: [], mobKeys: [],
@@ -14773,6 +14943,7 @@ try {
       };
       const first = now;
       await kill('first');
+      assert.ok(z.simDirty, 'new loot spilling after kill credit is still due this tick');
       assert.equal(player.items.length, 0);
       assert.deepEqual(z.ground.get(room), [heart]);
       assert.equal(z.groundHeart.get(key), first / 1000);

@@ -199,8 +199,8 @@ function saveRecord<T>(source: ReadonlyMap<string, T>): Record<string, T> {
   return out;
 }
 
-function creatureEngaged(c: Creature, players: readonly Session[]): boolean {
-  if (c.target || c.holding) return true;
+function creatureInPlayerCombat(c: Creature, players: readonly Session[]): boolean {
+  if (c.target) return true;
   for (const s of players) if (s.target === c.id && s.roomId === c.roomId) return true;
   return false;
 }
@@ -685,7 +685,7 @@ export class ZoneDO implements DurableObject {
   public stoneNames = new Map<string, { name: string; at: number }[]>();
   private cacheSpent = new Map<string, number>(); // cacheId -> ms it re-locks/refills
   private sim = simstore.newCache(); // what the sim rows last held, so persist() only writes the dirt (simstore.ts)
-  private lastTickFlushAt = 0; // ms of the last TICK-driven sim flush; the tick batches its writes to TICK_SIM_FLUSH_MS (command saves stay immediate)
+  private lastTickFlushAt = 0; // Last timer or combat world flush. Explicit dirty flags still take priority.
   private lastTickAt = 0; // ms of the previous tick — per-tick appetite/heal increments scale by the REAL gap (the beat runs slow when idle), not the nominal TICK_MS
   // When this object started. A world that has only just started is already on
   // the newest code, so a build that disagrees with it is the OLD Worker still
@@ -1664,6 +1664,10 @@ export class ZoneDO implements DurableObject {
   private simDirty = false;
   public markSimDirty(): void { this.simDirty = true; }
 
+  private shouldFlushSim(now: number): boolean {
+    return this.simDirty || now - this.lastTickFlushAt >= TICK_SIM_FLUSH_MS;
+  }
+
   // keepClock: a save made while waking, before the night is replayed, keeps the
   // world's clock where the save left it (2026-12-04): stamping it now told the
   // replay that follows there was no night to replay.
@@ -2297,14 +2301,19 @@ export class ZoneDO implements DurableObject {
     const now = Date.now();
     for (const s of this.sessions.values()) this.syncExhaustion(s, now);
     await Promise.all([...this.sessions.values()].map(s => this.checkpointBody(s)));
-    const players = [...this.sessions.values()];
-    for (const c of this.creatures.values()) {
-      if (!c.exertion) continue;
-      exhaustion.recoverCreature(c, now, creatureEngaged(c, players));
-      if (c.exertion.fighting || c.exertion.effort > 0) this.markSimDirty();
-    }
+    this.updateCreatureEffort(now, [...this.sessions.values()]);
   }
 
+  // Check both ends of a tick. A fleeing creature can clear both targets
+  // before the final checkpoint. A prey hold alone never forces a save.
+  private updateCreatureEffort(now: number, players: readonly Session[]): void {
+    for (const c of this.creatures.values()) {
+      if (!c.exertion) continue;
+      const playerCombat = creatureInPlayerCombat(c, players);
+      exhaustion.recoverCreature(c, now, playerCombat || !!c.holding);
+      if (playerCombat && (c.exertion.fighting || c.exertion.effort > 0)) this.markSimDirty();
+    }
+  }
 
   private async trySavePlayer(pubkey: string, roomId: string, hp: number, leaving?: Session): Promise<void> {
     const s = leaving ?? this.sessions.get(pubkey);
@@ -2663,6 +2672,8 @@ export class ZoneDO implements DurableObject {
         await this.onMessage(session, typeof message === "string" ? message : "", () => {
           admitted = true;
           for (const s of this.sessions.values()) this.syncExhaustion(s);
+          // A command may end the sender's fight before the checkpoint.
+          if (session?.exhaustion?.mode === "combat") this.markSimDirty();
         });
       } finally {
         // Even a partially completed command must be durable. Rejected input
@@ -5113,9 +5124,7 @@ export class ZoneDO implements DurableObject {
     const fightingBodies = new Map(playersAtStart.map(s => [s.pubkey, {
       fighting: this.inCombat(s), deaths: s.deaths, weight: this.wornWeight(s),
     }]));
-    for (const c of this.creatures.values()) {
-      if (c.exertion) exhaustion.recoverCreature(c, now, creatureEngaged(c, playersAtStart));
-    }
+    this.updateCreatureEffort(now, playersAtStart);
     // Fresh dogpile budget each tick: no player takes more than DOGPILE_CAP blows
     // in one tick, whether from swings in the fight or creatures storming the room.
     this.blowsThisTick.clear();
@@ -6131,14 +6140,11 @@ export class ZoneDO implements DurableObject {
                 // still pockets to drop on death; only food it eats.
                 creature.hunger = 0;
                 creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(it.heal, 3));
+                this.markSimDirty();
                 this.send(victim, thiefSay(tw.eat, tmpl.name, it.name));
                 this.roomFeed(victim.roomId, thiefSay(tw.eatFeed, tmpl.name, "", victim.name), victim.pubkey, false);
               } else {
-                creature.stole = loot.itemId;
-                // A stolen journal keeps its pages: the row dies here, so its
-                // instance identity must ride the thief or the book comes back blank.
-                creature.stoleJournal = loot.journalId;
-                creature.stoleInvite = loot.inviteCode;
+                await this.saveStolenLoot(creature, loot);
                 this.send(victim, thiefSay(tw.take, tmpl.name, it.name));
                 this.roomFeed(victim.roomId, thiefSay(tw.takeFeed, tmpl.name, "", victim.name), victim.pubkey, false);
               }
@@ -7012,7 +7018,7 @@ export class ZoneDO implements DurableObject {
     // The simDirty flag (2026-08-22) pulls the flush forward when a command
     // marked the sim: the hot paths no longer serialize per keystroke, and the
     // whole world still lands within one TICK_SIM_FLUSH_MS of the last change.
-    if (this.simDirty || now - this.lastTickFlushAt >= TICK_SIM_FLUSH_MS) {
+    if (this.shouldFlushSim(now)) {
       await this.persist();
       this.lastTickFlushAt = now;
       mark("persist");
@@ -7866,6 +7872,23 @@ export class ZoneDO implements DurableObject {
               `You finish ${tmpl.name}.`]);
   }
 
+  // The pack row has already been removed. Save its replacement before the
+  // thief can flee and clear both targets. A failed save leaves the retry flag set.
+  private async saveStolenLoot(creature: Creature, loot: CarriedItem): Promise<void> {
+    creature.stole = loot.itemId;
+    creature.stoleJournal = loot.journalId;
+    creature.stoleInvite = loot.inviteCode;
+    this.markSimDirty();
+    await this.flushCombatWorld();
+  }
+
+  // Count this full save toward the normal interval. Later changes in the
+  // same tick can still request another write by marking the world dirty.
+  private async flushCombatWorld(): Promise<void> {
+    await this.persist();
+    this.lastTickFlushAt = this.savedAt;
+  }
+
   private async onCreatureDeath(killer: Session, creature: Creature, tmpl: MobTemplate, killLine?: string, vital = false): Promise<void> {
     // KILL THE SINGER MID-SONG AND THE SONG DOES NOT END — it stops, and the
     // things standing to it are never told. They hold the pose they were in,
@@ -7884,6 +7907,7 @@ export class ZoneDO implements DurableObject {
     // loot, no page in the book until then.
     if (REVENANTS.has(creature.templateId) && (creature.rises ?? 0) < (RISE_LIMIT[creature.templateId] ?? 1)) {
       rising.fall(this, killer, creature, tmpl, killLine ?? this.killVerbOf(tmpl), vital);
+      this.markSimDirty();
       return;
     }
     // (`splits-on-death` stood here and was cut — a trait may change a creature,
@@ -7892,19 +7916,48 @@ export class ZoneDO implements DurableObject {
     beasts.noteKill(this, creature, "wanderers");
     ai.offTheBody(this, creature); // killed at a meal: what it had not eaten goes back on the body (B57)
     this.creatures.delete(creature.id);
+    this.markSimDirty();
     if (creature.templateId === RAT_KING) ratking.fell(this); // its rats go leaderless (ratking.ts)
     if (creature.templateId === WHITE_ROE) whiteroe.slain(this, killer); // the wood turns on its killer (whiteroe.ts)
     if (creature.templateId === FEVER_RAT) events.feverLifts(this, creature.home); // its graves' fever goes with it (feverrat.ts)
-    chronicle.slain(this, killer, tmpl, creature.roomId); // a boss, or one of the named few, goes on the record
-    badges.bossFell(this, killer, creature, (p) => this.state.waitUntil(p)); // everyone who drew its blood gets its NIP-58 badge (badges.ts)
     jobs.noteKill(this, killer, creature.id, creature.templateId, creature.roomId); // a hunt or a cull the better for it (jobs.ts)
     this.noteCreaturesChanged(); // a throw can kill between beats
     for (const s of this.sessions.values()) {
       if (s.target === creature.id) s.target = null;
       if (s.seizedBy === creature.id) s.seizedBy = undefined; // its grip dies with it
     }
-    killer.kills += 1;
+    // A cutpurse that died with your loot spills it here — chase it, catch it,
+    // and it's on the floor where it fell. (Ground items land fresh, no seal.)
+    const stolen = creature.stole && this.world!.itemTemplates.get(creature.stole);
+    if (creature.stole) {
+      if (creature.stoleJournal || creature.stoleInvite) {
+        // A stolen journal lands INSTANCED — its pages ride the book to whoever
+        // loots it (same door a death-drop uses; a plain spill was a blank book).
+        this.dropInstance(creature.roomId, creature.stole, creature.stoleJournal, creature.stoleInvite);
+      } else {
+        this.ground.set(creature.roomId, [...(this.ground.get(creature.roomId) ?? []), creature.stole]);
+        this.stampFresh(creature.roomId, creature.stole);
+      }
+      // The thief's spill obeys the stray law like any other landing.
+      this.armStrayDecay(creature.roomId);
+      creature.stole = undefined;
+      creature.stoleJournal = undefined;
+      creature.stoleInvite = undefined;
+    }
+    this.addTrace(creature.roomId, {
+      kind: HOLLOW.has(tmpl.id) ? "remains" : "blood",
+      at: Date.now(),
+      label: tmpl.name,
+      id: tmpl.id,
+      ...(creature.traits?.length ? { traits: [...creature.traits] } : {}),
+    });
     conditions.noteKill(this, this.regionOf(creature.roomId), Date.now()); // hunted ground (conditions.ts)
+    // Commit the removal and any stolen property together before crediting
+    // the kill. A restart after credit must not bring back the same creature.
+    await this.flushCombatWorld();
+    chronicle.slain(this, killer, tmpl, creature.roomId); // a boss, or one of the named few, goes on the record
+    badges.bossFell(this, killer, creature, (p) => this.state.waitUntil(p)); // everyone who drew its blood gets its NIP-58 badge (badges.ts)
+    killer.kills += 1;
     if (tmpl.is_boss) killer.bossKills += 1;
     await recordKill(this.env.DB, killer.pubkey, !!tmpl.is_boss);
     // BOSS ASSISTS: a king goes down under many hands — everyone whose blow drew
@@ -7959,32 +8012,7 @@ export class ZoneDO implements DurableObject {
     this.actorFeed(killer, creature.roomId, this.feedKill(killer.name, tmpl, vital), vital ? "vital" : "kill");
     this.roomSound(creature.roomId, "Something falls {dir}, and is still.");
     this.creatureNoise(creature.roomId);
-    // A cutpurse that died with your loot spills it here — chase it, catch it,
-    // and it's on the floor where it fell. (Ground items land fresh, no seal.)
-    if (creature.stole) {
-      const stolen = this.world!.itemTemplates.get(creature.stole);
-      if (creature.stoleJournal || creature.stoleInvite) {
-        // A stolen journal lands INSTANCED — its pages ride the book to whoever
-        // loots it (same door a death-drop uses; a plain spill was a blank book).
-        this.dropInstance(creature.roomId, creature.stole, creature.stoleJournal, creature.stoleInvite);
-      } else {
-        this.ground.set(creature.roomId, [...(this.ground.get(creature.roomId) ?? []), creature.stole]);
-        this.stampFresh(creature.roomId, creature.stole);
-      }
-      if (stolen) this.roomFeed(creature.roomId, `${cap(stolen.name)} spills from the dead ${tmpl.name.replace(/^an? /, "")}.`, undefined, false); // local: loot on the ground is a shopping-list beacon
-      // The thief's spill obeys the stray law like any other landing.
-      this.armStrayDecay(creature.roomId);
-      creature.stole = undefined;
-      creature.stoleJournal = undefined;
-      creature.stoleInvite = undefined;
-    }
-    this.addTrace(creature.roomId, {
-      kind: HOLLOW.has(tmpl.id) ? "remains" : "blood",
-      at: Date.now(),
-      label: tmpl.name,
-      id: tmpl.id,
-      ...(creature.traits?.length ? { traits: [...creature.traits] } : {}),
-    });
+    if (stolen) this.roomFeed(creature.roomId, `${cap(stolen.name)} spills from the dead ${tmpl.name.replace(/^an? /, "")}.`, undefined, false); // local: loot on the ground is a shopping-list beacon
     this.refreshRoomCtx(creature.roomId);
     if (tmpl.is_boss) {
       // The world announces the FALL, never the faller-of — the world key does
@@ -8026,6 +8054,7 @@ export class ZoneDO implements DurableObject {
         // the floor where the thing fell, cut now, and rots on the stones on the
         // same clock as in a hand (groundHeart, sweepSpoiledHearts).
         this.ground.set(creature.roomId, [...(this.ground.get(creature.roomId) ?? []), DEEP_HEART]);
+        this.markSimDirty();
         this.stampFresh(creature.roomId, DEEP_HEART);
         floorstamp.lay(this, DEEP_HEART, creature.roomId, { h: Math.floor(Date.now() / 1000) });
         this.send(killer, `You cut the still-cold heart from ${tmpl.name}, but your pack is full, and it drops to the stones at your feet. It steams in the cold air. [the deep door will take it — while it's fresh]`, "gain big");
@@ -8048,6 +8077,7 @@ export class ZoneDO implements DurableObject {
           this.send(killer, `${this.gearName(item.id, cap(item.name))} falls into your hands.${this.rarityTag(item)} ${this.lootSuffix(item)}`);
         } else {
           this.ground.set(creature.roomId, [...(this.ground.get(creature.roomId) ?? []), item.id]);
+          this.markSimDirty();
           this.stampFresh(creature.roomId, item.id);
           floorstamp.lay(this, item.id, creature.roomId, { r: rolled || undefined }); // its own copy (B26)
           this.send(killer, `${cap(this.floorLootName(item.id, creature.roomId))} falls from ${tmpl.name} — your pack is full, so it lies here.${this.rarityTag(item)}`);
@@ -8070,6 +8100,7 @@ export class ZoneDO implements DurableObject {
           this.send(killer, `You cut ${ft.name} from ${tmpl.name}.`);
         } else {
           this.ground.set(creature.roomId, [...(this.ground.get(creature.roomId) ?? []), ft.id]);
+          this.markSimDirty();
           this.stampFresh(creature.roomId, ft.id);
           this.send(killer, `${cap(ft.name)} could be cut from ${tmpl.name} — your pack is full, so it lies here.`);
         }
@@ -8089,6 +8120,7 @@ export class ZoneDO implements DurableObject {
         this.send(killer, `${cap(kt.name)} falls from the dead ${tmpl.name.replace(/^an? /, "")}.${this.rarityTag(kt)} (unclaimed)`);
       } else {
         this.ground.set(creature.roomId, [...(this.ground.get(creature.roomId) ?? []), kt.id]);
+        this.markSimDirty();
         this.stampFresh(creature.roomId, kt.id);
         this.send(killer, `${cap(kt.name)} falls from the dead ${tmpl.name.replace(/^an? /, "")} — pack full, it lies here.${this.rarityTag(kt)}`);
       }
@@ -8122,6 +8154,7 @@ export class ZoneDO implements DurableObject {
       }
       this.ground.set(creature.roomId, floor);
       creature.carries = undefined;
+      this.markSimDirty();
       this.refreshRoomCtx(creature.roomId);
     }
   }
