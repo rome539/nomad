@@ -46,6 +46,7 @@
 //   • A full flush every 20 minutes writes all four anyway, so nothing
 //     stays stale past that whatever the diff thinks.
 import type { SimState, Creature, Trace, GroundInstance } from "./zone-types";
+import { hashSeed } from "./zone-util";
 
 const META_THROTTLE_MS = 60_000; // churn (savedAt/arrivals, and the walk blob) lands at most once a minute (riding sooner on any real change)
 const FULL_FLUSH_MS = 20 * 60_000; // all four blobs land at least this often — the safety net under the diff
@@ -86,11 +87,21 @@ const B_GROUND = "b:ground";                 // the pre-split single floor blob:
 // THE FLOOR SPLIT (2026-11-27). b:ground held every room's floor in one row,
 // 105KB on prod, so a hare's tracks in the wood rewrote the cave's, the
 // mountain's and every dropped stick in the world, and a beat that wrote it
-// beside an 82KB b:meta was caught at 3.1s. The floor now shards exactly as
-// the creatures do, by the caller's room shard, b:ground:<shard>, and only the
-// shards whose floor moved are written.
+// beside an 82KB b:meta was caught at 3.1s. Start with the caller's room
+// shard and split only the Wood's floor further. Its creatures and their
+// catch-up clocks keep their single "wood" shard.
 const B_GROUND_PREFIX = "b:ground:";
+// Keep slot zero at the original rowid. Across regions an equal-distance
+// clue goes to the first room scanned, so moving the Wood changes the clue.
+const WOOD_FLOOR = B_GROUND_PREFIX + "wood";
+const WOOD_KEYS = [WOOD_FLOOR, WOOD_FLOOR + ":1", WOOD_FLOOR + ":2", WOOD_FLOOR + ":3"];
+const isWoodFloor = (k: string) => WOOD_KEYS.includes(k);
 const isGroundShard = (k: string) => k.startsWith(B_GROUND_PREFIX);
+// The high two bits give four stable buckets even as rooms fill and empty.
+function groundKey(shard: string, roomId: string): string {
+  return shard === "wood" ? WOOD_KEYS[hashSeed(roomId) >>> 30] : B_GROUND_PREFIX + shard;
+}
+
 const B_META = "b:meta";
 // THE WALK SPLIT (2026-08-25). walked/wallMarks are the two per-player room
 // sets — every room a player has been SEEN to stand in, and the gatehouse
@@ -183,7 +194,9 @@ export interface SimCache {
   savedRows: number;
   savedChars: number;
   fullFlushes: number;
-  vals: Map<string, string>; // blob key -> last-written serialization (STABLE form for b:creatures / b:meta) — plus stale legacy keys pending the first-save sweep, held with "" (never compared, only deleted)
+  // One comparison value per committed row. Wood snapshots replace the JSON
+  // string and keep its length for the existing size counter.
+  vals: Map<string, string | WoodSnapshot>;
   metaWroteAt: number; // ms b:meta last landed — the savedAt/arrivals churn throttle
   walkedWroteAt: number; // ms b:walked last landed — the walk churn throttle (0 = never, so a crossover's first write is never swallowed)
   lastFullFlushAt: number;
@@ -287,7 +300,62 @@ function byRoom<T>(rec: Record<string, T> | undefined): Map<string, [string, T][
   return out;
 }
 
-function groundBlobs(state: SimState, shardOfRoom?: (roomId: string) => string): Map<string, string> {
+// Track and item fields mutate in place. Compare primitive values with the
+// last committed row, never object identities or a potentially colliding hash.
+// Symbols delimit the plain JSON containers and cannot appear in game data.
+const ARRAY_START = Symbol(), OBJECT_START = Symbol(), END = Symbol();
+interface WoodSnapshot { length: number; fields: unknown[] }
+
+function woodSnapshot(rooms: Record<string, RoomBundle>, length: number): WoodSnapshot {
+  const fields: unknown[] = [];
+  function append(value: unknown): void {
+    if (value === null || typeof value !== "object") { fields.push(value); return; }
+    if (Array.isArray(value)) {
+      fields.push(ARRAY_START);
+      for (const item of value) append(item);
+    } else {
+      fields.push(OBJECT_START);
+      const record = value as Record<string, unknown>;
+      for (const key in record) {
+        if (record[key] === undefined || !Object.hasOwn(record, key)) continue;
+        fields.push(key);
+        append(record[key]);
+      }
+    }
+    fields.push(END);
+  }
+  append(rooms);
+  return { length, fields };
+}
+
+// Walk the live fields without allocating a second snapshot. Stop at the
+// first difference. Optional properties set to undefined are absent on disk.
+function matchWood(fields: unknown[], at: number, value: unknown): number {
+  if (value === null || typeof value !== "object") return fields[at] === value ? at + 1 : -1;
+  if (Array.isArray(value)) {
+    if (fields[at++] !== ARRAY_START) return -1;
+    for (let i = 0; i < value.length; i++) {
+      at = matchWood(fields, at, value[i]);
+      if (at < 0) return -1;
+    }
+  } else {
+    if (fields[at++] !== OBJECT_START) return -1;
+    const record = value as Record<string, unknown>;
+    for (const key in record) {
+      const child = record[key];
+      if (child === undefined || !Object.hasOwn(record, key)) continue;
+      if (fields[at++] !== key) return -1;
+      if (child === fields[at]) at++;
+      else {
+        at = matchWood(fields, at, child);
+        if (at < 0) return -1;
+      }
+    }
+  }
+  return fields[at] === END ? at + 1 : -1;
+}
+
+function groundBuckets(state: SimState, shardOfRoom?: (roomId: string) => string): Map<string, Record<string, RoomBundle>> {
   const conds = byRoom(state.groundCond);
   const lores = byRoom(state.groundLore);
   const rolls = byRoom(state.groundRolled);
@@ -323,14 +391,15 @@ function groundBlobs(state: SimState, shardOfRoom?: (roomId: string) => string):
     if (tr && tr.length) b.tr = tr;
     if (!b.g && !b.i && !b.c && !b.l && !b.r && !b.h && !b.s && !b.t && !b.tr) continue;
     // rooms run sorted, so every bucket fills in sorted order too
-    const key = B_GROUND_PREFIX + ((shardOfRoom ? shardOfRoom(roomId) : SHARD_FALLBACK) || SHARD_FALLBACK);
+    const key = groundKey(shardOfRoom?.(roomId) || SHARD_FALLBACK, roomId);
+    // Reserve the original position even when the first occupied room is
+    // in another slot. Drop the base row only when the entire Wood empties.
+    if (isWoodFloor(key) && !buckets.has(WOOD_FLOOR)) buckets.set(WOOD_FLOOR, Object.create(null));
     let out = buckets.get(key);
     if (!out) { out = Object.create(null) as Record<string, RoomBundle>; buckets.set(key, out); }
     out[roomId] = b;
   }
-  const blobs = new Map<string, string>();
-  for (const [k, out] of buckets) blobs.set(k, JSON.stringify(out));
-  return blobs;
+  return buckets;
 }
 
 function metaBlob(state: SimState, withLedgers = false): string {
@@ -447,7 +516,7 @@ function expandBundle(state: Record<string, unknown>, roomId: string, b: RoomBun
 }
 
 const ledgersRead = new WeakMap<object, Ledgers>();
-function unshardBlobs(rows: Map<string, string>): SimState {
+function unshardBlobs(rows: Map<string, string>, cache: SimCache): SimState {
   const state = emptyState();
   const walkSplit = [...rows.keys()].some(isWalkShard);
   // Every shard, plus the pre-split single blob if this world has not crossed
@@ -470,8 +539,25 @@ function unshardBlobs(rows: Map<string, string>): SimState {
   // THE FLOOR SHARDS WIN, as the creature shards do; the single b:ground is
   // read only by a world that has not crossed over to them yet.
   const floors = [...rows.keys()].filter(isGroundShard);
+  const wood = floors.filter(isWoodFloor);
+  const woodAt = wood.includes(WOOD_FLOOR) ? WOOD_FLOOR : wood[0];
+  function readFloor(key: string) {
+    const json = rows.get(key)!;
+    const rooms = JSON.parse(json) as Record<string, RoomBundle>;
+    if (isGroundShard(key)) cache.vals.set(key, isWoodFloor(key) ? woodSnapshot(rooms, json.length) : json);
+    return Object.entries(rooms);
+  }
   for (const k of floors.length ? floors : rows.has(B_GROUND) ? [B_GROUND] : []) {
-    for (const [roomId, b] of Object.entries(JSON.parse(rows.get(k)!) as Record<string, RoomBundle>)) {
+    // Restore the old room order for creatures that scan tracks in map order.
+    // Only the Wood needs merging, and only on load.
+    if (wood.length > 1 && isWoodFloor(k)) {
+      if (k !== woodAt) continue;
+      const rooms = wood.flatMap(readFloor);
+      rooms.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+      for (const [roomId, b] of rooms) expandBundle(state, roomId, b);
+      continue;
+    }
+    for (const [roomId, b] of readFloor(k)) {
       expandBundle(state, roomId, b);
     }
   }
@@ -551,7 +637,7 @@ function unshardLegacy(rows: Map<string, string>): SimState {
 // sweeps every stale per-row key, one transaction, and the migration is done.
 export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimState | null {
   const rows = new Map<string, string>();
-  for (const row of storage.sql.exec<{ k: string; v: string }>("SELECT k, v FROM sim_kv")) {
+  for (const row of storage.sql.exec<{ k: string; v: string }>("SELECT k, v FROM sim_kv ORDER BY rowid")) {
     rows.set(row.k, row.v);
   }
   if (rows.size === 0) return null;
@@ -562,7 +648,7 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
     || rows.has(B_WALKED) || [...rows.keys()].some((k) => isCreatureShard(k) || isWalkShard(k) || isGroundShard(k));
   let state: SimState;
   if (hasBlobs) {
-    state = unshardBlobs(rows);
+    state = unshardBlobs(rows, cache);
     // Seed the blob keys with the STABLE forms recomputed from the loaded
     // state (zone.ts hydrates these same objects by reference, so the next
     // save's serialization matches unless something really moved).
@@ -575,10 +661,8 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
     for (const [k, v] of rows) {
       if (isCreatureShard(k)) cache.vals.set(k, stableCreatures(JSON.parse(v) as Creature[]));
     }
-    // Each floor shard seeds from its own row, exact, as the creature shards
-    // do. The pre-split b:ground is left to the stray sweep, so the first save
-    // after the crossover writes every shard and deletes it in one transaction.
-    for (const [k, v] of rows) if (isGroundShard(k)) cache.vals.set(k, v);
+    // readFloor seeded each floor row while parsing it. The legacy b:ground
+    // stays unseeded for the usual single-transaction migration.
     for (const [k, v] of rows) if (isJobShard(k)) cache.vals.set(k, v); // each board as it lies on disk
     // The seed ledgers seed from their own row when it is whole; a world saved
     // before the split, or a malformed row, leaves it dirty ("" never matches), so
@@ -647,7 +731,7 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   const fullFlush = now - cache.lastFullFlushAt >= FULL_FLUSH_MS;
 
   const puts: [string, string][] = [];
-  const cacheAs: [string, string][] = []; // what the cache should believe per put — applied ONLY after the disk commits
+  const cacheAs: [string, string | WoodSnapshot][] = []; // what the cache should believe per put — applied ONLY after the disk commits
 
   // The dirt judgement, per blob. NOTE the cache is not touched here: if the
   // transaction below throws, the cache must keep believing the OLD blobs
@@ -669,11 +753,15 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   }
   for (const k of Object.keys(shardAt)) if (!shards.has(k)) delete shardAt[k];
   state.creaturesAt = shardAt; // rides meta (churn: it never dirties meta alone)
-  const floors = groundBlobs(state, shardOfRoom);
-  for (const [k, g] of floors) {
-    if (fullFlush || cache.vals.get(k) !== g) {
-      puts.push([k, g]);
-      cacheAs.push([k, g]);
+  const floors = groundBuckets(state, shardOfRoom);
+  for (const [key, rooms] of floors) {
+    const saved = cache.vals.get(key);
+    if (!fullFlush && saved && typeof saved !== "string"
+        && matchWood(saved.fields, 0, rooms) === saved.fields.length) continue;
+    const json = JSON.stringify(rooms);
+    if (fullFlush || saved !== json) {
+      puts.push([key, json]);
+      cacheAs.push([key, isWoodFloor(key) ? woodSnapshot(rooms, json.length) : json]);
     }
   }
   // Meta: a real (non-churn) change writes now; otherwise the churn throttle
@@ -776,7 +864,7 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   // Only after the commit, and only once b:seeded is gone and meta holds the ledgers.
   if (inMeta && !cache.foldTold && wroteMeta && !cache.vals.has(B_SEEDED)) {
     cache.foldTold = true;
-    console.log(`simstore: SEED LEDGERS FOLDED into b:meta, b:seeded deleted (${(state.placedSpawns ?? []).length} floor spawns, ${(state.seededDens ?? []).length} dens): ready for the rollback`);
+    console.log(`simstore: SEED LEDGERS FOLDED into b:meta, b:seeded deleted (${(state.placedSpawns ?? []).length} floor spawns, ${(state.seededDens ?? []).length} dens): check job board and save compatibility before rollback`);
   }
 
   // The early-warning wire: blobs sit ~2-25KB today. Long before any

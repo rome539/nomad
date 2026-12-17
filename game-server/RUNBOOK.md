@@ -96,73 +96,47 @@ The first time only, production has no record yet:
 
 ### Rolling the Worker back: which builds are safe
 
-The world's storage has been split into new rows four times (the creatures,
-the walk, the floor, the seed ledgers). A build older
-than a split does not know that split's rows: it wakes without what they hold,
-and its first save deletes them as strays. Coming forward again does not bring
-any of it back. Check the target against this before rolling back:
+**Do not roll back to 1d5725e.** That December 3 recovery build deletes
+country job boards (`b:jobs:*`) on its first save and drops accepted jobs
+(`jobsTaken`) when it rewrites `b:meta`. Returning to a newer version cannot
+recover those records. Folding the seed ledgers does nothing to protect jobs.
+D1 time travel does not cover these rows.
 
-| Target build | Safe? | What an older build loses |
-|---|---|---|
-| b057046 (2026-11-30) or later | yes: `npx wrangler rollback <its Version ID>` | nothing |
-| d2d5b84 (2026-11-27) up to b057046 | **only after the fold below** | the seed ledgers: every taken floor item is laid again, every empty den filled |
-| before d2d5b84 | **no** | every floor: the loot on it, item instances, wear, rolls, torches and tracks (the floor rows, `b:ground:*`); the fold does not help |
-| before be31aa1 (2026-11-05) | **no** | the above, and every player's walked rooms, wall marks and trail (`b:walk:*`) |
-| before d5d24e1 (2026-08-10) | **no** | the above, and every creature in the world (`b:creatures:*`) |
+| Candidate | Save compatibility for the Wood release |
+|---|---|
+| Previous build `354a46f` | The storage regression checks a round trip with this revision. It reads every Wood row, then combines them on save. See the ordering caveat below. |
+| Before `bcd8b4e` (December 7, 2026), including `1d5725e` | Unsafe. These versions predate the country board rows. |
+| Any other revision | Verify the specific reader and writer before use. A date or a shared row prefix alone cannot establish compatibility. |
 
-A target before d2d5b84 is ruled out unless the floor (and, before be31aa1,
-the walk; before d5d24e1, the creatures) is first converted back to the shape that build reads; no tool does
-that today. Roll forward with a fix instead. If the floor rows are already
-gone, the floor cannot be rebuilt from anything that is left: the world object
-is not covered by the database restore.
+The Wood keeps its existing `b:ground:wood` row in place as the first of
+four groups. The first ordinary save puts the remaining groups in
+`b:ground:wood:1` through `:3` in the same transaction. The base row can
+hold `{}` while other groups have contents. A completely empty Wood has no
+floor rows. The new reader restores room order across groups. An older reader
+can scan the groups separately on its first wake and resolve a tied clue
+differently. To preserve scan order during recovery, deploy a forward fix
+with the current storage code.
 
-**The fold**, for a target from d2d5b84 up to b057046. Builds in that range do
-not know the `b:seeded` row and would delete it. Prepare the storage first:
+1. Identify the exact commit and deployed Version ID from the release record
+   and `npx wrangler versions list`. Check any intervening D1 migrations.
+2. Check a local save round trip through the target and back, including
+   floors, track timestamps, jobs, seed ledgers, creature rows and player
+   maps. The regression suite covers the Wood release's previous storage
+   code. Recheck compatibility when the save format changes.
+3. Use `npx wrangler rollback <verified-version-id>` only for a verified
+   target. If the target or compatibility is uncertain, fix forward.
+4. Confirm the running version in the logs and check the next world wake
+   and save for errors.
 
-1. **Name the target.** `npx wrangler versions list` (the ten newest) and
-   write down the target's **Version ID**; check its date against the commit
-   (it must be from d2d5b84 up to b057046). A target off that list is not a
-   rollback but a deploy of its commit, in step 4.
-2. **Deploy the prep**, the current build (any build after 1645444: those
-   log the fold line in step 3) with the switch on:
-   `npx wrangler deploy --var SIM_LEDGERS_IN_META:1`.
-   Write down the Version ID it prints. This is a new version, and the version just before it
-   is a split-era build, so from here on nothing may deploy, and nothing may be
-   rolled back to, but the target.
-3. **See the fold land.** `npx wrangler tail nomad-server --format json`, open
-   the game so the world wakes, and wait for the line
-   `simstore: SEED LEDGERS FOLDED into b:meta, b:seeded deleted` in an event
-   whose `scriptVersion.id` is the **prep's** Version ID. Until that line is
-   seen, the storage is not ready.
-4. **Roll back by ID, never bare:**
-   `npx wrangler rollback <target Version ID> -m "rollback to <commit>, ledgers folded"`.
-   A bare `wrangler rollback` goes to the version before the prep, a split-era
-   build, and its first save moves the ledgers straight back out of `b:meta`.
-   (A target off the list: check out its commit and `npm run deploy` here.)
-5. **See the target running**: the tail's `scriptVersion.id` is the target's.
-   It finds the ledgers in `b:meta`, where it always looked.
-6. **Coming forward again**: deploy the current build **without** the switch.
-   It reads the ledgers out of `b:meta` and moves them back into `b:seeded`
-   on its first save.
-
-If any split-era build runs between steps 3 and 4 (a deploy, a bare rollback,
-another prep without the switch), the fold is undone: start again at step 2.
-
-Do not skip the fold. If an unprepared rollback already ran, the old build
-rebuilt its ledgers from the spawn table after it had re-laid and refilled;
-the extra loot and creatures are in the world, and coming forward again does
-not take them back. The checks for all of this, the d2d5b84 edge and the
-build before it included, are `scripts/test-seed-ledgers.mjs`.
+Historical storage tests in `scripts/test-seed-ledgers.mjs` cover older
+floor and seed migrations in isolation. Their seed fold is insufficient
+for a world with shared boards and accepted jobs.
 
 ### A bad migration, or bad data
 
-1. **Stop the bleeding first.** If the new code is what is writing bad rows,
-   roll the Worker back (`npx wrangler rollback <Version ID>`, always naming
-   the version) before touching the database, or the restored database is
-   damaged again at once.
-   Check the target against "Rolling the Worker back: which builds are safe"
-   first: a build from before 2026-11-27 deletes the world's floors, and one
-   from 2026-11-27 up to 2026-11-30 needs the fold first.
+1. **Stop bad writes first.** Use the compatibility checks above before
+   rolling back. If no verified version is available, fix the writer and
+   deploy the correction before restoring the database.
 2. **Find the moment.** Use the restore point the migration tool printed, or
    ask for the bookmark of a time just before the damage:
    `npx wrangler d1 time-travel info nomad --timestamp=2026-11-10T14:30:00Z`
@@ -257,20 +231,13 @@ world load instead of each starting their own (`init`/`wakeWorld` in
 - `npx wrangler tail nomad-server --format pretty` shows `exceeded its memory
   limit` or `D1 DB is overloaded`.
 
-**Roll back** (from `game-server`; `npx wrangler login` first if it asks):
+**Recovery.** Follow “Rolling the Worker back” above. The December 3
+recovery build is unsafe for current job data. If no verified target exists,
+deploy a forward fix using the current save format.
 
-    npx wrangler rollback 9d9560c0-6318-411d-9c01-978000b5013d
-
-That is 1d5725e, the build that ended the 2026-12-03 crash loop. It has no
-route cache. It is after b057046, so it is safe (see the table above): no
-world reset, players and items untouched. It takes out everything shipped
-after it; nothing is lost, and it all comes back with the next ship once the
-memory is found.
-
-**Before every ship until this is settled:** check the change does not alter
-how the world is saved (`src/simstore.ts`, the `b:` rows). If one does, the
-rollback above may stop being safe: say so before shipping, and add a row to
-the table above.
+**Before every ship**, record the deployed Version ID and commit, check
+changes to `src/simstore.ts` and the saved fields, and update the table
+above when compatibility changes.
 
 **Then fix forward.**
 1. Note the time it went bad.

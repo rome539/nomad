@@ -73,7 +73,7 @@ try {
         "export {LANTERNS, STAYS_HOME_BOXES, COOK_RECIPES as CAVE_COOK, CURE_RECIPES as CAVE_CURE, FAT_DROPS as CAVE_FAT} from './zone-data';",
         "export {tick as flightTick, foodIn as flightFoodIn} from './flight';",
         "export {GROUND_OF, SETTLES_ON, settlesOn} from './mountain-ground';",
-        "export {MOUNTAIN_QUARTER_ROOMS} from './detail';",
+        "export {MOUNTAIN_QUARTER_ROOMS, WOOD_QUARTERS} from './detail';",
         "export * as chronicle from './chronicle';",
         "export * as aliases from './aliases';",
         "export { VERB_ALIASES } from './parser';",
@@ -8821,7 +8821,7 @@ try {
     assert.ok(T_AGGRESSIVE.has('stone-sleeper'), 'and still comes for whoever stays');
   });
 
-  check('the floor is one row per region, and a change rewrites only that region (2026-11-27)', () => {
+  check('a floor change rewrites only its own shard (2026-11-27)', () => {
     // b:ground held every room's floor in one 105KB row, so tracks in the wood
     // rewrote the whole world's floor, and a beat writing it was caught at 3.1s.
     const rows = new Map(), written = [];
@@ -8841,7 +8841,7 @@ try {
     assert.deepEqual(state.ground, { w1: ['stick'], c1: ['bone'] }, 'the old row is read at the crossover');
     saveSim(storage, state, cache, region);
     assert.ok(!rows.has('b:ground'), 'the old one-row floor is swept');
-    assert.deepEqual(JSON.parse(rows.get('b:ground:wood')), { w1: { g: ['stick'] } }, 'the wood has a row of its own');
+    assert.deepEqual(JSON.parse(rows.get('b:ground:wood')), { w1: { g: ['stick'] } }, 'the first bucket keeps the original Wood key');
     assert.deepEqual(JSON.parse(rows.get('b:ground:cave')), { c1: { g: ['bone'], t: 99 } }, 'and so does the cave');
     // Something dropped in the wood: only the wood's floor is written.
     state.ground.w1 = ['stick', 'feather'];
@@ -8860,6 +8860,151 @@ try {
     back.ground = { w1: ['stick', 'feather'] }; back.groundTorch = {};
     saveSim(storage, back, cache, region);
     assert.ok(!rows.has('b:ground:cave'), 'a bare region leaves no row behind');
+  });
+
+  function floorStore() {
+    const db = new DatabaseSync(':memory:');
+    db.exec('CREATE TABLE sim_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+    const writes = [];
+    const storage = { sql: { exec(q, ...args) {
+      if (q.startsWith('INSERT INTO sim_kv')) writes.push(args[0]);
+      return db.prepare(q).all(...args);
+    } }, transactionSync(fn) {
+      db.exec('BEGIN');
+      try { fn(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+    } };
+    return { db, storage, writes };
+  }
+
+  await checkAsync('the Wood floor splits atomically into four rows without changing tracks or creatures (2026-12-17)', async () => {
+    const { WOOD_QUARTERS } = await import(pathToFileURL(output));
+    const { db, storage, writes } = floorStore();
+    try {
+      const wood = () => db.prepare("SELECT k,v FROM sim_kv WHERE k LIKE 'b:ground:wood%' ORDER BY k").all();
+      const rooms = Object.keys(WOOD_QUARTERS).sort();
+      const floor = Object.fromEntries(rooms.map((id, i) => [id, { tr: Array.from({ length: 4 }, (_, j) =>
+        ({ kind: 'track', on: 'mud', dir: 'west', label: 'a roe deer', at: 1797500000000 + i * 4 + j })) }]));
+      Object.assign(floor['the-eaves'], { g: ['stick'], i: [{ itemId: 'journal', journalId: 'j1' }],
+        c: { stick: 82 }, l: { stick: 'oak' }, r: { stick: 'keen' }, h: { heart: 123 }, s: { stick: [{ c: 50 }] }, t: 99 });
+      const original = JSON.stringify(floor);
+      assert.ok(original.length > 64 * 1024);
+      const seed = db.prepare('INSERT INTO sim_kv VALUES (?, ?)');
+      seed.run('b:meta', '{}');
+      seed.run('b:seeded', JSON.stringify({ placedSpawns: [], seededDens: [] }));
+      const clue = JSON.stringify({ before: { tr: [{ kind: 'blood', at: 99 }] } });
+      seed.run('b:ground:out', clue);
+      seed.run('b:ground:wood', original);
+      seed.run('b:ground:road', clue.replace('before', 'after'));
+      seed.run('b:creatures:wood', JSON.stringify([{ id: 'deer', roomId: 'the-eaves' }]));
+      const region = id => id === 'before' ? 'out' : id === 'after' ? 'road' : 'wood';
+      let cache = newCache();
+      const state = loadSim(storage, cache);
+      db.exec("CREATE TRIGGER fail_split AFTER INSERT ON sim_kv WHEN NEW.k = 'b:ground:wood:3' BEGIN SELECT RAISE(ABORT, 'interrupted'); END");
+      assert.throws(() => saveSim(storage, state, cache, region), /interrupted/);
+      assert.deepEqual(wood().map(row => row.v), [original], 'a failed split leaves the complete old floor');
+      db.exec('DROP TRIGGER fail_split');
+      saveSim(storage, state, cache, region);
+      const parts = wood();
+      assert.deepEqual(parts.map(row => row.k), ['b:ground:wood', 'b:ground:wood:1', 'b:ground:wood:2', 'b:ground:wood:3']);
+      assert.ok(parts.every(row => row.v.length < 64 * 1024));
+      const entries = parts.flatMap(row => Object.entries(JSON.parse(row.v)));
+      assert.equal(entries.length, rooms.length);
+      assert.deepEqual(Object.fromEntries(entries), floor, 'every field and track timestamp survives');
+      assert.ok(!writes.some(k => k.startsWith('b:creatures')), 'creature rows stay put');
+      cache = newCache();
+      const back = loadSim(storage, cache);
+      assert.deepEqual(back.traces, state.traces);
+      assert.deepEqual(Object.keys(back.traces), ['before', ...rooms, 'after'], 'the Wood keeps its place between regions');
+      const woodRow = db.prepare("SELECT rowid FROM sim_kv WHERE k = 'b:ground:wood'").get().rowid;
+      const bucketIds = parts.map(row => Object.keys(JSON.parse(row.v)));
+      const originalStringify = JSON.stringify;
+      const serialized = [];
+      function saveAndCount() {
+        serialized.length = writes.length = 0;
+        JSON.stringify = (obj, ...args) => {
+          if (obj && Object.getPrototypeOf(obj) === null && Object.hasOwn(WOOD_QUARTERS, Object.keys(obj)[0])) {
+            serialized.push(Object.keys(obj)[0]);
+          }
+          return originalStringify(obj, ...args);
+        };
+        try { saveSim(storage, back, cache, region); } finally { JSON.stringify = originalStringify; }
+      }
+      saveAndCount();
+      assert.deepEqual(serialized, [], 'unchanged Wood rows skip serialization even after reload');
+      back.ground['the-eaves'].push('feather');
+      saveAndCount();
+      assert.deepEqual(serialized, [bucketIds[2][0]], 'only the changed bucket is serialized');
+      assert.deepEqual(writes.filter(k => k.startsWith('b:ground')), ['b:ground:wood:2']);
+      back.traces[bucketIds[1][0]][0].at++;
+      back.traces[bucketIds[3][0]][0].traits = ['scarred'];
+      back.groundStack['stick@the-eaves'][0].c--;
+      saveAndCount();
+      assert.deepEqual(serialized.sort(), [1, 2, 3].map(i => bucketIds[i][0]).sort(), 'in-place changes are detected');
+      const afterEdit = loadSim(storage, newCache());
+      assert.deepEqual(afterEdit.traces, back.traces);
+      assert.deepEqual(afterEdit.groundStack, back.groundStack);
+      back.traces[bucketIds[3][0]][0].traits[0] = 'marked';
+      saveAndCount();
+      assert.deepEqual(serialized, [bucketIds[3][0]], 'nested arrays never alias the comparison value');
+      for (const id of bucketIds[0]) delete back.traces[id];
+      saveAndCount();
+      assert.equal(wood()[0].v, '{}', 'empty slot zero keeps the Wood position');
+      assert.equal(db.prepare("SELECT rowid FROM sim_kv WHERE k = 'b:ground:wood'").get().rowid, woodRow);
+      assert.deepEqual(Object.keys(loadSim(storage, newCache()).traces), Object.keys(back.traces));
+      for (const id of bucketIds[1]) delete back.traces[id];
+      saveAndCount();
+      assert.equal(wood().length, 3, 'an empty secondary bucket is removed');
+      assert.deepEqual(loadSim(storage, newCache()).traces, back.traces, 'removed tracks stay gone');
+      cache.lastFullFlushAt = 0;
+      saveAndCount();
+      assert.equal(writes.filter(k => k.startsWith('b:ground:wood')).length, 3, 'the safety flush still writes every Wood row');
+      back.traces = {};
+      back.ground = {}; back.groundInstances = {}; back.groundTorch = {}; back.groundStack = {};
+      back.groundCond = {}; back.groundLore = {}; back.groundRolled = {}; back.groundHeart = {};
+      saveAndCount();
+      assert.deepEqual(wood(), [], 'an empty Wood releases its base row too');
+    } finally { db.close(); }
+  });
+
+  await checkAsync('the Wood rollback target preserves job boards, accepted jobs and all four floors (2026-12-17)', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const target = '354a46f';
+    const runbook = readFileSync(join(root, '../RUNBOOK.md'), 'utf8');
+    assert.ok(runbook.includes(target));
+    assert.doesNotMatch(runbook, /wrangler rollback 9d9560c0/);
+    const contents = execFileSync('git', ['show', target + ':game-server/src/simstore.ts'], { cwd: root, encoding: 'utf8' });
+    const outfile = join(dir, 'wood-rollback.mjs');
+    await build({ stdin: { contents, loader: 'ts', resolveDir: root }, bundle: true, platform: 'node', format: 'esm', outfile });
+    const previous = await import(pathToFileURL(outfile));
+    const { db, storage } = floorStore();
+    try {
+      const ids = ['the-birch-edge', 'the-bramble-margin', 'the-eaves', 'the-holly-brake'];
+      const seed = db.prepare('INSERT INTO sim_kv VALUES (?, ?)');
+      seed.run('b:meta', JSON.stringify({ jobsTaken: { note: { id: 'job' } }, savedAt: 123 }));
+      seed.run('b:jobs:wood', JSON.stringify({ v: 2, jobs: [], done: { guest: ['job'] }, seen: {}, next: 456 }));
+      seed.run('b:ground:wood', JSON.stringify(Object.fromEntries(ids.map(id => [id, { tr: [{ kind: 'track', at: 42 }] }]))));
+      seed.run('b:seeded', JSON.stringify({ placedSpawns: ['stick@the-eaves'], seededDens: ['deer'] }));
+      seed.run('b:creatures:wood', JSON.stringify([{ id: 'deer', roomId: 'the-eaves' }]));
+      seed.run('b:walk:guest', JSON.stringify({ walked: ids, wallMarks: [] }));
+      const region = () => 'wood';
+      const count = () => db.prepare("SELECT count(*) AS n FROM sim_kv WHERE k LIKE 'b:ground:wood%'").get().n;
+      const cache = newCache();
+      const state = loadSim(storage, cache);
+      saveSim(storage, state, cache, region);
+      assert.equal(count(), 4);
+      const oldCache = previous.newCache();
+      const oldState = previous.loadSim(storage, oldCache);
+      oldCache.lastFullFlushAt = 0;
+      previous.saveSim(storage, oldState, oldCache, region);
+      assert.equal(count(), 1);
+      const restoredCache = newCache();
+      const restored = loadSim(storage, restoredCache);
+      for (const key of ['traces', 'jobBoards', 'jobsTaken', 'placedSpawns', 'seededDens', 'creatures', 'walked']) {
+        assert.deepEqual(restored[key], state[key], key + ' survives the downgrade');
+      }
+      saveSim(storage, restored, restoredCache, region);
+      assert.equal(count(), 4);
+    } finally { db.close(); }
   });
 
   check('the seed ledgers sleep in their own row, written only when they change (2026-11-30)', () => {
