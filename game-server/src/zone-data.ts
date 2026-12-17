@@ -8805,6 +8805,10 @@ export const DARK_ROOMS = new Set([
   "the-sewer-slip", "the-undermine", "the-dripping-gallery", "the-root-gnawed-run",
   "a-dry-burrow", "bone-nook", "the-side-run", "the-scrape", "the-old-adit", "the-wet-run",
   "the-fallen-props",
+  // THE FIVE SHELTERS AND THE BLACK POOL (2026-12-17): the same two pictures and
+  // the same lit words; dark at every hour now in the words as in the picture.
+  "the-carters-rest", "the-shepherds-bothy", "the-mill-loft", "the-shelter-stone",
+  "the-charcoal-hut", "the-black-pool",
 ]);
 // The 058 blocks, named for the MAP's display regions only — game logic (chest
 // tiers, ambience fallback) still reads them as "upper" via regionOf. The map

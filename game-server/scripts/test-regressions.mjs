@@ -11390,7 +11390,7 @@ try {
     assert.equal(gatehouseFeast(Date.UTC(2027, 0, 1, 12)), 'yule', 'over the new year');
     assert.equal(gatehouseFeast(at(3, 1)), '');
     const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
-    assert.match(g, /const feast = gatehouseFeast\(\);\n\s+if \(feast && FEAST_LINES\[feast\]\) head\.push\(FEAST_LINES\[feast\]\);/, 'the room says it');
+    assert.match(g, /const feast = gatehouseFeast\(\);\n\s+\/\/.*\n\s+if \(feast && FEAST_LINES\[feast\]\) head\.push\(LORE_LINE \+ FEAST_LINES\[feast\]\);/, 'the room says it, in the storied look (2026-12-17)');
   });
 
   check('no steady sound comes round on a short loop, and the hearth is never on a clock (2026-11-22)', () => {
@@ -15108,6 +15108,8 @@ try {
     assert.deepEqual(bad, [], 'black without a flame, so dark in the words too');
     assert.ok(DARK.has("the-cantors-door"), "the Cantors' Door");
     assert.ok(DARK.has("the-sewer-slip"), 'the Sewer-Slip');
+    const all = obj("ROOM_PLATE"); const lit = Object.keys(all).filter((r) => all[r] === "night night-torch" && /^(the-|a-|bone-)/.test(r) && !DARK.has(r) && !r.startsWith("cave-") && !r.startsWith("stone-"));
+    assert.deepEqual(lit.filter((r) => ["the-carters-rest", "the-shepherds-bothy", "the-mill-loft", "the-shelter-stone", "the-charcoal-hut", "the-black-pool"].includes(r)), [], 'the five shelters and the Black Pool (2026-12-17)');
   });
 
   check('a dire hyena does not kill grave hyenas (2026-12-15)', () => {
