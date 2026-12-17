@@ -8876,6 +8876,49 @@ try {
     return { db, storage, writes };
   }
 
+  check('a hungry lurker picks the same tied clue on the first Wood wake, before any save', () => {
+    // Both rooms are dark. Stub only the distance and reachability of this
+    // pair, so the first eligible body wins even when SQL reads the hut first.
+    const pool = 'the-black-pool', hut = 'the-charcoal-hut';
+    const now = 1797500000000;
+    const body = { tr: [{ kind: 'blood', at: now - 1000, meat: 3 }] };
+    function firstChoice(rows) {
+      const { db, storage } = floorStore();
+      try {
+        const seed = db.prepare('INSERT INTO sim_kv VALUES (?, ?)');
+        seed.run('b:meta', JSON.stringify({ savedAt: now }));
+        seed.run('b:seeded', '{"placedSpawns":[],"seededDens":[]}');
+        seed.run('b:creatures:wood', JSON.stringify([{ id: 'hunter', templateId: 'cave-cougar',
+          roomId: 'the-eaves', hidden: true, hunger: 100, repositionAt: now - 1 }]));
+        for (const [key, value] of rows) seed.run(key, JSON.stringify(value));
+        db.exec('PRAGMA query_only = ON');
+        const state = loadSim(storage, newCache());
+        const [hunter] = state.creatures;
+        const visited = [];
+        lurkerDrifts({
+          traces: new Map(Object.entries(state.traces)),
+          creatures: new Map([[hunter.id, hunter]]), sessions: new Map(),
+          withinRadius: (_, id) => id === pool || id === hut,
+          roomDist: (_, id) => { visited.push(id); return 1; },
+          noteCreaturesChanged() {},
+        }, hunter, now);
+        assert.deepEqual(visited.sort(), [pool, hut], 'both clues reached the distance comparison');
+        return hunter.roomId;
+      } finally { db.close(); }
+    }
+    const original = firstChoice([['b:ground:wood', {
+      [pool]: body, 'the-bramble-margin': { g: ['stick'] }, [hut]: body, 'the-eaves': { g: ['stick'] },
+    }]]);
+    assert.equal(original, pool);
+    const split = firstChoice([
+      ['b:ground:wood', { 'the-bramble-margin': { g: ['stick'] } }],
+      ['b:ground:wood:1', { [hut]: body }],
+      ['b:ground:wood:2', { 'the-eaves': { g: ['stick'] } }],
+      ['b:ground:wood:3', { [pool]: body }],
+    ]);
+    assert.equal(split, original, 'the first destination must survive the Wood split');
+  });
+
   await checkAsync('the Wood floor splits atomically into four rows without changing tracks or creatures (2026-12-17)', async () => {
     const { WOOD_QUARTERS } = await import(pathToFileURL(output));
     const { db, storage, writes } = floorStore();
