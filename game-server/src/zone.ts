@@ -176,7 +176,7 @@ import { FORGE_STOCK,
   SIM_RADIUS, SLOW_ECOLOGY_MS, CATCHUP_HUNT_BEATS_MAX, ESCAPE_TMPL,
   LB_GENRES, LB_BOSS_PTS, LB_PVP_PTS, LB_ACCOUNT_PTS, LB_CHART_PTS,
   TRAIT_POOL, TRAIT_ROLL_ODDS, KEEN_BARE_BLEED_ODDS, WEAPON_CLASS_TRAIT, TRAIT_MATERIAL, materialOf, traitAdj, traitTell, playerBleedOdds,
-  POSES, GUARD_SPOIL_ODDS, GUARD_SPOIL,
+  poseAtRoom, GUARD_SPOIL_ODDS, GUARD_SPOIL,
   STARVING_AT, WHITE_ROE, WALKING_DEAD, FEVER_RAT, bossStands, DARK_ROOMS, seesArt, ART_ROOMS, OUTDOOR_ROOMS, OUTDOOR_REGIONS, INDOOR_ROOMS, ROOF_SHOWS_OUTSIDE, CAVE_MOUTHS, MOUTH_WEATHER, FORAGE_ROOMS, FORAGE_REGIONS, FORTRESS_BANDS, SURFACE_BANDS, MOUNTAIN_HEARD_BANDS, DARK_TOUCH, PATROLS, CURE_RECIPES, COOK_RECIPES, SMOKEHOUSE_ROOM, FOOD_KEEPS, SCRAP_ID, SMELT_SCRAP_PER_IRON,
   SMOKE_TORCH_ROLL_MIN_MS, SMOKE_TORCH_ROLL_MAX_MS, SMOKE_TORCH_MINT_ODDS, SMOKE_TORCH_GROUND_CAP,
   CARRION_ROLL_MIN_MS, CARRION_ROLL_MAX_MS, CARRION_MINT_ODDS, CORPSE_TRACES,
@@ -9168,7 +9168,7 @@ export class ZoneDO implements DurableObject {
         // things off a beast. A posture is read the same way a bearing is: it is
         // here because whoever struck it is still in it, and it says what they
         // are doing without saying a word.
-        const pose = s.pose ? POSES[s.pose] : undefined;
+        const pose = s.pose ? poseAtRoom(s.roomId, s.pose) : undefined;
         const poseClause = pose ? `, ${pose.read.replace("{what}", s.poseAt ?? "something")}` : s.resting ? ", resting" : "";
         lines.push(`${s.name} is here${poseClause}.${canReadStains ? pvp.bloodClause(this, s.pubkey) : ""}`);
       }
@@ -10477,7 +10477,7 @@ export class ZoneDO implements DurableObject {
   // fortress this way, 2026-12-14). Without it, sound carries as it always has.
   // This is player hearing only: creatures hear through creatureNoise, never here.
   public roomSound(sourceRoomId: string, template: string, excludeRoomId?: string, cls?: string, loud = false,
-    snd?: { mob?: string; act: "pipe" | "idle" | "footstep" | "rustle" | "wings" | "bigwings" | "metal" | "impact" | "murmur" | "scream" | "move" | "flee" | "feed" | "fight" | "clash" | "call" | "keys" | "whistle" | "harmonica" | "bell" | "wetbell" | "rubble" | "stoneshift" | "scurry" | "cough" },
+    snd?: { mob?: string; act: "echo" | "pipe" | "idle" | "footstep" | "rustle" | "wings" | "bigwings" | "metal" | "impact" | "murmur" | "scream" | "move" | "flee" | "feed" | "fight" | "clash" | "call" | "keys" | "whistle" | "harmonica" | "bell" | "wetbell" | "rubble" | "stoneshift" | "scurry" | "cough" },
     opts?: { heardIn?: (roomId: string) => boolean }): void {
     const world = this.world;
     if (!world) return;

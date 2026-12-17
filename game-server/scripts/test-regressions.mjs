@@ -15099,14 +15099,15 @@ try {
     assert.equal(bones.target, null, 'and it starts no fight');
   });
 
-  check('no deep room shows the black plate while its words read it lit (2026-12-15)', () => {
+  check('no deep or warrens room shows the black plate while its words read it lit (2026-12-16)', () => {
     const p = readFileSync(join(root, "public.ts"), 'utf8'), z = readFileSync(join(root, "zone-data.ts"), 'utf8');
     const obj = (name) => { const i = p.indexOf("var " + name + " = {"), j = p.indexOf("\n};", i), m = {}; for (const r of p.slice(i, j).matchAll(/"([^"]+)":\s*("([^"]*)"|\d+)/g)) m[r[1]] = r[3] ?? r[2]; return m; };
     const set = (name) => { const i = z.indexOf("export const " + name + " = new Set"), j = z.indexOf("]);", i); return new Set([...z.slice(i, j).replace(/\/\/.*$/gm, "").matchAll(/"([^"]+)"/g)].map((m) => m[1])); };
     const RP = obj("ROOM_PLATE"), PO = obj("PLATE_OF"), DARK = set("DARK_ROOMS");
-    const bad = [...set("DEEP_ROOMS")].filter((r) => { const c = RP[PO[r] || r] || RP[r]; return c && c.split(" ")[0] === "night" && c.includes("night-torch") && !DARK.has(r); });
+    const bad = [...set("DEEP_ROOMS"), ...set("WARRENS_ROOMS")].filter((r) => { const c = RP[PO[r] || r] || RP[r]; return c && c.split(" ")[0] === "night" && c.includes("night-torch") && !DARK.has(r); });
     assert.deepEqual(bad, [], 'black without a flame, so dark in the words too');
     assert.ok(DARK.has("the-cantors-door"), "the Cantors' Door");
+    assert.ok(DARK.has("the-sewer-slip"), 'the Sewer-Slip');
   });
 
   check('a dire hyena does not kill grave hyenas (2026-12-15)', () => {

@@ -336,29 +336,28 @@ function editDistance(a: string, b: string): number {
   return d[m][n];
 }
 
+// Keep tie order (verbs before directions) and hidden commands out of every hint.
+const suggestionWords = [
+  ...Object.keys(VERB_ALIASES).filter(word => VERB_ALIASES[word] !== "squink" && VERB_ALIASES[word] !== "xyzzy"),
+  ...Object.keys(DIRECTIONS),
+].filter(word => word.length >= 3);
+
 function nearestVerb(word: string): string | null {
   let best: string | null = null;
-  let bestDist = 3; // only suggest at distance 1-2
-  for (const alias of Object.keys(VERB_ALIASES)) {
-    if (alias.length < 3) continue; // don't suggest from one-letter aliases
-    const dist = editDistance(word, alias);
+  let bestDist = 3;
+  for (const candidate of suggestionWords) {
+    if (Math.abs(candidate.length - word.length) >= bestDist) continue;
+    const dist = editDistance(word, candidate);
     if (dist < bestDist) {
       bestDist = dist;
-      best = alias;
-    }
-  }
-  for (const dir of Object.keys(DIRECTIONS)) {
-    if (dir.length < 3) continue;
-    const dist = editDistance(word, dir);
-    if (dist < bestDist) {
-      bestDist = dist;
-      best = dir;
+      best = candidate;
+      if (!dist) break;
     }
   }
   return best;
 }
 
-export function parse(input: string): ParseResult | null {
+export function parse(input: string, suggest = true): ParseResult | null {
   const text = input.trim().replace(/\s+/g, " ");
   if (!text) return null;
 
@@ -381,14 +380,10 @@ export function parse(input: string): ParseResult | null {
   // LANTERN. ("torch" predates it and stays the bare-light default.)
   if (verb === "light" && head === "lantern" && !rest) rest = "lantern";
   if (!verb) {
-    // NEVER RE-ASK THE SAME WORD (rome, 2026-10-22: "soups nice" froze the
-    // gatehouse). "soups" is nearest to the direction "south", and a direction
-    // with words after it is not a verb, so "south nice" came back here and
-    // found "south" nearest to itself - forever, until the stack ran out and
-    // took the whole message with it.
-    const near = nearestVerb(head);
+    // Gatehouse chat and candidate validation only need exact matches.
+    const near = suggest ? nearestVerb(head) : null;
     if (near && near !== head) {
-      const reparse = parse(near + (rest ? " " + rest : ""));
+      const reparse = parse(near + (rest ? " " + rest : ""), false);
       if (reparse && !("miss" in reparse)) {
         return { miss: true, suggestion: near + (rest ? " " + rest : "") };
       }

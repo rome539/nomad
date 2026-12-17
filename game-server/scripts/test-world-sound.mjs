@@ -199,6 +199,28 @@ check('food, bandage and ignition retain one delayed reward chime', () => {
   for (const name of ['eat','bandage','ignite']) c.SND[name](10);
   assert.deepEqual(chimes, [10.55,10.55,10.55]);
 });
+check('nearby echoes use the directional wall output only in Full mode', () => {
+  const { c } = fixture(), pans = [], wall = {}, outputs = [];
+  c.VOX.wall = pan => { pans.push(pan); return wall; };
+  const gain = c.actx.createGain.bind(c.actx);
+  c.actx.createGain = () => {
+    const node = gain();
+    node.connect = dest => outputs.push(dest);
+    return node;
+  };
+  assert.equal(c.sndFor('A small sound.', 'sfx-echo'), 'echo');
+  c.SND.echo(10);
+  assert.equal(outputs.pop(), c.aout());
+  for (const dir of ['east', 'west']) c.heardSound({ act: 'echo', dir });
+  assert.deepEqual(pans, [0.7, -0.7]);
+  assert.equal(outputs.length, 2);
+  assert.ok(outputs.every(dest => dest === wall));
+  for (const level of [1, 0]) {
+    c.setSound(level);
+    c.heardSound({ act: 'echo', dir: 'east' });
+    assert.equal(pans.length, 2);
+  }
+});
 check('nearby keys, whistles and bells use the wall-filtered channel', () => {
   const { c } = fixture(), out = {}, heard = [];
   c.VOX.wall = () => out;

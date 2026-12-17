@@ -4112,6 +4112,16 @@ export const WAVE_ARMED = {
 // keeps, so it is the one that needed a way to stop that was not "walk somewhere
 // else" — the same word, twice, and the second one is a release. Nothing new to
 // learn, and no separate verb to remember.
+const LOOP_LEAN = {
+  self: "You rest your elbow in the notch worn into the post.",
+  room: "{name} leans on the old wagonway post.",
+  read: "leaning on the old wagonway post",
+  end: "You lift your elbow out of the notch.",
+  endRoom: "{name} straightens up from the post.",
+};
+export function poseAtRoom(room: string, pose: string) {
+  return room === "the-passing-loop" && pose === "lean" ? LOOP_LEAN : POSES[pose];
+}
 export const POSES: Record<string, { self: string; room: string; read: string; end: string; endRoom: string; move?: string; moveRoom?: string }> = {
   guard: {
     self: "You put your back to the wall and your eyes on the way you came in.",
@@ -8790,6 +8800,11 @@ export const DARK_ROOMS = new Set([
   "the-cantors-door", "the-kings-stair",
   "the-tide-gate", "the-under-weir", "the-drowning-stair", "the-eel-run", "the-salt-vault",
   "the-sluice-gear", "the-cooperage", "the-cable-walk", "the-brine-cellar",
+  // THE WARRENS' RUNS AND THE OLD ADIT (2026-12-16): the same two pictures, black
+  // without a flame and torch-lit with one, and the same words reading them lit.
+  "the-sewer-slip", "the-undermine", "the-dripping-gallery", "the-root-gnawed-run",
+  "a-dry-burrow", "bone-nook", "the-side-run", "the-scrape", "the-old-adit", "the-wet-run",
+  "the-fallen-props",
 ]);
 // The 058 blocks, named for the MAP's display regions only — game logic (chest
 // tiers, ambience fallback) still reads them as "upper" via regionOf. The map
@@ -13721,7 +13736,7 @@ export const SEAMLESS_RECONNECT_MS = 45_000; // a re-weave THIS fast is invisibl
 // gate.wallCarve — the one wall in the world worth writing on.)
 export const GATEHOUSE_BARRED = new Set([
   "go", "attack", "throw", "get", "drop", "fish", "dive",
-  "unlock", "listen", "shout", "light", "wash", "squink",
+  "unlock", "listen", "shout", "light", "wash",
 ]);
 // Verbs that take NO argument. In the gatehouse the input line is a mouth, so a
 // no-arg command with words after it was never a command — "i am trying to quit"
@@ -13734,7 +13749,7 @@ export const GATEHOUSE_BARRED = new Set([
 // (rome, 2026-07-15). Their bare forms still work; only the arg cases were broken.
 export const GATEHOUSE_NOARG = new Set([
   "who", "inventory", "rest", "enter", "exit", "barter",
-  "map", "trail", "study", "carve", "sheet", "help", "smoke",
+  "map", "trail", "study", "carve", "sheet", "help", "smoke", "squink",
   // `journal` is NOT here: it takes a creature ("journal red stag") to read one
   // page, so with words after it it is still a command, not something said.
   // The bones. `roll` and `stand` are bare-only, so "stand up" and "roll with

@@ -2922,7 +2922,7 @@ function classify(s) {
 }
 
 // ---- sound: the trailer's own voices, synthesized on the spot ----
-// Ported from promo/nomad-promo.html: same boom, same crack, same squink.
+// Ported from promo/nomad-promo.html: same boom, same crack, same echo.
 // Nothing is loaded; everything is oscillators and filtered noise, behind a
 // master gain. Off by default; the NOMAD wordmark opens the switch.
 var actx = null;
@@ -3070,18 +3070,6 @@ var SND = {
   chime: function (t) {
     var fs = [523.25, 783.99, 1046.5];
     for (var i = 0; i < fs.length; i++) this._tone(t + i * 0.09, { f0: fs[i], dur: 1.9, gain: 0.15 });
-  },
-  squink: function (t) {
-    var o = actx.createOscillator();
-    o.type = "square";
-    o.frequency.setValueAtTime(260, t);
-    o.frequency.exponentialRampToValueAtTime(1180, t + 0.12);
-    o.frequency.exponentialRampToValueAtTime(220, t + 0.26);
-    var g = actx.createGain();
-    g.gain.setValueAtTime(0.15, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
-    o.connect(g); g.connect(aout());
-    o.start(t); o.stop(t + 0.35);
   },
   swell: function (t, dur) {
     dur = dur || 2.2;
@@ -4259,6 +4247,18 @@ var HARP_DRAW = [293.7, 392, 493.9, 587.3, 698.5, 880, 987.8, 1174.7, 1396.9, 17
 var HARP_TUNES = ["4 4 -4 5 5 -5 6 -6 6", "6 -6 6 5 -4 4", "-2 -3 4 -4 -3 -2", "4 5 6 5 4 -4 4", "-4 -4 4 -3 4", "6 6 -6 6 5 -5 5 -4 4"];
 var HARP_TAB = null; // the tab the last harmonica line printed, read by its sound
 var ACTION_SOUNDS = {
+  echo: function (t, out) {
+    var o = actx.createOscillator();
+    o.type = "square";
+    o.frequency.setValueAtTime(260, t);
+    o.frequency.exponentialRampToValueAtTime(1180, t + 0.12);
+    o.frequency.exponentialRampToValueAtTime(220, t + 0.26);
+    var g = actx.createGain();
+    g.gain.setValueAtTime(0.15, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + 0.35);
+  },
   pipe: function (t, o) { [620, 745, 690, 620].forEach(function (f, i) { VOX.voc(t + i * .28, { w: "sine", f: [[0, f], [.2, f * .985]], d: .23, n: .08, g: .2, a: .035 }, o); }); },
   scream: function (t, o) { VOX.voc(t, { f: [[0, 850], [.14, 1200], [.3, 650]], d: .32, fm: [[1600, 1.5]], n: .7, g: .45, a: .01 }, o); },
   footstep: function (t, o) { VOX.step(t, .55, o); },
@@ -5246,7 +5246,6 @@ function sndFor(line, c) {
   // Nearby sound frames use their direction and wall filter instead.
   if (/^Keys clink at the |keys clinking at its belt/.test(line)) return "keys";
   if (line.indexOf("grinds open") >= 0 || line.indexOf("grinds shut") >= 0 || line.indexOf("Iron grinds") >= 0) return "grind";
-  if (/squink/i.test(line)) return "squink";
   // A GREAT THING FALLING. The line used to read "has fallen to" someone, and
   // was reworded to end on the fall itself - which left the swell listening for
   // words nothing sends any more, and every boss dying in silence.
@@ -5281,7 +5280,7 @@ function sndFor(line, c) {
 var SND_RANK = {
   rubble: 5, stoneshift: 4, floodrise: 4, flooddrain: 4, scurry: 2, keys: 3, keyunlock: 4, lastkey: 4, whistle: 3, bell: 3, wetbell: 3, dice: 3, handle: 2, box: 3, eat: 3, bandage: 3, ignite: 3,
   vital: 10, death: 9, swell: 8, boom: 7, grind: 6, forge: 6, grab: 5, crit: 5, hit: 4, crack: 4,
-  clang: 4, latch: 4, chime: 3, squink: 3, thud: 3, page: 3, unfurl: 3, clink: 3,
+  clang: 4, latch: 4, chime: 3, echo: 3, thud: 3, page: 3, unfurl: 3, clink: 3,
   step: 2, whiff: 2, scratch: 2, tick: 1, platewalk: 2, mailwalk: 2,
 };
 // Fire a single named voice now (for client-driven moments — opening a modal —

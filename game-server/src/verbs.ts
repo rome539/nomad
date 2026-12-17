@@ -56,7 +56,7 @@ import * as wanderer from "./wanderer";
 import * as styles from "./styles";
 import {
   SURFACE_BANDS, SKY_ROOFED, SKY_UNDER, OUTDOOR_ROOMS,
-  POSES, COURTESIES, WAVE_ARMED, WHISTLE_WAKE, WIND_TELLS,
+  POSES, poseAtRoom, COURTESIES, WAVE_ARMED, WHISTLE_WAKE, WIND_TELLS,
   GREET_ANSWER, GREET_WRONG, GREET_SILENCE, GREET_THIEF, KEEN_HOLLOW_JOIN,
   DANCE_JOIN_SELF, DANCE_JOIN_ROOM, DANCE_ALONE, DANCE_ALONE_ROOM,
   KEEN_FALLEN_SELF, KEEN_FALLEN_ROOM, KEEN_OWN_SELF, KEEN_OWN_ROOM,
@@ -89,6 +89,9 @@ import { gatehouseFeed, inStock, throughTheDoor, worksBar, boxToHand, benchStore
 
 // The old word. Nothing happens — but the dungeon heard you ask.
 export function cmdXyzzy(z: ZoneDO, session: Session): void {
+  if (session.roomId === "the-four-ways") {
+    return z.send(session, "The word comes back down three passages. Out of the fourth comes a very old voice. “Try the other one.”");
+  }
   z.send(session, "You mouth the old word into the dark. Nothing happens. Something, somewhere, declines to be impressed.");
 }
 
@@ -469,11 +472,82 @@ async function cookAtGate(z: ZoneDO, session: Session, arg: string): Promise<voi
   await z.sendGateCtx(session);
   z.markSimDirty();
 }
-// Nobody knows what this does. That includes the dungeon.
+// Only the caller hears what answers. Use the map's finer fortress geography.
+const squinkReplies: Record<string, string[]> = {
+  gate: [
+    "Something on the other side knocks once, very politely.",
+    "The hinges have a go at it.",
+    "The gate gives a long, tired sigh.",
+  ],
+  out: [
+    "It goes a long way over the open ground for such a little noise.",
+    "Something in the grass does it better.",
+    "You hear it again at ankle height, going like the devil.",
+  ],
+  upper: [
+    "Three halls answer. The last one has a cold.",
+    "Somewhere in the keep a very small door slams.",
+    "The stone gives it back with a little cough of dust.",
+  ],
+  sky: [
+    "The wind takes the end off it. The end comes back first.",
+    "A bird drops a little in the air, then carries on.",
+    "From far below comes a much smaller one.",
+  ],
+  warrens: [
+    "A hundred little feet stop at once.",
+    "Something behind the earth tries it with its mouth full.",
+    "The answer burrows past your left foot.",
+  ],
+  deep: [
+    "Somewhere below, something squinks back.",
+    "It comes back up through the soles of your feet.",
+    "Something down here has been practising.",
+  ],
+  road: [
+    "You hear it again a little way up the road, keeping your pace.",
+    "A small, dusty answer comes from the verge.",
+    "It goes off down the road. You can hear it taking the bends.",
+  ],
+  wood: [
+    "One tree over, something tries it. Two trees over, another.",
+    "A little rain of bark comes down on you.",
+    "The wood goes quiet long enough to get the second part right.",
+  ],
+  den: [
+    "Somewhere in Assart End a shutter bangs shut.",
+    "A thin voice down the street tells you to hush.",
+    "Half the village answers, all from the same empty house.",
+  ],
+  mountain: [
+    "The far ridge gives it back big enough to live on.",
+    "A pebble starts down the mountain. You hear it for a long time.",
+    "The peak across the way takes its time about answering.",
+  ],
+  crossing: [
+    "The sea takes a breath and does a fair imitation.",
+    "Something answers with a mouthful of salt water.",
+    "The surf gives it back to you in a thousand little pieces.",
+  ],
+  cave: [
+    "The echo splits at a fork. Only half comes back.",
+    "A drop of water lands on your nose, dead on the last note.",
+    "The dark repeats it until it sounds like a word.",
+  ],
+  "the-sunk-bell": ["The crack in the bell hums along.", "A little bronze voice answers from the silt."],
+  "the-bell-pit": ["The runner carries it down into the earth.", "The cold lump of metal rings once."],
+  "the-wreck-ribs": ["It runs down the ribs like a stick along a fence.", "The old hull creaks as if trying to laugh."],
+  "the-withy-drain": ["The boards weep a little faster.", "One black bubble rises in the pool and finishes it for you."],
+};
+const lastSquink = new WeakMap<Session, string>();
 export function cmdSquink(z: ZoneDO, session: Session): void {
-  z.send(session, "You squink. Somewhere below, something squinks back.");
-  z.roomFeed(session.roomId, `${session.name} squinks. It echoes longer than it should.`, session.pubkey, false);
-  z.roomSound(session.roomId, "Something squinks, {dir}.");
+  const replies = squinkReplies[session.roomId] ?? squinkReplies[lore.mapRegionOf(z, session.roomId)] ?? squinkReplies.deep;
+  const previous = lastSquink.get(session);
+  const reply = pick(replies.length > 1 ? replies.filter(line => line !== previous) : replies);
+  lastSquink.set(session, reply);
+  z.send(session, "You squink. " + reply, "sfx-echo");
+  z.roomFeed(session.roomId, "A small sound. From underfoot, its exact reply.", session.pubkey, false, "sfx-echo");
+  z.roomSound(session.roomId, "A faint, odd noise {dir}.", undefined, undefined, false, { act: "echo" });
   z.creatureNoise(session.roomId); // squinking is not free
 }
 
@@ -556,7 +630,7 @@ export function describePlayer(z: ZoneDO, session: Session, other: Session): str
   // loadout in a close look for the same reason it does in the room line: it is
   // the only thing on a person that changes minute to minute, and a hand held
   // out toward a door is the most informative thing anybody here can show you.
-  const pose = other.pose ? POSES[other.pose] : undefined;
+  const pose = other.pose ? poseAtRoom(other.roomId, other.pose) : undefined;
   if (pose) out.push(`${cap(pose.read.replace("{what}", other.poseAt ?? "something"))}.`);
   else if (other.resting) out.push("They are sat down, resting.");
   const behind = follow.followRead(z, other);
@@ -1042,7 +1116,7 @@ export function selfExamine(z: ZoneDO, session: Session): string {
   if (session.seizedBy) parts.push("Something has hold of you and won't let go.");
   if (session.chilled) parts.push("The chill is in your chest: you shake, you cough, and you are slow to mend until you are warm.");
   else if (isWet(session)) parts.push("You are soaked through.");
-  const pose = session.pose ? POSES[session.pose] : undefined;
+  const pose = session.pose ? poseAtRoom(session.roomId, session.pose) : undefined;
   if (pose) {
     const read = pose.read.replace("{what}", session.poseAt ?? "something").replace(/\btheir\b/g, "your");
     parts.push(`${read.startsWith("with ") ? "You stand" : "You are"} ${read}.`);
@@ -1637,7 +1711,7 @@ export function cmdPose(z: ZoneDO, session: Session, pose: "guard" | "lean" | "c
     session.resting = false;
     z.send(session, "You rise.");
   }
-  const p = POSES[pose]!;
+  const p = poseAtRoom(session.roomId, pose);
   // THE SAME WORD TWICE IS THE WAY OUT (rome, 2026-08-30). A posture keeps until
   // effort ends it, which left standing still as the one state you could not
   // leave without going somewhere. Typing it again releases it — no second verb,
@@ -1655,6 +1729,12 @@ export function cmdPose(z: ZoneDO, session: Session, pose: "guard" | "lean" | "c
   session.poseRef = undefined;
   z.send(session, p.self);
   z.roomFeed(session.roomId, p.room.replace("{name}", session.name), session.pubkey, false);
+  if (pose === "lean" && session.roomId === "the-passing-loop") {
+    z.send(session, "From the other post comes a throat clearing. Then the creak of a loaded axle, waiting.");
+  }
+  if (pose === "crouch" && session.roomId === "the-gnaw-hole") {
+    z.send(session, "Something sniffs at your left ear. A second sniff, just as interested, at your right.");
+  }
   z.sendStatus(session);
 }
 
@@ -1816,6 +1896,13 @@ export function cmdDance(z: ZoneDO, session: Session, arg: string): void {
   }
   z.send(session, pick(DANCE_ALONE));
   z.roomFeed(session.roomId, DANCE_ALONE_ROOM.replace("{name}", session.name), session.pubkey, false);
+  if (session.roomId === "the-weigh-house") {
+    z.send(session, z.burdened(session)
+      ? "The plate goes down with a bang. From the empty weigh house a clerk calls, “Two journeys.”"
+      : "The plate clicks under each foot. A dry voice in the empty weigh house calls, “One. One. One. Still one.”");
+  } else if (session.roomId === "the-green") {
+    z.send(session, "Halfway round the sitting stone you have to make room for another couple. Two cold hands let go of yours.");
+  }
 }
 
 // KEEN. Reads the same traces the hollow read (ai.deadRemembers): a blood trace
@@ -1894,14 +1981,23 @@ export function cmdCourtesy(z: ZoneDO, session: Session, kind: "wave" | "nod" | 
   }
   z.send(session, lines.self);
   z.roomFeed(session.roomId, lines.room.replace("{name}", session.name), session.pubkey, false);
-  greetAnswered(z, session);
+  if (greetAnswered(z, session)) return;
+  const answer = LANDMARK_GREETINGS[session.roomId]?.[kind];
+  if (answer && !z.inCombat(session) && z.litFor(session) && !events.foggy(z, session.roomId)) z.send(session, answer);
 }
+
+const LANDMARK_GREETINGS: Record<string, Partial<Record<"wave" | "nod" | "brow", string>>> = {
+  "the-lochan": { wave: "Your reflection waves back. You put your hand down. It gives you one last little wave." },
+  "the-ferryman-stone": { nod: "For the length of a nod there is a wet cap resting on the stone. Then just the dark oval it left." },
+  "the-signal-mast": { wave: "Across the channel a red diamond goes up, dips to you and comes down. The one in the locker is still there." },
+  "the-staithe-road": { wave: "One small wave climbs clear of the wrack line, touches the toe of your boot and goes back to sea." },
+};
 
 // WHO ANSWERS. Three registers, and which one you get is the tell — see the
 // note on GREET_ANSWER in zone-data. Only ONE thing answers, the first found,
 // because a room full of people all replying to one nod is a chorus and not a
 // world. Nothing fixed on you answers: a man mid-lunge is not being polite.
-function greetAnswered(z: ZoneDO, session: Session): void {
+function greetAnswered(z: ZoneDO, session: Session): boolean {
   for (const c of z.creatures.values()) {
     if (c.roomId !== session.roomId || c.target || c.hidden || c.asleep) continue;
     const id = z.variantBase.get(c.templateId) ?? c.templateId;
@@ -1915,8 +2011,9 @@ function greetAnswered(z: ZoneDO, session: Session): void {
       ?? (HOLLOW.has(c.templateId) || HOLLOW.has(id) ? pick(GREET_SILENCE) : undefined);
     if (!line) continue; // an animal has no opinion about a nod
     z.send(session, line.replace("{a}", cap(tmpl.name)), "study");
-    return;
+    return true;
   }
+  return false;
 }
 
 // BECKON is the summons, and it kept `hail`/`summon`/`come` when the wave went
@@ -1954,6 +2051,11 @@ export async function cmdWhistle(z: ZoneDO, session: Session): Promise<void> {
   // for somebody a room away, and a thing that gives you away to whoever else
   // is listening. Both at once, which is the trade.
   z.roomSound(session.roomId, "A whistle carries {dir} — one hard note, and human.", undefined, undefined, false, { act: "whistle" });
+  if (session.roomId === "the-passing-loop" && session.pose === "lean") {
+    z.send(session, "“Right away.” A whole load of stone rattles past your elbow on wheels. You feel the post shake.");
+  } else if (session.roomId === "the-rail-bed") {
+    z.send(session, "Hoofbeats come up the strip of grass between the blocks. A warm nose goes through your pockets for an apple.");
+  }
   await ai.wakeListeners(z, session, session.roomId, WHISTLE_WAKE, "comes awake at the whistle and turns on you!", true);
 }
 
@@ -2081,6 +2183,14 @@ export function cmdEmote(z: ZoneDO, session: Session, words: string): void {
   // Plain narration, as wave and dance are: what someone does, not what they say.
   z.send(session, line);
   z.roomFeed(session.roomId, line, session.pubkey, false);
+  if (session.roomId !== "the-echo-gallery" && session.roomId !== "the-boundary-oak") return;
+  if (z.inCombat(session)) return;
+  const gesture = words.trim().toLowerCase().replace(/[.!]+$/, "");
+  if (session.roomId === "the-echo-gallery" && /^claps?( once| (my |your )?hands)?$/.test(gesture)) {
+    z.send(session, "Once from the left. Once from the right. The third takes so long getting back that you hear the hands draw apart.");
+  } else if (session.roomId === "the-boundary-oak" && /^knocks?( on (the )?(oak|tree|trunk|wood|iron|bark))?$/.test(gesture)) {
+    z.send(session, "Four people inside the oak say “Come in” at exactly the same time.");
+  }
 }
 
 // Shout: your words thrown hard enough to cross walls. The trade IS the verb —

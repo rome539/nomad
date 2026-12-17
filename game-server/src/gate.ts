@@ -3040,7 +3040,7 @@ export async function enterGatehouse(z: ZoneDO, session: Session): Promise<void>
 // asks it first and obeys it; the regression suite runs every command word the
 // parser knows through it, so a command can never quietly turn into speech.
 export function gatehouseHeard(text: string): { say: string } | { cmd: Command } {
-  const cmd = parse(text);
+  const cmd = parse(text, false);
   // Not a verb we know? Then it wasn't meant as one. Say it.
   if (!cmd || "miss" in cmd) return { say: text };
   const v = cmd.verb;
@@ -3075,6 +3075,12 @@ export async function handleGatehouse(z: ZoneDO, session: Session, text: string)
   if ("say" in heard) return gatehouseSay(z, session, heard.say);
   const cmd = heard.cmd;
   const v = cmd.verb;
+  // Keep the word off the common chat line, and the sound inside the door.
+  if (v === "squink") {
+    z.send(session, "The keeper stops counting. Without looking up, he slides a saucer of milk under the counter.", "sfx-echo");
+    gatehouseFeed(z, "A small, odd sound from somewhere under the tables.", session.pubkey, "sfx-echo");
+    return;
+  }
   if (v === "invite") return invites.command(z, session, cmd.arg);
   if (v === "look" && await inspect.directed(z, session, cmd.arg, "study")) return; // 'look 2', 'look mint 12', 'look vault mace'
   if (v === "look" && await invites.read(z, session, cmd.arg)) return;
