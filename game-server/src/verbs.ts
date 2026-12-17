@@ -2206,7 +2206,8 @@ export function cmdShout(z: ZoneDO, session: Session, msg: string): void {
   // the dinner bell; what it does NOT do is hand the dungeon a plaintext copy of
   // a person's words to sign and broadcast. The speaker's own key carries it out.
   z.roomFeed(session.roomId, `${session.name} shouts: ${msg}`, session.pubkey, false, "say", { name: session.name, pk: session.pubkey });
-  z.roomSound(session.roomId, `A voice, raw and carrying, {dir}: ${msg}`, undefined, "say");
+  z.roomSound(session.roomId, `A voice, raw and carrying, {dir}: ${msg}`, undefined, "say", false,
+    /\bsquinks?\b/i.test(msg) ? { act: "echo" } : undefined);
   z.speechOut(session, `${session.name} shouts: ${msg}`, "nomad-shout");
   z.creatureNoise(session.roomId); // a shout is a dinner bell with a name on it
   // THE ROOST (2026-09-01): a shout under the crow roost puts the crows up —

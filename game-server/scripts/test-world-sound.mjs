@@ -199,6 +199,14 @@ check('food, bandage and ignition retain one delayed reward chime', () => {
   for (const name of ['eat','bandage','ignite']) c.SND[name](10);
   assert.deepEqual(chimes, [10.55,10.55,10.55]);
 });
+check('a spoken echo works within a sentence without triggering on names or lookalikes', () => {
+  const { c } = fixture();
+  for (const line of ['You say: I heard a squink.', 'Ash says: SQUINK! Again, squink!', 'Ash shouts: it squinks!'])
+    assert.equal(c.sndFor(line, 'say'), 'echo');
+  assert.equal(c.sndFor('Squink says: hello', 'say'), null);
+  assert.equal(c.sndFor('You say: squinky', 'say'), null);
+  assert.equal(c.sndFor('You squink.', 'sfx-echo'), 'echo');
+});
 check('nearby echoes use the directional wall output only in Full mode', () => {
   const { c } = fixture(), pans = [], wall = {}, outputs = [];
   c.VOX.wall = pan => { pans.push(pan); return wall; };

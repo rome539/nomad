@@ -5242,6 +5242,8 @@ function sndFor(line, c) {
   var action = /(?:^| )sfx-([a-z]+)(?: |$)/.exec(c);
   if (action && action[1] === "harmonica") { var harp = /(?:^| )harp-([0-9]+)(?: |$)/.exec(c); HARP_TAB = harp ? HARP_TUNES[+harp[1]] || null : null; }
   if (action && SND[action[1]]) return action[1];
+  // Read the message, not a speaker's name. One sound per spoken line.
+  if ((c === "say" || c === "tell") && /\\bsquinks?\\b/i.test(line.slice(line.indexOf(":") + 1))) return "echo";
   // Room descriptions and local arrivals disclose an actual carried ring.
   // Nearby sound frames use their direction and wall filter instead.
   if (/^Keys clink at the |keys clinking at its belt/.test(line)) return "keys";
