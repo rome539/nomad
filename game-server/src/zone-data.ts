@@ -9585,11 +9585,12 @@ export const NIGHT_LIT = new Set<string>([
 // they never take the torch picture for it: only your own light swaps it.
 // SO THIS IS A SET OF PICTURES, NOT OF DOORS (2026-11-03). The Weeper's Arch is
 // no gate since mig 366 but still paints the gate picture with its lantern, so
-// it stays; the Village Smithy is a gate now but paints the burned village's
-// own plate, which takes the torch picture when its fire is lit, so it is not.
+// it stays. THE VILLAGE SMITHY TOO (2026-12-18): a gate is a gate, so it takes
+// the torch picture only for the light in your own hand, as every other one does.
 export const GATE_ROOMS = new Set<string>([
   "gate", "weeper-arch", "sally-port", "the-first-milestone", "the-timber-stack", "the-withy-hut", "the-gate-arch",
   "the-ferry-house", "the-relay-house", "the-crossing-house", "the-shieling", "the-stell", "the-slabs", "the-shelter-crag",
+  "the-village-smithy",
 ]);
 export const OUTDOOR_REGIONS = new Set<string>(["out", "road", "wood", "mountain", "den", "crossing"]);
 
