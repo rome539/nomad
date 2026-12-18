@@ -1,0 +1,354 @@
+// A DEATH AND A THEFT ARE SETTLED WHOLE (2026-12-18).
+//
+// Both span two stores. The world (who is alive, what lies on the floor, what
+// a thief holds) is saved in the zone's own storage; a wanderer's pack, tallies,
+// journal and badges are rows in D1. No write covers both, so a restart between
+// the two used to lose one side: a creature saved dead with its loot never paid
+// out, or a stolen thing deleted from the pack and never saved on the thief.
+//
+// The answer is a receipt saved WITH the world. Everything a death pays is
+// decided first: who is credited, which book, which steel, every item and the
+// roll on it, what goes to the pack and what to the floor. The receipt rides the
+// same world save that removes the creature and lays its floor, so that save
+// either holds the death with its debts or does not hold the death at all. Then
+// one D1 batch pays every row, guarded by the receipt's id in `settlements`: a
+// batch that already ran fails on that id and is known paid, so nothing is ever
+// paid twice. What a batch cannot hold (the account credit, which must read the
+// book after the kill is written; the badge sent to a relay) runs after it and
+// is safe to repeat. A receipt is dropped only when all of that is done, and any
+// left over are finished on the next tick, or on the next wake after a restart.
+//
+// A theft is the same in miniature: the thief's hold (or the meal) is saved
+// with a receipt naming the pack row, then the row is deleted, and the receipt
+// goes. A pack read from D1 while a receipt is out leaves that row behind.
+
+import type { ZoneDO } from "./zone";
+import type { Session, Creature } from "./zone-types";
+import type { MobTemplate, CarriedItem } from "./world";
+import { journalLoad, creditAccount, journalTraitAdd, parseTraits } from "./world";
+import { accountFull } from "./lore";
+import { BOSS_BADGES, badgeD, fightersOf, sendBossBadge } from "./badges";
+import { isGameKeyConfigured } from "./signing";
+import { NOT_A_BOOK } from "./zone-data";
+import { uuid } from "./rng";
+
+/** One item a death puts in the killer's pack, its row named before it exists. */
+export interface Grant { row: string; item: string; cond: number; at: number; rolled?: string; fuel?: number }
+
+export interface DeathReceipt {
+  id: string;          // the guard row in D1 `settlements`
+  at: number;          // ms the creature fell
+  killer: string;      // pubkey
+  tmpl: string;        // the template killed
+  level: number;       // its level, for the account test
+  boss: boolean;
+  region: string;      // where it fell, for the book's `met`
+  assists: string[];   // live hands credited a boss assist (not the killer)
+  journal?: string;    // the book in the killer's pack when it fell
+  traits?: string[];   // its marks, written to the book once the account is full
+  deed?: string;       // the engraved weapon's lore id
+  badge?: string[];    // everyone owed the boss's badge
+  grants: Grant[];
+  paid?: boolean;      // the D1 batch has run
+  // The book read before the kill was paid (readBook): whether this kill fills
+  // the account, whether it is the first time, and whether the killer was told.
+  // Unset when that read failed: the step after the batch reads the book then.
+  full?: boolean;
+  completes?: boolean;
+  told?: boolean;
+  tries?: number;      // failed attempts so far (in memory: a restart starts over)
+  next?: number;       // ms before which this receipt is not tried again
+}
+
+export interface TheftReceipt { row: string; owner: string; at: number; tries?: number; next?: number }
+
+const KEEP_GUARDS_MS = 90 * 24 * 3_600_000; // a guard row outlives any receipt that could still name it
+const PRUNE_EVERY_MS = 3_600_000;
+const RETRY_FIRST_MS = 15_000;
+const RETRY_MAX_MS = 30 * 60_000;
+const STUCK_AFTER = 8; // tries before a receipt is flagged in the log (about half an hour of failing)
+const prunedAt = new WeakMap<ZoneDO, number>(); // per world: worlds sharing an isolate never wait on each other
+
+// A failed try waits longer each time, to RETRY_MAX_MS, and is never given up:
+// a receipt dropped is a reward or a theft lost. One that keeps failing is
+// flagged in the log, again every STUCK_AFTER tries.
+function failed(r: { tries?: number; next?: number }, what: string, id: string, e: unknown): void {
+  r.tries = (r.tries ?? 0) + 1;
+  r.next = Date.now() + Math.min(RETRY_FIRST_MS * 2 ** (r.tries - 1), RETRY_MAX_MS);
+  if (r.tries % STUCK_AFTER === 0) console.error(`SETTLEMENT STUCK: ${what} ${id} has failed ${r.tries} times`, String(e));
+  else console.log(`${what}: failed, will retry`, id, String(e));
+}
+
+// ---- deaths ----
+
+/** Open the receipt for a final kill. Decides who is credited before anything is paid. */
+export function openDeath(z: ZoneDO, killer: Session, creature: Creature, tmpl: MobTemplate): DeathReceipt {
+  const boss = !!tmpl.is_boss;
+  const assists = boss
+    ? [...new Set(creature.hurtBy ?? [])].filter((pk) => pk !== killer.pubkey && z.sessions.has(pk))
+    : [];
+  const jrn = killer.items.find((c) => c.journalId && !NOT_A_BOOK.has(c.itemId));
+  const deed = z.equippedItem(killer, "weapon")?.carried.loreId;
+  const badge = BOSS_BADGES[tmpl.id] && isGameKeyConfigured(z.env) ? fightersOf(killer, creature.hurtBy) : [];
+  return {
+    id: uuid(), at: Date.now(), killer: killer.pubkey, tmpl: tmpl.id, level: tmpl.level, boss,
+    region: z.regionOf(creature.roomId), assists,
+    ...(jrn?.journalId ? { journal: jrn.journalId } : {}),
+    ...(creature.traits?.length ? { traits: [...creature.traits] } : {}),
+    ...(deed ? { deed } : {}),
+    ...(badge.length ? { badge } : {}),
+    grants: [],
+  };
+}
+
+/** Read the book before paying: true when this kill completes an account for the
+ *  first time, so it can be said beside the kill. One read for both questions;
+ *  a failed read says nothing here and leaves the question to afterBatch. */
+export async function readBook(z: ZoneDO, r: DeathReceipt): Promise<boolean> {
+  if (!r.journal) return false;
+  try {
+    const db = z.env.DB;
+    const [logs, held] = await db.batch([
+      db.prepare("SELECT kills, studied, seen, met FROM journal_logs WHERE journal_id = ? AND template_id = ?").bind(r.journal, r.tmpl),
+      db.prepare("SELECT 1 AS n FROM player_accounts WHERE pubkey = ? AND template_id = ?").bind(r.killer, r.tmpl),
+    ]);
+    const b = (logs?.results?.[0] ?? null) as { kills: number; studied: number; seen: string | null; met: string | null } | null;
+    const before = b ? { templateId: r.tmpl, kills: b.kills, studied: !!b.studied, seen: b.seen ?? "", met: b.met ?? "" } : undefined;
+    const after = before ? { ...before, kills: before.kills + 1 } : { templateId: r.tmpl, kills: 1, studied: false, seen: "", met: "" };
+    r.full = accountFull(after, r.tmpl, r.level);
+    r.completes = r.full && !accountFull(before, r.tmpl, r.level);
+    r.told = r.completes && !held?.results?.length;
+    return !!r.told;
+  } catch {
+    return false;
+  }
+}
+
+/** Note an item already put in the killer's pack (z.reserveItem) on the receipt. */
+export function owe(r: DeathReceipt, c: CarriedItem): void {
+  r.grants.push({
+    row: c.rowId, item: c.itemId, cond: c.condition, at: c.acquiredAt ?? Math.floor(r.at / 1000),
+    ...(c.rolledTraits ? { rolled: c.rolledTraits } : {}),
+    ...(c.fuel ? { fuel: c.fuel } : {}),
+  });
+}
+
+/** Save the death with its receipt, then pay it. Never throws: what is not done now is retried. */
+export async function closeDeath(z: ZoneDO, r: DeathReceipt): Promise<void> {
+  z.deathsOwed.push(r);
+  z.markSimDirty();
+  if (!(await durable(z))) {
+    failed(r, "death settlement (world save)", r.id, "the world save failed");
+    // The world did not take the death. Nothing is paid until it does, so
+    // nothing unpaid may be carried meanwhile.
+    pullGrants(z, r);
+    return;
+  }
+  await payDeath(z, r);
+}
+
+async function payDeath(z: ZoneDO, r: DeathReceipt): Promise<boolean> {
+  if (!r.paid) {
+    const ran = await commitDeath(z, r);
+    if (!ran) { pullGrants(z, r); return false; }
+    // Paid is not saved on purpose: a replay finds the guard and goes on from here.
+    r.paid = true;
+    await afterCommit(z, r, ran === "now");
+  }
+  try {
+    await afterBatch(z, r);
+  } catch (e) {
+    failed(r, "death settlement (after the batch)", r.id, e);
+    return false;
+  }
+  // Gone from memory now; from the save with the next write of the world's
+  // settings (simstore: a receipt leaving never forces a write of its own). A
+  // restart before then replays it, finds the guard, and pays nothing twice.
+  z.deathsOwed = z.deathsOwed.filter((d) => d !== r);
+  return true;
+}
+
+// Every row a death pays, in one D1 transaction behind its guard. "now": this
+// call ran it; "before": the guard shows an earlier call did; null: not paid.
+async function commitDeath(z: ZoneDO, r: DeathReceipt): Promise<"now" | "before" | null> {
+  const db = z.env.DB;
+  const ops: D1PreparedStatement[] = [
+    db.prepare("INSERT INTO settlements (id, at) VALUES (?, ?)").bind(r.id, r.at),
+    db.prepare(`UPDATE players SET kills = kills + 1${r.boss ? ", boss_kills = boss_kills + 1" : ""} WHERE pubkey = ?`).bind(r.killer),
+  ];
+  for (const pk of r.assists) ops.push(db.prepare("UPDATE players SET boss_kills = boss_kills + 1 WHERE pubkey = ?").bind(pk));
+  if (r.journal) {
+    ops.push(db.prepare(
+      "INSERT INTO journal_logs (journal_id, template_id, kills, studied, met) VALUES (?, ?, 1, 0, ?) " +
+      "ON CONFLICT(journal_id, template_id) DO UPDATE SET kills = kills + 1, met = " +
+      "CASE WHEN excluded.met = '' OR instr(',' || met || ',', ',' || excluded.met || ',') > 0 THEN met WHEN met = '' THEN excluded.met ELSE met || ',' || excluded.met END",
+    ).bind(r.journal, r.tmpl, r.region));
+  }
+  if (r.deed) ops.push(db.prepare("UPDATE gear_deeds SET kills = kills + 1 WHERE lore_id = ?").bind(r.deed));
+  for (const g of r.grants) {
+    ops.push(db.prepare(
+      "INSERT INTO player_items (id, pubkey, item_id, acquired_at, event_id, condition, rolled_traits, fuel) VALUES (?, ?, ?, ?, NULL, ?, ?, ?)",
+    ).bind(g.row, r.killer, g.item, g.at, g.cond, g.rolled ?? "", g.fuel ?? 0));
+  }
+  // Owed first, sent after: a badge row with no event id is sent on the next arrival.
+  for (const pk of r.badge ?? []) {
+    ops.push(db.prepare("INSERT OR IGNORE INTO badge_awards (pubkey, badge, at) VALUES (?, ?, ?)").bind(pk, badgeD(r.tmpl), r.at));
+  }
+  try {
+    await db.batch(ops);
+    return "now";
+  } catch (e) {
+    // Either it failed, or it ran and the reply was lost, or a restart is
+    // replaying a receipt that was already paid. The guard row tells them apart.
+    try {
+      if (await db.prepare("SELECT 1 AS n FROM settlements WHERE id = ?").bind(r.id).first()) return "before";
+    } catch { /* unknown: leave it owed */ }
+    failed(r, "death settlement", r.id, e);
+    return null;
+  }
+}
+
+// The rows are in: whoever is here now sees them.
+async function afterCommit(z: ZoneDO, r: DeathReceipt, now: boolean): Promise<void> {
+  const live = [r.killer, ...r.assists].map((pk) => z.sessions.get(pk)).filter((s): s is Session => !!s);
+  if (live.length && now) {
+    // Paid by this call: every sheet here was read before it, so each is one short.
+    for (const s of live) {
+      if (s.pubkey === r.killer) { s.kills += 1; if (r.boss) s.bossKills += 1; }
+      else s.bossKills += 1;
+    }
+  } else if (live.length) {
+    // Paid earlier (a lost reply, a replay): a sheet read since already counts
+    // the kill and one read before does not, so read them back.
+    try {
+      const rows = (await z.env.DB.prepare(`SELECT pubkey, kills, boss_kills FROM players WHERE pubkey IN (${live.map(() => "?").join(",")})`)
+        .bind(...live.map((s) => s.pubkey)).all<{ pubkey: string; kills: number; boss_kills: number }>()).results ?? [];
+      for (const row of rows) {
+        const s = z.sessions.get(row.pubkey);
+        if (s) { s.kills = row.kills; s.bossKills = row.boss_kills; }
+      }
+    } catch { /* the sheet catches up at the next login */ }
+  }
+  const killer = z.sessions.get(r.killer);
+  if (killer && r.grants.length) {
+    let added = false;
+    for (const g of r.grants) {
+      if (killer.items.some((c) => c.rowId === g.row)) continue;
+      killer.items.push(carriedOf(g));
+      added = true;
+    }
+    if (added) z.sendCtx(killer);
+  }
+}
+
+// What the batch cannot hold. Every step here is safe to run twice.
+async function afterBatch(z: ZoneDO, r: DeathReceipt): Promise<void> {
+  if (r.journal) {
+    let full = r.full, completes = r.completes;
+    if (full === undefined) {
+      // The read before the kill failed: read the book now, with this kill in it.
+      const row = (await journalLoad(z.env.DB, r.journal)).find((x) => x.templateId === r.tmpl);
+      full = accountFull(row, r.tmpl, r.level);
+      completes = full && !!row && !accountFull({ ...row, kills: row.kills - 1 }, r.tmpl, r.level);
+    }
+    // THIS kill finished the page (it was not full one kill ago): it goes to
+    // the legend board, once per kind (creditAccount answers true only once).
+    if (completes && await creditAccount(z.env.DB, r.killer, r.tmpl)) {
+      const killer = z.sessions.get(r.killer);
+      if (killer) {
+        killer.accounts = (killer.accounts ?? 0) + 1;
+        // Said beside the kill when the read before it knew; said now when it did not.
+        if (!r.told) {
+          const t = z.world?.mobTemplates.get(r.tmpl);
+          z.send(killer, `That one completes your account of ${t?.name ?? "it"}.`, "study");
+        }
+      }
+    }
+    // Blood reveals the marks, once the creature's full account is written.
+    if (full && r.traits) for (const t of r.traits) await journalTraitAdd(z.env.DB, r.journal, t);
+  }
+  if (r.badge?.length) sendBossBadge(z, r.tmpl, r.badge, (p: Promise<unknown>) => z.defer(p));
+  if (Date.now() - (prunedAt.get(z) ?? 0) > PRUNE_EVERY_MS) {
+    prunedAt.set(z, Date.now());
+    await z.env.DB.prepare("DELETE FROM settlements WHERE at < ?").bind(Date.now() - KEEP_GUARDS_MS).run().catch(() => {});
+  }
+}
+
+function carriedOf(g: Grant): CarriedItem {
+  return {
+    rowId: g.row, itemId: g.item, serial: null, equipped: false, condition: g.cond, acquiredAt: g.at,
+    rolledTraits: g.rolled || undefined, rolledMap: parseTraits(g.rolled ?? ""),
+    ...(g.fuel ? { fuel: g.fuel } : {}),
+  };
+}
+
+// An unpaid grant is not carried: it comes back when the batch runs.
+function pullGrants(z: ZoneDO, r: DeathReceipt): void {
+  const killer = z.sessions.get(r.killer);
+  if (!killer || !r.grants.length) return;
+  const rows = new Set(r.grants.map((g) => g.row));
+  const before = killer.items.length;
+  killer.items = killer.items.filter((c) => !rows.has(c.rowId));
+  if (killer.items.length !== before) z.sendCtx(killer);
+}
+
+// ---- thefts ----
+
+/** The thief's hold is set (or the meal eaten); save it with its receipt, then take the row. */
+export async function theft(z: ZoneDO, owner: string, row: string): Promise<void> {
+  const r: TheftReceipt = { row, owner, at: Date.now() };
+  z.theftsOwed.push(r);
+  z.markSimDirty();
+  if (!(await durable(z))) { failed(r, "theft settlement (world save)", r.row, "the world save failed"); return; }
+  await clearTheft(z, r);
+}
+
+async function clearTheft(z: ZoneDO, r: TheftReceipt): Promise<boolean> {
+  try {
+    await z.env.DB.prepare("DELETE FROM player_items WHERE id = ? AND pubkey = ?").bind(r.row, r.owner).run();
+  } catch (e) {
+    failed(r, "theft settlement", r.row, e);
+    return false;
+  }
+  // As a paid death: it leaves the save with the next settings write, and a
+  // replay before then deletes nothing.
+  z.theftsOwed = z.theftsOwed.filter((t) => t !== r);
+  return true;
+}
+
+/** Pack rows a thief holds that D1 has not let go of yet. */
+export function stolenRows(z: ZoneDO): Set<string> {
+  return new Set(z.theftsOwed.map((t) => t.row));
+}
+
+// ---- the rest ----
+
+// The world save, and then the storage's own confirmation that it is down.
+async function durable(z: ZoneDO): Promise<boolean> {
+  try {
+    await z.durableSave();
+    return true;
+  } catch (e) {
+    console.log("settlement: world save failed", String(e));
+    return false;
+  }
+}
+
+/** Finish whatever is still owed. `waking`: everything, now, before any pack is
+ *  read; otherwise only the receipts whose wait is up. */
+export async function finishOwed(z: ZoneDO, waking = false): Promise<void> {
+  if (!z.deathsOwed.length && !z.theftsOwed.length) return;
+  const now = Date.now();
+  const due = (r: { next?: number }) => waking || (r.next ?? 0) <= now;
+  const thefts = z.theftsOwed.filter(due), deaths = z.deathsOwed.filter(due);
+  if (!thefts.length && !deaths.length) return;
+  // A receipt is only acted on once the world that holds it is saved. On a wake
+  // they were just read from the save, and a save here would stamp the clock
+  // before the night is replayed (zone.persist keepClock), so none is made.
+  if (!waking && !(await durable(z))) {
+    for (const r of [...thefts, ...deaths]) failed(r, "settlement (world save)", "id" in r ? r.id : r.row, "the world save failed");
+    return;
+  }
+  for (const t of thefts) await clearTheft(z, t);
+  for (const d of deaths) await payDeath(z, d);
+}

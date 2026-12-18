@@ -952,12 +952,16 @@ export async function journalTraitAdd(db: D1Database, journalId: string, trait: 
 // A FULL ACCOUNT FINISHED (2026-10-24): written once per kind per wanderer, to
 // whoever's own study or kill completed the page, and kept like a kill (losing
 // the book does not take it back). True when this was the first time.
+// One transaction, counter first: the count moves only when the row is new, so
+// a retry after a lost reply can never count the same account twice (settle.ts).
 export async function creditAccount(db: D1Database, pubkey: string, templateId: string): Promise<boolean> {
-  const r = await db.prepare("INSERT OR IGNORE INTO player_accounts (pubkey, template_id, at) VALUES (?, ?, ?)")
-    .bind(pubkey, templateId, Math.floor(Date.now() / 1000)).run();
-  if (!r.meta?.changes) return false;
-  await db.prepare("UPDATE players SET accounts = accounts + 1 WHERE pubkey = ?").bind(pubkey).run();
-  return true;
+  const [bump] = await db.batch([
+    db.prepare("UPDATE players SET accounts = accounts + 1 WHERE pubkey = ? AND NOT EXISTS (SELECT 1 FROM player_accounts WHERE pubkey = ? AND template_id = ?)")
+      .bind(pubkey, pubkey, templateId),
+    db.prepare("INSERT OR IGNORE INTO player_accounts (pubkey, template_id, at) VALUES (?, ?, ?)")
+      .bind(pubkey, templateId, Math.floor(Date.now() / 1000)),
+  ]);
+  return !!bump?.meta?.changes;
 }
 
 // Mark a creature studied in the book (the observation half of a full account),

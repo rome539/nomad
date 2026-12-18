@@ -36,6 +36,9 @@ try {
         "export * as T_beats from './beats';",
         "export { findOnPaper as T_findOnPaper, foundLine as T_foundLine } from './lore';",
         "export * as T_badges from './badges';",
+        "export * as T_settle from './settle';",
+        "export * as T_slowlog from './slowlog';",
+        "export {accountFull as T_accountFull} from './lore';",
         "export * as T_jobs from './jobs';",
         "export { signBadgeDefinition as T_signBadgeDefinition, signBadgeAward as T_signBadgeAward } from './signing';",
         "export {CAVE_CROSSERS as T_CAVE_CROSSERS, MIGRATE_BANDS as T_MIGRATE_BANDS, ROOM_HOLDS as T_ROOM_HOLDS, roomTaken as T_roomTaken} from './zone-data';",
@@ -153,7 +156,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, sizeReport } = await import(pathToFileURL(output));
+  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, sizeReport } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -839,11 +842,12 @@ try {
     // this test never made (mints, deeds...) is let through as a no-op.
     const go = (fn, empty) => { try { return fn(); } catch (e) { if (/no such table/.test(e.message)) return empty; throw e; } };
     // Like D1 too: bind hands back a NEW bound statement (one prepare, many binds), and batch runs them in turn.
-    const stmt = (q, args) => ({ bind: (...a) => { if (a.length > 100) throw new Error('D1: too many SQL variables (' + a.length + ')'); return stmt(q, a); },
+    const stmt = (q, args) => ({ q, bind: (...a) => { if (a.length > 100) throw new Error('D1: too many SQL variables (' + a.length + ')'); return stmt(q, a); },
       run: async () => go(() => ({ meta: { changes: db.prepare(q).run(...args).changes } }), { meta: { changes: 0 } }),
       all: async () => go(() => ({ results: db.prepare(q).all(...args) }), { results: [] }),
       first: async () => go(() => db.prepare(q).get(...args) ?? null, null) });
-    const D1 = { prepare: (q) => stmt(q, []), batch: async (sts) => { const out = []; for (const st of sts) out.push(await st.run()); return out; } };
+    // ...and, like D1, a read in a batch hands back its rows.
+    const D1 = { prepare: (q) => stmt(q, []), batch: async (sts) => { const out = []; for (const st of sts) out.push(/^\s*SELECT/i.test(st.q ?? '') ? { ...(await st.all()), meta: { changes: 0 } } : await st.run()); return out; } };
     return { db, D1 };
   }
   function bodyWorld() {
@@ -3974,66 +3978,465 @@ try {
   });
   function combatStorage() {
     const rows = new Map();
-    return { transactionSync: write => write(), sql: { exec(q, key, value) {
+    return { transactionSync: write => write(), sync: async () => {}, sql: { exec(q, key, value) {
       if (q.startsWith('SELECT k, v FROM sim_kv')) return [...rows].map(([k, v]) => ({ k, v }));
       if (q.startsWith('INSERT INTO sim_kv')) rows.set(key, value);
       if (q.startsWith('DELETE FROM sim_kv')) rows.delete(key);
       return [];
     } } };
   }
-  await checkAsync('stolen gear is saved on the thief before flight, even with no exertion', async () => {
-    const storage = combatStorage(), z = new ZoneDO({ storage }, {});
-    z.world = { rooms: new Map(), entryRooms: new Set() };
-    const c = { id: 'thief', templateId: 'cutpurse', roomId: 'road', hp: 10 };
-    z.creatures.set(c.id, c);
-    z.lastTickFlushAt = Date.now();
-    await z.saveStolenLoot(c, { itemId: 'journal', journalId: 'book' });
-    const saved = loadSim(storage, newCache()).creatures.find(a => a.id === c.id);
-    assert.deepEqual([saved.stole, saved.stoleJournal], ['journal', 'book']);
-    assert.equal(z.shouldFlushSim(z.savedAt + 2000), false, 'no duplicate timer save');
-    const src = readFileSync(join(root, 'zone.ts'), 'utf8');
-    const theft = src.slice(src.indexOf('victim.items.splice(victim.items.indexOf(loot)'));
-    assert.match(theft.slice(0, theft.indexOf('await ai.creatureMoves(')), /await this\.saveStolenLoot\(creature, loot\)/);
-    storage.transactionSync = () => { throw Error('write interrupted'); };
-    const other = { ...c, id: 'second' };
-    z.creatures.set(other.id, other);
-    await assert.rejects(z.saveStolenLoot(other, { itemId: 'invite', inviteCode: 'ticket' }), /write interrupted/);
-    assert.equal(z.simDirty, true, 'failed transfer stays due for a retry');
-    assert.equal(other.stoleInvite, 'ticket');
-  });
-  await checkAsync('a final kill saves the removal and stolen journal together before kill credit', async () => {
-    const storage = combatStorage(), credits = [];
-    const db = { prepare: sql => ({ bind: () => ({ run: async () => {
-      if (sql.includes('kills = kills + 1')) credits.push(loadSim(storage, newCache()));
-      return { success: true };
-    } }) }) };
-    const z = new ZoneDO({ storage }, { DB: db });
-    const tmpl = { id: 'cutpurse', name: 'a cutpurse', is_boss: 0 };
-    z.world = { rooms: new Map([['road', {}]]), entryRooms: new Set(), mobSpawns: [], mobKeys: [],
-      mobTemplates: new Map([[tmpl.id, tmpl]]), itemTemplates: new Map() };
-    for (const fn of ['fxDied', 'actorFeed', 'send', 'roomSound', 'creatureNoise', 'refreshRoomCtx']) z[fn] = () => {};
-    const player = { pubkey: 'p', name: 'Tester', roomId: 'road', items: [], kills: 0, target: 'thief' };
-    const c = { id: 'thief', roomId: 'road', templateId: tmpl.id, hp: 1, stole: 'journal', stoleJournal: 'book' };
-    z.creatures.set(c.id, c);
-    z.sessions.set(player.pubkey, player);
+  // ---- A DEATH AND A THEFT ARE SETTLED WHOLE (2026-12-18, settle.ts) ----
+  // One SQLite file stands in for both stores: the zone's sim_kv (written in
+  // transactionSync) and D1 (each batch one transaction). Either side can be
+  // cut off, and a "restart" is a fresh zone reading the same storage.
+  function settleRig() {
+    const { db, D1 } = sqliteD1();
+    db.exec(readFileSync(new URL('../migrations/436_death_settlements.sql', import.meta.url), 'utf8'));
+    db.exec(`ALTER TABLE player_items ADD COLUMN event_id TEXT;
+      ALTER TABLE players ADD COLUMN kills INTEGER DEFAULT 0;
+      ALTER TABLE players ADD COLUMN boss_kills INTEGER DEFAULT 0;
+      ALTER TABLE players ADD COLUMN accounts INTEGER DEFAULT 0;
+      CREATE TABLE sim_kv(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+      CREATE TABLE journal_logs(journal_id TEXT, template_id TEXT, kills INTEGER DEFAULT 0, studied INTEGER DEFAULT 0, seen TEXT, met TEXT, PRIMARY KEY(journal_id, template_id));
+      CREATE TABLE journal_traits(journal_id TEXT, trait TEXT, discovered_at INTEGER, PRIMARY KEY(journal_id, trait));
+      CREATE TABLE player_accounts(pubkey TEXT, template_id TEXT, at INTEGER, PRIMARY KEY(pubkey, template_id));
+      CREATE TABLE gear_deeds(lore_id TEXT PRIMARY KEY, item_id TEXT, owners INTEGER, last_owner TEXT, engraved_at INTEGER, kills INTEGER DEFAULT 0);
+      CREATE TABLE badge_awards(pubkey TEXT, badge TEXT, at INTEGER, event_id TEXT, PRIMARY KEY(pubkey, badge));`);
+    for (const pk of ['killer', 'ally', 'victim']) db.prepare("INSERT INTO players(pubkey, name) VALUES (?, ?)").run(pk, pk);
+    // cut: 'save' throws in the world save, 'sync' in its confirmation, 'batch'
+    // before a D1 batch runs, 'reply' after it commits, 'delete' on a pack delete,
+    // 'journal' on the book read after the batch.
+    const cut = new Set();
+    const storage = {
+      sql: { exec: (q, ...args) => db.prepare(q).all(...args) },
+      transactionSync(fn) {
+        if (cut.has('save')) throw Error('world save cut');
+        db.exec('BEGIN');
+        try { fn(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+      },
+      sync: async () => { if (cut.has('sync')) throw Error('sync cut'); },
+    };
+    let batches = 0;
+    const io = { tallies: 0, prunes: 0 };
+    const DB = {
+      prepare(q) {
+        if (q.startsWith('SELECT pubkey, kills, boss_kills')) io.tallies++;
+        if (q.startsWith('DELETE FROM settlements')) io.prunes++;
+        if (cut.has('book') && q.startsWith('SELECT kills, studied')) return { bind: () => ({ run: async () => { throw Error('book cut'); } }) };
+        if (cut.has('delete') && q.startsWith('DELETE FROM player_items')) return { bind: () => ({ run: async () => { throw Error('delete cut'); } }) };
+        if (cut.has('journal') && q.startsWith('SELECT template_id, kills')) return { bind: () => ({ all: async () => { throw Error('journal cut'); } }) };
+        return D1.prepare(q);
+      },
+      async batch(sts) {
+        if (cut.has('batch')) throw Error('batch cut');
+        batches++;
+        db.exec('BEGIN');
+        let out;
+        try { out = await D1.batch(sts); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+        if (cut.has('reply')) throw Error('reply lost');
+        return out;
+      },
+    };
+    const items = new Map([
+      ['deep-heart', { id: 'deep-heart', name: 'a still-cold heart', slot: '' }],
+      ['hide-cap', { id: 'hide-cap', name: 'a hide cap', slot: 'head', rarity: 'common' }],
+      ['ring-key', { id: 'ring-key', name: 'an iron key', slot: '', rarity: 'rare' }],
+      ['journal', { id: 'journal', name: 'a journal', slot: '' }],
+      ['bread', { id: 'bread', name: 'a heel of bread', slot: '', edible: 1, heal: 4 }],
+    ]);
+    const mobs = new Map([
+      ['wolf', { id: 'wolf', name: 'a wolf', level: 1, is_boss: 0, max_hp: 10, loot_item: 'hide-cap', loot_chance: 1 }],
+      ['king', { id: 'king', name: 'the king', level: 5, is_boss: 1, max_hp: 50 }],
+      ['cutpurse', { id: 'cutpurse', name: 'a cutpurse', level: 1, is_boss: 0, max_hp: 10 }],
+    ]);
+    const zone = () => {
+      const z = new ZoneDO({ storage, waitUntil() {} }, { DB });
+      z.world = { zone: 'door', rooms: new Map([['road', { id: 'road', name: 'The Road', region: 'out' }]]), entryRooms: new Set(),
+        mobSpawns: [], mobKeys: [{ templateId: 'king', keyItem: 'ring-key', chance: 1 }], mobTemplates: mobs, itemTemplates: items };
+      const said = [];
+      for (const fn of ['fxDied', 'actorFeed', 'roomSound', 'creatureNoise', 'refreshRoomCtx', 'roomFeed', 'roomFeedBands', 'sendCtx', 'addTrace']) z[fn] = () => {};
+      z.send = (s, t) => said.push([s.pubkey, t]);
+      z.rollTraits = () => 'keen';
+      z.gearName = (_id, n) => n ?? 'it'; z.rarityTag = () => ''; z.lootSuffix = () => ''; z.floorLootName = (id) => id;
+      z.packRoom = () => z.roomy;
+      z.roomy = true;
+      z.regionOf = () => 'out';
+      const saved = loadSim(storage, newCache());
+      if (saved) {
+        z.creatures = new Map(saved.creatures.map((c) => [c.id, c]));
+        for (const [r, list] of Object.entries(saved.ground ?? {})) z.ground.set(r, list);
+        z.deathsOwed = saved.deathsOwed ?? [];
+        z.theftsOwed = saved.theftsOwed ?? [];
+      }
+      return { z, said };
+    };
+    const player = (z, pubkey, extra = {}) => {
+      const s = { pubkey, name: pubkey, roomId: 'road', items: [], kills: 0, bossKills: 0, target: null, ...extra };
+      z.sessions.set(pubkey, s);
+      return s;
+    };
+    const one = (q, ...a) => ({ ...db.prepare(q).get(...a) });
+    const rows = (pk) => db.prepare("SELECT id, item_id, rolled_traits, acquired_at FROM player_items WHERE pubkey = ? ORDER BY item_id").all(pk);
+    return { db, cut, io, zone, player, one, rows, batches: () => batches, sim: () => loadSim(storage, newCache()) };
+  }
+
+  await checkAsync('a death cut off after its world save is paid exactly once on the next wake (2026-12-18)', async () => {
+    const rig = settleRig();
+    const { z } = rig.zone();
+    const killer = rig.player(z, 'killer');
+    const wolf = { id: 'w1', templateId: 'wolf', roomId: 'road', hp: 0, surfaced: true };
+    z.creatures.set(wolf.id, wolf);
     await z.persist();
-    z.lastTickFlushAt = Date.now();
-    c.hp = 0;
-    await z.onCreatureDeath(player, c, tmpl);
-    assert.equal(credits.length, 1);
-    assert.equal(credits[0].creatures.length, 0);
-    assert.equal(z.condTrack.get('kills:' + z.regionOf(c.roomId)), 1, 'the region records the kill exactly once');
-    assert.deepEqual(credits[0].groundInstances.road, [{ itemId: 'journal', journalId: 'book' }]);
-    assert.equal(player.target, null);
-    storage.transactionSync = () => { throw Error('kill save failed'); };
-    const other = { id: 'other', roomId: 'road', templateId: tmpl.id, hp: 0 };
-    z.creatures.set(other.id, other);
-    z.addTrace = () => {};
-    z.ground.set('road', ['stone']);
-    await assert.rejects(z.onCreatureDeath(player, other, tmpl), /kill save failed/);
-    assert.equal(credits.length, 1, 'no database credit after a failed world save');
-    assert.equal(player.kills, 1);
-    assert.equal(z.simDirty, true);
+    rig.cut.add('batch');
+    await z.onCreatureDeath(killer, wolf, rig.zone().z.world.mobTemplates.get('wolf'));
+    // The world holds the death and its debts; nothing is paid, nothing unpaid is carried.
+    const saved = rig.sim();
+    assert.equal(saved.creatures.length, 0, 'the creature stays dead');
+    assert.equal(saved.deathsOwed.length, 1);
+    assert.deepEqual(saved.deathsOwed[0].grants.map((g) => g.item).sort(), ['deep-heart', 'hide-cap']);
+    assert.equal(rig.one("SELECT kills FROM players WHERE pubkey = 'killer'").kills, 0);
+    assert.deepEqual(killer.items, [], 'an unpaid grant is not in the pack');
+    // Restart.
+    rig.cut.delete('batch');
+    const { z: z2 } = rig.zone();
+    assert.equal(z2.creatures.size, 0);
+    await T_settle.finishOwed(z2, true);
+    assert.equal(rig.one("SELECT kills FROM players WHERE pubkey = 'killer'").kills, 1);
+    const got = rig.rows('killer');
+    assert.deepEqual(got.map((r) => r.item_id), ['deep-heart', 'hide-cap']);
+    assert.equal(got.find((r) => r.item_id === 'hide-cap').rolled_traits, 'keen', 'the roll made at the kill is the roll paid');
+    assert.equal(got.find((r) => r.item_id === 'deep-heart').acquired_at, saved.deathsOwed[0].grants.find((g) => g.item === 'deep-heart').at, 'the heart keeps the hour it was cut');
+    assert.deepEqual(z2.deathsOwed, []);
+    await z2.persist();
+    assert.equal(rig.sim().deathsOwed, undefined, 'the receipt is gone once paid');
+    // A second wake owes nothing.
+    await T_settle.finishOwed(rig.zone().z, true);
+    assert.equal(rig.one("SELECT kills FROM players WHERE pubkey = 'killer'").kills, 1);
+    assert.equal(rig.rows('killer').length, 2);
+    // The wake path calls it before any pack is read.
+    const src = readFileSync(join(root, 'zone.ts'), 'utf8');
+    assert.match(src, /await recoverGate\(this\);\n[^\n]*\n\s*await settle\.finishOwed\(this, true\);/);
+  });
+
+  await checkAsync('a death replayed after its batch already ran is never paid twice (2026-12-18)', async () => {
+    const rig = settleRig();
+    const { z } = rig.zone();
+    const killer = rig.player(z, 'killer');
+    const wolf = { id: 'w1', templateId: 'wolf', roomId: 'road', hp: 0 };
+    z.creatures.set(wolf.id, wolf);
+    await z.persist();
+    rig.cut.add('reply'); // the batch commits; its answer never comes back
+    await z.onCreatureDeath(killer, wolf, z.world.mobTemplates.get('wolf'));
+    rig.cut.delete('reply');
+    assert.equal(rig.one("SELECT kills FROM players WHERE pubkey = 'killer'").kills, 1);
+    assert.equal(killer.kills, 1, 'the guard row says it ran; the pack and sheet show it');
+    assert.equal(killer.items.length, 1);
+    // A restart before the paid receipt was saved replays it from the world save.
+    const { z: z2 } = rig.zone();
+    assert.equal(z2.deathsOwed.length, 1);
+    assert.ok(!z2.deathsOwed[0].paid);
+    await T_settle.finishOwed(z2, true);
+    assert.equal(rig.one("SELECT kills FROM players WHERE pubkey = 'killer'").kills, 1, 'once');
+    assert.equal(rig.rows('killer').length, 1, 'one cap, not two');
+    assert.equal(rig.one('SELECT count(*) AS n FROM settlements').n, 1);
+  });
+
+  await checkAsync('a full pack drops one fresh heart, and carried gear spills with its roll, in the same save as the death (2026-12-18)', async () => {
+    const rig = settleRig();
+    const { z } = rig.zone();
+    const killer = rig.player(z, 'killer');
+    z.roomy = false;
+    const wolf = { id: 'w1', templateId: 'wolf', roomId: 'road', hp: 0, surfaced: true, carries: ['hide-cap'] };
+    z.creatures.set(wolf.id, wolf);
+    await z.persist();
+    rig.cut.add('batch');
+    await z.onCreatureDeath(killer, wolf, z.world.mobTemplates.get('wolf'));
+    const saved = rig.sim();
+    assert.equal(saved.creatures.length, 0);
+    assert.equal(saved.ground.road.filter((i) => i === 'deep-heart').length, 1, 'exactly one heart on the stones');
+    assert.equal(saved.ground.road.filter((i) => i === 'hide-cap').length, 2, 'the drop and the cap it wore');
+    assert.ok(saved.groundHeart?.['deep-heart@road'], 'the heart keeps its cut hour on the floor');
+    assert.ok(Object.values(saved.groundStack ?? {}).flat().concat(Object.values(saved.groundRolled ?? {})).some((v) => v === 'keen' || v?.r === 'keen'), 'the spilled gear keeps its roll');
+    assert.deepEqual(saved.deathsOwed[0].grants, [], 'nothing owed to a full pack');
+    rig.cut.delete('batch');
+    const { z: z2 } = rig.zone();
+    await T_settle.finishOwed(z2, true);
+    await z2.persist();
+    assert.equal(rig.sim().ground.road.filter((i) => i === 'deep-heart').length, 1, 'still one after the wake');
+    assert.equal(rig.rows('killer').length, 0);
+    assert.equal(rig.one("SELECT kills FROM players WHERE pubkey = 'killer'").kills, 1);
+  });
+
+  await checkAsync('a boss killed under two hands credits both exactly once, key and badge with them (2026-12-18)', async () => {
+    const rig = settleRig();
+    const { z, said } = rig.zone();
+    z.env.GAME_SK_HEX = '11'.repeat(32);
+    const sent = [], relayWas = T_badges.relay.publish;
+    T_badges.relay.publish = async (_env, ev) => { sent.push(ev); return 1; };
+    const deferred = [];
+    z.defer = (p) => deferred.push(p);
+    const killer = rig.player(z, 'killer');
+    rig.player(z, 'ally');
+    const king = { id: 'k1', templateId: 'king', roomId: 'road', hp: 0, hurtBy: ['killer', 'ally', 'killer'] };
+    z.creatures.set(king.id, king);
+    await z.persist();
+    rig.cut.add('reply');
+    await z.onCreatureDeath(killer, king, z.world.mobTemplates.get('king'));
+    rig.cut.delete('reply');
+    const { z: z2 } = rig.zone();
+    await T_settle.finishOwed(z2, true); // the replay a restart would run
+    assert.deepEqual(rig.one("SELECT kills, boss_kills FROM players WHERE pubkey = 'killer'"), { kills: 1, boss_kills: 1 });
+    assert.deepEqual(rig.one("SELECT kills, boss_kills FROM players WHERE pubkey = 'ally'"), { kills: 0, boss_kills: 1 }, 'the assist, once');
+    assert.deepEqual(rig.rows('killer').map((r) => r.item_id), ['ring-key']);
+    assert.equal(z.sessions.get('ally').bossKills, 1);
+    assert.ok(said.some(([pk, t]) => pk === 'ally' && /your blood helped buy it/.test(t)));
+    // The badge is owed in the same batch, then sent; the replay sends nothing new.
+    assert.equal(rig.one("SELECT count(*) AS n FROM badge_awards WHERE badge = 'slayer-king'").n, 0, 'the king has no badge');
+    z.world.mobTemplates.set('drake', { id: 'the-drake', name: 'the Drake', level: 5, is_boss: 1, max_hp: 50 });
+    const drake = { id: 'd1', templateId: 'the-drake', roomId: 'road', hp: 0, hurtBy: ['a'.repeat(64)] };
+    z.creatures.set(drake.id, drake);
+    killer.pubkey = 'b'.repeat(64);
+    rig.db.prepare("INSERT INTO players(pubkey, name) VALUES (?, 'B')").run(killer.pubkey);
+    z.sessions.set(killer.pubkey, killer);
+    await z.onCreatureDeath(killer, drake, z.world.mobTemplates.get('drake'));
+    await Promise.all(deferred);
+    const owed = rig.db.prepare("SELECT pubkey, event_id FROM badge_awards WHERE badge = 'slayer-the-drake' ORDER BY pubkey").all();
+    assert.equal(owed.length, 2, 'both fighters are owed it');
+    assert.ok(owed.every((r) => r.event_id), 'and both were sent');
+    T_badges.relay.publish = relayWas;
+  });
+
+  // A journal one kill short of a full account, and an engraved blade.
+  function bookRig() {
+    const rig = settleRig();
+    const { z, said } = rig.zone();
+    const killer = rig.player(z, 'killer', { items: [{ rowId: 'b1', itemId: 'journal', journalId: 'book', serial: null, equipped: false, condition: 100 }] });
+    rig.db.prepare("INSERT INTO gear_deeds(lore_id, item_id, owners, last_owner, engraved_at) VALUES ('steel', 'blade', 1, 'killer', 1)").run();
+    z.equippedItem = (_s, slot) => slot === 'weapon' ? { carried: { loreId: 'steel' }, tmpl: {} } : null;
+    // Studied in every behaviour there is, so kills alone are what is left.
+    const seen = 'about,asleep,feeding,hungry,dead';
+    let need = 0;
+    while (!T_accountFull({ templateId: 'wolf', kills: need + 1, studied: true, seen, met: '' }, 'wolf', 1) && need < 50) need++;
+    assert.ok(T_accountFull({ templateId: 'wolf', kills: need + 1, studied: true, seen, met: '' }, 'wolf', 1), 'the rig reaches a full account');
+    assert.ok(!T_accountFull({ templateId: 'wolf', kills: need, studied: true, seen, met: '' }, 'wolf', 1), 'one kill short of it');
+    rig.db.prepare("INSERT INTO journal_logs(journal_id, template_id, kills, studied, seen, met) VALUES ('book', 'wolf', ?, 1, ?, '')").run(need, seen);
+    const wolf = { id: 'w1', templateId: 'wolf', roomId: 'road', hp: 0, traits: ['keen-nosed'] };
+    z.creatures.set(wolf.id, wolf);
+    return { rig, z, said, killer, wolf, need };
+  }
+
+  await checkAsync('a kill that completes an account says so beside the kill line, once, before the loot (2026-12-18)', async () => {
+    const { rig, z, said, killer, wolf } = bookRig();
+    await z.persist();
+    await z.onCreatureDeath(killer, wolf, z.world.mobTemplates.get('wolf'));
+    const lines = said.filter(([pk]) => pk === 'killer').map(([, t]) => t);
+    const told = lines.filter((t) => /completes your account/.test(t));
+    assert.equal(told.length, 1, 'said once, not again when the credit lands');
+    const at = lines.indexOf(told[0]);
+    assert.ok(at === 1, 'right after the kill line');
+    assert.ok(at < lines.findIndex((t) => /falls into your hands/.test(t)), 'before the loot');
+    assert.equal(rig.one("SELECT accounts FROM players WHERE pubkey = 'killer'").accounts, 1);
+    assert.equal(killer.accounts, 1);
+    assert.equal(rig.one("SELECT count(*) AS n FROM journal_traits").n, 1, 'the mark is written');
+  });
+
+  await checkAsync('a book and a blade cut off after the batch are written once, and the account credited once (2026-12-18)', async () => {
+    const { rig, z, said, killer, wolf, need } = bookRig();
+    await z.persist();
+    rig.cut.add('book');    // the read before the kill fails: nothing is said beside it
+    rig.cut.add('journal'); // the batch runs; the read after it fails too
+    await z.onCreatureDeath(killer, wolf, z.world.mobTemplates.get('wolf'));
+    rig.cut.delete('book'); rig.cut.delete('journal');
+    assert.ok(!said.some(([, t]) => /completes your account/.test(t)), 'not said when it was not known');
+    assert.equal(rig.one("SELECT kills FROM journal_logs").kills, need + 1);
+    assert.equal(rig.one("SELECT kills FROM gear_deeds").kills, 1);
+    await z.persist();
+    const saved = rig.sim();
+    assert.equal(saved.deathsOwed.length, 1, 'the after-step is still owed');
+    const { z: z2 } = rig.zone();
+    await T_settle.finishOwed(z2, true);
+    await T_settle.finishOwed(z2, true);
+    assert.equal(rig.one("SELECT kills FROM journal_logs").kills, need + 1, 'the book counts the kill once');
+    assert.equal(rig.one("SELECT kills FROM gear_deeds").kills, 1, 'the steel counts it once');
+    assert.equal(rig.one("SELECT accounts FROM players WHERE pubkey = 'killer'").accounts, 1, 'the account, once');
+    assert.equal(rig.one("SELECT count(*) AS n FROM journal_traits").n, 1, 'the mark is written');
+    assert.deepEqual(z2.deathsOwed, []);
+  });
+
+  await checkAsync('a payment that keeps failing waits longer each time, is never dropped, and is flagged (2026-12-18)', async () => {
+    const rig = settleRig();
+    const { z } = rig.zone();
+    const killer = rig.player(z, 'killer');
+    const wolf = { id: 'w1', templateId: 'wolf', roomId: 'road', hp: 0 };
+    z.creatures.set(wolf.id, wolf);
+    await z.persist();
+    rig.cut.add('batch');
+    const errors = [], logWas = console.error, outWas = console.log;
+    console.error = (...a) => errors.push(a.join(' '));
+    console.log = () => {};
+    const realNow = Date.now;
+    let now = realNow();
+    Date.now = () => now;
+    try {
+      await z.onCreatureDeath(killer, wolf, z.world.mobTemplates.get('wolf'));
+      const r = z.deathsOwed[0];
+      assert.equal(r.tries, 1);
+      assert.equal(r.next - now, 15_000, 'the first wait');
+      const before = rig.batches();
+      await T_settle.finishOwed(z);
+      assert.equal(rig.batches(), before, 'not tried again inside its wait');
+      const waits = [];
+      for (let i = 0; i < 9; i++) { now = r.next; const at = now; await T_settle.finishOwed(z); waits.push(r.next - at); }
+      assert.deepEqual(waits.slice(0, 5), [30_000, 60_000, 120_000, 240_000, 480_000], 'doubling');
+      assert.equal(Math.max(...waits), 30 * 60_000, 'to half an hour, no more');
+      assert.equal(z.deathsOwed.length, 1, 'never dropped');
+      assert.equal(errors.filter((e) => /SETTLEMENT STUCK/.test(e)).length, 1, 'flagged at the eighth try');
+      rig.cut.delete('batch');
+      now = r.next;
+      await T_settle.finishOwed(z);
+      assert.equal(z.deathsOwed.length, 0);
+      assert.equal(rig.one("SELECT kills FROM players WHERE pubkey = 'killer'").kills, 1, 'paid once when it can be');
+    } finally { Date.now = realNow; console.error = logWas; console.log = outWas; }
+  });
+
+  await checkAsync('a paid receipt leaves the save without a write of its own, and its stale copy replays harmlessly (2026-12-18)', async () => {
+    const rig = settleRig();
+    const { z } = rig.zone();
+    const killer = rig.player(z, 'killer');
+    const wolf = { id: 'w1', templateId: 'wolf', roomId: 'road', hp: 0 };
+    z.creatures.set(wolf.id, wolf);
+    await z.persist();
+    await z.onCreatureDeath(killer, wolf, z.world.mobTemplates.get('wolf'));
+    assert.deepEqual(z.deathsOwed, [], 'paid');
+    assert.equal(rig.sim().deathsOwed.length, 1, 'the save that carried it still does');
+    await z.persist();
+    assert.equal(rig.sim().deathsOwed.length, 1, 'its leaving forces no meta write');
+    // A restart now replays it: the guard answers, nothing is paid twice.
+    await T_settle.finishOwed(rig.zone().z, true);
+    assert.equal(rig.one("SELECT kills FROM players WHERE pubkey = 'killer'").kills, 1);
+    assert.equal(rig.rows('killer').length, 1);
+    // ...and a new receipt always forces one.
+    const second = { id: 'w2', templateId: 'wolf', roomId: 'road', hp: 0 };
+    z.creatures.set(second.id, second);
+    rig.cut.add('batch');
+    await z.onCreatureDeath(killer, second, z.world.mobTemplates.get('wolf'));
+    rig.cut.delete('batch');
+    assert.ok(rig.sim().deathsOwed.some((d) => d.id === z.deathsOwed[0].id), 'saved before it is paid');
+    // A sheet read before a payment made now is one short: it is added to, not read back.
+    assert.equal(rig.io.tallies, 0, 'no tally read for a payment this call made');
+    assert.equal(killer.kills, 1);
+  });
+
+  await checkAsync('each world prunes its own guard rows on its own clock (2026-12-18)', async () => {
+    const rig = settleRig();
+    for (const id of ['a', 'b']) {
+      const { z } = rig.zone();
+      const killer = rig.player(z, 'killer');
+      const wolf = { id, templateId: 'wolf', roomId: 'road', hp: 0 };
+      z.creatures.set(id, wolf);
+      await z.onCreatureDeath(killer, wolf, z.world.mobTemplates.get('wolf'));
+    }
+    assert.equal(rig.io.prunes, 2, 'one prune per world, neither waiting on the other');
+  });
+
+  await checkAsync('a failed world save pays nothing and holds nothing unpaid, and the next try pays it (2026-12-18)', async () => {
+    const rig = settleRig();
+    const { z } = rig.zone();
+    const killer = rig.player(z, 'killer');
+    const wolf = { id: 'w1', templateId: 'wolf', roomId: 'road', hp: 0 };
+    z.creatures.set(wolf.id, wolf);
+    await z.persist();
+    rig.cut.add('sync');
+    await z.onCreatureDeath(killer, wolf, z.world.mobTemplates.get('wolf')); // never throws
+    assert.equal(rig.batches(), 0, 'no database write before the world is down');
+    assert.deepEqual(killer.items, []);
+    rig.cut.delete('sync');
+    await T_settle.finishOwed(z, true);
+    assert.equal(rig.one("SELECT kills FROM players WHERE pubkey = 'killer'").kills, 1);
+    assert.deepEqual(killer.items.map((c) => c.itemId), ['hide-cap'], 'the cap comes back to the pack when paid');
+    assert.equal(killer.kills, 1);
+  });
+
+  await checkAsync('a theft is saved on the thief before the pack row goes, and finished on the next wake (2026-12-18)', async () => {
+    const rig = settleRig();
+    const { z } = rig.zone();
+    const victim = rig.player(z, 'victim');
+    rig.db.prepare("INSERT INTO player_items(id, item_id, pubkey, journal_id, invite_code) VALUES ('j1', 'journal', 'victim', 'book', 'ticket')").run();
+    const book = { rowId: 'j1', itemId: 'journal', journalId: 'book', inviteCode: 'ticket', serial: null, equipped: false, condition: 100 };
+    victim.items.push(book);
+    const thief = { id: 't1', templateId: 'cutpurse', roomId: 'road', hp: 10, hunger: 0 };
+    z.creatures.set(thief.id, thief);
+    await z.persist();
+    const tw = T_thiefWords('cutpurse');
+    // Cut before the delete: the world holds the theft, D1 still the row.
+    rig.cut.add('delete');
+    await z.liftLoot(thief, z.world.mobTemplates.get('cutpurse'), victim, book, tw);
+    const saved = rig.sim();
+    const held = saved.creatures.find((c) => c.id === 't1');
+    assert.deepEqual([held.stole, held.stoleJournal, held.stoleInvite], ['journal', 'book', 'ticket'], 'the book and the letter keep who they are');
+    assert.deepEqual(saved.theftsOwed.map((t) => t.row), ['j1']);
+    assert.equal(rig.rows('victim').length, 1, 'the row has not gone yet');
+    // A pack read meanwhile leaves the held row out.
+    assert.deepEqual(z.unstolen([{ rowId: 'j1' }, { rowId: 'other' }]).map((c) => c.rowId), ['other']);
+    // Restart: the delete is finished, once.
+    rig.cut.delete('delete');
+    const { z: z2 } = rig.zone();
+    await T_settle.finishOwed(z2, true);
+    assert.equal(rig.rows('victim').length, 0);
+    assert.deepEqual(z2.theftsOwed, []);
+    // A receipt replayed after the row is already gone changes nothing.
+    z2.theftsOwed = [{ row: 'j1', owner: 'victim', at: Date.now() }];
+    await T_settle.finishOwed(z2, true);
+    assert.equal(rig.rows('victim').length, 0);
+    assert.equal(z2.creatures.get('t1').stole, 'journal', 'and the thief holds exactly the one');
+    // The order in the source: the hold is saved before any delete.
+    const src = readFileSync(join(root, 'zone.ts'), 'utf8');
+    const lift = src.slice(src.indexOf('public async liftLoot('), src.indexOf('// Count this full save toward'));
+    assert.ok(!/removeItemRow/.test(lift), 'no pack delete before the world save');
+    assert.match(src, /await this\.liftLoot\(creature, tmpl, victim, loot, tw\);\n\s+await ai\.creatureMoves\(this, creature, now, "flee", false\);/);
+  });
+
+  await checkAsync('a theft cut off before the world save leaves the thing with its owner (2026-12-18)', async () => {
+    const rig = settleRig();
+    const { z } = rig.zone();
+    const victim = rig.player(z, 'victim');
+    rig.db.prepare("INSERT INTO player_items(id, item_id, pubkey) VALUES ('c1', 'hide-cap', 'victim')").run();
+    const cap = { rowId: 'c1', itemId: 'hide-cap', serial: null, equipped: false, condition: 100 };
+    victim.items.push(cap);
+    const thief = { id: 't1', templateId: 'cutpurse', roomId: 'road', hp: 10, hunger: 0 };
+    z.creatures.set(thief.id, thief);
+    await z.persist();
+    rig.cut.add('save');
+    await z.liftLoot(thief, z.world.mobTemplates.get('cutpurse'), victim, cap, T_thiefWords('cutpurse'));
+    assert.equal(rig.rows('victim').length, 1, 'D1 untouched');
+    // The instance is lost here. The restart reads the last good save.
+    rig.cut.delete('save');
+    const { z: z2 } = rig.zone();
+    assert.equal(z2.creatures.get('t1').stole, undefined, 'the thief never had it');
+    assert.equal((z2.theftsOwed ?? []).length, 0);
+    assert.equal(rig.rows('victim').length, 1, 'the owner still does');
+  });
+
+  await checkAsync('a hungry thief eats the meal once, its hunger saved with the theft (2026-12-18)', async () => {
+    const rig = settleRig();
+    const { z } = rig.zone();
+    const victim = rig.player(z, 'victim');
+    rig.db.prepare("INSERT INTO player_items(id, item_id, pubkey) VALUES ('f1', 'bread', 'victim')").run();
+    const bread = { rowId: 'f1', itemId: 'bread', serial: null, equipped: false, condition: 100 };
+    victim.items.push(bread);
+    const tw = { ...T_thiefWords('cutpurse'), eat: 'It eats {item}.', eatFeed: 'It eats.' };
+    const thief = { id: 't1', templateId: 'cutpurse', roomId: 'road', hp: 4, hunger: 999 };
+    z.creatures.set(thief.id, thief);
+    await z.persist();
+    rig.cut.add('delete');
+    await z.liftLoot(thief, z.world.mobTemplates.get('cutpurse'), victim, bread, tw);
+    const saved = rig.sim().creatures.find((c) => c.id === 't1');
+    assert.equal(saved.hunger, 0, 'fed, in the same save as the receipt');
+    assert.equal(saved.stole, undefined, 'eaten, not held');
+    rig.cut.delete('delete');
+    const { z: z2 } = rig.zone();
+    await T_settle.finishOwed(z2, true);
+    assert.equal(rig.rows('victim').length, 0, 'the bread is gone, once');
   });
   check('an emptied region never stays at zero: the floor walks one in (2026-10-25)', () => {
     const { z, count } = herdWorld();
@@ -14040,7 +14443,12 @@ try {
     assert.equal(await run('grey-wolf'), 0, 'not a boss: nothing');
     assert.equal(await (async () => { const ps = []; T_badges.bossFell({ ...z, env: { DB } }, z.sessions.get(a), { templateId: 'the-drake', hurtBy: [a] }, (p) => ps.push(p)); return ps.length; })(), 0, 'no game key: nothing');
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zone, /chronicle\.slain\(this, killer, tmpl, creature\.roomId\);[^\n]*\n\s*badges\.bossFell\(this, killer, creature, /, 'awarded where the boss goes on the record');
+    // Since 2026-12-18 the award rides the death's settlement: owed in its batch, sent after (settle.ts).
+    assert.match(zone, /const owed = settle\.openDeath\(this, killer, creature, tmpl\);\n\s*chronicle\.slain\(this, killer, tmpl, creature\.roomId\);/, 'decided where the boss goes on the record');
+    const settleSrc = readFileSync(new URL('../src/settle.ts', import.meta.url), 'utf8');
+    assert.match(settleSrc, /fightersOf\(killer, creature\.hurtBy\)/, 'everyone who drew its blood');
+    assert.match(settleSrc, /INSERT OR IGNORE INTO badge_awards/, 'owed in the batch');
+    assert.match(settleSrc, /sendBossBadge\(z, r\.tmpl, r\.badge, /, 'sent after it');
   });
 
   await checkAsync('Old Blood is every wanderer\'s badge: all who walked get it in one run, a new one on arrival, once each (2026-12-03)', async () => {
@@ -15502,7 +15910,7 @@ try {
     let now = 1_800_000_000_000;
     Date.now = () => now;
     try {
-      const db = { prepare: () => ({ bind: () => ({ run: async () => ({ success: true }) }) }) };
+      const db = { prepare: () => ({ bind: () => ({ run: async () => ({ success: true }) }) }), batch: async () => [] };
       const z = new ZoneDO({ storage: combatStorage() }, { DB: db });
       const room = 'well', heart = 'deep-heart', key = heart + '@' + room;
       const tmpl = { id: 'pale-crawler', name: 'a pale crawler', is_boss: 0 };
@@ -15518,7 +15926,8 @@ try {
       };
       const first = now;
       await kill('first');
-      assert.ok(z.simDirty, 'new loot spilling after kill credit is still due this tick');
+      // Since 2026-12-18 the floor drops land in the same save as the death (settle.ts).
+      assert.deepEqual(loadSim(z.state.storage, newCache()).ground[room], [heart], 'the dropped heart is saved with the death');
       assert.equal(player.items.length, 0);
       assert.deepEqual(z.ground.get(room), [heart]);
       assert.equal(z.groundHeart.get(key), first / 1000);
@@ -15755,6 +16164,23 @@ try {
       assert.match(eventAmbient(z, open), /rain/i);
     } finally { Date.now = now; crypto.getRandomValues = random; }
     assert.equal((readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8').match(/pick\(FEVER_AMBIENT\)/g) || []).length, 0, 'every ground asks the weather first');
+  });
+
+  check('a slow command names its kind of work from a fixed list, never the words (2026-12-18)', () => {
+    const L = T_slowlog;
+    const f = L.begin();
+    L.verb(f, parse('attack the rat named hunter2').verb);
+    L.mark(f, 'hydrate', 0); L.mark(f, 'handle', 1790); L.mark(f, 'save', 48); L.mark(f, 'alarm', 2);
+    assert.equal(L.line(f, 12, 1840), 'SLOWCMD action=cmd:attack wait=12ms work=1840ms hydrate=0 handle=1790 save=48 alarm=2');
+    L.verb(f, 'nsec1secretwords'); assert.equal(f.action, 'cmd:other', 'an unknown verb never reaches the log');
+    L.frame(f, 'bench'); assert.equal(f.action, 'bench');
+    L.frame(f, 'my-name-here'); assert.equal(f.action, 'other', 'an unknown frame type never reaches the log');
+    L.frame(f, { t: 'x' }); assert.equal(f.action, 'other');
+    for (const v of new Set(Object.values(VERB_ALIASES))) { L.verb(f, v); assert.match(f.action, /^cmd:[a-z-]+$/); }
+    for (const t of ['say hi', 'n', 'put on cloak', 'take off cloak']) { L.verb(f, parse(t).verb); assert.notEqual(f.action, 'cmd:other', t); }
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.ok(zone.includes('console.log(slowlog.line(slow, wait, work))'), 'SLOWCMD prints through the fixed-label line');
+    assert.ok(!/SLOWCMD[^\n]*(frame\.text|session\.pubkey|\.name)/.test(zone), 'no words, keys or names on the line');
   });
 
   console.log(`\n${passed} regression checks pass`);

@@ -58,7 +58,15 @@ const FULL_FLUSH_MS = 20 * 60_000; // all four blobs land at least this often â€
 const VOLATILE = new Set(["hunger", "nextWanderAt", "thirstAt", "forageFrom", "huntRestUntil", "refusedWater", "sleepUntil", "repositionAt", "murmuredAt", "danceUntil", "lastBlowAt", "blownUntil", "fatigue", "openUntil", "turnHp", "groundedUntil", "roundFor", "roundAt", "flightRestUntil", "eatSayAt"]);
 // The meta churn fields: same idea at the singleton level. savedAt moves
 // every save by definition; arrivals shifts every beat.
-const CHURN_META = new Set(["savedAt", "creaturesAt", "arrivals", "herds", "condTrack"]);
+const CHURN_META = new Set(["savedAt", "creaturesAt", "arrivals", "herds", "condTrack", "deathsOwed", "theftsOwed"]);
+// THE SETTLEMENT RECEIPTS (settle.ts) are churn in one direction only. A receipt
+// ARRIVING must be on disk before its D1 payment, so a new one always writes meta
+// (owedNew below). One LEAVING never writes on its own: it rides the next meta
+// write, and a restart before that replays it against its guard and pays nothing
+// twice. Its retry counters never need the disk at all.
+function owedIds(state: SimState): string[] {
+  return [...(state.deathsOwed ?? []).map((d) => "d:" + d.id), ...(state.theftsOwed ?? []).map((t) => "t:" + t.row)];
+}
 
 // The blob keys. Everything else found in sim_kv is a stale row from an
 // older shape, swept on the first save.
@@ -177,7 +185,7 @@ type PerBlobField = "creatures" | "ground" | "groundInstances" | "groundCond"
   | "walked" | "wallMarks" | "trail" | "placedSpawns" | "seededDens" | "jobBoards";
 type MetaField = Exclude<keyof SimState, PerBlobField>;
 const META_FIELDS = [
-  "gateDelivery",
+  "gateDelivery", "deathsOwed", "theftsOwed",
   "savedAt", "creaturesAt", "regrow", "roamRocks", "roamedGround", "finds", "nextFindAt", "altarHearts", "gibbetCut", "arrivals", "herds", "groups", "conditions", "condTrack", "openDoors", "doorCloseAt", "fenceOut", "fenceMats", "glut", "nextGlutAt",
   "bloodOn", "nextStoneAt", "nextBrandAt", "nextSmokeTorchAt", "nextCarrionAt", "rot", "inGatehouse", "inDen", "board", "stoneNames",
   "campfires", "cacheSpent", "cacheRoom", "nextSurfaceAt", "events", "fishStock", "works", "nextWorksAt", "nextChainmanAt", "snowUntil",
@@ -213,6 +221,7 @@ export interface SimCache {
   // minutes stale and replay only the last minute. Meta carries these times, and
   // the catch-up charges each shard from its own.
   creaturesAt?: Record<string, number>;
+  owedOnDisk?: Set<string>; // the settlement receipts the last meta write held (owedIds)
 }
 
 export function newCache(): SimCache {
@@ -722,6 +731,7 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
   }
   cache.lastFullFlushAt = now;
   cache.creaturesAt = { ...(state.creaturesAt ?? {}) }; // what the disk says, until a shard lands again
+  cache.owedOnDisk = new Set(owedIds(state));
   return state;
 }
 
@@ -772,7 +782,9 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   const inMeta = !!cache.ledgersInMeta;
   const mStable = stableMeta(state, inMeta);
   let wroteMeta = false;
-  if (fullFlush || cache.vals.get(B_META) !== mStable || now - cache.metaWroteAt >= META_THROTTLE_MS) {
+  const owed = owedIds(state);
+  const owedNew = owed.some((id) => !cache.owedOnDisk?.has(id));
+  if (fullFlush || owedNew || cache.vals.get(B_META) !== mStable || now - cache.metaWroteAt >= META_THROTTLE_MS) {
     puts.push([B_META, metaBlob(state, inMeta)]);
     cacheAs.push([B_META, mStable]);
     wroteMeta = true;
@@ -856,7 +868,7 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   cache.savedChars += chars;
   if (fullFlush) { cache.lastFullFlushAt = now; cache.fullFlushes++; }
   for (const [k, v] of cacheAs) cache.vals.set(k, v);
-  if (wroteMeta) cache.metaWroteAt = now;
+  if (wroteMeta) { cache.metaWroteAt = now; cache.owedOnDisk = new Set(owed); }
   if (wroteWalked) cache.walkedWroteAt = now;
   cache.creaturesAt = shardAt;
   for (const k of dels) cache.vals.delete(k);

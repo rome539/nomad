@@ -372,7 +372,7 @@ try {
     assert.equal(z.jobsTaken.get(hn.journalId).done, true, 'by the one holding it');
     // instanced paper, never a book
     assert.equal(z.stackable(JOB_NOTE, null, hn.journalId), false, 'each note its own');
-    const src = readFileSync(join(root, 'src', 'zone.ts'), 'utf8');
+    const src = readFileSync(join(root, 'src', 'settle.ts'), 'utf8'); // the kill's book is chosen where the kill is settled
     assert.match(src, /killer\.items\.find\(\(c\) => c\.journalId && !NOT_A_BOOK\.has\(c\.itemId\)\)/, 'the kill-logger does not take a note for a journal');
     z.sessions.delete(other.pubkey);
   }

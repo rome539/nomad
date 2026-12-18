@@ -387,6 +387,8 @@ export interface GroundInstance {
 // Everything the world needs to keep existing while nobody watches.
 export interface SimState {
   gateDelivery?: string; // receipt committed atomically with the floor
+  deathsOwed?: import("./settle").DeathReceipt[]; // final kills saved with their debts, not yet paid in full (settle.ts)
+  theftsOwed?: import("./settle").TheftReceipt[]; // pack rows a thief holds that D1 has not yet let go of (settle.ts)
   savedAt: number;
   creaturesAt?: Record<string, number>; // creature shard -> ms its blob last landed: the hunger a restart must still charge (B50)
   creatures: Creature[];

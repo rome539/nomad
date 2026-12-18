@@ -48,8 +48,6 @@ import {
   loadWorld,
   getOrCreatePlayer,
   type PlayerRow,
-  recordKill,
-  recordBossAssist,
   recordLeaderboard,
   recordDeath,
   savePlayer,
@@ -62,7 +60,6 @@ import {
   voidMint,
   deedsBump,
   setItemJournalId, setItemFuel,
-  journalBumpKill, creditAccount, journalTraitAdd, journalLoad,
   type World,
   type MobTemplate,
   type ItemTemplate,
@@ -124,6 +121,8 @@ import * as jobs from "./jobs";
 import * as wanderer from "./wanderer";
 import * as styles from "./styles";
 import * as cave from "./cave";
+import * as settle from "./settle";
+import * as slowlog from "./slowlog";
 import * as caveShift from "./cave-shift";
 import * as ratnest from "./ratnest";
 import * as worldwork from "./worldwork";
@@ -149,7 +148,7 @@ import { FORGE_STOCK,
   HAMMERSTONE_HAUNTS, STONE_GROUND_CAP, STONE_ROLL_MIN_MS, STONE_ROLL_MAX_MS, STONE_MINT_ODDS, STONE_WEAR,
   BRAND_ITEM, BRAND_HAUNTS, BRAND_GROUND_CAP, BRAND_ROLL_MIN_MS, BRAND_ROLL_MAX_MS, BRAND_MINT_ODDS,
   GEAR_ROLL_MIN_MS, GEAR_ROLL_MAX_MS, RELIABLE_GEAR, DICE_REGROW, STRAY_DECAY, WILT_LINES,
-  MAP_ITEMS, NOT_A_BOOK, JOB_NOTE, JOB_FIND, JOB_PARCEL, JOURNAL_ITEM, RATE_CAPACITY, RATE_REFILL_PER_SEC, REST_REGEN_PER_TICK, FIRE_REST_REGEN_PER_TICK, COLD_REST_SKIP, WIND_HEED_MULT, WIND_CHILL_REST_SKIP, FEVER_MEND_MULT, MOB_BLOODTHIRSTY_FLEE_MULT, MOB_BUTTERFINGERS_MULT, MOB_WEAKGRIP_MULT, MOB_SKITTISH_FLEE_MULT, MOB_MARKED_FLEE_MULT, MOB_KEEPS_DROP_MULT, MOB_SHADOW_DMG_MULT, MOB_PATIENT_MULT, MOB_UNDERTOW_MULT, RUT_NOISE_MASK, FLUSH_INTERVAL_MS, PLAYER_SAVE_MAX_MS, SIM_STEP_MS, CATCHUP_CAP_MS, CATCHUP_MAX_STEPS,
+  MAP_ITEMS, JOB_NOTE, JOB_FIND, JOB_PARCEL, JOURNAL_ITEM, RATE_CAPACITY, RATE_REFILL_PER_SEC, REST_REGEN_PER_TICK, FIRE_REST_REGEN_PER_TICK, COLD_REST_SKIP, WIND_HEED_MULT, WIND_CHILL_REST_SKIP, FEVER_MEND_MULT, MOB_BLOODTHIRSTY_FLEE_MULT, MOB_BUTTERFINGERS_MULT, MOB_WEAKGRIP_MULT, MOB_SKITTISH_FLEE_MULT, MOB_MARKED_FLEE_MULT, MOB_KEEPS_DROP_MULT, MOB_SHADOW_DMG_MULT, MOB_PATIENT_MULT, MOB_UNDERTOW_MULT, RUT_NOISE_MASK, FLUSH_INTERVAL_MS, PLAYER_SAVE_MAX_MS, SIM_STEP_MS, CATCHUP_CAP_MS, CATCHUP_MAX_STEPS,
   FOOD_LOCKBOX_STACK, FLOOR_ITEMS_BRIEF,
   CREATURE_HEAL_PER_MIN, HUNGER_MAX, HUNGRY_AT, WANDER_MIN_MS, WANDER_MAX_MS, 
   FLEE_BELOW, FLEE_CHANCE, COMBAT_NOISE_EVERY_MS, NOISE_HEED_ODDS, DOGPILE_CAP, CROWD_CAP, LINKDEAD_MS, RAIN_NOISE_MASK,
@@ -165,7 +164,7 @@ import { FORGE_STOCK,
   SHELTER_ROOMS, YEW_ROOM, GIBBET_ROOM,
   WAKE_NOISE, RARITY_RANK,
   HOARDERS, HOARD_CARRY_CAP, HOARD_KEEP, feastCostume,
-  SCAVENGERS, trueScavenger, eatsCarrion, haulsLoot, VERMIN, DIRE_ROUSE_MS, STARVE_HUNTS_ODDS, WOUNDED_PREY_ODDS, THIEF_ROB_ODDS, MOON_THIEF_MULT, THIEF_LIFT_ODDS, THIEF_LIFT_DEFAULT, thiefWords, thiefSay, SEIZE_WORDS, BOLD_DMG_MULT, DROWNERS, SEIZE_ODDS, SEIZE_BREAK_ODDS, SEIZE_DMG_MULT, SEIZE_DROWN_ODDS, SEIZE_DROWN_FRACTION, LURKERS, ROOTED, FIREKEEPERS, MOON_KIND_ROOM, WATCH_CALLS, CANTOR_CUT_LINES, REVENANTS,
+  SCAVENGERS, trueScavenger, eatsCarrion, haulsLoot, VERMIN, DIRE_ROUSE_MS, STARVE_HUNTS_ODDS, WOUNDED_PREY_ODDS, THIEF_ROB_ODDS, MOON_THIEF_MULT, THIEF_LIFT_ODDS, THIEF_LIFT_DEFAULT, thiefWords, thiefSay, type ThiefWords, SEIZE_WORDS, BOLD_DMG_MULT, DROWNERS, SEIZE_ODDS, SEIZE_BREAK_ODDS, SEIZE_DMG_MULT, SEIZE_DROWN_ODDS, SEIZE_DROWN_FRACTION, LURKERS, ROOTED, FIREKEEPERS, MOON_KIND_ROOM, WATCH_CALLS, CANTOR_CUT_LINES, REVENANTS,
   CHAINMAN_TMPL, CHAINMAN_ROLL_MIN_MS, CHAINMAN_ROLL_MAX_MS, CHAINMAN_ODDS, CHAINMAN_STAY_MIN_MS, CHAINMAN_STAY_MAX_MS, CHAINMAN_LEAVES,
   BAD_TRAIT_POOL, BAD_TRAIT_SHARE, SECOND_TRAIT_ODDS, TEMPERED_WEAR_MULT, BRITTLE_WEAR_MULT, GREASED_RUST_MULT, PITTED_RUST_MULT, FLEECED_COLD_MULT, SODDEN_COLD_MULT, CHILL_MEND_MULT,
   REVIVE_FRAC, RISE_LIMIT, PLAYER_HIT, WEAPON_VERBS, PIERCE_TELL, PIERCE_TELL_FLESH, BLUNT_TELL, BLUNT_TELL_BONE, BLEED_TELL, BONE_DRY_TELL, CRIT_FLOURISH, CREATURE_HIT, CREATURE_VITALS, BITERS, BEAKS, COILS, SMALL_BITE, KILL_SMALL, KILL_BIG, MOB_HIT, MOB_VITALS,
@@ -490,6 +489,10 @@ export class ZoneDO implements DurableObject {
   private readonly eventQueue = new EventQueue();
   public gateToken = "";
   private gateDelivery?: string;
+  // What a final kill still owes and what a thief has not yet taken out of D1,
+  // saved with the world (settle.ts).
+  public deathsOwed: settle.DeathReceipt[] = [];
+  public theftsOwed: settle.TheftReceipt[] = [];
 
   public deferGateRecovery(recover: () => Promise<void>): void {
     this.eventQueue.recover = recover;
@@ -756,6 +759,9 @@ export class ZoneDO implements DurableObject {
   // the newest code, so a build that disagrees with it is the OLD Worker still
   // draining, never a newer one (see fetch's build check).
   private readonly bornAt = Date.now();
+  // The frame the event queue is running now (slowlog.ts): a fixed label and
+  // phase times for SLOWCMD, never the words. One at a time, like the queue.
+  private slow = slowlog.begin();
   private readonly memory = {
     runtimeAt: firstZoneAt ??= this.bornAt, instance: ++zoneSequence, wake: 0, seq: 0,
     nextMinute: 0, nextEmpty: 0, ticks: 0, fastTicks: 0, frames: 0, saves: 0, maxTickMs: 0, maxWaitMs: 0,
@@ -1132,6 +1138,8 @@ export class ZoneDO implements DurableObject {
       legacyBlob = !!saved;
     }
     this.gateDelivery = saved?.gateDelivery;
+    this.deathsOwed = saved?.deathsOwed ?? [];
+    this.theftsOwed = saved?.theftsOwed ?? [];
     if (saved) {
       // Coerce grudges from the old string[] shape (pubkey only) to the
       // timestamped form, starting the forget-clock now for any legacy memory.
@@ -1411,6 +1419,8 @@ export class ZoneDO implements DurableObject {
       await this.state.storage.delete("sim");
     }
     await recoverGate(this);
+    // A death or a theft a restart cut off is finished before any pack is read.
+    await settle.finishOwed(this, true);
     return world;
   }
 
@@ -1742,6 +1752,8 @@ export class ZoneDO implements DurableObject {
     const state: SimState = {
       savedAt: keepClock ? this.savedAt : Date.now(),
       gateDelivery: this.gateDelivery,
+      deathsOwed: this.deathsOwed.length ? this.deathsOwed : undefined,
+      theftsOwed: this.theftsOwed.length ? this.theftsOwed : undefined,
       creatures: [...this.creatures.values()],
       ground: saveRecord(this.ground),
       groundInstances: saveRecord(this.groundInstances),
@@ -2062,7 +2074,7 @@ export class ZoneDO implements DurableObject {
 
     const { row, created } = await getOrCreatePlayer(this.env.DB, pubkey, this.randomGate());
     const invited = created && qs.has("invite") && await invites.claim(this, pubkey, qs.get("invite")!);
-    const items = await loadInventory(this.env.DB, pubkey);
+    const items = this.unstolen(await loadInventory(this.env.DB, pubkey));
 
     // One body per soul: a second connection displaces the first. With
     // hibernation the old socket may be parked (in getWebSockets), not only in
@@ -2624,7 +2636,7 @@ export class ZoneDO implements DurableObject {
       if (!pubkey || this.sessions.has(pubkey)) continue;
       if (!this.worldReady) await this.init("door"); // the whole world, not just its map
       const { row } = await getOrCreatePlayer(this.env.DB, pubkey, this.randomGate());
-      const items = await loadInventory(this.env.DB, pubkey);
+      const items = this.unstolen(await loadInventory(this.env.DB, pubkey));
       const rebuilt = this.buildSession(ws, row, items);
       const body = bodyNewerThanSave(this.bodyJournal.get(pubkey), row);
       if (body && body.offlineAt === undefined) {
@@ -2680,7 +2692,7 @@ export class ZoneDO implements DurableObject {
         await this.state.storage.delete("body:" + body.pubkey);
         continue;
       }
-      const items = await loadInventory(this.env.DB, body.pubkey);
+      const items = this.unstolen(await loadInventory(this.env.DB, body.pubkey));
       const absent = { send() {}, close() {} } as unknown as WebSocket;
       const s = this.buildSession(absent, row, items);
       const { wear: _wear, ...rest } = body; // the wear went onto the items in buildSession
@@ -2709,14 +2721,15 @@ export class ZoneDO implements DurableObject {
     try {
       await this.eventQueue.run(async () => {
         const startedAt = Date.now();
+        const slow = this.slow = slowlog.begin();
         try { await this.handleWebSocketMessage(ws, message); }
         finally {
           const wait = startedAt - queuedAt, work = Date.now() - startedAt;
           this.memory.frames++;
           this.memory.maxWaitMs = Math.max(this.memory.maxWaitMs, wait);
-          // No command text, keys or tickets: distinguish shared-queue stalls
-          // from slow command handling without recording players' input.
-          if (wait + work >= TICK_SLOW_LOG_MS) console.log("SLOWCMD wait=" + wait + "ms work=" + work + "ms");
+          // No command text, keys or tickets: a fixed action label (slowlog.ts)
+          // and where the time went, so a stall names its kind of work.
+          if (wait + work >= TICK_SLOW_LOG_MS) console.log(slowlog.line(slow, wait, work));
         }
       });
     }
@@ -2728,8 +2741,12 @@ export class ZoneDO implements DurableObject {
 
   private async handleWebSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     let session: Session | undefined;
+    const slow = this.slow;
+    let at = Date.now();
+    const lap = (phase: slowlog.Phase) => { const t = Date.now(); slowlog.mark(slow, phase, t - at); at = t; };
     try {
       await this.hydrateSessions();
+      lap("hydrate");
       const pubkey = this.wsPubkey(ws);
       if (!pubkey) return;
       session = this.sessions.get(pubkey);
@@ -2744,14 +2761,16 @@ export class ZoneDO implements DurableObject {
           if (session?.exhaustion?.mode === "combat") this.markSimDirty();
         });
       } finally {
+        lap("handle");
         // Even a partially completed command must be durable. Rejected input
         // must never trigger world-wide player writes or creature work.
-        if (admitted) await this.checkpointPlayers();
+        if (admitted) { await this.checkpointPlayers(); lap("save"); }
       }
       if (!admitted) return;
       // A command can open a fight while a quiet-length alarm is still
       // pending — pull the beat in (ensureAlarm re-arms early when hot).
       await this.ensureAlarm();
+      lap("alarm");
     } catch (e) {
       // A thrown command used to vanish here (a bare `catch {}`) — leaving the
       // player able to see the world's ambient lines but unable to ACT, a silent
@@ -2832,6 +2851,7 @@ export class ZoneDO implements DurableObject {
     const isJournal = frame?.t === "journal"; // the journal chip: the book opens as its modal
     const isArena = frame?.t === "arena"; // the arena switch, answered below once it has paid its token
     if (!isArena && !isInspect && !isTell && !isBench && !isTrade && !isForge && !isBounty && !isSwap && !isJournal && (frame?.t !== "cmd" || typeof frame.text !== "string")) return;
+    if (frame.t === "cmd") slowlog.route(this.slow, "miss"); else slowlog.frame(this.slow, frame.t);
 
     // Token bucket per pubkey — castr's daily-cast pattern, compressed.
     const now = Date.now();
@@ -2893,7 +2913,7 @@ export class ZoneDO implements DurableObject {
     // A wanderer's own short words (aliases.ts): made, listed and dropped here,
     // and expanded before anything reads the line, so an alias works the same
     // in the gatehouse, at the counter and out on the ground.
-    if (await aliases.handle(this, session, frame.text)) return;
+    if (await aliases.handle(this, session, frame.text)) return slowlog.route(this.slow, "alias");
     frame.text = aliases.expand(session, frame.text);
 
     // IN THE GATEHOUSE (away, at a gate): the sanctuary is a ROOM now, not a
@@ -2902,6 +2922,7 @@ export class ZoneDO implements DurableObject {
     // type is spoken to everyone by the fire. Off the wire entirely. Only 'out'
     // (or closing the modal you're in) puts you back in the world.
     if (this.outOfWorld(session)) {
+      slowlog.route(this.slow, "gatehouse");
       await gate.handleGatehouse(this, session, frame.text);
       this.syncCombatCtx();
       return;
@@ -2914,6 +2935,8 @@ export class ZoneDO implements DurableObject {
     // special "leave" verb ('look' is the natural way back).
     if (session.away && session.stepText) {
       const stepCmd = parse(frame.text);
+      slowlog.route(this.slow, "away");
+      if (stepCmd && !("miss" in stepCmd)) slowlog.verb(this.slow, stepCmd.verb);
       if (!stepCmd || "miss" in stepCmd) {
         return this.send(session, session.trading
           ? "The keeper waits across the counter. 'buy'/'offer' to deal, or 'look' to step back into the world."
@@ -2942,6 +2965,7 @@ export class ZoneDO implements DurableObject {
     // Stepped out via a modal (chip path)? The typed world is on hold — use the
     // modal, or close it.
     if (session.away) {
+      slowlog.route(this.slow, "away");
       return this.send(session, session.trading
         ? "You're at the keeper's hatch. Close the trade to step back into the world."
         : session.forging
@@ -2956,6 +2980,7 @@ export class ZoneDO implements DurableObject {
     const text: string = frame.text;
     const cmd = parse(text);
     if (!cmd) return;
+    if (!("miss" in cmd)) slowlog.verb(this.slow, cmd.verb);
     if ("miss" in cmd) {
       this.send(
         session,
@@ -4650,6 +4675,17 @@ export class ZoneDO implements DurableObject {
   // the pack is full (the caller decides: refuse, or spill to the ground). The
   // single doorway for loot onto the body — cap enforcement lives here.
   public async grantItem(session: Session, itemId: string, opts?: { condition?: number; kept?: boolean; journalId?: string; rolledTraits?: string; fuel?: number; rowId?: string }): Promise<CarriedItem | null> {
+    const carried = this.reserveItem(session, itemId, opts);
+    if (!carried) return null;
+    await insertLoot(this.env.DB, carried.rowId, session.pubkey, itemId, null, carried.condition, carried.acquiredAt!, carried.rolledTraits ?? "");
+    if (opts?.journalId) await setItemJournalId(this.env.DB, carried.rowId, opts.journalId);
+    if (carried.fuel) await setItemFuel(this.env.DB, carried.rowId, carried.fuel);
+    return carried;
+  }
+
+  // The pack half of grantItem: the row is named and carried, and nothing is
+  // written. A death's settlement writes its rows in one batch (settle.ts).
+  public reserveItem(session: Session, itemId: string, opts?: { condition?: number; kept?: boolean; journalId?: string; rolledTraits?: string; fuel?: number; rowId?: string }): CarriedItem | null {
     if (!this.packRoom(session, itemId)) return null;
     const rowId = opts?.rowId ?? uuid(); // a caller that must not pay twice names the row (jobs.ts)
     // Gear arrives already used — pristine is rare. `kept` gear (a sealed coffer's)
@@ -4665,9 +4701,6 @@ export class ZoneDO implements DurableObject {
     // its well - enough to find out what it is for.
     if (isLantern(itemId)) carried.fuel = opts?.fuel ?? lumpMs(itemId);
     session.items.push(carried);
-    await insertLoot(this.env.DB, rowId, session.pubkey, itemId, null, carried.condition, carried.acquiredAt, rolledTraits);
-    if (opts?.journalId) await setItemJournalId(this.env.DB, rowId, opts.journalId);
-    if (carried.fuel) await setItemFuel(this.env.DB, rowId, carried.fuel);
     return carried;
   }
 
@@ -5179,6 +5212,7 @@ export class ZoneDO implements DurableObject {
     // A cold start under parked sockets used to stamp the gap since the save as
     // done and skip it (B47): the far world and floor rust stood still across it.
     if (this.owesCatchUp) { await this.catchUpIfOwed(false); mark("catchup"); }
+    await settle.finishOwed(this); // anything a death or a theft still owes (settle.ts)
     const world = this.world!;
     const now = Date.now();
 
@@ -6197,26 +6231,7 @@ export class ZoneDO implements DurableObject {
               this.send(victim, thiefSay(tw.miss, tmpl.name));
               this.roomFeed(victim.roomId, thiefSay(tw.missFeed, tmpl.name, "", victim.name), victim.pubkey, false);
             } else if (loot) {
-              const it = world.itemTemplates.get(loot.itemId)!;
-              victim.items.splice(victim.items.indexOf(loot), 1);
-              await removeItemRow(this.env.DB, loot.rowId);
-              if (tw.eat && tw.eatFeed && it.edible && creature.hunger >= HUNGRY_AT) {
-                // A hungry thief that grabs FOOD doesn't fence it — it crams it
-                // down on the run. THAT is how a cutpurse feeds (rome, 2026-07-18:
-                // "we have to feed them"): the meal sates it (hunger clears, a
-                // little heal) and is GONE — no "kill it to get it back". Gear it
-                // still pockets to drop on death; only food it eats.
-                creature.hunger = 0;
-                creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(it.heal, 3));
-                this.markSimDirty();
-                this.send(victim, thiefSay(tw.eat, tmpl.name, it.name));
-                this.roomFeed(victim.roomId, thiefSay(tw.eatFeed, tmpl.name, "", victim.name), victim.pubkey, false);
-              } else {
-                await this.saveStolenLoot(creature, loot);
-                this.send(victim, thiefSay(tw.take, tmpl.name, it.name));
-                this.roomFeed(victim.roomId, thiefSay(tw.takeFeed, tmpl.name, "", victim.name), victim.pubkey, false);
-              }
-              this.sendCtx(victim);
+              await this.liftLoot(creature, tmpl, victim, loot, tw);
               await ai.creatureMoves(this, creature, now, "flee", false);
               continue;
             }
@@ -7940,14 +7955,35 @@ export class ZoneDO implements DurableObject {
               `You finish ${tmpl.name}.`]);
   }
 
-  // The pack row has already been removed. Save its replacement before the
-  // thief can flee and clear both targets. A failed save leaves the retry flag set.
-  private async saveStolenLoot(creature: Creature, loot: CarriedItem): Promise<void> {
-    creature.stole = loot.itemId;
-    creature.stoleJournal = loot.journalId;
-    creature.stoleInvite = loot.inviteCode;
-    this.markSimDirty();
-    await this.flushCombatWorld();
+  // A thief's hand closes on something in the pack. A hungry one eats a meal
+  // on the run; otherwise it holds the thing until it is killed. Either way the
+  // thief's side is saved before the pack row goes (settle.ts).
+  public async liftLoot(creature: Creature, tmpl: MobTemplate, victim: Session, loot: CarriedItem, tw: ThiefWords): Promise<void> {
+    const it = this.world!.itemTemplates.get(loot.itemId)!;
+    victim.items.splice(victim.items.indexOf(loot), 1);
+    if (tw.eat && tw.eatFeed && it.edible && creature.hunger >= HUNGRY_AT) {
+      // A hungry thief that grabs FOOD doesn't fence it — it crams it
+      // down on the run. THAT is how a cutpurse feeds (rome, 2026-07-18:
+      // "we have to feed them"): the meal sates it (hunger clears, a
+      // little heal) and is GONE — no "kill it to get it back". Gear it
+      // still pockets to drop on death; only food it eats.
+      creature.hunger = 0;
+      creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(it.heal, 3));
+      this.markSimDirty();
+      this.send(victim, thiefSay(tw.eat, tmpl.name, it.name));
+      this.roomFeed(victim.roomId, thiefSay(tw.eatFeed, tmpl.name, "", victim.name), victim.pubkey, false);
+    } else {
+      creature.stole = loot.itemId;
+      creature.stoleJournal = loot.journalId;
+      creature.stoleInvite = loot.inviteCode;
+      this.markSimDirty();
+      this.send(victim, thiefSay(tw.take, tmpl.name, it.name));
+      this.roomFeed(victim.roomId, thiefSay(tw.takeFeed, tmpl.name, "", victim.name), victim.pubkey, false);
+    }
+    // The thief's hold (or the meal) is saved before the pack row goes,
+    // and before it can flee and clear both targets (settle.ts).
+    await settle.theft(this, victim.pubkey, loot.rowId);
+    this.sendCtx(victim);
   }
 
   // Count this full save toward the normal interval. Later changes in the
@@ -7955,6 +7991,20 @@ export class ZoneDO implements DurableObject {
   private async flushCombatWorld(): Promise<void> {
     await this.persist();
     this.lastTickFlushAt = this.savedAt;
+  }
+
+  // The world save, and the storage's word that it is down - what a settlement
+  // waits on before it touches D1 (settle.ts).
+  public async durableSave(): Promise<void> {
+    await this.flushCombatWorld();
+    await this.state.storage.sync();
+  }
+  public defer(p: Promise<unknown>): void { this.state.waitUntil(p); }
+  // A pack read from D1 leaves out any row a thief holds that D1 has not let go of.
+  private unstolen(items: CarriedItem[]): CarriedItem[] {
+    if (!this.theftsOwed.length) return items;
+    const held = settle.stolenRows(this);
+    return items.filter((c) => !held.has(c.rowId));
   }
 
   private async onCreatureDeath(killer: Session, creature: Creature, tmpl: MobTemplate, killLine?: string, vital = false): Promise<void> {
@@ -8020,61 +8070,31 @@ export class ZoneDO implements DurableObject {
       ...(creature.traits?.length ? { traits: [...creature.traits] } : {}),
     });
     conditions.noteKill(this, this.regionOf(creature.roomId), Date.now()); // hunted ground (conditions.ts)
-    // Commit the removal and any stolen property together before crediting
-    // the kill. A restart after credit must not bring back the same creature.
-    await this.flushCombatWorld();
+    // THE DEATH IS SETTLED WHOLE (2026-12-18, settle.ts). Everything it pays is
+    // decided here and written on a receipt: the kill and the boss assists, the
+    // book in the pack (a map shares the journalId rail but is NOT a book), the
+    // engraved steel's count, the badge, and every item below with its roll.
+    // The receipt is saved with the removal and the floor in one world save,
+    // and only then paid, once, in one D1 batch. A restart anywhere in between
+    // finishes it; it never brings the creature back and never pays twice.
+    const owed = settle.openDeath(this, killer, creature, tmpl);
     chronicle.slain(this, killer, tmpl, creature.roomId); // a boss, or one of the named few, goes on the record
-    badges.bossFell(this, killer, creature, (p) => this.state.waitUntil(p)); // everyone who drew its blood gets its NIP-58 badge (badges.ts)
-    killer.kills += 1;
-    if (tmpl.is_boss) killer.bossKills += 1;
-    await recordKill(this.env.DB, killer.pubkey, !!tmpl.is_boss);
     // BOSS ASSISTS: a king goes down under many hands — everyone whose blow drew
     // its blood (markHurt) shares the horror on their sheet, not just the one who
-    // landed the last cut. The KILL stays the killer's (kills +1 above is theirs
-    // alone); the assist writes boss_kills only. Credited to live sessions — if
-    // you fought and fell, your respawned self still collects.
-    if (tmpl.is_boss) {
-      for (const pk of creature.hurtBy ?? []) {
-        if (pk === killer.pubkey) continue;
-        const ally = [...this.sessions.values()].find((s) => s.pubkey === pk);
-        if (!ally) continue;
-        ally.bossKills += 1;
-        await recordBossAssist(this.env.DB, pk);
-        this.send(ally, `${cap(tmpl.name)} is down — and your blood helped buy it. Another king put down, written to your name.`, "kill big");
-      }
+    // landed the last cut. The KILL stays the killer's; the assist writes
+    // boss_kills only. Credited to live sessions — if you fought and fell, your
+    // respawned self still collects.
+    for (const pk of owed.assists) {
+      const ally = this.sessions.get(pk);
+      if (ally) this.send(ally, `${cap(tmpl.name)} is down — and your blood helped buy it. Another king put down, written to your name.`, "kill big");
     }
-    // If you're carrying a journal when it falls, the book keeps count — one
-    // more of this kind, written to whichever journal is in your pack. A map
-    // shares the journalId rail (097) but is NOT a book: skip it, or kills would
-    // be misfiled to a map instead of your bestiary.
-    let completed = false; // this kill finished a journal account (said after the kill line)
-    const jrn = killer.items.find((c) => c.journalId && !NOT_A_BOOK.has(c.itemId));
-    if (jrn?.journalId) {
-      await journalBumpKill(this.env.DB, jrn.journalId, tmpl.id, this.regionOf(creature.roomId));
-      const row = (await journalLoad(this.env.DB, jrn.journalId)).find((r) => r.templateId === tmpl.id);
-      const full = lore.accountFull(row, tmpl.id, tmpl.level);
-      // THIS kill finished the page (it was not full one kill ago): it goes to
-      // the legend board, once per kind (creditAccount, 2026-10-24).
-      if (full && row && !lore.accountFull({ ...row, kills: row.kills - 1 }, tmpl.id, tmpl.level)
-          && await creditAccount(this.env.DB, killer.pubkey, tmpl.id)) {
-        killer.accounts = (killer.accounts ?? 0) + 1;
-        completed = true;
-      }
-      // Blood reveals the marks — but only once the creature's FULL ACCOUNT is
-      // written (every behaviour it has, studied, and enough kills). You cannot
-      // name a mark on a thing you do not yet know (mob trait lottery).
-      if (creature.traits?.length && full) {
-        for (const t of creature.traits) await journalTraitAdd(this.env.DB, jrn.journalId, t);
-      }
-    }
-    // An engraved weapon keeps its own count: the kill goes into the steel.
-    const kw = this.equippedItem(killer, "weapon");
-    if (kw?.carried.loreId) await deedsBump(this.env.DB, kw.carried.loreId, "kills");
     // How a thing goes down depends on what it was: the hollow come apart, the
     // living fall and bleed, the deep things sink. The boss earns its own weight.
     const killVerb = this.killVerbOf(tmpl);
     this.send(killer, killLine ?? killVerb, vital ? "kill big vital" : "kill big");
-    if (completed) this.send(killer, `That one completes your account of ${tmpl.name}.`, "study");
+    // A kill that finishes a journal account is said beside it, read from the
+    // book before anything is paid; the credit itself lands with the payment.
+    if (await settle.readBook(this, owed)) this.send(killer, `That one completes your account of ${tmpl.name}.`, "study");
     // The crowd's copy: the same fall retold in the third person, and marked big
     // (fx "vital") when a throat/heart/skull ended it — the colosseum sizes it.
     this.actorFeed(killer, creature.roomId, this.feedKill(killer.name, tmpl, vital), vital ? "vital" : "kill");
@@ -8115,7 +8135,8 @@ export class ZoneDO implements DurableObject {
     // it on the kill, always. It's stamped fresh (acquired_at) and rots in minutes,
     // so the run to the black door is the game; dawdle and it's grey slime.
     if (creature.surfaced) {
-      const heart = await this.grantItem(killer, DEEP_HEART);
+      const heart = this.reserveItem(killer, DEEP_HEART);
+      if (heart) settle.owe(owed, heart);
       if (heart) this.send(killer, `You cut the still-cold heart from ${tmpl.name}. It steams in the cold air. [the deep door will take it — while it's fresh]`, "gain big");
       else {
         // A FULL PACK DROPS IT, it is not lost (rome, 2026-12-14): the heart goes on
@@ -8137,7 +8158,9 @@ export class ZoneDO implements DurableObject {
       const item = this.world!.itemTemplates.get(tmpl.loot_item);
       if (item) {
         const rolled = this.rollTraits(item); // one roll, whichever way it lands (099)
-        if (await this.grantItem(killer, item.id, { rolledTraits: rolled })) {
+        const got = this.reserveItem(killer, item.id, { rolledTraits: rolled });
+        if (got) {
+          settle.owe(owed, got);
           // The name wears its rarity colour, like every other place gear is
           // named (rome, 2026-08-14: the hood dropped and was not coloured).
           // These four loot lines were the last ones still printing a raw name:
@@ -8164,7 +8187,9 @@ export class ZoneDO implements DurableObject {
       if (!odds || !chance(odds)) continue;
       const ft = this.world!.itemTemplates.get(cutId);
       if (ft) {
-        if (await this.grantItem(killer, ft.id)) {
+        const got = this.reserveItem(killer, ft.id);
+        if (got) {
+          settle.owe(owed, got);
           this.send(killer, `You cut ${ft.name} from ${tmpl.name}.`);
         } else {
           this.ground.set(creature.roomId, [...(this.ground.get(creature.roomId) ?? []), ft.id]);
@@ -8184,7 +8209,9 @@ export class ZoneDO implements DurableObject {
       if (mk.keyItem === RING_KEY ? !keys.carriesRing(this, creature) : !chance(mk.chance)) continue;
       const kt = this.world!.itemTemplates.get(mk.keyItem);
       if (!kt) continue;
-      if (await this.grantItem(killer, kt.id)) {
+      const got = this.reserveItem(killer, kt.id);
+      if (got) {
+        settle.owe(owed, got);
         this.send(killer, `${cap(kt.name)} falls from the dead ${tmpl.name.replace(/^an? /, "")}.${this.rarityTag(kt)} (unclaimed)`);
       } else {
         this.ground.set(creature.roomId, [...(this.ground.get(creature.roomId) ?? []), kt.id]);
@@ -8225,6 +8252,8 @@ export class ZoneDO implements DurableObject {
       this.markSimDirty();
       this.refreshRoomCtx(creature.roomId);
     }
+    // Saved with the removal and every floor drop above, then paid.
+    await settle.closeDeath(this, owed);
   }
 
   // The mirror of a player's ambush: something that remembers you doesn't wait

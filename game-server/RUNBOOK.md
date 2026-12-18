@@ -108,6 +108,22 @@ current recovery code running until it has cleared any pending deliveries.
 An older build can discard the world receipt during a save. Restoring D1
 and world storage to different points also requires reconciling deliveries.
 
+### Death and theft settlements
+
+Apply migration 436 before deploying the settlement code. A final kill writes
+a receipt to `b:meta.deathsOwed` in the same world transaction that removes
+the creature and lays its floor drops. After storage sync, one D1 batch pays
+the kill, assists, journal, weapon deed, pack items and badge rows. That
+batch first inserts the receipt ID into `settlements`, so a replay that finds
+the ID already there is known paid and never pays twice. A theft writes
+`b:meta.theftsOwed` with the thief's hold, then deletes the pack row. Pack
+loads skip rows a pending theft names. The tick and every wake finish what is
+still owed; `settlements` rows older than 90 days are pruned.
+
+Before a rollback or intentional reseed, let the current build clear any
+`deathsOwed` and `theftsOwed` in `b:meta`. An older build drops them on its
+next save.
+
 ### Rolling the Worker back: which builds are safe
 
 **Do not roll back to 1d5725e.** That December 3 recovery build deletes

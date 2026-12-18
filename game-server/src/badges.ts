@@ -154,6 +154,18 @@ export function bossFell(z: ZoneDO, killer: Session, creature: { templateId: str
   defer(award(z, templateId, keys).catch((e) => console.log("badge award failed", templateId, String(e))));
 }
 
+// A death's settlement has already written the award rows (settle.ts): send the
+// ones still owed. A failed send stays owed, and their next arrival sends it.
+export function sendBossBadge(z: ZoneDO, templateId: string, keys: string[], defer: (p: Promise<unknown>) => void): void {
+  if (!keys.length || !isGameKeyConfigured(z.env)) return;
+  const d = badgeD(templateId);
+  defer((async () => {
+    const owed = ((await z.env.DB.prepare(`SELECT pubkey FROM badge_awards WHERE badge = ? AND event_id IS NULL AND pubkey IN (${keys.map(() => "?").join(",")})`)
+      .bind(d, ...keys).all<{ pubkey: string }>()).results ?? []).map((r) => r.pubkey);
+    if (owed.length && !(await sendAward(z.env, d, owed))) for (const k of owed) welcomed.delete(k);
+  })().catch((e) => console.log("badge award failed", templateId, String(e))));
+}
+
 async function award(z: ZoneDO, templateId: string, keys: string[]): Promise<void> {
   const d = badgeD(templateId);
   const now = Date.now();
