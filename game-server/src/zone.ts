@@ -89,6 +89,7 @@ import * as gate from "./gate";
 import * as inspect from "./inspect";
 import * as ai from "./ai";
 import * as simstore from "./simstore";
+import { recoverGate, type Spill } from "./gate-ledger";
 import * as light from "./light";
 import * as grass from "./grass";
 import * as finds from "./finds";
@@ -487,6 +488,70 @@ function countRooms(sets: ReadonlyMap<string, Set<string>>): number {
 
 export class ZoneDO implements DurableObject {
   private readonly eventQueue = new EventQueue();
+  public gateToken = "";
+  private gateDelivery?: string;
+
+  public deferGateRecovery(recover: () => Promise<void>): void {
+    this.eventQueue.recover = recover;
+  }
+
+  public async finishGateDelivery(token: string, spill: Spill): Promise<void> {
+    try {
+      await this.deliverGate(token, spill);
+    } catch (error) {
+      this.deferGateRecovery(() => this.deliverGate(token, spill));
+      throw error;
+    }
+  }
+
+  // Only a floor spill needs a second store. The receipt is stable metadata
+  // in the same transaction as the room. A later pickup keeps that receipt.
+  public async deliverGate(token: string, spill: Spill, waking = false): Promise<void> {
+    if (this.gateDelivery !== token) {
+      const { room, items } = spill;
+      const previous = this.gateDelivery;
+      const floor = this.ground.get(room);
+      const instances = this.groundInstances.get(room);
+      const rot = this.rot.length;
+      const stamps = new Map<string, number | undefined>();
+      try {
+        if (instances) this.groundInstances.set(room, instances.slice());
+        const pile = floor?.slice() ?? [];
+        for (const { id, jid } of items) {
+          if (jid) this.dropInstance(room, id, jid);
+          else {
+            pile.push(id);
+            this.ground.set(room, pile);
+          }
+          const key = id + "@" + room;
+          if (!stamps.has(key)) stamps.set(key, this.groundFreshAt.get(key));
+          this.stampFresh(room, id);
+          this.armStrayDecay(room);
+        }
+        this.gateDelivery = token;
+        await this.persist(waking);
+      } catch (error) {
+        // A failed world transaction cannot leave a partial pile in memory.
+        this.gateDelivery = previous;
+        if (floor) this.ground.set(room, floor); else this.ground.delete(room);
+        if (instances) this.groundInstances.set(room, instances); else this.groundInstances.delete(room);
+        this.rot.length = rot;
+        for (const [key, at] of stamps) {
+          if (at === undefined) this.groundFreshAt.delete(key); else this.groundFreshAt.set(key, at);
+        }
+        throw error;
+      }
+    }
+    // Do not let another transfer replace the D1 receipt before the durable
+    // write lands. A sync retry must never add the pile a second time.
+    await this.state.storage.sync();
+    // Retire the payload so even a later intentional world reset cannot
+    // reissue a completed purchase. On a lost reply the floor receipt
+    // still protects the retry, including a retry in a new instance.
+    await this.env.DB.prepare("UPDATE gate_transfers SET delivery=NULL WHERE zone=? AND token=?")
+      .bind(this.world!.zone, this.gateToken).run();
+  }
+
   private readonly privateMessages = new PrivateMessages();
   private readonly socketPending = new Map<WebSocket, number>();
   public world: World | null = null;
@@ -1066,6 +1131,7 @@ export class ZoneDO implements DurableObject {
       saved = (await this.state.storage.get<SimState>("sim")) ?? null;
       legacyBlob = !!saved;
     }
+    this.gateDelivery = saved?.gateDelivery;
     if (saved) {
       // Coerce grudges from the old string[] shape (pubkey only) to the
       // timestamped form, starting the forget-clock now for any legacy memory.
@@ -1344,6 +1410,7 @@ export class ZoneDO implements DurableObject {
       await this.persist(true); // the night is not replayed yet: its clock stays (as the wake's own save)
       await this.state.storage.delete("sim");
     }
+    await recoverGate(this);
     return world;
   }
 
@@ -1674,6 +1741,7 @@ export class ZoneDO implements DurableObject {
   public async persist(keepClock = false): Promise<void> {
     const state: SimState = {
       savedAt: keepClock ? this.savedAt : Date.now(),
+      gateDelivery: this.gateDelivery,
       creatures: [...this.creatures.values()],
       ground: saveRecord(this.ground),
       groundInstances: saveRecord(this.groundInstances),

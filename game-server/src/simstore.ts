@@ -177,6 +177,7 @@ type PerBlobField = "creatures" | "ground" | "groundInstances" | "groundCond"
   | "walked" | "wallMarks" | "trail" | "placedSpawns" | "seededDens" | "jobBoards";
 type MetaField = Exclude<keyof SimState, PerBlobField>;
 const META_FIELDS = [
+  "gateDelivery",
   "savedAt", "creaturesAt", "regrow", "roamRocks", "roamedGround", "finds", "nextFindAt", "altarHearts", "gibbetCut", "arrivals", "herds", "groups", "conditions", "condTrack", "openDoors", "doorCloseAt", "fenceOut", "fenceMats", "glut", "nextGlutAt",
   "bloodOn", "nextStoneAt", "nextBrandAt", "nextSmokeTorchAt", "nextCarrionAt", "rot", "inGatehouse", "inDen", "board", "stoneNames",
   "campfires", "cacheSpent", "cacheRoom", "nextSurfaceAt", "events", "fishStock", "works", "nextWorksAt", "nextChainmanAt", "snowUntil",

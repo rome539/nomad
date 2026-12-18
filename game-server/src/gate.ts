@@ -15,6 +15,8 @@ import type { Region } from "./world";
 import { playerFoodHeal } from "./world";
 import { provokeGrudges } from "./ai";
 import { loadContainer } from "./containers";
+import { moveItems, settleItems, type Delivery, type Place, type Move } from "./gate-ledger";
+import { nowSec } from "./util";
 import { type ForgeRecipe, type CarriedItem, type ItemTemplate, parseTraits, insertLoot, voidMint, removeItemRow, setEquipped, setItemCondition, setContainer, withdrawContainer, mintClaim, setMintEvent, setItemLoreId, deedsCreate, deedsOwner, hasTrait, mapInkLoad, journalLoad } from "./world";
 import { isGameKeyConfigured, signLootEvent } from "./signing";
 import { uuid, randInt, chance, pick } from "./rng";
@@ -23,7 +25,7 @@ import * as works from "./works";
 import * as jobs from "./jobs";
 import * as lore from "./lore";
 import { cap, shortName, nameMatches, roundTender, rollShopCondition, heartWord, foodWord, isNight, isBloodMoon, isFullMoon, moonPhase, eclipsePhase, skyBand, halfFrac } from "./zone-util";
-import { SCRAP_ID, IRON_ID, salvageYield, repairCost, stuffCount, forgeCost, STUFF_WORD, SMELT_SCRAP_PER_IRON, NO_SALVAGE, PACK_CAP, PACK_FOOD_CAP, LOCKBOX_CAP, VAULT_CAP, RICH_TENDER, KEEPER_LEARN_SALES, WORTH_MARK_AT, GEAR_FAILING_AT, JOURNAL_ITEM, SALVAGE_YIELD, REPAIR_COST, MATERIAL_READ, WEAPON_CLASS_READ, WEAPON_CLASS_TRAIT, TRAIT_DOES, TRAIT_COUNTED, materialOf, traitAdj, LANTERN_ITEM, LANTERN_MEND_IRON, isLantern, THROW_TOUGH, DEEP_HEART,
+import { SCRAP_ID, IRON_ID, salvageYield, repairCost, stuffCount, forgeCost, STUFF_WORD, SMELT_SCRAP_PER_IRON, NO_SALVAGE, PACK_CAP, PACK_FOOD_CAP, LOCKBOX_CAP, VAULT_CAP, RICH_TENDER, KEEPER_LEARN_SALES, WORTH_MARK_AT, GEAR_FAILING_AT, JOURNAL_ITEM, SALVAGE_YIELD, REPAIR_COST, MATERIAL_READ, WEAPON_CLASS_READ, WEAPON_CLASS_TRAIT, TRAIT_DOES, TRAIT_COUNTED, materialOf, traitAdj, LANTERN_ITEM, LANTERN_MEND_IRON, isLantern, lumpMs, THROW_TOUGH, DEEP_HEART,
   ALTAR_ROOMS, HEART_FRESH_SEC,
   TOLL_STONES, WHETSTONE_ROOMS, WHET_GAIN, WHET_CAP, FORGE_ROOMS, TORCH_BURN_MS,
   FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS, GLUT_FREE, GLUT_FLOOR, GLUT_EASE_MS, GLUT_EASE_SHARE, CIGARETTES, FENCE_LAST_ONE_ODDS, FENCE_CHURN_MIN_MS, FENCE_CHURN_MAX_MS, FENCE_ABSENT_FRACTION, FENCE_ALWAYS, FENCE_MATS, TORCH_ITEM,
@@ -729,11 +731,14 @@ export function bundleSize(t: { barter?: number } | undefined): number {
   return Math.max(1, Math.round(1 / b));
 }
 
+// These arrays belong to one queued command only, including its final redraw.
+type Boxes = { lockbox: CarriedItem[]; vault: CarriedItem[] };
+
 // Lay a fistful on the counter. Stops early the moment the counter goes square —
 // you never overpay because your hand was full — and reports once, with the
 // running tally from the last one across, rather than ten near-identical lines.
 export async function offerFistful(
-  z: ZoneDO, session: Session, picks: CarriedItem[], from: "" | "lockbox" | "vault",
+  z: ZoneDO, session: Session, picks: CarriedItem[], from: Place, kept: Partial<Boxes> = {},
 ): Promise<string> {
   const world = z.world!;
   const t = world.itemTemplates.get(picks[0].itemId);
@@ -742,7 +747,7 @@ export async function offerFistful(
   let laid = 0;
   for (let i = 0; i < want; i++) {
     if (i > 0 && !session.buying) break; // the trade closed on the last one
-    line = await offerCore(z, session, picks[i], from);
+    line = await offerCore(z, session, picks[i], from, kept);
     laid++;
     if (line.startsWith("The keeper waves") || line.startsWith("You'd have to")) break; // refused; don't shovel
   }
@@ -812,9 +817,12 @@ export async function keeperKnows(z: ZoneDO, pubkey: string): Promise<Set<string
   return new Set((res.results ?? []).map((r) => r.item_id));
 }
 
-export async function offerCore(z: ZoneDO, session: Session, carried: CarriedItem, from: string): Promise<string> {
+export async function offerCore(z: ZoneDO, session: Session, carried: CarriedItem, from: Place, kept: Partial<Boxes> = {}): Promise<string> {
   const world = z.world!;
-  const trade = session.buying!;
+  const trade = session.buying;
+  if (!trade || trade.settling || trade.escrow.some(e => e.row === carried.rowId)) {
+    return "That's already on the counter.";
+  }
   const t = world.itemTemplates.get(carried.itemId)!;
   if ((t.barter ?? 0) <= 0) return `The keeper waves ${t.name} away. No use to him.`;
   // You can't sell what you're standing in. Both the modal and the typed offer
@@ -863,12 +871,28 @@ export async function offerCore(z: ZoneDO, session: Session, carried: CarriedIte
   // bought goods twice off one counter. The flag is claimed BEFORE the first
   // await of the settle; the re-tally releases it again if the counter turns
   // out short, so a later offer can still square it properly.
-  if (trade.settling) return `${line} The keeper is already squaring the counter — a moment.`;
   trade.settling = true;
+  try {
+    return await settleCounter(z, session, trade, line, cost, kept);
+  } catch (error) {
+    // Leave a failed offer retryable. No item on the counter has been
+    // removed locally until the database accepts the entire exchange.
+    if (session.buying === trade) {
+      trade.escrow = trade.escrow.filter(e => e.row !== carried.rowId);
+      trade.paid = roundTender(trade.paid - worth);
+    }
+    throw error;
+  } finally {
+    trade.settling = false;
+  }
+}
+
+async function settleCounter(z: ZoneDO, session: Session, trade: NonNullable<Session["buying"]>, line: string, cost: number, kept: Partial<Boxes>): Promise<string> {
+  const world = z.world!;
   const boxes = new Map<string, CarriedItem[]>([["", session.items]]);
   for (const key of ["lockbox", "vault"] as const) {
     if (trade.escrow.some((e) => e.from === key)) {
-      boxes.set(key, await loadContainer(z, session.pubkey, key));
+      boxes.set(key, kept[key] ??= await loadContainer(z, session.pubkey, key));
     }
   }
   const onCounter: { entry: { row: string; from: string }; item: CarriedItem }[] = [];
@@ -880,7 +904,6 @@ export async function offerCore(z: ZoneDO, session: Session, carried: CarriedIte
   trade.escrow = onCounter.map((o) => o.entry);
   trade.paid = roundTender(onCounter.reduce((sum, o) => sum + goodsWorth(z, o.item), 0));
   if (trade.paid < cost) {
-    trade.settling = false; // the settle didn't happen — a later offer may square it
     return `${line} The keeper re-counts and shakes his head — the counter's short. (${trade.paid} of ${cost}.)`;
   }
   // THE SHELF IS COUNTED AGAIN AT THE SQUARE (2026-12-06 review). A material is
@@ -898,59 +921,21 @@ export async function offerCore(z: ZoneDO, session: Session, carried: CarriedIte
     gone.push(world.itemTemplates.get(itemId)?.name.replace(/^(a|an|some)\s+/i, "") ?? itemId);
   }
   if (gone.length) {
-    trade.settling = false;
     const now = cartCost(trade);
     return `${line} The keeper turns to the shelf and stops. "Somebody's had the ${gone.join(" and the ")} off me since. That's gone." ${trade.wants.length ? `The rest comes to ${now} in trade. (${trade.paid} on the counter.)` : "There's nothing left on the counter for you, and he pushes your goods back."}`;
   }
-  let cracked = false;
-  // Every kind sold counts toward knowing its price (KEEPER_LEARN_SALES).
+  const payment = onCounter.map(({ item, entry }) => ({ item, from: entry.from }));
+  const spent = new Set(payment.map(p => p.item.rowId));
+  const pack = { ...session, items: session.items.filter(c => !spent.has(c.rowId)) };
   const soldKinds = new Map<string, number>();
-  for (const o of onCounter) soldKinds.set(o.item.itemId, (soldKinds.get(o.item.itemId) ?? 0) + 1);
-  // ...and every copy goes on his stack (glutMult), so the next one of these
-  // anybody brings fetches what a man with plenty pays.
-  for (const [itemId, n] of soldKinds) if (!CIGARETTES.has(itemId)) z.glut.set(itemId, (z.glut.get(itemId) ?? 0) + n);
-  for (const [itemId, n] of soldKinds) {
-    await z.env.DB.prepare("INSERT INTO keeper_known (pubkey, item_id, sold) VALUES (?, ?, ?) ON CONFLICT(pubkey, item_id) DO UPDATE SET sold = sold + excluded.sold")
-      .bind(session.pubkey, itemId, n).run();
-  }
-  for (const o of onCounter) {
-    if (o.item.serial !== null) {
-      await voidMint(z.env.DB, o.item.serial);
-      cracked = true;
-    }
-    await removeItemRow(z.env.DB, o.item.rowId);
-    if (o.entry.from === "") {
-      const idx = session.items.findIndex((c) => c.rowId === o.item.rowId);
-      if (idx !== -1) session.items.splice(idx, 1);
-    }
-  }
-  // The counter clears; every want in the cart changes hands at once. A fresh
-  // journal off the shelf gets its own blank book (id), so whatever this
-  // wanderer writes in it is theirs to keep, lose, or bleed. The counter's
-  // slots are free now, so the pack almost always has room; if it's somehow
-  // still full, the piece lands at your feet at the gate rather than vanishing.
-  // Paid-for goods come across the counter as NEW stock (rollShopCondition:
-  // mostly pristine, at worst lightly worn, never battered — not the dungeon's
-  // scavenged roll) and already bearing the gate's seal, minted on the spot —
-  // you bought it, it's yours, the world can't peel it off your corpse. Only a
-  // pack-full spill lands unsealed.
-  const slid: string[] = [];
+  for (const { item } of payment) soldKinds.set(item.itemId, (soldKinds.get(item.itemId) ?? 0) + 1);
+  const cracked = payment.some(p => p.item.serial !== null);
+  const deliveries: Delivery[] = [];
+  const spills: { id: string; jid?: string }[] = [];
+  const slid: (string | (() => string))[] = [];
   const lastOnes: string[] = [];
-  let vaultRows: CarriedItem[] | undefined; // read once, only if the pack fills
+  let vaultRows: CarriedItem[] | undefined;
   for (const w of trade.wants) {
-    // Sometimes yours was the last one on the shelf — the market is finite,
-    // and the next wanderer finds bare wood where this sat.
-    // (Not the materials: they keep their own count, and say so when it runs out.)
-    if (inStock(z, w.itemId) && !fenceStaple(z, w.itemId) && !FENCE_MATS[w.itemId] && chance(FENCE_LAST_ONE_ODDS)) {
-      z.fenceOut.set(w.itemId, Date.now() + randInt(FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS));
-      const t = world.itemTemplates.get(w.itemId);
-      if (t) lastOnes.push(t.name);
-    }
-    takeMat(z, w.itemId); // a material leaves the shelf for good, until more comes in
-    if (matLeft(z, w.itemId) === 0) {
-      const mt = world.itemTemplates.get(w.itemId);
-      if (mt && !lastOnes.includes(mt.name)) lastOnes.push(mt.name);
-    }
     const bought = world.itemTemplates.get(w.itemId)!;
     // A WORD OF THE BOXES is not goods — the keeper sells what he's heard.
     // He names the room where a roaming strongbox sits RIGHT NOW (a locked one
@@ -960,62 +945,71 @@ export async function offerCore(z: ZoneDO, session: Session, carried: CarriedIte
     // THE SOUP IS EATEN WHERE IT IS BOUGHT: ladled out, drunk at the hatch, and
     // the warmth goes with you instead of a bowl into the pack.
     if (bought.id === SOUP_ITEM) {
-      session.warmUntil = Date.now() + SOUP_WARM_MS;
-      z.send(session, "The keeper ladles a bowl out of the pot at the back and pushes it through the hatch. You drink it standing there, and the heat of it goes all the way down and stays.");
       slid.push("a bowl of soup, eaten at the counter");
       continue;
     }
     if (bought.id === BOX_WORD) {
-      z.send(session, jobs.boxWord(z), "study");
-      slid.push("a word of the boxes — spoken, and not sold twice");
+      slid.push("a word of the boxes — spoken, not sold twice");
       continue;
     }
     const jid = bought.id === JOURNAL_ITEM ? "jrn-" + uuid() : undefined;
-    const got = await z.grantItem(session, bought.id, { condition: rollShopCondition(bought.slot), journalId: jid });
-    if (!got) {
-      // A FULL PACK BANKS, IT DOES NOT SPILL (rome, 2026-10-22: Froststray paid
-      // for iron with one slot free and never saw it). The counter is behind
-      // the door and the floor is outside it, so "at your feet" was a pile on
-      // the stones of the gate room that nobody standing at the hatch could
-      // see. The bounty board has always put a full pack's pay in the vault;
-      // the keeper's own goods go there too now, gear sealed as it goes in.
+    const condition = rollShopCondition(bought.slot);
+    const got: CarriedItem = {
+      rowId: uuid(), itemId: bought.id, serial: null, equipped: false, condition,
+      journalId: jid, acquiredAt: nowSec(),
+    };
+    if (!z.packRoom(pack, bought.id)) {
       if (!jid) {
-        vaultRows ??= await loadContainer(z, session.pubkey, "vault");
+        // A vault payment frees its slots before the purchased goods arrive.
+        vaultRows ??= (kept.vault ??= await loadContainer(z, session.pubkey, "vault"))
+          .filter(c => !spent.has(c.rowId));
         if (z.hasRoom(vaultRows, bought.id, VAULT_CAP, "vault")) {
-          const rowId = uuid();
-          const condition = rollShopCondition(bought.slot);
-          await insertLoot(z.env.DB, rowId, session.pubkey, bought.id, null, condition);
-          await setContainer(z.env.DB, rowId, "vault");
-          const kept: CarriedItem = { rowId, itemId: bought.id, serial: null, equipped: false, condition };
-          if (!z.stackable(bought.id, null, undefined)) await sealOne(z, session, kept);
-          vaultRows.push(kept);
+          got.condition = rollShopCondition(bought.slot);
+          deliveries.push({ item: got, to: "vault" });
+          vaultRows.push(got);
           slid.push(`${z.gearName(bought.id)}${z.itemStat(bought)} [${bought.rarity}] (pack full — into your vault)`);
           continue;
         }
       }
-      // A journal spills INSTANCED even at the counter — the id minted above
-      // rides the book to the floor, or it comes back up a blank no hand can open.
-      if (jid) z.dropInstance(session.roomId, bought.id, jid);
-      else z.ground.set(session.roomId, [...(z.ground.get(session.roomId) ?? []), bought.id]);
-      z.stampFresh(session.roomId, bought.id);
-      z.armStrayDecay(session.roomId);
+      spills.push({ id: bought.id, jid });
       slid.push(`${z.gearName(bought.id)}${z.itemStat(bought)} [${bought.rarity}] (pack and vault full — left on the stones outside the door, unsealed)`);
       continue;
     }
-    // Gear comes sealed (you bought it, the world can't peel it off your corpse)
-    // — but a fungible carries no title to seal (scrap iron, trophies, cigs). A
-    // sealed scrap can't be spent at the forge or the vice, so leave it loose.
-    if (z.stackable(got.itemId, got.serial, got.journalId)) {
-      slid.push(`${z.gearName(bought.id)}${z.itemStat(bought)} [${bought.rarity}]`);
-      continue;
-    }
-    const serial = await sealOne(z, session, got);
-    slid.push(`${z.gearName(bought.id)}${z.itemStat(bought)} [${bought.rarity}] (sealed #${serial})`);
+    if (isLantern(got.itemId)) got.fuel = lumpMs(got.itemId);
+    pack.items.push(got);
+    deliveries.push({ item: got, to: "" });
+    const name = `${z.gearName(bought.id)}${z.itemStat(bought)} [${bought.rarity}]`;
+    slid.push(() => got.serial === null ? name : `${name} (sealed #${got.serial})`);
   }
+
+  await settleItems(z, session.pubkey, payment, soldKinds, deliveries, () => {
+    session.items = pack.items;
+    session.buying = undefined;
+    if (kept.lockbox) kept.lockbox = kept.lockbox.filter(c => !spent.has(c.rowId));
+    if (kept.vault) kept.vault = vaultRows ?? kept.vault.filter(c => !spent.has(c.rowId));
+    for (const [itemId, n] of soldKinds) if (!CIGARETTES.has(itemId)) z.glut.set(itemId, (z.glut.get(itemId) ?? 0) + n);
+    for (const w of trade.wants) {
+      if (inStock(z, w.itemId) && !fenceStaple(z, w.itemId) && !FENCE_MATS[w.itemId] && chance(FENCE_LAST_ONE_ODDS)) {
+        z.fenceOut.set(w.itemId, Date.now() + randInt(FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS));
+        const t = world.itemTemplates.get(w.itemId);
+        if (t) lastOnes.push(t.name);
+      }
+      takeMat(z, w.itemId);
+      if (matLeft(z, w.itemId) === 0) {
+        const mt = world.itemTemplates.get(w.itemId);
+        if (mt && !lastOnes.includes(mt.name)) lastOnes.push(mt.name);
+      }
+      if (w.itemId === SOUP_ITEM) {
+        session.warmUntil = Date.now() + SOUP_WARM_MS;
+        z.send(session, "The keeper ladles a bowl out of the pot at the back and pushes it through the hatch. You drink it standing there, and the heat of it goes all the way down and stays.");
+      } else if (w.itemId === BOX_WORD) {
+        z.send(session, jobs.boxWord(z), "study");
+      }
+    }
+  }, spills.length ? { room: session.roomId, items: spills } : undefined);
   const change = trade.paid > cost ? " He gives no change." : "";
   const seals = cracked ? " He cracks the gate's seals without ceremony." : "";
-  const goods = receiptGoods(slid);
-  session.buying = undefined;
+  const goods = receiptGoods(slid.map(part => typeof part === "string" ? part : part()));
   // No per-purchase broadcast: an active shopper was flooding the whole gatehouse
   // with "X trades at the keeper's hatch." on every settle (rome, 2026-07-18).
   // Trading is a quiet act now, like sorting the bench — presence is the room's
@@ -1173,7 +1167,7 @@ export async function cmdOffer(z: ZoneDO, session: Session, arg: string): Promis
   const key = inspect.keyOf(z, "pack", hit.item);
   const batch = pool.filter((c) => !laid(c) && !!c.equipped === !!hit.item.equipped && inspect.keyOf(z, "pack", c) === key);
   if (!batch.length) return z.send(session, "That's already on the counter.");
-  z.send(session, await offerFistful(z, session, batch, from));
+  z.send(session, await offerFistful(z, session, batch, from, from ? { [from]: pool } : {}));
   z.sendCtx(session);
 }
 
@@ -1200,6 +1194,7 @@ export async function handleTrade(z: ZoneDO, session: Session, frame: any): Prom
     return sendTrade(z, session);
   }
   if (!session.trading) return;
+  const kept: Partial<Boxes> = {};
   if (action === "close") return leaveTrade(z, session);
   let note: string | undefined;
   if (action === "buy") {
@@ -1214,8 +1209,8 @@ export async function handleTrade(z: ZoneDO, session: Session, frame: any): Prom
     } else {
       // The modal deals from any tab: pack, lockbox, or vault. Prefer an
       // unsealed copy — no point cracking a seal the trade doesn't need.
-      const src = frame.src === "lockbox" || frame.src === "vault" ? frame.src : "";
-      const pool = src === "" ? session.items : await loadContainer(z, session.pubkey, src);
+      const src: Place = frame.src === "lockbox" || frame.src === "vault" ? frame.src : "";
+      const pool = src === "" ? session.items : (kept[src] = await loadContainer(z, session.pubkey, src));
       // The row names a worth as well as a kind (a worn copy and a sound one
       // are separate rows), so the button offers a copy of the row it is on.
       const rowWorth = typeof frame.w === "number" ? frame.w : undefined;
@@ -1233,7 +1228,7 @@ export async function handleTrade(z: ZoneDO, session: Session, frame: any): Prom
       // clicks to spend a pocket of rat tails.
       const ordered = [...pickC.filter((c) => c.serial === null), ...pickC.filter((c) => c.serial !== null)];
       note = ordered.length && !key && z.isGear(ordered[0].itemId) && !inspect.alike(z, ordered) ? "Those are not all alike. Say which. (refresh the page to see each one, or 'offer' it by name)"
-        : ordered.length ? await offerFistful(z, session, ordered, src) : "You've nothing more like that to offer.";
+        : ordered.length ? await offerFistful(z, session, ordered, src, kept) : "You've nothing more like that to offer.";
     }
   } else if (action === "unbuy") {
     // Take one thing back off the cart (by its position). If that empties the
@@ -1256,7 +1251,7 @@ export async function handleTrade(z: ZoneDO, session: Session, frame: any): Prom
       note = "You wave the trade off. The keeper sweeps your goods back across the counter.";
     }
   } else return;
-  return sendTrade(z, session, note);
+  return sendTrade(z, session, note, kept);
 }
 
 export async function leaveTrade(z: ZoneDO, session: Session): Promise<void> {
@@ -1292,7 +1287,7 @@ export function shelfOf(z: ZoneDO, itemId: string): string {
   if (t?.edible) return "food";
   return "supplies";
 }
-export async function sendTrade(z: ZoneDO, session: Session, note?: string): Promise<void> {
+export async function sendTrade(z: ZoneDO, session: Session, note?: string, kept: Partial<Boxes> = {}): Promise<void> {
   const world = z.world!;
   const kindOf = (t: { id: string }): string => shelfOf(z, t.id);
   const stock = [...world.fenceStock]
@@ -1326,7 +1321,12 @@ export async function sendTrade(z: ZoneDO, session: Session, note?: string): Pro
   // four pips) until you have sold him enough of that kind to know its price,
   // and then the price itself (rome, 2026-10-23). Sealed goods trade too (he
   // cracks the seal when the deal closes), so the vault's wealth counts.
-  const known = await keeperKnows(z, session.pubkey);
+  const [known, lockbox, vault] = await Promise.all([
+    keeperKnows(z, session.pubkey),
+    kept.lockbox ?? loadContainer(z, session.pubkey, "lockbox"),
+    kept.vault ?? loadContainer(z, session.pubkey, "vault"),
+  ]);
+  const offered = new Set(session.buying?.escrow.map(e => e.row));
   const tally = (pool: CarriedItem[], source: string) => {
     // Anchor each row at its FIRST appearance in the pool (Map insertion order),
     // then count only the copies not yet on the counter. Escrowed copies still
@@ -1352,7 +1352,12 @@ export async function sendTrade(z: ZoneDO, session: Session, note?: string): Pro
         if (z.isGear(t.id)) { g.name = z.displayName(c); g.row = c.rowId; g.tag = goodsTag(z, session, c); }
         goods.set(key, g);
       }
-      if (!session.buying?.escrow.some((e) => e.row === c.rowId)) { g.n += 1; copies.set(key, [...copies.get(key) ?? [], c]); }
+      if (!offered.has(c.rowId)) {
+        g.n++;
+        const group = copies.get(key);
+        if (group) group.push(c);
+        else copies.set(key, [c]);
+      }
     }
     // a row of copies that are all one thing can be read as that thing; a row of
     // unlike copies that only fetch the same shows what they share
@@ -1361,8 +1366,8 @@ export async function sendTrade(z: ZoneDO, session: Session, note?: string): Pro
   };
   const goods = {
     pack: tally(session.items, "pack"),
-    lockbox: tally(await loadContainer(z, session.pubkey, "lockbox"), "lockbox"),
-    vault: tally(await loadContainer(z, session.pubkey, "vault"), "vault"),
+    lockbox: tally(lockbox, "lockbox"),
+    vault: tally(vault, "vault"),
   };
   // The cart: every want named, its running total, and what's paid so far.
   // `want` stays the payload key (the client reads it) but now carries a list.
@@ -1847,11 +1852,13 @@ export async function handleBench(z: ZoneDO, session: Session, frame: any): Prom
     const KNOWN = new Set(["stash", "vault", "seal", "take", "equip", "remove", "burn", "drop", "salvage", "repair", "stow", "fetch"]);
     if (!KNOWN.has(action) || !rows.length) return;
     const gateOnly = z.gateRefusal(session, "That's the gatehouse's work — reach a gate for the vault and the seal.");
+    if (action === "stash" || action === "vault" || action === "take") {
+      if (action === "vault" && !atGate) return sendBench(z, session, gateOnly);
+      const moved = await transferStack(z, session, rows, action);
+      return sendBench(z, session, moved.note, moved.changed ? "box" : "", moved.boxes);
+    }
     const one = async (row: string): Promise<string | undefined> => {
-      if (action === "stash") return benchStore(z, session, row, "lockbox");
-      if (action === "vault") return atGate ? benchStore(z, session, row, "vault") : gateOnly;
       if (action === "seal") return atGate ? benchSeal(z, session, row) : gateOnly;
-      if (action === "take") return benchTake(z, session, row);
       // The den's shelf, from the same box. den.ts owns the law; this only routes.
       if (action === "stow") return den.benchStow(z, session, row);
       if (action === "fetch") return den.benchFetch(z, session, row);
@@ -1866,13 +1873,6 @@ export async function handleBench(z: ZoneDO, session: Session, frame: any): Prom
     // successful moves are silent — the settled counts are the confirmation.
     const carriedState = () => JSON.stringify(session.items.map(c => [c.rowId, !!c.equipped]));
     const beforeSound = carriedState();
-    // AND THE KEEPINGS, for a move between them (rome, 2026-10-24: lockbox to
-    // vault was silent). That move never touches the pack, so the pack check
-    // alone gave it no voice while every other move into a box clunked.
-    const keepings = ["stash", "vault", "take"].includes(action);
-    const keptState = async () => !keepings ? "" : JSON.stringify(await Promise.all((["lockbox", "vault"] as const)
-      .map(async (k) => (await loadContainer(z, session.pubkey, k)).map((c) => c.rowId).sort())));
-    const beforeKept = await keptState();
     const condBefore = new Map(session.items.map((c) => [c.rowId, c.condition]));
     let note: string | undefined;
     for (const row of rows) {
@@ -1883,8 +1883,7 @@ export async function handleBench(z: ZoneDO, session: Session, frame: any): Prom
     // A mend moves nothing worth hearing, so the item check below never gave it
     // a voice: the forge sounds when the iron actually took (rome, 2026-10-18).
     const cue = action === "repair" ? (mended ? "forge" : "")
-      : beforeSound !== carriedState() || (keepings && beforeKept !== await keptState())
-      ? (["stash", "vault", "take"].includes(action) ? "box" : ["equip", "remove", "drop", "stow", "fetch"].includes(action) ? "handle" : "") : "";
+      : beforeSound !== carriedState() && ["equip", "remove", "drop", "stow", "fetch"].includes(action) ? "handle" : "";
     return sendBench(z, session, note, cue);
   }
 
@@ -2128,45 +2127,83 @@ export async function leaveBench(z: ZoneDO, session: Session): Promise<void> {
   }
 
 export async function benchStore(z: ZoneDO, session: Session, row: string, key: "lockbox" | "vault"): Promise<string | undefined> {
-    const cfg = storeCfg(z, key);
-    // The item may be in the pack, or in the OTHER store (moving straight from
-    // the lockbox into the vault, no round-trip through the pack).
-    let carried = session.items.find((c) => c.rowId === row);
-    let fromContainer: "" | "lockbox" | "vault" = "";
-    // THE VAULT OPENS ONLY AT A GATE, this way too (2026-11-30): stashing a vault
-    // row into the lockbox away from a gate drew it out of the vault in the field.
-    const atGate = z.gateServes(session);
-    if (!carried) {
+  return (await transferStack(z, session, [row], key === "lockbox" ? "stash" : "vault", false)).note;
+}
+
+function takeRefusal(z: ZoneDO, session: Session, entry: CarriedItem): string | undefined {
+  if (z.foodCapped(session, entry.itemId)) return z.foodFullNote();
+  if (z.torchCapped(session, entry.itemId)) return z.torchFullNote();
+  if (z.dressingCapped(session, entry.itemId)) return z.dressingFullNote();
+  if (!z.packRoom(session, entry.itemId)) return `Your pack is full (${z.packCap(session)} slots).`;
+}
+
+// One command owns the zone queue. Plan in click order so later items see
+// earlier moves, keeping the first refusal and every item that fits.
+async function transferStack(z: ZoneDO, session: Session, rows: string[], action: "stash" | "vault" | "take", redraw = true) {
+  const atGate = z.gateServes(session);
+  // A gear swap already knows the pack row. Only read the other store
+  // when it can supply an item or the caller needs both tabs for display.
+  const needSource = redraw || action === "take" || rows.some(row => !session.items.some(c => c.rowId === row));
+  const [lockbox, vault] = await Promise.all([
+    action === "stash" || needSource ? loadContainer(z, session.pubkey, "lockbox") : [],
+    action === "vault" || redraw || (atGate && needSource) ? loadContainer(z, session.pubkey, "vault") : [],
+  ]);
+  const boxes: Boxes = { lockbox, vault };
+  const pack = { ...session, items: session.items.slice() };
+  const pools = { "": pack.items, ...boxes };
+  const moves: Move[] = [];
+  const to: Place = action === "take" ? "" : action === "vault" ? "vault" : "lockbox";
+  const cfg = storeCfg(z, to || "lockbox");
+  let note: string | undefined;
+  for (const row of rows) {
+    let from: Place = "";
+    let item = to ? pack.items.find(c => c.rowId === row) : undefined;
+    if (!item) {
       for (const src of ["lockbox", "vault"] as const) {
-        if (src === cfg.container || (src === "vault" && !atGate)) continue;
-        const held = await loadContainer(z, session.pubkey, src);
-        const found = held.find((c) => c.rowId === row);
-        if (found) { carried = found; fromContainer = src; break; }
+        if (to) {
+          if (src === cfg.container || (src === "vault" && !atGate)) continue;
+        }
+        item = boxes[src].find(c => c.rowId === row);
+        if (item) { from = src; break; }
       }
     }
-    if (!carried) return "You aren't carrying that.";
-    const held = await loadContainer(z, session.pubkey, cfg.container);
-    if (!z.hasRoom(held, carried.itemId, cfg.cap, cfg.container as "lockbox" | "vault")) return cfg.full;
-    // THE VAULT SEALS WHAT GOES INTO IT (rome, 2026-10-14). It banks sealed
-    // wealth and raw fungibles; unsealed gear used to be turned away with "seal
-    // it first", which was one more button for the same act. Moving it in IS
-    // sealing it now - after the room check, so nothing is sealed and then
-    // refused for a full vault.
-    if (cfg.sealedOnly && carried.serial === null && !z.stackable(carried.itemId, carried.serial, carried.journalId)) await sealOne(z, session, carried);
-    if (z.isGear(carried.itemId)) await setItemCondition(z.env.DB, carried.rowId, carried.condition);
-    if (fromContainer === "") { // came off the body
-      // Guarded splice (2026-08-20): the container reads above awaited D1, so
-      // a racing double frame could both resolve the same pack row and the
-      // loser's splice(-1,1) would eat an unrelated pack item.
-      const idx = session.items.indexOf(carried);
-      if (idx === -1) return "You aren't carrying that.";
-      carried.equipped = false;
-      session.items.splice(idx, 1);
+    if (!item) {
+      note ??= action === "take" ? "It isn't in the box or the vault." : "You aren't carrying that.";
+      continue;
     }
-    await setContainer(z.env.DB, carried.rowId, cfg.container);
-    noteKept(session);
-    return undefined;
+    if (!atGate && (to === "vault" || from === "vault")) {
+      note ??= z.gateRefusal(session, "The vault's door opens only at a gate.");
+      continue;
+    }
+    if (to === "") {
+      if (pack.items.some(c => c.rowId === row)) { note ??= "That item has already moved."; continue; }
+      const refusal = takeRefusal(z, pack, item);
+      if (refusal) { note ??= refusal; continue; }
+    } else if (!z.hasRoom(boxes[to], item.itemId, cfg.cap, to)) {
+      note ??= cfg.full;
+      continue;
+    }
+    const dest = { ...item, equipped: false };
+    if (to && z.isGear(dest.itemId)) dest.condition = Math.max(0, Math.round(dest.condition));
+    const index = pools[from].indexOf(item);
+    if (index < 0) throw new Error("Inventory source changed");
+    pools[from].splice(index, 1);
+    pools[to].push(dest);
+    moves.push({ item, from, dest, to });
   }
+  if (moves.length) {
+    await moveItems(z, session.pubkey, moves, () => {
+      session.items = pack.items;
+      if (action !== "take") noteKept(session);
+    });
+    if (redraw && action !== "take") {
+      // Match the database redraw's acquisition order when moving old stock.
+      const destination = action === "vault" ? vault : lockbox;
+      destination.sort((a, b) => (a.acquiredAt ?? 0) - (b.acquiredAt ?? 0));
+    }
+  }
+  return { boxes, note, changed: moves.length > 0 };
+}
 
 export async function benchTake(z: ZoneDO, session: Session, row: string): Promise<string | undefined> {
     const atGate = z.gateServes(session);
@@ -2175,10 +2212,8 @@ export async function benchTake(z: ZoneDO, session: Session, row: string): Promi
       const entry = held.find((c) => c.rowId === row);
       if (entry) {
         if (key === "vault" && !atGate) return z.gateRefusal(session, "The vault's door opens only at a gate.");
-        if (z.foodCapped(session, entry.itemId)) return z.foodFullNote();
-        if (z.torchCapped(session, entry.itemId)) return z.torchFullNote();
-        if (z.dressingCapped(session, entry.itemId)) return z.dressingFullNote();
-        if (!z.packRoom(session, entry.itemId)) return `Your pack is full (${z.packCap(session)} slots).`;
+        const refusal = takeRefusal(z, session, entry);
+        if (refusal) return refusal;
         if (!await withdrawContainer(z.env.DB, entry.rowId, session.pubkey, key)) return "That item has already moved.";
         session.items.push(entry);
         return undefined;
@@ -2224,10 +2259,10 @@ const sortKit = (arr: any[]): any[] => arr.sort((a, b) =>
   || String(a.name).localeCompare(String(b.name))
   || (a.serial ?? 0) - (b.serial ?? 0));
 
-export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?: string): Promise<void> {
+export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?: string, boxes?: Boxes): Promise<void> {
     const world = z.world!;
-    const lockbox = await loadContainer(z, session.pubkey, "lockbox");
-    const vault = await loadContainer(z, session.pubkey, "vault");
+    const lockbox = boxes?.lockbox ?? await loadContainer(z, session.pubkey, "lockbox");
+    const vault = boxes?.vault ?? await loadContainer(z, session.pubkey, "vault");
     // THE DEN'S SHELF IS A COLUMN OF THIS MODAL when you are standing under a
     // roof you may keep things in (den.ts). Nothing else about the modal changes
     // — same box, same buttons — and it is gone the moment you step outside.

@@ -71,6 +71,8 @@ try {
   const dbName = (await readdir(d1)).find((f) => f.endsWith('.sqlite') && f !== 'metadata.sqlite');
   for (const f of (await readdir(d1)).filter((f) => f.startsWith(dbName))) await copyFile(join(d1, f), join(dir, f));
   const world = new DatabaseSync(join(dir, dbName));
+  // This scratch copy can predate the gate receipt required at wake.
+  world.exec(await readFile(join(root, 'migrations', '435_gate_transfers.sql'), 'utf8'));
   const stmt = (s, args = []) => ({ bind: (...a) => stmt(s, a), all: async () => ({ results: world.prepare(s).all(...args) }), first: async () => world.prepare(s).get(...args) ?? null, run: async () => ({ meta: {} }) });
   const DB = { prepare: (s) => stmt(s), batch: async () => [] };
 

@@ -94,6 +94,20 @@ The first time only, production has no record yet:
 
     node scripts/migrate.mjs --remote --baseline <last migration already applied>
 
+### Gate transfers
+
+Apply migration 435 before deploying the gate transfer code. Each zone uses
+one row in `gate_transfers` to resolve interrupted commands. A non-null
+`delivery` records a paid floor delivery. The world writes its delivery ID
+to `b:meta.gateDelivery` in the same transaction as the floor and clears the
+D1 payload after storage sync. A wake recovers interrupted deliveries.
+
+Before a rollback or intentional reseed, check pending deliveries with
+`SELECT zone FROM gate_transfers WHERE delivery IS NOT NULL`. Keep the
+current recovery code running until it has cleared any pending deliveries.
+An older build can discard the world receipt during a save. Restoring D1
+and world storage to different points also requires reconciling deliveries.
+
 ### Rolling the Worker back: which builds are safe
 
 **Do not roll back to 1d5725e.** That December 3 recovery build deletes

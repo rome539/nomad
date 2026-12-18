@@ -96,7 +96,8 @@ try {
         "export {cmdStudy, cmdJournal, refreshStudied, journalKey} from './lore';",
         "export * as rising from './rising';",
         "export {loadLeaderboard} from './world';",
-        "export {handleBench} from './gate';",
+        "export {handleBench, handleTrade, benchStore, benchDrop} from './gate';",
+        "export {recoverGate} from './gate-ledger';",
         "export {benchEquip, wantsMending, salvageList} from './gate';", "export {equipList, removeList} from './verbs';",
         "export * as grass from './grass';",
         "export {digest} from './ai';",
@@ -3225,11 +3226,397 @@ try {
 
   // ---------------------------------------------------------------- the bench
   console.log('the bench');
+  // Give the gate tests a real transaction and a way to interrupt it or
+  // drop its acknowledgement. No game server or production data involved.
+  const { recoverGate, benchStore, benchDrop } = await import(pathToFileURL(output));
+  function seedGate(db) {
+    db.exec(readFileSync(new URL('../migrations/435_gate_transfers.sql', import.meta.url), 'utf8'));
+    db.exec("INSERT INTO gate_transfers(zone,token) VALUES('door','')");
+  }
+  function gateLedger() {
+    const { db, D1 } = sqliteD1();
+    seedGate(db);
+    db.exec(`CREATE TABLE sim_kv(k TEXT PRIMARY KEY,v TEXT NOT NULL);
+      CREATE INDEX idx_player_items_pubkey_container ON player_items(pubkey,container,acquired_at);
+      CREATE TABLE keeper_known(pubkey TEXT, item_id TEXT, sold INTEGER, PRIMARY KEY(pubkey,item_id));
+      CREATE TABLE mints(serial INTEGER PRIMARY KEY AUTOINCREMENT, loot_id TEXT, item_id TEXT,
+        rarity TEXT, pubkey TEXT, minted_at INTEGER, event_id TEXT, voided_at INTEGER);
+      CREATE TABLE gear_deeds(lore_id TEXT PRIMARY KEY, item_id TEXT, owners INTEGER, last_owner TEXT, engraved_at INTEGER);`);
+    const { z, me, frames } = shelfWorld();
+    z.world.zone = 'door';
+    z.world.itemTemplates.get('tin').rarity = 'common';
+    z.world.itemTemplates.get('tail').rarity = 'common';
+    z.inGatehouse.add(me.pubkey);
+    me.away = true;
+    z.savedLoadouts = async () => [];
+    z.sheetFor = () => ({});
+    const io = { batches: 0, reads: 0, loseReply: false, proofFailures: 0 };
+    z.state.storage = {
+      sql: { exec: (q, ...args) => db.prepare(q).all(...args) },
+      transactionSync(fn) {
+        db.exec('BEGIN');
+        try { fn(); db.exec('COMMIT'); }
+        catch (e) { db.exec('ROLLBACK'); throw e; }
+      },
+      sync: async () => {},
+    };
+    const exec = D1.batch;
+    z.env = { DB: {
+      prepare(q) {
+        if (/FROM player_items WHERE pubkey = \? AND container = \? ORDER BY/.test(q)) io.reads++;
+        if (q.includes('RETURNING token') && io.proofFailures > 0) {
+          io.proofFailures--;
+          return { bind: () => ({ first: async () => { throw Error('receipt unavailable'); } }) };
+        }
+        if (q.startsWith('UPDATE player_items SET container=json_extract')) io.moveSQL = q;
+        return D1.prepare(q);
+      },
+      async batch(stmts) {
+        io.batches++;
+        db.exec('BEGIN');
+        let result;
+        try { result = await exec(stmts); db.exec('COMMIT'); }
+        catch (e) { db.exec('ROLLBACK'); throw e; }
+        if (io.loseReply) { io.loseReply = false; throw new Error('reply lost'); }
+        return result;
+      },
+    } };
+    const put = (id, kind = 'tin', place = '', owner = me.pubkey) => {
+      const c = { rowId: id, itemId: kind, equipped: false, condition: 100, serial: null };
+      db.prepare('INSERT INTO player_items(id,item_id,pubkey,container,acquired_at) VALUES(?,?,?,?,?)')
+        .run(id, kind, owner, place, Math.floor(Date.now() / 1000));
+      if (!place && owner === me.pubkey) me.items.push(c);
+      return c;
+    };
+    const rows = () => db.prepare('SELECT * FROM player_items ORDER BY id').all();
+    const bench = async (action, rows) => { await handleBench(z, me, { action, rows }); return frames.filter(f => f.t === 'bench').at(-1); };
+    return { z, me, io, db, put, rows, bench, frames };
+  }
+
+  await checkAsync('a paid item cannot be dropped after both the reply and receipt read fail', async () => {
+    const { db, z, me, put, io, rows, bench } = gateLedger();
+    try {
+      const pay = put('pay');
+      me.buying = { wants: [{ itemId: 'tail', cost: 1 }], paid: 0, escrow: [] };
+      io.loseReply = true;
+      io.proofFailures = 1;
+      await offerCore(z, me, pay, '');
+      assert.equal(io.batches, 1);
+      assert.equal(me.buying, undefined);
+      assert.deepEqual(me.items.map(c => c.itemId), ['tail']);
+      assert.match(await benchDrop(z, me, 'pay'), /isn't loose/);
+      assert.equal(z.ground.size, 0);
+      const id = rows()[0].id;
+      io.loseReply = true;
+      io.proofFailures = 3;
+      const vault = z.eventQueue.run(() => bench('vault', [id]));
+      let ran = false;
+      const later = z.eventQueue.run(async () => { ran = true; });
+      await assert.rejects(vault, /receipt unavailable/);
+      await assert.rejects(later, /receipt unavailable/);
+      assert.equal(ran, false, 'already queued work must not see the disputed pack');
+      await z.eventQueue.run(async () => {
+        assert.equal(me.items.length, 0);
+        assert.match(await benchDrop(z, me, id), /isn't loose/);
+        assert.deepEqual(rows().map(r => [r.id, r.container]), [[id, 'vault']]);
+      });
+      assert.equal(io.batches, 2, 'recovery never reissues a write batch');
+    } finally { db.close(); }
+  });
+
+  await checkAsync('cancelling an unconfirmed transfer fences a late batch', async () => {
+    const { db, z, me, put, rows, bench } = gateLedger();
+    try {
+      put('a');
+      const batch = z.env.DB.batch;
+      let late;
+      z.env.DB.batch = async ops => { late = ops; throw Error('timeout'); };
+      await assert.rejects(bench('vault', ['a']), /timeout/);
+      z.env.DB.batch = batch;
+      await assert.rejects(batch(late));
+      assert.deepEqual(rows().map(c => c.container), ['']);
+      assert.equal(me.items.length, 1);
+      await bench('vault', ['a']);
+      assert.equal(rows()[0].container, 'vault');
+    } finally { db.close(); }
+  });
+
+  await checkAsync('the floor and its receipt survive a failed write, cold recovery and a later pickup', async () => {
+    const { db, z, me, put, rows } = gateLedger();
+    try {
+      const pay = put('pay');
+      z.world.itemTemplates.set('hunters-journal', { id: 'hunters-journal', name: 'a book', slot: '', rarity: 'common' });
+      z.packRoom = z.hasRoom = () => false;
+      z.ground.set('gate', ['tin']);
+      z.groundInstances.set('gate', [{ itemId: 'hunters-journal', journalId: 'old' }]);
+      me.buying = { wants: [{ itemId: 'sword', cost: 1 }, { itemId: 'hunters-journal', cost: 1 }], paid: 0, escrow: [] };
+      const storage = z.state.storage;
+      await z.persist();
+      db.exec("CREATE TRIGGER stop_floor BEFORE INSERT ON sim_kv WHEN NEW.k='b:meta' BEGIN SELECT RAISE(ABORT,'floor fault'); END");
+      await assert.rejects(offerCore(z, me, pay, ''), /floor fault/);
+      assert.equal(rows().length, 0);
+      assert.equal(me.items.length, 0);
+      assert.deepEqual(z.ground.get('gate'), ['tin']);
+      assert.equal(z.groundInstances.get('gate').length, 1);
+      const delivery = JSON.parse(db.prepare('SELECT delivery FROM gate_transfers').get().delivery);
+      const journal = delivery.items[1].jid;
+      assert.ok(journal);
+      const wake = async () => {
+        const fresh = new ZoneDO({ storage }, z.env);
+        fresh.world = z.world;
+        const saved = loadSim(storage, fresh.sim);
+        fresh.savedAt = saved.savedAt;
+        fresh.gateDelivery = saved.gateDelivery;
+        fresh.ground = new Map(Object.entries(saved.ground));
+        fresh.groundInstances = new Map(Object.entries(saved.groundInstances));
+        await recoverGate(fresh);
+        return fresh;
+      };
+      assert.deepEqual(loadSim(storage, newCache()).ground.gate, ['tin'], 'the failed receipt rolled back the pile');
+      db.exec('DROP TRIGGER stop_floor');
+      const live = await wake();
+      assert.equal(live.savedAt, z.savedAt, 'recovery keeps the catch-up clock');
+      assert.deepEqual(live.ground.get('gate'), ['tin', 'sword']);
+      assert.deepEqual(live.groundInstances.get('gate').map(i => i.journalId), ['old', journal]);
+      assert.equal(db.prepare('SELECT delivery FROM gate_transfers').get().delivery, null);
+      // Simulate a crash after the durable floor write and before clearing D1.
+      db.prepare('UPDATE gate_transfers SET delivery=?').run(JSON.stringify(delivery));
+      live.ground.get('gate').pop();
+      live.groundInstances.get('gate').pop();
+      await live.persist();
+      const again = await wake();
+      assert.deepEqual(again.ground.get('gate'), ['tin'], 'no second sword after pickup');
+      assert.deepEqual(again.groundInstances.get('gate').map(i => i.journalId), ['old']);
+      assert.equal(db.prepare('SELECT sold FROM keeper_known').get().sold, 1);
+    } finally { db.close(); }
+  });
+
+  await checkAsync('a lost storage acknowledgement cannot reapply a live floor delivery', async () => {
+    const { db, z, me, put } = gateLedger();
+    try {
+      const pay = put('pay');
+      z.packRoom = z.hasRoom = () => false;
+      me.buying = { wants: [{ itemId: 'sword', cost: 1 }], paid: 0, escrow: [] };
+      z.state.storage.sync = async () => { throw Error('sync interrupted'); };
+      await assert.rejects(offerCore(z, me, pay, ''), /sync interrupted/);
+      z.state.storage.sync = async () => {};
+      await z.eventQueue.run(async () => assert.deepEqual(z.ground.get('gate'), ['sword']));
+      assert.deepEqual(loadSim(z.state.storage, newCache()).ground.gate, ['sword']);
+    } finally { db.close(); }
+  });
+
+  await checkAsync('vault seals follow the AUTOINCREMENT high water after removal of the newest mint', async () => {
+    const { db, put, rows, bench } = gateLedger();
+    try {
+      db.exec("INSERT INTO mints(serial) VALUES (1),(2); DELETE FROM mints WHERE serial=2");
+      put('s1', 'sword'); put('s2', 'sword');
+      await bench('vault', ['s1', 's2']);
+      assert.deepEqual(rows().map(r => r.signed_serial), [3, 4]);
+      assert.deepEqual(db.prepare('SELECT loot_id FROM mints WHERE serial>2 ORDER BY serial').all().map(r => r.loot_id), ['s1', 's2']);
+    } finally { db.close(); }
+  });
+
+  await checkAsync('a gear swap reads only its lockbox and the move seeks rows by id', async () => {
+    const { db, z, me, put, io } = gateLedger();
+    try {
+      put('w', 'sword');
+      await benchStore(z, me, 'w', 'lockbox');
+      assert.equal(io.reads, 1);
+      const plan = db.prepare('EXPLAIN QUERY PLAN ' + io.moveSQL).all(1, '[]', 'me').map(r => r.detail);
+      assert.ok(plan.some(line => /SEARCH player_items.*\(id=\?\)/.test(line)), plan.join(', '));
+      assert.equal(plan.some(line => line.includes('idx_player_items_pubkey_container')), false);
+    } finally { db.close(); }
+  });
+
+  await checkAsync('a stack of 20 moves in one transaction, even after a lost reply or repeated click', async () => {
+    const { db, put, io, me, rows, bench } = gateLedger();
+    try {
+      const ids = Array.from({ length: 20 }, (_, i) => put('piece-' + i).rowId);
+      io.loseReply = true;
+      const frame = await bench('vault', ids);
+      assert.equal(io.batches, 1);
+      assert.equal(io.reads, 2, 'one read per container, including the redraw');
+      assert.equal(frame.sfx, 'box');
+      assert.equal(me.items.length, 0);
+      assert.equal(rows().filter(r => r.container === 'vault').length, 20);
+      await bench('vault', ids);
+      assert.equal(io.batches, 1, 'the old source no longer holds those rows');
+      await bench('take', ids);
+      await bench('take', ids);
+      assert.equal(io.batches, 2);
+      assert.deepEqual(me.items.map(x => x.rowId), ids);
+      assert.equal(rows().filter(r => r.container === '').length, 20);
+    } finally { db.close(); }
+  });
+
+  await checkAsync('an interrupted stack move and a stale source leave every other row untouched', async () => {
+    const { db, put, me, rows, bench } = gateLedger();
+    try {
+      put('a'); put('b'); put('c', 'tin', 'lockbox');
+      const before = rows();
+      db.exec("CREATE TRIGGER stop_move BEFORE UPDATE ON player_items WHEN OLD.id='b' BEGIN SELECT RAISE(ABORT,'interrupted'); END");
+      await assert.rejects(bench('vault', ['a', 'b', 'c']), /interrupted/);
+      assert.deepEqual(rows(), before);
+      assert.deepEqual(me.items.map(c => c.rowId), ['a', 'b']);
+      db.exec("DROP TRIGGER stop_move; UPDATE player_items SET pubkey='another' WHERE id='b'");
+      const stale = rows();
+      await assert.rejects(bench('vault', ['a', 'b']));
+      assert.deepEqual(rows(), stale, 'a stale owner aborts the whole database change');
+      db.exec("UPDATE player_items SET pubkey='me', container='lockbox' WHERE id='b'");
+      await assert.rejects(bench('vault', ['a','b']));
+      assert.equal(rows()[0].container, '');
+      await bench('vault', ['a','a','c']);
+      assert.deepEqual(rows().map(r => r.container), ['vault','lockbox','vault']);
+    } finally { db.close(); }
+  });
+
+  await checkAsync('a stack respects the gate, capacity, and the first refusal in click order', async () => {
+    const { db, z, me, put, rows, bench } = gateLedger();
+    try {
+      put('a', 'tin', 'vault'); put('b', 'tin', 'vault'); put('c', 'tin', 'vault');
+      z.gateServes = () => false;
+      await bench('take', ['a','b']);
+      await bench('stash', ['c']);
+      assert.ok(rows().every(r => r.container === 'vault'));
+      z.gateServes = () => true;
+      z.packRoom = s => s.items.length < 1;
+      const frame = await bench('take', ['c','a','b']);
+      assert.match(frame.note, /pack is full/);
+      assert.deepEqual(me.items.map(x => x.rowId), ['c']);
+      assert.deepEqual(rows().map(r => r.container), ['vault','vault','']);
+    } finally { db.close(); }
+  });
+
+  await checkAsync('keeper payment and overflow goods commit once together, including when the reply is lost', async () => {
+    const { db, z, me, put, rows, io } = gateLedger();
+    try {
+      const paid = put('pay');
+      z.packRoom = s => s.items.length < 2;
+      me.buying = { wants: Array.from({length: 20}, () => ({ itemId: 'tail', cost: 1 })), paid: 0, escrow: [] };
+      db.exec("CREATE TRIGGER stop_sale BEFORE INSERT ON player_items WHEN NEW.container='vault' BEGIN SELECT RAISE(ABORT,'interrupted'); END");
+      await assert.rejects(offerCore(z, me, paid, ''), /interrupted/);
+      assert.equal(rows().length, 1);
+      assert.equal(rows()[0].id, 'pay');
+      assert.deepEqual(me.items, [paid]);
+      assert.equal(me.buying.settling, false);
+      assert.equal(me.buying.paid, 0);
+      assert.equal(z.glut.get('tin'), undefined);
+      assert.equal(db.prepare('SELECT count(*) AS n FROM keeper_known').get().n, 0);
+      db.exec('DROP TRIGGER stop_sale');
+      io.loseReply = true;
+      io.reads = io.batches = 0;
+      await offerCore(z, me, paid, '');
+      assert.equal(io.batches, 1);
+      assert.equal(io.reads, 1);
+      assert.equal(me.buying, undefined);
+      assert.equal(me.items.length, 2);
+      assert.equal(rows().filter(r => r.container === 'vault').length, 18);
+      assert.ok(rows().every(r => r.item_id === 'tail' && r.signed_serial === null));
+      assert.equal(rows().length, 20);
+      assert.equal(db.prepare('SELECT sold FROM keeper_known').get().sold, 1);
+      assert.equal(z.glut.get('tin'), 1);
+      await offerCore(z, me, paid, '');
+      assert.equal(rows().length, 20);
+    } finally { db.close(); }
+  });
+
+  await checkAsync('failed seals leave no mint or deed, and retry preserves gear ownership and wear', async () => {
+    const { db, z, me, put, rows, bench } = gateLedger();
+    try {
+      const blade = put('blade', 'sword');
+      blade.condition = 61.25;
+      db.exec("CREATE TRIGGER stop_seal BEFORE UPDATE ON player_items BEGIN SELECT RAISE(ABORT,'interrupted'); END");
+      await assert.rejects(bench('vault', ['blade']), /interrupted/);
+      assert.equal(blade.serial, null);
+      assert.equal(blade.loreId, undefined);
+      assert.equal(db.prepare('SELECT count(*) AS n FROM mints').get().n, 0);
+      assert.equal(db.prepare('SELECT count(*) AS n FROM gear_deeds').get().n, 0);
+      db.exec('DROP TRIGGER stop_seal');
+      await bench('vault', ['blade']);
+      assert.equal(rows()[0].condition, 61);
+      assert.equal(rows()[0].signed_serial, 1);
+      assert.equal(rows()[0].container, 'vault');
+      assert.equal(rows()[0].lore_id, db.prepare('SELECT lore_id FROM gear_deeds').get().lore_id);
+      await bench('take', ['blade']);
+      assert.equal(me.items[0].serial, 1);
+      me.buying = { wants: [{ itemId: 'sword', cost: 1 }], escrow: [], paid: 0 };
+      await offerCore(z, me, me.items[0], '');
+      assert.equal(rows().length, 1);
+      assert.equal(rows()[0].signed_serial, 2);
+      assert.ok(db.prepare('SELECT voided_at FROM mints WHERE serial=1').get().voided_at);
+      assert.equal(me.items[0].serial, 2);
+    } finally { db.close(); }
+  });
+
+  await checkAsync('a vault-funded purchase redraws from the committed rows and cannot spend the same payment again', async () => {
+    const { handleTrade } = await import(pathToFileURL(output));
+    const { db, z, me, put, rows, io, frames } = gateLedger();
+    try {
+      me.trading = true;
+      const pay = put('boxed', 'tin', 'vault');
+      z.packRoom = () => false;
+      const cart = () => ({ wants: [{ itemId: 'tail', cost: 1 }], escrow: [], paid: 0 });
+      me.buying = cart();
+      await handleTrade(z, me, { action: 'offer', row: 'tin', src: 'vault' });
+      assert.equal(io.reads, 2, 'one lockbox and one vault read across selection, settlement and redraw');
+      assert.equal(io.batches, 1);
+      assert.deepEqual(rows().map(r => [r.item_id, r.container]), [['tail', 'vault']]);
+      const goods = frames.filter(f => f.t === 'trade').at(-1).goods;
+      assert.deepEqual(goods.vault.map(g => [g.id, g.n]), [['tail', 1]]);
+      me.buying = cart();
+      await offerCore(z, me, pay, 'vault');
+      assert.equal(io.batches, 1, 'the old payment is missing at re-tally');
+      assert.equal(rows().length, 1);
+    } finally { db.close(); }
+  });
+
+  await checkAsync('a keeper purchase with no free slots spills once after confirmed payment only', async () => {
+    const { db, z, me, put, rows, io } = gateLedger();
+    try {
+      const pay = put('pay');
+      z.packRoom = z.hasRoom = () => false;
+      z.stampFresh = z.armStrayDecay = () => {};
+      me.buying = { wants: [{ itemId: 'sword', cost: 1 }], paid: 0, escrow: [] };
+      db.exec("CREATE TRIGGER stop_payment BEFORE DELETE ON player_items BEGIN SELECT RAISE(ABORT,'blocked'); END");
+      await assert.rejects(offerCore(z, me, pay, ''), /blocked/);
+      assert.equal(rows().length, 1);
+      assert.equal(z.ground.get(me.roomId), undefined);
+      db.exec('DROP TRIGGER stop_payment');
+      io.loseReply = true;
+      await offerCore(z, me, pay, '');
+      assert.deepEqual(z.ground.get(me.roomId), ['sword']);
+      assert.equal(rows().length, 0);
+      assert.equal(me.items.length, 0);
+      assert.equal(me.buying, undefined);
+    } finally { db.close(); }
+  });
+
+  await checkAsync('a simultaneous mint cannot attach a different serial to vault gear', async () => {
+    const { db, z, me, put, rows, bench } = gateLedger();
+    try {
+      put('blade', 'sword');
+      const batch = z.env.DB.batch;
+      z.env.DB.batch = async ops => {
+        db.exec("INSERT INTO mints(loot_id) VALUES ('unrelated')");
+        return batch(ops);
+      };
+      await assert.rejects(bench('vault', ['blade']));
+      assert.equal(rows()[0].container, '');
+      assert.equal(me.items[0].serial, null);
+      assert.equal(db.prepare('SELECT count(*) AS n FROM mints').get().n, 1);
+      z.env.DB.batch = batch;
+      await bench('vault', ['blade']);
+      assert.equal(rows()[0].signed_serial, 2);
+      assert.equal(db.prepare('SELECT loot_id FROM mints WHERE serial=2').get().loot_id, 'blade');
+    } finally { db.close(); }
+  });
+
   await checkAsync('lockbox to vault clunks like every other move into a box (2026-10-24)', async () => {
     const { db, D1 } = sqliteD1();
+    seedGate(db);
     const z = new ZoneDO({}, {});
     z.env = { DB: D1 };
-    z.world = new Proxy({ itemTemplates: new Map([['tin', { id: 'tin', name: 'a tin', slot: '', rarity: 'common', weight: 1 }]]), entryRooms: new Set(['gate']) },
+    z.world = new Proxy({ zone: 'door', itemTemplates: new Map([['tin', { id: 'tin', name: 'a tin', slot: '', rarity: 'common', weight: 1 }]]), entryRooms: new Set(['gate']) },
       { get: (t, k) => k in t ? t[k] : (typeof k === 'string' ? (t[k] = new Map()) : undefined) });
     z.inGatehouse = new Set(['me']);
     const frames = [];
@@ -4261,20 +4648,20 @@ try {
   // without first fetching it to the pack.
   await checkAsync('a piece in the lockbox can be wielded and mended from where it rests (2026-11-07)', async () => {
     const mkWorld = () => {
-      const rows = new Map([['bx', { id: 'bx', item_id: 'maul', container: 'lockbox', condition: 60, acquired_at: 5 }], ['bt', { id: 'bt', item_id: 'tin', container: 'lockbox', condition: 100, acquired_at: 5 }]]);
-      const DB = { prepare: (q) => ({ bind: (...a) => ({
-        all: async () => ({ results: [...rows.values()].filter((r) => r.container === a[1]) }),
-        run: async () => {
-          if (/SET container = '', equipped = 0/.test(q)) { const r = rows.get(a[1]); if (!r || r.container !== a[3]) return { meta: { changes: 0 } }; r.container = ''; }
-          if (/SET container = \?, equipped = 0/.test(q)) rows.get(a[2]).container = a[0];
-          return { meta: { changes: 1 } };
-        },
-      }) }) };
-      rows.set('sw', { id: 'sw', item_id: 'sword', container: '', condition: 100, acquired_at: 5 });
+      const { db, D1: DB } = sqliteD1();
+      seedGate(db);
+      const rows = {
+        get: id => db.prepare('SELECT * FROM player_items WHERE id=?').get(id),
+        set: (id, r) => db.prepare("INSERT INTO player_items(id,pubkey,item_id,container,condition,acquired_at,equipped) VALUES (?,'p',?,?,?,?,?)")
+          .run(id, r.item_id, r.container, r.condition, r.acquired_at, r.equipped ? 1 : 0),
+      };
+      rows.set('bx', { item_id: 'maul', container: 'lockbox', condition: 60, acquired_at: 5 });
+      rows.set('bt', { item_id: 'tin', container: 'lockbox', condition: 100, acquired_at: 5 });
+      rows.set('sw', { item_id: 'sword', container: '', condition: 100, acquired_at: 5, equipped: true });
       const itemTemplates = new Map([['maul', { id: 'maul', name: 'a studded maul', slot: 'weapon', traits: '' }], ['tin', { id: 'tin', name: 'a tin of dry cigarettes', slot: '' }], ['sword', { id: 'sword', name: 'a short sword', slot: 'weapon', traits: '' }]]);
       const sent = [];
       const s = { pubkey: 'p', roomId: 'r', items: [] };
-      const z = { env: { DB }, world: { itemTemplates, entryRooms: new Set() }, gateServes: () => false, gateRefusal: (_s, m) => m, foodCapped: () => false, torchCapped: () => false, dressingCapped: () => false, packRoom: () => true, packCap: () => 20,
+      const z = { gateToken: '', env: { DB }, world: { zone: 'door', itemTemplates, entryRooms: new Set() }, gateServes: () => false, gateRefusal: (_s, m) => m, foodCapped: () => false, torchCapped: () => false, dressingCapped: () => false, packRoom: () => true, packCap: () => 20,
         equippedItem: (ss, slot) => { const c = ss.items.find((k) => k.equipped && itemTemplates.get(k.itemId).slot === slot); return c ? { carried: c, tmpl: itemTemplates.get(c.itemId) } : null; },
         hasRoom: () => true, isGear: () => true, stackable: () => false, inCombat: () => false, carriesLight: () => false, send: (_s, m) => sent.push(m), sendCtx: () => {},
         findCarried: (ss, arg) => ss.items.find((c) => itemTemplates.get(c.itemId).name.includes(arg)) ?? null,
@@ -4294,7 +4681,7 @@ try {
     assert.match(await benchEquip(w.z, w.s, 'bx'), /pack is full/, 'no room in the pack, it stays put');
     assert.equal(w.rows.get('bx').container, 'lockbox');
     // ...and what it replaces goes back into the box in its place.
-    const armed = () => { const w = mkWorld(); w.s.items.push({ rowId: 'sw', itemId: 'sword', equipped: true, condition: 100 }); return w; };
+    const armed = () => { const w = mkWorld(); w.s.items.push({ rowId: 'sw', itemId: 'sword', equipped: true, condition: 100, serial: null }); return w; };
     w = armed();
     assert.equal(await benchEquip(w.z, w.s, 'bx'), undefined);
     assert.ok(w.s.items.find((c) => c.rowId === 'bx')?.equipped, 'the maul in hand');

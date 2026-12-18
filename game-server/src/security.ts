@@ -29,9 +29,19 @@ export function dialId(pid: string | null, att: string | null): { pid: string | 
 export class EventQueue {
   private tail: Promise<unknown> = Promise.resolve();
   public pending = 0;
+  // Only set after an indeterminate write. Check at execution time so even
+  // work already queued behind the failed command cannot use stale state.
+  public recover?: () => Promise<void>;
   run<T>(work: () => Promise<T>): Promise<T> {
     this.pending++;
-    const result = this.tail.then(work);
+    const result = this.tail.then(() => {
+      const recover = this.recover;
+      if (!recover) return work();
+      return recover().then(() => {
+        if (this.recover === recover) this.recover = undefined;
+        return work();
+      });
+    });
     this.tail = result.catch(() => {});
     return result.finally(() => { this.pending--; });
   }

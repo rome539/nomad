@@ -386,6 +386,7 @@ export interface GroundInstance {
 
 // Everything the world needs to keep existing while nobody watches.
 export interface SimState {
+  gateDelivery?: string; // receipt committed atomically with the floor
   savedAt: number;
   creaturesAt?: Record<string, number>; // creature shard -> ms its blob last landed: the hunger a restart must still charge (B50)
   creatures: Creature[];
