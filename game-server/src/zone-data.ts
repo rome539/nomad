@@ -11087,6 +11087,7 @@ export const LIGHTNING_STRIKE_ODDS = 1 / 2000;
 // room a while. Not what is fighting, not what holds a post or its ground or
 // its water, not the dead that walk, and not the great things.
 export const LIGHTNING_SPOOK_MS = 20 * 60_000;
+export const HAZARD_SHY_MS = LIGHTNING_SPOOK_MS; // an animal a hazard hurt keeps off that room as long as the bolt's scatter (hazards.ts)
 export const LIGHTNING_STEEL_ODDS_PER_KG = 0.1;  // 15 kg of plate = 2.5x the pull
 export const LIGHTNING_BURN = 30;                // what the bolt does with no steel on you (never kills)
 export const LIGHTNING_STEEL_BURN_PER_KG = 5;    // ...and each kilo of steel adds this, uncapped

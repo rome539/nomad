@@ -20,6 +20,7 @@ import { MOUNTAIN_QUARTERS } from "./detail";
 import type { ZoneDO } from "./zone";
 import type { Session, EventState, Creature } from "./zone-types";
 import { pick, randInt, uuid, chance } from "./rng";
+import * as hazards from "./hazards";
 import * as den from "./den";
 import * as feverrat from "./feverrat";
 import * as grass from "./grass";
@@ -36,7 +37,7 @@ import {
   RAIN_TELEGRAPH_MS, RAIN_AFTERMATH_MS,
   LIGHTNING_BURST_ODDS, LIGHTNING_BURST_MIN_MS, LIGHTNING_BURST_MAX_MS, LIGHTNING_LULL_MIN_MS, LIGHTNING_LULL_MAX_MS, LIGHTNING_STRIKE_ODDS, LIGHTNING_STEEL_ODDS_PER_KG,
   STORM_SHOWER_ODDS, STORM_SETTLED_ODDS, STORM_BUILD_MIN_MS, STORM_BUILD_MAX_MS, STORM_PEAK_MIN_MS, STORM_PEAK_MAX_MS,
-  LIGHTNING_SPOOK_MS, ROOTED, GUARDIANS,
+  LIGHTNING_SPOOK_MS, ROOTED, GUARDIANS, VERMIN,
   STORM_FADE_MIN_MS, STORM_FADE_MAX_MS, STORM_RAINLESS_FADE_MS, STORM_MOVE_ODDS, STORM_RUMBLE_MIN_MS, STORM_RUMBLE_MAX_MS,
   LIGHTNING_BURN, LIGHTNING_STEEL_BURN_PER_KG, RAIN_SETTLED_ODDS, RAIN_SETTLED_AFTERMATH_MULT, RAIN_AFTER_SHARE, RAIN_AFTER_MAX_MS, AFTER_RAIN_CLEARS, RAINBOW_ODDS, RAINBOW_MS, REGION_LABELS,
   WX_GROW_ODDS, WX_SPREAD_ODDS, WX_RETREAT_ODDS, WX_WORLDWIDE_ODDS,
@@ -712,6 +713,11 @@ export function frozen(z: ZoneDO, roomId: string): boolean {
 let floodable: string[] | undefined;
 export function floodRooms(): string[] {
   return (floodable ??= [...Object.keys(FEN_RANKS), ...WOOD_WET]);
+}
+// ...and every room the standing water bites in: those, and the road's fords.
+let tollRooms: string[] | undefined;
+export function waterTollRooms(): string[] {
+  return (tollRooms ??= [...new Set([...ROAD_FORDS, ...floodRooms()])]);
 }
 export function fenUp(z: ZoneDO, roomId: string): boolean {
   const rank = FEN_RANKS[roomId];
@@ -2408,6 +2414,8 @@ async function tickScree(z: ZoneDO, now: number): Promise<void> {
       z.send(s, "The slope lets go under you — stone comes down, and the bruise of it stays.", "dmgin");
       z.sendStatus(s);
     }
+    hazards.hurtAnimals(z, { rooms: SCREE_ROOMS, bite: (r) => SCREE_ROOMS.has(r) ? SCREEFALL_BITE : 0, odds: SCREEFALL_ODDS,
+      line: "Stone comes down the slope onto {a}, and it scrambles clear." }, now); // and on the animals in it (1.3)
   }
   if (now < st.until) return;
   switch (st.phase) {
@@ -3112,15 +3120,7 @@ function lightningSpooks(z: ZoneDO, roomId: string, now: number): void {
     const id = c.templateId;
     if (SENTINELS.has(id) || ROOTED.has(id) || DROWNERS.has(id) || GUARDIANS.has(id) || BROODERS.has(id) || HOLLOW.has(id)) continue;
     if (z.world!.mobTemplates.get(id)?.is_boss) continue;
-    c.asleep = false;
-    c.sleepUntil = undefined;
-    c.eyeing = undefined;
-    c.eyeingAt = undefined;
-    c.avoids = [
-      ...(c.avoids ?? []).filter((a) => a.until > now && a.roomId !== roomId),
-      { roomId, until: now + LIGHTNING_SPOOK_MS },
-    ];
-    c.nextWanderAt = Math.min(c.nextWanderAt, now + randInt(1000, 4000));
+    hazards.flee(c, roomId, now, LIGHTNING_SPOOK_MS); // the same flight every hazard sends an animal on (hazards.ts)
   }
 }
 // THUNDER WITH NOTHING SEEN: the storm building, heard out to two grounds away.
@@ -3152,8 +3152,15 @@ async function stormBolt(z: ZoneDO, band: string, now: number): Promise<void> {
   }
   // ...and if no one, WHERE IT COMES DOWN: any open room of the ground, pulled
   // toward the steel standing in one.
-  let at = struck ? struck.roomId : rooms[rooms.length - 1];
+  // ...and if no one, an animal out on this ground, at the odds of a person with no steel on them (1.3).
+  let beast: Creature | undefined;
   if (!struck) {
+    find: for (const r of rooms) for (const c of z.creaturesInRoom(r)) {
+      if (!hazards.spared(z, c) && chance(LIGHTNING_STRIKE_ODDS)) { beast = c; break find; }
+    }
+  }
+  let at = struck ? struck.roomId : beast ? beast.roomId : rooms[rooms.length - 1];
+  if (!struck && !beast) {
     let total = rooms.length;
     for (const w of pull.values()) total += w;
     let roll = Math.random() * total;
@@ -3162,6 +3169,14 @@ async function stormBolt(z: ZoneDO, band: string, now: number): Promise<void> {
   lightningSpooks(z, at, now);
   const dist = groundsFrom(z, band);
   let saidHere = false;
+  if (beast) {
+    beast.hp = Math.max(1, beast.hp - LIGHTNING_BURN); // never kills, as it never kills a person with no steel on
+    const name = z.world!.mobTemplates.get(beast.templateId)?.name ?? "something";
+    if ([...z.sessions.values()].some((s) => s.roomId === at && underSky(z, s))) {
+      z.roomFeed(at, `Lightning comes down on ${name}, and the crack of it is the loudest thing you have ever heard.${hazards.staysPut(beast.templateId) ? "" : " It is up again and running before the light has gone."}`, undefined, false, "evt"); // a brooder keeps her nest, the drowned their water
+      saidHere = true;
+    }
+  }
   for (const s of [...z.sessions.values()]) {
     const d = dist.get(z.bandOf(s.roomId));
     if (d === undefined) continue; // off the open ground altogether: under the hill
@@ -3257,6 +3272,13 @@ async function tickRain(z: ZoneDO, now: number): Promise<void> {
         ? `The fen's channels are up — water to the knee, and every short way is drowned under it. [${hpLabel(s.hp, s.maxHp)}]`
         : `The standing water is up under the trees — to the knee, black and cold, and every low way is under it. [${hpLabel(s.hp, s.maxHp)}]`, "dmgin");
       z.sendStatus(s);
+    }
+    // ...and on the animals standing in it, on the same clock (1.3).
+    if (hazards.tollDue(z, now, WATER_TOLL_MS)) {
+      hazards.hurtAnimals(z, { rooms: waterTollRooms(), water: true, bite: (r) => {
+        const w = waterHere(z, r);
+        return w.ford ? SPATE_BITE : w.fen || w.marsh ? FEN_BITE : 0;
+      }, line: "{a} flounders in the water to the knee and makes for higher ground." }, now);
     }
   }
   await tickStorm(z, now);
@@ -3529,6 +3551,9 @@ async function tickBoil(z: ZoneDO, now: number): Promise<void> {
       z.send(s, `The river of rats breaks around your legs, biting as it goes. [${hpLabel(s.hp, s.maxHp)}]`, "dmgin");
       z.sendStatus(s);
     }
+    // ...and on any animal caught in it, the rats' own kind aside (1.3).
+    hazards.hurtAnimals(z, { rooms: [tideRoom], bite: (r) => r === tideRoom ? BOIL_BITE : 0, kills: true, spare: (id) => VERMIN.has(id),
+      line: "The rats break over {a}, biting as they go.", death: "The rats pull {a} down, and go on over it." }, now);
   }
   if (now < st.until) return;
   switch (st.phase) {
@@ -4105,6 +4130,8 @@ async function tickCold(z: ZoneDO, now: number): Promise<void> {
       z.send(s, "The ice gives under you — you go through to the knee, and the water is a shock that stays with you.", "dmgin");
       z.sendStatus(s);
     }
+    hazards.hurtAnimals(z, { rooms: FISHING_SURFACE, bite: (r) => FISHING_SURFACE.has(r) ? ICE_THAW_BITE : 0, odds: ICE_THAW_ODDS, water: true,
+      line: "The ice goes under {a}, and it scrambles out onto the bank." }, now); // and under the animals on it (1.3)
   }
   if (now < st.until) return;
   const inCold = (roomId: string) => (OUTDOOR_ROOMS.has(roomId) && wxCovers(z, "cold", roomId)) || deepRoom(z, roomId);
@@ -4875,6 +4902,9 @@ async function tickSea(z: ZoneDO, now: number): Promise<void> {
       ]), "dmgin");
       z.sendStatus(s);
     }
+    // ...and on the animals caught on the road under it (1.3).
+    hazards.hurtAnimals(z, { rooms: SEA_ROOMS.keys(), bite: (r) => seaUnder(z, r) ? SEA_BITE * (windy(z, r) ? WIND_SEA_CHOP_MULT : 1) : 0, kills: true, water: true,
+      line: "{a} is in the sea to the shoulder, and fighting it toward the high ground.", death: "The sea goes over {a}, and it does not come up." }, now);
   }
 
   if (level === seaShown) return;
