@@ -141,6 +141,7 @@ export interface Creature {
   roomId: string;
   hp: number;
   hunger: number; // 0..100; above HUNGRY_AT it starts hunting for food
+  fullSince?: number; // ms it reached full hunger and has not eaten since (hungerlog.ts: measured, read by nothing else)
   caveUntil?: number; // a cave dweller (CAVE_DWELLERS): when it gives up this cave for another
   noticeAt?: number;  // a slow noticer (SLOW_TO_NOTICE): the beat it finally answers the fight
   mobbedAt?: number;  // a mobbed owl (MOBBED_OWLS): when the crows last found it

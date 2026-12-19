@@ -75,7 +75,7 @@ try {
       for (const [c, due] of [[plain[1], true], [plain[2], false]]) {
         c.asleep = true;
         c.sleepUntil = due ? z.savedAt + Math.floor(gap / 2) : now + 3_600_000;
-        sleepers.set(c.id, due); sleptIn.set(c.id, c.roomId);
+        sleepers.set(c.id, { due, until: c.sleepUntil }); sleptIn.set(c.id, c.roomId);
       }
       steps = 0;
       checkpoints.length = 0;
@@ -97,10 +97,11 @@ try {
         assert.ok(z.world.rooms.has(c.roomId));
         if (gap > 0 && !inAir.has(c.id)) { assert.equal(c.target, null); if (c.hp > 1) healed++; else hurt++; }
       }
-      for (const [id, due] of sleepers) {
+      for (const [id, { due, until }] of sleepers) {
         const c = z.creatures.get(id);
         if (!c || gap === 0) continue;
-        if (due) assert.ok(!c.asleep, `a sleeper whose sleep ran out in the gap wakes (${c.templateId})`);
+        // it may doze off again later in the gap, as unwatched animals do now (2026-12-19), but never on the old sleep
+        if (due) assert.ok(!c.asleep || c.sleepUntil !== until, `a sleeper whose sleep ran out in the gap wakes (${c.templateId})`);
         else { assert.ok(c.asleep, 'a sleeper still due to sleep stays asleep'); assert.equal(c.roomId, sleptIn.get(id), 'and does not walk in its sleep'); }
       }
       // the night replay hunts and fights now (2026-12-04), so a few end it hurt
@@ -272,7 +273,7 @@ try {
         assert.ok(c.hunger >= 90, 'its hunger only climbed: ' + c.hunger);
         // waking part way through: it eats after it wakes, not before
         let wake; c = await run(2 * STEP, (c) => { c.asleep = true; wake = now - 2 * STEP + Math.floor(STEP * 1.5); c.sleepUntil = wake; restored.traces.get(room).push(body(now - 2 * STEP - 1000)); });
-        assert.ok(!c.asleep, 'it woke in the gap');
+        assert.ok(!c.asleep || c.sleepUntil !== wake, 'it woke in the gap'); // and may doze off again after its meal (2026-12-19)
         assert.equal(c.fed, 4, 'and ate once it was up');
         assert.ok(c.meal && c.meal.from >= wake, 'at a time after it woke');
       } finally {

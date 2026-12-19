@@ -38,6 +38,10 @@ try {
         "export * as T_badges from './badges';",
         "export * as T_settle from './settle';",
         "export * as T_slowlog from './slowlog';",
+        "export * as T_quiet from './quiet';",
+        "export * as T_hungerlog from './hungerlog';",
+        "export { naps as T_naps, waters as T_waters } from './ai';",
+        "export { NAPPERS as T_NAPPERS, CREATURE_HEAL_PER_MIN as T_HEAL_PER_MIN, WATER_ROOMS as T_WATER_ROOMS } from './zone-data';",
         "export { NIGHT_LIT as T_NIGHT_LIT, GATE_ROOMS as T_GATE_ROOMS } from './zone-data';",
         "export {accountFull as T_accountFull} from './lore';",
         "export * as T_jobs from './jobs';",
@@ -157,7 +161,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, sizeReport } = await import(pathToFileURL(output));
+  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, sizeReport } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -2852,7 +2856,7 @@ try {
     assert.match(a, /if \(creature\.hunger < deadEatsAt\(creature\.templateId\) && !gorging\) return;/, 'the live meal');
     // the far world: one gate for both clocks now (ai.feedsOnDead), run for real in scavenger-checks.mjs (2026-12-05)
     const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zs, /ai\.feedsOnDead\(this, c, true\);/, 'and the far world');
+    assert.ok(readFileSync(new URL('../src/quiet.ts', import.meta.url), 'utf8').includes('ai.feedsOnDead(z, c, true, at);'), 'and the far world, by day and overnight (quiet.ts)');
   });
   // 2026-11-08: a scavenger only ever noticed a body in the room next door; a
   // hungry one walks to the nearest within three rooms now.
@@ -4690,7 +4694,8 @@ try {
     c = mk(); ate(c, t, 'kill', 0);
     assert.equal(c.meal, undefined, 'a meal that took nothing off owes nothing');
     const zsrc = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.equal((zsrc.match(/ai\.digest\(this, (c|creature), (t|now)\)/g) ?? []).length, 3, 'the meal goes on wherever hunger does: the live beat, the slow world and the catch-up');
+    assert.equal((zsrc.match(/ai\.digest\(this, (c|creature), (t|now)\)/g) ?? []).length, 1, 'the meal goes on in the live beat');
+    assert.ok(readFileSync(new URL('../src/quiet.ts', import.meta.url), 'utf8').includes('ai.digest(z, c, to);'), 'and in the quiet life the slow world and the catch-up share (quiet.ts)');
   });
   // 2026-11-07: rats were finishing a wolf's body. A feeder smaller than the dead
   // takes its own size off it and leaves the rest.
@@ -4962,7 +4967,8 @@ try {
     for (const id of ['red-hind', 'feral-goat', 'mountain-hare', 'ptarmigan']) assert.ok(eatsAt(id) < 50, id + ' grazes before it is hungry');
     assert.equal(eatsAt('lynx'), 50, 'a hunter still eats when hungry');
     const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.equal((zs.match(/>= ai\.eatsAt\((c|creature)\.templateId\)\) ai\.creatureEatsHere\(/g) ?? []).length, 3, 'the live beat, the slow world and the catch-up all ask it');
+    assert.equal((zs.match(/>= ai\.eatsAt\((c|creature)\.templateId\)\) ai\.creatureEatsHere\(/g) ?? []).length, 1, 'the live beat asks it');
+    assert.ok(readFileSync(new URL('../src/quiet.ts', import.meta.url), 'utf8').includes('c.hunger >= ai.eatsAt(c.templateId)) ai.creatureEatsHere('), 'and the quiet life the slow world and the catch-up share');
   });
   // 2026-11-07: close looks and what a study finds wear the lore look, as the
   // last hand on found gear does; the study's own line and its count stay plain.
@@ -6155,7 +6161,9 @@ try {
     assert.ok(!seen.has('r4') && !seen.has('r5'), 'and stays within three rooms of its graves');
     assert.equal(rat.home, 'graves', 'its graves stay its own, which the fever goes by');
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.equal(zone.match(/nextWanderAt <= (?:t|now) && (?:\(!bossStands\(tmpl\) \|\| PATROLS\[tmpl\.id\]\)|!bossStands\(tmpl\)|\(!bossStands\(tmpl\) \|\| ai\.drakeAfield\(creature\) !== undefined\))/g)?.length, 3, 'beside a player, far from one and through a sleeping world');
+    assert.equal(zone.match(/nextWanderAt <= (?:t|now) && (?:\(!bossStands\(tmpl\) \|\| PATROLS\[tmpl\.id\]\)|!bossStands\(tmpl\)|\(!bossStands\(tmpl\) \|\| ai\.drakeAfield\(creature\) !== undefined\))/g)?.length, 1, 'beside a player');
+    const qsW = readFileSync(new URL('../src/quiet.ts', import.meta.url), 'utf8');
+    assert.ok(qsW.includes('(!bossStands(tmpl) || !!PATROLS[tmpl.id])') && qsW.includes('c.nextWanderAt <= at && mayWander(c, tmpl)'), 'far from one and through a sleeping world (quiet.ts)');
     const standing = { id: 'three-hound', is_boss: 1 };
     assert.equal(bossStands(standing), true, 'every other boss still stands where it lives');
   });
@@ -8559,7 +8567,7 @@ try {
     const zdText = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
     assert.match(zdText, /\["spawn-the-salt-widow@the-pan-house#343", "the-pan-house"\],\n\s+\["spawn-the-salt-widow@the-salt-pans#344", "the-salt-pans"\]/, 'the standing ones walk out with their homes');
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.equal((zone.match(/\(!DROWNERS\.has\(c\.templateId\) \|\| WALKING_DEAD\.has\(c\.templateId\)\)/g) || []).length, 2, 'the catch-up walk too');
+    assert.ok(readFileSync(new URL('../src/quiet.ts', import.meta.url), 'utf8').includes('(!DROWNERS.has(c.templateId) || WALKING_DEAD.has(c.templateId))'), 'the far world and the catch-up walk too (quiet.ts)');
     assert.match(zone, /\(!DROWNERS\.has\(creature\.templateId\) \|\| WALKING_DEAD\.has\(creature\.templateId\)\) && !SENTINELS/, 'the water-bound leave their water');
   });
 
@@ -10680,7 +10688,8 @@ try {
       assert.equal(await holdGround(lynx, lynx.wolf, now, flee), false, 'a lynx is not run off');
     } finally { crypto.getRandomValues = real; }
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.equal((zone.match(/groups\.holdGround\(this, /g) ?? []).length, 3, 'near, far, and the night replay (2026-12-04)');
+    assert.equal((zone.match(/groups\.holdGround\(this, /g) ?? []).length, 1, 'near');
+    assert.ok(readFileSync(new URL('../src/quiet.ts', import.meta.url), 'utf8').includes('await groups.holdGround(z, c, at)'), 'far, and the night replay (quiet.ts)');
   });
 
   check('mountain animals settle only on their own kind of ground, and every room has a kind', () => {
@@ -11019,8 +11028,9 @@ try {
 
     // The slow world leaves one in the air alone, in both of its loops.
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zone, /if \(c\.aloft !== undefined\) continue; \/\/ in the air/, 'the far world');
-    assert.match(zone, /private async catchUp\([^]*?\n        if \(c\.aloft !== undefined\) continue;\n/, 'the catch-up, the drake too (B3)');
+    assert.ok(readFileSync(new URL('../src/quiet.ts', import.meta.url), 'utf8').includes('if (c.aloft !== undefined) return;'), 'the quiet life leaves it alone, the drake too (B3)');
+    assert.match(zone, /private async catchUp\([^]*?await quiet\.quietLife\(this, c, tmpl, t - step, t, true, W\);/, 'the catch-up runs it');
+    assert.match(zone, /private async slowEcology\([^]*?await quiet\.quietLife\(this, c, tmpl, now - elapsedMs, now, false\);/, 'and so does the far world');
 
     // The lynx draws only from rooms with living prey close by, when any have it.
     const f = mk();
@@ -12774,7 +12784,7 @@ try {
   check('a cold on at login does not shut the grazing for the whole replayed night (2026-11-30)', () => {
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     const aiSrc = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
-    assert.match(zone, /ai\.creatureEatsHere\(this, c, true, t, true\)/, 'catchUp grazes under today\'s weather again');
+    assert.ok(readFileSync(new URL('../src/quiet.ts', import.meta.url), 'utf8').includes('ai.creatureEatsHere(z, c, true, at, replay)'), 'the replay grazes under today\'s weather again (quiet.ts)');
     assert.match(aiSrc, /if \(grazeHere && \(replay \|\| !events\.coldBites\(z, creature\.roomId\)\)\) \{/, 'the replay flag no longer passes the cold');
     assert.match(aiSrc, /export function creatureEatsHere\(z: ZoneDO, creature: Creature, silent: boolean, at = Date\.now\(\), replay = false\)/, 'live eating is no longer cold-checked by default');
   });
@@ -13321,8 +13331,10 @@ try {
     const zoneSrc = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     const cu = zoneSrc.slice(zoneSrc.indexOf('private async catchUp('), zoneSrc.indexOf('this.rustFloors(now, true);'));
     assert.ok(cu.length > 100, 'catchUp is async');
-    assert.match(cu, /await ai\.creatureMoves\(this, c, t, "wander", true\);/, 'each catch-up move is awaited');
-    assert.ok(!/void ai\.creatureMoves/.test(cu), 'no catch-up move is left parked');
+    const qs = readFileSync(new URL('../src/quiet.ts', import.meta.url), 'utf8');
+    assert.ok(cu.includes('await quiet.quietLife(this, c, tmpl, t - step, t, true, W);'), 'each animal of the replay is awaited');
+    assert.match(qs, /await ai\.creatureMoves\(z, c, at, "wander", true\);/, 'each catch-up move is awaited');
+    assert.ok(!/void ai\.creatureMoves/.test(cu + qs), 'no catch-up move is left parked');
     assert.match(zoneSrc, /await this\.runCatchUp\(\);/, 'and the wake waits for the catch-up');
     // ONE REPLAY, WHOLE OR NOT AT ALL (2026-12-04, from an outside review): a replay
     // that fails part way has changed the world without moving its clock, so it is
@@ -13343,19 +13355,19 @@ try {
     assert.match(zoneSrc, /if \(legacyBlob\) \{\s*await this\.persist\(true\);/, 'the old-save conversion keeps the clock');
     // A SLEEPER WAKES BEFORE IT WALKS (2026-12-04, same review): a sleeper whose time
     // ran out in the gap wandered off still asleep (scripts/test-catchup.mjs checks it live).
-    assert.match(cu, /if \(c\.asleep\) \{\s*if \(t < \(c\.sleepUntil \?\? 0\)\) continue;\s*c\.asleep = false;\s*c\.sleepUntil = undefined;/, 'the replay wakes a sleeper by the day clock\'s check');
+    assert.match(qs, /if \(c\.asleep\) \{\s*if \(at < \(c\.sleepUntil \?\? 0\)\) continue;\s*c\.asleep = false;\s*c\.sleepUntil = undefined;/, 'the replay wakes a sleeper by the day clock\'s check');
     // THE NIGHT HUNTS TOO (2026-12-04): the replay ran births and arrivals but never
     // the hunts and fights the slow clock runs, so a quiet night only ever added; and
     // a replay step (up to ~10 minutes) must give the tries and the bites the slow
     // clock's 30-second beats give over those minutes, or almost no catch ends in a kill.
-    for (const beat of ['worryPrey', 'rivalsFight']) assert.ok(cu.includes('await ai.' + beat + '(this, c, at)'), 'the night replay runs ' + beat);
-    for (const beat of ['holdGround', 'holdBody', 'mobEagle']) assert.ok(cu.includes('await groups.' + beat + '(this, c, at)'), 'the night replay runs ' + beat);
-    assert.match(cu, /const beats = Math\.max\(1, Math\.min\(CATCHUP_HUNT_BEATS_MAX, Math\.round\(step \/ SLOW_ECOLOGY_MS\)\)\);/, 'a step holds the slow clock\'s beats, capped for a long sleep');
-    assert.match(cu, /for \(let b = k \+ 1; hunted && c\.holding && c\.hp > 0 && b < beats; b\+\+\)/, 'a hold is bitten through on the beats left');
-    assert.match(cu, /if \(!hunted && c\.nextWanderAt <= t/, 'a beast that hunted does not also wander in the same sweep');
+    for (const beat of ['worryPrey', 'rivalsFight']) assert.ok(qs.includes('await ai.' + beat + '(z, c, at)'), 'the night replay runs ' + beat);
+    for (const beat of ['holdGround', 'holdBody', 'mobEagle']) assert.ok(qs.includes('await groups.' + beat + '(z, c, at)'), 'the night replay runs ' + beat);
+    assert.match(qs, /return Math\.max\(1, Math\.min\(CATCHUP_HUNT_BEATS_MAX, Math\.round\(ms \/ SLOW_ECOLOGY_MS\)\)\);/, 'a step holds the slow clock\'s beats, capped for a long sleep');
+    assert.match(qs, /hunted = \(ai\.mayWorry\(c\) && await ai\.worryPrey\(z, c, at\)\)/, 'a hold is bitten through first on every beat left');
+    assert.match(qs, /if \(!hunted && k === beats - 1 && c\.nextWanderAt <= at/, 'a beast that hunted does not also wander in the same beat');
     assert.match(cu, /this\.replaying = true;[\s\S]*finally \{\s*this\.replaying = false;\s*this\.replayWalks = null;/, 'always restore relay delivery and release replay walks');
-    assert.match(cu, /if \(hunt\) hunted = await hunt;/, 'a hunt finishes before the next beat');
-    assert.match(cu, /if \(defense\) hunted = await defense;/, 'a territorial chase finishes before the next beat');
+    assert.ok(qs.includes('(ai.mayHunt(c) && await ai.predation(z, c, at))'), 'a hunt finishes before the next beat');
+    assert.ok(qs.includes('(groups.mayHoldLand(z, c) && await groups.holdLand(z, c, at))'), 'a territorial chase finishes before the next beat');
 
     // THE CRAWL FALLS IN: the fall stays
     const LATE = 9e12; // past every earlier test's look clock (cavework keeps one for the whole cave)
@@ -15048,12 +15060,13 @@ try {
   });
   check("the catch-up charges each creature its own hunger, keeps wounds open and leaves birds in the air alone (B1-B3, 2026-12-11)", () => {
     const zs = readFileSync(join(root, "zone.ts"), 'utf8'), as = readFileSync(join(root, "ai.ts"), 'utf8');
-    const cu = zs.slice(zs.indexOf('private async catchUp('), zs.indexOf('this.rustFloors(now, true);'));
-    assert.ok(cu.includes("c.hunger = Math.min(HUNGER_MAX, c.hunger + ai.hungerRate(this, c, true) * mins);"), 'the drake and a starveling at their own rate (B1)');
+    const cu = readFileSync(join(root, "quiet.ts"), 'utf8');
+    assert.ok(zs.includes("await quiet.quietLife(this, c, tmpl, t - step, t, true, W);"), 'the catch-up runs the shared quiet life, as the replay');
+    assert.ok(cu.includes("const before = c.hunger, added = ai.hungerRate(z, c, replay) * mins;") && cu.includes("c.hunger = Math.min(HUNGER_MAX, before + added);"), 'the drake and a starveling at their own rate (B1)');
     assert.ok(!/SLOW_EATERS/.test(cu), 'not the flat one');
     assert.ok(as.includes("const cold = !sheltered && events.coldBites(z, creature.roomId)"), 'the replay never bills today\'s cold');
     assert.ok(cu.includes("if (!c.bleedTicks) c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);"), 'a bleeding thing does not heal overnight (B2)');
-    assert.ok(cu.includes("        if (c.aloft !== undefined) continue;\n"), 'the drake in the air is not fed off the summit floor (B3)');
+    assert.ok(cu.includes("  if (c.aloft !== undefined) return;"), 'the drake in the air is not fed off the summit floor (B3)');
   });
   check("a world loaded from its save replays the gap even with tabs parked, and charges the hunger a restart lost (B47, B50, 2026-12-11)", () => {
     const zs = readFileSync(join(root, "zone.ts"), 'utf8'), ss = readFileSync(join(root, "simstore.ts"), 'utf8');
@@ -15524,7 +15537,8 @@ try {
   check("the catch-up counts its work and who each phase added, since its timer always read 0ms (2026-12-13)", () => {
     const zs = readFileSync(join(root, "zone.ts"), 'utf8');
     const body = zs.slice(zs.indexOf("private async catchUp("), zs.indexOf("private async slowEcology("));
-    assert.ok(body.includes("W.tries++;") && body.includes("W.moves++;"), "the hunt tries and wanders are counted");
+    const qs = readFileSync(join(root, "quiet.ts"), 'utf8');
+    assert.ok(body.includes("await quiet.quietLife(this, c, tmpl, t - step, t, true, W);") && qs.includes("if (work) work.tries++;") && qs.includes("if (work) work.moves++;"), "the hunt tries and wanders are counted");
     for (const k of ["regrow", "arrivals", "herds", "conditions"]) assert.ok(body.includes(`counted("${k}"`), k + " is counted");
     assert.ok(body.includes("console.log(`catch-up work: "), "and the count is logged");
   });
@@ -15618,11 +15632,11 @@ try {
   });
   check("a night's catch-up asks the hunt beats only of animals that could take them, and the room index makes no pair per creature (2026-12-13)", () => {
     const zs = readFileSync(join(root, "zone.ts"), 'utf8'), as = readFileSync(join(root, "ai.ts"), 'utf8'), gs = readFileSync(join(root, "groups.ts"), 'utf8');
-    const body = zs.slice(zs.indexOf("private async catchUp("), zs.indexOf("private async slowEcology("));
-    for (const [g, f] of [["ai.mayWorry(c)", "ai.worryPrey"], ["ai.mayRival(c)", "ai.rivalsFight"], ["groups.mayHoldGround(this, c)", "groups.holdGround"], ["groups.mayHoldBody(this, c)", "groups.holdBody"], ["groups.mayMobEagle(this, c)", "groups.mobEagle"]])
-      assert.ok(body.includes(`(${g} && await ${f}(this, c, at))`), f + " is asked plainly first");
-    assert.ok(body.includes("!hunted && ai.mayHunt(c) && ai.predation(this, c, at)"), "only a potential hunter looks for prey after a failed hold");
-    assert.ok(body.includes("!hunted && groups.mayHoldLand(this, c) && groups.holdLand(this, c, at)"), "defending land comes last");
+    const body = readFileSync(join(root, "quiet.ts"), 'utf8');
+    for (const [g, f] of [["ai.mayWorry(c)", "ai.worryPrey"], ["ai.mayRival(c)", "ai.rivalsFight"], ["groups.mayHoldGround(z, c)", "groups.holdGround"], ["groups.mayHoldBody(z, c)", "groups.holdBody"], ["groups.mayMobEagle(z, c)", "groups.mobEagle"]])
+      assert.ok(body.includes(`(${g} && await ${f}(z, c, at))`), f + " is asked plainly first");
+    assert.ok(body.includes("(ai.mayHunt(c) && await ai.predation(z, c, at))"), "only a potential hunter looks for prey after a failed hold");
+    assert.ok(body.includes("|| (groups.mayHoldLand(z, c) && await groups.holdLand(z, c, at));"), "defending land comes last");
     // each guard is the beat's own first line, so a no from it is a no the beat would have given
     assert.match(as, /export async function rivalsFight[^{]*\{\s*if \(!RAT_RIVALS\.has\(creature\.templateId\)/, "rivals: same first line");
     assert.match(as, /export async function worryPrey[^{]*\{\s*if \(!creature\.holding\) return false;/, "worry: same first line");
@@ -16238,6 +16252,111 @@ try {
     assert.ok(replay.includes('await tickSnow(z, at);'), 'the snow is replayed with the rest of the sky');
     const gt = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
     assert.ok(gt.includes('until > Date.now() && !falling.includes(b)) add(b, "snow lying")'), 'the slate says lying only where it is not falling');
+  });
+
+  check('one set of quiet-life rules for the far world and the night replay; unwatched animals doze and drink, and a long step keeps pace (2026-12-19)', async () => {
+    // A long step holds the slow clock's beats, up to a day's gap at the live pace.
+    assert.equal(T_quiet.beatsIn(30_000), 1, 'the slow clock is one beat');
+    assert.equal(T_quiet.beatsIn(10 * 60_000), 20, 'a ten-minute replay step is twenty');
+    assert.equal(T_quiet.beatsIn(10 * 3_600_000 / 60), 20, 'a ten-hour gap keeps the live pace');
+    assert.equal(T_quiet.beatsIn(14 * 24 * 3_600_000 / 60), 20, 'and a longer one stays bounded, at a long night\'s cost');
+    // The body: a bird in the air untouched, a bleeder kept open, a whole one healing.
+    const z = new ZoneDO({}, {});
+    const tmpl = { id: 'test-thing', name: 'a test thing', max_hp: 100, is_boss: 0 };
+    z.world = { rooms: new Map([['moor', { id: 'moor', region: 'out' }]]), exits: new Map(), entryRooms: new Set(), mobTemplates: new Map([['test-thing', tmpl]]), itemTemplates: new Map() };
+    const mk = (extra) => ({ id: 'c' + Math.random(), templateId: 'test-thing', roomId: 'moor', hp: 50, hunger: 0, grudges: [], nextWanderAt: Number.MAX_SAFE_INTEGER, target: null, ...extra });
+    const t0 = Date.now();
+    const flier = mk({ aloft: 'moor' });
+    await T_quiet.quietLife(z, flier, tmpl, t0, t0 + 600_000, true);
+    assert.equal(flier.hp, 50, 'a bird in the air is in no room (B3)');
+    const bleeder = mk({ bleedTicks: 3 });
+    await T_quiet.quietLife(z, bleeder, tmpl, t0, t0 + 600_000, true);
+    assert.equal(bleeder.hp, 50, 'an open wound does not close unwatched (B2)');
+    const day = mk(), night = mk();
+    z.creatures.set(day.id, day); z.creatures.set(night.id, night);
+    await T_quiet.quietLife(z, day, tmpl, t0, t0 + 600_000, false);
+    await T_quiet.quietLife(z, night, tmpl, t0, t0 + 600_000, true);
+    assert.equal(day.hp, 50 + 10 * T_HEAL_PER_MIN, 'the far world heals by the minute');
+    assert.equal(night.hp, day.hp, 'and the night replay heals the same');
+    assert.equal(night.hunger, day.hunger, 'and bills the same hunger with no weather on');
+    // A doze stands for its stretch: one live beat seldom, a whole replay step's worth likely.
+    const napper = [...T_NAPPERS][0];
+    const real = crypto.getRandomValues; crypto.getRandomValues = (a) => { a.fill(a instanceof Uint32Array ? 2_147_483_648 : 0); return a; }; // every roll reads 0.5
+    try {
+      const a = mk({ templateId: napper, roomId: 'moor' }), b = mk({ templateId: napper, roomId: 'moor' });
+      T_naps(z, a, t0, 1, true);
+      T_naps(z, b, t0, 300, true);
+      assert.ok(!a.asleep, 'one live beat at the indoor odds does not lie it down');
+      assert.equal(b.asleep, true, 'ten minutes of beats at the same odds do');
+    } finally { crypto.getRandomValues = real; }
+    // Both clocks run the one function, and it runs the doze and the water.
+    const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    const qs = readFileSync(new URL('../src/quiet.ts', import.meta.url), 'utf8');
+    assert.ok(zs.includes('await quiet.quietLife(this, c, tmpl, t - step, t, true, W);'), 'the night replay');
+    assert.ok(zs.includes('await quiet.quietLife(this, c, tmpl, now - elapsedMs, now, false);'), 'the far world');
+    assert.ok(qs.includes('ai.naps(z, c, at, napTicks, replay);') && qs.includes('ai.waters(z, c, at, span, replay);'), 'unwatched animals doze and go for water (10.1)');
+    assert.ok(qs.includes('if (!hunted && k === beats - 1 && c.nextWanderAt <= at'), 'one wander step a stretch, as the replay always walked, so the morning wake costs what it did');
+  });
+
+  check('a long quiet beat still finds a drinker on time, the night replay drinks under no rain of today, and near animals doze by the real time between beats (2026-12-19)', async () => {
+    const water = [...T_WATER_ROOMS][0];
+    const z = new ZoneDO({}, {});
+    z.world = { rooms: new Map([[water, { id: water, region: 'wood' }]]), exits: new Map(), entryRooms: new Set(), mobTemplates: new Map(), itemTemplates: new Map() };
+    const now = Date.now();
+    const mk = () => ({ id: 'd' + Math.random(), templateId: 'capercaillie', roomId: water, home: water, hp: 10, hunger: 0, grudges: [], nextWanderAt: now + 600_000, target: null, thirstAt: now - 5 * 60_000 });
+    const short = mk(), long = mk();
+    z.creatures.set(short.id, short); z.creatures.set(long.id, long);
+    T_waters(z, short, now, 0);
+    assert.equal(short.wateringTo, undefined, 'five minutes overdue on the live beat is an old thirst, spread out again');
+    z.creatures.delete(short.id);
+    T_waters(z, long, now, 10 * 60_000);
+    assert.equal(long.wateringTo, water, 'but inside a ten-minute replay beat it is on time, and it goes for water');
+    const as = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    assert.ok(as.includes('if (!sheltered && events.raining(z, creature.roomId)) {'), 'the replay\'s drinkers are not held off by the rain at login');
+    const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.ok(zs.includes('ai.naps(this, creature, now, beatMul);'), 'beside a player the doze is rolled for the real time since the last beat, as far away');
+  });
+
+  check('the hourly hunger line says how long the hungry stay at full hunger, by kind, counts only (2026-12-19)', () => {
+    const c = { templateId: 'lynx', hunger: 99 };
+    T_hungerlog.markHunger(c, 98, 1, 0, 1000);
+    assert.equal(c.fullSince, undefined, 'not full, no stamp');
+    // a ten-minute replay step from 95 that adds 5: it crossed full right at the end
+    c.hunger = 100; T_hungerlog.markHunger(c, 95, 5, 0, 600_000);
+    assert.equal(c.fullSince, 600_000, 'crossing at the end of the step');
+    // an hour-long step from 90 adding 30: it crossed a third of the way in, not at the end
+    c.hunger = 100; T_hungerlog.markHunger(c, 90, 30, 1_000_000, 4_600_000);
+    assert.equal(c.fullSince, 2_200_000, 'stamped when it crossed, worked out from the step');
+    T_hungerlog.markHunger(c, 100, 30, 4_600_000, 8_200_000);
+    assert.equal(c.fullSince, 2_200_000, 'still full: the stamp stands');
+    c.hunger = 40; T_hungerlog.markHunger(c, 30, 10, 8_200_000, 8_300_000);
+    assert.equal(c.fullSince, undefined, 'cleared once it has eaten');
+    // ate and filled again inside one long step: it went in under full, so the wait starts again
+    c.fullSince = 5; c.hunger = 100; T_hungerlog.markHunger(c, 20, 200, 0, 1_000_000);
+    assert.equal(c.fullSince, 400_000, 'an old wait does not carry over a meal');
+    const old = { templateId: 'lynx', hunger: 100 }; T_hungerlog.markHunger(old, 100, 5, 7000, 8000);
+    assert.equal(old.fullSince, 7000, 'one full from an older save counts from the first bill');
+    const H = T_hungerlog.HUNGER_LOG_MS;
+    const now = Math.floor(Date.now() / H) * H + 10 * 60_000; // ten past the hour
+    const z = { creatures: new Map([
+      ['a', { templateId: 'lynx', hunger: 100, fullSince: now - 90 * 60_000 }],
+      ['b', { templateId: 'lynx', hunger: 100, fullSince: now - 30 * 60_000 }],
+      ['c', { templateId: 'lynx', hunger: 20 }],
+    ]) };
+    const lines = [], real = console.log;
+    console.log = (x) => lines.push(x);
+    try {
+      T_hungerlog.logHunger(z, now, 'test');
+      assert.equal(lines.length, 0, 'a wake writes no line of its own');
+      T_hungerlog.logHunger(z, now + 40 * 60_000, 'test');
+      assert.equal(lines.length, 0, 'not before the hour');
+      T_hungerlog.logHunger(z, now + 50 * 60_000, 'test');
+      T_hungerlog.logHunger(z, now + 55 * 60_000, 'test');
+    } finally { console.log = real; }
+    assert.equal(lines.length, 1, 'one line on the hour, not every tick');
+    assert.equal(lines[0].message, 'NOMAD_HUNGER');
+    assert.deepEqual(lines[0].kinds.lynx, [3, 2, 140, 140], 'alive, full, longest and middle minutes at full');
+    assert.deepEqual(Object.keys(lines[0]).sort(), ['at', 'build', 'full', 'hungers', 'kinds', 'message'], 'counts and kinds only, nothing about a player');
   });
 
   console.log(`\n${passed} regression checks pass`);

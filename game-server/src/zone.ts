@@ -85,6 +85,8 @@ import { publishEvent, publishScore, relayList } from "./relay";
 import * as gate from "./gate";
 import * as inspect from "./inspect";
 import * as ai from "./ai";
+import * as quiet from "./quiet";
+import * as hungerlog from "./hungerlog";
 import * as simstore from "./simstore";
 import { recoverGate, type Spill } from "./gate-ledger";
 import * as light from "./light";
@@ -173,7 +175,7 @@ import { FORGE_STOCK,
   DEEP_ROOMS, WARRENS_ROOMS, AMBIENCE, ROOM_AMBIENCE, MOTES, MOTES_ODDS, AMBIENT_COOLDOWN_MS, AMBIENT_ODDS, RECONNECT_GRACE_MS, SEAMLESS_RECONNECT_MS,
   GATEHOUSE_AMBIENT_COOLDOWN_MS, GATEHOUSE_AMBIENT_ODDS, GATEHOUSE_AMBIENT_CEILING_MS, KEEPER_DELAY_MIN_MS, KEEPER_DELAY_MAX_MS,
   DEEP_HEART, DEEP_DOOR_KEY, SURFACE_INTERVAL_MS, HEART_ROT_SEC, ALTAR_ROOMS,
-  SIM_RADIUS, SLOW_ECOLOGY_MS, CATCHUP_HUNT_BEATS_MAX, ESCAPE_TMPL,
+  SIM_RADIUS, SLOW_ECOLOGY_MS, ESCAPE_TMPL,
   LB_GENRES, LB_BOSS_PTS, LB_PVP_PTS, LB_ACCOUNT_PTS, LB_CHART_PTS,
   TRAIT_POOL, TRAIT_ROLL_ODDS, KEEN_BARE_BLEED_ODDS, WEAPON_CLASS_TRAIT, TRAIT_MATERIAL, materialOf, traitAdj, traitTell, playerBleedOdds,
   poseAtRoom, GUARD_SPOIL_ODDS, GUARD_SPOIL,
@@ -1509,7 +1511,7 @@ export class ZoneDO implements DurableObject {
       if (!tmpl) continue;
       const mins = Math.min(this.savedAt - at, CATCHUP_CAP_MS) / 60_000;
       if (!c.bleedTicks) c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);
-      if (ai.hungers(c.templateId)) c.hunger = Math.min(HUNGER_MAX, c.hunger + ai.hungerRate(this, c, true) * mins);
+      if (ai.hungers(c.templateId)) { const before = c.hunger, added = ai.hungerRate(this, c, true) * mins; c.hunger = Math.min(HUNGER_MAX, before + added); hungerlog.markHunger(c, before, added, at, this.savedAt); }
     }
     // Replaying every minute of a sleeping world made the first login exhaust
     // the DO's CPU budget. Reset then restored the same old save, so every
@@ -1541,103 +1543,17 @@ export class ZoneDO implements DurableObject {
     while (t < now) {
       const step = Math.min(stepMs, now - t);
       t += step;
-      const mins = step / 60_000;
       progress.step = ++W.steps;
       const sweepN = this.creatures.size;
 
+      // ONE SET OF RULES, LIVE AND OVERNIGHT (2026-12-19, audit 12.2): the same
+      // quiet life the slow clock runs (quiet.ts), on the replay's clock, in the
+      // slow clock's own beats - so the night dozes, drinks and hunts as the far
+      // world does by day (10.1), and walks one step a stretch, as it always did.
       for (const c of this.creatures.values()) {
         const tmpl = world.mobTemplates.get(c.templateId)!;
-        // A bird in the air is in no room, the drake included (B3): the live
-        // beat and the slow clock leave it alone, and the replay fed the drake
-        // off the summit's floor while it flew. It comes down when the world runs.
-        if (c.aloft !== undefined) continue;
-        c.target = null;
-        // A bleed pauses unwatched, and an open wound does not close (B2): as the slow clock.
-        if (!c.bleedTicks) c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);
-        // THE SHELTERED RATE ON PURPOSE. This replays hours that already
-        // happened, and the weather it would ask about is TODAY'S: billing a
-        // whole night at the cold rate because there happens to be a cold on
-        // when somebody logs in is a coincidence with a multiplier. The sim
-        // keeps no weather history, so the honest rate is the sheltered one.
-        // Everything else in the rate is the creature's own and true of every
-        // hour (B1): the drake's slow appetite, a starveling's fast one.
-        if (ai.hungers(c.templateId)) {
-          c.hunger = Math.min(HUNGER_MAX, c.hunger + ai.hungerRate(this, c, true) * mins);
-          ai.digest(this, c, t); // a meal already begun goes on, asleep or not
-        } else c.hunger = 0; // clears whatever the old rules already banked, so a live drowner isn't stuck "restless" forever
-        // Same "stays put" rule as the live tick: the drowned holds its water and
-        // brooders keep their nest, so the offline sim can't drift them out of
-        // their dens and pile three grapplers into one room while no one watches.
-        // A BOSS WITH A ROUTE WALKS IT (2026-08-02). Bosses stand where they
-        // live — the king in his hoard, the hound on its threshold — because a
-        // wandering boss would drift off the thing it guards. But the woodward
-        // guards a MAZE, and a maze's keeper standing still is a room, not a
-        // maze. So: is_boss still means "does not idly wander", and a boss that
-        // has a PATROLS route is exempt, because its route IS where it lives.
-        // No existing boss has a route, so nothing else changes.
-        // THE NIGHT HUNTS TOO (2026-12-04). The replay only ever added: births,
-        // herds, arrivals, regrowth, while the hunting and the fights stayed in
-        // the slow clock alone (2026-07-19). The same kill beats the slow clock
-        // runs, on the replay's clock; a beast that hunted or fought this sweep
-        // does not also wander off in it.
         if (c.hp <= 0 || !this.creatures.has(c.id)) continue; // killed earlier in this sweep
-        // A SLEEPER WAKES BEFORE IT WALKS (2026-12-04), by the day clock's own check
-        // (slowEcology): still asleep, it neither hunts nor wanders this sweep; its
-        // sleep run out, it wakes first. Before, a sleeper whose time ran out in the
-        // gap wandered off still marked asleep.
-        if (c.asleep) {
-          if (t < (c.sleepUntil ?? 0)) continue;
-          c.asleep = false;
-          c.sleepUntil = undefined;
-        }
-        // ONLY THE LIVING AND AWAKE START A MEAL, AND THE DEAD ARE EATEN TOO (2026-12-05
-        // audit). The replay fed before the checks above, so a sleeper ate the bait off
-        // the floor without waking, and it never ate carrion at all, so a body lying in
-        // the gap fed nothing. Now as the slow clock: the dead first, then the floor,
-        // once a sweep, on the sweep's time. (The loot scoop stays out: its grace is the
-        // real clock's.)
-        ai.feedsOnDead(this, c, true, t); // its own hunger gate, the gorge included (scavengerFeeds)
-        if (ai.hungers(c.templateId) && c.hunger >= ai.eatsAt(c.templateId)) ai.creatureEatsHere(this, c, true, t, true); // replay: today's cold doesn't shut the gap's grazing
-        const hunts = !tmpl.is_boss && c.templateId !== ESCAPE_TMPL; // as the slow clock: bosses are the fast beat's (the sleeping were passed over above)
-        // ONE STEP IS MANY BEATS (2026-12-04). The day clock gives a hunter a try
-        // every 30 seconds (SLOW_ECOLOGY_MS); a replay step covers up to ~10 minutes,
-        // so it gets the tries those minutes hold, each with its bites: a caught
-        // animal is finished over a few bites, one a beat (worryPrey), and a step
-        // that gave one bite and then ten minutes' healing let almost every caught
-        // animal live. The tries stop at the first hunt or fight, as a beat does.
-        // capped (CATCHUP_HUNT_BEATS_MAX): a long sleep's steps are hours wide, and
-        // 600 tries a beast would cost the first login its CPU (as 2026-10-01)
-        const beats = Math.max(1, Math.min(CATCHUP_HUNT_BEATS_MAX, Math.round(step / SLOW_ECOLOGY_MS)));
-        let hunted = false;
-        for (let k = 0; hunts && !hunted && k < beats && c.hp > 0 && this.creatures.has(c.id); k++) {
-          const at = t - step + Math.round((k + 1) * step / beats);
-          W.tries++;
-          hunted = (ai.mayWorry(c) && await ai.worryPrey(this, c, at));
-          const hunt = !hunted && ai.mayHunt(c) && ai.predation(this, c, at);
-          if (hunt) hunted = await hunt;
-          hunted = hunted || (ai.mayRival(c) && await ai.rivalsFight(this, c, at))
-            || (groups.mayHoldGround(this, c) && await groups.holdGround(this, c, at))
-            || (groups.mayHoldBody(this, c) && await groups.holdBody(this, c, at))
-            || (groups.mayMobEagle(this, c) && await groups.mobEagle(this, c, at));
-          const defense = !hunted && groups.mayHoldLand(this, c) && groups.holdLand(this, c, at);
-          if (defense) hunted = await defense;
-          for (let b = k + 1; hunted && c.holding && c.hp > 0 && b < beats; b++) {
-            if (!(await ai.worryPrey(this, c, t - step + Math.round((b + 1) * step / beats)))) break;
-          }
-        }
-        c.target = null; // nobody to fight out here once the beat is done
-        if (!hunted && c.nextWanderAt <= t && (!bossStands(tmpl) || PATROLS[tmpl.id]) && c.hp >= tmpl.max_hp * FLEE_BELOW
-            && !BROODERS.has(c.templateId) && (!DROWNERS.has(c.templateId) || WALKING_DEAD.has(c.templateId)) && !SENTINELS.has(c.templateId) && (!AGGRESSIVE.has(c.templateId) || ai.walksAnyway(c)) && !ROOTED.has(c.templateId)) {
-          // Silent catch-up runs with no one connected, so no ambush fires here.
-          // AWAITED, ONE CREATURE AT A TIME (2026-12-04). This was `void`: every move
-          // parks at its first await (arrivalHabits), so a long catch-up left every
-          // move of every sweep (60 sweeps x ~900 creatures, ~45,000) parked in memory
-          // at once until the loop ended. Measured on the local world: ~165 MB held
-          // after a 10-hour gap. That is what put the world server over its 128 MB at
-          // the first login after the nights of 12-03 and 12-04.
-          W.moves++;
-          await ai.creatureMoves(this, c, t, "wander", true);
-        }
+        await quiet.quietLife(this, c, tmpl, t - step, t, true, W);
       }
       W.sweep += this.creatures.size - sweepN;
       this.applyRot(t, true);
@@ -1685,51 +1601,12 @@ export class ZoneDO implements DurableObject {
   // SIM_RADIUS, and sound carries one room — the ring in between is empty.
   private async slowEcology(now: number, elapsedMs: number, liveRooms: Set<string>): Promise<void> {
     const world = this.world!;
-    const mins = elapsedMs / 60_000;
     for (const c of this.creatures.values()) {
       if (liveRooms.has(c.roomId)) continue;
       const tmpl = world.mobTemplates.get(c.templateId)!;
       if (tmpl.is_boss || c.templateId === ESCAPE_TMPL) continue; // always-live: the fast beat owns them
-      if (c.aloft !== undefined) continue; // in the air, in no room (flight.ts)
-      c.target = null; // nobody out here to fight — mirror of catchUp's rule
-      if (c.asleep) {
-        if (now < (c.sleepUntil ?? 0)) continue; // dead to the world, out here too
-        c.asleep = false;
-        c.sleepUntil = undefined;
-      }
-      if (!c.bleedTicks) c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);
-      if (c.hp >= tmpl.max_hp) c.phase = 0;
-      // Who eats at all lives in ai.hungers now — one predicate for all three
-      // hunger sites, because this exemption used to be written out by hand
-      // here and nowhere else.
-      if (ai.hungers(c.templateId)) { c.hunger = Math.min(HUNGER_MAX, c.hunger + ai.hungerRate(this, c) * mins); ai.digest(this, c, now); }
-      else c.hunger = 0;
-      if (c.grudges.length) {
-        const ms = ai.forgetMs(this, tmpl);
-        c.grudges = c.grudges.filter((g) => now - g.at < ms);
-      }
-      ai.feedsOnDead(this, c, true); // the same who-and-when as the live beat (the gorge included, 2026-12-05)
-      if (c.hunger >= ai.eatsAt(c.templateId)) ai.creatureEatsHere(this, c, true, now);
-      if (BROODERS.has(c.templateId)) ai.broodBirths(this, c, now);
-      // The hoarder works the FAR world too, and mostly there: the scoop refuses
-      // to run with a player in the room, so a thing that only collected inside
-      // the bubble would never collect at all. This is the beat that actually
-      // fills it — the deep quietly tidying itself into one walking pile while
-      // you're three corridors away. (Not in catchUp: that runs on simulated
-      // time and the scoop's grace/telegraph windows read the real clock, so a
-      // frozen world would yield one pickup for the whole gap either way.)
-      // ...AND THE SCAVENGERS DRAG GEAR OFF OUT HERE TOO (2026-12-05), for the same
-      // reason: it was the hoarder's alone, so gear that fell beyond the bubble lay
-      // there till someone walked near. Same grace, same nose-first beat, same cap,
-      // on this clock's real time; the replay still does not (as above).
-      if (HOARDERS.has(c.templateId) || haulsLoot(c.templateId)) ai.scavengerScoops(this, c);
-      // ...and two crawlers sharing a room out here fight for it too (rome,
-      // 2026-10-18: the far world is not frozen, so neither are they).
-      const hunted = (ai.mayWorry(c) && await ai.worryPrey(this, c, now)) || (ai.mayHunt(c) && await ai.predation(this, c, now)) || (ai.mayRival(c) && await ai.rivalsFight(this, c, now)) || (groups.mayHoldGround(this, c) && await groups.holdGround(this, c, now)) || (groups.mayHoldBody(this, c) && await groups.holdBody(this, c, now)) || (groups.mayMobEagle(this, c) && await groups.mobEagle(this, c, now)) || (groups.mayHoldLand(this, c) && await groups.holdLand(this, c, now));
-      if (!hunted && c.nextWanderAt <= now && (!bossStands(tmpl) || PATROLS[tmpl.id]) && c.hp >= tmpl.max_hp * FLEE_BELOW
-          && !BROODERS.has(c.templateId) && (!DROWNERS.has(c.templateId) || WALKING_DEAD.has(c.templateId)) && !SENTINELS.has(c.templateId) && (!AGGRESSIVE.has(c.templateId) || ai.walksAnyway(c)) && !ROOTED.has(c.templateId)) {
-        await ai.creatureMoves(this, c, now, "wander", true);
-      }
+      if (c.hp <= 0 || !this.creatures.has(c.id)) continue; // killed earlier this sweep
+      await quiet.quietLife(this, c, tmpl, now - elapsedMs, now, false); // the one set of rules (quiet.ts)
     }
   }
 
@@ -6606,7 +6483,9 @@ export class ZoneDO implements DurableObject {
         if (watcher) this.send(watcher, `${cap(tmpl.name)} bleeds — ${bd}. (${this.condition(creature)})`);
       }
       if (ai.hungers(creature.templateId)) {
-        creature.hunger = Math.min(HUNGER_MAX, creature.hunger + ai.hungerRate(this, creature) * tickMins);
+        const before = creature.hunger, added = ai.hungerRate(this, creature) * tickMins;
+        creature.hunger = Math.min(HUNGER_MAX, before + added);
+        hungerlog.markHunger(creature, before, added, now - stepMs, now); // for the hourly measure (hungerlog.ts)
         ai.digest(this, creature, now);
       } else creature.hunger = 0;
       // Time wears grudges away, each kind at its own pace (the boss never lets go).
@@ -6671,7 +6550,7 @@ export class ZoneDO implements DurableObject {
         // A rat that finds you resting may decide you're warm furniture.
         ai.ratCuddles(this, creature, now);
         // The small lives: warm blood dozes off in the quiet...
-        ai.naps(this, creature, now);
+        ai.naps(this, creature, now, beatMul); // rolled for the real time since the last beat, as the far world rolls it (2026-12-19)
         // ...the deer bark at a person crossing open ground under a full moon...
         ai.alarmWatch(this, creature, now);
         // ...the hyenas pad to water on their own clocks...
@@ -7134,6 +7013,7 @@ export class ZoneDO implements DurableObject {
     if (sinceTick < IDLE_TICK_MS / 2) this.memory.fastTicks++;
     this.memory.maxTickMs = Math.max(this.memory.maxTickMs, spent);
     if (Date.now() >= this.memory.nextMinute) this.logMemory("minute");
+    hungerlog.logHunger(this, Date.now(), BUILD_ID); // how long the hungry stay hungry, hourly (hungerlog.ts)
     if (spent >= TICK_SLOW_LOG_MS) console.log("SLOWTICK " + spent + "ms " + marks.join(" "));
   }
 

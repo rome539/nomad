@@ -3615,7 +3615,11 @@ export function deadRemembers(z: ZoneDO, creature: Creature, now: number): void 
   // wakes instantly (the striker's hit rides the existing unaware/ambush
   // multiplier — one heavy blow, never a coup de grace). The dead never
   // sleep: watch what still moves in the quiet hours and you know what it is.
-export function naps(z: ZoneDO, creature: Creature, now: number): void {
+// ticks: how many live beats (TICK_MS) this roll stands for - one in sight of
+// someone, a whole slow-clock beat's worth out of it (quiet.ts), so the odds of
+// lying up over the same minutes come out the same. sheltered: the night replay,
+// which bills no huddle off today's cold.
+export function naps(z: ZoneDO, creature: Creature, now: number, ticks = 1, sheltered = false): void {
     // SLEEPLESS never lies up. Walking in on a sleeper is the one free heavy
     // blow this world hands out — it is why the summit's animal was allowed to
     // sleep at all — and this is the one that is never there for it. Nothing
@@ -3650,8 +3654,9 @@ export function naps(z: ZoneDO, creature: Creature, now: number): void {
         : isNight(now) !== nocturnal ? NAP_ODDS_NIGHT_OUT : NAP_ODDS_DAY_OUT)
       : NAP_ODDS;
     // THE HUDDLE: in the cold, beside its own kind, it beds down sooner.
-    const huddle = events.coldBites(z, creature.roomId) && kinIn(z, creature, creature.roomId, false);
-    if (!chance(huddle ? Math.min(1, odds * HUDDLE_NAP_MULT) : odds)) return;
+    const huddle = !sheltered && events.coldBites(z, creature.roomId) && kinIn(z, creature, creature.roomId, false);
+    const each = huddle ? Math.min(1, odds * HUDDLE_NAP_MULT) : odds;
+    if (!chance(ticks <= 1 ? each : 1 - Math.pow(1 - each, ticks))) return;
     fallAsleep(z, creature, now);
   }
 
@@ -3681,7 +3686,11 @@ export function fallAsleep(z: ZoneDO, creature: Creature, now: number, gorged = 
   // in reach simply doesn't have the habit — the territory-leak law), drinks,
   // and heads home. One drinker at a hole at a time, and rain IS water.
   // Players who learn the rhythm own the ambush; so do the hyenas.
-export function waters(z: ZoneDO, creature: Creature, now: number): void {
+// span: how long the beat asking is (0 in sight of someone, a slow-clock or
+// replay beat's length out of it, quiet.ts), so a beat longer than the minute's
+// grace below still finds the animal on time. sheltered: the night replay, whose
+// hours are not under today's rain.
+export function waters(z: ZoneDO, creature: Creature, now: number, span = 0, sheltered = false): void {
     if (!DRINKERS.has(creature.templateId) || creature.target || creature.asleep) return;
     if (creature.wateringTo) {
       if (creature.roomId === creature.wateringTo) {
@@ -3714,11 +3723,11 @@ export function waters(z: ZoneDO, creature: Creature, now: number): void {
       return;
     }
     if (creature.thirstAt > now) return;
-    if (now - creature.thirstAt > THIRST_LATE_MS) {
+    if (now - creature.thirstAt > THIRST_LATE_MS + span) {
       creature.thirstAt = now + randInt(0, THIRST_MAX_MS); // overdue from an empty stretch: spread out, not all at once
       return;
     }
-    if (events.raining(z, creature.roomId)) {
+    if (!sheltered && events.raining(z, creature.roomId)) {
       creature.thirstAt = now + randInt(THIRST_MIN_MS, THIRST_MAX_MS);
       return;
     }

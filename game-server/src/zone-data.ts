@@ -994,8 +994,13 @@ export const SIM_RADIUS = 2;
 // empty or just that corner of it. Creatures entering a bubble are therefore
 // at most this stale — imperceptible, and no per-creature bookkeeping needed.
 export const SLOW_ECOLOGY_MS = 30_000;
-// The night replay's hunting tries per step, at most: a 10-hour night's 10-minute
-// steps hold 20 of the slow clock's beats, and a long sleep gets no more (2026-12-04).
+// The slow clock's beats in one stretch of the quiet life (quiet.ts), at most:
+// each beat an unwatched animal may doze, drink and hunt.
+// A replay is 60 steps, so 20 keeps a gap of up to 10 hours at the live slow
+// clock's pace; past that the steps coarsen. Measured 2026-12-19 on the local
+// world (test-catchup): at 48 a 14-day gap took 64 s against 3.8 s, nearly all of
+// it the extra wander steps, so the cap stays at 20 and the replay walks one
+// step a stretch, as it always did (quiet.ts).
 export const CATCHUP_HUNT_BEATS_MAX = 20;
 export const CREATURE_HEAL_PER_MIN = 1;
 // 0..100, counted in REAL wall-clock minutes (the tick advances it by elapsed,
