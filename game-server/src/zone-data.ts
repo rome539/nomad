@@ -10522,6 +10522,15 @@ export const MOON_KIND_ROOM: Record<string, [string, string]> = {
 };
 export const GREAT_TIDE_CREST_MULT = 2;  // the great moon's tide holds at the crest twice as long
 export const HARVEST_MEAL_MULT = 1.6;    // a grazing meal under the harvest moon, in hunger off and in healing
+// A FLOODED FEN OR WOOD-MARSH (audit 12.3): the water over the ground shuts the
+// grazing for everything but these, and feeds them better than dry ground does —
+// what the flood brings up is theirs, no grass needed.
+export const FLOOD_FEEDERS = new Set<string>(["grey-heron", "bittern", "otter", "dog-otter", "ford-eel", "silver-eel"]);
+export const FLOOD_MEAL_MULT = 1.6; // their meal in the flood, in hunger off
+// ...and the otters and the eels WALK to it, hungry (rome, 2026-12-19): none of
+// them lives by water that floods (14 to 29 rooms off), and the birds fly there.
+export const FLOOD_WALKERS = new Set<string>(["otter", "dog-otter", "ford-eel", "silver-eel"]);
+export const FLOOD_WALK_RANGE = 30; // the farthest eel's home is 29 rooms from the fen
 export const PALE_RARE_MULT = 4;         // every rare blood's chance at a birth or an arrival under the pale moon
 // ...and what the sky says when somebody asks after the moon in broad daylight.
 export const MOON_DAY = "You look for the moon and get the day instead. Whatever it is doing, it is doing it on the other side of that.";

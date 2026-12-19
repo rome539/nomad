@@ -82,7 +82,7 @@ import {
   TEST_FEINTS, TEST_FORGET_MS, TEST_RUSH_LINES,
   RAT_KING, WHITE_ROE, FEVER_RAT, bossStands, FEVER_GRAVES, RAT_KING_RATS, HOARD_HOLE, HOARD_HOLE_CAP,
   EAT_SHOW_MS, MEAL_MIN_MS, EAT_SAY_MIN_MS, EAT_SAY_MAX_MS, EAT_WORDS,
-  RIVAL_LINES, DROWNED_GOD, KING_WORDS, GOD_REMEMBERS_MS, HARVEST_MEAL_MULT, PALE_RARE_MULT,
+  RIVAL_LINES, DROWNED_GOD, KING_WORDS, GOD_REMEMBERS_MS, HARVEST_MEAL_MULT, FLOOD_FEEDERS, FLOOD_MEAL_MULT, FLOOD_WALKERS, FLOOD_WALK_RANGE, PALE_RARE_MULT,
   TRACE_LIFE_MS,
 } from "./zone-data";
 
@@ -1393,18 +1393,25 @@ export function shadowFollow(z: ZoneDO, session: Session, from: string, to: stri
 // THE BEAR'S WALK TO FOOD (OWN_FORAGE_ROOMS). Hungry and not standing on its own
 // feeding ground, it is pulled toward the nearest one; standing on it, it stays
 // there to eat; fed, the errand ends and the den pulls it home.
-function forageErrand(z: ZoneDO, creature: Creature, now: number): string | undefined {
+// THE OTTER'S AND THE EEL'S WALK TO THE FLOOD (FLOOD_WALKERS) is the same walk:
+// hungry, to the nearest fen or marsh room with its water up; it ends when the
+// water goes down.
+export function forageErrand(z: ZoneDO, creature: Creature, now: number): string | undefined {
   const own = OWN_FORAGE_ROOMS.get(creature.templateId);
-  if (!own || (creature.hunger ?? 0) < HUNGRY_AT) {
+  const flood = !own && FLOOD_WALKERS.has(creature.templateId);
+  if ((!own && !flood) || (creature.hunger ?? 0) < HUNGRY_AT) {
     creature.forageFor = undefined;
     return undefined;
   }
-  if (own.has(creature.roomId)) return (creature.forageFor = creature.roomId);
-  if ((creature.forageAt ?? 0) > now && creature.forageFor) return creature.forageFor;
+  const feeds = (room: string): boolean => own ? own.has(room) : floodedHere(z, room);
+  if (feeds(creature.roomId)) return (creature.forageFor = creature.roomId);
+  if ((creature.forageAt ?? 0) > now && creature.forageFor && feeds(creature.forageFor)) return creature.forageFor;
   creature.forageAt = now + HUNT_RECHECK_MS;
-  return (creature.forageFor = searchRooms(z, creature.roomId, OWN_FORAGE_RANGE, (out) => {
+  const goal: Iterable<string> = own ?? events.floodRooms().filter((room) => floodedHere(z, room));
+  if (!own && !(goal as string[]).length) return (creature.forageFor = undefined); // no water up anywhere: no walk to look for one
+  return (creature.forageFor = searchRooms(z, creature.roomId, own ? OWN_FORAGE_RANGE : FLOOD_WALK_RANGE, (out) => {
     let best: string | undefined, bestD = Infinity;
-    for (const id of own) { const d = out.get(id); if (d !== undefined && d < bestD) { bestD = d; best = id; } }
+    for (const id of goal) { const d = out.get(id); if (d !== undefined && d < bestD) { bestD = d; best = id; } }
     return best;
   }));
 }
@@ -1956,7 +1963,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       // instead of drifting blind and starving. Its place-fear (avoids) already
       // steered the exits, so it won't loop back into a room it just fled.
       const larder = !mark && grazer
-        ? exits.find((e) => forageGround(z, tmpl.id, e.to_room) && grass.has(z, tmpl.id, e.to_room, now))
+        ? exits.find((e) => floodFeeds(z, tmpl.id, e.to_room)) ?? exits.find((e) => !floodedHere(z, e.to_room) && forageGround(z, tmpl.id, e.to_room) && grass.has(z, tmpl.id, e.to_room, now))
         : undefined;
       const smells = mark ?? larder ?? exits.find((e) =>
         (z.ground.get(e.to_room) ?? []).some((id) => world.itemTemplates.get(id)?.lure),
@@ -2378,7 +2385,10 @@ export function creatureEatsHere(z: ZoneDO, creature: Creature, silent: boolean,
     // (rome, 2026-11-08): the vultures and bone-breakers ate the fan and never
     // left it for the real dead elsewhere. A scavenger lives on bodies now.
     // ...and on the mountain the grass is eaten down: a bare room feeds nothing (grass.ts).
-    const grazeHere = grazer && forageGround(z, creature.templateId, creature.roomId) && grass.has(z, creature.templateId, creature.roomId, at);
+    // A flooded fen or marsh shuts the grazing, and feeds the heron, the otter and the eel (floodFeeds).
+    // Not in the night replay: a flood standing at the wake is not the whole night's (as the cold, above).
+    const flood = !replay && floodedHere(z, creature.roomId), floodMeal = flood && FLOOD_FEEDERS.has(creature.templateId);
+    const grazeHere = floodMeal || (grazer && !flood && forageGround(z, creature.templateId, creature.roomId) && grass.has(z, creature.templateId, creature.roomId, at));
     // WEATHER KEYS THE FORAGE: a hard cold freezes the ground (nothing to
     // graze), and the mud after a good rain brings up more than the ground
     // usually gives. Carrion is carrion whatever the sky does.
@@ -2400,9 +2410,9 @@ export function creatureEatsHere(z: ZoneDO, creature: Creature, silent: boolean,
       const fedFrom3 = creature.hunger;
       // Under the harvest moon the ground gives more: a bigger meal, and more good of it.
       const harvest = grazeHere && fullMoonTonight(at) === "harvest";
-      creature.hunger = grazeHere && OWN_FORAGE_ROOMS.has(creature.templateId) ? Math.min(creature.hunger, OWN_FORAGE_MEAL_LEFT) : Math.min(creature.hunger, Math.max(0, creature.hunger - MEAL_GRAZE * (harvest ? HARVEST_MEAL_MULT : 1))); // a graze never eats into a banked meal
-      ate(creature, at, grazeHere ? "graze" : "scraps", fedFrom3 - creature.hunger);
-      if (grazeHere) grass.crop(z, creature.templateId, creature.roomId, at);
+      creature.hunger = grazeHere && OWN_FORAGE_ROOMS.has(creature.templateId) ? Math.min(creature.hunger, OWN_FORAGE_MEAL_LEFT) : Math.min(creature.hunger, Math.max(0, creature.hunger - MEAL_GRAZE * (floodMeal ? FLOOD_MEAL_MULT : harvest ? HARVEST_MEAL_MULT : 1))); // a graze never eats into a banked meal
+      ate(creature, at, grazeHere && !floodMeal ? "graze" : "scraps", fedFrom3 - creature.hunger); // an otter in the flood is not grazing
+      if (grazeHere && !floodMeal) grass.crop(z, creature.templateId, creature.roomId, at); // the flood's food is not the grass
       creature.hp = Math.min(tmpl.max_hp, creature.hp + (harvest ? Math.round(FORAGE_HEAL * Math.max(HARVEST_MEAL_MULT, events.mastOn(z) ? MAST_FORAGE_MULT : 1))
         : grazeHere && events.mastOn(z) ? Math.round(FORAGE_HEAL * MAST_FORAGE_MULT)
         : grazeHere && events.wrackIn(z, creature.roomId) ? Math.round(FORAGE_HEAL * WRACK_FORAGE_MULT)
@@ -2774,6 +2784,16 @@ export function forageGround(z: ZoneDO, templateId: string, roomId: string): boo
   if (own) return own.has(roomId);
   if (BROWSERS.has(templateId) && CRAG_ROOMS.has(roomId)) return true; // a goat browses the crags
   return FORAGE_ROOMS.has(roomId) || z.world!.entryRooms.has(roomId);
+}
+
+/** A fen or wood-marsh room with its water up (audit 12.3). Kept out of
+ *  forageGround on purpose: that answer is cached per world (herds.ts), and a flood comes and goes. */
+export function floodedHere(z: ZoneDO, roomId: string): boolean {
+  return events.fenUp(z, roomId) || events.woodMarshUp(z, roomId);
+}
+/** The flood feeds this animal here, now. */
+export function floodFeeds(z: ZoneDO, templateId: string, roomId: string): boolean {
+  return FLOOD_FEEDERS.has(templateId) && floodedHere(z, roomId);
 }
 
 export function releaseHold(z: ZoneDO, creature: Creature): void {

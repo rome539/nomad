@@ -9,7 +9,7 @@
 import type { ZoneDO } from "./zone";
 import { searchRooms } from "./room-distances";
 import type { Creature } from "./zone-types";
-import { forageGround, hungers, edibleBody, eatingNow, roomFor, markArrived } from "./ai";
+import { forageGround, floodFeeds, floodedHere, hungers, edibleBody, eatingNow, roomFor, markArrived } from "./ai";
 import { MOUNTAIN_QUARTER_ROOMS } from "./detail";
 import { cap, isNight } from "./zone-util";
 import * as beasts from "./beasts";
@@ -31,7 +31,8 @@ export function foodIn(z: ZoneDO, c: Creature, line: string, room: string): bool
   if ((SCAVENGERS.has(c.templateId) || SCAVENGERS.has(line)) && bodyIn(z, room)) return true;
   if (eats?.size && z.creaturesInRoom(room).some((o) => eats.has(o.templateId) && !o.hidden)) return true;
   // A bird that grazes and hunts both (the heron) flies to either (rome, 2026-11-08).
-  if (GRAZERS.has(c.templateId) || GRAZERS.has(line)) return forageGround(z, c.templateId, room);
+  if (floodFeeds(z, c.templateId, room) || floodFeeds(z, line, room)) return true; // the flood feeds the heron (audit 12.3)
+  if (GRAZERS.has(c.templateId) || GRAZERS.has(line)) return forageGround(z, c.templateId, room) && !floodedHere(z, room);
   if (eats?.size) return false;
   return bodyIn(z, room); // bodies, never the bone floors (rome, 2026-11-08)
 }

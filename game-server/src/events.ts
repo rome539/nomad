@@ -707,6 +707,12 @@ export function frozen(z: ZoneDO, roomId: string): boolean {
 
 // THE FEN WATER TABLE (5b): the fen's channels flood by rank, reading the
 // same sum the sea reads — high water is where the short ways are not.
+// Every room that can flood (the fen's channels and the wood's marsh), for a
+// hungry otter or eel looking for one up.
+let floodable: string[] | undefined;
+export function floodRooms(): string[] {
+  return (floodable ??= [...Object.keys(FEN_RANKS), ...WOOD_WET]);
+}
 export function fenUp(z: ZoneDO, roomId: string): boolean {
   const rank = FEN_RANKS[roomId];
   return rank !== undefined && seaLevel(z) >= rank;
