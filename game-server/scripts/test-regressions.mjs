@@ -1888,6 +1888,26 @@ try {
     const fl = readFileSync(join(root, 'flight.ts'), 'utf8');
     assert.ok(fl.includes('return forageGround(z, c.templateId, room) && !floodedHere(z, room);'), 'a grazing bird does not fly to a flooded room for grass');
   });
+  check('wet iron rusts faster: soaked twice the dry rate, standing in the water four times, only what you wear and wield, never under a roof (audit 2.2, 2026-12-19)', () => {
+    const real = coughing.weather.inWater;
+    try {
+      let water = false;
+      coughing.weather.inWater = () => water;
+      const z = { inGatehouse: new Set(), inDen: new Set() };
+      const me = { pubkey: 'p', roomId: 'moor' }, t = Date.now();
+      assert.equal(coughing.rustWet(z, me, t), 1, 'dry: the dry rate');
+      coughing.soak(me, t);
+      assert.equal(coughing.rustWet(z, me, t), 2, 'soaked through: twice');
+      water = true;
+      assert.equal(coughing.rustWet(z, me, t), 4, 'in the water: four times');
+      z.inDen.add('p');
+      assert.equal(coughing.rustWet(z, me, t), 2, 'behind your own door the water is not round your legs');
+      me.wetUntil = 0; z.inDen.clear(); water = false;
+      assert.equal(coughing.rustWet(z, me, t), 1, 'dried off: the dry rate again');
+    } finally { coughing.weather.inWater = real; }
+    const zs = readFileSync(join(root, 'zone.ts'), 'utf8');
+    assert.ok(zs.includes('* stuff * (c.equipped ? (wet ??= cough.rustWet(this, session, now)) : 1));'), 'the rust reads it, worn and wielded only: the pack keeps the dry rate');
+  });
   check('a hungry otter or eel walks to the nearest flood and stays in it; the night replay ignores a flood standing at the wake; an otter in the flood is eating, not grazing (2026-12-19 audit)', () => {
     const z = new ZoneDO({}, {});
     z.events = new Map();
@@ -14965,7 +14985,8 @@ try {
   check('the chill never builds or bites inside the Wayside Shelter or the Withy Hut (B15, 2026-12-11)', () => {
     const src = readFileSync(join(root, 'cough.ts'), 'utf8');
     assert.match(src, /\} else if \(!out && !SHELTER_ROOMS\.has\(s\.roomId\) && coldHere\(z, s\.roomId\)/, 'the chill skips the shelters');
-    assert.match(src, /z\.inDen\?\.has\(s\.pubkey\) \|\| SHELTER_ROOMS\.has\(s\.roomId\)\) return false; \/\/ under a roof/, 'and their roof keeps the rain off');
+    assert.match(src, /!!z\.inDen\?\.has\(s\.pubkey\) \|\| SHELTER_ROOMS\.has\(s\.roomId\);/, 'and their roof keeps the rain off');
+    assert.ok(src.includes('if (roofed(z, s)) return false; // under a roof'), 'the soaking asks the one roof check');
   });
   check('falling scree and the thawing ice never reach a wanderer in their den; a murrain on a line with no herd here ends (B17, 2026-12-11)', () => {
     const src = readFileSync(join(root, 'events.ts'), 'utf8');

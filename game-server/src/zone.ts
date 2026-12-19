@@ -6675,6 +6675,7 @@ export class ZoneDO implements DurableObject {
     // through. What you wear or wield has no floor; use breaks things.
     for (const session of this.sessions.values()) {
       if (this.outOfWorld(session)) continue; // the gatehouse is dry
+      let wet: number | undefined; // what you wear and wield, soaked or standing in the water (cough.rustWet), asked once and only if something worn can rust
       for (const c of [...session.items]) {
         const floorAt = c.equipped ? 0 : PACK_RUST_FLOOR;
         if (c.serial !== null) continue; // sealed: frozen whole
@@ -6694,7 +6695,7 @@ export class ZoneDO implements DurableObject {
         const damp = oiled("greased") ? GREASED_RUST_MULT
           : oiled("pitted") ? PITTED_RUST_MULT : 1;
         if (floorAt && c.condition <= floorAt) continue; // as low as the pack lets it go
-        await this.wear(session, c, t, RUST_PER_TICK * beatMul * damp * stuff); // wall-clock rust, not per-beat — a slow idle beat mustn't spare steel
+        await this.wear(session, c, t, RUST_PER_TICK * beatMul * damp * stuff * (c.equipped ? (wet ??= cough.rustWet(this, session, now)) : 1)); // wall-clock rust, not per-beat — a slow idle beat mustn't spare steel
         if (floorAt && c.condition < floorAt) c.condition = floorAt;
       }
     }

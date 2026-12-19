@@ -24,7 +24,7 @@ import * as campfire from "./campfire";
 import { underCover } from "./detail";
 import {
   WARM_ROOMS, SHELTER_ROOMS,
-  WET_DRY_MS, CHILL_BITE_MS, CHILL_FLOOR,
+  WET_DRY_MS, CHILL_BITE_MS, CHILL_FLOOR, WET_RUST_MULT, IN_WATER_RUST_MULT,
   COUGH_WATER_MS, COUGH_WATER_PER_MIN, COUGH_CHILL_AFTER_MS, COUGH_CHILL_PER_MIN, COUGH_SMOKE_PER_MIN,
   COUGH_WATER_LINES, COUGH_CHILL_LINES, COUGH_SMOKE_LINES, COUGH_DUST_LINES,
   FEVER_COUGH_PER_MIN, FEVER_COUGH_LINES,
@@ -71,11 +71,23 @@ export const weather = {
   inWater: (z: ZoneDO, roomId: string) => events.soaksYou(events.waterHere(z, roomId)), // the one water check (events.waterHere, 12.1)
 };
 
+// Under a roof: the gatehouse, your den, a shelter (B15). The one answer for the soaking and the rust.
+function roofed(z: ZoneDO, s: Session): boolean {
+  return z.inGatehouse.has(s.pubkey) || !!z.inDen?.has(s.pubkey) || SHELTER_ROOMS.has(s.roomId);
+}
+
+// HOW WET YOUR KIT IS, for the rust (audit 2.2): standing in the water, soaked
+// through, or dry. Under a roof the water is not round your legs.
+export function rustWet(z: ZoneDO, s: Session, now = Date.now()): number {
+  if (!roofed(z, s) && weather.inWater(z, s.roomId)) return IN_WATER_RUST_MULT;
+  return isWet(s, now) ? WET_RUST_MULT : 1;
+}
+
 // Is the water landing on you? The rain on open ground (not under the canopy,
 // not under a roof), and the water you are standing in (events.soaksYou: the tide,
 // the sea, the flooded fen and marsh, a ford up).
 function wetting(z: ZoneDO, s: Session): boolean {
-  if (z.inGatehouse.has(s.pubkey) || z.inDen?.has(s.pubkey) || SHELTER_ROOMS.has(s.roomId)) return false; // under a roof (the shelters too, B15)
+  if (roofed(z, s)) return false; // under a roof (the shelters too, B15)
   return (weather.raining(z, s.roomId) && !underCover(s.roomId)) || weather.inWater(z, s.roomId);
 }
 

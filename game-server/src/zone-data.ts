@@ -96,6 +96,12 @@ export const GEAR_FAILING_AT = 12; // falling past this = the urgent last-chance
 // stacked kit floor every hit to 1). Higher K = armor weaker; lower = stronger.
 export const ARMOR_K = 10;
 export const RUST_PER_TICK = 0.001; // per 2s tick while carried in the damp (~55h to rust away)
+// WET IRON RUSTS FASTER (audit 2.2, rome 2026-12-19): what you wear and wield,
+// soaked through (cough.isWet), rusts at WET_RUST_MULT, and standing in the water
+// at IN_WATER_RUST_MULT; the pack on your back keeps the dry rate (the water never
+// reaches it). Through MATERIAL_DAMP as ever: steel takes it all, stone none.
+export const WET_RUST_MULT = 2;
+export const IN_WATER_RUST_MULT = 4;
 export const PACK_RUST_FLOOR = 1; // a piece in the pack rusts down to here and stops: rust alone never breaks it (the gatehouse is dry)
 // THE THIRD RUST, and the only one that finishes the job. Carried steel rusts at
 // RUST_PER_TICK (~1.8/hour) and a den shelf at DEN_RUST_PER_HOUR (0.45, floored,
