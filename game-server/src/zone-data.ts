@@ -4788,6 +4788,18 @@ export const SNOW_AMBIENT = [
   "Your breath hangs in the snow-light, and the hill is too quiet to be only quiet.",
   "The snow takes every sound and keeps it.",
 ];
+// THE SNOW OFF THE MOUNTAIN (2026-12-18): the snow weather lies on every ground
+// it falls on, not the hill alone, and these say it where the mountain's lines
+// would name the wrong place.
+export const LOW_SNOW_LINES = [
+  " Snow lies over everything here, and every sound is wrapped and put away.",
+  " The ground is under snow, and nothing has crossed most of it.",
+];
+export const LOW_SNOW_AMBIENT = [
+  "Your breath hangs in the snow-light, and the land is too quiet to be only quiet.",
+  "The snow takes every sound and keeps it.",
+];
+export const LOW_MELT_LINE = " The snow is going — it slumps off everything at once, and the ground under it comes back black and running.";
 export const MELT_LINE = " The melt is on — the burns are up and running the colour of the hill, and the road will know it before long.";
 // THE ICE (5a). Cold freezes the still waters: fishing stops, and the thaw —
 // the cold's aftermath — is unsafe (a chance to go through the rotting ice).
@@ -11281,6 +11293,13 @@ export const FOG_TELEGRAPH_MS = 90_000; // the air goes milky from the fen up
 export const FOG_END_ODDS = 0.15;       // per WEATHER_STEP_MS: half lift within 50 min, one in twenty sits 3h
 export const FOG_AFTERMATH_MS = 2 * 60_000;
 export const FOG_WAKE_MULT = 0.5; // the fog swallows half of what would spot you
+// SNOW IS ITS OWN WEATHER (rome, 2026-12-18: the cold and the snow are two
+// things). It comes over the grounds like the fog and the rain, falls while it
+// holds, and lies after it stops for SNOW_PERSIST_MS before the thaw. The cold
+// is only the cold; the mountain's season is the one place they still meet.
+export const SNOW_TELEGRAPH_MS = 90_000;
+export const SNOW_END_ODDS = 0.1;          // per WEATHER_STEP_MS: half stop within ~65 min
+export const SNOW_AFTERMATH_MS = 2 * 60_000;
 // Cold snap (outdoors + deep): clear and bitter. Torches burn double-fast
 // (lit ones lose half their remaining flame when it bites; the lantern's oil
 // doesn't care), resting barely holds (half the ticks heal nothing), and the

@@ -188,7 +188,7 @@ const META_FIELDS = [
   "gateDelivery", "deathsOwed", "theftsOwed",
   "savedAt", "creaturesAt", "regrow", "roamRocks", "roamedGround", "finds", "nextFindAt", "altarHearts", "gibbetCut", "arrivals", "herds", "groups", "conditions", "condTrack", "openDoors", "doorCloseAt", "fenceOut", "fenceMats", "glut", "nextGlutAt",
   "bloodOn", "nextStoneAt", "nextBrandAt", "nextSmokeTorchAt", "nextCarrionAt", "rot", "inGatehouse", "inDen", "board", "stoneNames",
-  "campfires", "cacheSpent", "cacheRoom", "nextSurfaceAt", "events", "fishStock", "works", "nextWorksAt", "nextChainmanAt", "snowUntil",
+  "campfires", "cacheSpent", "cacheRoom", "nextSurfaceAt", "events", "fishStock", "works", "nextWorksAt", "nextChainmanAt", "snowUntil", "snowLow",
   "nests", "nextFenceChurnAt", "keeperBowl",
   "jobsTaken",
 ] as const satisfies readonly MetaField[];

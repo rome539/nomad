@@ -3028,7 +3028,7 @@ export function cmdSkies(z: ZoneDO, session: Session): void {
     return m <= 0 ? "now" : m < 90 ? `in ${m}m` : `in ${(m / 60).toFixed(1)}h`;
   };
   const lines = ["The skies:"];
-  for (const id of ["rain", "storm", "fog", "cold", "wind", "clouddown"]) {
+  for (const id of ["rain", "storm", "fog", "snow", "cold", "wind", "clouddown"]) {
     const st = z.events.get(id);
     if (!st || st.phase === "idle") { lines.push(`  ${id} — idle`); continue; }
     const where = !st.bands ? "EVERYWHERE (no ground list)"
@@ -3041,6 +3041,9 @@ export function cmdSkies(z: ZoneDO, session: Session): void {
   lines.push("", after.length ? "Wet after the rain:" : "Wet after the rain: none");
   for (const [k, v] of after) lines.push(`  ${k.slice(6)} — dry ${left(v.until)}`);
   lines.push("", z.snowUntil > now ? `Snow on the mountain: lies ${left(z.snowUntil)}` : "Snow on the mountain: none");
+  const low = Object.entries(z.snowLow ?? {}).filter(([, u]) => u > now);
+  lines.push(low.length ? "Snow below the mountain:" : "Snow below the mountain: none");
+  for (const [g, u] of low) lines.push(`  ${g} — lies ${left(u)}`);
   z.send(session, lines.join("\n"));
 }
 

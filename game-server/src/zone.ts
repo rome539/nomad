@@ -726,6 +726,7 @@ export class ZoneDO implements DurableObject {
   // what is written on it is not.
   public wallMarks = new Map<string, Set<string>>();
   public snowUntil = 0; // ms the mountain's snow lasts to — the season, persisted like the walk
+  public snowLow: Record<string, number> = {}; // the same, for every other ground the snow weather has fallen on (events.snowFalls)
   public riddleWrong = new Map<string, number>(); // the riddle door's patience, keyed "room:dir|pubkey" — PER WANDERER, so one person's wrong guesses never hand the hint to everybody (not persisted; the door forgets when the world sleeps)
   // THE TIDE DOOR'S SILL. The door's own state, witnessed by everyone: courses
   // of silt left, the beat between pries (per wanderer, so a crew digs faster
@@ -1225,6 +1226,7 @@ export class ZoneDO implements DurableObject {
         Object.entries(saved.trail ?? {}).map(([pk, rooms]) => [pk, new Set(rooms)] as const),
       );
       this.snowUntil = (saved.snowUntil as number) ?? 0;
+      this.snowLow = { ...((saved.snowLow as Record<string, number> | undefined) ?? {}) };
       this.board = saved.board ?? [];
       this.stoneNames = new Map(Object.entries(saved.stoneNames ?? {}));
       this.cacheSpent = new Map(Object.entries(saved.cacheSpent ?? {}));
@@ -1820,6 +1822,7 @@ export class ZoneDO implements DurableObject {
       events: Object.fromEntries(this.events),
       fishStock: Object.fromEntries(this.fishStock),
       snowUntil: this.snowUntil,
+      snowLow: Object.keys(this.snowLow).length ? { ...this.snowLow } : undefined,
       nests: Object.fromEntries(this.nests),
     };
     // Rows, not the blob (simstore.ts): only what changed since the last save
@@ -7300,7 +7303,7 @@ export class ZoneDO implements DurableObject {
     for (const [roomId, list] of this.traces) {
       // FRESH SNOW COVERS THE RECORD (5d): the mountain under snow lets its
       // prints go twice as fast — the season hides what walked it.
-      const snowedHere = this.snowUntil > now && this.world!.rooms.get(roomId)?.region === "mountain";
+      const snowedHere = events.snowed(this, roomId); // any ground under snow, not the mountain alone (2026-12-18)
       const lifeMult = snowedHere ? SNOW_TRACE_LIFE_MULT : 1;
       // ...and a body picked clean goes once its last meal is done (ai.scavengerFeeds).
       const alive = list.filter((t) => now - t.at < (TRACE_LIFE_MS[t.kind] ?? 0) * lifeMult

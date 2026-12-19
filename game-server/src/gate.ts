@@ -2725,6 +2725,8 @@ function skyWords(z: ZoneDO): Map<string, string[]> {
   // through their warning too, a minute before any of it reached the ground.
   // Rain always had its "rain coming"; the other three say so the same way.
   if (fog && fog.phase !== "aftermath") for (const b of fog.bands!) add(b, fog.phase === "telegraph" ? "fog coming" : "fog");
+  const snow = on("snow");
+  if (snow && snow.phase !== "aftermath") for (const b of snow.bands!) add(b, snow.phase === "telegraph" ? "snow coming" : "snow falling");
   const cold = on("cold");
   if (cold && cold.phase !== "aftermath") {
     const frost = cold.data === HARD_FROST ? "hard frost" : "cold";
@@ -2736,6 +2738,9 @@ function skyWords(z: ZoneDO): Map<string, string[]> {
   const cloud = z.events.get("clouddown");
   if (cloud && cloud.phase === "active") add("mountain", "cloud down");
   if (z.snowUntil > Date.now()) add("mountain", "snow lying");
+  // ...and lying where it is not falling any more (where it falls, "snow falling" says it).
+  const falling = snow && snow.phase !== "aftermath" ? snow.bands! : [];
+  for (const [b, until] of Object.entries(z.snowLow ?? {})) if (until > Date.now() && !falling.includes(b)) add(b, "snow lying");
   for (const [k, v] of z.events) {
     if (!k.startsWith("after:") || v.until <= Date.now()) continue;
     const b = k.slice(6);

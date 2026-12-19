@@ -53,7 +53,7 @@ import {
   CROWS_TELEGRAPH_MS, CROWS_ACTIVE_MS, CROWS_AFTERMATH_MS, CROWS_THROTTLE_MS,
   EXHALE_TELEGRAPH_MS, EXHALE_ACTIVE_MS, EXHALE_AFTERMATH_MS,
   SONG_TELEGRAPH_MS, SONG_ACTIVE_MS, SONG_AFTERMATH_MS, SONG_AFTER_WAKE_MULT,
-  FOG_TELEGRAPH_MS, FOG_END_ODDS, WEATHER_STEP_MS, WEATHER_REPLAY_STEP_MS, FOG_AFTERMATH_MS, FOG_WAKE_MULT,
+  SNOW_TELEGRAPH_MS, SNOW_END_ODDS, SNOW_AFTERMATH_MS, FOG_TELEGRAPH_MS, FOG_END_ODDS, WEATHER_STEP_MS, WEATHER_REPLAY_STEP_MS, FOG_AFTERMATH_MS, FOG_WAKE_MULT,
   COLD_TELEGRAPH_MS, COLD_END_ODDS, COLD_AFTERMATH_MS, COLD_TORCH_MULT, HARD_FROST_ODDS, HARD_FROST_END_ODDS, HARD_FROST,
   WIND_TELEGRAPH_MS, WIND_END_ODDS, WIND_AFTERMATH_MS, WIND_HEED_MULT,
   WIND_TORCH_GUTTER_ODDS, WIND_SEA_CHOP_MULT, WIND_CHILL_TORCH_MULT, WIND_CHILL_REST_SKIP,
@@ -86,7 +86,7 @@ import {
   MAST_TELEGRAPH_MS, MAST_ACTIVE_MIN_MS, MAST_ACTIVE_MAX_MS, MAST_AFTERMATH_MS, MAST_FORAGE_MULT, MAST_SPAWN_ROOMS, MAST_GROUND_CAP, MAST_AMBIENT,
   SCREEFALL_TELEGRAPH_MS, SCREEFALL_ACTIVE_MIN_MS, SCREEFALL_ACTIVE_MAX_MS, SCREEFALL_AFTERMATH_MS, SCREEFALL_BITE, SCREEFALL_ODDS, SCREE_ROOMS, SCREE_AMBIENT,
   WRACK_FORAGE_MULT,
-  SNOW_PERSIST_MS, SNOW_LINES, SNOW_AMBIENT, MELT_LINE, ICE_THAW_ODDS, ICE_THAW_BITE, ICE_LINES, FEN_RANKS, FEN_UP_LINE, WOOD_MARSH_UP_LINE, FEN_BITE, WATER_TOLL_MS,
+  SNOW_PERSIST_MS, SNOW_LINES, SNOW_AMBIENT, MELT_LINE, LOW_SNOW_LINES, LOW_SNOW_AMBIENT, LOW_MELT_LINE, ICE_THAW_ODDS, ICE_THAW_BITE, ICE_LINES, FEN_RANKS, FEN_UP_LINE, WOOD_MARSH_UP_LINE, FEN_BITE, WATER_TOLL_MS,
   PACK_TELEGRAPH_MS, PACK_ACTIVE_MIN_MS, PACK_ACTIVE_MAX_MS, PACK_AFTERMATH_MS,
   PACK_DOGS, PACK_WOLVES, PACK_HYENAS, PACK_HEAD_ODDS, PACK_HEADS_BAD,
   PACK_HEAD, PACK_DOG, PACK_WOLF, PACK_HYENA,
@@ -169,7 +169,7 @@ const POOL: [string, number, string][] = [
 // sky rolls apart from the world's events: one weather at a time, on a die of
 // its own, and a wet day still has the rut, the sea and the warrens going on
 // underneath it. "clear" is a ticket too - the roll that brings no weather.
-const SKY: [string, number][] = [["rain", 3], ["fog", 2], ["cold", 2], ["wind", 2], ["clear", 5]];
+const SKY: [string, number][] = [["rain", 3], ["fog", 2], ["cold", 2], ["snow", 2], ["wind", 2], ["clear", 5]];
 const SKY_ARCS = new Set(SKY.map(([id]) => id).filter((id) => id !== "clear"));
 
 // Which grounds are busy right now, so the roll can skip them. An arc on ANY
@@ -663,9 +663,22 @@ export function coldOnYou(z: ZoneDO, roomId: string): boolean {
   return coldBites(z, roomId) || heightCold(z, roomId);
 }
 
-// Is the mountain under its snow right now? The one persistent season.
+// Is snow lying on this room's ground right now? The mountain's is its own
+// season (snowUntil); every other ground keeps what the snow weather laid there
+// as it fell (snowLow, 2026-12-18) - the fortress walls included - and only on
+// open ground: a roof keeps it off, as it keeps off the rain and the fog.
 export function snowed(z: ZoneDO, roomId: string): boolean {
-  return z.snowUntil > Date.now() && z.world!.rooms.get(roomId)?.region === "mountain";
+  return snowedUntil(z, roomId) > Date.now();
+}
+function snowedUntil(z: ZoneDO, roomId: string): number {
+  if (z.world!.rooms.get(roomId)?.region === "mountain") return z.snowUntil;
+  const low = z.snowLow;
+  if (!low || !OUTDOOR_ROOMS.has(roomId)) return 0;
+  return low[wxGround(z, roomId)] ?? 0;
+}
+// Snow on a ground that is not the mountain: its own lines, which do not name the hill.
+function lowSnowed(z: ZoneDO, roomId: string): boolean {
+  return z.world!.rooms.get(roomId)?.region !== "mountain" && snowed(z, roomId);
 }
 
 // WHAT THE SKY OVER THIS ROOM IS DOING, WITHOUT ASKING WHETHER IT LANDS ON YOU.
@@ -948,7 +961,7 @@ const CLOUD_DOWN_LINE = " The cloud lies down over the mountain, and the hill st
 // the hour line carries the snow, rain or fog (weatherSky), the clause that only
 // says the same weather is not printed as well; any other news still is.
 export function saysWeather(clause: string, wx: "snow" | "rain" | "fog" | ""): boolean {
-  if (wx === "snow") return SNOW_LINES.includes(clause);
+  if (wx === "snow") return SNOW_LINES.includes(clause) || LOW_SNOW_LINES.includes(clause);
   if (wx === "rain") return clause === RAIN_ON_LINE;
   if (wx === "fog") return clause === FOG_ON_LINE || clause === CLOUD_DOWN_LINE;
   return false;
@@ -1201,6 +1214,8 @@ export function skyClause(z: ZoneDO, roomId: string): string {
   if (frozen(z, roomId)) return pick(ICE_LINES);
   if (fenUp(z, roomId)) return FEN_UP_LINE;
   if (woodMarshUp(z, roomId)) return WOOD_MARSH_UP_LINE;
+  // The snow lies here as it lies on the mountain, ahead of the weather over it.
+  if (lowSnowed(z, roomId)) return pick(LOW_SNOW_LINES);
   const nearRain = rainNearby(z, roomId);
   if (nearRain) return ` The sky is low and grey toward ${groundName(nearRain)}, and it is raining there.`;
   switch (wxPhase(z, "rain", roomId)) {
@@ -1213,6 +1228,7 @@ export function skyClause(z: ZoneDO, roomId: string): string {
     case "active": return FOG_ON_LINE;
     case "aftermath": return " The fog is thinning to rags.";
   }
+  if (wxPhase(z, "snow", roomId) === "telegraph") return " The sky has gone heavy and yellow-grey, and the air smells of snow.";
   switch (wxPhase(z, "cold", roomId)) {
     case "telegraph": return " The air is going glass-clear and bitter.";
     case "active": return " The cold has settled in hard. Nothing living wants to be out in it.";
@@ -1253,7 +1269,7 @@ function nightBand(band: 0 | 1 | 2 | 3 | 4): 0 | 1 | 2 {
 function skyVeil(z: ZoneDO, roomId: string): string | null {
   const mountain = z.world!.rooms.get(roomId)?.region === "mountain";
   if (mountain && phaseOf(z, "clouddown") === "active") return SKY_VEILED.cloud!;
-  if (mountain && z.snowUntil > Date.now()) return SKY_VEILED.snow!;
+  if (snowed(z, roomId)) return SKY_VEILED.snow!;
   const fog = wxPhase(z, "fog", roomId);
   if (fog === "active") return SKY_VEILED.fog!;
   // Thinning to rags: you get that something is up there and not which thing.
@@ -1406,6 +1422,7 @@ export function skyLook(z: ZoneDO, roomId: string, arg?: string): string | null 
   if (groundAsk && frozen(z, roomId)) return pick(ICE_LINES).trimStart();
   if (groundAsk && fenUp(z, roomId)) return FEN_UP_LINE.trimStart();
   if (groundAsk && woodMarshUp(z, roomId)) return WOOD_MARSH_UP_LINE.trimStart();
+  if (lowSnowed(z, roomId)) return pick(LOW_SNOW_LINES).trimStart(); // as the mountain's snow is said in its own block
   const nearRain = rainNearby(z, roomId);
   if (nearRain) return `Low grey cloud stands over ${groundName(nearRain)}, and the rain is coming down under it. Here the sky is only grey, and holding.`;
   switch (wxPhase(z, "rain", roomId)) {
@@ -1717,6 +1734,7 @@ export function eventAmbient(z: ZoneDO, roomId: string): string | null {
     if (phaseOf(z, "scree") === "active") return pick(SCREE_AMBIENT);
     if (snowed(z, roomId)) return pick(SNOW_AMBIENT);
   }
+  if (OUTDOOR_ROOMS.has(roomId) && lowSnowed(z, roomId)) return pick(LOW_SNOW_AMBIENT);
   if (crabsOn(z, roomId) === "active") return pick(CRAB_AMBIENT);
   if (region === "crossing" && eelRunOn(z, roomId)) return pick(EEL_RUN_AMBIENT);
   const p = wxPhase(z, "rain", roomId);
@@ -1869,12 +1887,14 @@ const WX_ARRIVE: Record<string, string> = {
   rain: "The rain reaches here from somewhere else, and in a moment it is coming down on everything.",
   fog: "Fog drifts in from somewhere else and settles, low and white, and the far side of everything goes.",
   cold: "The cold reaches here on a clear, hard air, and your breath starts to show.",
+  snow: "The snow reaches here from somewhere else, coming down thick and quiet, and the ground starts to whiten.",
   wind: "The wind reaches here, and every loose thing starts to talk.",
 };
 const WX_LEAVE: Record<string, string> = {
   rain: "The rain moves off somewhere else, and everything here is left dripping.",
   fog: "The fog drifts off, and the far side of things comes back.",
   cold: "The worst of the cold moves off, and the air here eases.",
+  snow: "The snow stops falling here and moves off. What came down lies where it fell.",
   wind: "The wind moves off, and everything here settles back to its own noise.",
 };
 // A WEATHER MOVES. Each step it holds, it may reach a ground next door or pull
@@ -1947,6 +1967,7 @@ export async function tickEvents(z: ZoneDO, now: number): Promise<void> {
   await tickExhale(z, now);
   await tickSong(z, now);
   await tickFog(z, now);
+  await tickSnow(z, now);
   await tickCold(z, now);
   await tickWind(z, now);
   await tickGloam(z, now);
@@ -1973,7 +1994,7 @@ export async function tickEvents(z: ZoneDO, now: number): Promise<void> {
 
 // THE SKY WHILE NOBODY WAS OUT IN IT (see WEATHER_REPLAY_STEP_MS). Only the
 // weather: the sky's roll and the rain (its storm and its wet ground with it),
-// the fog, the cold, the wind and the mountain's cloud. Run by catchUp, so the
+// the fog, the snow, the cold, the wind and the mountain's cloud. Run by catchUp, so the
 // world is empty - nobody hears any of it - and z.replaying keeps the lines off
 // the watchers' feed, which would otherwise get a night of weather in a burst.
 export async function replayWeather(z: ZoneDO, from: number, to: number, progress?: { weatherStep: number }): Promise<void> {
@@ -1985,6 +2006,7 @@ export async function replayWeather(z: ZoneDO, from: number, to: number, progres
       tickSkyRoll(z, at);
       await tickRain(z, at);
       await tickFog(z, at);
+      await tickSnow(z, at);
       await tickCold(z, at);
       await tickWind(z, at);
       await tickClouddown(z, at);
@@ -3990,6 +4012,54 @@ function coldSnows(z: ZoneDO, st: EventState): void {
   if (st.bands && !st.bands.includes("mountain")) return;
   if (z.snowUntil < st.until + SNOW_PERSIST_MS) z.snowUntil = st.until + SNOW_PERSIST_MS;
 }
+// ---- SNOW (its own weather, 2026-12-18) ----
+// It lies where it falls: every step it holds over a ground, that ground's snow
+// is stamped to outlast the step by SNOW_PERSIST_MS - the mountain's own season
+// clock up there, every other ground's own (snowLow), the walls too - so a ground it moves
+// off keeps its snow a while, and thaws on its own.
+function snowFalls(z: ZoneDO, st: EventState): void {
+  const until = st.until + SNOW_PERSIST_MS;
+  const low = (z.snowLow ??= {});
+  for (const g of st.bands ?? weatherGrounds(z).bands) {
+    if (g === "mountain") { if (z.snowUntil < until) z.snowUntil = until; continue; }
+    if ((low[g] ?? 0) < until) low[g] = until;
+  }
+}
+async function tickSnow(z: ZoneDO, now: number): Promise<void> {
+  let st = z.events.get("snow");
+  if (!st) {
+    st = { phase: "idle", until: NEVER };
+    z.events.set("snow", st);
+  }
+  if (now < st.until) return;
+  switch (st.phase) {
+    case "idle": {
+      st.phase = "telegraph";
+      st.until = now + SNOW_TELEGRAPH_MS;
+      feedWeather(z, "snow", "The sky goes heavy and yellow-grey, and the air has the smell of snow in it.");
+      break;
+    }
+    case "telegraph": {
+      st.phase = "active";
+      st.until = now + WEATHER_STEP_MS; // no set length: weatherHolds rolls each step
+      snowFalls(z, st);
+      feedWeather(z, "snow", "Snow starts to come down, thick and quiet, and the ground begins to whiten.");
+      break;
+    }
+    case "active": {
+      if (weatherHolds(z, "snow", st, now, SNOW_END_ODDS)) { snowFalls(z, st); break; }
+      st.phase = "aftermath";
+      st.until = now + SNOW_AFTERMATH_MS;
+      feedWeather(z, "snow", "The snow stops falling. What came down lies where it fell.");
+      break;
+    }
+    case "aftermath": {
+      st.phase = "idle";
+      st.until = NEVER;
+      break;
+    }
+  }
+}
 // THE PALE DRAKE'S SNOW (PALE_SNOW_HOLD_MS): while it lives, the mountain stays
 // under snow; when it dies the hold runs out and the melt comes as usual.
 export function paleDrakeSnows(z: ZoneDO, now: number): void {
@@ -4008,6 +4078,12 @@ async function tickCold(z: ZoneDO, now: number): Promise<void> {
   if (z.snowUntil && z.snowUntil < now) {
     z.snowUntil = 0;
     z.roomFeedBands(MOUNTAIN_HEARD_BANDS, MELT_LINE, "evt");
+  }
+  // ...and each lower ground's snow goes when its own time is up, said there.
+  for (const g of Object.keys(z.snowLow ?? {})) {
+    if (z.snowLow[g]! >= now) continue;
+    delete z.snowLow[g];
+    feedSky(z, (roomId) => OUTDOOR_ROOMS.has(roomId) && wxGround(z, roomId) === g, LOW_MELT_LINE.trimStart());
   }
   // THE THAW (5a): while the cold is coming out of the ground, the ice is
   // rotting — a chance to go through, and it is never the ice's fault.

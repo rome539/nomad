@@ -16194,6 +16194,52 @@ try {
     for (const g of ['gate', 'sally-port']) assert.equal(z.nightLitPicture({ ...s, roomId: g }), false, g + ' the same');
   });
 
+  check('snow is its own weather, apart from the cold, and lies on each ground it falls on (2026-12-18)', async () => {
+    const now = Date.now();
+    const rooms = new Map([['r-road', { region: 'road' }], ['r-wood', { region: 'wood' }], ['r-hill', { region: 'mountain' }], ['r-cave', { region: 'cave' }]]);
+    const z = { world: { rooms, entryRooms: new Set() }, snowUntil: 0, snowLow: {}, bandOf: (r) => rooms.get(r)?.region ?? 'upper' };
+    for (const r of ['r-road', 'r-wood', 'r-cave']) OUTDOOR_ROOMS.add(r);
+    try {
+      assert.equal(snowed(z, 'r-road'), false, 'no snow before it falls');
+      z.snowLow = { road: now + 60_000 };
+      assert.equal(snowed(z, 'r-road'), true, 'the road under its own snow');
+      assert.equal(snowed(z, 'r-wood'), false, 'the wood is not');
+      assert.equal(snowed(z, 'r-hill'), false, 'nor the mountain, whose snow is its own');
+      assert.equal(snowed(z, 'r-cave'), false, 'and never under the ground');
+      z.snowLow = { road: now - 1 };
+      assert.equal(snowed(z, 'r-road'), false, 'gone when its time is up');
+      z.snowUntil = now + 60_000; z.snowLow = {};
+      assert.equal(snowed(z, 'r-hill'), true, 'the mountain keeps its season as before');
+      assert.equal(snowed(z, 'r-road'), false, 'and lays none below it');
+    } finally { for (const r of ['r-road', 'r-wood', 'r-cave']) OUTDOOR_ROOMS.delete(r); }
+    const ev = readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8');
+    assert.ok(ev.includes('["cold", 2], ["snow", 2]'), 'the sky draws snow as a weather of its own');
+    assert.ok(/function coldSnows\(z: ZoneDO, st: EventState\): void \{\n  if \(st\.bands && !st\.bands\.includes\("mountain"\)\) return;/.test(ev), 'the cold lays no snow below the mountain');
+    assert.ok(/function snowFalls[\s\S]{0,300}for \(const g of st\.bands \?\? weatherGrounds\(z\)\.bands\)/.test(ev), 'the snow lies on each ground it falls on');
+    assert.ok(/if \(weatherHolds\(z, "snow", st, now, SNOW_END_ODDS\)\) \{ snowFalls\(z, st\); break; \}/.test(ev), 'and keeps lying while it falls');
+    assert.ok(ev.includes('await tickSnow(z, now);'), 'its ticker runs');
+    assert.ok(ev.includes('if (lowSnowed(z, roomId)) return pick(LOW_SNOW_LINES);'), 'and the words say it there');
+    const ss = readFileSync(new URL('../src/simstore.ts', import.meta.url), 'utf8');
+    assert.ok(ss.includes('"snowUntil", "snowLow",'), 'saved with the world, so a restart keeps it');
+  });
+
+  check('snow lies on the walls, stays off roofed rooms, and is replayed while the world sleeps (2026-12-19)', async () => {
+    const now = Date.now();
+    // The fortress walls carry no region: their ground is "upper", and the snow lies there too.
+    const roofed = [...INDOOR_ROOMS].find((r) => !OUTDOOR_ROOMS.has(r));
+    assert.ok(roofed, 'a roofed room to test');
+    const rooms = new Map([['the-wall-walk', {}], [roofed, { region: 'wood' }]]);
+    const z = { world: { rooms, entryRooms: new Set() }, snowUntil: 0, snowLow: { upper: now + 60_000, wood: now + 60_000 }, bandOf: (r) => rooms.get(r)?.region ?? 'upper' };
+    assert.ok(OUTDOOR_ROOMS.has('the-wall-walk'), 'the wall walk is open ground');
+    assert.equal(snowed(z, 'the-wall-walk'), true, 'snow lies on the walls');
+    assert.equal(snowed(z, roofed), false, 'and never under a roof, as the rain and fog never are');
+    const ev = readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8');
+    const replay = ev.slice(ev.indexOf('export async function replayWeather'), ev.indexOf('export async function replayWeather') + 800);
+    assert.ok(replay.includes('await tickSnow(z, at);'), 'the snow is replayed with the rest of the sky');
+    const gt = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.ok(gt.includes('until > Date.now() && !falling.includes(b)) add(b, "snow lying")'), 'the slate says lying only where it is not falling');
+  });
+
   console.log(`\n${passed} regression checks pass`);
 } finally {
   await rm(dir, { recursive: true, force: true });
