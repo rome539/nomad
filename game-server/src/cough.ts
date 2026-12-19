@@ -68,11 +68,12 @@ export const weather = {
   coldBites: events.coldBites, heightCold: events.heightCold, raining: events.raining, windy: events.windy,
   // The fen's channels up to the knee are standing water like the tide's (rome,
   // 2026-12-11): it soaks you through, so the rust and the chill follow it.
-  inWater: (z: ZoneDO, roomId: string) => events.tideFlooded(z, roomId) || events.seaUnder(z, roomId) || events.fenUp(z, roomId) || events.woodMarshUp(z, roomId),
+  inWater: (z: ZoneDO, roomId: string) => events.soaksYou(events.waterHere(z, roomId)), // the one water check (events.waterHere, 12.1)
 };
 
 // Is the water landing on you? The rain on open ground (not under the canopy,
-// not under a roof), and the tide, the sea or the flooded fen you are standing in.
+// not under a roof), and the water you are standing in (events.soaksYou: the tide,
+// the sea, the flooded fen and marsh, a ford up).
 function wetting(z: ZoneDO, s: Session): boolean {
   if (z.inGatehouse.has(s.pubkey) || z.inDen?.has(s.pubkey) || SHELTER_ROOMS.has(s.roomId)) return false; // under a roof (the shelters too, B15)
   return (weather.raining(z, s.roomId) && !underCover(s.roomId)) || weather.inWater(z, s.roomId);

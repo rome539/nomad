@@ -375,6 +375,7 @@ export function soundscapeFor(z: ZoneDO, s: Session): Soundscape {
   const inside = z.inGatehouse.has(s.pubkey);
   const rainState = z.events.get("rain");
   const band = lore.mapRegionOf(z, roomId), open = !inside && OUTDOOR_ROOMS.has(roomId);
+  const water = events.waterHere(z, roomId);
   return soundscapeOf(
     { roomId, band, open, inside, den: z.inDen.has(s.pubkey), floor: floorOf(roomId, z.world?.rooms.get(roomId)?.description ?? "", band, OUTDOOR_ROOMS.has(roomId)) },
     {
@@ -383,8 +384,8 @@ export function soundscapeFor(z: ZoneDO, s: Session): Soundscape {
       windUp: events.wxPhase(z, "wind", roomId) === "active",
       snow: events.snowed(z, roomId),
       mud: events.muddy(z, roomId),
-      seaUp: events.seaUnder(z, roomId),
-      runUp: events.fordUp(z, roomId) || events.fenUp(z, roomId) || events.woodMarshUp(z, roomId),
+      seaUp: water.sea,
+      runUp: events.runsHere(water), // the one water check (events.waterHere, 12.1)
       hour: isNight() ? "night" : isDusk() || isDawn() ? "low" : "day",
       fog: events.wxPhase(z, "fog", roomId) === "active",
       // where the cold actually bites (events.coldBites): open ground under it,

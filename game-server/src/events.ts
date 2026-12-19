@@ -991,7 +991,8 @@ export function windClause(z: ZoneDO, roomId: string): string {
 }
 export function skyClause(z: ZoneDO, roomId: string): string {
   if (roomId === boilRoom(z)) return " The floor is a river of rats, pouring through.";
-  if (fordUp(z, roomId)) {
+  const water = waterHere(z, roomId); // the one water check (12.1)
+  if (water.ford) {
     return " The rain has the ford up — brown water running over the gravel and pushing at your legs. Wade it and pay, or go round by the bridge.";
   }
   const bp = breachPairOf(z);
@@ -1212,8 +1213,8 @@ export function skyClause(z: ZoneDO, roomId: string): string {
   }
   if (wrackIn(z, roomId)) return " The wrack is fresh on the strand — wind and water have brought it in, and the crabs are feeding on it.";
   if (frozen(z, roomId)) return pick(ICE_LINES);
-  if (fenUp(z, roomId)) return FEN_UP_LINE;
-  if (woodMarshUp(z, roomId)) return WOOD_MARSH_UP_LINE;
+  if (water.fen) return FEN_UP_LINE;
+  if (water.marsh) return WOOD_MARSH_UP_LINE;
   // The snow lies here as it lies on the mountain, ahead of the weather over it.
   if (lowSnowed(z, roomId)) return pick(LOW_SNOW_LINES);
   const nearRain = rainNearby(z, roomId);
@@ -1420,8 +1421,9 @@ export function skyLook(z: ZoneDO, roomId: string, arg?: string): string | null 
   }
   if (groundAsk && wrackIn(z, roomId)) return "The wrack is fresh on the strand — wind and water have brought it in, and the crabs are feeding on it.";
   if (groundAsk && frozen(z, roomId)) return pick(ICE_LINES).trimStart();
-  if (groundAsk && fenUp(z, roomId)) return FEN_UP_LINE.trimStart();
-  if (groundAsk && woodMarshUp(z, roomId)) return WOOD_MARSH_UP_LINE.trimStart();
+  const water = groundAsk ? waterHere(z, roomId) : undefined; // the one water check (12.1)
+  if (water?.fen) return FEN_UP_LINE.trimStart();
+  if (water?.marsh) return WOOD_MARSH_UP_LINE.trimStart();
   if (lowSnowed(z, roomId)) return pick(LOW_SNOW_LINES).trimStart(); // as the mountain's snow is said in its own block
   const nearRain = rainNearby(z, roomId);
   if (nearRain) return `Low grey cloud stands over ${groundName(nearRain)}, and the rain is coming down under it. Here the sky is only grey, and holding.`;
@@ -3223,25 +3225,27 @@ async function tickRain(z: ZoneDO, now: number): Promise<void> {
   // shape): the rain has the low crossings up, and they cost to wade — never a
   // wall, just a toll. The water is to the knee (rome, 2026-12-11): it does not
   // reach the torch in your hand or the pack on your back. It bites on its own clock (WATER_TOLL_MS).
+  // ONE PASS (2026-12-19): each wanderer's water is asked once a tick, and the
+  // ford and the fen share the one clock, so a fen that is a ford bites once.
   if (st.phase === "active" && st.data === "settled") {
     for (const s of [...z.sessions.values()]) {
-      if (!fordUp(z, s.roomId) || !waterBites(z, s, now)) continue;
-      s.hp = Math.max(1, s.hp - SPATE_BITE); // a toll, never a wall: it stops at 1, as the fen does (B16)
-      z.send(s, pick([
-        `The rain has the ford up — brown water to the knee, running, and pushing at you. [${hpLabel(s.hp, s.maxHp)}]`,
-        `The ford is a river under this rain, and every step is a guess. [${hpLabel(s.hp, s.maxHp)}]`,
-        `Cold water over the gravel, deeper than the name allows. [${hpLabel(s.hp, s.maxHp)}]`,
-      ]), "dmgin");
-      z.sendStatus(s);
-    }
-    // THE FEN WATER TABLE (5b): the flooded fen is a toll, never a wall — a
-    // small bite, and the long way round stays dry. The water is to the KNEE
-    // (rome, 2026-12-11): it soaks your legs (cough.weather.inWater) but never
-    // reaches the torch in your hand or the pack on your back, as the tide past
-    // the waist does.
-    for (const s of [...z.sessions.values()]) {
-      const fen = fenUp(z, s.roomId);
-      if (!(fen || woodMarshUp(z, s.roomId)) || !waterBites(z, s, now)) continue;
+      const water = waterHere(z, s.roomId), fen = water.fen; // the one water check (12.1)
+      if (!(water.ford || fen || water.marsh) || !waterBites(z, s, now)) continue;
+      if (water.ford) {
+        s.hp = Math.max(1, s.hp - SPATE_BITE); // a toll, never a wall: it stops at 1, as the fen does (B16)
+        z.send(s, pick([
+          `The rain has the ford up — brown water to the knee, running, and pushing at you. [${hpLabel(s.hp, s.maxHp)}]`,
+          `The ford is a river under this rain, and every step is a guess. [${hpLabel(s.hp, s.maxHp)}]`,
+          `Cold water over the gravel, deeper than the name allows. [${hpLabel(s.hp, s.maxHp)}]`,
+        ]), "dmgin");
+        z.sendStatus(s);
+        continue;
+      }
+      // THE FEN WATER TABLE (5b): the flooded fen is a toll, never a wall — a
+      // small bite, and the long way round stays dry. The water is to the KNEE
+      // (rome, 2026-12-11): it soaks your legs (cough.weather.inWater) but never
+      // reaches the torch in your hand or the pack on your back, as the tide past
+      // the waist does.
       s.hp = Math.max(1, s.hp - FEN_BITE);
       z.send(s, fen
         ? `The fen's channels are up — water to the knee, and every short way is drowned under it. [${hpLabel(s.hp, s.maxHp)}]`
@@ -4698,6 +4702,42 @@ export function roomWater(z: ZoneDO, roomId: string): number {
   if (seaUnder(z, roomId)) return Math.min(3, Math.max(1, seaLevel(z) - (SEA_ROOMS.get(roomId) ?? 1) + 1));
   if (tideFlooded(z, roomId)) return Math.min(3, tideRank - floodRank(roomId) + 1);
   return 0;
+}
+
+// ONE WATER CHECK (2026-12-19, world audit 12.1). Every water a room can hold,
+// asked in one place: the sea, the tide, the fen's channels, the wood's marsh,
+// a road ford up under settled rain, and the depth the picture draws. The
+// readers that used to list the waters they knew - the soaking, the water's
+// toll, the sound, the room's words and the picture - all read this now, so a
+// new water is added here once and every one of them hears of it. A room can
+// hold more than one (four fen rooms are fords as well), so each is its own flag.
+// The campfire asks it too: no fire in any of it. (The drowners' grip, the
+// lights and the dives keep their own short lists on purpose: only water over
+// the head counts for them.) The depth the picture draws is not worked out here
+// - only the picture wants it, and it costs the most (drawnWater).
+export type WaterHere = { sea: boolean; tide: boolean; fen: boolean; marsh: boolean; ford: boolean; cave: boolean };
+export function waterHere(z: ZoneDO, roomId: string): WaterHere {
+  return {
+    sea: seaUnder(z, roomId), tide: tideFlooded(z, roomId), fen: fenUp(z, roomId),
+    marsh: woodMarshUp(z, roomId), ford: fordUp(z, roomId),
+    cave: !!CAVE_STANDING_WATER[roomId] || caveShift.waterIn(z, roomId) > 0, // the cave's drowned stone, and the wood's rain come down into it
+  };
+}
+// Water that soaks you through, the rust and the chill after it: the sea and
+// the tide past the waist, the fen, the marsh and a ford up to the knee, and
+// the cave's water (rome, 2026-12-19: the ford and the cave wet you as the fen does).
+export function soaksYou(w: WaterHere): boolean {
+  return w.tide || w.sea || w.fen || w.marsh || w.ford || w.cave;
+}
+// Water you hear running past your legs.
+export function runsHere(w: WaterHere): boolean {
+  return w.ford || w.fen || w.marsh;
+}
+// The depth the picture draws, 0-3: the floods' own (roomWater: the sea, the
+// tide, the cave), and the fen and the marsh as the shallowest. A ford is not
+// drawn: the road does not flood.
+export function drawnWater(z: ZoneDO, roomId: string, w: WaterHere): number {
+  return roomWater(z, roomId) || (w.fen || w.marsh ? 1 : 0);
 }
 
 /**

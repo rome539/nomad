@@ -70,8 +70,11 @@ function rainedOn(z: ZoneDO, roomId: string): boolean {
 function windBlown(z: ZoneDO, roomId: string): boolean {
   return sky.windy(z, roomId) && !underCover(roomId) && !SHELTER_ROOMS.has(roomId);
 }
+// Standing in any water the one check knows (the tide, the sea, the fen, the
+// marsh, a ford up, the cave's), or the deep breathing out: no fire lit, and a
+// burning one goes out when the water comes up under it (2026-12-19).
 function inWater(z: ZoneDO, roomId: string): boolean {
-  return events.tideFlooded(z, roomId) || events.seaUnder(z, roomId) || events.exhaling(z, roomId);
+  return events.soaksYou(events.waterHere(z, roomId)) || events.exhaling(z, roomId);
 }
 
 /** What you have to strike a spark with, best first — or null. */

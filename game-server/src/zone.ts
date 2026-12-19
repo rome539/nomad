@@ -10241,7 +10241,7 @@ export class ZoneDO implements DurableObject {
           // The flooded fen is knee-deep water and is drawn as the shallowest
           // (rome, 2026-12-11: its words said flooded and its picture stayed
           // dry). Picture only: roomWater stays as the creatures read it.
-          sea: seesArt(session.pubkey) ? events.roomWater(this, session.roomId) || (events.fenUp(this, session.roomId) || events.woodMarshUp(this, session.roomId) ? 1 : 0) || undefined : undefined,
+          sea: seesArt(session.pubkey) ? events.drawnWater(this, session.roomId, events.waterHere(this, session.roomId)) || undefined : undefined, // the one water check (events.waterHere, 12.1)
           // Lighting and visible sky are separate: a roof can admit daylight.
           sky: (session.artSky = this.artSkyFor(session)),
           // A RAINBOW over a sky that cleared off the rain (events.rainbowOver); the
