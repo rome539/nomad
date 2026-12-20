@@ -3,6 +3,7 @@
 // plumbing (journals dropping/lifting rides the get/drop/death paths); this
 // file owns what the knowledge SAYS and how it reaches the client.
 import * as chronicle from "./chronicle";
+import * as doortalk from "./doortalk"; // what is going on close by his own gate (6.1)
 import * as carving from "./carving";
 import type { ZoneDO } from "./zone";
 import type { Region, World, Exit } from "./world";
@@ -19,6 +20,7 @@ import * as study from "./study"; // what a study writes: the behaviour it caugh
 import * as events from "./events"; // the keeper speaks of what is actually running on his ground
 import { WOOD_QUARTERS, MAP_QUARTERS, MOB_LORE } from "./detail";
 import { LAST_HAND, LAST_HAND_END, UNMADE, REGION_LABELS } from "./zone-data";
+import { KEEPER_DOOR_ODDS } from "./zone-data";
 import {
   MAP_ITEMS, NOT_A_BOOK, DETAILED_MAP, CRUDE_MAP, FULL_MAP, CRUDE_FILL_MIN, CRUDE_FILL_MAX,
   GROUNDS_ROOMS, OVERWORKS_ROOMS, WARRENS_ROOMS, JOURNAL_ITEM, MOB_TRAIT_DOES, MOB_TRAITS, MOB_FAMILY_NAME,
@@ -1177,8 +1179,17 @@ export function keeperTells(z: ZoneDO, session: Session, now: number): boolean {
     z.send(session, keeperVoiced(byDay(pick(ARC_TELLINGS[pick(live)]!), now)), "lore");
     return true;
   }
+  // HIS OWN DOOR (audit 6.1): a man-hunter loose in his country, a hunter laid up
+  // close by, thin hunters about, the weather at his own house (doortalk.ts).
+  const door = doortalk.troubleLine(z, session, now);
+  if (door && chance(KEEPER_DOOR_ODDS)) {
+    session.keeperDueAt = 0;
+    z.send(session, keeperVoiced(byDay(door, now)), "lore");
+    return true;
+  }
   // NEWS (rome, 2026-11-02): what has happened lately, from anywhere, as he
-  // heard it and as well as he still remembers it (chronicle.ts).
+  // heard it and as well as he still remembers it (chronicle.ts). His own
+  // country's first (6.1).
   if (chronicle.keeperNews(z, session, now)) { session.keeperDueAt = 0; return true; }
   const aside = DOOR_TELLINGS[band as Region];
   if (aside?.length && chance(DOOR_TELLING_ODDS)) {

@@ -19,7 +19,7 @@ import { moveItems, settleItems, type Delivery, type Place, type Move } from "./
 import { nowSec } from "./util";
 import { type ForgeRecipe, type CarriedItem, type ItemTemplate, parseTraits, insertLoot, voidMint, removeItemRow, setEquipped, setItemCondition, setContainer, withdrawContainer, mintClaim, setMintEvent, setItemLoreId, deedsCreate, deedsOwner, hasTrait, mapInkLoad, journalLoad } from "./world";
 import { isGameKeyConfigured, signLootEvent } from "./signing";
-import { uuid, randInt, chance, pick } from "./rng";
+import { uuid, randInt, chance, pick, rand } from "./rng";
 import * as events from "./events";
 import * as works from "./works";
 import * as jobs from "./jobs";
@@ -28,7 +28,7 @@ import { cap, shortName, nameMatches, roundTender, rollShopCondition, heartWord,
 import { SCRAP_ID, IRON_ID, salvageYield, repairCost, stuffCount, forgeCost, STUFF_WORD, SMELT_SCRAP_PER_IRON, NO_SALVAGE, PACK_CAP, PACK_FOOD_CAP, LOCKBOX_CAP, VAULT_CAP, RICH_TENDER, KEEPER_LEARN_SALES, WORTH_MARK_AT, GEAR_FAILING_AT, JOURNAL_ITEM, SALVAGE_YIELD, REPAIR_COST, MATERIAL_READ, WEAPON_CLASS_READ, WEAPON_CLASS_TRAIT, TRAIT_DOES, TRAIT_COUNTED, materialOf, traitAdj, LANTERN_ITEM, LANTERN_MEND_IRON, isLantern, lumpMs, THROW_TOUGH, DEEP_HEART,
   ALTAR_ROOMS, HEART_FRESH_SEC,
   TOLL_STONES, WHETSTONE_ROOMS, WHET_GAIN, WHET_CAP, FORGE_ROOMS, TORCH_BURN_MS,
-  FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS, GLUT_FREE, GLUT_FLOOR, GLUT_EASE_MS, GLUT_EASE_SHARE, CIGARETTES, FENCE_LAST_ONE_ODDS, FENCE_CHURN_MIN_MS, FENCE_CHURN_MAX_MS, FENCE_ABSENT_FRACTION, FENCE_ALWAYS, FENCE_MATS, TORCH_ITEM,
+  FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS, GLUT_FREE, GLUT_FLOOR, GLUT_EASE_MS, GLUT_EASE_SHARE, CIGARETTES, FENCE_LAST_ONE_ODDS, FENCE_CHURN_MIN_MS, FENCE_CHURN_MAX_MS, FENCE_ABSENT_FRACTION, FENCE_ALWAYS, FENCE_MATS, SHOP_LEANS, SHOP_LEAN_OFF_WEIGHT, SHOP_LEAN_MAT_MULT, TORCH_ITEM,
   DICE_RULES,
   MAP_ITEMS, NOT_A_BOOK, FULL_MAP, DETAILED_MAP, SLOT_WORD,
   GATEHOUSE_BARRED, GATEHOUSE_NOARG, gatehouseFeast, FEAST_LINES, LORE_LINE, GATEHOUSE_AMBIENCE, GATEHOUSE_ROOM, GATEHOUSE_BAND_AMBIENCE, DEEP_ROOMS, BOX_WORD, SOUP_ITEM, SOUP_WARM_MS, FOOD_KEEPS , MAP_BAND_OF, DEN_CAP,
@@ -505,6 +505,13 @@ export function shops(z: ZoneDO): string[] {
   return [...new Set([...z.world!.entryRooms].map((g) => shopOf(z, g)))];
 }
 export const shopKey = (shop: string, itemId: string): string => `${shop}:${itemId}`;
+/** Whether a shop's country makes or needs this (6.1): it leaves his shelf less, and he keeps more of it. */
+export const leans = (shop: string, itemId: string): boolean => !!SHOP_LEANS[shop]?.has(itemId);
+/** How many of a material a shop's shelf holds. */
+function matCap(shop: string, itemId: string): number {
+  const cap = FENCE_MATS[itemId]!.cap;
+  return leans(shop, itemId) ? Math.round(cap * SHOP_LEAN_MAT_MULT) : cap;
+}
 /** The item a shop key is for. */
 const itemOfKey = (key: string): string => key.slice(key.indexOf(":") + 1);
 
@@ -525,12 +532,12 @@ export function inStock(z: ZoneDO, shop: string, itemId: string): boolean {
 export function matLeft(z: ZoneDO, shop: string, itemId: string): number | null {
   const m = FENCE_MATS[itemId];
   if (!m) return null;
-  const now = Date.now(), key = shopKey(shop, itemId);
-  const s = z.fenceMats.get(key) ?? { n: m.cap, at: now };
-  if (s.n >= m.cap) { s.n = m.cap; s.at = now; }
+  const now = Date.now(), key = shopKey(shop, itemId), top = matCap(shop, itemId);
+  const s = z.fenceMats.get(key) ?? { n: top, at: now };
+  if (s.n >= top) { s.n = top; s.at = now; }
   else {
     const back = Math.floor((now - s.at) / m.everyMs);
-    if (back > 0) { s.n = Math.min(m.cap, s.n + back); s.at = s.n >= m.cap ? now : s.at + back * m.everyMs; }
+    if (back > 0) { s.n = Math.min(top, s.n + back); s.at = s.n >= top ? now : s.at + back * m.everyMs; }
   }
   z.fenceMats.set(key, s);
   return s.n;
@@ -539,7 +546,7 @@ export function takeMat(z: ZoneDO, shop: string, itemId: string): void {
   const left = matLeft(z, shop, itemId);
   if (left === null) return;
   const s = z.fenceMats.get(shopKey(shop, itemId))!;
-  if (s.n >= FENCE_MATS[itemId]!.cap) s.at = Date.now(); // the clock starts with the first one sold
+  if (s.n >= matCap(shop, itemId)) s.at = Date.now(); // the clock starts with the first one sold
   s.n = Math.max(0, s.n - 1);
   z.markSimDirty();
 }
@@ -548,7 +555,7 @@ export function takeMat(z: ZoneDO, shop: string, itemId: string): void {
 export function putMat(z: ZoneDO, shop: string, itemId: string): void {
   const left = matLeft(z, shop, itemId);
   if (left === null) return;
-  z.fenceMats.get(shopKey(shop, itemId))!.n = Math.min(FENCE_MATS[itemId]!.cap, left + 1);
+  z.fenceMats.get(shopKey(shop, itemId))!.n = Math.min(matCap(shop, itemId), left + 1);
   z.markSimDirty();
 }
 
@@ -589,7 +596,11 @@ export function tickFence(z: ZoneDO, now: number): void {
     const available = rotating.filter((s) => inStock(z, shop, s.itemId));
     const need = target - (rotating.length - available.length); // how many more to pull off the shelf
     for (let i = 0; i < need && available.length; i++) {
-      const [gone] = available.splice(randInt(0, available.length - 1), 1);
+      // what his country makes and needs is picked off a quarter as often (6.1)
+      const weights = available.map((s) => leans(shop, s.itemId) ? SHOP_LEAN_OFF_WEIGHT : 1);
+      let r = rand() * weights.reduce((a, b) => a + b, 0), at = 0;
+      while (at < available.length - 1 && (r -= weights[at]) >= 0) at++;
+      const [gone] = available.splice(at, 1);
       z.fenceOut.set(shopKey(shop, gone.itemId), now + randInt(FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS)); // gone "for some time", then back
     }
   }

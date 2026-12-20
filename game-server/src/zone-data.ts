@@ -1713,8 +1713,8 @@ export const STONE_MINT_ODDS = 0.25;             // ...and 1 check in 4 mints �
 // basics (food, water, dressings, torches, scrap) are always kept.
 // THE KEEPER'S MATERIALS RUN OUT (rome, 2026-10-22, mig 328). Each making on
 // the shelf is a stock that sells down and comes back one piece every
-// `everyMs`, up to `cap`. One keeper behind every gate, so one stock for all of
-// them. Scrap used to be bottomless, which made iron as free as trade goods.
+// `everyMs`, up to `cap`. Each region's keeper keeps his own stock since one
+// shop per region (audit 5.1); what his country works he keeps more of (SHOP_LEAN_MAT_MULT). Scrap used to be bottomless, which made iron as free as trade goods.
 export const FENCE_MATS: Record<string, { cap: number; everyMs: number }> = {
   "scrap-iron":      { cap: 15, everyMs: 8 * 60_000 },
   "iron":            { cap: 3,  everyMs: 45 * 60_000 },
@@ -14152,6 +14152,38 @@ export const GATE_TELLINGS: Partial<Record<Region, string[]>> = {
 // never says a percentage, never names a mechanic, and never tells you a rule
 // you could not have worked out by standing in it long enough — the difference
 // between an institution and a tooltip.
+// THE KEEPER KNOWS HIS OWN DOOR (audit 6.1, rome 2026-12-19). Besides the
+// weather and the news, he talks of what is really going on close by his own
+// gate: a man-hunter loose in his country, a hunter laid up near the door, thin
+// hunters about, the weather wearing at his own house before it is boarded.
+// Never the cave. One line a stay, as always; this takes a turn, not an extra.
+export const KEEPER_DOOR_NEAR = 8;      // steps from his gate that count as "close by"
+export const KEEPER_DOOR_ODDS = 0.5;    // when there is trouble at his door, how often it is what he says
+export const KEEPER_THIN_FLOOR = 2;     // thin hunters of one kind about before he remarks on them
+// Only what would go for a man is trouble at his door (not a heron by the ford): who turns on a
+// person when starved (STARVE_HUNTERS), who goes for one on sight (AGGRESSIVE), and these.
+export const KEEPER_DOOR_DANGER = new Set(["brown-bear", "the-baited-bear", "the-chain-breaker", "cave-lion", "lynx", "hill-wolf", "lead-wolf"]);
+export const KEEPER_WEAR_LINES: Record<WorksWear, string> = {
+  water: `"Water's been at the step a good while now. They'll shut this place if it keeps on."`,
+  snow:  `"Snow's banked against this door, and the roof is groaning under it. They'll shut this place if it keeps coming."`,
+  frost: `"The frost is into the stones of this place. They'll shut it up for mending if it holds."`,
+  gale:  `"This wind has been at the roof for hours. They'll shut this place if it doesn't drop."`,
+  rain:  `"The rain is coming in through the roof. They'll shut this place if it keeps on."`,
+};
+// HIS SHELF LEANS TO HIS COUNTRY (audit 6.1). What his region makes and needs
+// goes off his shelf less often in the rotation, and the materials his country
+// works he keeps more of. Food, dressings and torches never rotate anyway, so
+// they are not listed. Everything else is still sold everywhere.
+export const SHOP_LEANS: Record<string, ReadonlySet<string>> = {
+  door:     new Set(["mail-hauberk", "rusted-sallet", "iron-bound-shield", "man-catcher", "wardens-key", "reliquary-key", "linen-strips"]),
+  out:      new Set(["scrap-iron", "iron", "nail-studded-jack", "nail-studded-cap", "nail-studded-targe", "studded-maul", "ironshod-boots", "horsemans-pick"]),
+  road:     new Set(["pedlars-coat", "carriers-jack", "strapped-baldric", "hooded-lantern", "surveyor-map", "riding-mace", "leather-offcuts"]),
+  wood:     new Set(["split-wood", "kindling-hatchet", "rusty-billhook", "quarterstaff", "boar-spear", "felt-soled-boots", "hide-wound-boots", "hunters-journal"]),
+  crossing: new Set(["oilskin-jack", "short-spear", "pitted-spear", "hound-leather-boots", "bone-offcuts"]),
+  mountain: new Set(["shepherds-mantle", "wolfskin-cloak", "hide-cloak", "thick-hide-jack", "ironshod-boots", "leather-offcuts"]),
+};
+export const SHOP_LEAN_OFF_WEIGHT = 0.25; // a leaning piece is picked off the shelf a quarter as often
+export const SHOP_LEAN_MAT_MULT = 1.5;    // and a leaning material's shelf holds half again as many
 export const ARC_TELLING_ODDS = 0.4; // when something IS running, it is usually the more useful thing to say
 // Which ground each arc belongs to. Null is the sky, which is everybody's — the
 // rain falls on the fortress and the crossing alike, and any keeper may speak of

@@ -23,6 +23,7 @@
 // record, and the keeper reads the notable rows from memory, loaded once when
 // the world wakes (load) and added to as things happen. Nothing here goes into
 // the world's saved state.
+import * as doortalk from "./doortalk";
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
 import type { MobTemplate } from "./world";
@@ -327,7 +328,9 @@ export function keeperNews(z: ZoneDO, session: Session, now: number): boolean {
     : e.kind !== "slain" || (latest.get(e.what) === e && !slainIsBack(z, e.what));
   const fresh = all.filter((e) => now - e.at < e.clock && !KEEPER_DEAF_TO.has(e.region) && !heardBy.get(e)?.has(session.pubkey) && !yours(e) && live(e) && keeperLine(e, now, e.clock));
   if (!fresh.length || !chance(KEEPER_NEWS_ODDS)) return false;
-  const e = pick(fresh.slice(-3)); // the newest few: what is being talked about
+  const home = doortalk.homeRegions(z, session.roomId);
+  const mine = fresh.filter((x) => home.has(x.region)); // his own country's news first (6.1)
+  const e = pick((mine.length ? mine : fresh).slice(-3)); // the newest few: what is being talked about
   let listeners = heardBy.get(e);
   if (!listeners) { listeners = new Set(); heardBy.set(e, listeners); }
   listeners.add(session.pubkey);
