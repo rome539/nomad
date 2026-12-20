@@ -90,7 +90,7 @@ try {
    await handler(next,restored,{action:'open'});
    assert.equal(restored[flag],true,type+' opens: '+JSON.stringify(frames.filter(f=>f.text).map(f=>f.text)));
    if(type==='trade') {
-     const stock=[...next.world.fenceStock].filter(s=>gate.inStock(next,s.itemId)).sort((a,b)=>b.cost-a.cost)[0];assert(stock);
+     const stock=[...next.world.fenceStock].filter(s=>gate.inStock(next,gate.shopOf(next,restored.roomId),s.itemId)).sort((a,b)=>b.cost-a.cost)[0];assert(stock);
      await handler(next,restored,{action:'buy',row:stock.itemId});
      assert(restored.buying?.wants.length);
      const tender=[...next.world.itemTemplates.values()].find(t=>t.barter>0&&t.barter*2<stock.cost);assert(tender);

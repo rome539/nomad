@@ -45,6 +45,7 @@ try {
         "export { floodFeeds as T_floodFeeds, floodedHere as T_floodedHere, forageErrand as T_forageErrand } from './ai';",
         "export * as T_hazards from './hazards';",
         "export * as T_works from './works';",
+        "export * as T_gate from './gate';",
         "export { NAPPERS as T_NAPPERS, CREATURE_HEAL_PER_MIN as T_HEAL_PER_MIN, WATER_ROOMS as T_WATER_ROOMS } from './zone-data';",
         "export { NIGHT_LIT as T_NIGHT_LIT, GATE_ROOMS as T_GATE_ROOMS } from './zone-data';",
         "export {accountFull as T_accountFull} from './lore';",
@@ -165,7 +166,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport } = await import(pathToFileURL(output));
+  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_gate, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -451,37 +452,37 @@ try {
   check('the keeper pays less for what he is drowning in, and never for cigarettes (2026-10-25)', () => {
     const z = worthZone();
     z.glut = new Map();
-    const tin = () => goodsWorth(z, { itemId: 'tin', condition: 100, serial: null });
+    const tin = () => goodsWorth(z, { itemId: 'tin', condition: 100, serial: null }, 'door');
     assert.equal(tin(), 20);
-    z.glut.set('tin', 6);
+    z.glut.set('door:tin', 6);
     assert.equal(tin(), 20, 'a few on his stack cost nothing');
-    z.glut.set('tin', 12);
+    z.glut.set('door:tin', 12);
     assert.equal(tin(), 10, 'twice the free stack, half the price');
-    z.glut.set('tin', 500);
+    z.glut.set('door:tin', 500);
     assert.equal(tin(), 5, 'never below a quarter');
-    z.glut.set('dry-cigarettes', 500);
-    assert.equal(glutMult(z, 'dry-cigarettes'), 1, 'tender never gluts');
+    z.glut.set('door:dry-cigarettes', 500);
+    assert.equal(glutMult(z, 'door', 'dry-cigarettes'), 1, 'tender never gluts');
   });
   check('he moves the stack on over time, and a long sleep is caught up (2026-10-25)', () => {
     const z = worthZone();
-    z.glut = new Map([['tin', 24], ['tail', 1]]); z.nextGlutAt = 0;
+    z.glut = new Map([['door:tin', 24], ['door:tail', 1]]); z.nextGlutAt = 0;
     tickGlut(z, 0); // starts the clock
     tickGlut(z, 30 * 60_000);
-    assert.equal(z.glut.get('tin'), 22);
-    assert.ok(!z.glut.has('tail'), 'the last one goes');
+    assert.equal(z.glut.get('door:tin'), 22);
+    assert.ok(!z.glut.has('door:tail'), 'the last one goes');
     tickGlut(z, 24 * 3_600_000);
-    assert.ok(!z.glut.has('tin'), 'a day clears it');
+    assert.ok(!z.glut.has('door:tin'), 'a day clears it');
   });
   await checkAsync('he says so across the counter, and every sale goes on his stack (2026-10-25)', async () => {
     const z = worthZone();
-    z.glut = new Map([['tin', 100]]);
+    z.glut = new Map([['door:tin', 100]]);
     z.world.itemTemplates.get('tin').slot = '';
     z.isGear = () => false;
     const session = { buying: { escrow: [], paid: 0, wants: [{ cost: 999 }] } };
     const line = await offerCore(z, session, { rowId: 'r1', itemId: 'tin', condition: 100, serial: null, equipped: false }, '');
     assert.match(line, /more of these than I can move/);
     const src = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
-    assert.match(src, /for \(const \[itemId, n\] of soldKinds\) if \(!CIGARETTES\.has\(itemId\)\) z\.glut\.set/);
+    assert.match(src, /for \(const \[itemId, n\] of soldKinds\) if \(!CIGARETTES\.has\(itemId\)\) z\.glut\.set\(shopKey\(shop, itemId\)/);
     assert.match(src, /export function tickFence\(z: ZoneDO, now: number\): void \{\n  tickGlut\(z, now\);/);
   });
   await checkAsync('the last bar on the shelf is sold once: a cart squared after somebody else took it loses that bar, and none of its goods (2026-12-06 review)', async () => {
@@ -489,7 +490,7 @@ try {
     z.glut = new Map();
     z.world.itemTemplates.set('iron', { id: 'iron', name: 'a bar of forge iron', slot: '', barter: 0 });
     z.isGear = () => false;
-    z.fenceMats = new Map([['iron', { n: 0, at: Date.now() }]]); // the other cart squared first
+    z.fenceMats = new Map([['door:iron', { n: 0, at: Date.now() }]]); // the other cart squared first
     const tin = { rowId: 'r1', itemId: 'tin', condition: 100, serial: null, equipped: false };
     const session = { pubkey: 'p', items: [tin], buying: { escrow: [], paid: 0, wants: [{ itemId: 'iron', cost: 10 }] } };
     const line = await offerCore(z, session, tin, '');
@@ -497,6 +498,50 @@ try {
     assert.equal(session.items.length, 1, 'your goods are not taken');
     assert.equal(session.buying.wants.length, 0, 'the bar is out of the cart');
     assert.equal(session.buying.settling, false, 'and the counter is free again');
+  });
+  check('one shop per region: a sale gluts that keeper only, his last bar is his own, and his shelf turns on its own (audit 5.1, 2026-12-19)', () => {
+    const G = T_gate;
+    const z = worthZone();
+    z.glut = new Map(); z.fenceMats = new Map(); z.fenceOut = new Map(); z.nextFenceChurnAt = 1; z.nextGlutAt = Date.now();
+    z.world.rooms = new Map([['gate', { region: '' }], ['the-shieling', { region: 'mountain' }], ['the-slabs', { region: 'mountain' }], ['the-gate-arch', { region: 'wood' }]]);
+    z.world.entryRooms = new Set(['gate', 'the-shieling', 'the-slabs', 'the-gate-arch']);
+    assert.equal(G.shopOf(z, 'gate'), 'door', 'the fortress gates are the Door');
+    assert.equal(G.shopOf(z, 'the-shieling'), G.shopOf(z, 'the-slabs'), 'two gates of one country share one shop');
+    assert.deepEqual(G.shops(z).sort(), ['door', 'mountain', 'wood']);
+    const tin = (shop) => goodsWorth(z, { itemId: 'tin', condition: 100, serial: null }, shop);
+    z.glut.set(G.shopKey('mountain', 'tin'), 12);
+    assert.deepEqual([tin('mountain'), tin('wood'), tin('door')], [10, 20, 20], 'drowning on the mountain, full price below');
+    assert.equal(goodsWorth(z, { itemId: 'tin', condition: 100, serial: null }), 20, 'the usual worth is never glutted');
+    z.fenceMats.set(G.shopKey('wood', 'iron'), { n: 1, at: Date.now() });
+    G.takeMat(z, 'wood', 'iron');
+    assert.equal(G.matLeft(z, 'wood', 'iron'), 0, 'the wood keeper is out of iron');
+    assert.equal(G.matLeft(z, 'mountain', 'iron'), 3, 'the mountain keeper still has all his');
+    assert.equal(G.inStock(z, 'wood', 'iron'), false); assert.equal(G.inStock(z, 'mountain', 'iron'), true);
+    z.world.fenceStock = Array.from({ length: 20 }, (_, i) => ({ itemId: 'rot' + i, cost: 1 }));
+    G.tickFence(z, Date.now());
+    const out = (shop) => [...z.fenceOut.keys()].filter((k) => k.startsWith(shop + ':')).length;
+    assert.ok(out('door') > 0 && out('mountain') > 0 && out('wood') > 0, 'each shelf turns: ' + [...z.fenceOut.keys()]);
+    assert.ok([...z.fenceOut.keys()].every((k) => k.includes(':')), 'every key names its shop');
+    z.fenceOut.set(G.shopKey('door', 'rot0'), Date.now() + 9e6); z.fenceOut.delete(G.shopKey('wood', 'rot0'));
+    assert.equal(G.inStock(z, 'door', 'rot0'), false); assert.equal(G.inStock(z, 'wood', 'rot0'), true, 'off the Door shelf is not off the wood one');
+    // audit fixes (2026-12-19): his "last one" goes off his own shelf, not under a bare name no shelf reads
+    const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.match(g, /chance\(FENCE_LAST_ONE_ODDS\)\) \{\n\s*z\.fenceOut\.set\(shopKey\(shop, w\.itemId\)/, 'the last one comes off this region\'s shelf');
+    assert.doesNotMatch(g, /z\.fenceOut\.set\(w\.itemId/, 'no bare key is ever written');
+    // the old one shelf dropped on load: every region's shelf turns at the first tick
+    const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zs, /this\.nextFenceChurnAt = oldShelf \? 1 : saved\.nextFenceChurnAt/);
+    // a note taken before the ship gives its goods back to the board's own shelf, not the Door's
+    const t = { job: { id: 'j9' }, by: 'me', held: [['iron', 1]] };
+    z.jobBoards = new Map([['fort', { jobs: [], done: {} }], ['mountain', { jobs: [{ id: 'j9' }], done: {} }]]);
+    assert.equal(T_jobs.heldShop(z, t), 'mountain', 'the board still posting it');
+    z.jobBoards = new Map([['wood', { jobs: [], done: { me: ['j9'] } }]]);
+    assert.equal(T_jobs.heldShop(z, t), 'wood', 'the board that remembers who took it');
+    z.jobBoards = new Map();
+    assert.equal(T_jobs.heldShop(z, t), 'door', 'nothing knows: the Door');
+    assert.equal(T_jobs.heldShop(z, { ...t, shop: 'road' }), 'road', 'its own word first');
+    z.jobBoards = new Map([['fort', { jobs: [{ id: 'j9' }], done: {} }]]);
+    assert.equal(T_jobs.heldShop(z, t), 'door', 'the fortress board is the Door');
   });
   check('the rough mark is one to four pips by band', () => {
     assert.deepEqual([0.1, 1.9, 2, 4.9, 5, 14.9, 15, 20].map(worthMark), [1, 1, 2, 2, 3, 3, 4, 4]);
@@ -528,7 +573,7 @@ try {
   });
   await checkAsync('a price you know reads with what it usually fetches, window and text alike (2026-10-25)', async () => {
     const { z, me, said, frames } = shelfWorld();
-    z.glut = new Map([['tin', 12]]);
+    z.glut = new Map([['gate:tin', 12]]);
     z.isGear = () => false;
     z.world.itemTemplates.set('tin', { ...z.world.itemTemplates.get('tin'), rarity: 'common', description: 'A tin.' });
     const knows = { prepare(q) { const st = { bind: () => st, run: async () => ({ meta: { changes: 1 } }), first: async () => null,
@@ -3695,7 +3740,7 @@ try {
       assert.deepEqual(me.items, [paid]);
       assert.equal(me.buying.settling, false);
       assert.equal(me.buying.paid, 0);
-      assert.equal(z.glut.get('tin'), undefined);
+      assert.equal(z.glut.get('gate:tin'), undefined);
       assert.equal(db.prepare('SELECT count(*) AS n FROM keeper_known').get().n, 0);
       db.exec('DROP TRIGGER stop_sale');
       io.loseReply = true;
@@ -3709,7 +3754,7 @@ try {
       assert.ok(rows().every(r => r.item_id === 'tail' && r.signed_serial === null));
       assert.equal(rows().length, 20);
       assert.equal(db.prepare('SELECT sold FROM keeper_known').get().sold, 1);
-      assert.equal(z.glut.get('tin'), 1);
+      assert.equal(z.glut.get('gate:tin'), 1);
       await offerCore(z, me, paid, '');
       assert.equal(rows().length, 20);
     } finally { db.close(); }
@@ -4889,7 +4934,7 @@ try {
   check('the keeper always has one warm piece: the wool-lined cap never rotates off', () => {
     const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
     assert.match(g, /itemId === SOUP_ITEM \|\| FENCE_ALWAYS\.has\(itemId\)\);/);
-    assert.match(g, /if \(now >= at \|\| fenceStaple\(z, itemId\)\) z\.fenceOut\.delete\(itemId\);/, 'and one already off comes straight back');
+    assert.match(g, /if \(now >= at \|\| fenceStaple\(z, itemOfKey\(key\)\)\) z\.fenceOut\.delete\(key\);/, 'and one already off comes straight back');
     const zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
     assert.match(zd, /export const FENCE_ALWAYS = new Set\(\["wool-lined-cap"\]\);/);
   });

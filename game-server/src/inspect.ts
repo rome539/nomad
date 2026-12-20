@@ -71,7 +71,7 @@ async function reach(z: ZoneDO, s: Session, place: Place): Promise<Candidate[]> 
   if (place === "lockbox" || place === "vault") return own(place, await loadContainer(z, s.pubkey, place));
   if (place === "shelf") return own("shelf", (await den.shelfRows(z, s))?.held ?? []);
   if (place === "recipe") return (z.world!.forgeRecipes ?? []).map((recipe) => ({ kind: "recipe", recipe }));
-  if (place === "stock") return (z.world!.fenceStock ?? []).filter((x) => gate.inStock(z, x.itemId)).map((x) => ({ kind: "stock", itemId: x.itemId, cost: x.cost }));
+  if (place === "stock") { const shop = gate.shopOf(z, s.roomId); return (z.world!.fenceStock ?? []).filter((x) => gate.inStock(z, shop, x.itemId)).map((x) => ({ kind: "stock", itemId: x.itemId, cost: x.cost })); }
   if (!floorShown(z, s)) return [];
   const count = (ids: string[], inst: boolean): Candidate[] => [...new Set(ids)].map((itemId) =>
     ({ kind: "floor", itemId, inst, sig: inst ? "" : floorSig(z, itemId, s.roomId), n: ids.filter((i) => i === itemId).length }));

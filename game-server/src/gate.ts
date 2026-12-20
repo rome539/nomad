@@ -492,47 +492,63 @@ export function fenceGuard(z: ZoneDO, session: Session): string | null {
   return null;
 }
 
+// ONE SHOP PER REGION (audit 5.1, rome 2026-12-11/19). Every gate of a region
+// shares one keeper's shelf: one glut, one count of each material, one rotation.
+// A mountain pelt sold on the mountain gluts the mountain; carried down to the
+// road it pays full. The two gates by the Door have no region and are the Door's.
+// The three maps (z.glut, z.fenceMats, z.fenceOut) are keyed "shop:item".
+export function shopOf(z: ZoneDO, roomId: string): string {
+  return z.world?.rooms?.get(roomId)?.region || "door";
+}
+/** Every shop the world's gates make. */
+export function shops(z: ZoneDO): string[] {
+  return [...new Set([...z.world!.entryRooms].map((g) => shopOf(z, g)))];
+}
+export const shopKey = (shop: string, itemId: string): string => `${shop}:${itemId}`;
+/** The item a shop key is for. */
+const itemOfKey = (key: string): string => key.slice(key.indexOf(":") + 1);
+
 // Whether the keeper is carrying a thing right now. An absent item isn't a
 // "bare shelf" any more (rome, 2026-07-20) — it's simply not on offer until it
 // cycles back.
-export function inStock(z: ZoneDO, itemId: string): boolean {
+export function inStock(z: ZoneDO, shop: string, itemId: string): boolean {
   // Off the shelf for a while (the rotation) beats everything; a material on
   // the shelf is in stock only while there is some of it left.
-  if ((z.fenceOut.get(itemId) ?? 0) > Date.now()) return false;
-  const left = matLeft(z, itemId);
+  if ((z.fenceOut.get(shopKey(shop, itemId)) ?? 0) > Date.now()) return false;
+  const left = matLeft(z, shop, itemId);
   return left === null || left > 0;
 }
 
 // HOW MANY OF A MATERIAL HE HAS LEFT (mig 328), or null for anything that is
 // not one. Counted lazily: whatever has come back since the last look is
 // added now, a piece every everyMs, up to the cap. A fresh world starts full.
-export function matLeft(z: ZoneDO, itemId: string): number | null {
+export function matLeft(z: ZoneDO, shop: string, itemId: string): number | null {
   const m = FENCE_MATS[itemId];
   if (!m) return null;
-  const now = Date.now();
-  const s = z.fenceMats.get(itemId) ?? { n: m.cap, at: now };
+  const now = Date.now(), key = shopKey(shop, itemId);
+  const s = z.fenceMats.get(key) ?? { n: m.cap, at: now };
   if (s.n >= m.cap) { s.n = m.cap; s.at = now; }
   else {
     const back = Math.floor((now - s.at) / m.everyMs);
     if (back > 0) { s.n = Math.min(m.cap, s.n + back); s.at = s.n >= m.cap ? now : s.at + back * m.everyMs; }
   }
-  z.fenceMats.set(itemId, s);
+  z.fenceMats.set(key, s);
   return s.n;
 }
-export function takeMat(z: ZoneDO, itemId: string): void {
-  const left = matLeft(z, itemId);
+export function takeMat(z: ZoneDO, shop: string, itemId: string): void {
+  const left = matLeft(z, shop, itemId);
   if (left === null) return;
-  const s = z.fenceMats.get(itemId)!;
+  const s = z.fenceMats.get(shopKey(shop, itemId))!;
   if (s.n >= FENCE_MATS[itemId]!.cap) s.at = Date.now(); // the clock starts with the first one sold
   s.n = Math.max(0, s.n - 1);
   z.markSimDirty();
 }
 
 /** A material set aside and never paid out goes back on the shelf (jobs.ts). */
-export function putMat(z: ZoneDO, itemId: string): void {
-  const left = matLeft(z, itemId);
+export function putMat(z: ZoneDO, shop: string, itemId: string): void {
+  const left = matLeft(z, shop, itemId);
   if (left === null) return;
-  z.fenceMats.get(itemId)!.n = Math.min(FENCE_MATS[itemId]!.cap, left + 1);
+  z.fenceMats.get(shopKey(shop, itemId))!.n = Math.min(FENCE_MATS[itemId]!.cap, left + 1);
   z.markSimDirty();
 }
 
@@ -558,8 +574,8 @@ export function fenceStaple(z: ZoneDO, itemId: string): boolean {
 // that hibernated often could go effectively unrotated forever.
 export function tickFence(z: ZoneDO, now: number): void {
   tickGlut(z, now); // the keeper moves his stacks on, on the same beat as his shelf
-  for (const [itemId, at] of z.fenceOut) {
-    if (now >= at || fenceStaple(z, itemId)) z.fenceOut.delete(itemId); // it cycled back in (or is never off the shelf); on offer again
+  for (const [key, at] of z.fenceOut) {
+    if (now >= at || fenceStaple(z, itemOfKey(key))) z.fenceOut.delete(key); // it cycled back in (or is never off the shelf); on offer again
   }
   if (!z.nextFenceChurnAt) {
     z.nextFenceChurnAt = now + randInt(FENCE_CHURN_MIN_MS, FENCE_CHURN_MAX_MS);
@@ -569,11 +585,13 @@ export function tickFence(z: ZoneDO, now: number): void {
   z.nextFenceChurnAt = now + randInt(FENCE_CHURN_MIN_MS, FENCE_CHURN_MAX_MS);
   const rotating = z.world!.fenceStock.filter((s) => !fenceStaple(z, s.itemId));
   const target = Math.round(rotating.length * FENCE_ABSENT_FRACTION);
-  const available = rotating.filter((s) => inStock(z, s.itemId));
-  const need = target - (rotating.length - available.length); // how many more to pull off the shelf
-  for (let i = 0; i < need && available.length; i++) {
-    const [gone] = available.splice(randInt(0, available.length - 1), 1);
-    z.fenceOut.set(gone.itemId, now + randInt(FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS)); // gone "for some time", then back
+  for (const shop of shops(z)) { // each region's shelf turns on its own (5.1), on the one clock
+    const available = rotating.filter((s) => inStock(z, shop, s.itemId));
+    const need = target - (rotating.length - available.length); // how many more to pull off the shelf
+    for (let i = 0; i < need && available.length; i++) {
+      const [gone] = available.splice(randInt(0, available.length - 1), 1);
+      z.fenceOut.set(shopKey(shop, gone.itemId), now + randInt(FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS)); // gone "for some time", then back
+    }
   }
 }
 
@@ -617,6 +635,7 @@ export function cmdBarter(z: ZoneDO, session: Session): void {
   if (walkedIn) z.send(session, "You push in out of the cold and step up to the keeper's hatch.");
   const lines = ["The keeper unshutters the hatch and lays out what he'll part with:"];
   const absent: string[] = [];
+  const shop = shopOf(z, session.roomId); // this region's keeper (5.1)
   // On the same shelves as the window (SHELVES), cheapest first on each; the
   // headings only when more than one shelf has anything, as the vault list does.
   const onShelf = new Map<string, string[]>();
@@ -625,10 +644,10 @@ export function cmdBarter(z: ZoneDO, session: Session): void {
     if (!t) continue;
     // What he isn't carrying is still named, without a price — you can't buy it,
     // but you can know it exists and come back for it.
-    if (!inStock(z, s.itemId)) { absent.push(t.name + (t.slot && SLOT_WORD[t.slot] ? ` (${SLOT_WORD[t.slot]})` : "")); continue; }
+    if (!inStock(z, shop, s.itemId)) { absent.push(t.name + (t.slot && SLOT_WORD[t.slot] ? ` (${SLOT_WORD[t.slot]})` : "")); continue; }
     const k = shelfOf(z, t.id);
     if (!onShelf.has(k)) onShelf.set(k, []);
-    const left = matLeft(z, s.itemId);
+    const left = matLeft(z, shop, s.itemId);
     onShelf.get(k)!.push(`  ${z.gearName(t.id)}${t.slot && SLOT_WORD[t.slot] ? ` · ${SLOT_WORD[t.slot]}` : ""}${z.itemStat(t)} [${t.rarity}] — ${s.cost} in trade${left !== null ? `, ${left} on the shelf` : ""}`);
   }
   const many = onShelf.size > 1;
@@ -662,7 +681,7 @@ export function startBuy(z: ZoneDO, session: Session, stock: { itemId: string; c
   const cart = session.buying ?? { wants: [], paid: 0, escrow: [] };
   // A material sells only as far as the shelf holds, counting what is already
   // on your side of the counter.
-  const left = matLeft(z, stock.itemId);
+  const left = matLeft(z, shopOf(z, session.roomId), stock.itemId);
   if (left !== null) {
     const room = left - cart.wants.filter((w) => w.itemId === stock.itemId).length;
     if (room <= 0) return `The keeper shakes his head. "That's all the ${t.name.replace(/^(a|an|some)\s+/i, "")} I've got. More comes in."`;
@@ -700,7 +719,7 @@ export function cmdBuy(z: ZoneDO, session: Session, arg: string): void {
     return t ? nameMatches(t.name, want) : false;
   });
   if (!stock) return z.send(session, "The keeper shrugs. He doesn't carry that.");
-  if (!inStock(z, stock.itemId)) {
+  if (!inStock(z, shopOf(z, session.roomId), stock.itemId)) {
     return z.send(session, "The keeper shakes his head. \"Not carrying that just now. Check back — it comes and goes.\"");
   }
   const walkedIn = !z.outOfWorld(session);
@@ -770,7 +789,8 @@ function goodsTag(z: ZoneDO, session: Session, c: CarriedItem): string {
 // sound). Gear pays its barter scaled by its condition, and gear at the edge of
 // failing (GEAR_FAILING_AT) fetches nothing. The chalked want doubles whatever
 // is left. Everything that is not gear pays its barter flat.
-export function goodsWorth(z: ZoneDO, c: CarriedItem, glutted = true): number {
+/** `shop`: the region's keeper whose glut prices it; none for the usual worth, unglutted. */
+export function goodsWorth(z: ZoneDO, c: CarriedItem, shop?: string): number {
   const t = z.world!.itemTemplates.get(c.itemId);
   const base = t?.barter ?? 0;
   if (base <= 0) return 0;
@@ -779,15 +799,15 @@ export function goodsWorth(z: ZoneDO, c: CarriedItem, glutted = true): number {
     if (c.condition <= GEAR_FAILING_AT) return 0;
     worth = base * Math.min(100, c.condition) / 100;
   }
-  return roundTender(worth * (glutted ? glutMult(z, c.itemId) : 1) * events.wantMult(z, c.itemId));
+  return roundTender(worth * (shop !== undefined ? glutMult(z, shop, c.itemId) : 1) * events.wantMult(z, c.itemId));
 }
 
 // THE MARKET ANSWERS (2026-10-25): what the keeper's stack of a kind does to
 // his price for it. 1 until he holds more than GLUT_FREE, then in proportion,
 // floored. Cigarettes are tender, not goods, and never glut.
-export function glutMult(z: ZoneDO, itemId: string): number {
+export function glutMult(z: ZoneDO, shop: string, itemId: string): number {
   if (CIGARETTES.has(itemId)) return 1;
-  const stack = z.glut.get(itemId) ?? 0;
+  const stack = z.glut.get(shopKey(shop, itemId)) ?? 0;
   return stack <= GLUT_FREE ? 1 : Math.max(GLUT_FLOOR, GLUT_FREE / stack);
 }
 // He moves some of every stack on, a twelfth and at least one, each GLUT_EASE_MS.
@@ -797,9 +817,9 @@ export function tickGlut(z: ZoneDO, now: number): void {
   if (!z.nextGlutAt) { z.nextGlutAt = now + GLUT_EASE_MS; return; }
   while (now >= z.nextGlutAt) {
     z.nextGlutAt += GLUT_EASE_MS;
-    for (const [itemId, n] of z.glut) {
+    for (const [key, n] of z.glut) {
       const left = n - Math.max(1, Math.round(n * GLUT_EASE_SHARE));
-      if (left > 0) z.glut.set(itemId, left); else z.glut.delete(itemId);
+      if (left > 0) z.glut.set(key, left); else z.glut.delete(key);
     }
   }
 }
@@ -835,13 +855,14 @@ export async function offerCore(z: ZoneDO, session: Session, carried: CarriedIte
   // The chalked want (events): the thing on the hatch counts double while
   // the chalk lasts — and his manner gives it away before any tally could.
   const wanted = events.wantMult(z, carried.itemId);
-  const worth = goodsWorth(z, carried);
+  const shop = shopOf(z, session.roomId);
+  const worth = goodsWorth(z, carried, shop);
   if (worth <= 0) return `The keeper turns ${t.name} over and hands it back. It's past mending, and no use to him.`;
   trade.escrow.push({ row: carried.rowId, from });
   trade.paid = roundTender(trade.paid + worth);
   // His manner is the only appraisal anyone gets.
   let line: string;
-  const glut = glutMult(z, carried.itemId);
+  const glut = glutMult(z, shop, carried.itemId);
   if (wanted > 1) {
     line = `The keeper's hand closes over ${t.name} almost before you set it down — the very thing the chalk asks for.`;
   } else if (glut <= GLUT_FLOOR) {
@@ -902,7 +923,8 @@ async function settleCounter(z: ZoneDO, session: Session, trade: NonNullable<Ses
     if (item && !item.equipped) onCounter.push({ entry: e, item });
   }
   trade.escrow = onCounter.map((o) => o.entry);
-  trade.paid = roundTender(onCounter.reduce((sum, o) => sum + goodsWorth(z, o.item), 0));
+  const shop = shopOf(z, session.roomId);
+  trade.paid = roundTender(onCounter.reduce((sum, o) => sum + goodsWorth(z, o.item, shop), 0));
   if (trade.paid < cost) {
     return `${line} The keeper re-counts and shakes his head — the counter's short. (${trade.paid} of ${cost}.)`;
   }
@@ -912,7 +934,7 @@ async function settleCounter(z: ZoneDO, session: Session, trade: NonNullable<Ses
   // comes out of the cart before a single thing of yours is taken.
   const gone: string[] = [];
   for (const itemId of new Set(trade.wants.map((w) => w.itemId))) {
-    const left = matLeft(z, itemId);
+    const left = matLeft(z, shop, itemId);
     if (left === null) continue;
     const mine = trade.wants.filter((w) => w.itemId === itemId);
     if (mine.length <= left) continue;
@@ -987,15 +1009,15 @@ async function settleCounter(z: ZoneDO, session: Session, trade: NonNullable<Ses
     session.buying = undefined;
     if (kept.lockbox) kept.lockbox = kept.lockbox.filter(c => !spent.has(c.rowId));
     if (kept.vault) kept.vault = vaultRows ?? kept.vault.filter(c => !spent.has(c.rowId));
-    for (const [itemId, n] of soldKinds) if (!CIGARETTES.has(itemId)) z.glut.set(itemId, (z.glut.get(itemId) ?? 0) + n);
+    for (const [itemId, n] of soldKinds) if (!CIGARETTES.has(itemId)) z.glut.set(shopKey(shop, itemId), (z.glut.get(shopKey(shop, itemId)) ?? 0) + n);
     for (const w of trade.wants) {
-      if (inStock(z, w.itemId) && !fenceStaple(z, w.itemId) && !FENCE_MATS[w.itemId] && chance(FENCE_LAST_ONE_ODDS)) {
-        z.fenceOut.set(w.itemId, Date.now() + randInt(FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS));
+      if (inStock(z, shop, w.itemId) && !fenceStaple(z, w.itemId) && !FENCE_MATS[w.itemId] && chance(FENCE_LAST_ONE_ODDS)) {
+        z.fenceOut.set(shopKey(shop, w.itemId), Date.now() + randInt(FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS)); // off THIS region's shelf (5.1)
         const t = world.itemTemplates.get(w.itemId);
         if (t) lastOnes.push(t.name);
       }
-      takeMat(z, w.itemId);
-      if (matLeft(z, w.itemId) === 0) {
+      takeMat(z, shop, w.itemId);
+      if (matLeft(z, shop, w.itemId) === 0) {
         const mt = world.itemTemplates.get(w.itemId);
         if (mt && !lastOnes.includes(mt.name)) lastOnes.push(mt.name);
       }
@@ -1122,6 +1144,7 @@ export async function cmdOffer(z: ZoneDO, session: Session, arg: string): Promis
     // The window's goods column, as text (modal changes mirror text): what you
     // could lay down, each with its rough mark, or its price once you know it.
     const known = await keeperKnows(z, session.pubkey);
+    const shop = shopOf(z, session.roomId);
     const lines = [`You've laid ${trade.paid} of ${cartCost(trade)} on the counter so far. What you could offer:`];
     const places: Array<[string, CarriedItem[]]> = [
       ["pack", session.items],
@@ -1133,9 +1156,9 @@ export async function cmdOffer(z: ZoneDO, session: Session, arg: string): Promis
       for (const c of pool) {
         const t = z.world!.itemTemplates.get(c.itemId);
         if (!t || (t.barter ?? 0) <= 0 || c.equipped || trade.escrow.some((e) => e.row === c.rowId)) continue;
-        const w = goodsWorth(z, c);
+        const w = goodsWorth(z, c, shop);
         const key = goodsKey(z, c, w);
-        const r = rows.get(key) ?? { name: z.isGear(t.id) ? z.displayName(c) : t.name, tag: goodsTag(z, session, c), n: 0, w, id: t.id, usual: goodsWorth(z, c, false) };
+        const r = rows.get(key) ?? { name: z.isGear(t.id) ? z.displayName(c) : t.name, tag: goodsTag(z, session, c), n: 0, w, id: t.id, usual: goodsWorth(z, c) };
         r.n++; rows.set(key, r);
       }
       if (!rows.size) continue;
@@ -1197,8 +1220,9 @@ export async function handleTrade(z: ZoneDO, session: Session, frame: any): Prom
   const kept: Partial<Boxes> = {};
   if (action === "close") return leaveTrade(z, session);
   let note: string | undefined;
+  const shop = shopOf(z, session.roomId); // this region's keeper (5.1)
   if (action === "buy") {
-    if (typeof frame.row === "string" && !inStock(z, frame.row)) {
+    if (typeof frame.row === "string" && !inStock(z, shop, frame.row)) {
       return sendTrade(z, session, "The keeper shakes his head — he isn't carrying that just now. It comes and goes; check back.");
     }
     const stock = world.fenceStock.find((s) => s.itemId === frame.row);
@@ -1219,7 +1243,7 @@ export async function handleTrade(z: ZoneDO, session: Session, frame: any): Prom
       const key = copy && inspect.keyOf(z, "pack", copy);
       const candidates = typeof frame.copy === "string" && !copy ? [] : pool.filter(
         (c) => c.itemId === frame.row && (!key || inspect.keyOf(z, "pack", c) === key) && !session.buying!.escrow.some((e) => e.row === c.rowId)
-          && (rowWorth === undefined || goodsWorth(z, c) === rowWorth),
+          && (rowWorth === undefined || goodsWorth(z, c, shop) === rowWorth),
       );
       // Same preference as the typed path: the spare before the worn one.
       const looseC = candidates.filter((c) => !c.equipped);
@@ -1289,16 +1313,17 @@ export function shelfOf(z: ZoneDO, itemId: string): string {
 }
 export async function sendTrade(z: ZoneDO, session: Session, note?: string, kept: Partial<Boxes> = {}): Promise<void> {
   const world = z.world!;
+  const shop = shopOf(z, session.roomId); // this region's keeper (5.1)
   const kindOf = (t: { id: string }): string => shelfOf(z, t.id);
   const stock = [...world.fenceStock]
-    .filter((s) => inStock(z, s.itemId)) // bare shelves don't show a buy button
+    .filter((s) => inStock(z, shop, s.itemId)) // bare shelves don't show a buy button
     .sort((a, b) => a.cost - b.cost)
     .map((s) => {
       const t = world.itemTemplates.get(s.itemId);
       return t ? {
         id: s.itemId, name: t.name, rarity: t.rarity, slot: t.slot, cost: s.cost, kind: kindOf(t),
         description: t.description ?? "",
-        stat: z.itemStat(t).replace(/^ \(|\)$/g, "") + (matLeft(z, s.itemId) !== null ? `${z.itemStat(t) ? " · " : ""}${matLeft(z, s.itemId)} on the shelf` : ""),
+        stat: z.itemStat(t).replace(/^ \(|\)$/g, "") + (matLeft(z, shop, s.itemId) !== null ? `${z.itemStat(t) ? " · " : ""}${matLeft(z, shop, s.itemId)} on the shelf` : ""),
       } : null;
     })
     .filter((s) => s !== null);
@@ -1308,7 +1333,7 @@ export async function sendTrade(z: ZoneDO, session: Session, note?: string, kept
   // smaller than it is and nothing told you to come back. Named and dimmed, with
   // no price and no button: it's a shelf you can't buy from, not a bare shelf.
   const gone = [...world.fenceStock]
-    .filter((s) => !inStock(z, s.itemId))
+    .filter((s) => !inStock(z, shop, s.itemId))
     .sort((a, b) => a.cost - b.cost)
     .map((s) => {
       const t = world.itemTemplates.get(s.itemId);
@@ -1338,14 +1363,14 @@ export async function sendTrade(z: ZoneDO, session: Session, note?: string, kept
       const t = world.itemTemplates.get(c.itemId);
       if (!t || (t.barter ?? 0) <= 0) continue;
       if (c.equipped) continue; // what you're wearing isn't stock (rome, 2026-07-30) — take it off first, same law as 'drop'
-      const w = goodsWorth(z, c);
+      const w = goodsWorth(z, c, shop);
       const key = goodsKey(z, c, w);
       let g = goods.get(key);
       if (!g) {
         g = { id: t.id, name: t.name, rarity: t.rarity, slot: t.slot, kind: kindOf(t), description: t.description ?? "", n: 0, w, mark: w > 0 ? worthMark(w) : 0 };
         if (known.has(t.id)) {
           g.price = w;
-          const usual = goodsWorth(z, c, false);
+          const usual = goodsWorth(z, c);
           if (usual > w) g.usual = usual; // under his stack: the window shows what it usually fetches too
         }
         // row: the first of them, on the counter or not, so the row keeps its place

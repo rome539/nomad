@@ -610,10 +610,11 @@ try {
 
     // HIS STOCK IS PUT BY FOR THE NOTE (2026-12-08: one bar set aside for a posting was
     // paid to two who did it, and a note torn up never gave its bar back)
-    const iron = () => gateMod.matLeft(z, 'iron');
     const bKey = jobs.boardKeyAt(z, gate);
+    const shop = gateMod.shopOf(z, gate); // this gate's region shop (5.1)
+    const iron = () => gateMod.matLeft(z, shop, 'iron');
     const up = (job) => { const j = { id: 'ir', by: 'keeper', kind: 'cull', region: 'wood', target: 'grey-wolf', n: 2, diff: 1, pay: 'shelf', goods: [['iron', 1]], ...job }; z.jobBoards.set(bKey, { v: jobs.BOARD_V, jobs: [j], next: Date.now() + 9e6, done: {}, seen: {} }); return j; };
-    const stock = (n) => z.fenceMats.set('iron', { n, at: Date.now() });
+    const stock = (n) => z.fenceMats.set(gateMod.shopKey(shop, 'iron'), { n, at: Date.now() });
     const wolves = (who) => { for (const id of ['w1', 'w2']) jobs.noteKill(z, who, id, 'grey-wolf', 'the-deer-lawn'); };
     const bars = (who) => db.prepare("SELECT count(*) n FROM player_items WHERE pubkey = ? AND item_id = 'iron'").get(who.pubkey).n;
     const boardPay = async () => [jobs.boardLines(z, me)[1], (await jobs.boardFrame(z, me)).jobs[0].pay];
@@ -645,7 +646,7 @@ try {
       if (how === 'lapsed') jobs.tickJobs(z, Date.now() + JOB_KEEP_MS + 1);
       if (how === 'lost') { z.creatures.delete(added[0].id); assert.match(await jobs.handIn(z, me), /nothing to pay/); }
       if (how === 'dropped after a restart') { await z.persist(true); zone = new ZoneDO(state, env); await zone.init('door'); zone.sessions.set(me.pubkey, me); await jobs.drop(zone, me); }
-      assert.equal(gateMod.matLeft(zone, 'iron'), 2, how + ': back on the shelf');
+      assert.equal(gateMod.matLeft(zone, shop, 'iron'), 2, how + ': back on the shelf');
       assert.equal(bars(me), 0);
     }
     // a payment that breaks off is finished once, and the shelf is charged once
@@ -662,7 +663,7 @@ try {
       assert.equal(bars(me), 1, 'one of two before it broke');
       assert.match(await jobs.handIn(back, me), /Off his shelf he hands you/);
       assert.match(await jobs.handIn(back, me), /no note of his/);
-      assert.deepEqual([bars(me), gateMod.matLeft(back, 'iron')], [2, 1], 'two paid, two off the shelf'); }
+      assert.deepEqual([bars(me), gateMod.matLeft(back, shop, 'iron')], [2, 1], 'two paid, two off the shelf'); }
     z.sessions.delete('pal'); z.sessions.delete('third'); z.creatures.set(added[0].id, added[0]);
 
     // a board saved under the old ratings does not come back

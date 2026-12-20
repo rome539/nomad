@@ -559,14 +559,15 @@ try {
       const pressed = (await press('recipe', made.itemId)).text;
       for (const tag of tagged(made.itemId)) assert.ok(pressed.includes(': ' + TRAIT_DOES[tag]), 'the slate explains ' + tag + ': ' + pressed);
       const keep = world.fenceStock; const sold = { ...(keep[0] ?? {}), itemId: made.itemId, cost: 7 };
-      world.fenceStock = [sold]; z.fenceOut.delete(made.itemId); me.roomId = [...world.entryRooms][0];
+      world.fenceStock = [sold]; me.roomId = [...world.entryRooms][0];
+      const off = gate.shopKey(gate.shopOf(z, me.roomId), made.itemId); z.fenceOut.delete(off); // this region's shelf (5.1)
       const shelf = (await press('stock', made.itemId)).text;
       assert.match(shelf, /He wants 7 in trade/); assert.doesNotMatch(shelf, /On the keeper's shelf|\[\w+\]/, 'no first line in a window: the row gives name, numbers and rarity');
       for (const tag of tagged(made.itemId)) assert.ok(shelf.includes(': ' + TRAIT_DOES[tag]), 'the shelf explains ' + tag);
       const bare = tmpl(made.itemId).name.replace(/^(a|an|the) /i, '');
       assert.equal((await fire('hatch ' + bare)).split('\n').slice(1).join('\n'), shelf.replace(/\u0001[a-z]+\u0001([^\u0002]*)\u0002/g, '$1'), 'typed by the fire, the same words');
-      z.fenceOut.set(made.itemId, Date.now() + 60_000);
-      assert.doesNotMatch((await press('stock', made.itemId)).text, /He wants 7 in trade/, 'what he has not got is not read'); z.fenceOut.delete(made.itemId);
+      z.fenceOut.set(off, Date.now() + 60_000);
+      assert.doesNotMatch((await press('stock', made.itemId)).text, /He wants 7 in trade/, 'what he has not got is not read'); z.fenceOut.delete(off);
       world.fenceStock = keep;
     }
     // T10 part of a name that several recipes share

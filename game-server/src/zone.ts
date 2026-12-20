@@ -1174,13 +1174,16 @@ export class ZoneDO implements DurableObject {
       this.condTrack = new Map(Object.entries(saved.condTrack ?? {}));
       this.openDoors = new Set(saved.openDoors);
       this.doorCloseAt = new Map(Object.entries(saved.doorCloseAt ?? {}));
-      this.fenceOut = new Map(Object.entries(saved.fenceOut ?? {}));
-      this.fenceMats = new Map(Object.entries(saved.fenceMats ?? {}));
-      this.glut = new Map(Object.entries(saved.glut ?? {}));
+      // keyed "shop:item" since one shop per region (5.1); the old world-wide bare keys are dropped
+      const shopKeyed = <T,>(o: Record<string, T> | undefined) => new Map(Object.entries(o ?? {}).filter(([k]) => k.includes(":")));
+      const oldShelf = Object.keys(saved.fenceOut ?? {}).some((k) => !k.includes(":"));
+      this.fenceOut = shopKeyed(saved.fenceOut);
+      this.fenceMats = shopKeyed(saved.fenceMats);
+      this.glut = shopKeyed(saved.glut);
       this.nextGlutAt = saved.nextGlutAt ?? 0;
       this.jobBoards = new Map(Object.entries(saved.jobBoards ?? {}).filter(([, b]) => b.v === jobs.BOARD_V));
       this.jobsTaken = new Map(Object.entries(saved.jobsTaken ?? {}));
-      this.nextFenceChurnAt = saved.nextFenceChurnAt ?? 0;
+      this.nextFenceChurnAt = oldShelf ? 1 : saved.nextFenceChurnAt ?? 0; // the old one shelf was dropped: every region's turns at the first tick, not 20-45 min later
       this.keeperBowl = saved.keeperBowl ?? [];
       this.bloodOn = new Map(Object.entries(saved.bloodOn ?? {}));
       this.nextStoneAt = saved.nextStoneAt ?? 0;
