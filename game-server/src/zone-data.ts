@@ -1109,6 +1109,14 @@ export const MEAL_SMALL = 25;
 // SMALL_EATERS did for meals, so they no longer decide one.
 export const STOMACH_MEAL = 60;
 export const HUNGER_FLOOR = -60;
+// A KILL FEEDS MORE THAN ITS KILLER (2026-12-20). Since a killer's meal came off
+// its own kill (ai.eatsOffKill, 2026-12-10) it ate to the floor, which is more meat
+// than any animal it kills carries, so every body was picked clean on the spot and
+// the vultures, bone-breakers, ravens and the follower flew to bare bone. The
+// killer leaves this share of the body for the scavengers; a body smaller than
+// KILL_LEFT_MIN_BODY (a ptarmigan, a rat) is too little to leave a share of.
+export const KILL_LEFT_SHARE = 1 / 3;
+export const KILL_LEFT_MIN_BODY = 3;
 /** What eating `meat` (hit points of body) takes off the hunger of an animal of `eaterHp`. */
 export function mealOf(eaterHp: number, meat: number): number {
   return STOMACH_MEAL * Math.max(0, meat) / Math.max(1, eaterHp);
@@ -9278,6 +9286,12 @@ export const FORAGE_ROOMS = new Set([...WARRENS_ROOMS, ...[...CARRION_ROOMS].fil
 // ledge, as a feral goat lives, so a goat feeds on crag ground as well as grass
 // and lives up the mountain where the crags are (ai.forageGround, herds, groups).
 export const BROWSERS = new Set<string>(["feral-goat", "old-billy"]);
+// THE RAT KING EATS THE MUCK (2026-12-20). His note always said he lives on the
+// warrens' dead and the muck of the rooms when nothing is dead, but the muck was
+// only ever open to GRAZERS, and he is not one (that set also makes an animal run
+// like prey). So he sat at full hunger between bodies. He gnaws the muck as his
+// rats do, and is nothing else they are.
+export const MUCK_EATERS = new Set<string>(["rat-king"]);
 export const CRAG_ROOMS = new Set<string>(MOUNTAIN_GROUND.crag);
 // WHO EATS THE GROUND. Was the bare union VERMIN + THIEVES, written inline at
 // two call sites — which quietly left the boar out, and a boar is a rooting

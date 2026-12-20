@@ -326,6 +326,7 @@ export interface Trace {
   keened?: boolean; // a grave-hyena has already keened over this body: the next only stands its vigil (ai.mourns)
   prey?: string;    // a predator's kill: what it was (the crows read its size, and that it was eaten where it fell)
   meat?: number;    // what is left on a body small feeders have been at, in the dead thing's hit points (ai.scavengerFeeds)
+  ateAsKiller?: string[]; // who ate off it as its killer (ai.eatsOffKill): they and their packs leave the scavengers' share (KILL_LEFT_SHARE)
   eatenTill?: number; // when the last meal on a body picked clean is done; it leaves the floor after (zone.pruneTraces)
   // A track's heading: which way the thing that made it went (clues.ts).
   dir?: string;

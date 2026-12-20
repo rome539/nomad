@@ -80,7 +80,7 @@ import {
   PRICKLY, MOSS_HIDDEN, OWN_FORAGE_ROOMS, OWN_FORAGE_RANGE, BODY_ERRANDS, BODY_ERRAND_RANGE, BIG_GAME_FIRST, PACK_QUARRY, OWN_FORAGE_MEAL_LEFT,
   SURPLUS_KILLERS, SURPLUS_ODDS, SURPLUS_REARM_MS, WOLF_TESTERS, TEST_START_ODDS, TEST_GAP_MIN_MS, TEST_GAP_MAX_MS,
   TEST_FEINTS, TEST_FORGET_MS, TEST_RUSH_LINES,
-  RAT_KING, WHITE_ROE, FEVER_RAT, bossStands, FEVER_GRAVES, RAT_KING_RATS, HOARD_HOLE, HOARD_HOLE_CAP,
+  RAT_KING, MUCK_EATERS, KILL_LEFT_SHARE, KILL_LEFT_MIN_BODY, WHITE_ROE, FEVER_RAT, bossStands, FEVER_GRAVES, RAT_KING_RATS, HOARD_HOLE, HOARD_HOLE_CAP,
   EAT_SHOW_MS, MEAL_MIN_MS, EAT_SAY_MIN_MS, EAT_SAY_MAX_MS, EAT_WORDS,
   RIVAL_LINES, DROWNED_GOD, KING_WORDS, GOD_REMEMBERS_MS, HARVEST_MEAL_MULT, FLOOD_FEEDERS, FLOOD_MEAL_MULT, FLOOD_WALKERS, FLOOD_WALK_RANGE, PALE_RARE_MULT,
   TRACE_LIFE_MS,
@@ -2323,7 +2323,7 @@ export function towardBody<E extends { to_room: string }>(z: ZoneDO, c: Creature
   const spareKin = c.templateId === "grave-hyena";
   for (const [room, d] of z.nearby(c.roomId, TERRITORY_RADIUS)) {
     if (d < 2) continue;
-    if (!(z.traces.get(room) ?? []).some((t) => edibleBody(t) && !(spareKin && t.label === tmpl.name))) continue;
+    if (!(z.traces.get(room) ?? []).some((t) => edibleBody(t) && !killersShare(t, c) && !(spareKin && t.label === tmpl.name))) continue;
     const step = exits.find((e) => z.roomDist(e.to_room, room) === d - 1);
     if (step) return step;
   }
@@ -2380,7 +2380,7 @@ export function creatureEatsHere(z: ZoneDO, creature: Creature, silent: boolean,
     // only — a carnivore keeps to corpses and prey. The HUNGRY_AT gate at the
     // call site is the rate limit: it grazes the beat it crosses hungry, resets,
     // and won't be back for it until the appetite returns.
-    const grazer = GRAZERS.has(creature.templateId);
+    const grazer = GRAZERS.has(creature.templateId) || MUCK_EATERS.has(creature.templateId); // the rat king gnaws the muck too (MUCK_EATERS)
     // THE BONE FLOORS FED SCAVENGERS FOREVER, once (mig 232/233), and no longer
     // (rome, 2026-11-08): the vultures and bone-breakers ate the fan and never
     // left it for the real dead elsewhere. A scavenger lives on bodies now.
@@ -2918,11 +2918,16 @@ export function eatsOffKill(z: ZoneDO, creature: Creature, preyId: string, now =
   for (const t of list) if (CORPSE_TRACES.has(t.kind) && t.prey === preyId && edibleBody(t) && (!tr || t.at >= tr.at)) tr = t;
   const onIt = tr ? (tr.meat ?? full) : full;
   const needed = Math.ceil(Math.max(0, creature.hunger - to) * size / STOMACH_MEAL);
-  const taken = Math.min(onIt, needed);
+  // the scavengers' share stays on it (KILL_LEFT_SHARE); with no body lying, there is none to keep
+  const left = tr && full >= KILL_LEFT_MIN_BODY ? Math.ceil(full * KILL_LEFT_SHARE) : 0;
+  const taken = Math.min(Math.max(0, onIt - left), needed);
   const fedFrom = creature.hunger;
   creature.hunger = Math.max(Math.min(to, creature.hunger), creature.hunger - mealOf(size, taken));
   if (!tr) return { drop: fedFrom - creature.hunger };
   tr.meat = Math.max(0, onIt - taken);
+  // ...and it, and its pack, do not come back for that share as carrion (killersShare)
+  const by = creature.group ?? creature.id;
+  if (left && !tr.ateAsKiller?.includes(by)) (tr.ateAsKiller ??= []).push(by);
   return { drop: fedFrom - creature.hunger, trace: tr,
     body: { roomId, prey: preyId, label: tr.label, meat: taken, key: bodyKey(tr), id: tr.id } };
 }
@@ -3419,7 +3424,7 @@ export function scavengerFeeds(z: ZoneDO, creature: Creature, silent: boolean, a
     const spareKin = creature.templateId === "grave-hyena";
     // on the replay's clock: a body laid after this time, or rotted away by it, is not there
     const lay = (tr: Trace) => at === undefined || (tr.at <= at && at - tr.at < (TRACE_LIFE_MS[tr.kind] ?? 0));
-    const idx = list.findIndex((tr) => edibleBody(tr) && lay(tr) && !(spareKin && tr.label === tmpl.name));
+    const idx = list.findIndex((tr) => edibleBody(tr) && lay(tr) && !killersShare(tr, creature) && !(spareKin && tr.label === tmpl.name));
     if (idx === -1) return;
     const eaten = list[idx];
     // A SMALL THING DOES NOT EAT A BIG BODY WHOLE (rome, 2026-11-07: rats were
@@ -5994,6 +5999,10 @@ export function digest(z: ZoneDO, c: Creature, now: number): void {
 }
 
 /** A body something can still eat from: one picked clean and only being finished is not. */
+/** The share a killer left on its own kill (KILL_LEFT_SHARE): not for it or its pack to eat as carrion. */
+export function killersShare(t: Trace, c: Creature): boolean {
+  return !!t.ateAsKiller && (t.ateAsKiller.includes(c.id) || (!!c.group && t.ateAsKiller.includes(c.group)));
+}
 export function edibleBody(t: Trace): boolean {
   // the hollow have nothing on them to eat (BODY_SIZE)
   if ((t.prey && HOLLOW.has(t.prey)) || (t.id && HOLLOW.has(t.id))) return false;
