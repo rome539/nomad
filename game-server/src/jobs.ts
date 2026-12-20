@@ -43,11 +43,13 @@ import {
   JOB_REGION_WORD, JOB_REGION_DANGER, JOB_FOOD_PAY, JOB_FIND_SHARE, JOB_CULL_FLOOR, JOB_FIND_WHY,
   JOB_WALK_TOP, JOB_FIGHT_BARS, JOB_KIT_PAY, JOB_FORT_REGIONS, JOB_TOTAL_BARS, JOB_MANY, JOB_HORDE, JOB_BEASTS, JOB_LAIR_BEASTS,
   JOB_THIN_TOO, JOB_KILLER_WEIGHT, JOB_ANY_MIN, JOB_ANY_MAX, JOB_BANDS, JOB_SHELF_ODDS, JOB_SHELF_PAY,
+  JOB_CAUSE_WEIGHT, JOB_STARVED_SHARE, JOB_NEAR_GATE,
   type JobKind, type JobPay, type JobWants,
 } from "./zone-data";
 import { only } from "./inspect";
 import { inStock, matLeft, takeMat, putMat, sendBench } from "./gate";
 import * as rising from "./rising";
+import * as herds from "./herds";
 
 export type JobCond = "night" | "low-water" | "full-moon" | "snow";
 /** One line of a job that names several: a beast by its own id, or so many of a kind. */
@@ -74,6 +76,8 @@ export interface Job {
   diff: number;          // 1-5
   pay: JobPay;           // what it is paid in
   goods?: [string, number][]; // shelf: what it pays
+  why?: string;          // the trouble it answers, in a few words (7.1); none for work with no cause
+  manHunter?: boolean;   // hunt: a man-hunter, posted while it lives and taken down when it dies (12.4)
 }
 /** WHAT A HAND-IN OWES, fixed in one step before anything is taken or paid, and
  *  saved, so a hand-in that breaks off halfway (a failed write, a restart) is
@@ -291,28 +295,52 @@ function settled(z: ZoneDO, id: string): boolean {
   const line = z.variantBase.get(id) ?? id;
   return z.world!.mobSpawns.some((s) => s.template_id === id || s.template_id === line);
 }
-type Beast = { c: Creature; t: MobTemplate; diff: number; great: boolean };
+type Beast = { c: Creature; t: MobTemplate; diff: number; great: boolean; near?: string };
 /** The living beasts of a country that can be hunted by name: rare blood, the named
  *  few, and the bosses. ONE RACE PER BEAST (2026-12-07): a board that came down
  *  left its notes out there; while any is live its beast is still theirs, and no
  *  other posting names it. */
-function beastsOf(z: ZoneDO, region: string): Beast[] {
+function namedTaken(z: ZoneDO): Set<string | undefined> {
   const named = (j: Job) => [...(j.kind === "hunt" ? [j.target] : []), ...(j.parts ?? []).map((p) => p.id)];
-  const taken = new Set([...allPosted(z), ...[...z.jobsTaken.values()].map((t) => t.job)].flatMap(named));
+  return new Set([...allPosted(z), ...[...z.jobsTaken.values()].map((t) => t.job)].flatMap(named));
+}
+function beastsOf(z: ZoneDO, region: string): Beast[] {
+  const taken = namedTaken(z);
   return kept("beasts:" + region, () => beastsNow(z, region)).filter((b) => !taken.has(b.c.id) && b.c.hp > 0);
 }
 function beastsNow(z: ZoneDO, region: string): Beast[] {
   const out: Beast[] = [];
   for (const c of z.creatures.values()) {
     const t = z.world!.mobTemplates.get(c.templateId);
-    if (!t || c.hp <= 0 || c.aloft !== undefined || z.regionOf(c.roomId) !== region) continue;
+    if (!t || c.hp <= 0 || c.aloft !== undefined || c.manKnown || z.regionOf(c.roomId) !== region) continue; // a known man-hunter has its own posting (manHunts)
     const great = !!t.is_boss || JOB_BEASTS.has(c.templateId) || JOB_BEASTS.has(z.variantBase.get(c.templateId) ?? "");
     if (t.is_boss ? !settled(z, c.templateId) : !great && !z.variantBase.has(c.templateId)) continue;
     const diff = fightDiff(t, region);
     if (JOB_FORT_REGIONS.has(region) && diff < 4) continue;
-    if (nearestGate(z, c.roomId)) out.push({ c, t, diff, great });
+    const gate = nearestGate(z, c.roomId);
+    if (gate) out.push({ c, t, diff, great, near: gate.d <= JOB_NEAR_GATE ? gate.gate : undefined });
   }
   return out;
+}
+/** A pick where each choice with a cause counts JOB_CAUSE_WEIGHT times (7.1). */
+function weighed<T>(xs: T[], caused: (x: T) => boolean): T {
+  return pick(xs.flatMap((x) => caused(x) ? Array<T>(JOB_CAUSE_WEIGHT).fill(x) : [x]));
+}
+/** The trouble a kind is making in a country, in a few words, or none: outrunning
+ *  its food, or denned close by a gate. Never a cave event (the standing rule). */
+function kindTrouble(z: ZoneDO, k: Kind, region: string): string | undefined {
+  const share = kept("shares", () => herds.shareReader(z, Date.now()));
+  const held = share(k.id, region); // undefined: nothing it eats belongs on this ground, so nothing here to eat bare
+  if (held !== undefined && held < JOB_STARVED_SHARE) return `The ${plural(k.t.name)} are taking more than ${regionWord(region)} has.`;
+  const gate = kept("denned:" + k.id + "@" + region, () => {
+    for (const c of z.creatures.values()) {
+      if (c.templateId !== k.id || c.hp <= 0 || !c.home || z.regionOf(c.home) !== region) continue;
+      const g = nearestGate(z, c.home);
+      if (g && g.d <= JOB_NEAR_GATE) return g.gate;
+    }
+    return undefined;
+  });
+  return gate ? `They are denned close by ${roomName(z, gate)}.` : undefined;
 }
 type Kind = { id: string; t: MobTemplate; alive: number };
 /** The kinds a country has enough of to thin: those that hunt, and the boar. He never
@@ -371,8 +399,9 @@ const MAKERS: Record<JobKind, Maker> = {
   hunt(z, w, region, _now, band) {
     const live = beastsOf(z, region).filter((x) => inBand(x.diff, band));
     if (!live.length) return null;
-    const { c, t, diff, great } = pick(live);
-    return { id: newId(z), by: w.id, kind: "hunt", region, target: c.id, name: t.name, great: great || undefined, pay: w.pays.hunt, diff };
+    const { c, t, diff, great, near } = weighed(live, (x) => !!x.near); // one seen near a gate weighs heavier (7.1)
+    return { id: newId(z), by: w.id, kind: "hunt", region, target: c.id, name: t.name, great: great || undefined, pay: w.pays.hunt, diff,
+      why: near ? `It has been seen close by ${roomName(z, near)}.` : undefined };
   },
   carry(z, w, region) {
     // a parcel taken up at a gate of this country, to any gate a fair walk off
@@ -425,10 +454,10 @@ const MAKERS: Record<JobKind, Maker> = {
   },
   cull(z, w, region, _now, band) {
     const kinds = kindsOf(z, region).filter((k) => !JOB_THIN_TOO.has(k.id));
-    const asks: { target?: string; any?: string[]; n: number; diff: number }[][] = [];
+    const asks: { target?: string; any?: string[]; n: number; diff: number; why?: string }[][] = [];
     for (const k of kinds) {
-      const of = [];
-      for (let n = 2; n <= Math.floor(k.alive / 2); n++) of.push({ target: k.id, n, diff: rate(fightDiff(k.t, region), weightOf(k.t) * n, n) });
+      const of = [], why = kindTrouble(z, k, region); // the trouble it makes, if any, weighs the pick and goes on the note (7.1)
+      for (let n = 2; n <= Math.floor(k.alive / 2); n++) of.push({ target: k.id, n, diff: rate(fightDiff(k.t, region), weightOf(k.t) * n, n), why });
       asks.push(of);
     }
     // WHATEVER HUNTS THERE, ANY KIND: so many in all, and you need not look for one animal
@@ -442,7 +471,7 @@ const MAKERS: Record<JobKind, Maker> = {
     }
     const fit = asks.map((of) => of.filter((x) => inBand(x.diff, band))).filter((of) => of.length);
     if (!fit.length) return null;
-    return { id: newId(z), by: w.id, kind: "cull", region, ...pick(pick(fit)), pay: w.pays.cull };
+    return { id: newId(z), by: w.id, kind: "cull", region, ...pick(weighed(fit, (of) => !!of[0].why)), pay: w.pays.cull };
   },
   several(z, w, region, _now, band) {
     const beasts = beastsOf(z, region), kinds = kindsOf(z, region);
@@ -533,7 +562,35 @@ function writeBoard(z: ZoneDO, key: string, now: number): Job[] {
 /** A country's board, written fresh when it has none or its time is up. */
 export function boardOf(z: ZoneDO, key: string, now = Date.now()): Job[] {
   const b = z.jobBoards.get(key);
-  return b && now < b.next ? b.jobs : postBoard(z, key, now);
+  const jobs = b && now < b.next ? b.jobs : postBoard(z, key, now);
+  return manHunts(z, key) ?? jobs;
+}
+/** THE MAN-HUNTER'S HUNT (audit 12.4): while a man-hunter that has killed one of us
+ *  lives, its country's board posts a hunt for it by name; when it dies the posting
+ *  comes down. One that was born to it and has killed nobody is not known, and not
+ *  posted. Returns the board when it changed. */
+function manHunts(z: ZoneDO, key: string): Job[] | undefined {
+  const b = z.jobBoards.get(key);
+  if (!b || !JOB_REGION_WORD[key]) return undefined;
+  let changed = false;
+  const alive = b.jobs.filter((j) => !j.manHunter || (z.creatures.get(j.target!)?.hp ?? 0) > 0);
+  if (alive.length !== b.jobs.length) { b.jobs = alive; changed = true; }
+  const w = JOB_WANTS.find((x) => (x.kinds.hunt ?? 0) > 0 && x.regions.includes(key));
+  let taken: Set<string | undefined> | undefined;
+  for (const c of z.creatures.values()) {
+    if (!c.manKnown || c.hp <= 0 || !w || z.regionOf(c.home ?? c.roomId) !== key) continue; // in the air or not, it is posted
+    if (b.jobs.some((j) => j.target === c.id)) continue; // up already: this board first, before the whole world's list
+    if ((taken ??= namedTaken(z)).has(c.id)) continue; // one race per beast: on a board or a note already
+    const t = z.world!.mobTemplates.get(c.templateId);
+    if (!t) continue;
+    b.jobs.push({ id: newId(z), by: w.id, kind: "hunt", region: key, target: c.id, name: t.name, manHunter: true, pay: w.pays.hunt, diff: fightDiff(t, key) });
+    taken.add(c.id);
+    changed = true;
+  }
+  if (!changed) return undefined;
+  b.jobs.sort((x, y) => x.diff - y.diff);
+  z.markSimDirty();
+  return b.jobs;
 }
 /** The board of the gate this wanderer stands at. */
 export function boardHere(z: ZoneDO, s: Session, now = Date.now()): Job[] {
@@ -633,11 +690,16 @@ function partsLeft(z: ZoneDO, t: TakenJob): number[] {
 
 // ---- WORDS -----------------------------------------------------------------------------
 export function jobLine(z: ZoneDO, j: Job): string {
+  const line = jobLineBare(z, j);
+  return j.why ? `${line} ${j.why}` : line; // the trouble it answers, when there is one (7.1)
+}
+function jobLineBare(z: ZoneDO, j: Job): string {
   const world = z.world!;
   switch (j.kind) {
     case "fetch":
       return `Something lies at ${roomName(z, j.room)}, ${inRegion(j.region)}: ${j.lair ? "a bundle, and whoever carried it in there did not come out" : JOB_FIND_WHY[j.region]?.[Number.parseInt(j.id, 36) % (JOB_FIND_WHY[j.region]?.length || 1)] ?? "left there, and wanted back"}. Bring it to any gate${j.bonusTo ? `, and more for it at ${roomName(z, j.bonusTo)}` : ""}.`;
     case "hunt":
+      if (j.manHunter) return `${cap(j.name ?? "a beast")} ${inRegion(j.region)} has killed one of us, and it will again. He wants it dead.`;
       return j.great ? `He wants ${j.name} dead. It keeps its place ${inRegion(j.region)}.` : `${cap(j.name ?? "a beast")} is loose ${inRegion(j.region)}. He wants it dead.`;
     case "several":
       return `He wants these put down ${inRegion(j.region)}: ${listed(j.parts!.map((p) => some(p.name, p.n)))}.`;

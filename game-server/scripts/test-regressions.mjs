@@ -1889,6 +1889,43 @@ try {
     const fl = readFileSync(join(root, 'flight.ts'), 'utf8');
     assert.ok(fl.includes('return forageGround(z, c.templateId, room) && !floodedHere(z, room);'), 'a grazing bird does not fly to a flooded room for grass');
   });
+  check('the board answers real trouble: a cull or hunt with a cause weighs three times and the note says why; a known man-hunter is posted by name while it lives and comes down when it dies; one nobody knows of is not posted (audit 7.1 + 12.4, 2026-12-19)', () => {
+    const J = T_jobs;
+    const tmpls = new Map([['grey-wolf', { id: 'grey-wolf', name: 'a grey wolf', max_hp: 40, armor: 0, dmg_min: 3, dmg_max: 6 }]]);
+    const z = { world: { mobTemplates: tmpls, rooms: new Map() }, creatures: new Map(), jobBoards: new Map(), jobsTaken: new Map(),
+      regionOf: () => 'wood', markSimDirty() {} };
+    const now = Date.now();
+    z.jobBoards.set('wood', { v: 2, jobs: [], next: now + 3_600_000, done: {}, seen: {} });
+    z.jobBoards.set('mountain', { v: 2, jobs: [], next: now + 3_600_000, done: {}, seen: {} });
+    const wolf = { id: 'w1', templateId: 'grey-wolf', roomId: 'r', home: 'r', hp: 40 };
+    z.creatures.set(wolf.id, wolf);
+    wolf.manHunter = now; // born to it, and killed nobody: nobody knows
+    assert.equal(J.boardOf(z, 'wood', now).length, 0, 'a man-hunter nobody knows of is not posted');
+    wolf.manKnown = true;
+    const posted = J.boardOf(z, 'wood', now);
+    assert.equal(posted.length, 1, 'one that has killed one of us is');
+    assert.ok(posted[0].manHunter && posted[0].target === 'w1' && posted[0].kind === 'hunt', 'a hunt for it by name');
+    assert.equal(J.jobLine(z, posted[0]), 'A grey wolf in the wood has killed one of us, and it will again. He wants it dead.');
+    assert.equal(J.boardOf(z, 'wood', now).length, 1, 'posted once, not again at every look');
+    assert.equal(J.boardOf(z, 'mountain', now).length, 0, 'only on its own country\'s board');
+    wolf.hp = 0;
+    assert.equal(J.boardOf(z, 'wood', now).length, 0, 'it dies, and the posting comes down');
+    assert.equal(J.jobLine(z, { kind: 'hunt', region: 'wood', name: 'a grey wolf', why: 'It has been seen close by the Gate Arch.' }), 'A grey wolf is loose in the wood. He wants it dead. It has been seen close by the Gate Arch.', 'the note says the cause');
+    assert.equal(J.jobLine(z, { kind: 'hunt', region: 'wood', name: 'a grey wolf' }), 'A grey wolf is loose in the wood. He wants it dead.', 'and work with no cause reads as it did');
+    const js = readFileSync(join(root, 'jobs.ts'), 'utf8');
+    assert.ok(js.includes('weighed(live, (x) => !!x.near)') && js.includes('pick(weighed(fit, (of) => !!of[0].why))'), 'the hunt and the cull weigh a cause');
+    assert.ok(js.includes('pick(xs.flatMap((x) => caused(x) ? Array<T>(JOB_CAUSE_WEIGHT).fill(x) : [x]))'), 'a caused choice counts JOB_CAUSE_WEIGHT times, the rest still in the draw');
+    assert.ok(js.includes('if (held !== undefined && held < JOB_STARVED_SHARE) return `The ${plural(k.t.name)} are taking more than ${regionWord(region)} has.`;'), 'outrunning its food, in words');
+    const hs = readFileSync(join(root, 'herds.ts'), 'utf8');
+    assert.ok(hs.includes('if (prey.length && !prey.some((p) => capsBand.get(p)?.get(band))) return undefined;'), 'a hunter whose food lives elsewhere is not said to eat this ground bare');
+    assert.ok(js.includes('if (b.jobs.some((j) => j.target === c.id)) continue; // up already'), 'a posted man-hunter is found on its own board first');
+    wolf.hp = 40; wolf.aloft = now + 60_000;
+    assert.equal(J.boardOf(z, 'wood', now).length, 1, 'one in the air is posted too');
+    delete wolf.aloft; wolf.hp = 0;
+    const mh = readFileSync(join(root, 'manhunter.ts'), 'utf8');
+    assert.ok(mh.includes('killer.manKnown = true;'), 'a kill makes it known, born or learned');
+    assert.ok(mh.includes('canManHunt(killerTemplateId) || SUMMIT_BOSSES.has(killerTemplateId)') && mh.includes('(SUMMIT_BOSSES.has(killerTemplateId) && !killer.manHunter)) return killer;'), 'a man-eating drake that kills is known; a drake never learns it');
+  });
   check('hazards hurt animals by the player\'s own rule: the bite, the odds, the floor at 1, off that ground after; water spares what lives in it; the posted, the hollow, the bosses and the birds aloft are spared (audit 1.3, 2026-12-19)', () => {
     const feed = [];
     const tmpls = new Map(['roe-deer', 'ford-eel', 'three-hound', 'skeleton', 'rat'].map((id) => [id, { id, name: 'a ' + id, max_hp: 30 }]));
@@ -13979,7 +14016,7 @@ try {
 
   check('a hunt is one race: no board reposts a beast a live note is on; a dead one is crossed off in place; the loser\'s note is closed unpaid (2026-12-07)', () => {
     const j = readFileSync(new URL('../src/jobs.ts', import.meta.url), 'utf8');
-    assert.match(j, /const taken = new Set\(\[\.\.\.allPosted\(z\), \.\.\.\[\.\.\.z\.jobsTaken\.values\(\)\]\.map\(\(t\) => t\.job\)\]\.flatMap\(named\)\);/, 'a live note keeps its beast off every other board');
+    assert.match(j, /return new Set\(\[\.\.\.allPosted\(z\), \.\.\.\[\.\.\.z\.jobsTaken\.values\(\)\]\.map\(\(t\) => t\.job\)\]\.flatMap\(named\)\);/, 'a live note keeps its beast off every other board');
     assert.match(j, /\$\{crossedOff\(z, j\) \? " \(crossed off\)" :/, 'the text board marks it in its place');
     assert.match(j, /gone: crossedOff\(z, j\)/, 'and so does the window');
     assert.match(j, /if \(lostHunt\(z, t\)\) \{/, 'the keeper closes a lost hunt at hand-in');

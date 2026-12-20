@@ -243,6 +243,27 @@ export function tick(z: ZoneDO, now: number, silent: boolean): void {
   flight.tick(z, now);
 }
 
+/** THE KEEPER'S READ OF IT (audit 7.1): preyShare for any line and region, the
+ *  standing counted once for the whole reading (a board's posting asks many). */
+export function shareReader(z: ZoneDO, now: number): (line: string, band: string) => number | undefined {
+  const { capOf, capsBand } = spawnCounts(z);
+  const aliveBand = new Map<string, Map<string, number>>();
+  for (const c of z.creatures.values()) {
+    const line = capOf.has(c.templateId) ? c.templateId : (z.variantBase.get(c.templateId) ?? c.templateId);
+    const band = z.regionOf(c.home ?? c.roomId);
+    let m = aliveBand.get(line);
+    if (!m) { m = new Map(); aliveBand.set(line, m); }
+    m.set(band, (m.get(band) ?? 0) + 1);
+  }
+  // A hunter none of whose prey has a home on this ground is not eating it bare:
+  // its food lives elsewhere, and there is nothing here to read (undefined).
+  return (line, band) => {
+    const prey = [...(PREYS_ON.get(line) ?? []), ...(PACK_PREY.get(line)?.keys() ?? [])];
+    if (prey.length && !prey.some((p) => capsBand.get(p)?.get(band))) return undefined;
+    return preyShare(z, line, band, capsBand, aliveBand, now);
+  };
+}
+
 /** How much of what a predator eats is standing in this region (0..1). */
 export function preyShare(
   z: ZoneDO, line: string, band: string,

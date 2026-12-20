@@ -33,12 +33,15 @@ export function bornManHunter(templateId: string, now: number, roll = Math.rando
 
 /** A nomad is dead. If an animal that can carry the mark was on them, it has learned. */
 export function learned(z: ZoneDO, victim: Session, killerTemplateId: string | undefined, now = Date.now()): Creature | undefined {
-  if (!killerTemplateId || !canManHunt(killerTemplateId)) return undefined;
+  // A drake is a man-eater by birth only (bornManHunter), never by learning; but one that kills is known like any other.
+  if (!killerTemplateId || !(canManHunt(killerTemplateId) || SUMMIT_BOSSES.has(killerTemplateId))) return undefined;
   let killer: Creature | undefined;
   for (const c of z.creatures.values()) {
     if (c.hp > 0 && c.roomId === victim.roomId && c.target === victim.pubkey && c.templateId === killerTemplateId) { killer = c; break; }
   }
-  if (!killer || killer.manHunter) return killer;
+  if (!killer || (SUMMIT_BOSSES.has(killerTemplateId) && !killer.manHunter)) return killer;
+  killer.manKnown = true; // known now, whether it was born to it or learned it here (jobs.manHunts)
+  if (killer.manHunter) return killer;
   killer.manHunter = now;
   const name = z.world?.mobTemplates.get(killer.templateId)?.name ?? killer.templateId;
   chronicle.manHunter(z, victim.roomId, victim.name, name, now);

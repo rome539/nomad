@@ -11210,6 +11210,13 @@ export const NOT_A_BOOK = new Set([DETAILED_MAP, CRUDE_MAP, FULL_MAP, JOB_NOTE, 
 /** The things a job puts in your hands. Each is bound to its note by sharing the
  *  note's instance id, so a parcel or a find only settles the job it came from. */
 export const JOB_CARRIED = new Set([JOB_NOTE, JOB_FIND, JOB_PARCEL]);
+// WORK FROM REAL TROUBLE (audit 7.1, rome 2026-12-19): a cause weighs a choice the
+// board already had JOB_CAUSE_WEIGHT times over, and the note says it. A kind is
+// outrunning its food under JOB_STARVED_SHARE of its prey standing (herds.preyShare);
+// near a gate is within JOB_NEAR_GATE steps of one.
+export const JOB_CAUSE_WEIGHT = 3;
+export const JOB_STARVED_SHARE = 0.5;
+export const JOB_NEAR_GATE = 6;
 export const JOB_CULL_FLOOR = 6;               // a country posts a cull only when a hunter's kind is this many on it
 export const JOB_REGION_WORD: Record<string, string> = { road: "the road", out: "the open ground", wood: "the wood", crossing: "the crossing", mountain: "the mountain", cave: "the cave" };
 /** The old fortress is nobody's country to fetch or gather in, but what rules it is
