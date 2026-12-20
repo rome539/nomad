@@ -473,9 +473,11 @@ async function cookAtGate(z: ZoneDO, session: Session, arg: string): Promise<voi
   z.markSimDirty();
 }
 // Only the caller hears what answers. Use the map's finer fortress geography.
+// The squink is an animal (2026-12-20): small, under the floor, answering back;
+// no line gives it a voice, a door or words.
 const squinkReplies: Record<string, string[]> = {
   gate: [
-    "Something on the other side knocks once, very politely.",
+    "Under the sill, something small answers once, very politely.",
     "The hinges have a go at it.",
     "The gate gives a long, tired sigh.",
   ],
@@ -486,7 +488,7 @@ const squinkReplies: Record<string, string[]> = {
   ],
   upper: [
     "Three halls answer. The last one has a cold.",
-    "Somewhere in the keep a very small door slams.",
+    "Under the flags, something small runs the length of the hall to answer.",
     "The stone gives it back with a little cough of dust.",
   ],
   sky: [
@@ -515,14 +517,15 @@ const squinkReplies: Record<string, string[]> = {
     "The wood goes quiet long enough to get the second part right.",
   ],
   den: [
-    "Somewhere in Assart End a shutter bangs shut.",
-    "A thin voice down the street tells you to hush.",
-    "Half the village answers, all from the same empty house.",
+    "Under the nearest house, something small turns round and answers.",
+    "Under a doorstep down the street, something answers, then thinks better of it.",
+    "Half the village answers, all from under the same empty house.",
   ],
   mountain: [
     "The far ridge gives it back big enough to live on.",
     "A pebble starts down the mountain. You hear it for a long time.",
     "The peak across the way takes its time about answering.",
+    "Something small under the scree answers, then goes quiet to listen.",
   ],
   crossing: [
     "The sea takes a breath and does a fair imitation.",
@@ -532,7 +535,7 @@ const squinkReplies: Record<string, string[]> = {
   cave: [
     "The echo splits at a fork. Only half comes back.",
     "A drop of water lands on your nose, dead on the last note.",
-    "The dark repeats it until it sounds like a word.",
+    "Something in the dark tries it back, not quite right yet.",
   ],
   "the-sunk-bell": ["The crack in the bell hums along.", "A little bronze voice answers from the silt."],
   "the-bell-pit": ["The runner carries it down into the earth.", "The cold lump of metal rings once."],

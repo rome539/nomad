@@ -10745,8 +10745,8 @@ export const SKY_CLEAR_EVERY = 7;
 // about one night in AURORA_EVERY the northern lights are up; and the comet
 // stands in the sky COMET_NIGHTS nights running, every COMET_EVERY days.
 export const AURORA_EVERY = 9;
-export const COMET_EVERY = 29;
-export const COMET_NIGHTS = 3;
+export const COMET_EVERY = 126; // 3 real weeks (2026-12-20: every 29 came round every 5 days, too often)
+export const COMET_NIGHTS = 6; // 24 real hours up (2026-12-20)
 export const NIGHT_STARS_TURN = "The stars are wheeling slowly round over you, and now and then one falls, a short bright streak and gone.";
 export const NIGHT_AURORA = "Low over the land the northern lights are up, green curtains going blue at the top, with a fainter violet one behind, slowly moving.";
 export const NIGHT_COMET = "A comet stands in the sky, a small bright head with a pale tail going up and away from it.";

@@ -9128,7 +9128,10 @@ try {
       if (page[0](d)) au++; if (page[1](d)) co++;
     }
     assert.ok(au > 150 && au < 320, au + ' aurora nights');
-    assert.ok(co > 180 && co < 260, co + ' comet nights');
+    assert.ok(co >= 90 && co <= 108, co + ' comet nights');
+    assert.equal(num('COMET_NIGHTS') * DAY_CYCLE_MS, 24 * 3600e3, 'the comet stays up a whole real day');
+    // the comet is rare: once every three real weeks, not every five days (2026-12-20)
+    assert.ok(num('COMET_EVERY') * DAY_CYCLE_MS >= 21 * 86400e3, 'the comet comes round once in three weeks at most');
     // drawn in the game, not only when the preview asks
     assert.match(src, /var tnAurora = SKY_FX\.aurora \|\| skyAuroraNight\(layerPlan\.roll\), tnComet = SKY_FX\.comet \|\| skyCometNight\(layerPlan\.roll\);/);
     assert.match(src, /var turning = fxNight, /);
@@ -16677,6 +16680,14 @@ try {
     assert.deepEqual(Object.keys(lines[0]).sort(), ['at', 'build', 'full', 'hungers', 'kinds', 'message'], 'counts and kinds only, nothing about a player');
   });
 
+  check('the squink answers as an animal: no voice, no knock, no door, no words (2026-12-20)', () => {
+    const src = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
+    const a = src.indexOf('const squinkReplies'), block = src.slice(a, src.indexOf('\n};\n', a));
+    assert.ok(a > 0 && block.length > 500, 'the squink lines are found');
+    for (const bad of [/knocks/, /door slams/, /shutter/, /thin voice/, /tells you/, /like a word/]) assert.doesNotMatch(block, bad, 'no squink line reads as a person: ' + bad);
+    const mountain = block.slice(block.indexOf('mountain: ['), block.indexOf('],', block.indexOf('mountain: [')));
+    assert.match(mountain, /Something small under the scree/, 'the mountain has its animal too');
+  });
   check('one water check: every water a room holds, read by the soaking, the toll, the sound, the words and the picture (2026-12-19)', () => {
     const z = new ZoneDO({}, {});
     z.events = new Map();

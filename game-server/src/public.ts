@@ -14020,7 +14020,7 @@ function skyDayHash(d) { // zone-util skyDayHash, line for line
 }
 // THE NIGHT'S EXTRAS ON THEIR NIGHTS (zone-util auroraNight, cometNight, line for
 // line), so the room's words name what the sky is drawing.
-var SKY_AURORA_EVERY = 9, SKY_COMET_EVERY = 29, SKY_COMET_NIGHTS = 3; // zone-data
+var SKY_AURORA_EVERY = 9, SKY_COMET_EVERY = 126, SKY_COMET_NIGHTS = 6; // zone-data
 function skyAuroraNight(d) { return skyDayHash(d ^ 0x51a7) % SKY_AURORA_EVERY === 0; }
 function skyCometNight(d) { return d % SKY_COMET_EVERY < SKY_COMET_NIGHTS; }
 // THE FULL MOON'S KIND (zone-util moonKind, line for line, from the world day:
