@@ -217,7 +217,7 @@ export function manHunter(z: ZoneDO, roomId: string, who: string, what: string, 
 export function denRaised(z: ZoneDO, who: string, roomId: string): void { record(z, roomId, "den-raised", who, "", false); }
 export function denLeft(z: ZoneDO, who: string, roomId: string): void { record(z, roomId, "den-left", who, "", false); }
 export function denFell(z: ZoneDO, who: string, roomId: string): void { record(z, roomId, "den-fell", who, "", false); }
-export function boarded(z: ZoneDO, gate: string): void { record(z, gate, "boarded", "", "", false); }
+export function boarded(z: ZoneDO, gate: string, why = ""): void { record(z, gate, "boarded", "", why, false); } // why: what the weather did to it (works.ts)
 export function opened(z: ZoneDO, gate: string): void { record(z, gate, "opened", "", "", false); }
 export function fever(z: ZoneDO, roomId: string, lifted: boolean): void { record(z, roomId, lifted ? "fever-lifted" : "fever", "", "", false); }
 /** The rats made a nest here (ratnest.ts). */
@@ -239,7 +239,7 @@ export function entryLine(z: ZoneDO, e: { kind: Kind; who: string; what: string;
     case "den-raised": return `A den raised at ${at} by ${e.who}.`;
     case "den-left": return `${e.who}'s den at ${at}, given up.`;
     case "den-fell": return `${e.who}'s den at ${at}, fallen in.`;
-    case "boarded": return `${cap(at)}, boarded for works.`;
+    case "boarded": return e.what ? `${cap(at)}, boarded for works: ${e.what}.` : `${cap(at)}, boarded for works.`;
     case "opened": return `${cap(at)}, open again.`;
     case "fever": return "The fever, settled on the old village.";
     case "fever-lifted": return "The fever, lifted.";

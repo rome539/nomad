@@ -1676,6 +1676,26 @@ export const WORKS_LEN_MIN_MS = 2 * 3_600_000;  // and when it does, they last 2
 export const WORKS_LEN_MAX_MS = 5 * 3_600_000;  // so it is a thing you plan around rather than wait out
 export const WORKS_MAX_SHUT = 2;                // never more than two doors at once
 export const WORKS_SECOND_ODDS = 0.2;           // and the second is rare — it is the case that really bites
+// THE WEATHER DECIDES WHICH DOOR (audit 6.2, rome 2026-12-19). Each gate keeps the
+// last bad weather that hit it (works.watchWeather); a gate hit within
+// WORKS_WEAR_MS is WORKS_WEAR_WEIGHT times as likely to be the one boarded, and
+// the word and the record say what did it. The clock and the safety rules are
+// unchanged: the weather picks the door, never adds a closure. Water counts
+// within WORKS_WATER_REACH steps of the door.
+export type WorksWear = "water" | "snow" | "frost" | "gale" | "rain";
+export const WORKS_WEAR_MS = 12 * 3_600_000;
+export const WORKS_WEAR_WEIGHT = 4;
+export const WORKS_WATER_REACH = 5;
+export const WORKS_WEAR_WATCH_MS = 60_000;
+export const WORKS_WEAR_RESTAMP_MS = 15 * 60_000; // the same weather still on a gate re-marks it this often, not every look (each mark is a save)
+// [the word round the gates, {at} the gate; the record's few words]
+export const WORKS_WEAR_WORDS: Record<WorksWear, [string, string]> = {
+  water: ["the water came up and took the lower wall at {at}", "the water took its lower wall"],
+  snow:  ["the roof came in under the snow at {at}", "its roof came in under the snow"],
+  frost: ["the frost split the chimney at {at}", "the frost split its chimney"],
+  gale:  ["the gale took half the roof off {at}", "the gale took half its roof"],
+  rain:  ["the rain got in under the roof at {at}, and the beams are going", "the rain got into its beams"],
+};
 // WORKS_MIN_WEIGHT is gone (rome, 2026-08-20): it was the floor under a
 // measured draw weight, and there is no measured draw any more. Every door has
 // the same chance of closing, and the only thing that takes a door out of the

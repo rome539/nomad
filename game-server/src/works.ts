@@ -63,7 +63,10 @@ import type { World } from "./world";
 import {
   WORKS_GAP_MIN_MS, WORKS_GAP_MAX_MS, WORKS_LEN_MIN_MS, WORKS_LEN_MAX_MS,
   WORKS_MAX_SHUT, WORKS_SECOND_ODDS, SURFACE_BANDS,
+  WORKS_WEAR_MS, WORKS_WEAR_WEIGHT, WORKS_WATER_REACH, WORKS_WEAR_WATCH_MS, WORKS_WEAR_RESTAMP_MS, WORKS_WEAR_WORDS, SEA_ROOMS, HARD_FROST,
+  type WorksWear,
 } from "./zone-data";
+import * as events from "./events";
 import { randInt, chance } from "./rng";
 
 // ── Measuring the map ────────────────────────────────────────────────────────
@@ -110,6 +113,7 @@ export interface WorksPlan {
   weight: Map<string, number>;             // gate -> how much shutting it costs the world
   strands: Set<string>;                    // gates that are the ONLY way home for something
   gates: string[];
+  waterNear: Map<string, string[]>;        // gate -> the rooms within WORKS_WATER_REACH that flood (watchWeather)
 }
 
 /**
@@ -138,7 +142,11 @@ export function planWorks(world: World): WorksPlan {
     // audit reads it.
     weight.set(gate, without.stranded > base.stranded ? 0 : Math.max(0, without.avg - base.avg));
   }
-  return { reach, weight, strands, gates };
+  // The water that can come up at each door, measured off the same walks.
+  const wet = [...new Set([...events.waterTollRooms(), ...SEA_ROOMS.keys()])];
+  const waterNear = new Map<string, string[]>();
+  for (const gate of gates) waterNear.set(gate, wet.filter((r) => (reach.get(gate)?.get(r) ?? Infinity) <= WORKS_WATER_REACH));
+  return { reach, weight, strands, gates, waterNear };
 }
 
 // ── Choosing a door ──────────────────────────────────────────────────────────
@@ -161,12 +169,50 @@ export function planWorks(world: World): WorksPlan {
  * some room with no reachable open gate at all, it is not drawn. That is not a
  * preference, it is the guarantee that you can always bank somewhere.
  */
-export function pickWorks(plan: WorksPlan, shut: string[]): string | null {
+export function pickWorks(plan: WorksPlan, shut: string[], worn: (gate: string) => boolean = () => false): string | null {
   const openNow = plan.gates.filter((g) => !shut.includes(g));
   if (openNow.length <= 1) return null; // never the last door standing
   const candidates = openNow.filter((g) => !plan.strands.has(g));
   if (!candidates.length) return null;
-  return candidates[Math.floor(Math.random() * candidates.length)];
+  // THE WEATHER WEIGHS IT (6.2): a door the weather has been at is likelier; every other door still has its chance.
+  const draw = candidates.flatMap((g) => worn(g) ? Array<string>(WORKS_WEAR_WEIGHT).fill(g) : [g]);
+  return draw[Math.floor(Math.random() * draw.length)];
+}
+
+// ── What the weather has done to each door ──────────────────────────────────
+
+/** The worst weather on this gate right now, or none: the water up at its door,
+ *  snow lying on it, a hard frost, the gale, or the long rain. */
+export function weatherAt(z: ZoneDO, plan: WorksPlan, gate: string): WorksWear | undefined {
+  if (plan.waterNear.get(gate)?.some((r) => events.soaksYou(events.waterHere(z, r)))) return "water";
+  const ground = events.wxGround(z, gate);
+  const snow = z.world!.rooms.get(gate)?.region === "mountain" ? z.snowUntil : (z.snowLow[ground] ?? 0);
+  if (snow > Date.now()) return "snow";
+  if (events.wxPhase(z, "cold", gate) === "active" && z.events.get("cold")?.data === HARD_FROST) return "frost";
+  if (events.wxPhase(z, "wind", gate) === "active") return "gale";
+  const rain = z.events.get("rain");
+  if (rain?.phase === "active" && rain.data === "settled" && events.wxCovers(z, "rain", gate)) return "rain";
+  return undefined;
+}
+/** Each gate's last bad weather, kept (z.gateWear), looked at once a minute. */
+const watchedAt = new WeakMap<object, number>();
+export function watchWeather(z: ZoneDO, plan: WorksPlan, now: number): void {
+  if (now - (watchedAt.get(z) ?? 0) < WORKS_WEAR_WATCH_MS) return;
+  watchedAt.set(z, now);
+  const gates = new Set(plan.gates);
+  for (const gate of Object.keys(z.gateWear)) if (!gates.has(gate)) delete z.gateWear[gate]; // a gate the map no longer has
+  for (const gate of plan.gates) {
+    if ((z.works.get(gate) ?? 0) > now) continue; // boarded: the crew is there, and mends what comes
+    const why = weatherAt(z, plan, gate), had = z.gateWear[gate];
+    if (why) {
+      if (!had || had[0] !== why || now - had[1] >= WORKS_WEAR_RESTAMP_MS) z.gateWear[gate] = [why, now];
+    } else if (had && now - had[1] > WORKS_WEAR_MS) delete z.gateWear[gate]; // long enough ago to be mended
+  }
+}
+/** What the weather did to this gate lately, if anything. */
+function wornBy(z: ZoneDO, gate: string, now: number): WorksWear | undefined {
+  const w = z.gateWear[gate];
+  return w && now - w[1] <= WORKS_WEAR_MS ? w[0] : undefined;
 }
 
 /** Would shutting these leave every room a way home? The veto, measured live. */
@@ -219,6 +265,7 @@ export function worksBlurb(): string {
 export function tickWorks(z: ZoneDO, now: number): void {
   const world = z.world;
   if (!world || !z.worksPlan) return;
+  watchWeather(z, z.worksPlan, now);
 
   // ── THE DOOR IS ONE-WAY, AND NOBODY IS PUT OUT OF IT ────────────────────────
   //
@@ -278,11 +325,12 @@ export function tickWorks(z: ZoneDO, now: number): void {
   for (let n = 0; n < WORKS_MAX_SHUT; n++) {
     if (shut.length >= WORKS_MAX_SHUT) break;
     if (n > 0 && !chance(WORKS_SECOND_ODDS)) break; // the first is the event; the second is the rare one
-    const gate = pickWorks(z.worksPlan, shut);
+    const gate = pickWorks(z.worksPlan, shut, (g) => wornBy(z, g, now) !== undefined);
     if (!gate) break;
     if (!safeToShut(world, z.worksPlan, [...shut, gate])) break; // nothing is ever stranded
     z.works.set(gate, now + randInt(WORKS_LEN_MIN_MS, WORKS_LEN_MAX_MS));
-    closeTheDoor(z, gate);
+    closeTheDoor(z, gate, wornBy(z, gate, now));
+    delete z.gateWear[gate]; // the works mend what the weather did
     shut = [...shut, gate];
   }
 }
@@ -292,9 +340,10 @@ export function tickWorks(z: ZoneDO, now: number): void {
  * around them, not against them, and they keep the counter and the fire until
  * they choose to walk out. What the closure takes is the way back IN.
  */
-function closeTheDoor(z: ZoneDO, gate: string): void {
+function closeTheDoor(z: ZoneDO, gate: string, why?: WorksWear): void {
   const world = z.world!;
-  chronicle.boarded(z, gate);
+  const words = why ? WORKS_WEAR_WORDS[why] : undefined;
+  chronicle.boarded(z, gate, words?.[1]);
   const name = world.rooms.get(gate)?.name ?? "the gatehouse";
   for (const s of z.sessions.values()) {
     if (s.roomId !== gate || !z.outOfWorld(s)) continue;
@@ -310,7 +359,9 @@ function closeTheDoor(z: ZoneDO, gate: string): void {
   }
   z.roomFeedBands(
     SURFACE_BANDS,
-    `Word comes down the road: ${name} is shutting up for works. The door will be boarded until it is done.`,
+    words
+      ? `Word comes down the road: ${words[0].replace("{at}", name)}, and it is shutting up for works. The door will be boarded until it is done.`
+      : `Word comes down the road: ${name} is shutting up for works. The door will be boarded until it is done.`,
     "evt", true, // WORD: and so is a door closing
   );
 }

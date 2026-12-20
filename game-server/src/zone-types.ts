@@ -445,6 +445,7 @@ export interface SimState {
   nextChainmanAt?: number; // ms the world next rolls whether the chainman turns up somewhere
   works?: Record<string, number>; // gate roomId -> ms epoch its door reopens (the gatehouse shut for works; the gate ROOM is untouched)
   nextWorksAt?: number; // ms epoch the world next considers shutting a gatehouse
+  gateWear?: Record<string, [import("./zone-data").WorksWear, number]>; // gate -> the last bad weather that hit it, and when (works.watchWeather)
   snowLow?: Record<string, number>; // each lower ground's snow, as snowUntil is the mountain's
   snowUntil?: number; // ms the mountain's snow lasts to (the season outlasts the cold that made it; 0 = no snow)
   nests?: Record<string, string[]>; // corvid nests: nest roomId -> gear the raven carried home (ABSTRACT — off the floor, visible only through feeding/raiding the nest itself)

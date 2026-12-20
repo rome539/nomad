@@ -133,6 +133,7 @@ import * as beats from "./beats";
 import * as badges from "./badges";
 import * as wildTraits from "./wild-traits";
 import type { WorksPlan } from "./works";
+import type { WorksWear } from "./zone-data";
 import { MAP_QUARTERS, QUARTER_AMBIENCE, QUARTER_DARK, DOOR_ARC_LINES, DOOR_BOARD_TOP, SIGNPOSTS, WAYSTONES, waystoneLine, wayFar } from "./detail";
 import { FORGE_STOCK,
   TURNING_BOARS,
@@ -698,6 +699,7 @@ export class ZoneDO implements DurableObject {
   // that grew must be re-read, never remembered.
   public works = new Map<string, number>();
   public nextWorksAt = 0;
+  public gateWear: Record<string, [WorksWear, number]> = {}; // gate -> the last bad weather that hit it (works.watchWeather)
   private nextChainmanAt = 0; // the world next rolls whether the chainman turns up (0 = schedule on first tick)
   public worksPlan: WorksPlan | null = null;
   public traces = new Map<string, Trace[]>();
@@ -1229,6 +1231,7 @@ export class ZoneDO implements DurableObject {
       );
       this.snowUntil = (saved.snowUntil as number) ?? 0;
       this.snowLow = { ...((saved.snowLow as Record<string, number> | undefined) ?? {}) };
+      this.gateWear = { ...((saved.gateWear as Record<string, [WorksWear, number]> | undefined) ?? {}) };
       this.board = saved.board ?? [];
       this.stoneNames = new Map(Object.entries(saved.stoneNames ?? {}));
       this.cacheSpent = new Map(Object.entries(saved.cacheSpent ?? {}));
@@ -1700,6 +1703,7 @@ export class ZoneDO implements DurableObject {
       fishStock: Object.fromEntries(this.fishStock),
       snowUntil: this.snowUntil,
       snowLow: Object.keys(this.snowLow).length ? { ...this.snowLow } : undefined,
+      gateWear: Object.keys(this.gateWear).length ? { ...this.gateWear } : undefined,
       nests: Object.fromEntries(this.nests),
     };
     // Rows, not the blob (simstore.ts): only what changed since the last save
