@@ -26,12 +26,15 @@ let js = h.slice(h.indexOf("<script>") + 8, h.lastIndexOf("</script>"));
 js = js.slice(0, js.indexOf("var anims=[], hour="));   // constants + driver only
 const ctx = {};
 new Function("ctx", "document", js + `
+  function eyeColour() {}
+  var lastMobFrame;
+  ctx.frame=function(frame){lastMobFrame=frame};
   ctx.poseAt=poseAt; ctx.mobBeat=mobBeat; ctx.stepAnims=stepAnims; ctx.applyState=applyState;
   ctx.ANIM=ANIM; ctx.mobActs=mobActs; ctx.SLEEP_POSES=SLEEP_POSES; ctx.STRIKE_POSES=STRIKE_POSES;
   ctx.HIT_POSES=HIT_POSES;ctx.WATCH_POSES=WATCH_POSES; ctx.ATTACK_S=ATTACK_S; ctx.STAGGER_S=STAGGER_S; ctx.CALM=CALM_POSES;
   ctx.EAT_POSES=EAT_POSES;
   ctx.set=function(v){anims=v}; ctx.hold=function(){return mobHold}; ctx.clr=function(){mobHold=0};
-`)(ctx, { getElementById: () => null });
+`)(ctx, { getElementById: id => id === "mobs" ? { children: [{}], dataset: {} } : null });
 
 // A sprite's slot is its place in the room list the server sent, which is what
 // states are indexed by — see applyState. Most fixtures here are the only thing
@@ -72,6 +75,36 @@ function run(a, n) { const o = []; for (let i = 0; i < n; i++) { ctx.set([a]); c
 
 const ATTACK_S_OF=ctx.ATTACK_S, STAG_OF=ctx.STAGGER_S;
 let fail=0;const t = (n, c, e) =>{console.log((c?"  ok   ":"  FAIL ")+n+(e?"   "+e:""));if(!c)fail++;};
+
+{
+  const king = "forgotten-king", rise = "stand-from-the-throne";
+  for (const order of ["alone", "hit", "swing", "both", "before", "together", "refresh", "death"]) {
+    const sprite = mk(king), frame = { ids: [king], doing: ["seated"] };
+    ctx.frame(frame);
+    ctx.set([sprite]);
+    ctx.applyState(frame.doing);
+    if (order === "before") ctx.mobBeat([king], [king]);
+    t("the King stays seated before the rise (" + order + ")", run(sprite, 1)[0] === "keep-the-seat");
+    const blows = order === "together" ? [king] : null;
+    ctx.mobBeat(blows, blows, null, null, null, [king], rise);
+    if (order === "hit" || order === "both") ctx.mobBeat(null, [king]);
+    if (order === "swing" || order === "both") ctx.mobBeat([king], null);
+    const first = run(sprite, 20);
+    if (order === "death") {
+      ctx.mobBeat([king], [king], [king]);
+      t("death interrupts the rise", run(sprite, 1)[0] === "death");
+      ctx.clr();
+      continue;
+    }
+    ctx.applyState(order === "refresh" ? ["hunt"] : frame.doing);
+    const frames = first.concat(run(sprite, 40));
+    t("one complete rise, then upright (" + order + ")", frames.slice(0, 43).every(x => x === rise)
+      && frames.slice(43).every(x => x === "alert") && frame.doing[0] !== "seated");
+    ctx.mobBeat([king], null);
+    t("ordinary blows resume after the rise (" + order + ")", sprite.phase === "attack");
+  }
+  ctx.frame(null);
+}
 
 let a=mk("hill-wolf");ctx.set([a]);ctx.mobBeat(null,null,["hill-wolf"]);
 t("death sets the phase",a.phase==="death");

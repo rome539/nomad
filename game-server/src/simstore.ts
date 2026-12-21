@@ -83,12 +83,8 @@ function owedIds(state: SimState): string[] {
 // what a shard is (zone.ts hands over its band) — this file still knows nothing
 // about rooms or regions, which is the shape discipline it has always kept.
 //
-// What it actually buys, stated honestly: the bytes WRITTEN drop to the churn
-// rather than the world, and each blob stays small. The stable form of every
-// shard is still computed each save to judge dirt, so that half of the cost
-// stays linear in population — but the second serialisation (the real blob)
-// and the disk write now scale with what MOVED. At steady state that is one
-// region, not eight.
+// Check every shard against its committed fields. Only changed shards need
+// a new snapshot and a serialized row, except during a full flush.
 const B_CREATURES = "b:creatures";           // the pre-split single blob: read once at the crossover, then swept
 const B_CREATURES_PREFIX = "b:creatures:";   // ...and this is what replaces it
 const B_GROUND = "b:ground";                 // the pre-split single floor blob: read once at the crossover, then swept
@@ -203,9 +199,9 @@ export interface SimCache {
   savedRows: number;
   savedChars: number;
   fullFlushes: number;
-  // One comparison value per committed row. Wood snapshots replace the JSON
-  // string and keep its length for the existing size counter.
-  vals: Map<string, string | WoodSnapshot>;
+  // One comparison value per committed row. Snapshots report the
+  // committed JSON length (including creature clocks) for the size counter.
+  vals: Map<string, string | FieldSnapshot>;
   metaWroteAt: number; // ms b:meta last landed — the savedAt/arrivals churn throttle
   walkedWroteAt: number; // ms b:walked last landed — the walk churn throttle (0 = never, so a crossover's first write is never swallowed)
   lastFullFlushAt: number;
@@ -243,32 +239,13 @@ function sortedRecord<T>(entries: [string, T][]): Record<string, T> {
   return Object.fromEntries(entries);
 }
 
-// A creature minus the churn — the dirt-judgement form.
-function stableCreatureCopy(c: Creature): Record<string, unknown> {
-  const copy: Record<string, unknown> = {};
-  // Every save checks every creature, even when no shard needs a write.
-  // Enumerate its own fields without building an array of key/value pairs.
-  for (const k in c) {
-    if (!Object.hasOwn(c, k) || VOLATILE.has(k)) continue;
-    const v = c[k as keyof Creature];
-    if (v !== undefined) copy[k] = v;
-  }
-  return copy;
-}
-
 function byId(a: Creature, b: Creature): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-// Both callers pass a private shard array (freshly parsed or bucketed).
-// Keep that array sorted for the full write if this shard has changed.
-function stableCreatures(creatures: Creature[]): string {
-  return JSON.stringify(creatures.sort(byId).map(stableCreatureCopy));
-}
-
 /** Bucket the population by shard. Deterministic: the same world always
  *  produces the same buckets, and each bucket serialises in id order, so the
- *  dirt judgement stays a plain string compare per shard. */
+ *  comparison follows the same order as the committed shard. */
 function shardCreatures(creatures: Creature[], shardOf?: (c: Creature) => string): Map<string, Creature[]> {
   const out = new Map<string, Creature[]>();
   for (const c of creatures) {
@@ -298,71 +275,115 @@ interface RoomBundle {
 // Split an "itemId@roomId" keyed record out into per-room item maps.
 function byRoom<T>(rec: Record<string, T> | undefined): Map<string, [string, T][]> {
   const out = new Map<string, [string, T][]>();
-  for (const [key, v] of Object.entries(rec ?? {})) {
+  if (!rec) return out;
+  for (const key in rec) {
+    if (!Object.hasOwn(rec, key)) continue;
     const at = key.lastIndexOf("@");
     if (at < 0) continue;
     const itemId = key.slice(0, at);
     const roomId = key.slice(at + 1);
     let m = out.get(roomId);
     if (!m) { m = []; out.set(roomId, m); }
-    m.push([itemId, v]);
+    m.push([itemId, rec[key]]);
   }
   return out;
 }
 
 // Track and item fields mutate in place. Compare primitive values with the
 // last committed row, never object identities or a potentially colliding hash.
-// Symbols delimit the plain JSON containers and cannot appear in game data.
-const ARRAY_START = Symbol(), OBJECT_START = Symbol(), END = Symbol();
-interface WoodSnapshot { length: number; fields: unknown[] }
+// Arrays are delimited by symbols. Objects start with their ordered list of
+// keys, followed by exactly that many values. No live containers are retained.
+const ARRAY_START = Symbol(), END = Symbol();
+interface FieldSnapshot { length: number; fields: readonly unknown[] }
 
-function woodSnapshot(rooms: Record<string, RoomBundle>, length: number): WoodSnapshot {
-  const fields: unknown[] = [];
-  function append(value: unknown): void {
-    if (value === null || typeof value !== "object") { fields.push(value); return; }
-    if (Array.isArray(value)) {
-      fields.push(ARRAY_START);
-      for (const item of value) append(item);
-    } else {
-      fields.push(OBJECT_START);
-      const record = value as Record<string, unknown>;
-      for (const key in record) {
-        if (record[key] === undefined || !Object.hasOwn(record, key)) continue;
-        fields.push(key);
-        append(record[key]);
-      }
-    }
-    fields.push(END);
+function sameKeys(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+// Keep one scratch key list per nesting depth. Share exact layouts across
+// shards built in this load/save, not across worlds. Limit the search for
+// unusual records: missing a reuse costs space but never changes equality.
+class Layouts {
+  scratch: string[][] = [];
+  private bySize = new Map<number, string[][]>();
+
+  intern(keys: string[], prior: unknown): string[] {
+    // A value-only change can keep the same layout across many saves.
+    if (Array.isArray(prior) && sameKeys(keys, prior)) return prior;
+    let choices = this.bySize.get(keys.length);
+    if (!choices) this.bySize.set(keys.length, choices = []);
+    for (const layout of choices) if (sameKeys(keys, layout)) return layout;
+    const layout = keys.slice();
+    if (choices.length < 8) choices.push(layout);
+    return layout;
   }
-  append(rooms);
-  return { length, fields };
+}
+
+// A dirty shard can reuse the verified prefix of its last committed snapshot.
+// Copy privately: a failed transaction must leave every prior field intact.
+function snapshot(data: Creature[] | Record<string, RoomBundle>, length: number,
+    layouts: Layouts, previous?: FieldSnapshot, first = 0, offset = 0): FieldSnapshot {
+  const fields = previous?.fields.slice() ?? [];
+  let at = offset;
+  function append(value: unknown, depth: number, creature = false): void {
+    if (value === null || typeof value !== "object") { fields[at++] = value; return; }
+    if (Array.isArray(value)) {
+      fields[at++] = ARRAY_START;
+      for (let i = 0; i < value.length; i++) append(value[i], depth + 1);
+      fields[at++] = END;
+      return;
+    }
+    const record = value as Record<string, unknown>;
+    const slot = at++;
+    const keys = layouts.scratch[depth] ??= [];
+    let count = 0;
+    for (const key in record) {
+      const child = record[key];
+      if (child === undefined || !Object.hasOwn(record, key) || (creature && VOLATILE.has(key))) continue;
+      keys[count++] = key;
+      append(child, depth + 1);
+    }
+    if (keys.length !== count) keys.length = count;
+    fields[slot] = layouts.intern(keys, fields[slot]);
+  }
+  // Only a creature's own clock fields are volatile. Its nested records
+  // and the entire floor (including item stacks) compare every field.
+  if (Array.isArray(data)) {
+    for (let i = first; i < data.length; i++) append(data[i], 0, true);
+  } else append(data, 0);
+  // Drop a removed tail and avoid retaining spare capacity after growth.
+  return { length, fields: at === previous?.fields.length ? fields : fields.slice(0, at) };
 }
 
 // Walk the live fields without allocating a second snapshot. Stop at the
 // first difference. Optional properties set to undefined are absent on disk.
-function matchWood(fields: unknown[], at: number, value: unknown): number {
+function matchFields(fields: readonly unknown[], at: number, value: unknown, creature = false): number {
   if (value === null || typeof value !== "object") return fields[at] === value ? at + 1 : -1;
   if (Array.isArray(value)) {
     if (fields[at++] !== ARRAY_START) return -1;
     for (let i = 0; i < value.length; i++) {
-      at = matchWood(fields, at, value[i]);
+      at = matchFields(fields, at, value[i]);
       if (at < 0) return -1;
     }
-  } else {
-    if (fields[at++] !== OBJECT_START) return -1;
-    const record = value as Record<string, unknown>;
-    for (const key in record) {
-      const child = record[key];
-      if (child === undefined || !Object.hasOwn(record, key)) continue;
-      if (fields[at++] !== key) return -1;
-      if (child === fields[at]) at++;
-      else {
-        at = matchWood(fields, at, child);
-        if (at < 0) return -1;
-      }
+    return fields[at] === END ? at + 1 : -1;
+  }
+  const keys = fields[at++];
+  if (!Array.isArray(keys)) return -1;
+  const record = value as Record<string, unknown>;
+  let count = 0;
+  for (const key in record) {
+    const child = record[key];
+    if (child === undefined || !Object.hasOwn(record, key) || (creature && VOLATILE.has(key))) continue;
+    if (keys[count++] !== key) return -1;
+    if (child === fields[at]) at++;
+    else {
+      at = matchFields(fields, at, child);
+      if (at < 0) return -1;
     }
   }
-  return fields[at] === END ? at + 1 : -1;
+  return count === keys.length ? at : -1;
 }
 
 function groundBuckets(state: SimState, shardOfRoom?: (roomId: string) => string): Map<string, Record<string, RoomBundle>> {
@@ -371,15 +392,20 @@ function groundBuckets(state: SimState, shardOfRoom?: (roomId: string) => string
   const rolls = byRoom(state.groundRolled);
   const hearts = byRoom(state.groundHeart);
   const stacks = byRoom(state.groundStack);
-  const rooms = [...new Set<string>([
-    ...Object.keys(state.ground),
-    ...Object.keys(state.groundInstances ?? {}),
-    ...Object.keys(state.groundTorch ?? {}),
-    ...Object.keys(state.traces ?? {}),
-    ...conds.keys(), ...lores.keys(), ...rolls.keys(), ...hearts.keys(), ...stacks.keys(),
-  ])].sort();
+  // We already need lexical order. Skip equal neighbours after sorting
+  // instead of building a second array and a world-sized Set on each save.
+  const rooms = Object.keys(state.ground);
+  for (const rec of [state.groundInstances, state.groundTorch, state.traces]) {
+    if (rec) for (const id in rec) if (Object.hasOwn(rec, id)) rooms.push(id);
+  }
+  for (const map of [conds, lores, rolls, hearts, stacks]) {
+    for (const id of map.keys()) rooms.push(id);
+  }
+  rooms.sort();
   const buckets = new Map<string, Record<string, RoomBundle>>();
-  for (const roomId of rooms) {
+  for (let index = 0; index < rooms.length; index++) {
+    const roomId = rooms[index];
+    if (index && roomId === rooms[index - 1]) continue;
     const b: RoomBundle = {};
     const g = state.ground[roomId];
     if (g && g.length) b.g = g;
@@ -538,10 +564,14 @@ function unshardBlobs(rows: Map<string, string>, cache: SimCache): SimState {
   // both would hydrate every creature TWICE. The shards are the live copy; the single blob is only ever
   // read by a world that has not crossed over yet.
   const creatures = state.creatures as Creature[];
+  const layouts = new Layouts();
   let sharded = false;
   for (const [k, v] of rows) {
     if (!isCreatureShard(k)) continue;
-    creatures.push(...(JSON.parse(v) as Creature[]));
+    const shard = JSON.parse(v) as Creature[];
+    // Preserve disk order for gameplay before sorting this private array.
+    creatures.push(...shard);
+    cache.vals.set(k, snapshot(shard.sort(byId), v.length, layouts));
     sharded = true;
   }
   const single = rows.get(B_CREATURES);
@@ -554,7 +584,7 @@ function unshardBlobs(rows: Map<string, string>, cache: SimCache): SimState {
   function readFloor(key: string) {
     const json = rows.get(key)!;
     const rooms = JSON.parse(json) as Record<string, RoomBundle>;
-    if (isGroundShard(key)) cache.vals.set(key, isWoodFloor(key) ? woodSnapshot(rooms, json.length) : json);
+    if (isGroundShard(key)) cache.vals.set(key, isWoodFloor(key) ? snapshot(rooms, json.length, layouts) : json);
     return Object.entries(rooms);
   }
   for (const k of floors.length ? floors : rows.has(B_GROUND) ? [B_GROUND] : []) {
@@ -659,20 +689,8 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
   let state: SimState;
   if (hasBlobs) {
     state = unshardBlobs(rows, cache);
-    // Seed the blob keys with the STABLE forms recomputed from the loaded
-    // state (zone.ts hydrates these same objects by reference, so the next
-    // save's serialization matches unless something really moved).
-    // Seed each shard from its OWN row, which is exact and needs no knowledge
-    // of what a shard means: the save recomputes the same buckets from the same
-    // world and compares the same strings. The pre-split b:creatures is
-    // deliberately NOT seeded — it is left to the stray sweep below, so the
-    // first save after the crossover writes the shards and deletes it in one
-    // transaction, and a crash before that leaves the old blob still loadable.
-    for (const [k, v] of rows) {
-      if (isCreatureShard(k)) cache.vals.set(k, stableCreatures(JSON.parse(v) as Creature[]));
-    }
-    // readFloor seeded each floor row while parsing it. The legacy b:ground
-    // stays unseeded for the usual single-transaction migration.
+    // The loader seeded creature and floor shards while parsing them.
+    // Legacy single blobs stay unseeded for the atomic migration.
     for (const [k, v] of rows) if (isJobShard(k)) cache.vals.set(k, v); // each board as it lies on disk
     // The seed ledgers seed from their own row when it is whole; a world saved
     // before the split, or a malformed row, leaves it dirty ("" never matches), so
@@ -742,7 +760,7 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   const fullFlush = now - cache.lastFullFlushAt >= FULL_FLUSH_MS;
 
   const puts: [string, string][] = [];
-  const cacheAs: [string, string | WoodSnapshot][] = []; // what the cache should believe per put — applied ONLY after the disk commits
+  const cacheAs: [string, string | FieldSnapshot][] = []; // applied ONLY after the disk commits
 
   // The dirt judgement, per blob. NOTE the cache is not touched here: if the
   // transaction below throws, the cache must keep believing the OLD blobs
@@ -752,27 +770,39 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   // creature crossing a border correctly dirties BOTH shards, because both
   // buckets come out different.
   const shards = shardCreatures(state.creatures, shardOfRoom && ((c) => shardOfRoom(c.roomId)));
+  let layouts: Layouts | undefined;
   const shardAt: Record<string, number> = { ...(cache.creaturesAt ?? {}) };
   for (const [shard, list] of shards) {
     const key = B_CREATURES_PREFIX + shard;
-    const stable = stableCreatures(list);
-    if (fullFlush || cache.vals.get(key) !== stable) {
-      puts.push([key, JSON.stringify(list)]);
-      cacheAs.push([key, stable]);
-      shardAt[shard] = now;
+    list.sort(byId); // private bucket, never the world's iteration order
+    const prior = cache.vals.get(key);
+    const saved = typeof prior === "string" ? undefined : prior;
+    let first = 0, offset = 0;
+    if (!fullFlush && saved) {
+      for (; first < list.length; first++) {
+        const next = matchFields(saved.fields, offset, list[first], true);
+        if (next < 0) break;
+        offset = next;
+      }
+      // Check both lengths: a removed tail must dirty the shard too.
+      if (first === list.length && offset === saved.fields.length) continue;
     }
+    const json = JSON.stringify(list);
+    puts.push([key, json]);
+    cacheAs.push([key, snapshot(list, json.length, layouts ??= new Layouts(), saved, first, offset)]);
+    shardAt[shard] = now;
   }
   for (const k of Object.keys(shardAt)) if (!shards.has(k)) delete shardAt[k];
   state.creaturesAt = shardAt; // rides meta (churn: it never dirties meta alone)
   const floors = groundBuckets(state, shardOfRoom);
   for (const [key, rooms] of floors) {
     const saved = cache.vals.get(key);
-    if (!fullFlush && saved && typeof saved !== "string"
-        && matchWood(saved.fields, 0, rooms) === saved.fields.length) continue;
+    const prior = typeof saved === "string" ? undefined : saved;
+    if (!fullFlush && prior && matchFields(prior.fields, 0, rooms) === prior.fields.length) continue;
     const json = JSON.stringify(rooms);
     if (fullFlush || saved !== json) {
       puts.push([key, json]);
-      cacheAs.push([key, isWoodFloor(key) ? woodSnapshot(rooms, json.length) : json]);
+      cacheAs.push([key, isWoodFloor(key) ? snapshot(rooms, json.length, layouts ??= new Layouts(), prior) : json]);
     }
   }
   // Meta: a real (non-churn) change writes now; otherwise the churn throttle

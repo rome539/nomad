@@ -277,6 +277,10 @@ export function sendCtx(z: ZoneDO, session: Session): void {
       // caught by the light before it could spring: pressed into its crevice, plain to see
       // ...unless it is eating: the words say it has its head down in the meal, and
       // so does the picture (2026-11-25: a cave cougar fed in the lurk frame).
+      // THE KING STRIKES WITHOUT RISING (2026-12-21): until his first third is gone
+      // (ai.bossPhase, phase 1) he fights from the throne, and the picture keeps
+      // him in it - blows, hits and all - till the rise plays.
+      const seated = creature.templateId === "forgotten-king" && !creature.asleep && (creature.phase ?? 0) < 1 && !!creature.target;
       const state = lurking && !creature.target && !ai.eatingShown(z, creature, now) ? "lurk-lit"
         // BLOWN IS STANDING, NOT GOING (rome, 2026-11-09: a raven out of breath
         // was drawn flying off for a minute while the words had it pulled up
@@ -302,7 +306,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
         : creature.hp < (tmpl.max_hp * 0.35) ? "hurt"
         : creature.curious ? "watch"
         : "");
-      doing.push(state);
+      doing.push(seated ? "seated" : state);
       eyes.push(HOLLOW.has(creature.templateId) && exhale ? "frost" : "");
     }
   }

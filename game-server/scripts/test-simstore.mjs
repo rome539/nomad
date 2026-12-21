@@ -1,0 +1,171 @@
+// Exercise the real world serializer against disposable transactional SQLite.
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+
+const { outputFiles } = await build({
+  entryPoints: [fileURLToPath(new URL('../src/simstore.ts', import.meta.url))],
+  bundle: true, write: false, format: 'esm', platform: 'node',
+});
+const { ensureTable, loadSim, newCache, saveSim } = await import(
+  'data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64')
+);
+
+const db = new DatabaseSync(':memory:');
+let failAt = 0;
+const storage = {
+  sql: { exec(sql, ...args) {
+    const rows = db.prepare(sql).all(...args);
+    if (failAt && /^(INSERT|DELETE)/.test(sql) && --failAt === 0) throw Error('interrupted write');
+    return rows;
+  } },
+  transactionSync(fn) {
+    db.exec('BEGIN');
+    try { fn(); db.exec('COMMIT'); }
+    catch (e) { db.exec('ROLLBACK'); throw e; }
+  },
+};
+const rows = () => db.prepare('SELECT rowid,k,v FROM sim_kv ORDER BY rowid').all();
+const shard = room => room === 'oak' ? 'wood' : 'deep';
+const read = (cache = newCache()) => loadSim(storage, cache);
+const save = (state, cache) => saveSim(storage, state, cache, shard);
+
+try {
+  ensureTable(storage);
+  const thief = { id: 'z', roomId: 'oak', carries: ['knife'], hunger: 5, grudges: [{ pk: 'test', at: 1 }] };
+  const state = {
+    savedAt: Date.now(), creatures: [thief, { id: 'a', roomId: 'oak' }],
+    ground: { oak: ['hood', 'hood'] },
+    groundInstances: { oak: [{ itemId: 'hunters-journal', journalId: 'book' }] },
+    groundCond: { 'hood@oak': 34 }, groundRolled: { 'hood@oak': 'keen' },
+    groundLore: { 'hood@oak': 'top' }, groundStack: { 'hood@oak': [{ c: 80, l: 'bottom' }] },
+    groundHeart: { 'heart@pit': 11 }, groundTorch: { pit: 12 },
+    traces: { oak: [{ kind: 'blood', at: 13 }] },
+    placedSpawns: ['hood@oak'], seededDens: ['a','z'], walked: { test: ['oak'] },
+  };
+  const cache = newCache();
+  save(state, cache);
+  assert.deepEqual(state.creatures.map(c => c.id), ['z','a']);
+  const first = rows();
+  thief.hunger++;
+  thief.nextWanderAt = 10;
+  thief.hidden = undefined;
+  save(state, cache);
+  assert.deepEqual(rows(), first, 'clock churn and undefined fields do not rewrite a row');
+
+  // A change inside an existing array must invalidate the committed snapshot.
+  thief.grudges[0].at++;
+  save(state, cache);
+  let loaded = read();
+  assert.equal(loaded.creatures[1].grudges[0].at, 2);
+  assert.equal(loaded.creatures[1].hunger, 6);
+  // Exercise a nested property that shares a name with a top-level clock.
+  thief.grudges[0].hunger = 1;
+  save(state, cache);
+  thief.grudges[0].hunger++;
+  save(state, cache);
+  assert.equal(read().creatures[1].grudges[0].hunger, 2);
+
+  // Old saves need not be sorted. The order the world sees on wake must
+  // survive seeding the comparison cache and the first unchanged save.
+  const key = 'b:creatures:wood';
+  const shardRow = db.prepare('SELECT v FROM sim_kv WHERE k=?').get(key);
+  const reversed = JSON.parse(shardRow.v).reverse();
+  db.prepare('UPDATE sim_kv SET v=? WHERE k=?').run(JSON.stringify(reversed), key);
+  const hot = newCache();
+  loaded = read(hot);
+  assert.deepEqual(loaded.creatures, reversed);
+  const before = rows();
+  save(loaded, hot);
+  assert.deepEqual(rows(), before, 'first save after wake preserves rows');
+  assert.equal(hot.savedRows, 0);
+  const mover = loaded.creatures.find(c => c.id === 'z');
+  loaded.ground.oak.push(mover.carries.pop());
+  mover.roomId = 'pit';
+  loaded.groundStack['hood@oak'][0].c--;
+  loaded.gateDelivery = 'test-delivery';
+  const priorWrites = hot.savedRows;
+  failAt = 2;
+  assert.throws(() => save(loaded, hot), /interrupted write/);
+  assert.deepEqual(rows(), before);
+  assert.equal(hot.savedRows, priorWrites);
+  assert.deepEqual(read().creatures[0].carries, ['knife']);
+
+  save(loaded, hot);
+  const committed = rows();
+  save(loaded, hot);
+  assert.deepEqual(rows(), committed);
+  const after = read();
+  assert.deepEqual(after.creatures.map(c => [c.id,c.roomId]), [['a','oak'],['z','pit']]);
+  assert.deepEqual(after.creatures[1].carries, []);
+  assert.deepEqual(after.ground.oak, ['hood','hood','knife']);
+  assert.equal(after.gateDelivery, 'test-delivery');
+  for (const field of ['groundCond','groundRolled','groundLore','groundStack','groundInstances',
+    'groundHeart','groundTorch','traces','placedSpawns','seededDens']) {
+    assert.deepEqual(after[field], loaded[field], field);
+  }
+
+  mover.carries.push(loaded.ground.oak.pop());
+  save(loaded, hot);
+  assert.deepEqual(read().creatures[1].carries, ['knife']);
+  assert.deepEqual(read().ground.oak, ['hood','hood']);
+  mover.hunger = 77;
+  hot.lastFullFlushAt = 0;
+  save(loaded, hot);
+  assert.equal(read().creatures[1].hunger, 77);
+
+  // Many identical layouts, then more distinct layouts of the same size
+  // than the sharing limit. Every key and container boundary still matters.
+  const group = Array.from({length: 24}, (_, n) => ({
+    id: 'mob-' + String(n).padStart(2, '0'), roomId: 'oak', carries: [],
+    grudges: [{ pk: 'test', at: 1 }], traits: { [n < 12 ? 'common' : 'trait' + n]: 1 },
+  }));
+  loaded.creatures = group;
+  group[0].carries.push(...mover.carries.splice(0));
+  const last = group.at(-1);
+  const checkGroup = () => {
+    save(loaded, hot);
+    const disk = read();
+    assert.deepEqual(disk.creatures, group);
+    assert.equal(JSON.stringify(disk.creatures), JSON.stringify(group), 'including nested key order');
+    // The on-disk format omits empty piles.
+    const pile = disk.ground.oak ?? [];
+    assert.deepEqual(pile, loaded.ground.oak);
+    const all = [...pile, ...disk.creatures.flatMap(c => c.carries)];
+    assert.deepEqual(all.sort(), ['hood', 'hood', 'knife']);
+    const writes = hot.savedRows;
+    save(loaded, hot);
+    assert.equal(hot.savedRows, writes, 'unchanged layout must stabilize');
+  };
+  checkGroup();
+  last.traits = { other: 1 };
+  checkGroup();
+  last.grudges = [{ at: 1, pk: 'test' }];
+  checkGroup();
+  last.grudges[0].hunger = 2;
+  checkGroup();
+  delete last.grudges[0].hunger;
+  checkGroup();
+  last.traits = { other: [[1], []] };
+  checkGroup();
+  last.traits.other = [[], [1]];
+  checkGroup();
+  // Only the tail changes. Interrupt after both writes and verify that
+  // neither the prefix cache nor the transfer advanced before commit.
+  const beforeTransfer = rows();
+  last.carries.push(loaded.ground.oak.pop(), loaded.ground.oak.pop());
+  failAt = 2;
+  assert.throws(() => save(loaded, hot), /interrupted write/);
+  assert.deepEqual(rows(), beforeTransfer);
+  checkGroup();
+  loaded.ground.oak.push(...last.carries.splice(0));
+  checkGroup();
+  group.pop();
+  checkGroup();
+  group.push(last);
+  checkGroup();
+  console.log('PASS world serialization, in-place changes, atomic loot transfer, retry and full flush');
+} finally {
+  db.close();
+}

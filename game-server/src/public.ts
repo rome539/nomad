@@ -18447,7 +18447,7 @@ function applyState(doing) {
     else if (st === "aloft" || a.swoop) a.landing = false;
     a.state = st;
     a.asleep = st === "rest";
-    a.t = 0;
+    if (!(a.phase === "pose" && a.poseAs === "stand-from-the-throne")) a.t = 0;
     // a creature that has just noticed you does not finish its stroll first
     if (a.phase === "travel" && st) { a.phase = "idle"; }
   }
@@ -18842,6 +18842,12 @@ function poseAt(a, now) {
     && typeof MOB_SPRITE !== "undefined" && MOB_SPRITE[a.id];
   if (roof) air = a.el && a.el._roofAir !== undefined ? a.el._roofAir : ROOF_RISE / mobVh(a.id);
   if (a.phase !== "hit") a.rot = 0;
+  // A KING FIGHTING FROM HIS THRONE STAYS IN IT (2026-12-21): he was drawn up on
+  // his feet from the first blow, then sat back down for the rise. Seated (chips),
+  // every frame is the seat until the rise itself plays.
+  if (a.state === "seated" && a.phase !== "death" && !(a.phase === "pose" && a.poseAs === "stand-from-the-throne") && f["keep-the-seat"] !== undefined) {
+    name = "keep-the-seat"; x = 0; air = 0; a.rot = 0;
+  }
   if (f[name] === undefined) name = "idle";
   if (!roof) s *= 1 - AIR_SHRINK * Math.min(1, air / lift);
   return { k: f[name], x: x, air: air, s: s };
@@ -19001,6 +19007,13 @@ function mobBeat(swung, struck, died, fed, grazed, posed, pose, one, sw, st, pw)
     died = null;
     if (!swung && !struck && !fed && !grazed && !one) return true; // held: no cry yet either
   }
+  // A phase change can arrive without a new room picture. Retire the seat
+  // even in text view, so repainting the cached room won't restore it.
+  var rising = pose === "stand-from-the-throne" && posed && posed.indexOf("forgotten-king") >= 0;
+  if (rising && typeof lastMobFrame !== "undefined" && lastMobFrame && lastMobFrame.doing) {
+    for (var k = 0; k < lastMobFrame.ids.length; k++)
+      if (lastMobFrame.ids[k] === "forgotten-king" && lastMobFrame.doing[k] === "seated") lastMobFrame.doing[k] = "fight";
+  }
   // Each entry reports ONE death, not every creature with that template.
   // Consume it once so killing one rat cannot make a whole group fall.
   var deaths = died ? died.slice() : [];
@@ -19051,6 +19064,13 @@ function mobBeat(swung, struck, died, fed, grazed, posed, pose, one, sw, st, pw)
       }
       mobHold = Date.now() + DEATH_S * 1000;
     } else if (a.phase === "death") continue;
+    // The round's buffered blows can land on either side of the rise.
+    // Give the transition its own uninterrupted pose, unless he dies.
+    else if (a.id === "forgotten-king" && rising) {
+      if (a.state === "seated") a.state = "fight";
+      a.phase = "pose"; a.t = 0; a.poseAs = pose; a.thenPose = "";
+    }
+    else if (a.phase === "pose" && a.poseAs === "stand-from-the-throne" && !(posed && posed.indexOf(a.id) >= 0 && pose === "call-the-dark")) continue;
     else if (ones.indexOf(a.id) >= 0 && a.strike) {
       ones.splice(ones.indexOf(a.id), 1);
       a.phase = "attack"; a.t = 0;   // the opening blow, and back to what it was after

@@ -224,7 +224,7 @@ garbage collection or measure the entire heap.
 | --- | --- |
 | `routeBytes`, `distanceBytes` | Current typed array payloads in the two path caches. Excludes graph, map and object overhead. |
 | `routeAllocBytes`, `distanceAllocBytes`, `routeBuilds`, `routeReuses` | Cumulative per instance. Rising allocations with flat current bytes indicate buffers being replaced. Compare with `exitsVersion`. |
-| `simChars`, `simRows` | Current cached save strings in UTF-16 code units and number of rows. |
+| `simChars`, `simRows` | Estimated serialized size in UTF-16 code units and number of cached rows. Creature snapshots now count the full committed JSON including clocks. Expect a possible one-time increase compared with older builds that excluded creature clocks. This counter does not measure heap memory. |
 | `saves`, `savedRows`, `savedChars`, `fullFlushes` | Cumulative save calls completed, committed row upserts, value code units and full flushes. Compare differences between samples. |
 | `ticks`, `fastTicks`, `frames` | Cumulative completed ticks, ticks with less than half the idle interval since the previous tick, and handled socket frames. |
 | `gapMs`, `replayStage`, `step`, `weatherStep` | Time being replayed and phase (world, cleanup or weather). Step counts include the step that started and failed. |

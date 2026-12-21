@@ -16728,6 +16728,17 @@ try {
     eatsOffKill(z, fed, 'red-hind', now, undefined, 'r');
     assert.equal(Math.round(fed.hunger), 50, 'with no body on the floor the killer gets the whole kill (30 of it), as before');
   });
+  check('the Forgotten King fights from his throne until he rises: no standing up and sitting back down (2026-12-21)', () => {
+    const ch = readFileSync(join(root, 'chips.ts'), 'utf8'), pub = readFileSync(join(root, 'public.ts'), 'utf8');
+    assert.ok(ch.includes('const seated = creature.templateId === "forgotten-king" && !creature.asleep && (creature.phase ?? 0) < 1 && !!creature.target;'), 'seated until phase 1, while he has someone');
+    assert.ok(ch.includes('doing.push(seated ? "seated" : state);'), 'seated wins over every other state');
+    const at = pub.indexOf('if (a.state === "seated"');
+    assert.ok(at > pub.indexOf('function poseAt(') && at < pub.indexOf('function runAnims('), 'the picture holds the seat inside poseAt');
+    assert.ok(pub.slice(at, at + 200).includes('a.poseAs === "stand-from-the-throne"'), 'but the rise still plays');
+    const zs = readFileSync(join(root, 'zone.ts'), 'utf8');
+    assert.ok(zs.includes('if (creature.hp >= tmpl.max_hp) creature.phase = 0;'), 'healed whole, he is seated again');
+  });
+
   check('the deal modal never squeezes its rows: a wrapped offer button stays in its own row (2026-12-20)', () => {
     const pub = readFileSync(join(root, 'public.ts'), 'utf8');
     assert.ok(pub.includes('#swap .bcol > * { flex-shrink: 0; }'), 'rows in a deal column keep their full height');
