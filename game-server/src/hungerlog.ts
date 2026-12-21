@@ -12,6 +12,7 @@ import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
 import { HUNGER_MAX } from "./zone-data";
 import * as ai from "./ai";
+import { grounded } from "./flight";
 
 export const HUNGER_LOG_MS = 60 * 60_000;
 
@@ -46,6 +47,7 @@ export function logHunger(z: ZoneDO, now: number, build: string): void {
     nextLog.set(z, Math.floor(now / HUNGER_LOG_MS) * HUNGER_LOG_MS + HUNGER_LOG_MS);
     const alive = new Map<string, number>();
     const waits = new Map<string, number[]>();
+    const whys: Record<string, Record<string, number>> = {};
     let hungers = 0, full = 0;
     for (const c of z.creatures.values()) {
       if (!ai.hungers(c.templateId)) continue;
@@ -53,6 +55,10 @@ export function logHunger(z: ZoneDO, now: number, build: string): void {
       alive.set(c.templateId, (alive.get(c.templateId) ?? 0) + 1);
       if (c.fullSince === undefined) continue;
       full++;
+      // ...and for a bird, why it is not up looking (flight.grounded), counted by word
+      let why: string | undefined;
+      try { why = grounded(z, c, now); } catch { why = undefined; } // the word is extra: it never costs the line
+      if (why) { const w = (whys[c.templateId] ??= {}); w[why] = (w[why] ?? 0) + 1; }
       const list = waits.get(c.templateId) ?? [];
       list.push(Math.max(0, Math.round((now - c.fullSince) / 60_000)));
       waits.set(c.templateId, list);
@@ -63,6 +69,6 @@ export function logHunger(z: ZoneDO, now: number, build: string): void {
       list.sort((a, b) => a - b);
       kinds[id] = [alive.get(id) ?? 0, list.length, list[list.length - 1], list[Math.floor(list.length / 2)]];
     }
-    console.log({ message: "NOMAD_HUNGER", build, at: now, hungers, full, kinds });
+    console.log({ message: "NOMAD_HUNGER", build, at: now, hungers, full, kinds, grounded: whys });
   } catch { /* a diagnostic never interrupts the tick */ }
 }

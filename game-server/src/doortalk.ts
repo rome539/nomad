@@ -15,7 +15,7 @@ import type { Session, Creature } from "./zone-types";
 import { pick } from "./rng";
 import {
   KEEPER_DOOR_NEAR, KEEPER_THIN_FLOOR, KEEPER_WEAR_LINES, WORKS_WEAR_MS, JOB_FORT_REGIONS,
-  STARVING_AT, HOLLOW, SENTINELS, GUARDIANS, ROOTED, STARVE_HUNTERS, AGGRESSIVE, KEEPER_DOOR_DANGER,
+  STARVING_AT, HOLLOW, SENTINELS, GUARDIANS, ROOTED, STARVE_HUNTERS, AGGRESSIVE, KEEPER_DOOR_DANGER, FOOD_FLIERS,
 } from "./zone-data";
 
 const DEAF = "cave";
@@ -47,6 +47,9 @@ const inCave = (z: ZoneDO, room: string | undefined): boolean => !!room && z.wor
 /** Would go for a man: only that is trouble at his door, never a heron by the ford. */
 const dangerous = (id: string): boolean => STARVE_HUNTERS.has(id) || AGGRESSIVE.has(id) || KEEPER_DOOR_DANGER.has(id);
 const fixed = (id: string): boolean => HOLLOW.has(id) || SENTINELS.has(id) || GUARDIANS.has(id) || ROOTED.has(id);
+/** Held to its post, right now: a guardian that flies out to feed (the eyrie-holder,
+ *  2026-12-21) is loose like anything else while it is off its ledge. */
+const keepsPost = (c: Creature): boolean => fixed(c.templateId) && !(FOOD_FLIERS.has(c.templateId) && !!c.home && c.roomId !== c.home);
 
 /** Every true thing he could say about his own door right now. */
 export function troubles(z: ZoneDO, gate: string, now: number): string[] {
@@ -60,7 +63,7 @@ export function troubles(z: ZoneDO, gate: string, now: number): string[] {
   for (const c of z.creatures.values() as Iterable<Creature>) {
     if (c.hp <= 0) continue;
     const t = world.mobTemplates.get(c.templateId);
-    if (!t || fixed(c.templateId)) continue;
+    if (!t || keepsPost(c)) continue;
     // a man-hunter that has killed one of us, in his country or close by his door
     if (!killer && c.manKnown && c.aloft === undefined && !inCave(z, c.roomId)
       && (home.has(z.regionOf(c.home ?? c.roomId)) || near.has(c.roomId))) {
@@ -69,7 +72,7 @@ export function troubles(z: ZoneDO, gate: string, now: number): string[] {
     }
     if (!dangerous(c.templateId) || c.manKnown) continue;
     // a hunter laid up close by
-    if (!t.is_boss && c.home && near.has(c.home) && !inCave(z, c.home)) {
+    if (!t.is_boss && !GUARDIANS.has(c.templateId) && c.home && near.has(c.home) && !inCave(z, c.home)) { // a ledge is no lair: only where it is now counts
       denned.push(`"There's a ${bare(t.name)} laid up ${by(z, c.home)}, not an hour from this door. You can hear it at night."`);
     }
     // hunters about the door at the end of their rope

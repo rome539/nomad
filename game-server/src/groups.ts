@@ -14,7 +14,7 @@ import { chance, randInt, uuid } from "./rng";
 import { cap } from "./zone-util";
 import * as beasts from "./beasts";
 import * as grass from "./grass";
-import { ate, creatureMoves, deadEatsAt, eatingNow, eatsOffKill, edibleBody, hungers, justArrived, livingHomes, offTheBody, preyFalls } from "./ai";
+import { ate, bodyFor, creatureMoves, deadEatsAt, eatingNow, eatsOffKill, edibleBody, hungers, justArrived, livingHomes, offTheBody, preyFalls } from "./ai";
 import {
   CARRION_ROOMS, BODY_HOLD_SOUND, GROUND_CHASE_ODDS, GROUND_DRIVEN, GROUND_DRIVEN_LEAVES, GROUND_HOLDERS, GROUND_KILL_ODDS, KILL_FRESH_MS,
   DAY_CYCLE_MS, HOME_FED_EXTRA_DAYS, HOME_MAX_DAYS, HOME_MIN_DAYS, HUNGER_FLOOR, mealOf, RIVAL_AVOID_MS, RIVAL_REST_MS, SMALL_PREY, GROUP_GONE_MS, GROUP_LEAN_MS, GROUP_SWEEP_MS, HUNGRY_AT, roamsIn, groupOf,
@@ -398,7 +398,7 @@ export async function holdBody(
   // At its meal, or a scavenger hungry enough for the body lying here.
   const atMeal = eatingNow(holder, now) && (holder.eatingOn === "kill" || holder.eatingOn === "carrion");
   const wants = atMeal || (SCAVENGERS.has(holder.templateId) && (holder.hunger ?? 0) >= deadEatsAt(holder.templateId)
-    && (z.traces.get(roomId) ?? []).some(edibleBody));
+    && (z.traces.get(roomId) ?? []).some((t) => bodyFor(t, holder))); // never guarding the third it left as the killer (2026-12-21)
   if (!wants) return false;
   // Several ravens are not run off: they push the eagle out instead (mobEagle).
   if ([...MOBBERS.values()].includes(holderLine) && ravensIn(z, roomId, holderLine) >= MOB_AT) return false;

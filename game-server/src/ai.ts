@@ -1424,7 +1424,7 @@ export function bodyErrand(z: ZoneDO, creature: Creature): string | undefined {
   const own = z.regionOf(creature.home ?? creature.roomId);
   return searchRooms(z, creature.roomId, BODY_ERRAND_RANGE, (out) => {
     for (const room of out.keys()) {
-      if (z.regionOf(room) === own && z.traces.get(room)?.some(edibleBody)) return room;
+      if (z.regionOf(room) === own && z.traces.get(room)?.some((t) => bodyFor(t, creature))) return room;
     }
     return undefined;
   });
@@ -2316,7 +2316,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
 // passes over its own kind.
 /** The way toward the dead from here: a room next door with a body in it, or, hungry, the nearest one. */
 function deadScent<E extends { to_room: string }>(z: ZoneDO, creature: Creature, tmpl: MobTemplate, exits: E[]): E | undefined {
-  return exits.find((e) => (z.traces.get(e.to_room) ?? []).some(edibleBody))
+  return exits.find((e) => (z.traces.get(e.to_room) ?? []).some((t) => bodyFor(t, creature)))
     ?? (creature.hunger >= deadEatsAt(tmpl.id) ? towardBody(z, creature, tmpl, exits) : undefined);
 }
 export function towardBody<E extends { to_room: string }>(z: ZoneDO, c: Creature, tmpl: MobTemplate, exits: E[]): E | undefined {
@@ -6002,6 +6002,13 @@ export function digest(z: ZoneDO, c: Creature, now: number): void {
 /** The share a killer left on its own kill (KILL_LEFT_SHARE): not for it or its pack to eat as carrion. */
 export function killersShare(t: Trace, c: Creature): boolean {
   return !!t.ateAsKiller && (t.ateAsKiller.includes(c.id) || (!!c.group && t.ateAsKiller.includes(c.group)));
+}
+/** A body THIS animal may eat: meat on it, and not the share it left as the killer.
+ *  Everything that draws a scavenger to the dead asks this, not edibleBody alone
+ *  (2026-12-21: a bird stood on its own kill's third, would not fly for other food,
+ *  and could not eat what it stood on). */
+export function bodyFor(t: Trace, c: Creature): boolean {
+  return edibleBody(t) && !killersShare(t, c);
 }
 export function edibleBody(t: Trace): boolean {
   // the hollow have nothing on them to eat (BODY_SIZE)

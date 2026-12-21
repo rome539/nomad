@@ -3058,6 +3058,10 @@ export const BODY_REST_MS = 2 * 60_000;   // before the same animal does it agai
 export const FOOD_FLIERS = new Set([
   "hill-eagle", "eagle-owl", "scarp-raven", "mountain-chough", "bone-breaker", "carrion-vulture",
   "great-gull", "black-backed-gull", "gibbet-crow", "tawny-owl", "grey-heron", "bittern", "oystercatcher",
+  // THE EYRIE-HOLDER FLIES OUT TO FEED (2026-12-21): it held its ledge and ate only a
+  // body that died on it, so every one starved for days. Hungry, it goes to the dead
+  // like the vultures and comes straight back to the ledge (flight.ts).
+  "eyrie-holder",
 ]);
 export const BIRD_CATCH_MULT = 0.5; // a flying bird is half as easy to catch (ai.catchMult)
 // HIDDEN IN THE REED (rome, 2026-11-12: the hounds took every bittern there was).
