@@ -846,6 +846,9 @@ export const PAGE = `<!doctype html>
     color: var(--bone); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
     border-bottom: 1px solid var(--line); padding: 10px 0 6px;
   }
+  /* A full column squeezed its rows: a row whose offer button wrapped under a
+     long name kept one line's height, and the button lay over the next item. */
+  #swap .bcol > * { flex-shrink: 0; }
   #swap .bempty { color: var(--dim); font-size: 12px; font-style: italic; padding: 4px 0; }
   #swap .bsubh {
     color: var(--dim); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
@@ -8678,6 +8681,8 @@ function swapRow(it, action, pool) {
   var nm = document.createElement("span");
   nm.className = "nm";
   nm.appendChild(gearNameSpan(it.name, it.rarity, it.slot));
+  // what piece it is, the same word every other modal sets beside the name
+  if (it.slot && SLOT_WORD[it.slot]) { var kd = document.createElement("span"); kd.className = "kind"; kd.textContent = " · " + SLOT_WORD[it.slot]; nm.appendChild(kd); }
   if (it.n > 1) nm.appendChild(document.createTextNode(" (x" + it.n + ")"));
   // Which copy it is, on both sides of the table: its wear and its seal.
   if (it.tag) { var tg = document.createElement("span"); tg.className = "rar"; tg.textContent = " [" + it.tag + "]"; nm.appendChild(tg); }

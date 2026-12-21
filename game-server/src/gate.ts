@@ -2295,6 +2295,17 @@ const sortKit = (arr: any[]): any[] => arr.sort((a, b) =>
   || String(a.name).localeCompare(String(b.name))
   || (a.serial ?? 0) - (b.serial ?? 0));
 
+// THE DEAL WINDOW SORTS LIKE THE BENCH (2026-12-20: its rows came in the order
+// they were picked up). Same kind order as kitRank, then body slot, then name.
+export function dealSort<T extends { itemId: string; name: string }>(z: ZoneDO, arr: T[]): T[] {
+  const rankOf = (id: string): number => {
+    const t = z.world!.itemTemplates.get(id);
+    return z.isGear(id) ? 1 : (t?.staunch ?? 0) > 0 && !t?.edible ? 2 : t?.edible ? 3 : z.isKey(id) ? 4 : z.isTrophy(id) ? 6 : 5;
+  };
+  const slotOf = (id: string): number => SLOT_RANK[z.world!.itemTemplates.get(id)?.slot ?? ""] ?? 9;
+  return arr.sort((a, b) => rankOf(a.itemId) - rankOf(b.itemId) || slotOf(a.itemId) - slotOf(b.itemId) || String(a.name).localeCompare(String(b.name)));
+}
+
 export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?: string, boxes?: Boxes): Promise<void> {
     const world = z.world!;
     const lockbox = boxes?.lockbox ?? await loadContainer(z, session.pubkey, "lockbox");

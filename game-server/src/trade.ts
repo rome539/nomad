@@ -14,7 +14,7 @@ import { uuid } from "./rng";
 import { PACK_CAP, PACK_FOOD_CAP, PACK_TORCH_CAP, PACK_DRESSING_CAP, TORCH_ITEM } from "./zone-data";
 import { keyOf, alike, tagsOf } from "./inspect";
 import { copyCounts } from "./lore";
-import { gatehouseFolk, gatehouseFeed } from "./gate";
+import { gatehouseFolk, gatehouseFeed, dealSort } from "./gate";
 import { findPlayerIn } from "./verbs";
 
 // One copy on the table, and how it read when it was laid there (2026-12-08): both
@@ -255,11 +255,11 @@ export async function sendDeal(z: ZoneDO, session: Session, deal: Deal, note?: s
     session.ws.send(JSON.stringify({
       v: 0, t: "swap", open: true, pending: false,
       partner: other?.name ?? "someone who just stepped away",
-      yourOffer: yourOffer.map((o) => ({ row: o.rowId, itemId: o.itemId, name: nameOf(o), tag: o.tag ?? "", ...tierOf(o) })),
-      theirOffer: theirOffer.map((o) => ({ itemId: o.itemId, name: nameOf(o), tag: o.tag ?? "", ...tierOf(o) })),
+      yourOffer: dealSort(z, yourOffer.map((o) => ({ row: o.rowId, itemId: o.itemId, name: nameOf(o), tag: o.tag ?? "", ...tierOf(o) }))),
+      theirOffer: dealSort(z, theirOffer.map((o) => ({ itemId: o.itemId, name: nameOf(o), tag: o.tag ?? "", ...tierOf(o) }))),
       yourConfirm: mine ? deal.confirmA : deal.confirmB,
       theirConfirm: mine ? deal.confirmB : deal.confirmA,
-      pack: [...goods.values()],
+      pack: dealSort(z, [...goods.values()]), // the bench's order (gate.dealSort)
       note: note ?? "",
     }));
   } catch {}

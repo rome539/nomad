@@ -16728,6 +16728,23 @@ try {
     eatsOffKill(z, fed, 'red-hind', now, undefined, 'r');
     assert.equal(Math.round(fed.hunger), 50, 'with no body on the floor the killer gets the whole kill (30 of it), as before');
   });
+  check('the deal modal never squeezes its rows: a wrapped offer button stays in its own row (2026-12-20)', () => {
+    const pub = readFileSync(join(root, 'public.ts'), 'utf8');
+    assert.ok(pub.includes('#swap .bcol > * { flex-shrink: 0; }'), 'rows in a deal column keep their full height');
+    const row = pub.slice(pub.indexOf('function swapRow('), pub.indexOf('function fillSwapCol('));
+    assert.ok(row.includes('SLOT_WORD[it.slot]'), 'a deal row says what piece it is, as every other modal does');
+    // ...and its rows come in the bench's order: gear by body slot, then dressings, food, keys, the rest, trophies
+    const tpl = new Map([
+      ['helm', { slot: 'helm' }], ['sword', { slot: 'weapon' }], ['fish', { edible: true }],
+      ['rag', { staunch: 2 }], ['torch', {}], ['tooth', {}], ['key', {}],
+    ]);
+    const fz = { world: { itemTemplates: tpl }, isGear: (id) => !!tpl.get(id)?.slot, isKey: (id) => id === 'key', isTrophy: (id) => id === 'tooth' };
+    const got = T_gate.dealSort(fz, ['tooth', 'torch', 'fish', 'helm', 'key', 'rag', 'sword'].map((itemId) => ({ itemId, name: itemId })));
+    assert.deepEqual(got.map((r) => r.itemId), ['sword', 'helm', 'rag', 'fish', 'key', 'torch', 'tooth']);
+    const tr = readFileSync(join(root, 'trade.ts'), 'utf8');
+    assert.ok(tr.includes('yourOffer: dealSort(z,') && tr.includes('theirOffer: dealSort(z,') && tr.includes('pack: dealSort(z,'), 'all three deal columns are sorted');
+  });
+
   check('the squink answers as an animal: no voice, no knock, no door, no words (2026-12-20)', () => {
     const src = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
     const a = src.indexOf('const squinkReplies'), block = src.slice(a, src.indexOf('\n};\n', a));
