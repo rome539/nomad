@@ -55,9 +55,13 @@ export async function quietLife(z: ZoneDO, c: Creature, tmpl: MobTemplate, from:
   if (!c.bleedTicks) c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);
   if (c.hp >= tmpl.max_hp) c.phase = 0;
   if (ai.hungers(c.templateId)) {
-    const before = c.hunger, added = ai.hungerRate(z, c, replay, from, to) * mins;
+    // NO HUNGER WHILE THE SERVER IS OFF (2026-12-22): the replay of hours nobody
+    // was on adds none, and a starving wait does not count them either - the
+    // night walks one step a stretch, too few to hunt by, so it must not starve by them.
+    const before = c.hunger, added = replay ? 0 : ai.hungerRate(z, c, replay, from, to) * mins;
     c.hunger = Math.min(HUNGER_MAX, before + added);
-    markHunger(c, before, added, from, to); // when it reached full hunger, for the hourly measure (hungerlog.ts)
+    if (replay) { if (c.fullSince !== undefined) c.fullSince += to - from; }
+    else markHunger(c, before, added, from, to); // when it reached full hunger, for the hourly measure (hungerlog.ts)
     ai.digest(z, c, to); // a meal already begun goes on, asleep or not
   } else c.hunger = 0; // clears whatever older rules banked, so a drowner isn't stuck restless
   if (c.grudges.length) {

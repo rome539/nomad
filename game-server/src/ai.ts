@@ -1445,6 +1445,46 @@ export function lionStalks(z: ZoneDO, creature: Creature): string | undefined {
   return best;
 }
 
+// A HUNGRY LONE HUNTER GOES TO ITS MEAL (2026-12-22). Before, prey anywhere on
+// its own ground left it wandering that ground at random, and a walk to prey
+// further off went back to wandering once within TERRITORY_RADIUS of it - so a
+// lynx with twenty hares in reach starved. Now it closes on the nearest one,
+// into its room, as the lion and the packs do (the stalk anchor). Packs keep
+// their quarry, lurkers their own drift. Rechecked on the hunt's cadence, held
+// off the save.
+const stalkFor = new WeakMap<Creature, { at: number; room: string | undefined }>();
+export function hunterStalks(z: ZoneDO, creature: Creature, now: number): string | undefined {
+  if (creature.group || LURKERS.has(creature.templateId) || OPEN_LURKERS.has(creature.templateId)) return undefined;
+  // A forager keeps its order (its own ground first, forageErrand), and a bird
+  // down away from home keeps to where it landed (flight.ts).
+  if (OWN_FORAGE_ROOMS.has(creature.templateId) || FLOOD_WALKERS.has(creature.templateId) || creature.awayUntil !== undefined) return undefined;
+  const prey = PREYS_ON.get(creature.templateId);
+  if (!prey?.size || (creature.hunger ?? 0) < HUNGRY_AT) return undefined;
+  const held = stalkFor.get(creature);
+  // Held a minute, unless it has got there and the meal has gone (eaten, or run).
+  if (held && held.at > now && !(held.room === creature.roomId && !z.creaturesInRoom(creature.roomId).some((c) => c.id !== creature.id && prey.has(c.templateId) && c.hp > 0))) return held.room;
+  let barred: Set<string> | undefined;
+  for (const a of creature.avoids ?? []) if (a.until > now) (barred ??= new Set()).add(a.roomId);
+  const ground = z.nearby(creature.home ?? creature.roomId, TERRITORY_RADIUS);
+  const deepSide = DEEP_ROOMS.has(creature.home ?? creature.roomId);
+  // Distances off one short cached walk from where it stands (nearby caches to depth 5);
+  // past it, one full-map lookup home and the prey's steps from home on top.
+  const home = creature.home ?? creature.roomId;
+  const fromHere = z.nearby(creature.roomId, 5);
+  let toHome: number | undefined;
+  let room: string | undefined, bestD = Infinity;
+  z.creatures.forEach((c) => {
+    if (c.id === creature.id || !prey.has(c.templateId) || c.hp <= 0 || c.aloft !== undefined || !ground.has(c.roomId)) return;
+    if (barred?.has(c.roomId) || DEEP_ROOMS.has(c.roomId) !== deepSide) return;
+    const d = fromHere.get(c.roomId) ?? (toHome ??= z.roomDist(creature.roomId, home)) + ground.get(c.roomId)!;
+    if (d < bestD) { bestD = d; room = c.roomId; }
+  });
+  // Nothing on its own ground: the nearest meal further off (huntGround), closed on all the way.
+  room ??= huntGround(z, creature, now);
+  stalkFor.set(creature, { at: now + HUNT_RECHECK_MS, room });
+  return room;
+}
+
 function huntGround(z: ZoneDO, creature: Creature, now: number): string | undefined {
   const prey = withPeople(creature, PREYS_ON.get(creature.templateId));
   if (!prey?.size || (creature.hunger ?? 0) < HUNGRY_AT) {
@@ -1712,7 +1752,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       if (quarry === creature.roomId) return; // there: it stays with the pack's kill
       // THE LION STALKS WHEN HUNGRY (rome, 2026-11-12): it closes on the nearest
       // meal on its ground, and stays when it is there.
-      const stalk = quarry || creature.wateringTo ? undefined : lionStalks(z, creature);
+      const stalk = quarry || creature.wateringTo ? undefined : (lionStalks(z, creature) ?? hunterStalks(z, creature, now));
       if (stalk === creature.roomId) return;
       // THE FOLLOWER WALKS TO THE DEAD (BODY_ERRANDS), and stays on the body to eat.
       const carrion = quarry || stalk || creature.wateringTo ? undefined : bodyErrand(z, creature);

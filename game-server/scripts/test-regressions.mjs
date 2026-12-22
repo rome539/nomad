@@ -41,7 +41,7 @@ try {
         "export * as T_quiet from './quiet';",
         "export { CAVE_STANDING_WATER as CAVE_STANDING_WATER_T } from './zone-data';",
         "export * as T_hungerlog from './hungerlog';",
-        "export { naps as T_naps, waters as T_waters, preyInReach as T_preyInReach } from './ai';",
+        "export { naps as T_naps, waters as T_waters, preyInReach as T_preyInReach, hunterStalks as T_hunterStalks } from './ai';",
         "export { floodFeeds as T_floodFeeds, floodedHere as T_floodedHere, forageErrand as T_forageErrand } from './ai';",
         "export * as T_hazards from './hazards';",
         "export * as T_works from './works';",
@@ -167,7 +167,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport } = await import(pathToFileURL(output));
+  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -8661,7 +8661,7 @@ try {
     assert.equal(lionStalks(z2, lion), undefined, 'fed, it only walks');
     hare.roomId = 'off'; assert.equal(lionStalks(z2, hungry), undefined, 'nothing off its own ground');
     const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
-    assert.match(ai, /const stalk = quarry \|\| creature\.wateringTo \? undefined : lionStalks\(z, creature\);\n\s+if \(stalk === creature\.roomId\) return;/);
+    assert.match(ai, /const stalk = quarry \|\| creature\.wateringTo \? undefined : \(lionStalks\(z, creature\) \?\? hunterStalks\(z, creature, now\)\);\n\s+if \(stalk === creature\.roomId\) return;/);
     assert.match(ai, /creature\.wateringTo \?\? quarry \?\? stalk \?\? carrion \?\? landed/);
     assert.match(ai, /const within = quarry \|\| stalk \|\| carrion \? exits\.filter/);
     // ...and it never fades into the dark in the middle of a fight
@@ -15383,7 +15383,7 @@ try {
     const zs = readFileSync(join(root, "zone.ts"), 'utf8'), as = readFileSync(join(root, "ai.ts"), 'utf8');
     const cu = readFileSync(join(root, "quiet.ts"), 'utf8');
     assert.ok(zs.includes("await quiet.quietLife(this, c, tmpl, t - step, t, true, W);"), 'the catch-up runs the shared quiet life, as the replay');
-    assert.ok(cu.includes("const before = c.hunger, added = ai.hungerRate(z, c, replay, from, to) * mins;") && cu.includes("c.hunger = Math.min(HUNGER_MAX, before + added);"), 'the drake and a starveling at their own rate (B1)');
+    assert.ok(cu.includes("const before = c.hunger, added = replay ? 0 : ai.hungerRate(z, c, replay, from, to) * mins;") && cu.includes("c.hunger = Math.min(HUNGER_MAX, before + added);"), 'the drake and a starveling at their own rate (B1)');
     assert.ok(!/SLOW_EATERS/.test(cu), 'not the flat one');
     assert.ok(as.includes("const cold = !sheltered && events.coldBites(z, creature.roomId)"), 'the replay never bills today\'s cold');
     assert.ok(cu.includes("if (!c.bleedTicks) c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);"), 'a bleeding thing does not heal overnight (B2)');
@@ -16599,7 +16599,11 @@ try {
     await T_quiet.quietLife(z, night, tmpl, t0, t0 + 600_000, true);
     assert.equal(day.hp, 50 + 10 * T_HEAL_PER_MIN, 'the far world heals by the minute');
     assert.equal(night.hp, day.hp, 'and the night replay heals the same');
-    assert.equal(night.hunger, day.hunger, 'and bills the same hunger with no weather on');
+    assert.ok(day.hunger > 0, 'the far world by day gets hungry');
+    assert.equal(night.hunger, 0, 'the replay of hours the server was off adds no hunger (2026-12-22)');
+    const starving = mk({ hunger: 100, fullSince: t0 - 60_000 });
+    await T_quiet.quietLife(z, starving, tmpl, t0, t0 + 600_000, true);
+    assert.equal(starving.fullSince, t0 + 540_000, 'and a starving wait does not count the off hours');
     // A doze stands for its stretch: one live beat seldom, a whole replay step's worth likely.
     const napper = [...T_NAPPERS][0];
     const real = crypto.getRandomValues; crypto.getRandomValues = (a) => { a.fill(a instanceof Uint32Array ? 2_147_483_648 : 0); return a; }; // every roll reads 0.5
@@ -16694,7 +16698,7 @@ try {
     assert.equal(T_hungerRate(z, mk({ asleep: true, sleepUntil: t + 6 * 60_000 }), true, t, t + hour), awake * (1 - 0.1 * 0.5), 'a six-minute nap in an hour\'s bill discounts only those six minutes');
     assert.equal(T_hungerRate(z, mk({ asleep: true }), true, t, t + hour), awake, 'a sleeper with no wake time wakes at once: no discount');
     assert.equal(T_hungerRate(z, mk({ sleepUntil: t + hour }), true, t, t + hour), awake, 'awake, a stale wake time means nothing');
-    for (const [f, a] of [['quiet.ts', 'ai.hungerRate(z, c, replay, from, to) * mins'], ['zone.ts', 'ai.hungerRate(this, c, true, at, at + mins * 60_000) * mins'], ['zone.ts', 'ai.hungerRate(this, creature, false, now - tickMins * 60_000, now) * tickMins']])
+    for (const [f, a] of [['quiet.ts', 'replay ? 0 : ai.hungerRate(z, c, replay, from, to) * mins'], ['zone.ts', 'ai.hungerRate(this, c, true, at, at + mins * 60_000) * mins'], ['zone.ts', 'ai.hungerRate(this, creature, false, now - tickMins * 60_000, now) * tickMins']])
       assert.ok(readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').includes(a), 'every hunger bill passes its stretch: ' + f);
     // prey in reach: two hares in its room, one dead, nothing it hunts elsewhere
     const eagle = mk({ hunger: 100 });
@@ -16704,6 +16708,39 @@ try {
     z.creatures.set('h4', { id: 'h4', templateId: 'mountain-hare', roomId: 'moor', hp: 8, aloft: 'moor' });
     assert.equal(T_preyInReach(z, eagle), 1, 'the live hare in its room counts; the dead one, the one in the air and the one with no way to it do not');
     assert.equal(T_preyInReach(z, { ...eagle, templateId: 'bone-breaker' }), undefined, 'a carrion bird keeps no prey map');
+  });
+
+  check('a hungry lone hunter closes on the nearest prey on its ground, into its room; fed, packed or a lurker it does not (2026-12-22)', () => {
+    const z = new ZoneDO({}, {});
+    const ex = (a, b) => [{ dir: 'e', to_room: b }];
+    // a line of rooms: den - r1 - r2 - r3
+    const rooms = ['den', 'r1', 'r2', 'r3'];
+    z.world = { rooms: new Map(rooms.map((r) => [r, { id: r, region: 'mountain' }])), entryRooms: new Set(), itemTemplates: new Map(),
+      mobTemplates: new Map([['lynx', { id: 'lynx', name: 'a lynx', max_hp: 30 }], ['mountain-hare', { id: 'mountain-hare', name: 'a hare', max_hp: 8 }]]),
+      exits: new Map([['den', [{ dir: 'e', to_room: 'r1' }]], ['r1', [{ dir: 'w', to_room: 'den' }, { dir: 'e', to_room: 'r2' }]], ['r2', [{ dir: 'w', to_room: 'r1' }, { dir: 'e', to_room: 'r3' }]], ['r3', [{ dir: 'w', to_room: 'r2' }]]]) };
+    const t = 1_000_000_000_000;
+    const lynx = { id: 'l', templateId: 'lynx', roomId: 'den', home: 'den', hp: 30, hunger: 60, grudges: [] };
+    z.creatures = new Map([['l', lynx], ['far', { id: 'far', templateId: 'mountain-hare', roomId: 'r3', hp: 8 }], ['near', { id: 'near', templateId: 'mountain-hare', roomId: 'r2', hp: 8 }]]);
+    assert.equal(T_hunterStalks(z, lynx, t), 'r2', 'the nearest hare on its ground, not just somewhere on it');
+    assert.equal(T_hunterStalks(z, { ...lynx, id: 'l2', hunger: 10 }, t), undefined, 'fed, it does not stalk');
+    assert.equal(T_hunterStalks(z, { ...lynx, id: 'l3', group: 'g' }, t), undefined, 'a pack keeps its own quarry');
+    assert.equal(T_hunterStalks(z, { ...lynx, id: 'l4', templateId: 'pale-crawler' }, t), undefined, 'a lurker keeps its own drift');
+    assert.equal(T_hunterStalks(z, { ...lynx, id: 'l5', awayUntil: t + 60_000 }, t), undefined, 'a bird down away from home keeps to where it landed');
+    assert.equal(T_hunterStalks(z, { ...lynx, id: 'l6', templateId: 'otter' }, t), undefined, 'a flood-walker keeps its own feeding walk first');
+    z.creatures.get('near').roomId = 'den';
+    assert.equal(T_hunterStalks(z, lynx, t), 'r2', 'held until the hunt\'s recheck');
+    assert.equal(T_hunterStalks(z, lynx, t + 61_000), 'den', 'then it sees the hare walked in: it stays');
+    // got there and the meal is gone: it looks again at once, not a minute on
+    const l7 = { ...lynx, id: 'l7', roomId: 'r2' };
+    z.creatures.get('near').roomId = 'r2';
+    assert.equal(T_hunterStalks(z, l7, t), 'r2');
+    z.creatures.get('near').roomId = 'r1';
+    assert.equal(T_hunterStalks(z, l7, t + 1000), 'r3', 'the hare left: the nearest one now');
+    const as0 = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    assert.ok(as0.includes('OWN_FORAGE_ROOMS.has(creature.templateId) || FLOOD_WALKERS.has(creature.templateId) || creature.awayUntil !== undefined'), 'a bear goes to its own ground first');
+    assert.ok(as0.includes('(toHome ??= z.roomDist(creature.roomId, home)) + ground.get(c.roomId)!'), 'one full-map lookup, not one per animal');
+    const as = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    assert.ok(as.includes('(lionStalks(z, creature) ?? hunterStalks(z, creature, now))'), 'it rides the stalk anchor, which closes all the way in');
   });
 
   check('the rat king eats the muck of the warrens between bodies, and stays a boss, not a runner (2026-12-20)', () => {
