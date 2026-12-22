@@ -1022,6 +1022,7 @@ export const CREATURE_HEAL_PER_MIN = 1;
 // starving-hunt go back to being occasional events rather than the default.
 // Spawn hunger is deliberately untouched: some things arriving hungry is good.
 export const HUNGER_PER_MIN = 0.5;
+export const SLEEP_HUNGER_MULT = 0.5; // asleep, hunger climbs at half the rate (ai.hungerRate)
 // A MEAL TAKES TIME (rome, 2026-10-24, for the study by behaviour): every meal
 // holds the animal over it this long, reading as eating, so a wanderer can
 // walk in and see it feed. Before, every meal was an instant.

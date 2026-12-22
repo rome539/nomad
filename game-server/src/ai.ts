@@ -72,7 +72,7 @@ import {
   MIGRATION_FACTOR, MIGRATION_MIN_FACTOR, BROOD_CAP, BROOD_INTERVAL_MS, BROOD_NESTS, BROOD_BIRTH, HURT_STYLE, FLEE_TELL, FIRE_FLEE_OUT,
   QUIET_WANDER_MULT, QUIET_HEED_MULT, SHADOW_WANDER_MULT, MIGRANTS, MIGRATE_BANDS, CAVE_CROSSERS, MIGRATE_QUARTERS, MIGRATE_ODDS, PITS_ROOMS, MIGRATE_KEEP, DRIFT_SETTLE_MIN, DRIFT_GIVES_UP,
   MOVE_SOUNDS, WANDER_MIN_MS, WANDER_MAX_MS, SLOW_WALKERS, MOUTHS, QUIET_WAKE_MULT, NOISY_LOAD,
-  HUNGER_PER_MIN, COLD_HUNGER_MULT, HUDDLE_NAP_MULT,
+  HUNGER_PER_MIN, COLD_HUNGER_MULT, HUDDLE_NAP_MULT, SLEEP_HUNGER_MULT,
   DEEP_ROOMS, SURFACED_STALE_MS, OUTDOOR_ROOMS, WARRENS_ROOMS, ESCAPE_TMPL, FORTRESS_BANDS, SURFACE_BANDS,
   HUNT_RANGE, HUNT_RECHECK_MS, MORPHS, MOUNTAIN_HEARD_BANDS, BOSS_ROUSE_ODDS, BEAKS, COILS,
   VARIANT_HOMES,
@@ -1492,6 +1492,32 @@ function huntGround(z: ZoneDO, creature: Creature, now: number): string | undefi
   });
   creature.huntFor = best;
   return best;
+}
+
+/** How many live things it hunts stand within HUNT_RANGE of it, on its own side of
+ *  the deep door (huntGround's own reach), or undefined if it keeps no prey map.
+ *  A bird in the air is in no room and nobody's catch. byRoom: who stands where,
+ *  built once by the caller (preyByRoom) so a line of many hunters scans the world
+ *  once. For the hourly hunger line only (hungerlog.ts). */
+export function preyByRoom(z: ZoneDO): Map<string, Creature[]> {
+  const out = new Map<string, Creature[]>();
+  z.creatures.forEach((c) => {
+    if (c.hp <= 0 || c.aloft !== undefined) return;
+    const list = out.get(c.roomId);
+    if (list) list.push(c); else out.set(c.roomId, [c]);
+  });
+  return out;
+}
+export function preyInReach(z: ZoneDO, creature: Creature, byRoom: Map<string, Creature[]> = preyByRoom(z)): number | undefined {
+  const prey = PREYS_ON.get(creature.templateId);
+  if (!prey?.size) return undefined;
+  const deepSide = DEEP_ROOMS.has(creature.home ?? creature.roomId);
+  let n = 0;
+  for (const room of z.nearby(creature.roomId, HUNT_RANGE).keys()) {
+    if (DEEP_ROOMS.has(room) !== deepSide) continue;
+    for (const c of byRoom.get(room) ?? []) if (c.id !== creature.id && prey.has(c.templateId)) n++;
+  }
+  return n;
 }
 
   // Move one room: wandering or fleeing. Creatures can't open locked doors,
@@ -6108,7 +6134,10 @@ export function hungers(templateId: string): boolean {
 // refuses a meal is exactly the ground that charges for the wait — no third
 // definition of "cold enough" to drift. Anything that does not hunger at all
 // never reaches here: the callers gate on hungers() first.
-export function hungerRate(z: ZoneDO, creature: Creature, sheltered = false): number {
+// from..to: the stretch being billed, so only the part of it spent asleep is
+// billed at the sleeper's rate (a nap is minutes; one offline bill can be hours).
+// Left out, a sleeper is taken as asleep throughout.
+export function hungerRate(z: ZoneDO, creature: Creature, sheltered = false, from?: number, to?: number): number {
   // STARVELING burns it faster than its kind does, always — so it reaches
   // HUNGRY_AT sooner, hunts sooner, scavenges bolder, and is far likelier to be
   // at STARVING_AT when you meet it, which is where the behaviour tables start
@@ -6123,7 +6152,18 @@ export function hungerRate(z: ZoneDO, creature: Creature, sheltered = false): nu
   // A HEAP KEEPS ITS WARMTH (huddled): kin asleep together pay the sheltered rate.
   // sheltered: the replay of hours already gone, whose weather nobody kept (zone.catchUp)
   const cold = !sheltered && events.coldBites(z, creature.roomId) && !huddled(z, creature);
-  return (cold ? HUNGER_PER_MIN * COLD_HUNGER_MULT : HUNGER_PER_MIN) * starving * big * slow;
+  // ASLEEP, IT BURNS LESS (2026-12-21): a sleeper's hunger climbs at SLEEP_HUNGER_MULT.
+  const sleep = 1 - asleepShare(creature, from, to) * (1 - SLEEP_HUNGER_MULT);
+  return (cold ? HUNGER_PER_MIN * COLD_HUNGER_MULT : HUNGER_PER_MIN) * starving * big * slow * sleep;
+}
+
+/** How much of from..to it sleeps through: none awake, up to its wake time asleep. */
+export function asleepShare(c: Creature, from?: number, to?: number): number {
+  if (!c.asleep) return 0;
+  if (from === undefined || to === undefined) return 1;
+  if (to <= from) return 1;
+  const until = Math.min(c.sleepUntil ?? from, to);
+  return Math.max(0, Math.min(1, (until - from) / (to - from)));
 }
 
 // THE HUDDLE (2026-12-09). The rat that curls against a resting wanderer is

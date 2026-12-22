@@ -1517,7 +1517,7 @@ export class ZoneDO implements DurableObject {
       if (!tmpl) continue;
       const mins = Math.min(this.savedAt - at, CATCHUP_CAP_MS) / 60_000;
       if (!c.bleedTicks) c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);
-      if (ai.hungers(c.templateId)) { const before = c.hunger, added = ai.hungerRate(this, c, true) * mins; c.hunger = Math.min(HUNGER_MAX, before + added); hungerlog.markHunger(c, before, added, at, this.savedAt); }
+      if (ai.hungers(c.templateId)) { const before = c.hunger, added = ai.hungerRate(this, c, true, at, at + mins * 60_000) * mins; c.hunger = Math.min(HUNGER_MAX, before + added); hungerlog.markHunger(c, before, added, at, this.savedAt); }
     }
     // Replaying every minute of a sleeping world made the first login exhaust
     // the DO's CPU budget. Reset then restored the same old save, so every
@@ -6490,7 +6490,7 @@ export class ZoneDO implements DurableObject {
         if (watcher) this.send(watcher, `${cap(tmpl.name)} bleeds — ${bd}. (${this.condition(creature)})`);
       }
       if (ai.hungers(creature.templateId)) {
-        const before = creature.hunger, added = ai.hungerRate(this, creature) * tickMins;
+        const before = creature.hunger, added = ai.hungerRate(this, creature, false, now - tickMins * 60_000, now) * tickMins;
         creature.hunger = Math.min(HUNGER_MAX, before + added);
         hungerlog.markHunger(creature, before, added, now - stepMs, now); // for the hourly measure (hungerlog.ts)
         ai.digest(this, creature, now);

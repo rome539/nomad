@@ -48,7 +48,9 @@ export function logHunger(z: ZoneDO, now: number, build: string): void {
     const alive = new Map<string, number>();
     const waits = new Map<string, number[]>();
     const whys: Record<string, Record<string, number>> = {};
+    const preys: Record<string, number[]> = {};
     let hungers = 0, full = 0;
+    let byRoom: Map<string, Creature[]> | undefined; // who stands where, built the first time a hunter needs it
     for (const c of z.creatures.values()) {
       if (!ai.hungers(c.templateId)) continue;
       hungers++;
@@ -59,6 +61,10 @@ export function logHunger(z: ZoneDO, now: number, build: string): void {
       let why: string | undefined;
       try { why = grounded(z, c, now); } catch { why = undefined; } // the word is extra: it never costs the line
       if (why) { const w = (whys[c.templateId] ??= {}); w[why] = (w[why] ?? 0) + 1; }
+      // ...and for a hunter, how many things it eats are alive within its reach
+      let near: number | undefined;
+      try { near = ai.preyInReach(z, c, byRoom ??= ai.preyByRoom(z)); } catch { near = undefined; }
+      if (near !== undefined) (preys[c.templateId] ??= []).push(near);
       const list = waits.get(c.templateId) ?? [];
       list.push(Math.max(0, Math.round((now - c.fullSince) / 60_000)));
       waits.set(c.templateId, list);
@@ -69,6 +75,12 @@ export function logHunger(z: ZoneDO, now: number, build: string): void {
       list.sort((a, b) => a - b);
       kinds[id] = [alive.get(id) ?? 0, list.length, list[list.length - 1], list[Math.floor(list.length / 2)]];
     }
-    console.log({ message: "NOMAD_HUNGER", build, at: now, hungers, full, kinds, grounded: whys });
+    // kind -> [starving with none of its prey in reach, fewest in reach, middle, most]
+    const prey: Record<string, [number, number, number, number]> = {};
+    for (const [id, list] of Object.entries(preys)) {
+      list.sort((a, b) => a - b);
+      prey[id] = [list.filter((n) => n === 0).length, list[0], list[Math.floor(list.length / 2)], list[list.length - 1]];
+    }
+    console.log({ message: "NOMAD_HUNGER", build, at: now, hungers, full, kinds, grounded: whys, prey });
   } catch { /* a diagnostic never interrupts the tick */ }
 }

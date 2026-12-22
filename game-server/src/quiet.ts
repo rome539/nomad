@@ -55,7 +55,7 @@ export async function quietLife(z: ZoneDO, c: Creature, tmpl: MobTemplate, from:
   if (!c.bleedTicks) c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);
   if (c.hp >= tmpl.max_hp) c.phase = 0;
   if (ai.hungers(c.templateId)) {
-    const before = c.hunger, added = ai.hungerRate(z, c, replay) * mins;
+    const before = c.hunger, added = ai.hungerRate(z, c, replay, from, to) * mins;
     c.hunger = Math.min(HUNGER_MAX, before + added);
     markHunger(c, before, added, from, to); // when it reached full hunger, for the hourly measure (hungerlog.ts)
     ai.digest(z, c, to); // a meal already begun goes on, asleep or not
