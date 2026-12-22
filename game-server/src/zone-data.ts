@@ -1023,6 +1023,7 @@ export const CREATURE_HEAL_PER_MIN = 1;
 // Spawn hunger is deliberately untouched: some things arriving hungry is good.
 export const HUNGER_PER_MIN = 0.5;
 export const SLEEP_HUNGER_MULT = 0.5; // asleep, hunger climbs at half the rate (ai.hungerRate)
+export const STARVE_DEATH_MS = 6 * 3_600_000; // six hours at full hunger without a meal and it dies (starve.ts)
 // A MEAL TAKES TIME (rome, 2026-10-24, for the study by behaviour): every meal
 // holds the animal over it this long, reading as eating, so a wanderer can
 // walk in and see it feed. Before, every meal was an instant.

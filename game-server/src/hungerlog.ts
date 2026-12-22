@@ -1,5 +1,5 @@
-// HOW LONG THE HUNGRY GO HUNGRY (2026-12-19). A measurement, nothing more: no
-// animal does anything differently because of it. The audit's step 2 (a hunter
+// HOW LONG THE HUNGRY GO HUNGRY (2026-12-19). A measurement; since 2026-12-22
+// its stamp also kills: six hours at full hunger and the animal dies (starve.ts). The audit's step 2 (a hunter
 // that never eats weakens, then dies) proposed "about six hours at full hunger"
 // with nothing under it - nothing recorded how long an animal stays at full
 // hunger, or how many ever do. So each animal remembers when it reached full

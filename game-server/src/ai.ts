@@ -2941,7 +2941,8 @@ function spined(z: ZoneDO, creature: Creature, tmpl: MobTemplate, victim: Creatu
   // corpse-key, no revenant rise — just a body. Its spoils drop where it fell
   // (emergent loot to recover), a corpse trace feeds the scavengers, and
   // migration refills it like any other death.
-export function preyFalls(z: ZoneDO, victim: Creature, vt: MobTemplate, by?: string, at = Date.now()): void {
+  // `unmarked`: nothing touched it (it starved), and the body reads that way.
+export function preyFalls(z: ZoneDO, victim: Creature, vt: MobTemplate, by?: string, at = Date.now(), unmarked = false): void {
     if (by) beasts.noteKill(z, victim, by);
     releaseHold(z, victim); // it may have had something by the throat itself
     for (const s of z.sessions.values()) {
@@ -2958,7 +2959,7 @@ export function preyFalls(z: ZoneDO, victim: Creature, vt: MobTemplate, by?: str
       z.ground.set(victim.roomId, [...(z.ground.get(victim.roomId) ?? []), ...spoils]);
       for (const id of spoils) z.stampFresh(victim.roomId, id); // a fresh kill site stays hot a while
     }
-    z.addTrace(victim.roomId, { kind: HOLLOW.has(victim.templateId) ? "remains" : "blood", at, label: vt.name, prey: victim.templateId, ...(victim.traits?.length ? { traits: [...victim.traits] } : {}) });
+    z.addTrace(victim.roomId, { kind: HOLLOW.has(victim.templateId) ? "remains" : "blood", at, label: vt.name, prey: victim.templateId, ...(unmarked ? { sick: true } : {}), ...(victim.traits?.length ? { traits: [...victim.traits] } : {}) });
     z.fxDied(victim.roomId, victim.templateId);
     offTheBody(z, victim, at); // killed at a meal: what it had not eaten goes back on the body (B57)
     z.creatures.delete(victim.id);

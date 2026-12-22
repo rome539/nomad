@@ -17,6 +17,7 @@ import type { MobTemplate } from "./world";
 import * as ai from "./ai";
 import * as groups from "./groups";
 import { markHunger } from "./hungerlog";
+import { starves } from "./starve";
 import {
   bossStands, PATROLS, BROODERS, DROWNERS, WALKING_DEAD, SENTINELS, AGGRESSIVE, ROOTED, FLEE_BELOW,
   CREATURE_HEAL_PER_MIN, HUNGER_MAX, ESCAPE_TMPL, HOARDERS, haulsLoot, SLOW_ECOLOGY_MS, CATCHUP_HUNT_BEATS_MAX, TICK_MS,
@@ -56,12 +57,14 @@ export async function quietLife(z: ZoneDO, c: Creature, tmpl: MobTemplate, from:
   if (c.hp >= tmpl.max_hp) c.phase = 0;
   if (ai.hungers(c.templateId)) {
     // NO HUNGER WHILE THE SERVER IS OFF (2026-12-22): the replay of hours nobody
-    // was on adds none, and a starving wait does not count them either - the
-    // night walks one step a stretch, too few to hunt by, so it must not starve by them.
+    // was on adds none - the night walks one step a stretch, too few to hunt by, so
+    // it must not starve by them. The starving wait skips them too (starve.pauseWaits).
     const before = c.hunger, added = replay ? 0 : ai.hungerRate(z, c, replay, from, to) * mins;
     c.hunger = Math.min(HUNGER_MAX, before + added);
-    if (replay) { if (c.fullSince !== undefined) c.fullSince += to - from; }
-    else markHunger(c, before, added, from, to); // when it reached full hunger, for the hourly measure (hungerlog.ts)
+    if (!replay) {
+      markHunger(c, before, added, from, to); // when it reached full hunger (hungerlog.ts)
+      if (starves(z, c, tmpl, to)) return; // six hours at full hunger (starve.ts)
+    }
     ai.digest(z, c, to); // a meal already begun goes on, asleep or not
   } else c.hunger = 0; // clears whatever older rules banked, so a drowner isn't stuck restless
   if (c.grudges.length) {

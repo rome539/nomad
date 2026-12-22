@@ -141,7 +141,7 @@ export interface Creature {
   roomId: string;
   hp: number;
   hunger: number; // 0..100; above HUNGRY_AT it starts hunting for food
-  fullSince?: number; // ms it reached full hunger and has not eaten since (hungerlog.ts: measured, read by nothing else)
+  fullSince?: number; // ms it reached full hunger and has not eaten since (hungerlog.ts: measured; starve.ts: six hours of it kills)
   caveUntil?: number; // a cave dweller (CAVE_DWELLERS): when it gives up this cave for another
   noticeAt?: number;  // a slow noticer (SLOW_TO_NOTICE): the beat it finally answers the fight
   mobbedAt?: number;  // a mobbed owl (MOBBED_OWLS): when the crows last found it
@@ -318,7 +318,8 @@ export interface Trace {
   // (player or creature) that crossed this room with an open wound. The drip
   // is the huntable trail: scavengers drift toward it, and so can you.
   kind: "blood" | "drip" | "remains" | "scraps" | "rest" | "passage" | "carve" | "track" | "den" | "graze" | "lie";
-  // A death that nothing caused: the murrain's (conditions.ts). It reads as a
+  // A death that nothing caused: the murrain's (conditions.ts), or hunger's
+  // (starve.ts). It reads as a
   // body with no mark on it rather than a kill.
   sick?: boolean;
   // Prints left in mud rather than snow (clues.leaveTracks).

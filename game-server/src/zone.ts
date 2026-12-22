@@ -87,6 +87,7 @@ import * as inspect from "./inspect";
 import * as ai from "./ai";
 import * as quiet from "./quiet";
 import * as hungerlog from "./hungerlog";
+import * as starve from "./starve";
 import * as simstore from "./simstore";
 import { recoverGate, type Spill } from "./gate-ledger";
 import * as light from "./light";
@@ -1519,6 +1520,7 @@ export class ZoneDO implements DurableObject {
       if (!c.bleedTicks) c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);
       if (ai.hungers(c.templateId)) { const before = c.hunger, added = ai.hungerRate(this, c, true, at, at + mins * 60_000) * mins; c.hunger = Math.min(HUNGER_MAX, before + added); hungerlog.markHunger(c, before, added, at, this.savedAt); }
     }
+    starve.pauseWaits(this, now - this.savedAt); // nobody was on: no starving wait counts the gap, all of it, past the cap too
     // Replaying every minute of a sleeping world made the first login exhaust
     // the DO's CPU budget. Reset then restored the same old save, so every
     // retry replayed the same gap and crashed again. Bound the number of world
@@ -6493,6 +6495,7 @@ export class ZoneDO implements DurableObject {
         const before = creature.hunger, added = ai.hungerRate(this, creature, false, now - tickMins * 60_000, now) * tickMins;
         creature.hunger = Math.min(HUNGER_MAX, before + added);
         hungerlog.markHunger(creature, before, added, now - stepMs, now); // for the hourly measure (hungerlog.ts)
+        if (starve.starves(this, creature, tmpl, now)) continue; // six hours at full hunger (starve.ts)
         ai.digest(this, creature, now);
       } else creature.hunger = 0;
       // Time wears grudges away, each kind at its own pace (the boss never lets go).
