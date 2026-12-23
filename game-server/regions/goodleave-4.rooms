@@ -1,0 +1,190 @@
+# GOODLEAVE, 4 of 4: THE HIGH FLOOR. The roof of the whole town, open to the sky.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region goodleave
+!floor 4
+
+## the-west-beacon | The West Beacon
+The west corner of the deck, with an iron basket on a pole for a beacon. It is full of dry wood, laid ready. They had something here that could be seen for twenty miles, and it has never once been lit.
+!at -10 -7
+> east the-cracked-lead
+> south the-roof-stairhead
+
+## the-cracked-lead | The Cracked Lead
+The deck is lead over oak, and the lead has cracked in a long black line. Grass has seeded in it. North of it there is the road, very small, and nobody on this side of the rail to be seen by it.
+!at -9 -7
+> west the-west-beacon
+> east the-lock-up-hatch
+> south the-cold-chimneys
+
+## the-lock-up-hatch | The Lock-Up Hatch
+An iron hatch is set in the deck, with a grating, over the lock-up. Prisoners could be looked at. A bench has been put beside it for the purpose, and there is a peg on the back of it for a hat.
+!at -8 -7
+> west the-cracked-lead
+> east the-flagstaff
+> south the-north-walk
+> down the-lock-up
+
+## the-flagstaff | The Flagstaff
+The town's flagstaff, as tall again as anything else in Goodleave. The flag has been hauled up to the top and has frayed away there to a hem. The rope is tied off with six knots where one would have done.
+!at -7 -7
+> west the-lock-up-hatch
+> east the-long-view-north
+> south the-rain-butts
+
+## the-long-view-north | The Long View North
+The deck's north corner, over the road. Beyond it the great white figure lies out on its hill, and this is the only place it can be seen from whole. It is waving. Or else it is holding up its hand for somebody to stop.
+!at -6 -7
+> west the-flagstaff
+> south the-road-side
+
+## the-roof-stairhead | The Roof Stairhead
+The stair from the west lofts comes up here under a little hood. The deck lies open before it, five wide strides of lead between one thing and the next, level as a table, with nothing on it to stand behind.
+!at -10 -6
+> east the-cold-chimneys
+> north the-west-beacon
+> south the-west-walk
+> down the-roof-stair
+
+## the-cold-chimneys | The Cold Chimneys
+The tops of the town's chimneys stand along here in a row, capped with slates, and there is a brick on every slate. Nobody was to know from outside how many fires there were in Goodleave, or, later on, how few.
+!at -9 -6
+> west the-roof-stairhead
+> east the-north-walk
+> north the-cracked-lead
+> south the-aldermans-table
+
+## the-north-walk | The North Walk
+A clear walk across the deck, railed on neither side. There are the marks of heels in the lead, a line there and a line back, from here to the middle and round. It was the same pair of boots each time, and they were nailed.
+!at -8 -6
+> west the-cold-chimneys
+> east the-rain-butts
+> north the-lock-up-hatch
+> south the-aldermans-chair
+
+## the-rain-butts | The Rain Butts
+Six great butts catch the rain from the deck. Five are dry. There is a tap on the sixth with a padlock on the tap, and a measure on a hook, and the measure holds about as much as an egg cup.
+!at -7 -6
+> west the-north-walk
+> east the-road-side
+> north the-flagstaff
+> south the-town-chest
+
+## the-road-side | The Road Side
+The east edge of the deck looks along the road toward the fields and the roofs of the other town. It has smoke over it. A chair has been bolted to the deck here, facing that way, so that it can face no other.
+!at -6 -6
+> west the-rain-butts
+> north the-long-view-north
+> south the-east-walk
+
+## the-west-walk | The West Walk
+Lead underfoot and sky above, and the hill falling away to the west. A row of nails has been driven in along the edge of the deck with their points up. They would not have stopped anybody coming in.
+!at -10 -5
+> east the-aldermans-table
+> north the-roof-stairhead
+> south the-downs-side
+
+## the-aldermans-table | The Alderman's Table
+A long oak table was carried up here in pieces and put together again on the open deck. The minutes of a meeting are nailed to it, a nail to every sheet. The same seven people were present each time, then six, then five.
+!at -9 -5
+> west the-west-walk
+> east the-aldermans-chair
+> north the-cold-chimneys
+> south the-gallery-rail
+
+## the-aldermans-chair | The Alderman's Chair
+The middle of the High Floor, and the middle of the town. A great carved chair stands here by itself, bolted down, with its back to the stair. The arms are worn pale. From it there can be seen every way up and every way in, and nothing at all of the street. Four nets of knotted cord lie flat on the lead, one on each side.
+!at -8 -5
+> west the-aldermans-table
+> east the-town-chest
+> north the-north-walk
+> south the-south-walk
+
+## the-town-chest | The Town Chest
+The town chest sits on the deck in an iron cage, the size of a bed, with one keyhole and the arms of Goodleave on its lid: a gate, shut. The cage has a stool in it. Somebody used to be locked in with the chest at night.
+!at -7 -5
+> west the-aldermans-chair
+> east the-east-walk
+> north the-rain-butts
+> south the-burnt-signals
+
+## the-east-walk | The East Walk
+The heel marks turn here. There is a place at the rail where he stopped each time, going by how deep it is. It is just where the smoke of the other town is in the way of the view.
+!at -6 -5
+> west the-town-chest
+> north the-road-side
+> south unthank-side
+
+## the-downs-side | The Downs Side
+The hill drops away below the edge of the deck, tier under tier, and then it is all downs, green and empty. The gate ramp can be seen from here from end to end. There is a pile of round stones by the rail, each about as big as a head.
+!at -10 -4
+> east the-gallery-rail
+> north the-west-walk
+> south the-south-corner
+
+## the-gallery-rail | The Gallery Rail
+The rail here is turned and carved, and came out of the church. It has been set up facing in instead of out. A row of hassocks is laid along it, on the lead, and they have split and sprouted.
+!at -9 -4
+> west the-downs-side
+> east the-south-walk
+> north the-aldermans-table
+> south the-loose-boards
+
+## the-south-walk | The South Walk
+The walk along the south side of the deck. Tar has been painted over every joint, again and again, till it stands up in ridges. He did not want anything getting in from below, not even a draught.
+!at -8 -4
+> west the-gallery-rail
+> east the-burnt-signals
+> north the-aldermans-chair
+> south the-old-banner
+
+## the-burnt-signals | The Burnt Signals
+Black patches on the lead where small fires were lit, one after another, in a row. Beside them are what is left of some coloured cloths. Somebody did signal, then. By the state of the ash it was stamped out each time.
+!at -7 -4
+> west the-south-walk
+> east unthank-side
+> north the-town-chest
+> south the-rook-stacks
+
+## unthank-side | Unthank Side
+From this edge of the deck there is a way to see down into the lanes of the other town, on the other side of the fields: the well, the washing, people as small as seeds. There is a ledge, and there are the marks of elbows.
+!at -6 -4
+> west the-burnt-signals
+> north the-east-walk
+> south the-deck-stairhead
+
+## the-south-corner | The South Corner
+The south corner. The wind gets in under the lead here and lifts it and lets it down with a slow clap. It sounds like one person being polite. A weight has been put on it, and then another, and it goes on.
+!at -10 -3
+> east the-loose-boards
+> north the-downs-side
+
+## the-loose-boards | The Loose Boards
+Some of the lead has been stripped off here and the boards underneath are bare and springy. There are gaps. Down through them are the lofts, very dark, and a smell of old straw, and cord.
+!at -9 -3
+> west the-south-corner
+> east the-old-banner
+> north the-gallery-rail
+
+## the-old-banner | The Old Banner
+A banner on two poles lies along the deck where it blew down. It was made with a great deal of gold thread. BY LEAVE, it says, and the rest is underneath, and too heavy with wet to turn over.
+!at -8 -3
+> west the-loose-boards
+> east the-rook-stacks
+> north the-south-walk
+
+## the-rook-stacks | The Rook Stacks
+Rooks have built on a cluster of chimneys, great shaggy heaps of stick, and used whatever was to hand: cord, chiefly, and one or two long white strips of linen. The nests are old. They have been left as well.
+!at -7 -3
+> west the-old-banner
+> east the-deck-stairhead
+> north the-burnt-signals
+
+## the-deck-stairhead | The Deck Stairhead
+The heavy ladder comes up from the lofts here through a square hatch. There is a line painted on the lead in front of it with the words STAND AND STATE. The paint is worn away behind the line. In front of it, it is as good as new.
+!at -6 -3
+> west the-rook-stacks
+> north unthank-side
+> down the-deck-ladder

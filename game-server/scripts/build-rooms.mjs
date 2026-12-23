@@ -26,6 +26,7 @@
 //   Prose. Multiple lines are joined     <- description, blank line ends nothing
 //   into one paragraph.
 //   !safe                                <- flags: !safe, !entry, !spawn, !existing
+//   !at 12 -4                            <- its square, when the walk would draw it wrong
 //   > north  the-thicket                 <- exit: direction, target
 //   > down   the-hollow  oneway          <- one-way (see the warning it prints)
 //   > east   the-vault   key:rusted-key  <- locked exit
@@ -192,7 +193,15 @@ for (const file of files) {
         else if (cur) cur.floor = f;
         else fileFloor = f;
       }
-      else err(file, n, `unknown flag "!${flag}" — expected !safe, !entry, !spawn, !existing, !region <name> or !floor <n>`);
+      else if (flag === "at") {
+        // THE ROOM NAMES ITS OWN SQUARE (2026-12-22): for ground whose floors are
+        // joined by stairs that lean different ways, where a walk through the
+        // stairs would draw one floor in several pieces.
+        const [ax, ay] = rest.map(Number);
+        if (rest.length !== 2 || !Number.isInteger(ax) || !Number.isInteger(ay)) err(file, n, `!at needs two whole numbers (e.g. "!at 12 -4")`);
+        else cur.at = { x: ax, y: ay };
+      }
+      else err(file, n, `unknown flag "!${flag}" — expected !safe, !entry, !spawn, !existing, !at <x> <y>, !region <name> or !floor <n>`);
       return;
     }
 
@@ -423,9 +432,17 @@ if (worldKnown) {
     coords.set(id, { x, y, z });
     return false;
   };
-  // Seed: every new room that touches ground already on the paper.
   const queue = [];
   let shoved = 0;
+  // The rooms that name their own square come first, and never give it up.
+  for (const r of rooms.values()) {
+    if (r.existing || !r.at || coords.has(r.id)) continue;
+    const s = sq(r.floor ?? 0, r.at.x, r.at.y);
+    if (occupied.has(s)) { err(r.file, r.line, `"${r.id}" asks for square ${r.at.x},${r.at.y}, which "${holder.get(s)}" already has`); continue; }
+    claim(r.id, r.at.x, r.at.y);
+    queue.push(r.id);
+  }
+  // Seed: every new room that touches ground already on the paper.
   for (const r of rooms.values()) {
     if (r.existing || coords.has(r.id)) continue;
     for (const e of r.exits) {

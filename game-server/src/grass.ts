@@ -12,6 +12,8 @@
 //
 // Kept in memory: a restart grows every room back, which two hours would do anyway.
 
+import { NORTH_GROUND } from "./north-ground";
+import { LAKE_ROOMS } from "./works-life";
 import type { ZoneDO } from "./zone";
 import { FORAGE_ROOMS, GRASS_BITES, GRASS_REGROW_MS, OWN_FORAGE_ROOMS, OUTDOOR_ROOMS, THIEVES, VERMIN } from "./zone-data";
 
@@ -94,8 +96,9 @@ export function groundOf(z: ZoneDO, roomId: string): Ground {
   const own = [...OWN_FORAGE_ROOMS.values()].some((set) => set.has(roomId));
   const region = z.regionOf(roomId);
   if (region === "cave") return own ? "cave" : null;
+  if (region === "north" && (LAKE_ROOMS.has(roomId) || !FORAGE_ROOMS.has(roomId))) return null; // weed under water; a trough, or a mine's flies
   if (!OUTDOOR_ROOMS.has(roomId) || !(FORAGE_ROOMS.has(roomId) || own)) return null;
-  return region === "crossing" ? "shore" : "grass";
+  return region === "crossing" || (region === "north" && NORTH_GROUND.shore.includes(roomId)) ? "shore" : "grass";
 }
 
 /** A room whose grass is counted and can be looked at: grazing ground under the sky. */

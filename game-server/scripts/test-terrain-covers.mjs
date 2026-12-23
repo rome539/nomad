@@ -47,12 +47,15 @@ function liftRules(name) {
 // crossing would have watched all of that go by.
 const REGIONS = [
   { region: "crossing", rules: "CROSSING_RULES", files: (f) => f.startsWith("crossing") },
-  { region: "road",     rules: "ROAD_RULES",     files: (f) => /road/.test(f) },
+  { region: "road",     rules: "ROAD_RULES",     files: (f) => /road/.test(f) && !f.startsWith("the-north-road") },
   // ...and the wood (2026-09-29), whose table names every room it owns.
   { region: "wood",     rules: "WOOD_RULES",     files: (f) => f.startsWith("the-wood") },
   // ...and the dens (2026-09-30).
   { region: "den",      rules: "DEN_RULES",      files: (f) => f.startsWith("the-dens") },
   { region: "cave",     rules: "CAVE_RULES",     files: (f) => f.startsWith("the-cave") },
+  // ...and the first new country (2026-12-22): both tables name every room they own.
+  { region: "north",     rules: "NORTH_RULES",     files: (f) => f.startsWith("the-north-road") || f.startsWith("north-") },
+  { region: "goodleave", rules: "GOODLEAVE_RULES", files: (f) => f.startsWith("goodleave") },
 ];
 
 // Every crossing room we can see statically, with its DESCRIPTION, because

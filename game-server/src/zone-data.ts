@@ -10,6 +10,24 @@ import { pick } from "./rng";
 // this file past 3,700 lines, and rome's standing rule is that the spine stays
 // lean. So the tables live here and the wood's contribution lives there.
 import { MOUNTAIN_GROUND } from "./mountain-ground";
+import { PLACES_FISH, PLACES_STILL, PLACES_INDOORS, QUARRY_MINE, wordsOf } from "./north-places";
+import { NORTH_WATER, NORTH_FORAGE, NORTH_VANTAGE, UNTHANK_INDOORS, GOODLEAVE_DECK, GOODLEAVE_INSIDE } from "./north-ground";
+import {
+  NORTH_ROAMERS, NORTH_GROUPS, NORTH_MOUTHS, GAZE_HOUNDS, GAZE_MOVE, GAZE_STILL, GAZE_REST, GAZE_PRINTS, GAZE_HURT, GAZE_WITNESSED,
+  GAZE_MORPHS, GAZE_EATS,
+  TOLL_ROUNDS, TOLL_MOVE, TOLL_STILL, TOLL_PRINTS, TOLL_HURT, TOLL_HIT, TOLL_VITALS, TOLL_WITNESSED, TOLL_MORPHS, HOOKMEN, BRIDGE_HOLDER,
+} from "./north-life";
+import {
+  LODGERS, TIERS, BELLMAN, ALDERMAN, TOWNSMEN, BELL_ROOM, BELL_ROUND,
+  LEAVE_MOVE, LEAVE_STILL, LEAVE_PRINTS, LEAVE_HURT, LEAVE_HIT, LEAVE_VITALS, LEAVE_WITNESSED, LEAVE_MORPHS,
+} from "./goodleave-life";
+import {
+  DOES, BADGERS, STAG, GREY_DAM, LONG_HARE, THORNBACK, PLACES_DEAD, PLACES_PREY, PLACES_ANIMALS,
+  WILD_EATS, WILD_ALSO_EATS, WILD_CATCHES, WILD_CHASE, WILD_MOVE, WILD_STILL, WILD_REST, WILD_PRINTS, WILD_HURT,
+  WILD_HIT, WILD_VITALS, WILD_WITNESSED, WILD_MORPHS,
+} from "./places-life";
+import * as lakeWords from "./lake-words";
+import { CANDLE_EATER, DUCK, PIG, REIVER, SLOUGH, WET_PONY, WORKS_ANIMALS, WORKS_FORAGE } from "./works-life";
 import { WOOD_ROOM_AMBIENCE, WOOD_DARK, EAST_ROOM_AMBIENCE, CROSSING_ROOM_AMBIENCE, OUT_ROOM_AMBIENCE } from "./detail";
 
 
@@ -155,6 +173,7 @@ export const GROUND_ROOTED = new Set<string>([
   // mig 342: the orchards, the bramble and the hazel, and the shore's shellfish
   // (they live on that floor; nobody left them there)
   "windfall-apples", "blackberries", "hazelnuts", "samphire", "mussels", "cockles", "limpets",
+  "honeycomb", "field-beans", "wild-thyme", // the north road (2026-12-22)
 ]);
 // THE LAST HAND (rome, 2026-09-01: give gear a purpose when you find it on the
 // floor — like picking it off a skeleton).
@@ -742,6 +761,7 @@ export const SCRAP_ID = "scrap-iron";
 // The two-tier forge stock (roadmap "Forge & smelt economy"): salvage gives the
 // small unit (scrap); 'smelt' casts SMELT_SCRAP_PER_IRON scrap into one IRON bar;
 // the forge cuts its recipes in iron (repair still spends scrap — small mends).
+export const CUT_STONE_ID = "cut-stone", IRONSTONE_ID = "ironstone"; // cut with a pick (stonework.ts, 2026-12-23)
 export const IRON_ID = "iron";
 export const SMELT_SCRAP_PER_IRON = 5;
 // The renewable rusted pick would be an iron FAUCET once iron is scarce (take →
@@ -798,14 +818,16 @@ export const FISHING_SURFACE = new Set(["the-black-fen", "the-drowned-orchard", 
   // hatchpool because the beck keeps its fish where the water turns slowly and
   // goes down further than the light does, and the eel traps because they are
   // ALREADY FISHING — the withies have gone soft and the arrangement is intact.
-  "the-millpond", "the-hatchpool", "the-trap-line"]);
+  "the-millpond", "the-hatchpool", "the-trap-line",
+  // the north road (2026-12-22): the pool above Unthank, and the river
+  "the-drove-pool", "the-river-edge", "the-wath", ...PLACES_FISH]); // ...and the lake, from its banks
 // ...AND THE BECK IS NOT THE FEN. Surface water was one thing when the only
 // surface water was standing and stagnant: the catch table gave a CAVE FISH and
 // the miss line said "the fen lies flat under its own scum", both of which are
 // true of a fen and neither of which survives being said about a millpond with
 // a wheel in it. So the beck's three are their own water, with their own fish
 // and their own way of refusing you.
-export const FISHING_BECK = new Set(["the-millpond", "the-hatchpool", "the-trap-line"]);
+export const FISHING_BECK = new Set(["the-millpond", "the-hatchpool", "the-trap-line", "the-drove-pool", "the-river-edge", "the-wath", ...PLACES_FISH]);
 // THE CROSSING (mig 190) is the only ground in the game that was somebody's
 // FISHERY rather than somebody's road, and it fishes like one: open salt water
 // on the surface rates, and the eel cutter's set traps on the trap rates,
@@ -813,7 +835,8 @@ export const FISHING_BECK = new Set(["the-millpond", "the-hatchpool", "the-trap-
 export const FISHING_CROSSING = new Set(["the-net-poles", "the-quay-stub", "the-rope-stage",
   "the-channel-brink", "the-green-water", "the-deep-mark", "the-mussel-scaup",
   "the-gravel-flats", "the-crab-pools", "the-eel-grass", "the-limpet-rocks",
-  "the-boat-graves", "the-creek-mouth", "the-gutway", "the-landing-stage"]);
+  "the-boat-graves", "the-creek-mouth", "the-gutway", "the-landing-stage",
+  "the-brackish-pool"]); // ...and the pool a high tide left behind the north road's shingle
 export const CROSSING_TRAPS = new Set(["the-eel-hut", "the-stake-line", "the-hook-hut",
   "the-eel-staithe", "the-cut-reed"]);
 // THE EEL TRAPS ARE ALREADY FISHING. That room is a weir of stakes with woven
@@ -828,14 +851,15 @@ export const FISHING_DEEP = new Set(["pocket-of-air", "the-weir", "black-canal",
 // THE EEL DITCH (2026-09-01): the wood's first water, cut by somebody who knew
 // eels keep alive out of water. The ditch gives eel, and often — that is what
 // it was cut for.
-export const FISHING_DITCH = new Set(["the-eel-ditch"]);
+export const FISHING_DITCH = new Set(["the-eel-ditch", "the-reed-ditch"]); // the reed ditch: eels in the mouth of the drain
 export const DITCH_EEL_ODDS = 0.55;
 /** WATER THAT HOLDS STILL ENOUGH TO THROW YOUR FACE BACK (2026-12-07): fishing
  *  is not stillness. The weir pours, the eel run and the beck's traps move, the
  *  Pocket of Air fishes from a dry shelf, and the tide's water never stops; a
  *  reflection is only on a pool that stands. */
 export const REFLECTING_ROOMS = new Set(["the-black-fen", "the-drowned-orchard", "the-flooded-quarry",
-  "the-millpond", "the-hatchpool", "the-eel-ditch", "black-canal", "leech-pools", "the-sump", "the-cistern"]);
+  "the-millpond", "the-hatchpool", "the-eel-ditch", "black-canal", "leech-pools", "the-sump", "the-cistern",
+  "the-drove-pool", "the-brackish-pool", ...PLACES_STILL]);
 export const FISHING_ROOMS = new Set([...FISHING_SURFACE, ...FISHING_DEEP, ...FISHING_CROSSING, ...CROSSING_TRAPS, ...FISHING_DITCH]);
 export const SEA_EEL_ODDS = 0.15;    // open salt: an eel oftener than the fen gives one, and never a trout
 export const CROSSING_TRAP_EEL = 0.60;  // the cutter's grigs are set FOR eel and they are set well
@@ -885,7 +909,9 @@ export const MATERIAL_SALVAGE: Record<string, string | null> = {
 // scrap, the scaffold hand a forge bar - so both irons sat on the trophy shelf
 // and counted toward the trophy board. They are the bench's makings and shelve
 // with the supplies.
-export const FORGE_STOCK = new Set([SCRAP_ID, IRON_ID, LEATHER_ID, BONE_BITS_ID, WOOD_ID, LINEN_ID]);
+export const FORGE_STOCK = new Set([SCRAP_ID, IRON_ID, LEATHER_ID, BONE_BITS_ID, WOOD_ID, LINEN_ID, IRONSTONE_ID, CUT_STONE_ID]);
+/** What the fire takes for scrap, the raw stone first. */
+export const SMELTS = [IRONSTONE_ID, SCRAP_ID];
 // ...and the pieces that are another stuff but carry real iron in them —
 // nails, rivets, strapping, a shod foot. Read off their own descriptions, not
 // guessed from their names. They give a handful of scrap on top of their own
@@ -896,6 +922,7 @@ export const IRON_FITTINGS = new Set([
   "battered-buckler", "iron-bound-shield", "tail-board-targe", "drake-scale-shield",
   "hobnailed-boots", "watchmans-boots", "the-carriers-mile",
   "wardens-watch-mantle", "strapped-baldric", "horn-plated-cap", "antler-braced-cap",
+  "mane-lash", "bronze-faced-shield", // an iron grip, a boss (2026-12-23)
 ]);
 // What breaking a piece down gives: its own stuff by rarity, plus the iron.
 export function salvageYield(itemId: string, rarity: string): { id: string; n: number }[] {
@@ -1124,6 +1151,9 @@ export function mealOf(eaterHp: number, meat: number): number {
   return STOMACH_MEAL * Math.max(0, meat) / Math.max(1, eaterHp);
 }
 export const SMALL_PREY = new Set([
+  // the hunting forest and the downs (places-life.ts)
+  DUCK, // the farms, the lake and the quarry (works-life.ts)
+  "red-squirrel", "rabbit",
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat", "the-black-polecat", "cave-crayfish", "the-blue-crayfish", "stone-mites", "red-mites",
   // the cave's creatures (mig 409, 2026-11-24)
@@ -1469,6 +1499,10 @@ export const ECO_SLOWEST = 4;      // hardest case: an empty den takes 4x as lon
 // Only the living eat. The hollow do not hunger and are not food, so the deep's
 // bone-things keep the flat clock they always had.
 export const ECO_LINES = new Set([
+  // the hunting forest and the downs (places-life.ts), the lake's ducks and what eats candles in the mine
+  ...PLACES_ANIMALS, DUCK, CANDLE_EATER,
+  // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
+  ...GAZE_HOUNDS,
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat", "the-black-polecat", "cave-crayfish", "the-blue-crayfish", "stone-mites", "red-mites",
   // the cave's creatures (mig 409, 2026-11-24)
@@ -1594,6 +1628,7 @@ export const STRAY_DECAY: Record<string, { kind: "crumble" | "sodden" | "wilt"; 
   // The other three dressings (rome, 2026-11-13): moss, fleece and a made
   // dressing lay on any floor for ever while the strips and the wort wilted.
   "bog-moss":       { kind: "wilt",  min: WILT_MIN_MS,          max: WILT_MAX_MS },
+  "wild-thyme":     { kind: "wilt",  min: WILT_MIN_MS,          max: WILT_MAX_MS },
   "hank-of-fleece": { kind: "wilt",  min: WILT_MIN_MS,          max: WILT_MAX_MS },
   "linen-dressing": { kind: "wilt",  min: WILT_MIN_MS,          max: WILT_MAX_MS },
 };
@@ -1601,6 +1636,7 @@ export const STRAY_DECAY: Record<string, { kind: "crumble" | "sodden" | "wilt"; 
 export const WILT_LINES: Record<string, string> = {
   "linen-strips": "Linen strips left on the floor have gone grey and sour with mildew — no use to anyone now.",
   "bloodwort": "Cut bloodwort, left where it fell, has wilted to brown slime.",
+  "wild-thyme": "A bunch of wild thyme, left lying, has dropped its leaves and gone to twigs.",
   "bog-moss": "A plug of bog-moss, left lying, has dried to a brittle grey crust that would drink nothing now.",
   "hank-of-fleece": "A hank of fleece left on the floor has gone sodden and foul, matted with grit.",
   "linen-dressing": "A dressing left lying has soaked through with the damp and gone sour — no use on a wound now.",
@@ -1612,7 +1648,7 @@ export const WILT_LINES: Record<string, string> = {
 // age left behind, and a picked-clean shelf stays picked most of a session.
 // Offal is carrion, not provisions: in carrion country (things keep dying
 // there) it keeps the fast clock; on a pantry hook it's dead stock too.
-export const DEAD_STOCK = new Set(["smoked-haunch", "salt-fish", "hardtack", "offal"]);
+export const DEAD_STOCK = new Set(["smoked-haunch", "salt-fish", "hardtack", "offal", "honeycomb"]);
 // Thrown things that survive any landing: the hammerstone (070) never
 // shatters — you walk over and pick your argument back up. Its spawns come
 // back roughly twice a DAY (rome's tune): rarer than provisions.
@@ -1898,6 +1934,12 @@ export const MOVE_SOUNDS: Record<string, string> = {
   // the drakes on foot (2026-12-10): nothing else on the map is that heavy
   "the-drake": "Something very heavy walks {dir}, and the ground takes every step of it.",
   "the-pale-drake": "Something very heavy walks {dir}, and the ground takes every step of it.",
+  // the hunting forest and the downs (places-life.ts)
+  ...WILD_MOVE,
+  // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
+  ...GAZE_MOVE,
+  ...TOLL_MOVE, // the men on the bridge (tollmen.ts)
+  ...LEAVE_MOVE, // Goodleave's own (goodleave.ts)
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat": "Something small and quick runs {dir} through the loose stones, and a rank smell comes after it.", "the-black-polecat": "Something small and quick runs {dir} through the loose stones, and a rank smell comes after it.",
   "cave-crayfish": "A small clicking {dir} in the shallows, and the water stirs.", "the-blue-crayfish": "A small clicking {dir} in the shallows, and the water stirs.",
@@ -2030,6 +2072,12 @@ export const MOVE_SOUNDS: Record<string, string> = {
 // a careful boot, beasts = breathing). Hidden lurkers make no sound at all —
 // silence is what an ambush sounds like.
 export const STILL_SOUNDS: Record<string, string> = {
+  // the hunting forest and the downs (places-life.ts)
+  ...WILD_STILL,
+  // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
+  ...GAZE_STILL,
+  ...TOLL_STILL, // the men on the bridge (tollmen.ts)
+  ...LEAVE_STILL, // Goodleave's own (goodleave.ts)
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat": "a quick chittering, and the scrape of claws in a narrow hole", "the-black-polecat": "a quick chittering, and the scrape of claws in a narrow hole",
   "cave-crayfish": "a small clicking under the stones of the shallows", "the-blue-crayfish": "a small clicking under the stones of the shallows",
@@ -2291,6 +2339,7 @@ export const PITS_ROOMS = new Set<string>([
 // mouth nearest its den and walks in; nothing materializes in a watched room.
 // (The sessile — brood-mothers, the drowned — simply are where they live.)
 export const MOUTHS = [
+  ...NORTH_MOUTHS, // the north road's own (2026-12-22, north-life.ts)
   "well", "oubliette", "kennels", "catacomb", "the-weir", "root-vault",
   // The outside keeps its own dark edges: the grounds' beasts come in from
   // the fen and the briars, the shallow warrens breathe through the sewer-slip
@@ -2526,6 +2575,8 @@ export const PATROLS: Record<string, string[]> = {
 // "<kind>@<the room its spawn row names>"; anything not named here walks its
 // kind's round. Every leg is a real adjacent exit.
 export const PATROLS_BY_HOME: Record<string, string[]> = {
+  [BELLMAN + "@" + BELL_ROOM]: BELL_ROUND, // Goodleave's own (goodleave.ts)
+  ...TOLL_ROUNDS, // the hookmen: the road each side of the bridge, and the two who stand at it (north-life.ts)
   // THE HALLS COOK (mig 353) walks the kitchen line: the pots in the scullery,
   // through the armory and the kennels with the meal, the trenchers in the
   // refectory, the hooks in the larder, the smokehouse at the bottom, and back.
@@ -2593,6 +2644,9 @@ export function patrolRoute(templateId: string, home?: string): string[] | undef
 // do not hunger, and no smell of food moves them. The rat is the only thing
 // down here that's honestly alive.
 export const HOLLOW = new Set([
+  // the hunting forest and the downs (places-life.ts)
+  ...PLACES_DEAD,
+  ...TOWNSMEN, // Goodleave's own (goodleave.ts)
   // the cave's diggers and their lamp-man (mig 409, 2026-11-24): the holding's men, dead at the work they were sent down to do
   "digger", "the-overman", "the-lamp-man",
   "skeleton", "bone-knight", "warden", "warden-surface", "warden-captain", "forgotten-king", "drowned-god", "marrow-king", "marrow-cantor",
@@ -2638,7 +2692,7 @@ export const BLOODLESS = new Set(["the-woodward", "charcoal-burner"]);
 // (rome, 2026-07-11: "sounds like a zombie"). A wight has a skull to split, a
 // spine to sever, ribs over what used to matter — so the vitals lottery stays
 // open to EVERY weapon on these two, not the bone-set's blunt-only gate.
-export const GRAVE_FLESH = new Set(["twice-dead", "thrice-dead", "last-watchman",
+export const GRAVE_FLESH = new Set([...PLACES_DEAD, ...TIERS, BELLMAN, ALDERMAN, "twice-dead", "thrice-dead", "last-watchman",
   // the crossing's dead at work are wet bodies, not dry bone (the eel cutter
   // bleeds — work with a blade — the fowler's knife draws) — HOLLOW without
   // this would shut every weapon off their vitals (zone.ts:2994, blunt-only for
@@ -2767,6 +2821,9 @@ export const SEIZE_WORDS: Record<string, string> = {
 // now keep the homes they woke at, and each re-roll happens when one dies and
 // the next arrives. Animals do not relocate because a constant changed.
 export const ROAMING_DENS = new Set(["masterless-dog", "footpad", "roe-deer", "grey-wolf"]);
+/** Bands these open dens reach. Not the north road: its animals draw homes by the living
+ *  region's rules, and its footpads keep the stretch they were put on, each side of Unthank. */
+export const roamsDens = (line: string, band: string): boolean => ROAMING_DENS.has(line) && band !== "north";
 // THE MOUNTAIN TAKES FRESH GROUND (rome, 2026-11-06, the trial of random homes).
 // A newborn or stray of these lines takes a room of the mountain at random, food
 // tipping the odds (groups.ts), no further out than the line's own spawn rows reach
@@ -2948,6 +3005,7 @@ export const LIVING_REGIONS: Record<string, { roamers: Set<string>; groups: Map<
   wood: { roamers: WOOD_ROAMERS, groups: WOOD_GROUPS },
   den: { roamers: DEN_ROAMERS, groups: DEN_GROUPS },
   cave: { roamers: CAVE_ROAMERS, groups: CAVE_GROUPS },
+  north: { roamers: NORTH_ROAMERS, groups: NORTH_GROUPS }, // the north road (2026-12-22, north-life.ts)
 };
 /** With a region: that region if the line roams there. Without one: the first living
  *  region the line roams in (a line may roam in more than one, as the goat does). */
@@ -2984,14 +3042,14 @@ export const GROUND_DRIVEN = new Set(["hill-fox", "wildcat", "ermine", "snow-fox
 // (The crossing's gulls and seals hunt, but live as flocks and herds do, apart.)
 export const FLOCKS = new Set<string>(["mountain-chough", "great-gull", "grey-seal"]);
 export const SPREAD_ROOSTS = new Set<string>(["scarp-raven", "carrion-vulture", "bone-breaker"]);
-export const LAND_HOLDERS = new Set(["lynx", "glutton", "wildcat", "hill-fox", "snow-fox", "ermine", "hill-eagle", "eagle-owl", "fen-viper", "bittern", "otter", "grey-heron", "gill-adder", "tawny-owl", "the-hush", "cave-cougar", "polecat", "cave-spider"]); // otter, heron, adder: the road (2026-11-13); the tawny owl: the wood (2026-11-17)
+export const LAND_HOLDERS = new Set(["gaze-hound", LONG_HARE, "buzzard", "lynx", "glutton", "wildcat", "hill-fox", "snow-fox", "ermine", "hill-eagle", "eagle-owl", "fen-viper", "bittern", "otter", "grey-heron", "gill-adder", "tawny-owl", "the-hush", "cave-cougar", "polecat", "cave-spider"]); // otter, heron, adder: the road (2026-11-13); the tawny owl: the wood (2026-11-17)
 export const LAND_BITE_ODDS = 0.25; // of a run-off, the share where it gets a bite in first
 // A HUNGRY PACK GOES AFTER BIG GAME (rome, 2026-11-07). Two or more hungry wolves of
 // one pack pick one hind or goat within this many rooms of home and close on it
 // together, so the two a hind needs are in the room at once.
 export const PACK_QUARRY = new Set(["red-stag", "red-hind", "feral-goat",
   "grey-seal", "conger",
-  "wild-boar", "wood-stag",
+  "wild-boar", "wood-stag", "down-pony",
   "grubbet", "cave-cougar"]); // the cave's hound packs close on a grubbet colony, or the cougar (2026-11-24) // the wood's packs (2026-11-17): two take a boar, three the stag (PACK_PREY) // the marsh hounds' big game (rome, 2026-11-12), as the stag is the wolves'
 // WHO HUNTS AS A PACK. The hill wolves, and the marsh hounds, which gang up on a
 // seal or a conger as the wolves do on a stag; the hounds still hold no ground.
@@ -3058,6 +3116,8 @@ export const BODY_REST_MS = 2 * 60_000;   // before the same animal does it agai
 // rooms (flight.ts). Nesting mothers stay on the nest and the ptarmigan feeds on
 // the ground. A rare variant flies as its line does.
 export const FOOD_FLIERS = new Set([
+  // the hunting forest and the downs (places-life.ts)
+  "buzzard",
   "hill-eagle", "eagle-owl", "scarp-raven", "mountain-chough", "bone-breaker", "carrion-vulture",
   "great-gull", "black-backed-gull", "gibbet-crow", "tawny-owl", "grey-heron", "bittern", "oystercatcher",
   // THE EYRIE-HOLDER FLIES OUT TO FEED (2026-12-21): it held its ledge and ate only a
@@ -3084,7 +3144,7 @@ export const FLIGHT_LOOK_MS = 60_000; // a hungry bird that found nothing looks 
 // The road's otter lives by its rats, which stay put (2026-11-13). Not the gill adder:
 // every road rat is nearer a gate than an adder's rows let it live, so only two of its
 // homes have one in reach, and making it settle by them would pile the adders there.
-export const SETTLES_BY_PREY = new Set(["lynx", "fen-viper", "otter", "cave-cougar", "mole-hound", "cave-spider", "polecat"]); // the cave's hunters (2026-11-24)
+export const SETTLES_BY_PREY = new Set(["gaze-hound", LONG_HARE, "lynx", "fen-viper", "otter", "cave-cougar", "mole-hound", "cave-spider", "polecat"]); // the cave's hunters (2026-11-24)
 export const SETTLES_BY_GRAZING = new Set(["mountain-hare", "ptarmigan"]);
 // THE FORTRESS RATS LIVE BY THEIR SCRAPS (2026-11-14). A rat eats the muck of the
 // warrens, the carrion ground and the open ground's middens (FORAGE_ROOMS), and the
@@ -3145,13 +3205,13 @@ export const MILESTONE_SHOW = 12;  // how many you can read at a glance, newest 
 // cornered, so they do not bolt at a footstep as RUNNERS do, but no deer or goat
 // walks toward a brawl or joins one: the noise sends them away, as it does a
 // runner. The hedgehog the same: it curls, it does not come to look.
-export const NOISE_SHY = new Set(["red-stag", "wood-stag", "feral-goat", "old-billy", "hedgehog",
+export const NOISE_SHY = new Set(["down-pony", STAG, "red-stag", "wood-stag", "feral-goat", "old-billy", "hedgehog",
   // the cave's crayfish, and its bats and stone-mites (2026-11-24)
   "cave-crayfish", "the-blue-crayfish", "cave-bat", "the-grizzled-bat", "stone-mites", "red-mites",
   "stone-hog", // the bottom floor's hogs (mig 415): they run from a fight, and charge only cornered
   "wrack-crab", "ford-eel", // the crossing's crab and eel keep out of a fight too (rome, 2026-11-12)
   "wood-sloth"]); // and the sloth: it was hauling itself over to a fight and joining it (rome, 2026-11-18)
-export const RUNNERS = new Set(["fleet-rat", "roe-deer", "water-vole",
+export const RUNNERS = new Set([DUCK, ...DOES, "red-squirrel", "rabbit", "fleet-rat", "roe-deer", "water-vole",
   // the cave's creatures (mig 409, 2026-11-24); the grubbet bolts as the fleet rat does (2026-11-24)
   "pale-salamander", "the-old-white", "grubbet", "the-bloated-grubbet",
   // THE MOUNTAIN, TIER FOUR (mig 233). It shouts and it goes; it does not fight
@@ -3242,10 +3302,13 @@ export const BOLT_HOLD = [
 //   [fewest, most] rooms. Not listed: does not chase. The cats stalk instead
 //   (STALKERS), and what waits, flies or swims never chases at all.
 export const CHASE_PREY: Record<string, [number, number]> = {
+  // the hunting forest and the downs (places-life.ts)
+  ...WILD_CHASE,
   // pack runners: they hunt by running the quarry down
   "grey-wolf": [3, 5], "hill-wolf": [3, 5], "lead-wolf": [3, 5], "dire-wolf": [3, 5], "coyote": [3, 5],
   "drove-dog": [3, 5], "masterless-dog": [3, 5], "lead-dog": [3, 5], "marsh-hound": [3, 5], "a-lymer": [3, 5],
   "grave-hyena": [3, 5], "dire-hyena": [3, 5],
+  "gaze-hound": [4, 6], "the-pale-courser": [4, 6], // built for it: the longest run there is (gaze.ts)
   // the pouncers follow a miss a little way
   "hill-fox": [1, 2], "snow-fox": [1, 2], "ermine": [1, 2],
 };
@@ -3253,6 +3316,8 @@ export const CHASE_PLAYERS: Record<string, [number, number]> = {
   "grey-wolf": [2, 4], "hill-wolf": [2, 4], "lead-wolf": [2, 4], "dire-wolf": [2, 4], "coyote": [2, 4],
   "drove-dog": [2, 4], "masterless-dog": [2, 4], "lead-dog": [2, 4], "marsh-hound": [2, 4], "a-lymer": [2, 4],
   "grave-hyena": [2, 4], "dire-hyena": [2, 4],
+  "gaze-hound": [3, 5], "the-pale-courser": [3, 5],
+  ...Object.fromEntries(LODGERS.map((id): [string, [number, number]] => [id, [3, 5]])), // Goodleave's own (goodleave.ts)
   // a bear's charge is short, and so is a glutton's temper
   "brown-bear": [1, 2], "the-baited-bear": [1, 2], "glutton": [1, 2],
 };
@@ -3313,11 +3378,24 @@ export const HARMONICA_TUNES: { tab: string; what: string }[] = [
   { tab: "-4 -4 4 -3 4", what: "a few notes of something half-remembered, that stops before it ends" },
   { tab: "6 6 -6 6 5 -5 5 -4 4", what: "an old marching air, the kind men kept step to" },
 ];
+// THE OLD DROVER'S FOUR (2026-12-22, drover.ts). He plays one at dusk in the alehouse at
+// Unthank, and whoever plays three of them back to him is given a harmonica of their own:
+// another make than the keeper's, and these are what it plays.
+export const DROVER_HARMONICA_ID = "drovers-harmonica";
+export const DROVER_TUNES_NEEDED = 3;
+export const DROVER_TUNES: { name: string; tab: string; what: string }[] = [
+  { name: "Down off the Bank", tab: "4 5 -5 5 4 -4 4", what: "a tune that goes up a little way, looks over, and comes down easily" },
+  { name: "The Slow Drove", tab: "-4 5 -4 4 -3 -2", what: "a slow tune that keeps going down, no faster than cattle" },
+  { name: "Rain on the Levels", tab: "6 -5 5 -4 5 4", what: "a tune that starts high and falls a drop at a time" },
+  { name: "Last One Through the Gate", tab: "4 4 5 6 -6 6 5", what: "a tune that knocks twice and climbs, and does not quite come home" },
+];
 export const WAKE_NOISE = 0.8;  // a fight in the room is almost unmissable
 export const RARITY_RANK: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
 // SCAVENGERS roam the dungeon eating its dead (blood/remains litter), healing
 // and — past BOLD — losing their nerve entirely: they stop fleeing and hit harder.
 export const SCAVENGERS = new Set([
+  // the hunting forest and the downs (places-life.ts)
+  "buzzard", ...BADGERS,
   // THE CAVE'S DEAD FEED MORE MOUTHS (2026-12-04): the spiders went hungry with the
   // dead lying round them, for they only ever ate what they caught. The spiders,
   // the polecats, the hogs and the crayfish eat the dead too now, go bold on them,
@@ -3466,7 +3544,7 @@ export const SCOOP_NOSE_MS = 8_000;
 // its own kind (the traits it is born with), still sets on a fight in its room as
 // it did, and a grazer among them still walks to its grass and homes by it when
 // there is no body to follow.
-export const CARRION_TOO = new Set(["cave-spider", "giant-cave-spider", "polecat", "the-black-polecat", "stone-hog", "cave-crayfish", "the-blue-crayfish"]);
+export const CARRION_TOO = new Set(["buzzard", ...BADGERS, "cave-spider", "giant-cave-spider", "polecat", "the-black-polecat", "stone-hog", "cave-crayfish", "the-blue-crayfish"]);
 // WHAT BEING ON SCAVENGERS GIVES, ONE NAME A GIFT (2026-12-05). The set is read for
 // five different things, and the ones that eat the dead besides were getting all
 // five: walking the scent of the dead before hunger, the pack's turning as one,
@@ -3810,6 +3888,11 @@ export const FEVER_RAT_AMBIENT = [
 // not (the aggro loop skips sleepers), so the same room at night is a thing
 // you can creep past, or open on. Same creature, opposite problem, by the hour.
 export const NAPPERS = new Set([
+  // the hunting forest and the downs (places-life.ts)
+  ...WORKS_ANIMALS, CANDLE_EATER, // the farms, the lake and the quarry (works-life.ts)
+  ...PLACES_ANIMALS,
+  // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
+  ...GAZE_HOUNDS,
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat", "the-black-polecat",
   // the cave's creatures (mig 409, 2026-11-24)
@@ -3922,6 +4005,8 @@ export const NAPPERS = new Set([
 // the joke the original line was written for, and it forages on the tide rather
 // than the hour. The birds are not here for the obvious reason.
 export const NOCTURNAL = new Set([
+  // the hunting forest and the downs (places-life.ts)
+  ...BADGERS,
   // the cave's creatures (mig 409, 2026-11-24)
   "cave-bat", "the-grizzled-bat", "the-bat-mother",
   // mig 247, the mountain's rare blood: the-raiding-fox, the-tom, the-old-glutton
@@ -4208,6 +4293,10 @@ export const POSES: Record<string, { self: string; room: string; read: string; e
   },
 };
 export const REST_LINES: Record<string, string> = {
+  // the hunting forest and the downs (places-life.ts)
+  ...WILD_REST,
+  // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
+  ...GAZE_REST,
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat": "curled tight in a crack in the rock, the masked face tucked under its tail", "the-black-polecat": "curled tight in a crack in the rock, the masked face tucked under its tail",
   // the cave's creatures (mig 409, 2026-11-24)
@@ -4365,7 +4454,9 @@ export const WATER_ROOMS = new Set(["the-sally-ditch", "the-black-fen", "the-dro
   // and the two lanes: the drovers' spring and dewpond, and the beck ford under the scarp.
   "the-drovers-spring", "the-dewpond", "the-beck-ford",
   // the wagonway's beck, under its culvert (mig 433).
-  "the-wagon-culvert"]);
+  "the-wagon-culvert",
+  // the north road and Goodleave (2026-12-22)
+  ...NORTH_WATER]);
 // WHO DRINKS. Was the scavengers alone, which left the wood's waters — the
 // Black Pool, the Brown Water, the Drinking Pool, eleven wet rooms of fen —
 // as ambush ground with nothing to ambush. Prey drinks too, and now the two
@@ -4374,6 +4465,10 @@ export const WATER_ROOMS = new Set(["the-sally-ditch", "the-black-fen", "the-dro
 // The boar is on the list because a boar in water is a boar WALLOWING, which
 // is the other thing a boar is for.
 export const DRINKERS = new Set([
+  // the hunting forest and the downs (places-life.ts)
+  ...DOES, ...BADGERS, "down-pony", THORNBACK, LONG_HARE,
+  // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
+  ...GAZE_HOUNDS,
   // THE CAPERCAILLIE (mig 405, 2026-11-19): the wood's ground bird
   "capercaillie",
   // mig 247, the mountain's rare blood: the-blue-fox, the-old-glutton
@@ -4504,7 +4599,7 @@ export const ALARM_CALLERS = new Set(["roe-deer", "white-roe", "capercaillie",
   // takes a day to walk; six of these are spread across it, and the moment one
   // of them decides you are close, every living thing on the flats is told.
   "oystercatcher"]);
-export const ALARM_HEEDS = new Set(["roe-deer", "water-vole", "white-roe", "wood-stag", "wild-boar", "old-boar", "otter", "dog-otter", "feral-goat", "old-billy",
+export const ALARM_HEEDS = new Set([DUCK, ...DOES, "down-pony", "rabbit", "roe-deer", "water-vole", "white-roe", "wood-stag", "wild-boar", "old-boar", "otter", "dog-otter", "feral-goat", "old-billy",
   // THE MOUNTAIN (migs 227-233). The game up here takes a warning the same as
   // the game anywhere else, and on open snow with no cover it is worth more.
   "mountain-hare", "snow-hare", "red-hind", "red-stag",
@@ -5136,10 +5231,11 @@ export const DREAMS: Record<string, string[]> = {
 // ...and box-sleeper (2026-12-02): the sleeper's own key is its price, so it is
 // never found empty, as the reliquary is not. It is the one prize box that roams
 // (cave-shift SLEEPER_BOX_ROOMS): somewhere on the bottom floor, never the hollow.
-export const DOOR_PRIZE_BOXES = new Set(["reliquary", "box-kept", "box-glade", "box-cave", "box-armory", "box-stone", "box-sleeper"]);
+export const DOOR_PRIZE_BOXES = new Set(["reliquary", "box-kept", "box-glade", "box-cave", "box-armory", "box-stone", "box-sleeper",
+  "town-chest"]); // the Alderman is its price (2026-12-22)
 // LOCKS NO ROCK OPENS: a king's key, and a key cut out of the stone for a box cut
 // out of the stone (2026-12-02). Everything else gives to a rock in the end.
-export const UNFORCED_KEYS = new Set(["reliquary-key", "sleepers-key"]);
+export const UNFORCED_KEYS = new Set(["reliquary-key", "sleepers-key", "town-chest-key"]);
 // BOXES THAT ARE PART OF THEIR ROOM STAY IN IT (2026-11-19). The reeve's box is a
 // space cut under a board by his hearth; roaming, it turned up in an open field as
 // "a box under the floor". It stays home as the door boxes do; its house is neither
@@ -5153,7 +5249,12 @@ export const STAYS_HOME_BOXES = new Set(["reeves-floor",
   "cairn-cache", "cleft-cache", "ridge-cache", "box-icehouse", "box-toll",
   "box-tollshell", "box-ruin", "box-relay", "box-chapel", "carts-strongbox",
   // the diggers' camps and the stone box keep their rooms (mig 410, 2026-11-24)
-  "box-first-camp", "box-cold-camp", "box-deep-camp", "box-stone"]);
+  "box-first-camp", "box-cold-camp", "box-deep-camp", "box-stone",
+  // the north road's five and Goodleave's (2026-12-22): each is part of its room
+  "box-heath", "box-downs", "box-valley", "box-levels", "box-dunes", "box-porter", "box-watch",
+  "box-chained-shop", "box-vestry", "box-store-loft", "box-knocked-through", "box-lock-up",
+  // the six places' five (2026-12-23)
+  "box-hunt", "box-digger", "box-barge", "box-tally", "box-pay"]);
 // (box-sleeper left this list 2026-12-02: it wanders the bottom floor, cave-shift
 // SLEEPER_BOX_ROOMS, and is never in the sleeper's own hollow.)
 // ...EXCEPT THE BELL'S, NOW AND THEN (rome, 2026-10-26). The issue chest
@@ -5182,6 +5283,10 @@ export const CACHE_ART: Record<string, "chest" | "box" | "stone"> = {
   // the diggers' strongboxes in the cave's three camps (2026-11-25: they had no picture),
   // and the box of dressed stone under the Ring of Nine, drawn as itself: no lock on it
   "box-first-camp": "box", "box-cold-camp": "box", "box-deep-camp": "box", "box-stone": "stone",
+  // the north road and Goodleave (2026-12-22); the hole under the flags, the box in the wall and the caged town chest are their room's own picture
+  "box-heath": "box", "box-levels": "chest", "box-dunes": "chest", "box-porter": "box", "box-watch": "chest",
+  "box-chained-shop": "box", "box-vestry": "chest", "box-store-loft": "chest", "box-knocked-through": "box", "box-lock-up": "box",
+  "box-hunt": "chest", "box-digger": "box", "box-barge": "chest", "box-tally": "box", "box-pay": "chest", // the six places (2026-12-23)
   "box-sleeper": "stone", // the sleeper's own box, opened with the key that comes out of it (2026-12-02)
 };
 // THE BURNER LOOKS UP. He is the one thing in the wood that is not hostile and
@@ -5750,6 +5855,12 @@ export const PAIR_LINES = new Map<string, Set<string>>([
   ["Two grubbets meet snout to snout in a burrow mouth and squeal at each other until one of them backs in.", new Set(["grubbet", "the-bloated-grubbet"])],
 ]);
 export const WITNESSED_LINES: Record<string, string[]> = {
+  // the hunting forest and the downs (places-life.ts)
+  ...WILD_WITNESSED,
+  // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
+  ...GAZE_WITNESSED,
+  ...TOLL_WITNESSED, // the men on the bridge (tollmen.ts)
+  ...LEAVE_WITNESSED, // Goodleave's own (goodleave.ts)
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat": [
     "The polecat goes into a crack in the rock head first and comes out of another a yard away, and looks at you as if you had missed something.",
@@ -5967,6 +6078,8 @@ export const AMBUSH_ONLY = new Set(["cave-lion"]);
 // Effect: predators thin the herds the brood-mothers swell, and a player can
 // throw bait to start a scrap and slip past. Read/applied in ai.ts (predation).
 export const PREYS_ON = new Map<string, Set<string>>([
+  // the hunting forest and the downs (places-life.ts)
+  ...WILD_EATS,
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   ["polecat", new Set(["grubbet", "pale-salamander"])], ["the-black-polecat", new Set(["grubbet", "pale-salamander"])], // 16hp 2-4 over a grubbet (12, 2-3)
   // the cave's creatures (mig 409, 2026-11-24)
@@ -6021,7 +6134,7 @@ export const PREYS_ON = new Map<string, Set<string>>([
   ["eagle-owl", new Set(["rat", "mountain-hare", "snow-hare", "ptarmigan", "ermine", "stone-adder", "the-gravid-adder"])],
   // THE WOOD'S OWL (mig 321) eats the two small things it was brought in for: the
   // sloth that will not run and the hedgehog that will not open.
-  ["tawny-owl", new Set(["rat", "wood-sloth", "hedgehog"])],
+  ["tawny-owl", new Set(["rat", "wood-sloth", "hedgehog", "mountain-hare"])],
   // THE HUSH (mig 405, 2026-11-19): the wood's middle hunter. It takes roe as the wolves do,
   // and the wood's birds, which no other hunter there reaches, and a hedgehog off the floor.
   ["the-hush", new Set(["roe-deer", "capercaillie", "scarp-raven", "tawny-owl", "hedgehog", "wood-sloth"])],
@@ -6226,6 +6339,8 @@ export const PREYS_ON = new Map<string, Set<string>>([
   ["conger", new Set(["ford-eel", "silver-eel", "wrack-crab", "devil-crab", "marsh-hound"])], // and a hound that wades in where it lies (rome, 2026-11-12): nothing else on the crossing takes one
   ["bittern", new Set(["ford-eel", "silver-eel", "water-vole"])],
   ["great-gull", new Set(["rat", "wrack-crab", "devil-crab", "ford-eel", "silver-eel", "oystercatcher", "water-vole"])],       // it has taken a rat off the parapet, and it did not need to land
+  // the north road's sight-hound (2026-12-22): hares, roe and hinds, each alone
+  ["gaze-hound", new Set(GAZE_EATS)], ["the-pale-courser", new Set(GAZE_EATS)],
   ["marsh-hound", new Set(["rat", "oystercatcher", "bittern", "wrack-crab", "devil-crab", "fen-viper", "water-vole"])],
   // THE RARE BLOOD HUNTS WHAT ITS OWN LINE HUNTS (mig 212). Listed out rather
   // than resolved through variantBase, because that is how this table has
@@ -6238,6 +6353,8 @@ export const PREYS_ON = new Map<string, Set<string>>([
   ["bull-seal", new Set(["ford-eel", "silver-eel", "wrack-crab", "devil-crab"])],
   ["old-conger", new Set(["ford-eel", "silver-eel", "wrack-crab", "devil-crab"])],
 ]);
+// What the forest and the downs put on the plates of animals already here (places-life.ts).
+for (const id in WILD_ALSO_EATS) for (const prey of WILD_ALSO_EATS[id]!) PREYS_ON.get(id)?.add(prey);
 // THE BROOD MOTHER IS HUNTED (rome, 2026-11-12: the rats ran over their limit on
 // the mountain and the crossing, and nothing but the deep's pale things ever ate a
 // brood mother, so she bred her nest back up as fast as the hounds and the wolves
@@ -6275,15 +6392,15 @@ for (const h of BROOD_RAT_HUNTERS) PREYS_ON.get(h)!.add("brood-rat");
 export const PACK_PREY = new Map<string, Map<string, number>>([
   // the cave's creatures (mig 409, 2026-11-24)
   ["mole-hound", new Map([["cave-cougar", 2]])], ["the-lead-hound", new Map([["cave-cougar", 2]])], // two hounds (60hp, 6-12) take a cougar (46, 5-9)
-  ["grey-wolf", new Map([["wild-boar", 2], ["old-boar", 3], ["grave-hyena", 2], ["feral-goat", 2], ["great-gull", 2], ["wood-stag", 3]])], // one wolf yields a carcass to a hyena; two do not — and the goat and the gull are both a fair match for one wolf, which is what the pack is FOR
+  ["grey-wolf", new Map([["wild-boar", 2], ["old-boar", 3], ["grave-hyena", 2], ["feral-goat", 2], ["great-gull", 2], ["wood-stag", 3], ["down-pony", 2]])], // one wolf yields a carcass to a hyena; two do not — and the goat and the gull are both a fair match for one wolf, which is what the pack is FOR
   ["coyote", new Map([["feral-goat", 2], ["wildcat", 2], ["red-hind", 3]])], // a goat or a wildcat takes two of them, a hind the whole pack
-  ["dire-wolf", new Map([["old-boar", 2]])],
+  ["dire-wolf", new Map([["old-boar", 2], ["down-pony", 2]])],
   // THE GOATS ON THE OPEN GROUND (mig 351, rome 2026-10-30): the hyenas' real
   // prey round the fortress. It goes for one alone and with its pack (rome:
   // both); this row keeps the pair as the old floor if the solo row ever goes.
   ["grave-hyena", new Map([["roe-deer", 2], ["great-gull", 2], ["feral-goat", 2], ["old-billy", 3]])],  // a lone hyena harries a roe; a pair brings it down — and the gull is the one shore animal it cannot bully alone
   ["dire-hyena", new Map([["grey-wolf", 2]])],  // ...and it takes two of them to push a wolf off a kill
-  ["masterless-dog", new Map([["feral-goat", 2], ["great-gull", 2]])], // one stray circles a goat; two bring it down — and the gull is bigger than either of them
+  ["masterless-dog", new Map([["feral-goat", 2], ["great-gull", 2], ["down-pony", 3]])], // one stray circles a goat; two bring it down — and the gull is bigger than either of them
   // THE MOUNTAIN, TIER THREE (mig 231). The whole point of putting a pack on
   // this mountain: one hill wolf takes hares and the goat, two take the hind,
   // and THREE take the stag that nothing below could touch. Read down the
@@ -6292,8 +6409,9 @@ export const PACK_PREY = new Map<string, Map<string, number>>([
   // ...and the old billy, the goats' rare blood, two together as they take a hind (rome, 2026-11-11; armour 2, mig 389)
   // THE CROSSING (rome, 2026-11-12): nothing but the drake took a seal and nothing
   // took a conger. Three hounds bring down either, as three wolves do a stag.
-  ["marsh-hound", new Map([["grey-seal", 3], ["conger", 3]])],
-  ["a-lymer", new Map([["grey-seal", 3], ["conger", 3]])],
+  // ...and a boar takes two of them, on the north road's low levels (2026-12-22)
+  ["marsh-hound", new Map([["grey-seal", 3], ["conger", 3], ["wild-boar", 2], ["old-boar", 3]])],
+  ["a-lymer", new Map([["grey-seal", 3], ["conger", 3], ["wild-boar", 2], ["old-boar", 3]])],
   ["hill-wolf", new Map([["red-hind", 2], ["red-stag", 3], ["old-billy", 2], ["scarp-raven", 2], ["bone-breaker", 2], ["carrion-vulture", 2]])],
 ]);
 // THE COYOTES' HUNTERS (rome, 2026-11-18). The coyotes walk every band of the
@@ -6385,12 +6503,15 @@ export const HUNT_SUCCESS_DEFAULT = 0.3;
 // room sees it come in before anything goes for it.
 export const PREY_SETTLE_MS = 6_000;
 export const HUNT_SUCCESS: Record<string, number> = {
+  // the hunting forest and the downs (places-life.ts)
+  ...WILD_CATCHES,
   // pack runners: a long chase, and the quarry usually outlasts it
   "grey-wolf": 0.2, "dire-wolf": 0.2, "hill-wolf": 0.2, "lead-wolf": 0.2,
   "coyote": 0.25, // quick, and it picks the one that cannot run
   "masterless-dog": 0.15, "lead-dog": 0.15, "drove-dog": 0.15, "marsh-hound": 0.2,
   "three-hound": 0.2, "a-lymer": 0.2, "the-drove-master": 0.15,
   "grave-hyena": 0.3, "dire-hyena": 0.3,
+  "gaze-hound": 0.3, "the-pale-courser": 0.3, // the fastest thing on open ground
   // stalk-and-rush cats: everything rides on the first bound
   "lynx": 0.25, "wildcat": 0.3, "the-tom": 0.3, "cave-lion": 0.25,
   // pouncers and small killers
@@ -6413,7 +6534,7 @@ export const HUNT_SUCCESS: Record<string, number> = {
 export const DARK_HUNT_MULT = 1.5;
 export const DAY_BLIND_HUNTERS = new Set(["eagle-owl", "tawny-owl"]);
 export const DAY_BLIND_MULT = 0.5;
-export const SIGHT_HUNTERS = new Set(["hill-eagle", "great-gull", "black-backed-gull"]);
+export const SIGHT_HUNTERS = new Set(["buzzard", "hill-eagle", "great-gull", "black-backed-gull"]);
 export const SIGHT_DARK_MULT = 0.5;
 // THE ANIMAL PATHS (paths.ts, mig 295): what the way looks like when something
 // takes it, by the ground it is on. "Goes north through the undergrowth, where
@@ -6424,12 +6545,19 @@ export const BEAST_PATH_GROUND: Record<string, { through: string; outOf: string 
   road: { through: "through the scrub", outOf: "of the scrub" },
   out: { through: "through the rubble", outOf: "of the rubble" },
   den: { through: "through the brambles", outOf: "of the brambles" },
+  north: { through: "over the open ground", outOf: "off the open ground" },
 };
 // ---- THE WORLD'S CLUES (clues.ts; rome, 2026-10-12) ----
 // TRACKS IN THE SNOW: what each animal's prints look like. Written as a tracker
 // would read them - the shape of the foot and the gait - never the name; telling
 // a fox's line from a cat's round pads is the skill.
 export const TRACK_PRINTS: Record<string, string> = {
+  // the hunting forest and the downs (places-life.ts)
+  ...WILD_PRINTS,
+  // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
+  ...GAZE_PRINTS,
+  ...TOLL_PRINTS, // the men on the bridge (tollmen.ts)
+  ...LEAVE_PRINTS, // Goodleave's own (goodleave.ts)
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat": "small five-toed prints in pairs, bounding, the paired prints close together and the gaps between them long", "the-black-polecat": "small five-toed prints in pairs, bounding, the paired prints close together and the gaps between them long",
   "cave-crayfish": "fine scratches in the wet silt at the water's edge, and a cast claw", "the-blue-crayfish": "fine scratches in the wet silt at the water's edge, and a cast claw",
@@ -6501,6 +6629,9 @@ export const CROWS_DEAD_MIN_HP = 10;
 // something in PREYS_ON really hunts is sorted; a test holds it. Anything not
 // listed is middling - a roe, a goat, a fox, a dog, a wolf.
 export const KILL_SMALL = new Set([
+  // the hunting forest and the downs (places-life.ts)
+  DUCK,
+  "red-squirrel", "rabbit",
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat", "cave-crayfish", "stone-mites",
   // the cave's creatures (mig 409, 2026-11-24)
@@ -6514,6 +6645,7 @@ export const KILL_SMALL = new Set([
   "gill-adder", "stone-adder", "fen-viper", "ford-eel", "silver-eel",
 ]);
 export const KILL_BIG = new Set([
+  THORNBACK,
   "red-stag", "wood-stag", "red-hind", "wild-boar", "old-boar", "dire-wolf", "dire-hyena", "old-billy",
 ]);
 // ...BUT A KILL THAT WAS EATEN WHERE IT FELL is only scraps (rome, 2026-10-18:
@@ -6551,6 +6683,10 @@ export const BREAK_LINES = [
 // for them starvation has nowhere to go but your torchlight. (three-hound is a
 // SENTINEL and takes the room on its own terms — it stays out.)
 export const STARVE_HUNTERS = new Set([
+  // the hunting forest and the downs (places-life.ts)
+  ...BADGERS,
+  // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
+  ...GAZE_HOUNDS,
   // the cave's creatures (mig 409, 2026-11-24)
   "cave-cougar", "the-white-cougar", "mole-hound", "the-lead-hound",
   // mig 247, the mountain's rare blood: the-blue-fox, the-tom, the-old-glutton
@@ -6600,6 +6736,8 @@ export const MAN_HUNTER_CHECK_MS = 30_000;
 // own prey: starving, or with you badly hurt, they still do not turn on a person.
 // The big ones in STARVE_HUNTERS do. A fight you start is a fight either way.
 export const SMALL_HUNTERS = new Set([
+  // the hunting forest and the downs (places-life.ts)
+  LONG_HARE, "buzzard",
   "tawny-owl", "eagle-owl", "hill-eagle", "great-gull", "black-backed-gull",
   "wildcat", "the-tom", "the-blue-fox", "albino-rat", "coyote",
 ]);
@@ -6693,6 +6831,10 @@ export const SCAVENGER_BOLD_AT = 3; // corpses eaten before it turns bold
 // hollow have nothing on them at all (ai.edibleBody).
 const MAN = 28;
 export const BODY_SIZE = new Map<string, number>([
+  // the hunting forest and the downs (places-life.ts)
+  [DUCK, 2], [SLOUGH, 60], [PIG, 32], [CANDLE_EATER, 14], [REIVER, 28], [WET_PONY, 40], // the farms, the lake and the quarry (works-life.ts)
+  ["red-squirrel", 1], ["rabbit", 2], [THORNBACK, 50], [LONG_HARE, 14], ["buzzard", 2], ["badger", 12], ["old-badger", 14],
+  ...PLACES_DEAD.map((id): [string, number] => [id, 28]),
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   ["polecat", 2], ["the-black-polecat", 2], ["cave-crayfish", 1], ["the-blue-crayfish", 1], ["stone-mites", 1], ["red-mites", 1],
   // the cave's creatures (mig 409, 2026-11-24)
@@ -6720,7 +6862,7 @@ export const BODY_SIZE = new Map<string, number>([
     "the-butter-wife", "the-bellfounder", "the-scaffold-hand", "the-fowler", "the-drove-master", "the-tide-warden",
     "the-eel-cutter", "charcoal-burner", "the-drover", "the-miller", "the-salt-widow", "the-pilot", "the-refuge-man",
     "the-bridge-mason", "the-chainman", "road-carrier", "the-herd", "the-one-who-stayed", "the-keeper-of-the-holding",
-    "the-drowned-ferryman"].map((id): [string, number] => [id, MAN]),
+    "the-drowned-ferryman", ...HOOKMEN, BRIDGE_HOLDER, ...TOWNSMEN].map((id): [string, number] => [id, MAN]),
   ["rag-and-bone", 40], // half again the size of a man
 ]);
 /** How big a creature's body is, in meat (BODY_SIZE, else its health). */
@@ -6809,7 +6951,7 @@ export const DROWNERS = new Set(["the-drowned", "drowned-hulk", "drowned-god", "
 // every time one breaks off and comes back, lands double. After it the animal is
 // blown for a beat and takes extra from everything. A spear set against it takes
 // the charge on the point instead.
-export const CHARGERS = new Set(["wild-boar", "old-boar", "red-stag", "wood-stag", "old-billy", "feral-goat", "grey-seal", "bull-seal"]);
+export const CHARGERS = new Set([STAG, THORNBACK, "wild-boar", "old-boar", "red-stag", "wood-stag", "old-billy", "feral-goat", "grey-seal", "bull-seal"]);
 export const CHARGE_MULT = 2;
 export const CHARGE_REST_MS = 20_000;   // this long without landing a blow and it is standing again: the next one is a charge
 export const BLOWN_MS = 5_000;          // one round: what you swing next lands on an animal that has nothing left
@@ -6864,6 +7006,8 @@ export const STRIKER_DODGE_BARE = 0.15;
 // sits her nest, and was never drawn flying.)
 // While a bird is up, only a reach weapon or a throw finds it.
 export const FLIER_KIND: Record<string, "mobber" | "ground" | "hunter"> = {
+  // the hunting forest and the downs (places-life.ts)
+  "buzzard": "hunter",
   "great-gull": "mobber", "black-backed-gull": "mobber",
   "gibbet-crow": "ground", "scarp-raven": "ground", "the-old-raven": "ground",
   "hill-eagle": "hunter", "eagle-owl": "hunter", "tawny-owl": "hunter", "eyrie-holder": "hunter", "bone-breaker": "hunter", "the-bone-dropper": "hunter",
@@ -6900,7 +7044,7 @@ export const WEAKEST_HUNTERS = new Set(["grey-wolf", "dire-wolf", "hill-wolf", "
 export const WEAKEST_SWITCH_GAP = 0.15;   // how much weaker somebody must be before it changes target
 // A WOUNDED BOAR TURNS. Hunters fear a hurt boar more than a fresh one: it does
 // not run, and once badly hurt it comes at you with one more charge.
-export const TURNING_BOARS = new Set(["wild-boar", "old-boar"]);
+export const TURNING_BOARS = new Set([THORNBACK, "wild-boar", "old-boar"]);
 export const BOAR_TURN_AT = 0.25;
 // THE BEAR BLUFFS. Its first rush stops short. Leave and it is over; stand
 // there without swinging and it usually lets you be; swing and it is a fight.
@@ -6931,7 +7075,7 @@ export const CUTTHROATS = new Set(["cutpurse", "footpad", "cutthroat", "wayman",
 export const FEINT_ODDS = 0.25;
 // FOLK fight the way you do: steady, then guarded once hurt, then reckless at
 // the end. A guard turns edge and point; weight goes through it.
-export const FOLK = new Set(["the-sapper", "the-cook", "the-bellfounder", "the-chainman", "road-carrier", "the-herd", "the-milker",
+export const FOLK = new Set([REIVER, "the-sapper", "the-cook", "the-bellfounder", "the-chainman", "road-carrier", "the-herd", "the-milker",
   "the-one-who-stayed", "the-butter-wife", "charcoal-burner", "the-eel-cutter", "the-fowler", "the-reed-walker",
   "the-salt-widow", "the-drove-master", "rag-and-bone"]);
 export const FOLK_GUARD_AT = 0.5;       // share of its health
@@ -7230,6 +7374,7 @@ export const DEN_MOVES = new Map<string, string>([
 // answers you already carry — a lurker wakes on entry and noise odds, so a
 // quiet pack walks past one, and it fears a torch.
 export const ROOTED = new Set([
+  // the hunting forest and the downs (places-life.ts)
 "root-thing",
   // THE MOUNTAIN, TIER FIVE (mig 235). PART OF THE GROUND in the plainest sense of
   // this set: a bird that has been sitting a nest for six weeks is not going to
@@ -7292,6 +7437,8 @@ export const FIREKEEPERS = new Set(["charcoal-burner"]);
 // for. This fixes the tell and leaves what they are alone; promoting either to
 // HOLLOW outright stays a separate call.
 export const PROVISIONED = new Set([
+  // the men on the bridge (tollmen.ts) eat what the road brings them: the bones are by the hut
+  ...HOOKMEN, BRIDGE_HOLDER,
   // the cave's creatures (mig 409, 2026-11-24): the sleeper lies where it lies (the diggers and the lamp-man are dead: HOLLOW)
   "stone-sleeper",
   // mig 247, the mountain's rare blood: the-last-dog, the-one-who-stayed, the-butter-wife
@@ -7343,6 +7490,12 @@ export const RISE_MAX_MS = 45_000;
 export const RISE_LIMIT: Record<string, number> = { "thrice-dead": 2 };
 // How the hollow come apart when they run. The living just bleed.
 export const HURT_STYLE: Record<string, { out: string; in_: string }> = {
+  // the hunting forest and the downs (places-life.ts)
+  ...WILD_HURT,
+  // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
+  ...GAZE_HURT,
+  ...TOLL_HURT, // the men on the bridge (tollmen.ts)
+  ...LEAVE_HURT, // Goodleave's own (goodleave.ts)
   "water-vole": { out: "drops off the bank {dir} with a plop and is a line of bubbles going away.", in_: "comes scrambling up out of the water and into the reed, low and fast." },
   // THE SURFACE MOVES LIKE ITSELF (2026-08-02). Every road and wood creature was
   // missing from this table, so all eighteen fell through to the generic
@@ -7719,6 +7872,14 @@ export const WEAPON_VERBS: Record<string, string[]> = {
   // The bearward's chain (mig 215): six feet of links and a swivel, and the
   // only way to use it is the way he used it.
   "bearwards-chain": ["whip the chain around {n}", "swing the length of it into {n}", "put the swivel end through {n}"],
+  // — the six places (2026-12-23) —
+  "beaters-stave": ["knock on {n} as you would on a tree", "crack the stave across {n}", "put the butt of the stave into {n}"],
+  "pinch-bar": ["put the toe of the bar into {n}", "swing the bar into {n}", "lean the bar into {n} and heave"],
+  "clench-nail-sickle": ["draw the nails across {n}", "hook the nails into {n}", "drag the sickle back through {n}"],
+  "mane-lash": ["lay the wet plait across {n}", "put the lash round {n} and pull", "crack the lash into {n}"],
+  "barbed-leister": ["dart the leister into {n}", "put all three tines in {n}", "stab the leister at {n}, and again"],
+  "the-mort": ["put the short sword into {n}", "open {n} with one plain cut", "step in and give {n} the edge"],
+  "the-long-shift": ["bring the sledge round into {n}", "let the sledge fall on {n}", "drive {n} as you would a wedge"],
 };
 // The trait-tell: a short clause the swing appends when a MECHANIC actually
 // fires this beat, so the prose reads out the system — a point through plate, a
@@ -7964,6 +8125,10 @@ export const CREATURE_VITALS = {
 // thing they read before the run ends. Both get written by hand here, keyed by
 // id, checked before every register. Everything else keeps its family voice.
 export const MOB_HIT: Record<string, string[]> = {
+  // the hunting forest and the downs (places-life.ts)
+  ...WILD_HIT,
+  ...TOLL_HIT, // the men on the bridge (tollmen.ts)
+  ...LEAVE_HIT, // Goodleave's own (goodleave.ts)
   "the-woodward": [
     "swings the felling axe through you as if you were standing timber",
     "takes you off your feet with the flat of the haft",
@@ -8008,6 +8173,10 @@ export const MOB_HIT: Record<string, string[]> = {
   ],
 };
 export const MOB_VITALS: Record<string, string[]> = {
+  // the hunting forest and the downs (places-life.ts)
+  ...WILD_VITALS,
+  ...TOLL_VITALS,
+  ...LEAVE_VITALS, // Goodleave's own (goodleave.ts)
   "the-woodward": [
     "fells you in one stroke, the way he has felled everything else on this ground",
     "buries the axe in you to the haft and leans on it",
@@ -8042,6 +8211,9 @@ export const MOB_VITALS: Record<string, string[]> = {
 // (No oystercatcher: it is prey, it stays PLAIN, and these three Sets only ever
 // refine what is already in BITERS — they never promote a thing into biting.)
 export const BEAKS = new Set([
+  // the hunting forest and the downs (places-life.ts)
+  DUCK,
+  "buzzard",
   // THE CAPERCAILLIE (mig 405, 2026-11-19): the wood's ground bird
   "capercaillie",
   // mig 247, the mountain's rare blood: the-old-raven, the-bone-dropper
@@ -8080,6 +8252,11 @@ export const SMALL_BITE = new Set([
   "rat", "fleet-rat", "brood-rat", "albino-rat", "wrack-crab", "devil-crab",
 ]);
 export const BITERS = new Set([
+  // the hunting forest and the downs (places-life.ts)
+  CANDLE_EATER, WET_PONY,
+  "red-squirrel", "rabbit", THORNBACK, LONG_HARE, ...BADGERS, GREY_DAM,
+  // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
+  ...GAZE_HOUNDS,
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat", "the-black-polecat", "stone-mites", "red-mites",
   // the cave's creatures (mig 409, 2026-11-24)
@@ -8163,6 +8340,7 @@ export const DRAKE_ROUSED_MS = 30 * 60_000;
 // without the mechanics coming with it.
 export const SUMMIT_BOSSES = new Set<string>([SUMMIT_BOSS, "the-pale-drake"]);
 export const AGGRESSIVE = new Set([
+  THORNBACK,
   // the cave's creatures (mig 409, 2026-11-24)
   "digger", "the-overman", "stone-brood", "the-old-brood", "stone-sleeper", "the-lamp-man",
   "rat-king", // the warrens are its, and so is whoever walks in
@@ -8459,7 +8637,8 @@ export const TOLL_STONES = new Set(["the-toll-stone", "the-weighbridge", "the-to
 // keeps a WORKING edge, not a good one — it mends a dull piece up to 60 and
 // no further; past that, a piece wants a forge. Free, no clock, and honest:
 // the bench is the real smith.
-export const WHETSTONE_ROOMS = new Set(["forge", "muster", "the-mustering-yard", "the-smithy-ruin", "the-mine-gallery", "the-camouflet"]);
+export const WHETSTONE_ROOMS = new Set(["forge", "muster", "the-mustering-yard", "the-smithy-ruin", "the-mine-gallery", "the-camouflet",
+  "the-whetstone"]); // the grindstone the four farms share, up the north road (2026-12-22)
 export const WHET_GAIN = 15; // one pass over the stone
 export const WHET_CAP = 60;  // ...and no further — a working edge, not a good one
 // THE COLD STORES — the icehouse, the shieling's stone larder, the cold hollow.
@@ -8504,6 +8683,8 @@ export const WRECK_LOOT: { item: string; chance: number }[] = [
 // text, that there is clean water in it right now.
 export const WELL_ROOMS = new Set(["the-well-court", "the-shallow-well", "the-dipping-well", "the-hill-spring",
   "the-well-yard",       // the crossing house's: a windlass, a chain, and "the only sweet water within a mile of anywhere"
+  "the-town-well",       // Unthank's: "white-cold and clean"
+  "the-pump-court",      // ...and the pump behind its newer houses
 ]);
 // ...and the water that is not a well, which is most of it: a trough set under
 // a spring, or a burn you kneel at. Same scrub, different sentence — you do not
@@ -8519,6 +8700,8 @@ export const SPRING_ROOMS = new Set([
   "the-beck-fork",       // where the two waters meet
   "the-lower-force",     // the pool under the fall
 ]);
+// ...and the north road's water, which has no trough: you kneel at the water itself.
+export const KNEEL_ROOMS = new Set<string>(NORTH_WATER.filter((r) => r !== "the-town-well" && r !== "the-pump-court"));
 // THE PERCH (rome, 2026-09-04). "A wooden beacon on a tripod of legs standing
 // off the causeway in open water, tarred black, with a cage top for a fire.
 // Reachable at low water by a spit of shingle. Nothing has burned in it in
@@ -8600,6 +8783,7 @@ export const VANTAGE_ROOMS = new Set([
   // the road and the lines
   "the-second-hairpin", "the-third-hairpin",
   "the-marshals-lodging", // the siege laid out below it, from the highest point of the lines
+  ...NORTH_VANTAGE, // the north road, and the edges of the High Floor (2026-12-22)
 ]);
 // THE LANDMARKS (rome, 2026-09-04: you should be able to look a direction and
 // take a bearing off the natural features and the structures, the way you would
@@ -8624,7 +8808,7 @@ export const VANTAGE_ROOMS = new Set([
 // size. Reach says whether you can see it; these say how it reads when you do.
 export const LANDMARK_NEAR = 6;
 export const LANDMARK_MID = 25;
-export interface Landmark { name: string; x: number; y: number; reach: number; near: string; mid: string; far: string }
+export interface Landmark { name: string; x: number; y: number; reach: number; near: string; mid: string; far: string; within?: Region /* a region standing on it, which cannot take a bearing on it */; needs?: string /* only once this room is in the world */ }
 export const LANDMARKS: Landmark[] = [
   { name: "the mountain", x: 90, y: 2, reach: 200,
     near: "The mountain is simply there, filling everything, and the top of it is somewhere behind your own head.",
@@ -8662,6 +8846,10 @@ export const LANDMARKS: Landmark[] = [
     near: "The Hurdle Gate is {dir}, still hung, still shutting nothing out.",
     mid: "There is a gate in the boundary {dir}.",
     far: "Something man-made breaks the hedge line {dir}." },
+  { name: "Goodleave", x: -9, y: -5, reach: 45, within: "goodleave", needs: "the-flagstaff",
+    near: "The hill goes up {dir} with Goodleave all over it, wall above wall, to a flat top with a rail round it.",
+    mid: "A hill stands up {dir} with a walled town built all over it, tier on tier, and no smoke from any of it.",
+    far: "There is a hill low down {dir} with a top too flat to be only a hill." },
 ];
 export const BEACON_ROOM = "the-perch";
 export const CROW_ROOST = "the-crow-roost";       // a shout under it puts the crows up
@@ -8719,6 +8907,11 @@ export const HOUND_WAKE_MS = 900_000; // 15 minutes
 // exactly as dangerous as it was. And you can't hunt what runs from you: pelts,
 // haunches and tusks now come to whoever walks in by lantern-light, or by none.
 export const FEARS_FIRE = new Set([
+  // the hunting forest and the downs (places-life.ts)
+  ...WORKS_ANIMALS, // the farms, the lake and the quarry (works-life.ts)
+  ...PLACES_ANIMALS, STAG, GREY_DAM,
+  // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
+  ...GAZE_HOUNDS,
   // THE CAPERCAILLIE (mig 405, 2026-11-19): the wood's ground bird
   "capercaillie",
   // THE WATER VOLE (mig 390, rome 2026-11-12): the crossing's small prey of the reeds
@@ -8768,6 +8961,10 @@ export const FIRE_ITEMS = new Set<string>([]);
 // without a lit light source and you see NOTHING — no room, no exits, no way to
 // map it. A torch reveals it. (057; search/flood/map-blackout are follow-ons.)
 export const DARK_ROOMS = new Set([
+  // GOODLEAVE (2026-12-22): every floor under the open deck. The windows are bricked,
+  // roped or stopped with straw, and the skylight is furred over.
+  ...GOODLEAVE_INSIDE,
+  ...QUARRY_MINE, // the mine under the north country's quarry (2026-12-22)
   // THE CAVE UNDER THE WOOD (2026-11-22): every room past the six mouths that
   // no light of its own reaches. The whole upper cave; on the river floor the dry
   // stretches where nothing glows (the diggers' road, the roosts, the pools under
@@ -9048,6 +9245,7 @@ export const RAT_KING_KEEPER_LINES = [
 // Resolved to room ids at world load by terrain (OWN_FORAGE_ROOMS); a creature
 // not named keeps the band rule.
 export const OWN_FORAGE_GROUNDS: Record<string, Set<string>> = {
+  ...WORKS_FORAGE, // the farms, the lake and the mine (works-life.ts)
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "cave-crayfish": new Set(["cave-glow-river", "cave-dark-river"]), "the-blue-crayfish": new Set(["cave-glow-river", "cave-dark-river"]), // the river's bed and what dies in it
   "stone-hog": new Set(["stone-way", "stone-scraped", "stone-pillars", "stone-hollow", "stone-ring"]), // the grey crust along the joints in the stone's light (mig 415)
@@ -9055,7 +9253,7 @@ export const OWN_FORAGE_GROUNDS: Record<string, Set<string>> = {
   // the cave's creatures (mig 409, 2026-11-24)
   "grubbet": new Set(["cave-bones", "cave-camp", "cave-deep-camp", "cave-stopping", "cave-roost", "stone-buried"]), "the-bloated-grubbet": new Set(["cave-bones", "cave-camp", "cave-deep-camp", "cave-stopping", "cave-roost", "stone-buried"]), // the leavings, the camps, the guano, the spoil
   "pale-salamander": new Set(["cave-glow-river", "cave-dark-river", "cave-foxfire", "cave-wet"]), "the-old-white": new Set(["cave-glow-river", "cave-dark-river", "cave-foxfire", "cave-wet"]), // what drifts into the pools
-  "cave-bat": new Set(["cave-glow-river", "cave-dark-river"]), "the-grizzled-bat": new Set(["cave-glow-river", "cave-dark-river"]), // the midges over the river
+  "cave-bat": new Set(["cave-glow-river", "cave-dark-river", "quarry-mine"]), "the-grizzled-bat": new Set(["cave-glow-river", "cave-dark-river", "quarry-mine"]), // the midges over the river, and over the mine's standing water
   "brown-bear": new Set(["wet", "heath", "glade", "holding"]),
 };
 export const OWN_FORAGE_ROOMS = new Map<string, Set<string>>();
@@ -9100,6 +9298,7 @@ export const FORAGE_REGIONS = new Set<string>(["road", "wood", "den", "crossing"
 // room's own text, so it is the grazing too.
 export const SURFACE_FORAGE = new Set([
   ...MOUNTAIN_GROUND.green,
+  ...NORTH_FORAGE, // the north road (2026-12-22), read room by room (north-ground.ts)
   // THE CROSSING. A shore feeds constantly and feeds everything: weed on every
   // tide, shellfish beds, and the saltings behind them.
   "the-weed-flat", "the-weed-raft", "the-wrack-bank", "the-wrack-line",
@@ -9248,6 +9447,10 @@ export const CONDITION_THICK_AFTER_MS = 2 * 3_600_000;   // held this long befor
 // takes it from the air or the reeds, not the bears that mostly forage, not a
 // sentinel on its post.
 export const THICK_HUNTERS = new Set<string>([
+  // the hunting forest and the downs (places-life.ts)
+  LONG_HARE, ...BADGERS,
+  // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
+  ...GAZE_HOUNDS,
   // the cave's creatures (mig 409, 2026-11-24)
   "cave-cougar", "the-white-cougar", "mole-hound", "the-lead-hound",
   "grey-wolf", "hill-wolf", "lead-wolf", "dire-wolf", "coyote",
@@ -9297,13 +9500,15 @@ export const BROWSERS = new Set<string>(["feral-goat", "old-billy"]);
 // only ever open to GRAZERS, and he is not one (that set also makes an animal run
 // like prey). So he sat at full hunger between bodies. He gnaws the muck as his
 // rats do, and is nothing else they are.
-export const MUCK_EATERS = new Set<string>(["rat-king"]);
+export const MUCK_EATERS = new Set<string>(["rat-king", ...Object.keys(WORKS_FORAGE)]);
 export const CRAG_ROOMS = new Set<string>(MOUNTAIN_GROUND.crag);
 // WHO EATS THE GROUND. Was the bare union VERMIN + THIEVES, written inline at
 // two call sites — which quietly left the boar out, and a boar is a rooting
 // animal before it is anything else. Named here so the next grazer is one line
 // and not a hunt through ai.ts.
 export const GRAZERS = new Set<string>([
+  // the hunting forest and the downs (places-life.ts)
+  ...PLACES_PREY, ...BADGERS, STAG, DUCK, THORNBACK, // the thornback roots, as any boar does
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "cave-crayfish", "the-blue-crayfish", "stone-mites", "red-mites",
   // the cave's creatures (mig 409, 2026-11-24): the rats on the leavings and the guano, the salamanders on what drifts into the pools, the bats on the midges over the river
@@ -9358,7 +9563,7 @@ export const FORAGE_RAIN_MULT = 1.5; // the mud after a good rain brings up half
 // The open sky: every room where weather can reach you (the grounds ring +
 // the overworks rooftops). The room-events engine (events.ts) reads this for
 // rain; anything indoor — keep, warrens, deep — is cover.
-export const OUTDOOR_ROOMS = new Set([...GROUNDS_ROOMS, ...OVERWORKS_ROOMS]);
+export const OUTDOOR_ROOMS = new Set([...GROUNDS_ROOMS, ...OVERWORKS_ROOMS, ...GOODLEAVE_DECK]); // Goodleave's one open floor
 // Bands that are outdoors by their nature — every room of them is folded into
 // OUTDOOR_ROOMS at world load (see init()), so weather, fog, cold, crows and
 // the night dark reach them without anyone listing a thousand room ids. The
@@ -9655,7 +9860,7 @@ export const GATE_ROOMS = new Set<string>([
   "the-ferry-house", "the-relay-house", "the-crossing-house", "the-shieling", "the-stell", "the-slabs", "the-shelter-crag",
   "the-village-smithy",
 ]);
-export const OUTDOOR_REGIONS = new Set<string>(["out", "road", "wood", "mountain", "den", "crossing"]);
+export const OUTDOOR_REGIONS = new Set<string>(["out", "road", "wood", "mountain", "den", "crossing", "north"]);
 
 // WHAT KIND OF GROUND A ROOM IS, for the client that paints it (the status
 // frame's `terrain`). Ordered, first match wins, matched against the room ID —
@@ -9970,6 +10175,89 @@ export const DEN_RULES: [string, RegExp][] = [
   // the street, and every yard, green and croft along it
   ["the-dens", /^the-(burnt-croft|cart-turn|chapel-green|croft-backs|lane-head|mill-lane|north-croft|reeves-yard|smithy-yard|street|street-cross|street-foot|street-head|well-green)$/],
   ["the-dens", /^/],
+];
+// THE FIRST NEW COUNTRY OWNS ITS GROUND (2026-12-22), named room by room as the wood's is,
+// from what each room says it is (new-countries-plan.md, "Pictures"). No catch-all, so a
+// room added later and left off fails test-terrain-covers. The names that are nowhere else
+// in this file are pictures still to be drawn; the client asks for none of these until
+// `north` and `goodleave` are in public.ts BANDS_WITH_PLATES.
+export const NORTH_RULES: [string, RegExp][] = [
+  // the six places off the road (2026-12-22), in the order of north-places.ts
+  ["hunting-oaks", /^the-(stub-oak|wicket|broken-paling|road-beeches|leaning-hornbeam|two-beeches|squirrel-oak|root-step|ivy-gate|kerb-oaks|dark-hollies|crossed-boughs|harts-water|wind-thrown-oak|mossed-trunk|dyke-wood|fallen-ivy|thick-holly|worn-threshold|crossing-stones|bank-oaks|rooted-stair|black-leaves|knocked-trees|cold-dip|deer-slots|fraying-stock|damp-hollow|sunk-stream|warm-bed|stripped-logs|mouldered-rack|winter-hay|cut-bough|twisted-oak|deer-leap|leaf-bank|high-seat|fungus-log|soft-leaves|last-beeches|bramble-edge|bracken-floor|knotted-thorns|young-ashes|hazel-stools|nutting-ground|thorn-screen|badger-bank|sett|dug-roots|far-sett|stinging-oak|humming-beech)$/],
+  ["alder", /^the-(alder-pool|deers-drink|wet-alders|trodden-mud)$/],
+  ["hunting-ride", /^the-(grown-over-ride|long-ride|horn-post|doe-lawn|long-shadows|hidden-lawn|green-ride|cast-antler|beaten-path|night-path|beaters-line|drive-head|drive|stop-stand|funnel|netted-gap|hurdle-line|hanging-nets)$/],
+  ["hunting-lodge", /^the-(kennel-yard|hounds-graves)$/], // out of doors; the two rooms under its roof have a picture each
+  ["lodge-hall", /^the-(hunting-lodge)$/],
+  ["hounds-beds", /^the-(hounds-beds)$/],
+  ["downs", /^the-(hills-skirt|chalk-scar|wind-bent-thorn|worn-turf|lark-ground|cropped-bowl|grass-terraces|pale-ridge|butterfly-bank|broken-chalk|mound-side|hare-forms|open-down|long-view|white-path|cowslip-slope|crossing-paths|blind-combe|barrow-path|rutted-edge|stance-bank|short-cut|ring-ditch|sunning-stones|grass-sea|lower-slope|combe-floor|combe-mouth|mound-foot|yellow-turf|quaking-grass|far-side|pony-ground|pony-path|chalk-pool|trampled-edge|burnet-slope|graves-edge|standing-flint|middle-down|dust-bath|bare-prints|stubbed-thorns|buzzards-post|dry-dip|west-slope|stone-litter|narrow-shelf|harrow-marks|old-field-lines|long-grass|quiet-hollow|last-thistles|slopes-end|bald-turf|low-thorns|rabbit-banks|warren|nibbled-green|lower-warren|loose-burrows|sand-scrape)$/],
+  ["barrow", /^the-(lone-mound|long-mound|ringed-mound|sunk-mound|twice-dug-mound)$/],
+  ["hounds-lair", /^(the-(bone-litter|flattened-grass|hound-paths|chewed-thorn|scratched-bank|marked-stone|clean-bones|whelping-hole|dams-shelf|pups-ground|loose-chalk|raw-earth)|under-the-bank)$/],
+  ["fields", /^the-(turnip-patch|kitchen-rows|stubble|straw-mans-field|oat-field|other-straw-man|cabbage-rows|pear-trees)$/],
+  ["farmyard", /^(the-(pig-run|drying-racks|churchyard-stile|yard-lane|track-gate|farms-cross|middle-lane|muddy-ford|lane-turn|south-lane|farm-pond|rick-yard|threshing-floor|barn-end|drove-stile|slop-trough|wood-stack|whetstone)|northfold-gate|nettle-yard|southfold-gate)$/],
+  ["farmhouse", /^(northfold|nettle|southfold|endacre)-house$/],
+  ["farm-barn", /^(the-long-barn|northfold-barn|nettle-barn)$/],
+  ["farm-sty", /^(the-north-sty|nettle-sty|southfold-sty|endacre-sty)$/],
+  ["lake-shore", /^(the-(reeded-bay|rushes-end|moss-shore|soft-flats|lake-stile|flat-shore|low-shore|mud-flats|duck-bay|wet-meadow|east-shore|low-pasture|ponies-drinking-place|wet-hoofprints|walls-end|lake-path|stony-point|willow-point|sunk-posts|heron-shallows|rotten-punt|kingfisher-bank|stony-shore|beckmouth|wrenched-stumps|washed-stones|white-shingle|heaped-dam|sunken-path|boat-ribs|felled-willows|bell-post)|below-the-dam)$/],
+  ["lake-landing", /^the-(north-landing|south-landing|old-causeway)$/],
+  ["boat-keepers-house", /^the-(boat-keepers-house)$/],
+  ["lake-water", /^the-(north-water|weed-beds|boats-way|cold-water|lily-water|lee-water|dark-water|drop-off|still-water|far-water|drowned-timber|windy-water|rocking-water|islands-shadow|bright-water|deep-hole|south-water)$/],
+  ["lake-island", /^the-(island-landing|island-garden|west-rocks|east-point)$/],
+  ["island-house", /^the-(island-house)$/],
+  ["bare-rock", /^the-(bare-rock)$/],
+  // the quarry from the top of it, from the ledges cut in its side, and from the floor
+  ["quarry-rim", /^the-(rim-path|sheer-edge|levels-rim|overgrown-tip|last-cutting|crane-footing|spoil-edge)$/],
+  ["quarry-bench", /^the-(upper-bench|bench-corner|ledge-end|broken-bench|rim-stair)$/],
+  ["quarry", /^the-(south-face|split-face|wedge-marks|adit|quarry-floor|shattered-floor|tip-foot|slipped-spoil|quarry-road|tally-hut|dressing-shed|chip-heaps|stone-road|flooded-cut|half-cut-block|narrow-cut|iron-seam|wheel-grooves|lower-floor|dropped-stone|red-streaks|sledge-way|roller-stones|dusted-path)$/],
+  ["quarry-mine", /^the-(candle-shelf|first-props|low-stope|wet-wall|dripping-level|adit-foot|crawl|wax-level|prop-stacks|cracked-roof|ringing-floor|mine-sump|drowned-tools)$/],
+  ["masters-face", /^the-(masters-face)$/],
+  ["unthank-street", /^the-(bakers-step|lamp-court|strangers-row|little-green|newcomers-street|carters-halt|posts-lane|north-lane)$/],
+  ["unthank-yards", /^the-(herb-gate|garden-lane|timber-lane|pump-court|linen-lines|cats-wall|cabbage-ends|anvil-yard)$/],
+  ["workshop", /^the-(smiths-house)$/],
+  ["bakehouse", /^the-(bakehouse)$/],
+  ["lamplighters-house", /^the-(lamplighters-house)$/],
+  ["shared-house", /^the-(shared-house)$/],
+  ["goodleave-wall", /^the-(road-under-the-wall|shadowed-mile|hoist-stones|hanging-chain|gate-ramp|wall-foot|fallen-coping|dry-ditch|south-slope|ladder-wall)$/],
+  ["fallen-bridge", /^the-(west-abutment|fallen-bridge|east-abutment)$/],
+  ["road-oaks", /^the-(elder-road|buried-kerb|root-lifted-stones|last-of-the-trees)$/],
+  ["the-cart-ruts", /^the-(sand-ruts)$/],
+  ["road-hedges", /^the-(headland|first-hedge|barley-side|levels-lane)$/],
+  ["chalk-road", /^the-(first-chalk|white-road|shallow-cutting|step-in-the-road|upper-step|downs-road|windy-mile|yew-stump|ramp-turn|townward-stones|walkers-fork|downs-fork|wheelless-cart|armys-turn|flint-heap|last-rise|ramp-road|worn-ramp)$/],
+  ["unthank-street", /^(the-(west-bar|east-bar|west-street|shut-shops|town-green|drove-corner|east-street|newer-houses)|unthank-gatehouse)$/],
+  ["unthank-churchyard", /^(the-(named-graves)|unthank-churchyard)$/],
+  ["alehouse", /^the-(alehouse)$/],
+  ["workshop", /^(the-(smithless-forge|bonesetters|wrights-shop|bar-loft)|unthank-reeves-house)$/],
+  ["unthank-yards", /^(the-(skin-yard|skinners-lane|tenter-ground|town-well|washing-lane|physic-garden|alehouse-yard|timber-yard)|unthank-pound)$/],
+  ["fields", /^the-(field-path|old-plough-ridges|field-corner|barley-strips|scarecrow|bean-rows|orchard-wall|strip-fields|long-pasture|flat-stones|green-wall|herds-turn|pasture-end)$/],
+  ["the-kept-road", /^the-(steep-paving|foot-of-the-steep|damp-stones|hookmens-thorn)$/],
+  ["beck", /^the-(beckside-road|beck-bridge|little-beck|beck-crossing|beck-steps|beck-rise)$/],
+  ["alder", /^the-(alder-bend|alder-shade|deer-wallow|sheltered-hollow|roe-lawn|valley-corner)$/],
+  ["marsh-dyke", /^the-(falling-road|levels-edge|raised-road|levels-turn|bank-road|reed-ditch)$/],
+  ["shell", /^the-(shell-road|shore-path|shell-drift|tern-bank|driftwood-heap|brackish-pool)$/],
+  ["shore-road", /^the-(far-bank|shore-fork|sanded-road|salt-wind|drifted-paving|half-buried-kerb|southward-turn|bleached-posts|low-rise|levels-end|gull-stones|sight-of-water|ford-stones)$/],
+  ["reed", /^the-(reed-bank)$/],
+  ["levels", /^the-(levels-bank|wet-steps|sedge-turn|middle-levels|boar-wallow|vole-banks|willow-stubs|soft-ground|levels-pool|otter-slide|river-edge|wath|wath-landing|flood-fence|silted-ditch|levels-corner|white-tufts|duckboards|hound-ground|salt-line)$/],
+  ["marsh", /^the-(rush-slack|soft-moss|turbary|black-cuts|low-corner|rushy-bottom|cross-bank)$/],
+  ["downs", /^the-(picket-road|deep-ruts|dropped-shot|armys-wait|cook-pits|trampled-down|supply-halt|mule-graves|flint-track|tent-rings|armys-corner|hare-down|buried-flagstones|thyme-bank|hind-lawn|dew-pan|track-side|north-slope|old-mound|downs-top|sky-edge|downs-pond|cut-figure|figures-foot|wind-corner|loose-flints|north-path)$/],
+  ["heath", /^the-(long-dyke|cut-turf|dyke-gap|ling-bank|dyke-head|ling-edge|burnt-ling|honey-stand|heath-hollow|turf-seat|white-sand|birch-scrub|dry-pan|heath-pool|heath-foot|back-of-the-dunes|slack-path|marram-corner|blown-fence|sand-shoulder|buried-boat|last-dune|broom-slope|whin-bank|gorse-walk|bracken-fall)$/],
+  ["common", /^the-(cairn-track|goat-walk|worn-bank|drovers-halt|elbow|bell-wethers-grave|thorn-elbow|long-common|dew-hollow|broad-drove|cropped-ground|upper-elbow|stone-row|turned-drove|rowan-post|drove-pool|hoof-worn-stones|stone-bield|town-ditch|drove-bar|bank-foot|bank-walk|dug-bank|boundary-thorn|owl-post|slack-hollow|far-common|turf-fold|split-boulder|bank-gap|meeting-of-banks|high-bank|harebell-bank|fallen-post|bank-head|common-gate|bank-stile)$/],
+  ["fold", /^the-(empty-fold|herds-gate|pasture-wall)$/],
+  ["boulder", /^the-(grey-boulders)$/],
+  ["scree", /^the-(stony-foot)$/],
+  ["crag", /^the-(rowan-shelf|bare-shoulder)$/],
+  ["cairn", /^the-(herds-way|worn-step|hill-pasture|wall-stile|beck-terrace|valley-path|valley-top|upper-pasture|far-hill-sight|east-shoulder|dropped-wall|beckside-stile)$/],
+  ["road-moor", /^the-(sandy-spring|heath-turn|heath-climb|heath-corner|ling-road|hives-turn|unnumbered-stone|pine-clump|dry-verge|heath-rejoining|road-pond|dyke-end|last-ling|common-turn|thorn-row|goat-stones|two-posts|bank-turn|common-road|burnt-thorn|long-dip|spring-stones|down-road|valley-turn|valley-foot)$/],
+];
+export const GOODLEAVE_RULES: [string, RegExp][] = [
+  ["goodleave-gate", /^the-(town-gate|gate-passage|porters-arch|crouching-arch|inner-gate|winch-room)$/],
+  ["goodleave-street", /^the-(high-street|tanners-turn|shuttered-row|market-foot|market-stair|lamp-brackets|chained-shop|squeezed-shops|ladder-turn|blind-end|coopers-door|crooked-stair|coopers-row|lanes-meeting|wall-lane|pinch-lane|leaning-fronts|corded-doors|dripping-arch|short-steps|north-passage|wall-corner|back-stair)$/],
+  ["goodleave-house", /^the-(ladder-window|poors-row|wash-house|tanners-hole|hide-room|bakers-oven|flour-room|wall-houses|long-room|sleepers-row|weavers-room|broken-loom|bricked-window|corner-tower|guard-room|arrow-slits)$/],
+  ["goodleave-market", /^the-(north-stalls|stairhead|charter-stone|corn-side|market-cross|weighing-beam|loft-stair|butter-side|empty-stalls|arcade|notice-wall|coopers-stair)$/],
+  ["goodleave-church", /^the-(church-door|nave|ringers-arch|ringers-stair|vestry)$/],
+  ["goodleave-bell", /^the-(great-bell|tower-ladder|belfry-hatch)$/],
+  ["goodleave-lock-up", /^the-(gaolers-loft|lock-up)$/],
+  ["goodleave-loft", /^the-(roof-stair|crossed-beams|pigeon-loft|drying-loft|loft-head|low-rafters|plank-walk|store-loft|loft-door|grain-store|far-grain|thatch-space|belfry-step|lead-valley|chimney-stacks|cold-flue|swallows-loft|attic-beds|rope-loft|slipped-tiles|deck-ladder|skylight|knocked-through-wall|hoist-walk|sack-loft|hoist-beam|long-drop|hoist-door)$/],
+  ["goodleave-chair", /^the-(aldermans-chair)$/],
+  ["goodleave-deck", /^(the-(west-beacon|cracked-lead|lock-up-hatch|flagstaff|long-view-north|roof-stairhead|cold-chimneys|north-walk|rain-butts|road-side|west-walk|aldermans-table|town-chest|east-walk|downs-side|gallery-rail|south-walk|burnt-signals|south-corner|loose-boards|old-banner|rook-stacks|deck-stairhead)|unthank-side)$/],
 ];
 export const TERRAIN_RULES: [string, RegExp][] = [
   // THE THIRTY-EIGHT THE WORDS NEVER NAMED (2026-12-01 audit). Nothing in their
@@ -10377,6 +10665,9 @@ export const MOUTH_WEATHER: Record<string, string> = {
 export const CAVE_MOUTHS = new Set<string>(["the-ditch-sink", "the-root-fall", "the-heave", "the-break-pool", "the-spring-throat", "the-fern-hole"]);
 export const ROOF_SHOWS_OUTSIDE = new Set<string>(["the-mine-mouth", "the-village-smithy", "the-culver-house"]);
 export const INDOOR_ROOMS = new Set<string>([
+  // Unthank's roofed rooms, and Goodleave under its deck (2026-12-22)
+  ...UNTHANK_INDOORS, ...GOODLEAVE_INSIDE,
+  ...PLACES_INDOORS, ...QUARRY_MINE, // the farms, the lodge, the lake's two houses, the mine
   // THE BEAR CAVES (mig 319): every room behind a mouth. The mouths keep the
   // day, the way the sea cave's does.
   "the-ridge-cave-drop", "the-ridge-cave-fork", "the-ridge-cave-pocket", "the-ridge-cave-squeeze", "the-ridge-cave",
@@ -11226,17 +11517,88 @@ export const JOB_KINDS: JobKind[] = ["fetch", "hunt", "carry", "witness", "gathe
  *  country on it, kept only for notes written before the word; shelf: goods off
  *  his own shelf, named on the board (JOB_SHELF_PAY). Each NPC says what each
  *  kind of work pays. */
-export type JobPay = "share" | "food" | "map" | "word" | "kit" | "shelf";
+export type JobPay = "share" | "food" | "map" | "word" | "kit" | "shelf" | "goods"; // goods: what the posting itself names (JobWants.asks)
 /** WHO WANTS WHAT. Every NPC that posts work has one of these; a new country's
  *  NPCs come with their own (rome, 2026-12-06). kinds: how often each kind of work
  *  is posted (0 or absent: never); regions: the countries it sends you to; pays:
  *  what each kind of work is paid in; board: how many postings at once. */
-export interface JobWants { id: string; name: string; regions: string[]; kinds: Partial<Record<JobKind, number>>; pays: Record<JobKind, JobPay>; board: number }
+export interface JobWants { id: string; name: string; regions: string[]; kinds: Partial<Record<JobKind, number>>; pays: Record<JobKind, JobPay>; board: number;
+  town?: { he: string; him: string; his: string };  // one of a town's people, with a board of their own: how they are spoken of
+  bands?: [number, number][];                       // how hard their work is, posting by posting (else JOB_BANDS)
+  floor?: number;                                   // a kind this many strong is enough to want thinned (else JOB_CULL_FLOOR)
+  asks?: JobAsk[] }                                 // the only things they ask to have gathered, and what each is worth to them
+/** So many of one thing, how that is said, how hard it is to come by, and what is paid for it. */
+export interface JobAsk { item: string; n: number; say: string; diff: number; pays: [string, number][] }
+const TOWN_GOODS: Record<JobKind, JobPay> = { fetch: "goods", hunt: "goods", carry: "goods", witness: "goods", gather: "goods", cull: "goods", several: "goods" };
 export const JOB_WANTS: JobWants[] = [
-  { id: "keeper", name: "the keeper", regions: ["road", "out", "wood", "crossing", "mountain", "cave"],
+  { id: "keeper", name: "the keeper", regions: ["road", "out", "wood", "crossing", "mountain", "cave", "north"],
     kinds: { fetch: 3, hunt: 2, carry: 2, witness: 2, gather: 2, cull: 2, several: 2 },
     pays: { fetch: "share", hunt: "food", carry: "kit", witness: "word", gather: "food", cull: "food", several: "food" }, board: 4 },
+  // UNTHANK (2026-12-22): each posts their own, in their own place (trades.ts). The
+  // skinner's trade and the wright's bridge are not jobs, and are not here.
+  { id: "the-reeve", name: "the reeve", regions: ["north"], town: { he: "she", him: "her", his: "her" }, bands: [[2, 3], [1, 3]], floor: 3,
+    kinds: { cull: 3, several: 2, witness: 2 },
+    pays: { fetch: "kit", hunt: "kit", carry: "kit", witness: "kit", gather: "kit", cull: "kit", several: "kit" }, board: 2 },
+  { id: "the-bonesetter", name: "the bonesetter", regions: ["north"], town: { he: "he", him: "him", his: "his" }, bands: [[1, 3]],
+    kinds: { gather: 1 },
+    pays: { fetch: "goods", hunt: "goods", carry: "goods", witness: "goods", gather: "goods", cull: "goods", several: "goods" }, board: 1,
+    asks: [
+      { item: "wild-thyme", n: 2, say: "two bunches of wild thyme", diff: 1, pays: [["linen-dressing", 2], ["bloodroot-poultice", 1]] },
+      { item: "bloodwort", n: 2, say: "two sprigs of bloodwort", diff: 2, pays: [["linen-dressing", 3], ["bloodroot-poultice", 1]] },
+      { item: "bog-moss", n: 2, say: "two plugs of bog-moss", diff: 2, pays: [["linen-dressing", 3], ["bloodroot-poultice", 1]] },
+    ] },
+  { id: "the-alewife", name: "the alewife", regions: ["north"], town: { he: "she", him: "her", his: "her" }, bands: [[1, 3], [1, 3]],
+    kinds: { gather: 2, fetch: 1 },
+    pays: { fetch: "share", hunt: "goods", carry: "goods", witness: "goods", gather: "goods", cull: "goods", several: "goods" }, board: 2,
+    // always something more to eat than what went in the pot, and it keeps
+    asks: [
+      { item: "river-trout", n: 3, say: "three brown trout", diff: 2, pays: [["smoked-haunch", 5]] },
+      { item: "hare-carcass", n: 3, say: "three hares, paunched", diff: 2, pays: [["smoked-haunch", 3]] },
+      { item: "deer-haunch", n: 2, say: "two haunches of deer", diff: 2, pays: [["smoked-haunch", 3]] },
+      { item: "goat-haunch", n: 2, say: "two haunches of goat", diff: 2, pays: [["dried-meat", 4]] },
+      { item: "boar-side", n: 1, say: "a side of boar", diff: 3, pays: [["salt-fish", 3]] },
+      { item: "honeycomb", n: 2, say: "two pieces of honeycomb", diff: 1, pays: [["dried-meat", 3]] },
+      { item: "rabbit-carcass", n: 3, say: "three rabbits, paunched", diff: 1, pays: [["smoked-haunch", 3]] },
+      { item: "wild-duck", n: 2, say: "a brace of wild duck", diff: 2, pays: [["smoked-haunch", 3]] },
+    ] },
+  // ...and the five who came after (2026-12-23, new-folk.ts). What each wants is what they work with.
+  { id: "the-smith", name: "the smith", regions: ["north"], town: { he: "he", him: "him", his: "his" }, bands: [[1, 3]], kinds: { gather: 1 }, pays: TOWN_GOODS, board: 1,
+    asks: [
+      { item: "scrap-iron", n: 3, say: "three handfuls of scrap iron", diff: 2, pays: [["torch", 3], ["dried-meat", 2]] },
+      { item: "split-wood", n: 3, say: "three bundles of split wood", diff: 1, pays: [["torch", 3], ["hardtack", 2]] },
+      { item: "ironstone", n: 4, say: "four lumps of ironstone", diff: 3, pays: [["torch", 3], ["smoked-haunch", 3]] },
+    ] },
+  { id: "the-baker", name: "the baker", regions: ["north"], town: { he: "she", him: "her", his: "her" }, bands: [[1, 3]], kinds: { gather: 1 }, pays: TOWN_GOODS, board: 1,
+    asks: [
+      { item: "field-beans", n: 2, say: "two handfuls of field beans", diff: 1, pays: [["hardtack", 4]] },
+      { item: "hazelnuts", n: 3, say: "three handfuls of hazelnuts", diff: 1, pays: [["hardtack", 5]] },
+      { item: "blackberries", n: 3, say: "three handfuls of blackberries", diff: 1, pays: [["hardtack", 5]] },
+      { item: "windfall-apples", n: 2, say: "two lots of windfall apples", diff: 1, pays: [["dried-meat", 3]] },
+    ] },
+  { id: "the-lamplighter", name: "the lamplighter", regions: ["north"], town: { he: "he", him: "him", his: "his" }, bands: [[1, 3]], kinds: { gather: 1 }, pays: TOWN_GOODS, board: 1,
+    asks: [
+      { item: "beech-mast", n: 3, say: "three falls of beech mast", diff: 2, pays: [["torch", 4], ["linen-dressing", 1]] },
+    ] },
+  { id: "the-boat-keeper", name: "the boat-keeper", regions: ["north"], town: { he: "she", him: "her", his: "her" }, bands: [[1, 3]], kinds: { gather: 1 }, pays: TOWN_GOODS, board: 1,
+    asks: [
+      { item: "lake-char", n: 2, say: "two lake char", diff: 2, pays: [["salt-fish", 4]] },
+      { item: "split-wood", n: 2, say: "two bundles of split wood", diff: 1, pays: [["torch", 2], ["hardtack", 2]] },
+      { item: "hempen-cord", n: 1, say: "a length of hempen cord", diff: 2, pays: [["smoked-haunch", 3]] },
+    ] },
+  { id: "the-islander", name: "the islander", regions: ["north"], town: { he: "he", him: "him", his: "his" }, bands: [[1, 3]], kinds: { gather: 1 }, pays: TOWN_GOODS, board: 1,
+    asks: [
+      { item: "hazelnuts", n: 2, say: "two handfuls of hazelnuts", diff: 2, pays: [["smoked-haunch", 3]] },
+      { item: "blackberries", n: 2, say: "two handfuls of blackberries", diff: 2, pays: [["smoked-haunch", 3]] },
+      { item: "wild-thyme", n: 1, say: "a bunch of wild thyme", diff: 2, pays: [["smoked-haunch", 2], ["linen-dressing", 1]] },
+    ] },
 ];
+/** THE SKINNER BUYS TROPHIES (2026-12-22, trades.ts): any trophy in the game, so many
+ *  kinds up at once, each paid once a posting to each of us, at the old bounty board's
+ *  rate (about 4.5 of healing to a point of its worth, in food that keeps). */
+export const SKINNER_BOARD = 4;
+export const SKINNER_CHURN_MIN_MS = 45 * 60_000;
+export const SKINNER_CHURN_MAX_MS = 90 * 60_000;
+export const SKINNER_RATE = 4.5;
 export const JOB_CHURN_MIN_MS = 60 * 60_000;   // the work board turns over every hour or two
 export const JOB_CHURN_MAX_MS = 120 * 60_000;
 export const JOB_KEEP_MS = 8 * 3_600_000;      // a job taken is yours for eight hours (two days and nights of the world)
@@ -11258,11 +11620,11 @@ export const JOB_CAUSE_WEIGHT = 3;
 export const JOB_STARVED_SHARE = 0.5;
 export const JOB_NEAR_GATE = 6;
 export const JOB_CULL_FLOOR = 6;               // a country posts a cull only when a hunter's kind is this many on it
-export const JOB_REGION_WORD: Record<string, string> = { road: "the road", out: "the open ground", wood: "the wood", crossing: "the crossing", mountain: "the mountain", cave: "the cave" };
+export const JOB_REGION_WORD: Record<string, string> = { road: "the road", out: "the open ground", wood: "the wood", crossing: "the crossing", mountain: "the mountain", cave: "the cave", north: "the north road" };
 /** The old fortress is nobody's country to fetch or gather in, but what rules it is
  *  hunted like anything else: its own two regions, for the great beasts only. */
 export const JOB_FORT_REGIONS = new Set(["upper", "deep"]);
-export const JOB_REGION_DANGER: Record<string, number> = { road: 0, out: 0, wood: 1, crossing: 1, mountain: 1, cave: 2 };
+export const JOB_REGION_DANGER: Record<string, number> = { road: 0, out: 0, wood: 1, crossing: 1, mountain: 1, cave: 2, north: 1 };
 /** Food out of the keeper's stores, by difficulty 1-5: [item, how many]. Keeping
  *  food only past one meal, as the old bounties paid, so the pay does not rot. */
 export const JOB_FOOD_PAY: [string, number][] = [["hardtack", 2], ["dried-meat", 2], ["smoked-haunch", 3], ["smoked-haunch", 5], ["smoked-haunch", 8]];
@@ -11326,6 +11688,7 @@ export const JOB_FIND_WHY: Record<string, string[]> = {
   crossing: ["something the tide uncovered and will cover again", "a bundle washed up off the causeway"],
   mountain: ["a climber's bundle, left above the snow line", "something a shepherd left in the rocks"],
   cave: ["a digger's bundle, left when the work stopped", "something carried down and never carried up again"],
+  north: ["a carrier's bundle, left in a hurry", "something a drover put down to mend a strap and never picked up", "a bundle a traveller hid from the toll-men"],
 };
 // The escaped thing: the Gaunt gets loose from under the keep and walks the
 // world for the window — announced by a cry the whole zone hears, telegraphed
@@ -11523,18 +11886,23 @@ export const FAT_DROPS: Record<string, number> = {
 // horn from what carries horn, tusk, antler or shell, and from the walking dead.
 // The bigger the animal, the likelier.
 export const LEATHER_DROPS: Record<string, number> = {
+  // the hunting forest and the downs (places-life.ts)
+  "fallow-doe": 0.25, "white-doe": 0.35, "badger": 0.25, "old-badger": 0.35, "down-pony": 0.4, "the-tall-stag": 0.6, "the-grey-dam": 0.35, [THORNBACK]: 0.5, [LONG_HARE]: 0.25,
   // the cave's creatures (mig 409, 2026-11-24)
   "cave-cougar": 0.3, "the-white-cougar": 0.3, "mole-hound": 0.2, "the-lead-hound": 0.2, "stone-brood": 0.25, "the-old-brood": 0.25,
   "roe-deer": 0.25, "white-roe": 0.3, "red-hind": 0.35, "red-stag": 0.5, "wood-stag": 0.5,
   "wild-boar": 0.35, "old-boar": 0.5, "feral-goat": 0.3, "old-billy": 0.45,
   "grey-wolf": 0.25, "hill-wolf": 0.3, "dire-wolf": 0.4, "lead-wolf": 0.4,
   "drove-dog": 0.2, "lead-dog": 0.25, "masterless-dog": 0.2, "a-fold-dog": 0.2, "marsh-hound": 0.2, "coyote": 0.2,
+  "gaze-hound": 0.2, "the-pale-courser": 0.25,
   "hill-fox": 0.2, "snow-fox": 0.2, "grave-hyena": 0.25, "dire-hyena": 0.35,
   "lynx": 0.35, "wildcat": 0.2, "glutton": 0.35, "brown-bear": 0.5, "cave-lion": 0.5,
   "grey-seal": 0.35, "bull-seal": 0.45, "otter": 0.15, "dog-otter": 0.2, "wood-sloth": 0.2,
   "the-hush": 0.25, // a hide the colour of leaf-fall, a wolf's worth (2026-11-19)
 };
 export const BONE_DROPS: Record<string, number> = {
+  // the hunting forest and the downs (places-life.ts)
+  "fallow-doe": 0.25, "white-doe": 0.3, "badger": 0.25, "old-badger": 0.3, "down-pony": 0.35, "the-tall-stag": 0.6, "the-grey-dam": 0.35, [THORNBACK]: 0.5, [LONG_HARE]: 0.25,
   "roe-deer": 0.25, "white-roe": 0.3, "red-hind": 0.25, "red-stag": 0.5, "wood-stag": 0.5,
   "wild-boar": 0.35, "old-boar": 0.5, "feral-goat": 0.35, "old-billy": 0.5,
   "wrack-crab": 0.1, "devil-crab": 0.15,
@@ -11657,6 +12025,9 @@ export const WARDHIDE_WOUND_ODDS = 0.5;
 // entry here falls back to every-hit (openWound), so a future one is never
 // silently declawed — but every current bleeder is listed.
 export const BLEED_ODDS = new Map<string, number>([
+  // the hunting forest and the downs (places-life.ts)
+  [CANDLE_EATER, 0.12], [REIVER, 0.1], // the farms, the lake and the quarry (works-life.ts)
+  [THORNBACK, 0.2], [LONG_HARE, 0.12], ["badger", 0.12], ["old-badger", 0.15], ["buzzard", 0.1], ["the-tall-stag", 0.2], ["the-huntsman", 0.18], ["the-grey-dam", 0.2],
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   ["polecat", 0.10], ["the-black-polecat", 0.10], ["stone-mites", 0.08], ["red-mites", 0.08],
   // the cave's creatures (mig 409, 2026-11-24)
@@ -11681,6 +12052,7 @@ export const BLEED_ODDS = new Map<string, number>([
   ["grey-seal", 0.25],
   ["bull-seal", 0.28],
   ["marsh-hound", 0.18],
+  ["gaze-hound", 0.18], ["the-pale-courser", 0.18],
   ["a-lymer", 0.20],
   ["great-gull", 0.15],
   ["black-backed-gull", 0.18],
@@ -11870,6 +12242,8 @@ export const VITALS_HOUND = 1 / 5000; // the sentinel's tiny pierce-only vitals 
 // fells the wood or opens the drowned. Not every boss is equal. The Drowned
 // God is not here and never falls this way.
 export const BIG_VITALS: Record<string, { by: "point" | "edge" | "blunt"; oneIn: number }> = {
+  "the-alderman":              { by: "blunt", oneIn: 2700 },  // as the forgotten king
+  "the-bridge-holder":         { by: "point", oneIn: 2600 },  // 1 in 150 fights, ~17 hits, as the kings
   // the cave's creatures (mig 409, 2026-11-24)
   "stone-sleeper":             { by: "point", oneIn: 2500 },  // as the great devil crab: a point between the folds of its hide
   "rat-king":                  { by: "point", oneIn: 1500 },  // 1 in 100, ~15 hits: the first boss, the easiest throat
@@ -12066,9 +12440,10 @@ export const MATERIAL_BONE = new Set([
 export const MATERIAL_WOOD = new Set([
   "lopped-stave", "quarterstaff", "masons-mallet", "splintered-cudgel",
   "studded-maul", "the-long-crossing",
-  "battered-buckler", "coppice-hurdle", "lashed-plank-shield", "the-turnpike",
+  "battered-buckler", "coppice-hurdle", "lashed-plank-shield", "the-turnpike", "shutter-board", "town-door", "post-driver",
   "tail-board-targe", "bog-pearl-targe", "iron-bound-shield",
   "longbrand", "pine-brand", "tar-brand",
+  "beaters-stave", "bronze-faced-shield", "root-woven-hat", // the bronze is a skin on a board, and never rusts (2026-12-23)
 ]);
 export const MATERIAL_HIDE = new Set([
   "boiled-cuirass", "cutters-jerkin", "thick-hide-jack", "white-hide-coat",
@@ -12093,7 +12468,10 @@ export const MATERIAL_HIDE = new Set([
   // leather and hide that fell through to steel until 2026-12-02
   "cougar-hide-cloak", "brood-hide-jack", "clay-stiff-apron", "hound-leather-boots",
   "leather-hard-hat", "bat-leather-hood", "swallowed-boots",
+  "gaze-hide-gaiters", "gaze-hide-mantle", "hind-hide-boots", "sunday-boots", "skinners-cap",
   "slab-soled-boots", // hide on stone soles; the upper is what fails (mig 421)
+  // the six places (2026-12-23); the apron's plates are lead, and it is the leather that goes
+  "hauling-jerkin", "wildfowlers-boots", "badger-hide-jack", "mane-lash", "dam-hide-treads", "leaded-apron",
 ]);
 export const MATERIAL_CLOTH = new Set([
   "the-cold-lining", // legendary.ts: straw packed under waxed linen
@@ -12111,6 +12489,8 @@ export const MATERIAL_CLOTH = new Set([
   "oilskin-cape", "reed-thatch-cape", "still-water-shroud", "tattered-cloak",
   "shepherds-mantle", "fleece-lined-jack", "oilskin-jack", "carriers-jack",
   "cargo-coat", "storm-cloak", "hill-mantle",
+  "cord-wound-jack", "bellmans-coat", "the-aldermans-hat",
+  "tarred-net-cape", "foresters-cloak",
 ]);
 // ...and everything not named above is steel or iron, which is the great
 // majority of the armoury and the honest default for a fortress. A piece that
@@ -12134,6 +12514,7 @@ export const MATERIAL_DAMP: Record<string, number> = {
 // between a wanderer's steel blade and one of these rings through the wall as
 // steel on steel, where any other fight is dull blows.
 export const STEEL_FIGHTERS = new Set([
+  REIVER,
   "skeleton", "bone-knight", "cutthroat", "wayman", "the-cook", "the-woodward",
   "digger", "the-overman", "the-sapper", "the-bellfounder",
   "warden", "warden-surface", "warden-captain", "the-long-warden", "last-watchman", "rag-and-bone",
@@ -12736,7 +13117,7 @@ export const BOSS_ROUSE_ODDS = 0.1;
 // surface minus the mountain: road news travels the roads, and the tops are
 // above all of it. "gate" is here so the fortress's own three doors hear it —
 // the other eleven gatehouses band as their own region and are already covered.
-export const ROAD_HEARD_BANDS = new Set<string>(["gate", "road", "out", "den", "wood", "crossing"]);
+export const ROAD_HEARD_BANDS = new Set<string>(["gate", "road", "out", "den", "wood", "crossing", "north"]);
 export const SEA_CREST_NORMAL = 2;   // an ordinary tide tops out at half flood...
 export const SEA_CREST_SPRING = 3;   // ...and a spring takes the half-tide post and the weed flat
 // THE SEA HAS NO CLOCK OF ITS OWN (rome, 2026-08-11: it "changes too fast").
@@ -12810,7 +13191,7 @@ export const FOOD_SPOIL_HEAL_MULT = 0.5;              // spoiled food is HONEST:
 // going soft and grey in a pack in two and a half hours. They are separated out
 // only so the fire can refuse them in words that are true of them (a mast has
 // not "been through a barrel"); everywhere else they are simply FOOD_KEEPS.
-export const NATURAL_KEEPS = new Set(["gull-egg", "beech-mast", "hazelnuts"]);
+export const NATURAL_KEEPS = new Set(["gull-egg", "beech-mast", "hazelnuts", "honeycomb"]);
 // Water does not go off — melt-water keeps for the same reason well-water does
 // (268). The berries are NOT here: they are picked fruit and they spoil.
 export const FOOD_KEEPS = new Set(["smoked-haunch", "salt-fish", "hardtack", "well-water", "melt-water", "dried-meat", ...NATURAL_KEEPS]);
@@ -12917,6 +13298,9 @@ export const CURE_RECIPES: Record<string, string> = {
   "hare-carcass": "dried-meat",    // 7 → 8, keeping
   "stone-hog-haunch": "smoked-haunch", // the bottom floor's pig (mig 415), a haunch like any other
   "grubbet-haunch": "dried-meat",  // the cave's (mig 410): a burrower the size of a rabbit, the rat's call (4 → 8, keeping)
+  // the downs and the lake (2026-12-23): small and lean dries, and the great bird smokes
+  "rabbit-carcass": "dried-meat",  // 6 → 8
+  "wild-duck":      "dried-meat",  // 7 → 8
 };
 // ---- the fire: a catch cooked where you caught it -------------------------
 //
@@ -12960,6 +13344,7 @@ export const COOK_RECIPES: Record<string, string> = {
   "gull-egg":       "roast-egg",      //  6 -> 11
   // THE EAST ROAD'S (mig 189).
   "river-trout":    "grilled-trout",  // 14 -> 19
+  "lake-char":      "grilled-char",   // 18 -> 24, and only ever off the boat (lake.ts)
   // AND THE OLD WATERS, because a verb that cooked the new catch and refused
   // the fortress's own would be a verb with a date in it. Nothing about these
   // three changes — no stat moves, no table is touched; they simply gain the
@@ -13132,6 +13517,30 @@ export const AMBIENCE: Partial<Record<Region, string[]>> = {
   // being told that nothing grows at this height. They have moved to the `high`
   // quarter, which owns them (QUARTER_AMBIENCE, detail.ts); the six tiers each
   // have their own voice now and this is the fallback under all of them.
+  // THE NORTH ROAD (2026-12-22): an old road that people still use, open country
+  // either side of it, and nobody in sight. True on heath, chalk, field and shore.
+  north: [
+    "The wind comes over the open ground from a long way off, and has met nothing on the way.",
+    "Somewhere ahead a bird goes up, scolding, and comes down again further on.",
+    "Something has crossed the ground here on four feet, not long ago, in no hurry.",
+    "A long way off a dog barks twice, and nobody tells it to stop.",
+    "The grass leans over all together, and stands up again a piece at a time.",
+    "For a moment you hear feet behind you. They are yours, coming back off a bank.",
+    "Something small goes to ground close by, and a little earth runs in after it.",
+    "It is a big country, and very little of it is looking at you.",
+  ],
+  // GOODLEAVE: a town with a town on top of it, and everybody still in. It has to
+  // be true of the dark streets, the church, the lofts and the open deck alike.
+  goodleave: [
+    "Timber creaks under a weight, and then creaks again a little further along.",
+    "Somewhere below you a door is tried, gently, and found to be tied.",
+    "Dust comes down in a thin line, as it does when somebody crosses the floor above.",
+    "A rope takes up its slack somewhere, and holds.",
+    "Somebody coughs, politely, a room or two away. Nobody answers.",
+    "The whole town settles a little on its posts, and is quiet again.",
+    "There is a smell of cold tallow and old blankets.",
+    "Something knocks on wood, three times, evenly. It does not sound as though it wants an answer.",
+  ],
   // THE CAVE UNDER THE WOOD (2026-11-22): what is true in every room of it. The
   // air moves, always up and always cold; the rock is silent and the dark is not.
   cave: [
@@ -13361,6 +13770,45 @@ export const REST: Partial<Record<Region, RestFlavor>> = {
       "You sit on the tideline and let the tide go up or down, in no hurry either way — any effort ends it.",
     ],
   },
+  // THE NORTH ROAD (2026-12-22): heath, downs, plough, common and levels, so only what
+  // is true on all of them - open ground, a bank or a wall somewhere, and the road going by.
+  north: {
+    hurt: [
+      "You get down out of the wind and let your wounds close, slowly — any effort ends it.",
+      "You sit with your back to whatever there is and breathe until the ache goes off a little — any effort ends it.",
+      "You lower yourself to the ground and hold still. Blood stops where it was running — any effort ends it.",
+      "You sit with your knees up and your head down, and let the shaking pass. It mends, barely — any effort ends it.",
+      "You find the lee side and stay in it. The hurt draws in, a little at a time — any effort ends it.",
+      "You settle where you are, with the way you came in sight, and let the body patch what it can — any effort ends it.",
+    ],
+    whole: [
+      "You sit down with nothing left to mend, and look along the way you have still to go — any effort ends it.",
+      "You get down out of the wind, whole, and let your legs have their rest — any effort ends it.",
+      "You sit a while. Nothing hurts. Somebody has sat here before you, by the feel of it — any effort ends it.",
+      "You settle, unhurt, and listen to a great deal of open country with nobody in it — any effort ends it.",
+      "You put your back to whatever there is and go still, in no hurry — any effort ends it.",
+      "You take the weight off your feet, whole, and watch the way you came — any effort ends it.",
+    ],
+  },
+  // Goodleave: a shut town, dark under and bare on top. The quiet does not mean empty.
+  goodleave: {
+    hurt: [
+      "You sit down with your back to something solid and let your wounds close, as quietly as they will — any effort ends it.",
+      "You lower yourself down and breathe through your mouth, and the ache goes off a little — any effort ends it.",
+      "You draw your feet in and hold still. Blood stops where it was running — any effort ends it.",
+      "You sit with your weapon across your knees and your back covered. It mends, barely — any effort ends it.",
+      "You settle, and listen, and nothing answers. The hurt draws in slowly — any effort ends it.",
+      "You get your back into a corner and let the shaking pass — any effort ends it.",
+    ],
+    whole: [
+      "You sit down, whole, and find you are being quiet without having decided to — any effort ends it.",
+      "You settle with nothing left to mend, and listen to a town with its doors shut — any effort ends it.",
+      "You put your back to something solid and go still. Nothing hurts. Nothing moves either — any effort ends it.",
+      "You sit where somebody else has sat, by the wear of it, and give your legs their rest — any effort ends it.",
+      "You lower yourself down, unhurt, and keep one eye on the way in — any effort ends it.",
+      "You rest, whole, and try not to count the doors — any effort ends it.",
+    ],
+  },
 };
 // THE GROUND UNDERFOOT (flavor audit). What a body, a drop, a boot or a pool of
 // blood meets here, by band. Phrases are chosen to read after "on", "across",
@@ -13379,6 +13827,8 @@ export const GROUND: Partial<Record<Region, string[]>> = {
   mountain: ["the rock", "the scree", "the bare stone"],
   den: ["the grass", "the packed earth", "the turf"],
   crossing: ["the shingle", "the wet shingle", "the tideline mud"],
+  north: ["the turf", "the packed earth", "the short grass"],
+  goodleave: ["the boards", "the old paving", "the dust"],
 };
 // What a blade can leave a mark on, by band — carve's "into the X". Stone and
 // wall in the fortress, bark in the wood, timber and doorposts in the den,
@@ -13394,6 +13844,8 @@ export const CARVE_MEDIUM: Partial<Record<Region, string[]>> = {
   mountain: ["the rock", "a boulder"],
   den: ["a doorpost", "a timber", "the soft stone"],
   crossing: ["a stake", "the dressed stone", "driftwood"],
+  north: ["a gatepost", "the bank stone", "a fence rail"],
+  goodleave: ["a doorpost", "a beam", "the soft stone"],
 };
 // The trace a rester leaves on the ground, by band — a patch of floor is a
 // dungeon idea; a wood remembers you differently.
@@ -13408,6 +13860,8 @@ export const REST_TRACE: Partial<Record<Region, string[]>> = {
   mountain: ["A hollow in the scree is smoothed, sat in not long ago."],
   den: ["A patch of grass by a wall is pressed flat, sat in not long ago."],
   crossing: ["A place on the shingle is kicked flat, sat in not long ago."],
+  north: ["A place out of the wind is pressed flat, sat in not long ago."],
+  goodleave: ["A place by the wall is rubbed clear of dust, sat in not long ago."],
 };
 // A flung or fumbled thing striking the ground, by band — the SOUND, not just
 // the surface. {w} = the flung thing's name. A soft band thuds or skitters; it
@@ -13431,6 +13885,8 @@ export const THROW_LAND: Partial<Record<Region, string[]>> = {
   mountain: ["{w} cracks against the rock", "{w} skitters down the scree"],
   den: ["{w} thuds into the grass", "{w} cracks against a wall"],
   crossing: ["{w} clatters across the shingle", "{w} grinds into the wet shingle"],
+  north: ["{w} thuds into the turf", "{w} clips a stone and spins off across the ground"],
+  goodleave: ["{w} cracks against a beam", "{w} clatters away across the floor"],
 };
 // The room-wide sound of falling metal, by band — broadcast with {dir} to the
 // sockets around the drop.
@@ -13445,6 +13901,8 @@ export const METAL_FALL: Partial<Record<Region, string[]>> = {
   mountain: ["Metal clatters on rock, {dir}."],
   den: ["Metal thuds into the earth, {dir}."],
   crossing: ["Metal clatters on the shingle, {dir}."],
+  north: ["Metal thuds onto turf, {dir}.", "Metal clips a stone, {dir}."],
+  goodleave: ["Metal clatters, {dir}, and goes on longer than it should.", "Something iron hits a floor, {dir}."],
 };
 // A ROOM'S SURFACE IS A FACT ABOUT THE ROOM, NOT A DIE ROLL. These two started
 // out as pick() and it was wrong for what reads them: traceLines runs on every
@@ -13468,23 +13926,25 @@ function surfaceIdx(roomId: string, len: number): number {
   return Math.abs(h) % len;
 }
 // The band's surface word for THIS room; falls back to the dungeon's stone.
-export function groundWord(region: Region, roomId: string): string {
-  const pool = GROUND[region] ?? GROUND.upper!;
+export function groundWord(region: Region, roomId: string, boat = false): string {
+  const lake = lakeWords.under(roomId, boat); // out in the boat, or on the ice (lake-words.ts)
+  if (lake) return lake;
+  const pool = GROUND[wordsOf(roomId, region) as Region] ?? GROUND.upper!;
   return pool[surfaceIdx(roomId, pool.length)];
 }
 // What a blade marks in THIS room — the same doorpost every time you come back.
 export function carveMedium(region: Region, roomId: string): string {
-  const pool = CARVE_MEDIUM[region] ?? CARVE_MEDIUM.upper!;
+  const pool = CARVE_MEDIUM[wordsOf(roomId, region) as Region] ?? CARVE_MEDIUM.upper!;
   return pool[surfaceIdx(roomId, pool.length)];
 }
 // A flung thing's landing, named: "your axe cracks against the paving".
-export function throwLand(region: Region, name: string): string {
-  return pick(THROW_LAND[region] ?? THROW_LAND.upper!).replace("{w}", name);
+export function throwLand(region: Region, name: string, roomId = ""): string {
+  return pick(lakeWords.lands(roomId) ?? THROW_LAND[region] ?? THROW_LAND.upper!).replace("{w}", name);
 }
 // The metal-fall sound a room hears. {dir} is left in — roomSound fills it per
 // listener, because the direction is different for every room that hears it.
-export function metalFall(region: Region): string {
-  return pick(METAL_FALL[region] ?? METAL_FALL.upper!);
+export function metalFall(region: Region, roomId = ""): string {
+  return pick(lakeWords.metal(roomId) ?? METAL_FALL[region] ?? METAL_FALL.upper!);
 }
 // WHERE YOU DROWN WITH NO WATER IN YOU (see VITALS_KILLS, the lung). One phrase
 // per band, and every one of them keeps the joke the plain surface word lost.
@@ -13501,6 +13961,8 @@ export const DROWN_GROUND: Partial<Record<Region, string>> = {
   mountain: "on dry rock, in air too thin to have drowned anybody",
   den: "on dry grass, in somebody's old street",
   crossing: "on dry shingle, with a mile of water going past behind you",
+  north: "on dry turf, with the road going by",
+  goodleave: "on dry boards, in a town that shut its doors to keep things out",
 };
 export function drownGround(region: Region): string {
   return DROWN_GROUND[region] ?? DROWN_GROUND.upper!;
@@ -13517,6 +13979,8 @@ export const FOOTFALL: Partial<Record<Region, string[]>> = {
   mountain: ["Scree shifts under your foot", "A stone turns under your boot"],
   den: ["Grass rustles under your foot", "Gravel grits under your boot"],
   crossing: ["Shingle grits under your foot", "Shell cracks under your boot"],
+  north: ["Dry grass gives under your foot", "A stone turns under your boot"],
+  goodleave: ["A board speaks under your foot", "Grit cracks under your boot"],
 };
 export function footfall(region: Region): string {
   return pick(FOOTFALL[region] ?? FOOTFALL.upper!);
@@ -13534,6 +13998,8 @@ export const HEARD_EMPTY: Partial<Record<Region, string[]>> = {
   mountain: ["nothing — wind off the rock, and the cold under it", "nothing — the wind, and stone settling somewhere above"],
   den: ["nothing — grass, and somewhere a shutter or a hurdle knocking on its own", "nothing — the grass, and a shutter answering itself down the street"],
   crossing: ["nothing — water, and the tide going one way or the other", "nothing — the water moving, and a bird a long way out"],
+  north: ["nothing — wind, and a bird a long way off", "nothing — the wind over open ground, and your own breath"],
+  goodleave: ["nothing — a rope creaking somewhere, and then not", "nothing — a shut town, and your own held breath"],
 };
 // The dust your OWN light wakes: carried into a naturally-dark room the dark has
 // held a long time, a flame catches what the dark hid — motes turning in the
@@ -13828,7 +14294,7 @@ export const SEAMLESS_RECONNECT_MS = 45_000; // a re-weave THIS fast is invisibl
 // gate.wallCarve — the one wall in the world worth writing on.)
 export const GATEHOUSE_BARRED = new Set([
   "go", "attack", "throw", "get", "drop", "fish", "dive",
-  "unlock", "listen", "shout", "light", "wash",
+  "unlock", "listen", "shout", "light", "wash", "touch",
 ]);
 // Verbs that take NO argument. In the gatehouse the input line is a mouth, so a
 // no-arg command with words after it was never a command — "i am trying to quit"
@@ -13890,7 +14356,7 @@ export const GATEHOUSE_AMBIENT_CEILING_MS = 300_000; // and never later than 5 (
 // is what puts a gatehouse sitter with the ground they came in from.
 export const FORTRESS_BANDS = new Set<string>(["gate", "upper", "deep"]);
 // And the surface's own news, for the things that happen out here.
-export const SURFACE_BANDS = new Set<string>(["gate", "out", "road", "wood", "mountain", "den", "crossing"]);
+export const SURFACE_BANDS = new Set<string>(["gate", "out", "road", "wood", "mountain", "den", "crossing", "north", "goodleave"]);
 // THE WOOD'S HOWL STOPS AT THE FORTRESS (2026-12-13). The "gate" band is the
 // fortress's own two gates (every other gate has a region of its own), so the
 // full-moon howl reached the fortress gatehouses: everywhere on the surface
@@ -13923,14 +14389,15 @@ export const DEEP_HEARD_BANDS = new Set<string>(["gate", "upper", "warrens"]);  
 // for somewhere unbuilt. What shipped sits ~69 out, three times the wood and
 // half again the crossing, the farthest ground in the world from this bell. A
 // hand-bell in a cote does not reach it, and it read wrong from up there in play.
-export const KEEP_HEARD_BANDS = new Set<string>(["gate", "out", "road", "wood", "den", "crossing", "deep", "warrens"]);
-export const FEN_HEARD_BANDS = new Set<string>(["gate", "wood", "mountain", "den", "crossing"]); // the fen's lights, to the rest of the surface
+// THE NORTH ROAD DOES (2026-12-22): it passes seven squares north of the cote.
+export const KEEP_HEARD_BANDS = new Set<string>(["gate", "out", "road", "wood", "den", "crossing", "deep", "warrens", "north"]);
+export const FEN_HEARD_BANDS = new Set<string>(["gate", "wood", "mountain", "den", "crossing", "north"]); // the fen's lights, to the rest of the surface
 // The keeper's chalk, out to where the hunters are — AND to the gates, which is
 // where it is written (2026-08-21). The line reads "Word comes up from the gate"
 // and the fortress's own three gatehouses were the only doors in the world that
 // never got it: they band as "gate", which was missing here, while the other
 // eleven band as their own region and had it all along.
-export const WANT_HEARD_BANDS = new Set<string>(["gate", "road", "wood", "mountain", "den", "crossing"]);
+export const WANT_HEARD_BANDS = new Set<string>(["gate", "road", "wood", "mountain", "den", "crossing", "north"]);
 export const GLOAM_HEARD_BANDS = new Set<string>(["gate", "upper", "deep", "warrens"]); // the walking dark: the whole fortress notices a room go out
 
 // WHAT A REGION IS CALLED, in one place. The map frame and the wall chart each
@@ -13951,6 +14418,8 @@ export const REGION_LABELS: Record<string, string> = {
   mountain: "The Mountain",
   crossing: "The Crossing",
   cave: "The Cave", // under the wood (2026-11-22)
+  north: "The North Road", // the first new country (2026-12-22)
+  goodleave: "Goodleave", // the town on the hill in it
 };
 
 // THE HAMLETS ARE GREEN ON THE MAP (rome, 2026-11-04), as Assart End is: the
@@ -13977,7 +14446,7 @@ for (const id of SALT_HAMLET_ROOMS) HAMLET_CAPTIONS[id] = "salthamlet";
 for (const id of SHIELING_HAMLET_ROOMS) HAMLET_CAPTIONS[id] = "shieling";
 
 export const MAP_BAND_OF: Record<string, number> = {
-  sky: 0, out: 1, gate: 1, road: 1, wood: 1, mountain: 1, den: 1, crossing: 1, upper: 2, warrens: 3, deep: 4,
+  sky: 0, out: 1, gate: 1, road: 1, wood: 1, mountain: 1, den: 1, crossing: 1, north: 1, goodleave: 1, upper: 2, warrens: 3, deep: 4,
 };
 
 // ---- WHAT THE KEEPER TELLS YOU: each region's story, across the hatch ------
@@ -14124,6 +14593,24 @@ export const GATE_TELLINGS: Partial<Record<Region, string[]>> = {
     "\"So the free one outlasted the three that charged, and the water has all four of them in the end regardless.\" He sets the rag down. \"It still charges. It just stopped taking pennies.\"",
     "He looks back out at the water. \"Four ways over, once,\" he says. \"Ford, causey, ferry, bridge.\"",
   ],
+
+  // UNTHANK (2026-12-22, new-countries-plan.md). The only gatehouse in the world with
+  // neighbours, and the only telling that is mostly about them: what the town is called,
+  // who it let in, who did not let anybody in, and what people here do not ask him.
+  north: [
+    "The rag goes round the inside of a cup. \"Unthank,\" says the keeper. \"People ask. They think it is a complaint.\"",
+    "\"It is a word for ground nobody gave you. You came, you put up a wall, you grew something, and no lord ever signed for it. You held it without thanks to anybody.\" The cup is set down. \"There is one like it in most counties. This one kept the name on purpose.\"",
+    "\"So when they came up the road from the strip with their beds on their backs, there was a meeting about it, out on the grass. It did not take long. Somebody stood on the stump and asked who in this town had ever had leave to be here.\"",
+    "\"Those are the houses at the east end. You can tell them. The roofs are not all the one height. They were built by whoever was standing nearest, out of what there was.\"",
+    "\"They do not talk about what they left. They ask you if it is over. You will have been asked.\" A pause. \"Nobody has minded, so far, what you said.\"",
+    "\"The hill had leave.\" The rag stops. \"Goodleave. Charter, wall, a bell you could hear at the river. They came down on market days in good coats, and bought, and were civil. There was never any harm in them.\"",
+    "\"Then the people came up the road, and one market nobody came down. A boy was sent up with the eggs they had ordered. He found the gates tied. Not barred. Tied, with cord, on the inside, over and over.\" Something is moved along the shelf. \"He left the eggs.\"",
+    "\"There were lights up there for a good while after. In the windows first, then only high up, then the one. Somebody here used to put a lamp in the bar loft of a night, so they would see it. Nobody ever said who, and the lamp was never answered.\"",
+    "\"The dogs were theirs. Those tall ones on the downs. They ran hares with them, Sundays, in a long line, and a man on foot to hold the coats. The dogs were out when the gates were tied.\" The rag starts again. \"They sat along the wall a week. Then they went and saw to themselves.\"",
+    "\"There was no toll on that bridge. The hill put up the money and this town put up the backs, and the one thing written on it was that it was paid for. So anybody who tells you there has always been a man on it with his hand out has not been here long.\"",
+    "\"I have the back kitchen of a house with a house on either side. I can hear next door's clock. They leave a loaf on the step, and they scrub the step, and in all this time there is not one of them has asked where I go.\" A cup is held up to what light there is. \"I think well of them for it.\"",
+    "\"Unthank,\" the keeper says. \"People ask.\"",
+  ],
 };
 
 // ---- THE RARE ASIDE (2026-08-29) --------------------------------------------
@@ -14201,6 +14688,7 @@ export const SHOP_LEANS: Record<string, ReadonlySet<string>> = {
   wood:     new Set(["split-wood", "kindling-hatchet", "rusty-billhook", "quarterstaff", "boar-spear", "felt-soled-boots", "hide-wound-boots", "hunters-journal"]),
   crossing: new Set(["oilskin-jack", "short-spear", "pitted-spear", "hound-leather-boots", "bone-offcuts"]),
   mountain: new Set(["shepherds-mantle", "wolfskin-cloak", "hide-cloak", "thick-hide-jack", "ironshod-boots", "leather-offcuts"]),
+  north:    new Set(["leather-offcuts", "linen-strips", "short-spear", "strapped-baldric", "carriers-jack", "thick-hide-jack", "hide-wound-boots"]), // what Unthank makes: hides, linen, straps
 };
 export const SHOP_LEAN_OFF_WEIGHT = 0.25; // a leaning piece is picked off the shelf a quarter as often
 export const SHOP_LEAN_MAT_MULT = 1.5;    // and a leaning material's shelf holds half again as many
@@ -14215,6 +14703,7 @@ export const ARC_BAND: Record<string, Region | null> = {
   carrier: "road",
   clouddown: "mountain", scree: "mountain", shadow: "mountain",
   sea: "crossing", lights: "crossing",
+  tollwalk: "north", market: "north", townwakes: "north", bighunt: "north", bigraid: "north", moundsopen: "north", lakeice: "north", // the hill is Unthank's neighbour, and has no keeper
   pack: "den", fever: "den", "fever-strand": "crossing", "fever-hill": "mountain", "fever-fortress": "gate",
 };
 // Two each. He is a man leaning on a counter, not a lecturer: one line that says
@@ -14236,6 +14725,35 @@ export const ARC_BAND: Record<string, Region | null> = {
 // paid at a place you had to walk to. He simply never explains how he comes to
 // know it, and nobody has ever got that out of him.
 export const ARC_TELLINGS: Record<string, string[]> = {
+  // ---- the north ----
+  tollwalk: [
+    "\"He is off his bridge.\" The rag does not stop. \"He walks up now and then as far as the bar, and takes what is left out for him, and walks back. You can turn round and go the other way. He does not run.\"",
+    "\"Three of them on the road tonight.\" A cup goes on the shelf. \"Which is three fewer at the river.\"",
+  ],
+  market: [
+    "\"You can hear that.\" It comes through the shutter like weather. \"Trestles. They will be at it until the light goes, and there will be a goose loose before then. There always is.\"",
+    "\"The skinner is in a good mood. It is the one day he does not turn anything over and hand it back.\"",
+  ],
+  townwakes: [
+    "The rag has stopped. \"Listen.\" There is only the street. \"No. You would have to be nearer the hill. They are up, that is all. They will be going round the shops.\"",
+    "\"If you are up there while they are about, I would mind my manners.\" A long pause. \"They are only people having a day. It is when somebody spoils it.\"",
+  ],
+  bighunt: [
+    "\"Horns.\" The rag stops. \"They will have the old stag up. He comes out by the beeches and goes the whole length of the road, and I have never seen him turn off it.\"",
+    "\"He is a different beast without the trees.\" A cup goes down. \"On the downs there is nothing for him to be behind. He can run, and that is all he can do, and there is an end to running.\"",
+  ],
+  bigraid: [
+    "\"Two lots of them, tonight. One over each wall.\" The shutter comes down an inch. \"They only ever want pigs. It is what happens to the ricks that I mind about.\"",
+    "\"If they go home with nothing the farms will not know what to do with themselves.\" The rag goes round. \"They will be giving it away down there. It wears off.\"",
+  ],
+  moundsopen: [
+    "The rag has stopped. \"They are up. All of them at once. They go and stand round that cross, and I could not tell you what for.\"",
+    "\"There is nobody at home in any of the mounds just now.\" A long pause. \"I am not telling you anything by that. They do go back.\"",
+  ],
+  lakeice: [
+    "\"The lake has gone over.\" A cup is set down, very lightly. \"You can walk to the island. Take your time about what you carry, and do not take your time about anything else.\"",
+    "\"Hear that?\" There is nothing to hear. \"That is it talking. While it is talking it is all right. It is when the snow goes that I would be somewhere else.\"",
+  ],
   // ---- the sky, which belongs to every gate ----
   rain: [
     "\"Rain the rest of tonight.\" The rag does not stop going round the cup. \"Take it as a kindness if you are the one doing the following. It puts every scent out and every sound down, and it washes a man's hands for him besides.\"",
@@ -14461,6 +14979,8 @@ export const GATEHOUSE_ROOM: Partial<Record<Region, string>> = {
   wood: "A hut of split timber, warm and close, the walls still going sticky where the fire gets at them. The keeper's hatch is shut in the far wall; a bench runs under it, and the fire keeps its coals. The wood stands on the other side of the door, right up against the walls, and it does not come in.",
   crossing: "A house of tarred board set above the tideline, warm and close and dry, which is the whole of its argument. The keeper's hatch is shut in the far wall; a bench runs under it, and the fire keeps its coals. The water is on the other side of the door, going out or coming in, and the door knows the difference.",
   mountain: "A turf-roofed room dug back into the hillside, low enough to hold its heat and warmer than it has any right to be. The keeper's hatch is shut in the far wall; a bench runs under it, and the fire keeps its turf. The mountain is on the other side of the door: a long way down, and a longer way up, and neither of them going anywhere.",
+  // Unthank (2026-12-22): the only gatehouse with neighbours.
+  north: "The back kitchen of a town house, warm and close, with a low ceiling and a stone sink. The keeper's hatch is shut in the far wall; a bench runs under it, and the fire keeps its coals. The street is on the other side of the door, and through the wall on either hand there are other people's houses, with other people in them.",
 };
 
 // THE FEAST IS IN THE WORDS AS WELL AS THE PICTURE (2026-11-21). The page
@@ -14565,6 +15085,14 @@ export const GATEHOUSE_BAND_AMBIENCE: Partial<Record<Region, string[]>> = {
     "The fire is turf and does not crack or spit — it sits there being warm, patiently.",
     "Cold comes off the stone at your back however long the fire has been going.",
     "The door has been hung to open inward, on account of the drifts.",
+  ],
+  north: [
+    "Through the wall somebody next door drops a pan, and says a word about it.",
+    "Feet go by in the street, slow down at the door, and go on.",
+    "A string of onions hangs by the sink, and one has been used since you last looked.",
+    "Somebody has left a loaf on the sill, in a cloth, and has not knocked.",
+    "The wall by the fire is warm on this side and, from the sound of it, there is a chair against the other.",
+    "A strap has been left on the table half stitched, with the awl standing in it.",
   ],
 };
 
@@ -14745,6 +15273,12 @@ export const FEED_REST_CAUGHT: string[] = [
 // with the first. Variants that earn their own look (the devil crab's filed
 // pale edge, the bull seal's scarred neck) still vary within it.
 export const MORPHS: Record<string, string[]> = {
+  // the hunting forest and the downs (places-life.ts)
+  ...WILD_MORPHS,
+  // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
+  ...GAZE_MORPHS,
+  ...TOLL_MORPHS, // the men on the bridge (tollmen.ts)
+  ...LEAVE_MORPHS, // Goodleave's own (goodleave.ts)
   // THE SHORE. A crab is the most variable animal out here — no two shells the
   // same, and half of them wearing something that is not shell at all.
   "wrack-crab": [

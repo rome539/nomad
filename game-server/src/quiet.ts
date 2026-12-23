@@ -14,6 +14,9 @@
 import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
 import type { MobTemplate } from "./world";
+import * as tollmen from "./tollmen";
+import * as goodleave from "./goodleave";
+import * as wildPlaces from "./wild-places";
 import * as ai from "./ai";
 import * as groups from "./groups";
 import { markHunger } from "./hungerlog";
@@ -38,7 +41,7 @@ export function beatsIn(ms: number): number {
 function mayWander(c: Creature, tmpl: MobTemplate): boolean {
   return (!bossStands(tmpl) || !!PATROLS[tmpl.id]) && c.hp >= tmpl.max_hp * FLEE_BELOW
     && !BROODERS.has(c.templateId) && (!DROWNERS.has(c.templateId) || WALKING_DEAD.has(c.templateId))
-    && !SENTINELS.has(c.templateId) && (!AGGRESSIVE.has(c.templateId) || ai.walksAnyway(c)) && !ROOTED.has(c.templateId);
+    && !tollmen.atPost(c) && !goodleave.stays(c) && !wildPlaces.stays(c) && !SENTINELS.has(c.templateId) && (!AGGRESSIVE.has(c.templateId) || ai.walksAnyway(c)) && !ROOTED.has(c.templateId);
 }
 
 // One animal from `from` to `to`. `replay` is the night replay: its hours have

@@ -27,11 +27,12 @@ import {
   CATCHES_ONLY_ON, DIGGERS_FACES, MINE_MIN_MS, MINE_MAX_MS, STRIKE_MIN_MS, STRIKE_MAX_MS,
 } from "./zone-data";
 import { GROUND_OF } from "./mountain-ground";
+import { QUARRY_MINE } from "./north-places";
 
 // A blow this long after his last one is the first of a new fight.
 const FIGHT_GAP_MS = 60_000;
 const inCave = (z: ZoneDO, roomId: string): boolean => z.regionOf(roomId) === "cave";
-const MOUTHS = new Set(CAVE_GROUND.mouth);
+const MOUTHS = new Set(CAVE_GROUND.mouth), MINE = new Set(QUARRY_MINE);
 
 /** Every creature within `reach` rooms of `roomId` (the room itself included). */
 function near(z: ZoneDO, roomId: string, reach: number, kinds: Set<string>): Creature[] {
@@ -184,8 +185,8 @@ export function landed(z: ZoneDO, creature: Creature, tmpl: MobTemplate, victim:
   }
 }
 
-/** Put out what the victim carries: an open flame, or a lantern only if `lantern`. */
-export function takeLight(z: ZoneDO, s: Session, tmpl: MobTemplate | null, lantern: boolean): boolean {
+/** Put out what the victim carries: an open flame, or a lantern only if `lantern`. `say`: in words of its own. */
+export function takeLight(z: ZoneDO, s: Session, tmpl: MobTemplate | null, lantern: boolean, say?: { torch: string; lantern: string }): boolean {
   if (!z.carriesLight(s) || s.litSource === "brand") return false;
   const was = s.litSource;
   if (was === "lantern" && (!lantern || steadyLit(s))) return false; // the lamp-man's own lamp: no blow puts it out
@@ -193,7 +194,7 @@ export function takeLight(z: ZoneDO, s: Session, tmpl: MobTemplate | null, lante
   s.litUntil = undefined; s.litSource = undefined; s.litRow = undefined; s.torchWarned = false;
   const dark = !z.outOfWorld(s) && !z.litFor(s) ? " The dark closes in." : "";
   const who = tmpl ? cap(tmpl.name) : "Something";
-  z.send(s, was === "lantern"
+  z.send(s, say ? (was === "lantern" ? say.lantern : say.torch) + dark : was === "lantern"
     ? `${who} knocks the lantern's shutter closed in your hand.${dark}`
     : `${who} goes through the flame, and the torch gutters out.${dark}`, "dmgin");
   z.sendStatus(s);
@@ -337,8 +338,9 @@ function flightTurn(z: ZoneDO, c: Creature, now: number): void {
   if (way === c.flying) return;
   c.flying = way;
   if (way === "out") {
+    // the quarry's own go out by the Adit, and no further
     let best: string | undefined, d = Number.POSITIVE_INFINITY;
-    for (const m of MOUTHS) { const dm = z.roomDist(c.roomId, m); if (dm < d) { d = dm; best = m; } }
+    for (const m of c.home && MINE.has(c.home) ? ["the-adit"] : MOUTHS) { const dm = z.roomDist(c.roomId, m); if (dm < d) { d = dm; best = m; } }
     if (best) sendTo(c, best, now);
   } else if (way === "home" && c.home) sendTo(c, c.home, now);
 }

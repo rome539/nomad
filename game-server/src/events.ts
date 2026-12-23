@@ -1,7 +1,13 @@
 import { WOOD_GROUND } from "./wood-ground";
+import { LAKE_FISH } from "./north-places";
+import * as lakeIce from "./lake-ice";
 import * as lore from "./lore";
 import * as chronicle from "./chronicle";
 import * as caveShift from "./cave-shift";
+import * as bridge from "./bridge";
+import * as lake from "./lake";
+import * as northEvents from "./north-events";
+import { LOW_LEVELS } from "./north-life";
 import { hpLabel } from "./util";
 // Room events — the world's weather. The law, for every event this file will
 // ever hold: TELEGRAPH -> ACTIVE -> AFTERMATH, nothing hits a player the world
@@ -159,6 +165,12 @@ const POOL: [string, number, string][] = [
   // world's WORD for the drake leaving rather than the reason it left. Nothing
   // else claims the mountain band, so taking it out of the draw costs the pool
   // nothing and frees the roll to spend every ticket on ground that has weather.
+  // THE NORTH (2026-12-22, north-events.ts): the toll-men's walk and a market day on the
+  // road's ground, and the town that wakes, up in Goodleave on its own.
+  ["tollwalk", 2, "north"], ["market", 2, "north"], ["townwakes", 2, "goodleave"],
+  // ...and three of its places' (2026-12-23): the hunt across the forest, reivers over both
+  // walls of the farms, and the mounds open. The lake's ice is the snow's, and is not drawn.
+  ["bighunt", 2, "north"], ["bigraid", 2, "north"], ["moundsopen", 2, "north"],
   // ["breach", 1, "upper"], — PARKED (rome, 2026-07-11: "park the breech"). The
   // whole arc (tickBreach, BREACH_PAIRS, the wall prose) stays built and idle;
   // restoring it is uncommenting this ticket.
@@ -212,8 +224,14 @@ function fullMoonSky(phase: number): string | undefined {
 // on the open ground, the way the map already draws it. Weather only: who
 // hears a band's news is still bandOf's.
 export function wxGround(z: ZoneDO, roomId: string): string {
-  const band = z.bandOf(roomId);
+  const band = wxBand(z, roomId);
   return band === "gate" ? "out" : band;
+}
+// Goodleave's High Floor stands over the north road and has its weather (2026-12-22),
+// so no storm or shower is ever drawn for the deck alone.
+export function wxBand(z: ZoneDO, roomId: string): string {
+  const band = z.bandOf(roomId);
+  return band === "goodleave" ? "north" : band;
 }
 export function wxCovers(z: ZoneDO, id: string, roomId: string): boolean {
   if (id === "cold" && WARM_ROOMS.has(roomId)) return false; // the cold never reaches a warm room (the summit)
@@ -279,7 +297,7 @@ const SKY_CLEARS_BOW = "The cloud breaks up behind the rain, and a rainbow stand
 const RAINBOW_FADES = "The rainbow thins, and fades, and the sky is only sky again.";
 function skyClears(z: ZoneDO, band: string, sky: string | undefined): void {
   if (!sky || !sky.startsWith("clear")) return;
-  feedSky(z, (roomId) => OUTDOOR_ROOMS.has(roomId) && z.bandOf(roomId) === band, sky.startsWith("clear:") ? SKY_CLEARS_BOW : SKY_CLEARS);
+  feedSky(z, (roomId) => OUTDOOR_ROOMS.has(roomId) && wxBand(z, roomId) === band, sky.startsWith("clear:") ? SKY_CLEARS_BOW : SKY_CLEARS);
 }
 // ...and the rainbow's going, which the picture shows as a fade: once its time
 // is up the wet spell keeps its clear sky without it, and the ground hears so.
@@ -293,7 +311,7 @@ function tickRainbows(z: ZoneDO, now: number): void {
     if (now < Number(e.data.slice(6))) continue;
     e.data = "clear";
     const band = key.slice(AFTER_PREFIX.length);
-    if (!isNight()) feedSky(z, (roomId) => OUTDOOR_ROOMS.has(roomId) && z.bandOf(roomId) === band, RAINBOW_FADES);
+    if (!isNight()) feedSky(z, (roomId) => OUTDOOR_ROOMS.has(roomId) && wxBand(z, roomId) === band, RAINBOW_FADES);
   }
 }
 // RAIN NEXT DOOR: the ground beside one it is raining on, and dry itself. The
@@ -703,6 +721,7 @@ export function weatherNow(z: ZoneDO, roomId: string): "snow" | "fog" | "rain" |
 
 // THE ICE (5a): cold freezes the still fishing waters solid.
 export function frozen(z: ZoneDO, roomId: string): boolean {
+  if (LAKE_FISH.has(roomId)) return lakeIce.iced(z); // the lake is too big for one cold night, and freezes in its own time
   return wxPhase(z, "cold", roomId) === "active" && FISHING_SURFACE.has(roomId);
 }
 
@@ -717,7 +736,7 @@ export function floodRooms(): string[] {
 // ...and every room the standing water bites in: those, and the road's fords.
 let tollRooms: string[] | undefined;
 export function waterTollRooms(): string[] {
-  return (tollRooms ??= [...new Set([...ROAD_FORDS, ...floodRooms()])]);
+  return (tollRooms ??= [...new Set([...ROAD_FORDS, ...floodRooms(), ...LOW_LEVELS])]);
 }
 export function fenUp(z: ZoneDO, roomId: string): boolean {
   const rank = FEN_RANKS[roomId];
@@ -1128,7 +1147,8 @@ export function skyClause(z: ZoneDO, roomId: string): string {
   // never be the thing the sky said. The sun failing and the moon bleeding
   // outrank any weather under them, which is what the note below always claimed
   // and what this order finally makes true.
-  if (!OUTDOOR_ROOMS.has(roomId)) return "";
+  const north = northEvents.clause(z, roomId, region); // Goodleave hears its own through its roofs
+  if (!OUTDOOR_ROOMS.has(roomId)) return north;
   const ecl = eclipsePhase();
   if (ecl !== "idle") {
     // A leading space, like every other clause here: these are appended to the
@@ -1139,6 +1159,7 @@ export function skyClause(z: ZoneDO, roomId: string): string {
   }
   // the moon only when it can be seen, as the ambient and the picture (B14)
   if (isBloodMoon() && !weatherNow(z, roomId)) return " " + pick(BLOOD_MOON_LINES);
+  if (north) return north;
   if (region === "wood") {
     switch (phaseOf(z, "rut")) {
       case "telegraph": return " Somewhere off through the trees a stag is roaring, and being answered.";
@@ -1224,8 +1245,9 @@ export function skyClause(z: ZoneDO, roomId: string): string {
       : " The water is full of eels — silver, moving, all of them going the same way. The channels are alive with them.";
   }
   if (wrackIn(z, roomId)) return " The wrack is fresh on the strand — wind and water have brought it in, and the crabs are feeding on it.";
-  if (frozen(z, roomId)) return pick(ICE_LINES);
+  if (frozen(z, roomId)) return LAKE_FISH.has(roomId) ? lakeIce.ICE_LINE : pick(ICE_LINES);
   if (water.fen) return FEN_UP_LINE;
+  if (bridge.levelsUp(z, roomId)) return bridge.levelsLine(roomId);
   if (water.marsh) return WOOD_MARSH_UP_LINE;
   // The snow lies here as it lies on the mountain, ahead of the weather over it.
   if (lowSnowed(z, roomId)) return pick(LOW_SNOW_LINES);
@@ -1432,9 +1454,10 @@ export function skyLook(z: ZoneDO, roomId: string, arg?: string): string | null 
       : "The water is full of eels — silver, moving, all of them going the same way. The channels are alive with them.";
   }
   if (groundAsk && wrackIn(z, roomId)) return "The wrack is fresh on the strand — wind and water have brought it in, and the crabs are feeding on it.";
-  if (groundAsk && frozen(z, roomId)) return pick(ICE_LINES).trimStart();
+  if (groundAsk && frozen(z, roomId)) return (LAKE_FISH.has(roomId) ? lakeIce.ICE_LINE : pick(ICE_LINES)).trimStart();
   const water = groundAsk ? waterHere(z, roomId) : undefined; // the one water check (12.1)
   if (water?.fen) return FEN_UP_LINE.trimStart();
+  if (water?.marsh && bridge.levelsUp(z, roomId)) return bridge.levelsLine(roomId).trimStart();
   if (water?.marsh) return WOOD_MARSH_UP_LINE.trimStart();
   if (lowSnowed(z, roomId)) return pick(LOW_SNOW_LINES).trimStart(); // as the mountain's snow is said in its own block
   const nearRain = rainNearby(z, roomId);
@@ -1568,6 +1591,11 @@ const SKY_BIRDS: Record<string, string[]> = {
     "Choughs tumble along the ridge above, calling to each other.",
     "Far up, something broad-winged turns slow circles over the high ground.",
     "A raven goes over, croaking once, about its own business.",
+  ],
+  north: [
+    "Crows go over in a loose straggle, all talking at once.",
+    "A raven crosses the sky, croaking, with somewhere to be.",
+    "Gulls come over from the coast, high up and in no hurry.",
   ],
   road: [
     "Crows go over in a loose straggle, arguing.",
@@ -1717,6 +1745,8 @@ export function eventAmbient(z: ZoneDO, roomId: string): string | null {
   // Under a roof (a bear cave, the charcoal hut, the Kept Room) the ground's
   // weather and seasons stay outside; only a fever reaches in (B13).
   const open = OUTDOOR_ROOMS.has(roomId);
+  const north = northEvents.ambient(z, roomId, region);
+  if (north) return north;
   if (!open) {
     const fb = region === "wood" || region === "den" || region === "crossing" || region === "mountain" ? region : "";
     if (fb && feverPhase(z, fb) === "active") {
@@ -1852,11 +1882,11 @@ export function weatherGrounds(z: ZoneDO): { bands: string[]; next: Map<string, 
   const next = new Map<string, Set<string>>();
   for (const roomId of OUTDOOR_ROOMS) {
     if (!z.world!.rooms.has(roomId)) continue;
-    const a = z.bandOf(roomId);
+    const a = wxBand(z, roomId);
     if (!next.has(a)) next.set(a, new Set());
     for (const e of z.world!.exits.get(roomId) ?? []) {
       if (!OUTDOOR_ROOMS.has(e.to_room) || !z.world!.rooms.has(e.to_room)) continue;
-      const b = z.bandOf(e.to_room);
+      const b = wxBand(z, e.to_room);
       if (b === a) continue;
       next.get(a)!.add(b);
       if (!next.has(b)) next.set(b, new Set());
@@ -1924,7 +1954,7 @@ export function wxMove(z: ZoneDO, id: string, st: EventState, now: number): void
       const b = near[Math.floor(Math.random() * near.length)];
       st.bands.push(b);
       if (id === "rain") (st.since ??= {})[b] = now;
-      feedSky(z, (roomId) => OUTDOOR_ROOMS.has(roomId) && z.bandOf(roomId) === b, WX_ARRIVE[id]);
+      feedSky(z, (roomId) => OUTDOOR_ROOMS.has(roomId) && wxBand(z, roomId) === b, WX_ARRIVE[id]);
       return;
     }
   }
@@ -1934,7 +1964,7 @@ export function wxMove(z: ZoneDO, id: string, st: EventState, now: number): void
   const can = st.bands.filter((x) => x !== keep);
   if (st.bands.length > 1 && can.length && chance(WX_RETREAT_ODDS)) {
     const b = can[Math.floor(Math.random() * can.length)];
-    feedSky(z, (roomId) => OUTDOOR_ROOMS.has(roomId) && z.bandOf(roomId) === b, WX_LEAVE[id]);
+    feedSky(z, (roomId) => OUTDOOR_ROOMS.has(roomId) && wxBand(z, roomId) === b, WX_LEAVE[id]);
     if (id === "rain") skyClears(z, b, rainLeaves(z, st, b, now));
     st.bands = st.bands.filter((x) => x !== b);
   }
@@ -2001,6 +2031,7 @@ export async function tickEvents(z: ZoneDO, now: number): Promise<void> {
   await tickClouddown(z, now);
   await tickMast(z, now);
   await tickScree(z, now);
+  await northEvents.tick(z, now); // the toll-men's walk, market day, the town that wakes (north-events.ts)
   tickEclipse(z, now);
   rutWolves(z, now);
   rutRoars(z, now);
@@ -3032,7 +3063,7 @@ function openRooms(z: ZoneDO, band: string): string[] {
     m = new Map();
     for (const roomId of OUTDOOR_ROOMS) {
       if (!z.world!.rooms.has(roomId)) continue;
-      const b = z.bandOf(roomId);
+      const b = wxBand(z, roomId);
       if (!m.has(b)) m.set(b, []);
       m.get(b)!.push(roomId);
     }
@@ -3057,7 +3088,7 @@ function stormMaybe(z: ZoneDO, rain: EventState, now: number): void {
 }
 // A storm's own lines go to the open ground it is over.
 function stormSays(z: ZoneDO, band: string, line: string): void {
-  feedSky(z, (roomId) => OUTDOOR_ROOMS.has(roomId) && z.bandOf(roomId) === band, line);
+  feedSky(z, (roomId) => OUTDOOR_ROOMS.has(roomId) && wxBand(z, roomId) === band, line);
 }
 async function tickStorm(z: ZoneDO, now: number): Promise<void> {
   const st = z.events.get("storm");
@@ -3127,7 +3158,7 @@ function lightningSpooks(z: ZoneDO, roomId: string, now: number): void {
 function stormRumble(z: ZoneDO, band: string): void {
   const dist = groundsFrom(z, band);
   for (const s of z.sessions.values()) {
-    const d = dist.get(z.bandOf(s.roomId));
+    const d = dist.get(wxBand(z, s.roomId));
     if (d === undefined || d > 2 || !underSky(z, s)) continue;
     try { s.ws.send(JSON.stringify({ v: 0, t: "rumble" })); } catch {}
   }
@@ -3145,7 +3176,7 @@ async function stormBolt(z: ZoneDO, band: string, now: number): Promise<void> {
   const pull = new Map<string, number>();
   let struck: Session | null = null;
   for (const s of z.sessions.values()) {
-    if (s.hp <= 0 || !underSky(z, s) || z.bandOf(s.roomId) !== band) continue;
+    if (s.hp <= 0 || !underSky(z, s) || wxBand(z, s.roomId) !== band) continue;
     const draw = 1 + z.wornSteelWeight(s) * LIGHTNING_STEEL_ODDS_PER_KG;
     pull.set(s.roomId, (pull.get(s.roomId) ?? 0) + draw - 1);
     if (!struck && chance(LIGHTNING_STRIKE_ODDS * draw)) struck = s;
@@ -3178,7 +3209,7 @@ async function stormBolt(z: ZoneDO, band: string, now: number): Promise<void> {
     }
   }
   for (const s of [...z.sessions.values()]) {
-    const d = dist.get(z.bandOf(s.roomId));
+    const d = dist.get(wxBand(z, s.roomId));
     if (d === undefined) continue; // off the open ground altogether: under the hill
     if (!underSky(z, s)) {
       // UNDER A ROOF THE THUNDER STILL REACHES YOU, out to the next ground: no
@@ -3270,6 +3301,7 @@ async function tickRain(z: ZoneDO, now: number): Promise<void> {
       s.hp = Math.max(1, s.hp - FEN_BITE);
       z.send(s, fen
         ? `The fen's channels are up — water to the knee, and every short way is drowned under it. [${hpLabel(s.hp, s.maxHp)}]`
+        : LOW_LEVELS.has(s.roomId) ? `The river pulls at your legs, brown and cold, and there is no telling what is under it. [${hpLabel(s.hp, s.maxHp)}]`
         : `The standing water is up under the trees — to the knee, black and cold, and every low way is under it. [${hpLabel(s.hp, s.maxHp)}]`, "dmgin");
       z.sendStatus(s);
     }
@@ -4124,13 +4156,13 @@ async function tickCold(z: ZoneDO, now: number): Promise<void> {
   // rotting — a chance to go through, and it is never the ice's fault.
   if (st.phase === "aftermath") {
     for (const s of [...z.sessions.values()]) {
-      if (s.hp <= 0 || z.outOfWorld(s) || z.inDen?.has(s.pubkey) || !FISHING_SURFACE.has(s.roomId)) continue;
+      if (s.hp <= 0 || z.outOfWorld(s) || z.inDen?.has(s.pubkey) || !FISHING_SURFACE.has(s.roomId) || LAKE_FISH.has(s.roomId)) continue; // the lake never froze for it (lake-ice.ts)
       if (!chance(ICE_THAW_ODDS)) continue;
       s.hp = Math.max(1, s.hp - ICE_THAW_BITE);
       z.send(s, "The ice gives under you — you go through to the knee, and the water is a shock that stays with you.", "dmgin");
       z.sendStatus(s);
     }
-    hazards.hurtAnimals(z, { rooms: FISHING_SURFACE, bite: (r) => FISHING_SURFACE.has(r) ? ICE_THAW_BITE : 0, odds: ICE_THAW_ODDS, water: true,
+    hazards.hurtAnimals(z, { rooms: FISHING_SURFACE, bite: (r) => FISHING_SURFACE.has(r) && !LAKE_FISH.has(r) ? ICE_THAW_BITE : 0, odds: ICE_THAW_ODDS, water: true,
       line: "The ice goes under {a}, and it scrambles out onto the bank." }, now); // and under the animals on it (1.3)
   }
   if (now < st.until) return;
@@ -4752,7 +4784,7 @@ export type WaterHere = { sea: boolean; tide: boolean; fen: boolean; marsh: bool
 export function waterHere(z: ZoneDO, roomId: string): WaterHere {
   return {
     sea: seaUnder(z, roomId), tide: tideFlooded(z, roomId), fen: fenUp(z, roomId),
-    marsh: woodMarshUp(z, roomId), ford: fordUp(z, roomId),
+    marsh: woodMarshUp(z, roomId) || bridge.levelsUp(z, roomId), ford: fordUp(z, roomId),
     cave: !!CAVE_STANDING_WATER[roomId] || caveShift.waterIn(z, roomId) > 0, // the cave's drowned stone, and the wood's rain come down into it
   };
 }
@@ -4784,13 +4816,14 @@ export function seaShut(z: ZoneDO, roomId: string): boolean {
 
 /**
  * A WAY YOU CANNOT TAKE FOR WATER: the room it goes to is full to the roof
- * (cave-shift) or the sea is over it (seaShut). ONE TEST for the step and the
+ * (cave-shift), the sea is over it (seaShut), the river is over the Wath (bridge.ts), or
+ * the heapers' dam has put the lake over it (lake.ts). ONE TEST for the step and the
  * compass (2026-12-07: the compass offered a flooded way the step refused). It
  * tests the room you go to, never the one you stand in, so a flooded room is
  * always walked out of.
  */
 export function wayUnderWater(z: ZoneDO, toRoom: string): boolean {
-  return caveShift.floodShut(z, toRoom) || seaShut(z, toRoom);
+  return caveShift.floodShut(z, toRoom) || seaShut(z, toRoom) || bridge.wathShut(z, toRoom) || lake.drowned(z, toRoom);
 }
 
 /** Will it be, before this tide turns? The tide marks read this. */

@@ -2,9 +2,17 @@
 // commands (a UI helper like status, not protocol — the client renders them
 // tappable). Out of the spine; zone.ts keeps one-line delegates so the many
 // call sites (every command, every tick, gate.ts, ai.ts) stay unchanged.
+import * as notBone from "./not-bone";
 import type { ZoneDO } from "./zone";
 import type { Session, Creature, Trace } from "./zone-types";
 import * as campfire from "./campfire";
+import * as tollmen from "./tollmen";
+import * as trades from "./trades";
+import * as drover from "./drover";
+import * as wildPlaces from "./wild-places";
+import * as unthank from "./unthank";
+import * as bridge from "./bridge";
+import * as goodleave from "./goodleave";
 import * as events from "./events";
 import * as pvp from "./pvp";
 import * as gate from "./gate";
@@ -27,8 +35,8 @@ import {
   LURKERS, DIR_ORDER, TORCH_ITEM, isLantern, lumpMs, wellMs, FAT_ITEM, seesArt,
   FISHING_ROOMS, TRADE_CHIP, BOUNTY_CHIP, FORGE_CHIP, BENCH_CHIP, DEN_CHIP, MAP_ITEMS, NOT_A_BOOK, DETAILED_MAP, DROWNERS,
   SMOKEHOUSE_ROOMS, CURE_RECIPES, COOK_RECIPES, MILESTONES, DEN_BUILDS,
-  TOLL_STONES, WHETSTONE_ROOMS, WHET_CAP, COLD_STORE_ROOMS, OSSUARY_ROOM, FORGE_ROOMS, SCRAP_ID, SMELT_SCRAP_PER_IRON,
-  WRECK_DIVE_ROOMS, WELL_ROOMS, SPRING_ROOMS, BEACON_ROOM, VANTAGE_ROOMS, GIBBET_ROOM, ALTAR_ROOMS, DEEP_HEART, HEART_FRESH_SEC, CORPSE_TRACES, SENTINELS, FLIERS, CACHE_ART, HOLLOW, FLEE_SHOWN_MS, UNFORCED_KEYS,} from "./zone-data";
+  TOLL_STONES, WHETSTONE_ROOMS, WHET_CAP, COLD_STORE_ROOMS, OSSUARY_ROOM, FORGE_ROOMS, SMELTS, SMELT_SCRAP_PER_IRON,
+  WRECK_DIVE_ROOMS, WELL_ROOMS, SPRING_ROOMS, KNEEL_ROOMS, BEACON_ROOM, VANTAGE_ROOMS, GIBBET_ROOM, ALTAR_ROOMS, DEEP_HEART, HEART_FRESH_SEC, CORPSE_TRACES, SENTINELS, FLIERS, CACHE_ART, HOLLOW, FLEE_SHOWN_MS, UNFORCED_KEYS,} from "./zone-data";
 
 // When steel is out, the chips narrow to the fight — in EVERY room. No
 // resting, banking, chatting, or reading the walls while something swings
@@ -245,6 +253,15 @@ export function sendCtx(z: ZoneDO, session: Session): void {
   const dead = bodiesIn(z, session.roomId);
   const holds = (id: string) => SENTINELS.has(id) || !!world.mobTemplates.get(id)?.is_boss;
   const posted = z.creaturesInRoom(session.roomId).some((c) => holds(c.templateId));
+  if (tollmen.owes(z, session)) suggest.push("pay the toll"); // tollmen.ts
+  if (bridge.wantsBracing(z, session)) suggest.push("build"); // bridge.ts
+  if (bridge.wantsStone(z, session)) suggest.push("lay stone");
+  if (!fighting) suggest.push(...trades.chips(z, session)); // the people of Unthank (trades.ts)
+  suggest.push(...wildPlaces.chips(z, session)); // the boat, a burning rick, chalk in your eyes (wild-places.ts)
+  if (!fighting) suggest.push(...drover.chips(z, session)); // the old drover's tune (drover.ts)
+  for (const d of goodleave.tiedWays(z, session.roomId)) suggest.push(`cut ${d}`); // goodleave.ts
+  const lain = goodleave.bodiesHere(z, session);
+  if (lain.any) suggest.push(lain.found ? "attack body" : "look bodies");
   for (const creature of z.creaturesInRoom(session.roomId)) {
     // Torchlight reveals a waiting lurker — so it also gets its attack chip.
     // GLINTING gear does the same by daylight (2026-08-20): the polish leaves
@@ -307,7 +324,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
         : creature.curious ? "watch"
         : "");
       doing.push(seated ? "seated" : state);
-      eyes.push(HOLLOW.has(creature.templateId) && exhale ? "frost" : "");
+      eyes.push(HOLLOW.has(creature.templateId) && !notBone.blank(creature.templateId) && exhale ? "frost" : "");
     }
   }
   // ...and the other wanderers standing here, after the creatures, in what is
@@ -322,6 +339,11 @@ export function sendCtx(z: ZoneDO, session: Session): void {
   if (seen.length < ROOM_DRAWN && wanderer.isHere(z, session.roomId)) {
     seen.push("nomad"); who.push("");
     doing.push(wanderer.folkState(z)); eyes.push("");
+  }
+  // ...and the people of Unthank and their two dogs (unthank.ts).
+  for (const one of unthank.drawn(z, session)) {
+    seen.push(one.id); who.push("");
+    doing.push(one.state); eyes.push("");
   }
   // A throwable in hand and something to throw it at: offer the opener.
   if (creatureHere) {
@@ -361,7 +383,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
   if (!indoors) {
     // a grubbets' crawl is offered as one: one chip a way, labelled for what it is (cavework)
     // ...and none whose room is under water: the step refuses it by the same test.
-    for (const e of exitsHere) if (!shutWays.has(e.dir) && !events.wayUnderWater(z, e.to_room)) suggest.push(`${(e as { crawl?: boolean }).crawl ? "crawl" : "go"} ${e.dir}`);
+    for (const e of exitsHere) if (!shutWays.has(e.dir) && !events.wayUnderWater(z, e.to_room) && !wildPlaces.noBoat(z, session.roomId, e.to_room)) suggest.push(`${(e as { crawl?: boolean }).crawl ? "crawl" : "go"} ${e.dir}`);
     // An animal path this wanderer has seen used is a way like any other, to them.
     for (const e of paths.knownPathsHere(z, session)) if (!events.wayUnderWater(z, e.to_room)) suggest.push(`go ${e.dir}`);
   }
@@ -500,7 +522,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
     // Blood on your hands and water to lose it in: the chip to scrub it off.
     // Only shown when you're actually marked — it's the quiet affordance a
     // killer looks for, and it never lies to a clean pair of hands.
-    if ((FISHING_ROOMS.has(session.roomId) || WELL_ROOMS.has(session.roomId) || SPRING_ROOMS.has(session.roomId) || drowned || events.raining(z, session.roomId))
+    if ((FISHING_ROOMS.has(session.roomId) || WELL_ROOMS.has(session.roomId) || SPRING_ROOMS.has(session.roomId) || KNEEL_ROOMS.has(session.roomId) || drowned || events.raining(z, session.roomId))
       && pvp.isBloodied(z, session.pubkey)) suggest.push("wash");
     // Standing in the flood: the way down to the drowned floor. cmdDive
     // refuses with a drowner in the water, so the chip holds back too (the
@@ -577,7 +599,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
     // enough scrap ON YOUR BACK to actually cast — out here there is no keeping
     // to reach into — and only if the fire is up or you carry a torch to wake it.
     if (FORGE_ROOMS.has(session.roomId)
-      && session.items.filter((c) => c.itemId === SCRAP_ID).length >= SMELT_SCRAP_PER_IRON
+      && session.items.filter((c) => SMELTS.includes(c.itemId)).length >= SMELT_SCRAP_PER_IRON
       && (Date.now() < (z.groundTorch.get(session.roomId) ?? 0)
         || session.items.some((c) => c.itemId === TORCH_ITEM))) suggest.push("smelt");
     // OUT AT A GATE THERE IS EXACTLY ONE THING TO DO: go in (rome, 2026-07-13).

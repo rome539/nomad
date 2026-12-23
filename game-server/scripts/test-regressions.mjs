@@ -93,6 +93,7 @@ try {
         "export {tick as flightTick, foodIn as flightFoodIn, grounded as flightGrounded} from './flight';",
         "export {GROUND_OF, SETTLES_ON, settlesOn} from './mountain-ground';",
         "export {MOUNTAIN_QUARTER_ROOMS, WOOD_QUARTERS} from './detail';",
+        "export * as northMod from './north-ground';", "export * as northLife from './north-life';", "export * as gazeMod from './gaze'; export * as notBone from './not-bone';", "export * as unthank from './unthank';", "export * as tollmen from './tollmen';", "export * as bridgeT from './bridge'; export * as tradesT from './trades'; export * as northEv from './north-events'; export * as drover from './drover'; export {DROVER_TUNES as T_DROVER_TUNES, DROVER_HARMONICA_ID as T_DROVER_ID, SHOP_LEANS as T_LEANS} from './zone-data'; export {harmonicaTune as T_harmonicaTune} from './verbs'; export {GATE_TELLINGS as T_TELLINGS, ARC_TELLINGS as T_ARC_TELL, ARC_BAND as T_ARC_BAND} from './zone-data'; export {skyClause as T_skyClause, wayUnderWater as T_wayUnderWater, waterTollRooms as T_tollRooms} from './events';", "export * as wildP from './wild-places'; export * as stoneP from './stonework'; export {exert as T_exert} from './exhaustion'; export {RAW_FISH as T_RAW_FISH} from './new-folk'; export {CURE_RECIPES as T_CURE, COOK_RECIPES as T_COOK, JOB_WANTS as T_WANTS, FORGE_STOCK as T_STOCK} from './zone-data'; export * as wForest from './forest'; export * as wStag from './stag'; export * as wHunt from './huntsman'; export * as wDowns from './downs'; export * as wLife from './places-life'; export * as wWorks from './works-life'; export * as wFarms from './farms'; export * as wFarmWork from './farm-work'; export * as wFolk from './farm-folk'; export * as newFolk from './new-folk'; export * as wLake from './lake'; export * as wBoat from './boat'; export * as wQuarry from './quarry'; export {parse as wParse} from './parser'; export {routeDist as wRoute} from './routes'; export {inkRooms as wInkRooms} from './lore'; export {MOB_LORE as T_MOB_LORE} from './detail'; export {kin as wKin} from './wild-step'; export * as bigHunt from './big-hunt'; export * as bigRaid from './big-raid'; export * as lakeIce from './lake-ice'; export * as openMounds from './open-mounds'; export {frozen as wFrozen} from './events';", "export * as leave from './goodleave'; export * as leaveLife from './goodleave-life';", "export * as northData from './zone-data';", "export {isDusk as northIsDusk} from './zone-util';", "export {WATER_ROOMS as NORTH_T_WATER, SURFACE_FORAGE as NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, OUTDOOR_ROOMS as NORTH_T_OUT, INDOOR_ROOMS as NORTH_T_IN, REST as NORTH_T_REST, GROUND as NORTH_T_GROUND, THROW_LAND as NORTH_T_THROW} from './zone-data';", "export {placeOfRow as northPlace, soundscapeOf as northSound} from './sound';", "export {wxGround as northWx, weatherGrounds as northGrounds} from './events';",
         "export * as chronicle from './chronicle';",
         "export * as aliases from './aliases';",
         "export { VERB_ALIASES } from './parser';",
@@ -172,7 +173,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_starves, T_pauseWaits, T_preyFalls, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport } = await import(pathToFileURL(output));
+  const { drover, T_DROVER_TUNES, T_DROVER_ID, T_LEANS, T_harmonicaTune, northEv, T_TELLINGS, T_ARC_TELL, T_ARC_BAND, T_skyClause, T_wayUnderWater, T_tollRooms, bridgeT, tradesT, leave, leaveLife, northLife, gazeMod, unthank, tollmen, northData, northIsDusk, northMod, NORTH_T_WATER, NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, NORTH_T_OUT, NORTH_T_IN, NORTH_T_REST, NORTH_T_GROUND, NORTH_T_THROW, northPlace, northSound, northWx, northGrounds, caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_starves, T_pauseWaits, T_preyFalls, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -2139,7 +2140,7 @@ try {
     for (const [what, re] of [['scree', /hazards\.hurtAnimals\(z, \{ rooms: SCREE_ROOMS, bite: \(r\) => SCREE_ROOMS\.has\(r\) \? SCREEFALL_BITE : 0, odds: SCREEFALL_ODDS,/],
       ['ford, fen and marsh', /return w\.ford \? SPATE_BITE : w\.fen \|\| w\.marsh \? FEN_BITE : 0;/],
       ['rat-tide', /r === tideRoom \? BOIL_BITE : 0, kills: true, spare: \(id\) => VERMIN\.has\(id\)/],
-      ['thaw ice', /FISHING_SURFACE\.has\(r\) \? ICE_THAW_BITE : 0, odds: ICE_THAW_ODDS, water: true/],
+      ['thaw ice', /FISHING_SURFACE\.has\(r\) && !LAKE_FISH\.has\(r\) \? ICE_THAW_BITE : 0, odds: ICE_THAW_ODDS, water: true/],
       ['sea', /seaUnder\(z, r\) \? SEA_BITE \* \(windy\(z, r\) \? WIND_SEA_CHOP_MULT : 1\) : 0, kills: true, water: true/],
       ['lightning', /for \(const c of z\.creaturesInRoom\(r\)\) \{\n\s+if \(!hazards\.spared\(z, c\) && chance\(LIGHTNING_STRIKE_ODDS\)\)/]]) assert.match(ev, re, `the ${what} reaches the animals`);
     const lone = add('x', 'roe-deer', 'elsewhere');
@@ -2836,6 +2837,68 @@ try {
     const lines = zd.match(/export const RAT_KING_KEEPER_LINES = \[([\s\S]*?)\n\];/)[1];
     assert.doesNotMatch(lines, /sickness/i, 'the sickness is the fever rat now, not the king');
   });
+  check('the north road and Goodleave: every room is on every list it belongs to (2026-12-22)', () => {
+    const rooms = new Map(); // id -> region
+    for (const f of readdirSync(new URL('../regions/', import.meta.url)).filter((f) => /^(the-north-road|goodleave|north)-/.test(f))) {
+      for (const b of readFileSync(new URL('../regions/' + f, import.meta.url), 'utf8').split(/^## /m).slice(1)) {
+        const L = b.split('\n'); if (L[1] !== '!existing') rooms.set(L[0].split(' ')[0], f.startsWith('goodleave') ? 'goodleave' : 'north');
+      }
+    }
+    assert.equal(rooms.size, 732);
+    const of = (g) => [...rooms].filter(([, r]) => r === g).map(([id]) => id);
+    const M = northMod;
+    for (const [g, table] of [['north', M.NORTH_GROUND], ['goodleave', M.GOODLEAVE_GROUND]]) {
+      const listed = new Set(Object.values(table).flat());
+      assert.deepEqual(of(g).filter((r) => r !== undefined && !listed.has(r)), [], 'every room has a kind of ground: ' + g);
+      assert.deepEqual([...listed].filter((r) => rooms.get(r) !== g), [], 'and nothing else is in the table: ' + g);
+      for (const kind in table) assert.equal(new Set(table[kind]).size, table[kind].length, kind + ' lists a room once');
+      // one picture's ground each, named by id: no room is on two
+      const rules = g === 'north' ? NORTH_RULES : GOODLEAVE_RULES;
+      for (const r of of(g)) assert.equal(rules.filter(([, re]) => re.test(r)).length, 1, r + ' is on one ground');
+      for (const T of [NORTH_T_REST, NORTH_T_GROUND, NORTH_T_THROW]) assert.ok(T[g], g + ' has its own words');
+    }
+    for (const [k, l] of Object.entries(M)) if (Array.isArray(l)) assert.deepEqual(l.filter((r) => !rooms.has(r)), [], k + ' names only rooms that exist');
+    assert.deepEqual(Object.keys(M.NORTH_FLOOR).filter((r) => !rooms.has(r)), [], 'the floors too');
+    // each has one close look at the least, and its first word is one the room uses
+    for (const r of rooms.keys()) assert.ok(Object.keys(ROOM_FEATURES[r] ?? {}).length, r + ' can be looked at closer');
+    // water and food reach the animals; nothing grows in Goodleave
+    assert.equal(M.NORTH_WATER.length, 27 + 52);
+    for (const r of M.NORTH_WATER) assert.ok(NORTH_T_WATER.has(r), r);
+    for (const r of M.NORTH_FORAGE) { assert.ok(NORTH_T_FORAGE.has(r), r); assert.equal(rooms.get(r), 'north', r); }
+    // the deck is under the sky and the rest of Goodleave is not
+    assert.equal(M.GOODLEAVE_DECK.length + M.GOODLEAVE_INSIDE.length, 120);
+    for (const r of M.GOODLEAVE_DECK) { assert.ok(NORTH_T_OUT.has(r), r); assert.equal(northPlace({ id: r, region: 'goodleave' }).open, true, r); }
+    for (const r of M.GOODLEAVE_INSIDE) { assert.ok(NORTH_T_IN.has(r) && !NORTH_T_OUT.has(r), r); assert.equal(northPlace({ id: r, region: 'goodleave' }).open, false, r); }
+    // rain on the deck, rain on the loft roof, and none under a whole town
+    const wx = { rain: 2, windUp: true, snow: false, mud: false, seaUp: false, runUp: false, hour: 'day' };
+    const heard = (id) => northSound(northPlace({ id, region: 'goodleave' }), wx);
+    assert.deepEqual([heard('the-flagstaff').rain, heard('the-flagstaff').roof], [2, 0]);
+    assert.deepEqual([heard('the-store-loft').rain, heard('the-store-loft').roof], [2, 1]);
+    assert.deepEqual([heard('the-high-street').rain, heard('the-high-street').wind, heard('the-high-street').hollow], [0, 0, 1]);
+  });
+  check('the forest, the lake, the quarry and the mine sound and read as what they are, not as open road (2026-12-22)', () => {
+    const wx = { rain: 2, windUp: true, snow: false, mud: false, seaUp: false, runUp: false, hour: 'day' };
+    const at = (id) => { const p = northPlace({ id, region: 'north' }); return [p.open, northSound(p, wx)]; };
+    const [oaks, oakS] = at('the-kerb-oaks'); assert.ok(oaks); assert.deepEqual([oakS.leaves, oakS.life, oakS.rain], [1, 'wood', 2]);
+    const [mine, mineS] = at('the-adit-foot'); assert.equal(mine, false); assert.deepEqual([mineS.rain, mineS.wind, mineS.life, mineS.hollow], [0, 0, '', 1]);
+    assert.equal(at('the-still-water')[1].water, 'lap'); assert.equal(at('the-open-down')[1].life, 'open');
+    for (const r of northMod.NORTH_GROUND.mine) assert.ok(NORTH_T_IN.has(r) && !NORTH_T_OUT.has(r), r + ' is under the hill');
+    const drawn = /export function lookFeature[\s\S]*?\n\}/.exec(readFileSync(new URL('../src/detail.ts', import.meta.url), 'utf8'))[0];
+    const verbs = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
+    assert.ok(/\] : lake \? LAKE_MISS : beck \?/.test(verbs), 'a cast in the lake never speaks of a current');
+    assert.ok(!Object.keys(ROOM_FEATURES['the-long-ride'])[0].includes('moss'), 'a look answers for what it speaks of, not for the whole room');
+    assert.ok(drawn.includes('PLACES_COMMON[voiceOf(roomId)'), 'the mine is not told there is a lot of sky');
+  });
+  check('the deck of Goodleave has the north road\'s weather, not a weather of its own (2026-12-22)', () => {
+    const at = { 'the-flagstaff': 'goodleave', 'the-elder-road': 'north', 'the-long-straight': 'road', gate: 'gate' };
+    const z = { bandOf: (r) => at[r], world: { rooms: new Map(Object.keys(at).map((r) => [r, {}])),
+      exits: new Map([['the-elder-road', [{ to_room: 'the-flagstaff' }]]]) } };
+    assert.equal(northWx(z, 'the-flagstaff'), 'north');
+    assert.equal(northWx(z, 'the-elder-road'), 'north');
+    assert.equal(northWx(z, 'the-long-straight'), 'road');
+    assert.equal(northWx(z, 'gate'), 'out', 'a fortress gate still stands on the open ground');
+    assert.ok(!northGrounds(z).bands.includes('goodleave'), 'no storm is drawn for the deck alone');
+  });
   check('every always-dark room has a picture of its own dark, never the ground daylight (2026-11-14)', () => {
     // the Inside of the Oak said pitch dark at noon and painted the road's daylight scene
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
@@ -2850,7 +2913,12 @@ try {
     const terrainScenes = new Map([...pub.match(/var TERRAIN_SCENES = \{([\s\S]*?)\n\};/)[1]
       .matchAll(/^\s+"?([a-z][a-z0-9-]*)"?\s*:\s*"([^"]*)"/gm)].map((m) => [m[1], m[2]]));
     const caveDark = (r) => { const g = terrainOf(r, '', 'cave'); return g && /^night night-torch$/.test(terrainScenes.get(g) ?? ''); };
-    const missing = [...DARK_ROOMS].filter((r) => !scenes.has(r) && !bearCaves.has(r) && !caveDark(r));
+    // GOODLEAVE HAS NO PICTURES YET (2026-12-22): its rooms ask for none until the
+    // region is switched on, and from then on every dark one must have its own.
+    const pictured = /var BANDS_WITH_PLATES = \{[^}]*\bgoodleave\b/.test(pub);
+    const unpainted = new Set([...(pictured ? [] : northMod.GOODLEAVE_INSIDE),
+      ...(/var BANDS_WITH_PLATES = \{[^}]*\bnorth\b/.test(pub) ? [] : northMod.NORTH_GROUND.mine)]); // ...nor has the quarry's mine
+    const missing = [...DARK_ROOMS].filter((r) => !scenes.has(r) && !bearCaves.has(r) && !caveDark(r) && !unpainted.has(r));
     assert.deepEqual(missing, [], 'these fall back to an outdoor ground picture');
     for (const r of ['the-oak-hollow', 'the-blowhole', 'the-black-pool', 'the-dead-alders', 'the-holloway'])
       assert.equal(scenes.get(r), 'night night-torch', r + ' is dark at every hour');
@@ -6164,7 +6232,7 @@ try {
     assert.match(presenceLine({ templateId: 'roe-deer', hp: 4 }, tm('roe-deer'), false), /hurt|carefully|costs/, 'a hurt animal shows it');
     assert.match(presenceLine({ templateId: 'warden', hp: 30 }, tm('warden'), false), /^A hollow warden /, 'the hollow get their own');
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zone, /ai\.mobHabit\(this, creature, now\);[\s\S]{0,120}ai\.mobPresence\(this, creature, now\);/, 'and it runs every beat, beside the habits');
+    assert.match(zone, /ai\.mobHabit\(this, creature, now\);[\s\S]{0,200}ai\.mobPresence\(this, creature, now\);/, 'and it runs every beat, beside the habits');
   });
 
   check('every snow plate glints, and its creatures throw shadows, under your torch on a snowy night (2026-10-30)', () => {
@@ -6871,7 +6939,7 @@ try {
       assert.ok(eats || !hungers(id), id + ' has a way to eat');
       if (GRAZERS.has(id) && hungers(id)) {
         assert.ok(OWN_FORAGE_GROUNDS[id], id + ' grazes ground of its own');
-        for (const g of OWN_FORAGE_GROUNDS[id]) assert.ok(caveGrounds.has(g), id + ' grazes ' + g + ', a cave ground');
+        for (const g of OWN_FORAGE_GROUNDS[id]) assert.ok(caveGrounds.has(g) || g === 'quarry-mine', id + ' grazes ' + g + ', a cave ground');
       }
     }
     assert.ok(DROWNERS.has('river-gulper') && !hungers('river-gulper'), 'the gulper holds its water');
@@ -7224,7 +7292,7 @@ try {
     assert.match(cut, /const spillOf = \(r, g, b\) => GREEN_SHEET \? Math\.min\(g - r, g - b\) : Math\.min\(r - g, b - g\);/, 'the cutter no longer keys green');
     assert.match(cut, /const spill = spillOf\(r, g, b\);/, 'the cell key does not follow the sheet\'s ground');
     const prompt = readFileSync(new URL('./mob-prompt.mjs', import.meta.url), 'utf8');
-    assert.match(prompt, /const GREEN_BG = new Set\(\["pale-salamander"\]\);/, 'the salamander is back on magenta, which eats its gills');
+    assert.match(prompt, /const GREEN_BG = new Set\(\["pale-salamander"/, 'the salamander is back on magenta, which eats its gills');
     assert.doesNotMatch(prompt.match(/const CLEAR_BG = new Set\(\[[^\]]*\]/)[0], /pale-salamander/, 'the salamander was put on transparency, which rome ruled out');
   });
   check('the diggers\' strongboxes in the cave are drawn, and the stone box is drawn as stone, never wood or iron (2026-11-25)', () => {
@@ -8085,6 +8153,1813 @@ try {
     assert.match(row, /n: 8,/, 'eight frames');
   });
 
+  // THE NORTH ROAD'S ANIMALS AND UNTHANK'S PEOPLE (2026-12-22).
+  check('the north road is a living region: every line that roams there has ground of its own, off Unthank, the graves and the paving (2026-12-22)', () => {
+    const north = [...GROUND_OF].filter(([r]) => northLife.northKinds('rat', r)).map(([r]) => r);
+    assert.ok(north.length > 250, 'the north is read: ' + north.length);
+    for (const line of northLife.NORTH_ROAMERS) {
+      assert.equal(roamsIn(line, 'north'), 'north', line);
+      assert.ok(northLife.NORTH_SETTLES.has(line), line + ' has its ground here');
+      const homes = north.filter((r) => settlesOn(line, r));
+      assert.ok(homes.length >= 4, line + ' has somewhere to live: ' + homes.length);
+      for (const r of homes) {
+        assert.ok(!northLife.UNTHANK_ROOMS.has(r), line + ' settles in the town: ' + r);
+        const kinds = GROUND_OF.get(r);
+        assert.ok(!['graves', 'wall'].some((k) => kinds.includes(k)), line + ' settles at ' + r);
+        assert.ok(!(kinds.length === 1 && kinds[0] === 'road'), line + ' settles on the paving: ' + r);
+      }
+    }
+    for (const [line] of northLife.NORTH_GROUPS) assert.ok(northLife.NORTH_ROAMERS.has(line), line);
+    assert.ok(!SETTLES_ON.get('grey-wolf').includes('heath'), 'the wood keeps its own list: its wolves den on no heath');
+    assert.equal(northData.roamsDens('footpad', 'north'), false, 'a footpad keeps his stretch of the north road');
+    assert.equal(northData.roamsDens('footpad', 'road'), true, 'and still moves about the old one');
+  });
+
+  check('no wild thing walks into Unthank off the fields unless it is starving or the road home runs through, and none climbs into Goodleave (2026-12-22)', () => {
+    const rooms = new Map(['the-first-hedge', 'the-west-bar', 'the-headland', 'the-barley-side', 'the-east-bar'].map((r) => [r, { region: 'north' }]));
+    rooms.set('the-inner-gate', { region: 'goodleave' });
+    const exits = new Map([['the-first-hedge', [{ to_room: 'the-west-bar' }, { to_room: 'the-headland' }, { to_room: 'the-inner-gate' }]], ['the-headland', [{ to_room: 'the-first-hedge' }]],
+      ['the-west-bar', [{ to_room: 'the-first-hedge' }, { to_room: 'the-east-bar' }]], ['the-east-bar', [{ to_room: 'the-west-bar' }, { to_room: 'the-barley-side' }]], ['the-barley-side', [{ to_room: 'the-east-bar' }]]]);
+    const z = { world: { rooms, exits }, regionOf: (r) => rooms.get(r)?.region ?? '' };
+    const go = (c, at = 'the-first-hedge') => unthank.wildWays(z, { roomId: at, home: 'the-headland', hunger: 10, ...c }, exits.get(at)).map((e) => e.to_room);
+    assert.deepEqual(go({ templateId: 'grey-wolf' }), ['the-headland'], 'a fed wolf stays in the fields');
+    assert.deepEqual(go({ templateId: 'red-hind' }), ['the-headland']);
+    assert.deepEqual(go({ templateId: 'footpad', home: 'the-barley-side' }), ['the-headland'], 'a footpad never comes in');
+    assert.deepEqual(go({ templateId: 'grey-wolf', hunger: northData.STARVING_AT }), ['the-west-bar', 'the-headland'], 'a starving one may');
+    assert.deepEqual(go({ templateId: 'red-hind', home: 'the-barley-side' }), ['the-west-bar', 'the-headland'], 'the only way home is the street');
+    assert.deepEqual(go({ templateId: 'red-hind' }, 'the-west-bar'), ['the-first-hedge', 'the-east-bar'], 'one already in finds its way out');
+  });
+
+  await checkAsync('the gaze-hound circles whoever stands steady, comes in on an opening, and loses whoever it cannot see (2026-12-22)', async () => {
+    const make = (over = {}, at = 'the-sky-edge') => {
+      const s = { pubkey: 'p', name: 'A', roomId: at, hp: 50, maxHp: 50, target: null, movedAt: 0, ...over };
+      const said = [];
+      const z = { sessions: new Map([['p', s]]), creatures: new Map(), world: { mobTemplates: new Map([['gaze-hound', { id: 'gaze-hound', name: 'a gaze-hound', max_hp: 34 }], ['the-pale-courser', { id: 'the-pale-courser', name: 'the pale courser', max_hp: 44 }]]), rooms: new Map(), exits: new Map() },
+        reachable: () => true, outOfWorld: () => false, wearsTrait: () => false, isDark: () => !!z.dark, litFor: () => !z.dark, dark: false,
+        send: (_s, l) => said.push(l), roomFeed: () => {}, refreshRoomCtx: () => {} };
+      const c = { id: 'c', templateId: 'gaze-hound', roomId: at, hp: 34, target: null, hunger: 90, nextWanderAt: 0, grudges: [] };
+      z.creatures.set('c', c);
+      return { z, s, c, said };
+    };
+    let t = make();
+    for (let now = 1e6; now < 1e6 + 120_000; now += 2000) await gazeMod.tick(t.z, t.c, now);
+    assert.equal(t.c.target, null, 'steady and looking at it: it never comes in, hungry or not');
+    assert.equal(t.c.gaze, 'p', 'and it circles');
+    assert.ok(t.said.length >= 4 && gazeMod.holds(t.z, t.c), 'it shows itself doing it, and stays');
+    assert.equal(starvingHunts(t.z, t.c), false, 'hunger does not wind it up');
+    for (const [why, over] of [['busy with something else', { target: 'x' }], ['off balance', { staggered: true }], ['under 60%', { hp: 29 }]]) {
+      t = make(over); await gazeMod.tick(t.z, t.c, 1e6);
+      assert.equal(t.c.target, 'p', why);
+    }
+    t = make({ target: 'c' }); await gazeMod.tick(t.z, t.c, 1e6);
+    assert.equal(t.c.target, null, 'looking to fight it is not looking away');
+    t = make(); await gazeMod.tick(t.z, t.c, 1e6); t.s.roomId = 'the-downs-top'; gazeMod.walkedOff(t.z, t.s, 'the-sky-edge', 1e6);
+    assert.equal(t.c.chase?.pubkey, 'p', 'walk off and it runs');
+    t = make(); await gazeMod.tick(t.z, t.c, 1e6); t.s.roomId = 'the-gorse-walk'; gazeMod.walkedOff(t.z, t.s, 'the-sky-edge', 1e6);
+    assert.equal(t.c.chase, undefined, 'into thick cover it loses you');
+    t = make(); t.z.dark = true; await gazeMod.tick(t.z, t.c, 1e6);
+    assert.equal(t.c.gaze, undefined, 'dark, with no light on you: it has not seen you');
+    t.c.templateId = 'the-pale-courser'; await gazeMod.tick(t.z, t.c, 1e6);
+    assert.equal(t.c.gaze, 'p', 'the pale courser has');
+  });
+
+  check('the gaze-hound and its rare blood are in every table an animal needs, and hunt what they were given (2026-12-22)', () => {
+    for (const id of northLife.GAZE_HOUNDS) {
+      for (const [n, t] of Object.entries({ ECO_LINES: northData.ECO_LINES, NAPPERS: northData.NAPPERS, STARVE_HUNTERS: northData.STARVE_HUNTERS, BITERS: northData.BITERS, FEARS_FIRE: northData.FEARS_FIRE, THICK_HUNTERS: northData.THICK_HUNTERS, DRINKERS: northData.DRINKERS })) assert.ok(t.has(id), id + ' in ' + n);
+      for (const [n, t] of Object.entries({ MOVE_SOUNDS: northData.MOVE_SOUNDS, STILL_SOUNDS: northData.STILL_SOUNDS, REST_LINES: northData.REST_LINES, WITNESSED_LINES: northData.WITNESSED_LINES, TRACK_PRINTS: northData.TRACK_PRINTS, HURT_STYLE: northData.HURT_STYLE, CHASE_PREY: northData.CHASE_PREY, CHASE_PLAYERS: northData.CHASE_PLAYERS, HUNT_SUCCESS: northData.HUNT_SUCCESS })) assert.ok(t[id], id + ' in ' + n);
+      for (const p of ['mountain-hare', 'roe-deer', 'red-hind']) assert.ok(PREYS_ON.get(id).has(p), id + ' eats ' + p);
+    }
+    assert.ok(PREYS_ON.get('tawny-owl').has('mountain-hare'));
+    assert.equal(PACK_PREY.get('marsh-hound').get('wild-boar'), 2);
+  });
+
+  check('the people of Unthank: at their trades by day, under a roof in rain, the alehouse at dusk, gone in at night, and a blow shuts the town to you for eight hours (2026-12-22)', () => {
+    const src = [1, 2, 3, 4, 5].map((n) => readFileSync(new URL('../regions/the-north-road-' + n + '.rooms', import.meta.url), 'utf8')).join('\n');
+    const has = (r) => new RegExp('^## ' + r + ' \\|', 'm').test(src);
+    assert.equal(unthank.PEOPLE.length, 6);
+    for (const p of unthank.PEOPLE) {
+      for (const r of [...p.day, p.dry, p.home].filter(Boolean)) assert.ok(has(r) && northLife.UNTHANK_ROOMS.has(r), p.id + ': ' + r);
+      for (const r of [...p.day, 'the-alehouse']) assert.ok(p.doing[r], p.id + ' is doing something at ' + r);
+      assert.ok(p.says.length >= 4 && p.look, p.id);
+      assert.ok(!/fever/i.test(p.says.join(' ') + p.look), p.id + ' does not name the fever');
+    }
+    const events = new Map(), lines = [];
+    const rooms = new Map([...northLife.UNTHANK_ROOMS].map((r) => [r, { name: r, region: 'north' }]));
+    const z = { events, world: { rooms, exits: new Map() }, sessions: new Map(), creatures: new Map(), regionOf: () => 'north', bandOf: () => 'north', roomFeed: () => {}, send: (_s, l) => lines.push(l), refreshRoomCtx: () => {}, reachable: () => true, outOfWorld: () => false };
+    const day = DAY_CYCLE_MS * 9000, noon = day + DAY_CYCLE_MS * 0.25, night = day + DAY_CYCLE_MS * 0.75;
+    let dusk = day; while (!northIsDusk(dusk)) dusk += 60_000;
+    for (const p of unthank.PEOPLE) {
+      assert.ok(p.day.includes(unthank.placeOf(z, p, noon)) || unthank.placeOf(z, p, noon) === p.dry, p.id + ' at noon');
+      assert.equal(unthank.placeOf(z, p, dusk), 'the-alehouse');
+      assert.equal(unthank.placeOf(z, p, night), null);
+    }
+    const added = ['the-town-green', 'the-skin-yard', 'the-skinners-lane', 'the-physic-garden', 'the-alehouse-yard', 'the-drove-corner', 'the-timber-yard'].filter((r) => !NORTH_T_OUT.has(r));
+    for (const r of added) NORTH_T_OUT.add(r); // as the world load does
+    events.set('rain', { phase: 'active', until: Number.MAX_SAFE_INTEGER, bands: ['north'] });
+    for (let k = 0; k < 2; k++) for (const p of unthank.PEOPLE) assert.ok(northMod.NORTH_GROUND.built.includes(unthank.placeOf(z, p, noon + k * 25 * 60_000)) , p.id + ' is under a roof in the rain');
+    events.delete('rain');
+    for (const r of added) NORTH_T_OUT.delete(r);
+    assert.equal(unthank.roomLines({ ...z }, 'the-alehouse', dusk).filter((l) => / is here, /.test(l)).length, 6, 'asked before the first beat after a restart, they are already there');
+    unthank.tick(z, dusk);
+    assert.equal(unthank.roomLines(z, 'the-alehouse', dusk).filter((l) => / is here, /.test(l)).length, 6, 'the six of them, at dusk');
+    const s = { pubkey: 'p', name: 'A', roomId: 'the-alehouse', hp: 10 };
+    const who = unthank.named(z, 'the-alehouse', 'alewife');
+    assert.equal(who?.id, 'the-alewife');
+    unthank.strike(z, s, who, dusk);
+    assert.equal(unthank.shunned(z, 'p', dusk + 7.9 * 3_600_000), true);
+    assert.equal(unthank.shunned(z, 'p', dusk + 8.1 * 3_600_000), false);
+    assert.equal(unthank.shunned(z, 'q', dusk + 1), false, 'nobody else pays for it');
+    assert.equal(unthank.named(z, 'the-alehouse', 'alewife'), undefined, 'they are all behind doors');
+  });
+
+  check('the people of Unthank and their dogs are drawn doing what the words say they are doing (2026-12-22)', () => {
+    // every place they are said to be at something has a frame, and the sheet asks for that frame
+    const sheets = readFileSync(new URL('./mob-prompt.mjs', import.meta.url), 'utf8');
+    const drawnFor = (id) => JSON.parse(new RegExp('^  "' + id + '": (\\["idle".*\\]),?', 'm').exec(sheets)[1]);
+    for (const p of unthank.PEOPLE) {
+      assert.deepEqual(Object.keys(p.pose).sort(), Object.keys(p.doing).sort(), p.id);
+      const has = drawnFor(p.id);
+      for (const f of [...Object.values(p.pose), 'talk', 'move-a', 'move-b', ...(p.id === 'the-old-drover' ? ['play'] : p.id === 'the-wright' ? [] : ['turn-the-back'])]) assert.ok(has.includes(f), p.id + ': ' + f);
+    }
+    for (const d of unthank.DOGS) for (const f of ['lie-and-watch', 'sit', 'bark', 'rest', d.id === 'the-black-dog' ? 'nose-the-hand' : 'look-up']) assert.ok(drawnFor(d.id).includes(f), d.id + ': ' + f);
+    const rooms = new Map([...northLife.UNTHANK_ROOMS].map((r) => [r, { name: r, region: 'north' }]));
+    let lit = true, told = 0;
+    const z = { events: new Map(), world: { rooms, exits: new Map() }, sessions: new Map(), creatures: new Map(), regionOf: () => 'north', bandOf: () => 'north', roomFeed: () => {}, send: () => {}, refreshRoomCtx: () => {}, sendCtx: () => { told++; }, litFor: () => lit, reachable: () => true, outOfWorld: () => false, inCombat: () => false, markSimDirty: () => {} };
+    let dusk = DAY_CYCLE_MS * 9000; while (!northIsDusk(dusk)) dusk += 60_000;
+    unthank.tick(z, dusk);
+    const a = { pubkey: 'a', roomId: 'the-alehouse', hp: 10 }, b = { pubkey: 'b', roomId: 'the-alehouse', hp: 10 };
+    const yardOf = () => ({ pubkey: 'a', roomId: 'the-alehouse-yard', hp: 10 });
+    const of = (s, id, now) => unthank.drawn(z, s, now).find((o) => o.id === id)?.state;
+    assert.equal(unthank.drawn(z, a, dusk).length, unthank.roomLines(z, 'the-alehouse', dusk).filter((l) => / is here, /.test(l)).length, 'as many as the words name');
+    assert.equal(of(a, 'the-old-drover', dusk), 'as:turn-the-harmonica');
+    unthank.speak(z, 'the-alewife', a, dusk);
+    assert.equal(told, 1);
+    assert.equal(of(a, 'the-alewife', dusk + 1000), 'as:taste-the-pot|talk:' + dusk + ':3.0');
+    assert.equal(of(b, 'the-alewife', dusk + 1000), 'as:taste-the-pot', 'only whoever she is speaking to sees it');
+    assert.equal(of(a, 'the-alewife', dusk + 4000), 'as:taste-the-pot', 'and it is let go');
+    unthank.show(z, 'the-old-drover', 'play', 3000, dusk);
+    unthank.speak(z, 'the-old-drover', a, dusk + 100);
+    for (const s of [a, b]) assert.match(of(s, 'the-old-drover', dusk + 200), /\|play:/, 'a word to one does not stop the tune for anybody');
+    // one passing through is seen passing through, not at the work of the place
+    const noon = DAY_CYCLE_MS * 9000.25, wife = unthank.PEOPLE.find((p) => p.id === 'the-alewife');
+    assert.notEqual(unthank.placeOf(z, wife, noon), 'the-town-green');
+    const z2 = { ...z, events: new Map([['market', { phase: 'active' }]]) }; unthank.tick(z2, noon);
+    const green = { pubkey: 'a', roomId: 'the-town-green', hp: 10 };
+    assert.equal(unthank.drawn(z2, green, noon).find((o) => o.id === 'the-skinner').state, 'as:sell-the-wire');
+    z2.events.delete('market');
+    assert.equal(unthank.drawn(z2, green, noon).find((o) => o.id === 'the-skinner').state, 'as:walk');
+    assert.ok(unthank.roomLines(z2, 'the-town-green', noon).includes('The skinner is here, on the way somewhere.'));
+    // the dogs: a look says what the dog is at, and an alarm in the same room is not "out past" it
+    const grey = unthank.DOGS[0];
+    assert.match(unthank.look(z2, green, grey, noon), /lying where it can see/);
+    assert.match(unthank.look(z, { ...yardOf(), pubkey: 'b' }, grey, dusk), /out of its sleep/);
+    z2.creatures.set('w', { id: 'w', templateId: northLife.HOOKMEN[0], roomId: 'the-town-green', hp: 9 });
+    z2.sessions.set('a', { ...green, movedAt: noon + 3000 });
+    let fresh = 0; z2.refreshRoomCtx = (room) => { if (room === 'the-town-green') fresh++; };
+    unthank.tick(z2, noon + 3000);
+    assert.match(unthank.drawn(z2, green, noon + 3500).find((o) => o.id === 'the-grey-dog').state, /^as:sit\|bark:/);
+    assert.match(unthank.roomLines(z2, 'the-town-green', noon + 3500).join(), /grey dog is here, on its feet, barking at something close by/);
+    assert.match(unthank.roomLines(z2, 'the-town-green', noon + 9000).join(), /grey dog is here, sitting up, with its eye on something close by/);
+    assert.match(unthank.look(z2, green, grey, noon + 9000), /not you it is looking for/);
+    // nobody asks after the light, or the town, anywhere they cannot be
+    assert.deepEqual(unthank.drawn({ ...z, litFor: () => { throw new Error('asked'); } }, { ...a, roomId: 'gate' }, dusk), []);
+    lit = false; assert.deepEqual(unthank.drawn(z, a, dusk), [], 'nobody is drawn in the dark, where the words name nobody'); lit = true;
+    const yard = yardOf();
+    assert.equal(of(yard, 'the-grey-dog', dusk), 'as:rest');
+    assert.ok(unthank.roomLines(z, 'the-alehouse-yard', dusk).some((l) => /grey dog is here, asleep/.test(l)));
+    // the page: the frame it is told, the moment over it, and never one of its own choosing
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const from = pub.indexOf('function poseAt(');
+    const pose = new Function('LIFT', 'BIRD_RISE', 'BREATH', 'GAIT_HZ', 'SWAY', 'BOB', pub.slice(from, pub.indexOf('  // WHICH OF ITS CALM POSES THIS TIME.', from)) + '}; return poseAt;')(0, 0, 0, 5, 0.1, 0.02);
+    const f = { idle: 0, talk: 1, 'move-a': 2, 'move-b': 3, write: 4 };
+    const at = (state, t) => pose({ id: 'the-reeve', spec: { f }, state, t }, 0).k;
+    assert.equal(at('as:write', 50), 4);
+    assert.equal(at('as:write|talk:1:3.0', 1), 1); assert.equal(at('as:write|talk:1:3.0', 3.1), 4);
+    assert.equal(at('as:not-drawn', 1), 0, 'a frame the strip has not got stands idle');
+    const steps = new Set(); for (let t = 0; t < 7.4; t += 0.06) steps.add(at('as:walk', t));
+    assert.deepEqual([...steps].sort(), [0, 2, 3]);
+    assert.match(pub, /if \(MOB_SPRITE\[ids\[i\]\] && MOB_ANIM\[ids\[i\]\]\) list\.push/, 'sized and not yet cut: not drawn');
+  });
+
+  await checkAsync('the old drover plays one tune at dusk, and three of the four played back win a harmonica (2026-12-22)', async () => {
+    const events = new Map(), said = [], room = [], far = [], got = []; let ctx = 0;
+    const rooms = new Map([...northLife.UNTHANK_ROOMS].map((r) => [r, { name: r, region: 'north' }]));
+    let full = false;
+    const z = {
+      events, world: { rooms, exits: new Map(), itemTemplates: new Map() }, sessions: new Map(), creatures: new Map(), regionOf: () => 'north', bandOf: () => 'north',
+      roomFeed: (_r, l, _x, _y, cls) => room.push([l, cls]), roomSound: (_r, l, _x, cls) => far.push([l, cls]), send: (s, l, cls) => said.push([s.pubkey, l, cls]),
+      refreshRoomCtx: () => { ctx++; }, reachable: () => true, outOfWorld: () => false, inCombat: () => false, markSimDirty: () => {}, sendStatus: () => {}, sendCtx: () => { ctx++; },
+      grantItem: async (s, id) => { if (full) return null; got.push([s.pubkey, id]); const c = { itemId: id }; s.items.push(c); return c; },
+    };
+    const duskOf = (n) => { let t = DAY_CYCLE_MS * (9000 + n); while (!northIsDusk(t)) t += 60_000; return t; };
+    const s = { pubkey: 'p', name: 'A', roomId: 'the-alehouse', hp: 10, movedAt: 0, items: [] };
+    z.sessions.set('p', s);
+    // not by day, not elsewhere
+    assert.equal(await drover.play(z, s, '4 5', DAY_CYCLE_MS * 9000.25), false);
+    assert.equal(await drover.play(z, { ...s, roomId: 'the-town-green' }, '4 5', duskOf(0)), false);
+    // the holes: a minus is a draw, a dash of any kind is a minus, nothing past ten
+    assert.deepEqual(drover.holes('4 -5, \u22126'), [4, -5, -6]); assert.equal(drover.holes('4 11'), null); assert.equal(drover.holes('4 x'), null); assert.equal(drover.holes('0'), null);
+    // judged by ear, and told where it went wrong
+    assert.equal(drover.judge([-4, 5, -4, 4, -3, 3], '-4 5 -4 4 -3 -2'), null, 'the 3 blown is the 2 drawn');
+    assert.match(drover.judge([4, 4], '4 5 -5'), /second note\. "Higher/); assert.match(drover.judge([4, 6], '4 5 -5'), /"Lower/);
+    assert.match(drover.judge([4, 5], '4 5 -5'), /Go on/); assert.match(drover.judge([4, 5, -5, 5], '4 5 -5'), /went on/);
+    const seen = new Set();
+    let now = 0;
+    for (let n = 0; n < 3; n++) {
+      now = duskOf(n); room.length = 0; said.length = 0; far.length = 0;
+      ctx = 0; drover.tick(z, now); assert.equal(ctx, 1, 'his buttons come up when he holds it out');
+      const k = JSON.parse(events.get('drover').data).tune, tune = T_DROVER_TUNES[k];
+      assert.ok(!seen.has(k), 'one this wanderer has not got'); seen.add(k);
+      assert.ok(room[0][0].includes(tune.name)); assert.equal(room[0][1], `sfx-harmonica harp-${6 + k}`); assert.equal(far[0][1], `feed harp-${6 + k}`);
+      assert.match(said[0][1], /holds it out/); assert.ok(!said.some((l) => l[1].includes(tune.tab)), 'he never says the holes, past the first');
+      assert.deepEqual(drover.chips(z, s, now), ['play …', 'play again']);
+      drover.tick(z, now + 90_000); assert.equal(room.length, 1, 'once an evening, unasked');
+      assert.equal(await drover.play(z, s, 'again', now), true); assert.match(room.at(-1)[0], /plays it through again/);
+      await drover.play(z, s, '1 1', now); assert.match(said.at(-1)[1], /than that|goes further/);
+      if (n === 2) { full = true; await drover.play(z, s, tune.tab, now); assert.match(said.at(-1)[1], /Put something down/); full = false; }
+      await drover.play(z, s, tune.tab, now);
+      assert.equal(said.find((l) => l[2] === `sfx-harmonica reed-${tune.tab.replace(/-/g, 'd').split(' ').join('_')}`)?.[0], 'p', 'the page is told the holes');
+      if (n < 2) { assert.match(said.at(-1)[1], /another evening/); assert.deepEqual(drover.chips(z, s, now), []); assert.equal(got.length, 0); }
+    }
+    assert.deepEqual(got, [['p', T_DROVER_ID]], 'three, and it is given once');
+    assert.equal(await drover.play(z, s, '4 5', now), false, 'whoever has one plays it');
+    assert.equal(JSON.parse(events.get('drover').data).got.p, undefined);
+    // two at once: the last of three given one harmonica only
+    const q = { ...s, pubkey: 'q', items: [] }; z.sessions.set('q', q); now = duskOf(4); drover.tick(z, now);
+    const b = JSON.parse(events.get('drover').data); b.got.q = [15 & ~(1 << b.tune), now]; events.get('drover').data = JSON.stringify(b);
+    await Promise.all([drover.play(z, q, T_DROVER_TUNES[b.tune].tab, now), drover.play(z, q, T_DROVER_TUNES[b.tune].tab, now)]);
+    assert.equal(got.filter((g) => g[0] === 'q').length, 1);
+    // nobody who has struck one of them
+    const r2 = { ...s, pubkey: 'r', items: [] }; events.set('unthank', { data: JSON.stringify({ struck: { r: now + 1e6 } }) });
+    await drover.play(z, r2, '4 5', now); assert.match(said.at(-1)[1], /buttons it/); assert.deepEqual(drover.chips(z, r2, now), []);
+    // his make plays his four and the keeper's plays the six; the page reads both kinds of tag
+    for (let i = 0; i < 20; i++) {
+      assert.ok(T_DROVER_TUNES.map((t) => t.tab).includes(T_harmonicaTune({ items: [{ itemId: T_DROVER_ID }] }).tab));
+      assert.ok(T_HARP_TUNES.map((t) => t.tab).includes(T_harmonicaTune({ items: [{ itemId: 'harmonica' }] }).tab));
+      assert.ok(T_DROVER_TUNES.map((t) => t.tab).includes(T_harmonicaTune({ items: [{ itemId: 'harmonica' }, { itemId: T_DROVER_ID }] }, "drover's harmonica").tab));
+    }
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const tabOf = new Function('c', `var HARP_TAB = null, HARP_TUNES = ${/var HARP_TUNES = (\[[^\]]*\]);/.exec(pub)[1]}; ${/function harpTab\(c\) \{[\s\S]*?\n\}/.exec(pub)[0]} harpTab(c); return HARP_TAB;`);
+    assert.equal(tabOf('feed harp-7'), T_DROVER_TUNES[1].tab); assert.equal(tabOf('sfx-harmonica reed-4_d5_10'), '4 -5 10'); assert.equal(tabOf('feed'), null);
+  });
+
+  check('the keeper at Unthank leans to what the town makes (2026-12-22)', () => {
+    for (const id of ['leather-offcuts', 'linen-strips', 'short-spear', 'strapped-baldric']) assert.ok(T_LEANS.north.has(id), id);
+    assert.ok(![...T_LEANS.north].includes('torch'), 'torches never leave any shelf');
+    assert.ok(T_gate.leans('north', 'linen-strips') && !T_gate.leans('goodleave', 'linen-strips'));
+  });
+
+  check('the dogs of Unthank bark at what would go for a person, and not at a hare (2026-12-22)', () => {
+    const c = (o) => ({ hp: 9, hunger: 10, ...o });
+    assert.equal(unthank.barksAt(c({ templateId: 'footpad' })), true);
+    assert.equal(unthank.barksAt(c({ templateId: 'grey-wolf' })), false, 'a fed wolf going by');
+    assert.equal(unthank.barksAt(c({ templateId: 'grey-wolf', hunger: northData.STARVING_AT })), true);
+    assert.equal(unthank.barksAt(c({ templateId: 'mountain-hare', hunger: northData.STARVING_AT })), false);
+  });
+
+  // THE FOREST AND THE DOWNS (2026-12-22, wild-places.ts), on their real map.
+  const { notBone, wildP, wForest, wStag, wHunt, wDowns, wLife, wWorks, wFarms, wFarmWork, wFolk, newFolk, wLake, wBoat, wQuarry, wParse, bigHunt, bigRaid, lakeIce, openMounds, wFrozen, stoneP, wRoute, wInkRooms, wKin, T_MOB_LORE, T_exert, T_RAW_FISH, T_CURE, T_COOK, T_WANTS, T_STOCK } = await import(pathToFileURL(output).href);
+  const wildWorld = (files = ['north-forest', 'north-downs']) => {
+    const rooms = new Map(), exits = new Map();
+    for (const f of files) {
+      let at = null, floor = 0;
+      for (const l of readFileSync(new URL('../regions/' + f + '.rooms', import.meta.url), 'utf8').split('\n')) {
+        let m;
+        if ((m = /^!floor (-?\d)/.exec(l))) floor = +m[1];
+        else if ((m = /^## (\S+) \|/.exec(l))) { at = m[1]; if (!rooms.has(at)) { rooms.set(at, { id: at, name: at, map_z: floor }); exits.set(at, []); } }
+        else if ((m = /^> (\S+) (\S+)(?: key:(\S+))?/.exec(l))) exits.get(at).push({ room_id: at, dir: m[1], to_room: m[2], key_item: m[3] ?? null });
+      }
+    }
+    const said = [], mob = (id) => [id, { id, name: id.startsWith('the-') ? id.replace(/-/g, ' ') : 'a ' + id, max_hp: 30, is_boss: id === 'the-huntsman' ? 1 : 0, dmg_min: 2, dmg_max: 2 }];
+    const reach = (from, most) => { const d = new Map([[from, 0]]), q = [from]; for (const r of q) if (d.get(r) < most) for (const e of exits.get(r) ?? []) if (exits.has(e.to_room) && !d.has(e.to_room)) { d.set(e.to_room, d.get(r) + 1); q.push(e.to_room); } return d; };
+    const z = { said, events: new Map(), inDen: new Map(), openDoors: new Set(), dens: new Map(), variantBase: new Map(), traces: new Map(), addTrace: () => {}, withinRadius: (a, b, n) => reach(a, n).has(b), fleeStyleOf: () => null, lurkerUnseen: () => false, bearsClause: () => '', ground: new Map(), sessions: new Map(), creatures: new Map(), struck: 0, weapon: null, lifted: [],
+      world: { rooms, exits, mobKeys: [], loot: new Map(), entryRooms: new Set(), safeRooms: new Set(), mobTemplates: new Map(wLife.PLACES_ALL.map(mob)), itemTemplates: new Map(Object.values(wLife.GRAVE_GOODS).map((i) => [i, { id: i, name: i }])) },
+      creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r && c.aloft === undefined),
+      nearby: reach, roomDist: (a, b) => reach(a, 60).get(b) ?? 999, regionOf: () => 'north', bandOf: () => 'north',
+      send: (_s, l) => said.push(l), roomFeed: (_r, l) => said.push(typeof l === 'string' ? l : l(s)), roomSound: () => {}, refreshRoomCtx: () => {}, sendStatus: () => {}, sendCtx: () => {}, markSimDirty: () => {}, noteCreaturesChanged: () => {}, creatureNoise: () => {}, fxPose: () => {}, stampFresh: () => {}, armStrayDecay: () => {},
+      reachable: () => true, outOfWorld: () => false, wearsTrait: () => false, ward: () => 1, carriesLight: () => false, roomLit: () => false, litFor: () => true, inCombat: (p) => !!p.target, equippedItem: () => z.weapon,
+      dead: [], onPlayerDeath: async (p) => { z.dead.push(p.pubkey); }, onCreatureDeath: async (_s, c) => { z.creatures.delete(c.id); z.dead.push(c.id); }, enterDescribe: (p) => p.roomId, equippedArmor: () => 0, poiseOf: () => 0, creatureFirstStrike: async () => { z.struck++; }, liftLoot: async (c, _t, v, it) => { v.items.splice(v.items.indexOf(it), 1); c.stole = it.itemId; } };
+    const s = { pubkey: 'p', name: 'A', roomId: 'the-doe-lawn', hp: 60, maxHp: 60, target: null, movedAt: 0, items: [] };
+    z.sessions.set('p', s);
+    let n = 0;
+    const put = (templateId, roomId, more = {}) => { const c = { id: 'c' + ++n, templateId, roomId, home: roomId, hp: 30, target: null, grudges: [], hunger: 0, nextWanderAt: 0, ...more }; z.creatures.set(c.id, c); return c; };
+    return { z, s, put, said };
+  };
+  const noon = (() => { const d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime(); })();
+  check('every place the forest and the downs name is a real room, and each walk joins up (2026-12-22)', () => {
+    const { z } = wildWorld();
+    const real = (r) => assert.ok(z.world.rooms.has(r), r + ' is a room');
+    [...wLife.FOREST_WATER, ...Object.keys(wLife.GRAVE_GOODS)].forEach(real);
+    for (const [home, walk] of Object.entries(wLife.BEATS)) {
+      assert.equal(home, walk[0]);
+      const whole = [...walk, wLife.NETS[walk[walk.length - 1]]];
+      whole.forEach(real);
+      for (let i = 1; i < whole.length; i++) assert.ok(z.world.exits.get(whole[i - 1]).some((e) => e.to_room === whole[i]), whole[i - 1] + ' leads to ' + whole[i]);
+    }
+  });
+  check('the tall stag leaves a sign you can read, goes from anybody on their feet, and turns only with no way out', () => {
+    const { z, s, put, said } = wildWorld();
+    const c = put('the-tall-stag', 'the-hidden-lawn');
+    s.roomId = 'the-hidden-lawn';
+    wStag.walked(z, s, 'the-warm-bed');
+    z.litFor = () => false; wStag.tick(z, c, noon); assert.equal(c.roomId, 'the-hidden-lawn', 'he looks first');
+    assert.doesNotMatch(said.at(-1), /stag|looking/, 'in the dark you hear him, and see nothing'); z.litFor = () => true;
+    wStag.tick(z, c, noon + 5_000); assert.equal(c.roomId, 'the-young-ashes', 'and goes, and not past you');
+    const now = Date.now(), left = wStag.signs(z, noon + 5_000);
+    assert.equal(left.length, 1); assert.equal(left[0].to, 'north');
+    z.events.get('stag').data = JSON.stringify([{ ...left[0], at: now, k: 'print' }]);
+    assert.ok(wStag.lookLines(z, 'the-hidden-lawn')[0].includes('print'));
+    assert.ok(/went north/i.test(wStag.look(z, s, 'the print')), 'a close look says which way');
+    assert.equal(wStag.look(z, s, 'the bark'), null, 'and only at the sign that is there');
+    c.roomId = s.roomId = 'the-winter-hay'; c.wild = undefined; // one way in
+    wStag.walked(z, s, 'the-mouldered-rack');
+    for (const t of [10_000, 20_000]) wStag.tick(z, c, noon + t);
+    assert.equal(c.target, null, 'cornered, he waits a moment');
+    wStag.tick(z, c, noon + 30_000);
+    assert.equal(c.target, 'p', 'and then he comes'); assert.ok(said.some((l) => /nowhere else for him to go/.test(l)));
+  });
+  await checkAsync('one doe bolts and the others go with her; a squirrel store is found once', async () => {
+    const { z, s, put } = wildWorld();
+    const [a, b, c] = [1, 2, 3].map(() => put('fallow-doe', 'the-doe-lawn'));
+    for (const d of [a, b, c]) await wForest.tick(z, d, noon);
+    const to = z.world.exits.get('the-doe-lawn')[0].to_room;
+    a.roomId = to; await wForest.tick(z, a, noon + 1);
+    assert.ok(b.roomId === to && c.roomId === to, 'the same way');
+    z.events.set('squirrels', { phase: 'idle', until: 0, data: JSON.stringify(['the-doe-lawn']) });
+    assert.ok(wForest.lookLines(z, 'the-doe-lawn')[0].includes('patted flat'));
+    assert.ok(wForest.look(z, s, 'patch')); assert.deepEqual(z.ground.get('the-doe-lawn'), ['hazelnuts']);
+    assert.equal(wForest.look(z, s, 'patch'), null, 'once'); assert.deepEqual(wForest.lookLines(z, 'the-doe-lawn'), []);
+  });
+  await checkAsync('a badger holds you till you step back, and an edge opens the net', async () => {
+    const { z, s, put } = wildWorld();
+    const g = put('badger', 'the-sett');
+    s.roomId = 'the-sett'; s.movedAt = noon - 1_000;
+    await wForest.tick(z, g, noon); assert.equal(g.target, null, 'walking past is nothing');
+    await wForest.tick(z, g, noon + 20_000); assert.equal(s.seizedBy, g.id);
+    assert.ok(wildP.gripMult(z, s, g, true) >= 5 && wildP.gripMult(z, s, g, false) < 1);
+    const n = put('netman', 'the-netted-gap');
+    assert.equal(wildP.gripMult(z, s, n, false), 1); z.weapon = { tmpl: { bleed: 2 } }; assert.ok(wildP.gripMult(z, s, n, false) >= 5, 'one round');
+  });
+  await checkAsync('the long hare wants only raw meat, and a good blow makes it drop it (2026-12-23)', async () => {
+    const { z, s, put, said } = wildWorld();
+    const k = put('long-hare', 'the-doe-lawn'); s.roomId = 'the-doe-lawn'; s.items = [{ itemId: 'dried-meat', serial: null, equipped: false }];
+    await wForest.tick(z, k, noon); assert.equal(z.struck, 0);
+    const raw = [...wLife.RAW_MEAT][0]; s.items.push({ itemId: raw, serial: null, equipped: false });
+    await wForest.tick(z, k, noon); assert.equal(z.struck, 1); assert.equal(k.stole, raw); assert.equal(s.items.length, 1);
+    assert.equal(wildP.beforeAttack(z, k), true, 'it has what it came for'); assert.ok(wildP.holds(k));
+    wForest.hurt(z, k, 9); assert.equal(k.stole, undefined); assert.deepEqual(z.ground.get('the-doe-lawn'), [raw], 'a good blow, and it drops it');
+    await wForest.tick(z, k, noon + 60_000); assert.notEqual(k.roomId, 'the-doe-lawn', 'and it is off'); assert.ok(wLife.FOREST_ROOMS.has(k.roomId)); assert.ok(said.some((l) => /three strides/.test(l)));
+  });
+  await checkAsync('a long hare caught at its dinner drops it and fights, or is off again (2026-12-23)', async () => {
+    const { z, put } = wildWorld(), raw = [...wLife.RAW_MEAT][0];
+    const k = put('long-hare', 'the-doe-lawn', { wild: { raid: 'p', until: Date.now() + 60_000 }, stole: raw });
+    wForest.hurt(z, k, 9); assert.equal(k.stole, undefined); assert.equal(wildP.beforeAttack(z, k), false, 'it fights back');
+    const w = put('long-hare', 'the-doe-lawn', { wild: { raid: 'p', until: Date.now() + 60_000 }, stole: raw });
+    wForest.hurt(z, w, 1); assert.equal(w.stole, raw, 'a tap, and it keeps hold'); assert.equal(w.wild.up, true, 'and it is off');
+    assert.equal(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8').match(/wildPlaces\.hurt\(this, creature, dmg, \{ s: session/g).length, 3, 'the opening blow counts as one, and so does a throw');
+  });
+  await checkAsync('the boar spear is as long as any other spear, and keeps you out of the thorns (2026-12-23)', async () => {
+    assert.match(readFileSync(new URL('../migrations/438_the_boar_spear_has_a_haft.sql', import.meta.url), 'utf8'), /SET traits = 'reach,' \|\| traits\s+WHERE id = 'boar-spear'/);
+    const { put } = wildWorld(), spear = { traitMap: new Map([['reach', 1], ['pierce', 1], ['piercing', 1]]) };
+    assert.equal(wForest.pricks(put('thornback', 'the-doe-lawn'), spear), 0);
+    assert.doesNotMatch(readFileSync(new URL('../migrations/438_the_boar_spear_has_a_haft.sql', import.meta.url), 'utf8').split('SET description')[1], /beside|arc/);
+  });
+  await checkAsync('chalk, mud, straw and the drowned are not told as skeletons, and nobody leaves prints on a lake (2026-12-23)', async () => {
+    for (const id of ['the-chalk-man', 'heaper', 'straw-man', 'under-rower']) {
+      for (const l of notBone.falls(id, 'a thing')) assert.ok(!/bone|\{/.test(l), l);
+      assert.ok(notBone.left(id, true) && notBone.left(id, false) && notBone.crowd(id));
+    }
+    assert.equal(notBone.state('heaper', 0.5), 'slumping'); assert.equal(notBone.state('skeleton', 0.5), undefined); assert.equal(notBone.falls('skeleton', 'a skeleton'), undefined);
+    assert.ok(notBone.blank('the-chalk-man') && notBone.blank('heaper') && !notBone.blank('under-rower'), 'no face, no red eyes');
+    assert.ok(!wForest.thornLines({}).some((l) => /punching/.test(l)) && wForest.thornLines(undefined).some((l) => /punching/.test(l)));
+    const src = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(src, /if \(LAKE_ROOMS\.has\(roomId\)\) continue;/); assert.match(src, /notBone\.falls\(tmpl\.id/);
+    for (const f of ['zone', 'ai', 'chips']) assert.ok(!/isBloodMoon\(\) && HOLLOW\.has\(creature\.templateId\) \?/.test(readFileSync(new URL(`../src/${f}.ts`, import.meta.url), 'utf8')), f);
+  });
+  await checkAsync('a thornback costs you skin, but not from the end of a pole and not once it is burnt (2026-12-23)', async () => {
+    const { z, s, put } = wildWorld(), c = put('thornback', 'the-doe-lawn');
+    const pole = { traitMap: new Map([['reach', 1]]) }, blade = { traitMap: new Map() }, brand = { traitMap: new Map([['burning', 1]]) };
+    assert.equal(wForest.pricks(c, blade), wForest.THORNS); assert.ok(wForest.pricks(c, undefined) > wForest.THORNS, 'a bare fist is worse');
+    assert.equal(wForest.pricks(c, pole), 0); assert.equal(wForest.pricks(put('wild-boar', 'the-doe-lawn'), blade), 0, 'any other boar is a boar');
+    wForest.hurt(z, c, 5, { s, weapon: blade }); assert.ok(wForest.pricks(c, blade));
+    wForest.hurt(z, c, 5, { s, weapon: brand }); assert.equal(wForest.pricks(c, blade), 0); assert.match(wForest.tell(c), /thorns gone/);
+    assert.ok(wForest.pricks(c, blade, Date.now() + wForest.BARE_MS + 1), 'they grow');
+    assert.equal(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8').match(/const thorns = wildPlaces\.pricks\(creature, weapon\?\.tmpl\)/g).length, 2, 'the first blow as well');
+    const d = put('thornback', 'the-doe-lawn'); s.litSource = 'torch'; s.litUntil = Date.now() + 9e5;
+    const roll = Math.random; Math.random = () => 0; try { wForest.hurt(z, d, 5, { s, weapon: blade, thrown: true }); } finally { Math.random = roll; } assert.ok(wForest.pricks(d, blade), 'a stone thrown by a man with a torch is a stone');
+    wForest.hurt(z, d, 5, { s, weapon: brand, thrown: true }); assert.equal(wForest.pricks(d, blade), 0, 'a burning brand is not');
+  });
+  await checkAsync('a long hare with somebody in every room round it goes past them, and never says it went and stayed (2026-12-23)', async () => {
+    const { z, s, put, said } = wildWorld(), k = put('long-hare', 'the-doe-lawn', { wild: { raid: 'p', up: true, until: noon - 1 } });
+    s.roomId = 'the-doe-lawn'; const base = z.sessions.get('p');
+    for (const [i, e] of z.world.exits.get('the-doe-lawn').entries()) z.sessions.set('q' + i, { ...base, pubkey: 'q' + i, roomId: e.to_room });
+    await wForest.tick(z, k, noon); assert.notEqual(k.roomId, 'the-doe-lawn'); assert.ok(said.some((l) => /three strides/.test(l)));
+  });
+  check('the gaze-hounds of the north road have a dog\'s voice (2026-12-23)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), dogs = /\n  dog: "([^"]*)"/.exec(pub)[1].split(' ');
+    for (const id of northLife.GAZE_HOUNDS) assert.ok(dogs.includes(id), id);
+  });
+  await checkAsync('the lake is water, a boat or ice, and never turf; the north is saved in parts (2026-12-23)', async () => {
+    for (const boat of [false, true]) assert.doesNotMatch(northData.groundWord('north', 'the-cold-water', boat), /turf|grass|earth/);
+    assert.match(northData.groundWord('north', 'the-cold-water', true), /boat/); assert.match(northData.throwLand('north', 'it', 'the-cold-water'), /boat/);
+    for (const id of ['the-chalk-man', 'heaper', 'straw-man', 'under-rower']) {
+      for (const by of ['point', 'edge', 'blunt']) for (const l of notBone.tell(id, by)) assert.doesNotMatch(l, /bone|rib|throat|hide/);
+      for (const l of notBone.ends(id)) assert.ok(/\{n\}/.test(l) && !/throat|skull|heart/.test(l), l);
+    }
+    assert.equal(notBone.tell('skeleton', 'edge'), undefined); assert.equal(notBone.ends('grey-wolf'), undefined);
+    const src = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    for (const by of ['point', 'blunt', 'edge']) assert.ok(src.includes(`notBone.tell(tmpl.id, "${by}") ??`), by);
+    assert.match(src, /if \(band === "north"\) return band \+ ":" \+ wildPlaces\.shardOf\(roomId\);/);
+    const n = {}; let all = 0;
+    for (const m of readFileSync(new URL('../migrations/437_the_north_country_and_goodleave.sql', import.meta.url), 'utf8').matchAll(/spawn-[a-z-]+@(the-[a-z-]+)#/g)) { const k = wildP.shardOf(m[1]); n[k] = (n[k] ?? 0) + 1; all++; }
+    console.log('    north in parts:', JSON.stringify(n)); assert.ok(all > 100 && Math.max(...Object.values(n)) < all / 2, JSON.stringify(n));
+  });
+  await checkAsync('beaters want a middle man; the Huntsman follows the way you went, and loses you in water', async () => {
+    const { z, s, put, said } = wildWorld();
+    const men = [1, 2, 3].map(() => put('beater', 'the-worn-threshold'));
+    for (const c of men) await wHunt.tick(z, c, noon);
+    const mid = men.find((c) => c.wild?.mid); assert.ok(mid, 'the line has formed');
+    const hm = put('the-huntsman', 'the-hunting-lodge'); s.roomId = mid.roomId;
+    z.creatures.delete(mid.id); wHunt.fell(z, mid, s, noon);
+    assert.ok(men.filter((c) => c !== mid).every((c) => c.target === 'p'), 'the others turn round');
+    assert.deepEqual(wHunt.hunt(z).trail, ['the-worn-threshold'], 'and he has heard');
+    for (const r of ['the-beaters-line', 'the-knocked-trees', 'the-beaters-line']) { s.roomId = r; wHunt.walked(z, s); }
+    assert.deepEqual(wHunt.hunt(z).trail, ['the-worn-threshold', 'the-beaters-line'], 'back over your tracks');
+    hm.roomId = s.roomId; s.movedAt = noon - 2_000; await wHunt.tick(z, hm, noon);
+    assert.equal(hm.target, 'p'); assert.equal(z.struck, 1, 'caught walking');
+    hm.target = null; s.movedAt = noon - 60_000; await wHunt.tick(z, hm, noon); assert.equal(z.struck, 1, 'turned to face him, no free blow');
+    hm.target = null; hm.wild = undefined; hm.roomId = 'the-cold-dip'; s.roomId = 'the-worn-threshold';
+    z.events.get('huntsman').data = JSON.stringify({ pk: 'p', trail: ['the-cold-dip', 'the-worn-threshold'], since: noon });
+    await wHunt.tick(z, hm, noon); assert.ok(wHunt.hunt(z).cast > noon, 'the water has it'); assert.ok(said.some((l) => /edge of the water/.test(l)));
+    wHunt.fell(z, hm, s, noon); assert.equal(wHunt.hunt(z), undefined, 'dead, he follows nobody');
+  });
+  await checkAsync('ponies run over whoever is in the way; rabbits go under together and come up again', async () => {
+    const { z, s, put } = wildWorld();
+    const herd = [1, 2, 3].map(() => put('down-pony', 'the-pony-ground')), wolf = put('buzzard', 'the-pony-ground', { target: 'x' });
+    await wDowns.tick(z, herd[0], noon);
+    for (const [r] of z.world.rooms) if (z.world.exits.get('the-pony-ground').some((e) => e.to_room === r)) { const o = { ...s, pubkey: r, roomId: r, items: [] }; z.sessions.set(r, o); }
+    await wDowns.beat(z, noon + 500); assert.equal(herd[0].roomId, 'the-pony-ground', 'their heads come up first');
+    await wDowns.beat(z, noon + 5_000); assert.ok(herd.every((c) => c.roomId === herd[0].roomId && c.roomId !== 'the-pony-ground'), 'all together');
+    assert.equal([...z.sessions.values()].filter((p) => p.stunned && p.hp < 60).length, 1, 'over the one who stood there'); assert.equal(wolf.roomId, 'the-pony-ground');
+    const warren = [...wLife.WARREN_ROOMS][0], r = [1, 2].map(() => put('rabbit', warren)); s.roomId = warren;
+    for (let i = 0; i < 40 && r[0].aloft === undefined; i++) await wDowns.tick(z, r[0], noon);
+    assert.ok(r.every((c) => c.aloft !== undefined), 'every one of them'); s.roomId = 'the-doe-lawn';
+    for (const c of r) await wDowns.tick(z, c, noon + 200_000); assert.ok(r.every((c) => c.aloft === undefined));
+  });
+  await checkAsync('a mound-keeper wants one thing: put down before him he takes it up, and it goes back in the mound', async () => {
+    const { z, s, put } = wildWorld();
+    const home = 'the-lone-mound', item = wLife.GRAVE_GOODS[home], c = put('black-mound-keeper', home); // abroad by day
+    z.ground.set(home, [item]); await wDowns.tick(z, c, noon); assert.equal(c.wild?.up, undefined, 'he lies still');
+    z.ground.set(home, []); s.items = [{ itemId: item }]; s.roomId = [...wLife.DOWN_ROOMS].find((r) => r !== home);
+    await wDowns.tick(z, c, noon); assert.equal(c.wild.up, true, 'it is gone, and he gets up');
+    c.roomId = s.roomId; await wDowns.tick(z, c, noon); assert.equal(c.target, 'p');
+    s.target = c.id; s.items = []; z.ground.set(s.roomId, [item]); await wDowns.tick(z, c, noon);
+    assert.equal(c.target, null, 'that is all he wanted'); assert.equal(s.target, null); assert.equal(c.wild.has, true);
+    c.roomId = home; await wDowns.tick(z, c, noon); assert.deepEqual(z.ground.get(home), [item]); assert.equal(c.wild.up, undefined);
+    z.ground.set(home, []); await wDowns.beat(z, noon); await wDowns.beat(z, noon + wDowns.GOOD_BACK_MS + 120_000);
+    assert.deepEqual(z.ground.get(home), [item], 'carried off for good, it is found to be back');
+  });
+  await checkAsync('the grey dam goes for whoever stops on her shelf, and never leaves it', async () => {
+    const { z, s, put } = wildWorld();
+    const c = put('the-grey-dam', 'the-dams-shelf', { asleep: false });
+    s.roomId = 'the-dams-shelf'; s.movedAt = noon - 200;
+    await wDowns.tick(z, c, noon); assert.equal(c.target, null, 'a moment first');
+    await wDowns.tick(z, c, noon + 3_000); assert.equal(c.target, 'p');
+    assert.ok(wildP.holds(c));
+    const ways = z.world.exits.get([...wLife.LAIR_ROOMS].find((r) => z.world.exits.get(r).some((e) => !wLife.LAIR_ROOMS.has(e.to_room)) && z.world.exits.get(r).some((e) => wLife.LAIR_ROOMS.has(e.to_room))));
+    assert.ok(wildP.keepsIn(z, c, ways).every((e) => wLife.LAIR_ROOMS.has(e.to_room)), 'not even running');
+  });
+
+  // THE FARMS, THE LAKE AND THE QUARRY (2026-12-22, wild-places.ts), on their real map.
+  const CYCLE = 4 * 3_600_000, day = Math.floor(noon / CYCLE) * CYCLE, midnight = day + CYCLE / 2 + 60_000, SHORE = ['north-lake'], PIT = ['north-quarry', 'north-mine'];
+  const luck = async (n, fn) => { const was = crypto.getRandomValues; crypto.getRandomValues = (a) => { a.fill(Math.floor(n * 4_294_967_296)); return a; }; try { return await fn(); } finally { crypto.getRandomValues = was; } };
+  const step = (z, s, dir) => { const from = s.roomId, to = z.world.exits.get(from).find((e) => e.dir === dir).to_room; if (wBoat.bars(z, s, to)) return false; s.roomId = to; wBoat.walked(z, s, from); return true; };
+  const friend = (z, pubkey, roomId) => { const o = { pubkey, name: pubkey, roomId, hp: 60, maxHp: 60, target: null, movedAt: 0, items: [] }; z.sessions.set(pubkey, o); return o; };
+  check('every place the farms, the lake and the quarry name is a real room, and the stone\'s way joins up (2026-12-22)', () => {
+    const { z } = wildWorld(['north-farms', ...SHORE, ...PIT]);
+    const real = (r) => assert.ok(z.world.rooms.has(r), r + ' is a room');
+    [...wWorks.LAKE_ROOMS, ...wWorks.LAKE_COUNTRY, ...wWorks.FARM_ROOMS, ...wWorks.QUARRY_ROOMS, ...wWorks.STIES, ...wWorks.FARM_DOORS, ...wWorks.MUD, ...wWorks.DUCK_PLACES, ...wWorks.DAM_DROWNS, ...wWorks.HAUL, ...wWorks.MINE_FLIES, ...Object.keys(wWorks.UNDER_LEDGE), ...Object.values(wWorks.UNDER_LEDGE).flat(), wWorks.DAM, wWorks.RICK_YARD, wWorks.MASTERS_FACE].forEach(real);
+    for (let i = 1; i < wWorks.HAUL.length; i++) assert.ok(z.world.exits.get(wWorks.HAUL[i - 1]).some((e) => e.to_room === wWorks.HAUL[i]), wWorks.HAUL[i]);
+  });
+  check('the boat takes everybody in it, stays where it is left, and nobody crosses without it', () => {
+    const { z, s } = wildWorld(SHORE);
+    s.roomId = 'the-south-landing';
+    assert.equal(step(z, s, 'north'), false, 'no boat at this end');
+    s.roomId = 'the-north-landing';
+    const o = friend(z, 'o', 'the-north-landing'), left = friend(z, 'l', 'the-north-landing');
+    assert.ok(wBoat.boards(z, o, 'boat'));
+    assert.ok(step(z, s, 'south'));
+    assert.deepEqual([s.roomId, o.roomId, left.roomId, wBoat.boat(z).at], ['the-north-water', 'the-north-water', 'the-north-landing', 'the-north-water'], 'who got in goes, who did not stays');
+    assert.equal(step(z, left, 'south'), false, 'and it has gone');
+    assert.ok(step(z, o, 'south'), 'anybody aboard may row');
+    assert.equal(s.roomId, 'the-boats-way');
+    step(z, s, 'south');
+    assert.deepEqual([o.roomId, wBoat.boat(z).at, wBoat.boat(z).tied], ['the-island-landing', 'the-island-landing', 'the-island-landing']);
+    for (const n of [1, 2, 3, 4]) wBoat.boards(z, friend(z, 'x' + n, 'the-island-landing'), 'boat');
+    assert.equal(wBoat.inBoat(z).length, wBoat.SEATS); assert.equal(step(z, s, 'north'), false, 'four, and no more');
+  });
+  check('the lake never keeps anybody: you can swim off the island, it does not kill, and an empty boat comes back', () => {
+    const { z, s } = wildWorld(SHORE);
+    s.roomId = 'the-island-landing'; s.hp = 5;
+    assert.ok(wBoat.swim(z, s, noon)); assert.equal(s.roomId, 'the-island-landing', 'it asks first');
+    assert.ok(wBoat.swim(z, s, noon + 1_000)); assert.equal(s.roomId, 'the-north-landing'); assert.equal(s.hp, 1);
+    z.events.set('boat', { data: JSON.stringify({ at: 'the-deep-hole', tied: 'the-south-landing' }) });
+    s.roomId = 'the-far-water'; // came back to the world where the boat is not
+    wBoat.beat(z, noon); assert.equal(s.roomId, 'the-south-landing');
+    s.roomId = 'the-mud-flats';
+    wBoat.beat(z, noon + 10_000); wBoat.beat(z, noon + 20_000 + wBoat.ADRIFT_MS);
+    assert.equal(wBoat.boat(z).at, 'the-south-landing');
+    z.events.set('boat', { data: JSON.stringify({ at: 'the-bare-rock', tied: 'the-bare-rock' }) });
+    wBoat.beat(z, noon + 1e7); wBoat.beat(z, noon + 1e7 + wBoat.LEFT_OUT_MS + 5_000);
+    assert.equal(wBoat.boat(z).at, 'the-north-landing');
+  });
+  check('nothing that cannot swim walks out on the lake or down the drowned path', () => {
+    const { z, put } = wildWorld(SHORE);
+    const hare = put('mountain-hare', 'the-north-landing'), ways = (r) => z.world.exits.get(r);
+    assert.ok(wildP.keepsIn(z, hare, ways('the-north-landing')).every((e) => !wWorks.LAKE_ROOMS.has(e.to_room)));
+    assert.ok(wildP.keepsIn(z, hare, ways('the-mud-flats')).every((e) => e.to_room !== 'the-sunken-path'));
+    assert.ok(wildP.keepsIn(z, put('otter', 'the-west-rocks'), ways('the-north-landing')).some((e) => wWorks.LAKE_ROOMS.has(e.to_room)));
+  });
+  await checkAsync('the dam comes down in so many pulls, the heapers fight for it, and they build it again', async () => {
+    const { z, s, put, said } = wildWorld(SHORE);
+    const b = put('heaper', 'the-heaped-dam', { asleep: false }), b2 = put('heaper', 'the-heaped-dam', { asleep: false });
+    s.roomId = 'the-heaped-dam';
+    assert.ok(wLake.drowned(z, 'below-the-dam') && wLake.fishes(z, 'the-heaped-dam'));
+    for (let i = 0; i < wLake.PULLS; i++) assert.ok(wLake.breaks(z, s, 'dam', noon + i * 5_000));
+    assert.equal(b.target, 'p'); assert.equal(b2.target, 'p');
+    assert.equal(said.filter((l) => l.startsWith('Part of the dam stands up')).length, 1, 'told once between them'); z.creatures.delete(b2.id);
+    assert.ok(!wLake.drowned(z, 'below-the-dam') && !wLake.fishes(z, 'the-heaped-dam'));
+    b.target = null; s.roomId = 'below-the-dam';
+    let t = noon + 60_000;
+    const work = async (ms) => { for (const end = t + ms; t < end; t += 30_000) await wLake.tick(z, b, t); };
+    await work(wLake.MEND_MS + 300_000); assert.ok(!wLake.drowned(z, 'below-the-dam'), 'never on top of anybody');
+    s.roomId = 'the-mud-flats'; await work(60_000);
+    assert.ok(wLake.drowned(z, 'below-the-dam'));
+  });
+  await checkAsync('the Chalk Man is a drawing by day, walks by night, blinds you with dust, and the rain takes him home (2026-12-23)', async () => {
+    const { z, s, put, said } = wildWorld(['north-forest', 'north-downs', 'the-north-road-1', 'the-north-road-2', 'the-north-road-3', 'the-north-road-4', 'the-north-road-5', 'goodleave-4']);
+    for (const r of wLife.CHALK_WAY) assert.ok(z.world.rooms.has(r), r);
+    const day = Math.floor(noon / 14_400_000) * 14_400_000, night = day + 7_200_000 + 60_000, home = 'the-cut-figure';
+    const words = (r) => { const m = new RegExp('## ' + r + ' \\|.*\n(.*)').exec(['the-north-road-2', 'goodleave-4'].map((f) => readFileSync(new URL('../regions/' + f + '.rooms', import.meta.url), 'utf8')).join('\n')); return m[1]; };
+    const c = put('the-chalk-man', home); s.roomId = 'the-doe-lawn';
+    await wDowns.tick(z, c, day + 60_000); assert.notEqual(c.aloft, undefined, 'on his hill');
+    for (const r of [home, 'the-figures-foot', 'the-long-view-north']) assert.equal(wDowns.roomText(z, r, words(r)), words(r), r);
+    await wDowns.tick(z, c, night); assert.equal(c.aloft, undefined, 'up');
+    for (const r of [home, 'the-figures-foot', 'the-long-view-north']) assert.notEqual(wDowns.roomText(z, r, words(r)), words(r), r + ' is bare');
+    await wDowns.tick(z, c, night + 20_000); assert.notEqual(c.roomId, home); assert.match(wDowns.lookLines(z, home).join(' '), /footprints go (east|west)/);
+    s.roomId = c.roomId; s.movedAt = night + 20_000; await wDowns.tick(z, c, night + 21_000); assert.equal(c.target, null, 'you may walk on');
+    await wDowns.tick(z, c, night + 26_000); assert.equal(c.target, 'p');
+    await luck(0, () => wDowns.landed(z, c, s)); assert.ok(wDowns.isBlinded(s)); assert.ok(await wildP.does(z, s, wParse('wipe eyes'))); assert.ok(!wDowns.isBlinded(s));
+    assert.ok(wDowns.mult(c, { stun: 0.2, bleed: 0 }) > 1 && wDowns.mult(c, { stun: 0, bleed: 2 }) < 1);
+    await wDowns.tick(z, c, day + 14_400_000 + 60_000); assert.equal(c.roomId, home); assert.notEqual(c.aloft, undefined); assert.equal(s.target, null, 'and by day he lies down');
+    assert.match(readFileSync(new URL('../src/downs.ts', import.meta.url), 'utf8'), /if \(raining\(z, c\.roomId\)\) \{[^]*?WASHED_AWAY_MS\)/);
+    for (const l of said) assert.doesNotMatch(l, /undefined/);
+  });
+  await checkAsync('the under-rower takes the keel, and the boat goes nowhere until he tires, is hurt, or is dead (2026-12-23)', async () => {
+    const { z, s, put, said } = wildWorld(SHORE), at = 'the-drowned-timber';
+    const c = put('under-rower', at), to = z.world.exits.get(at)[0].to_room;
+    z.events.set('boat', { data: JSON.stringify({ at, tied: 'the-north-landing' }) }); s.roomId = at; s.movedAt = noon - 10_000;
+    await wLake.tick(z, c, noon); assert.notEqual(c.aloft, undefined, 'on the bottom'); assert.match(wLake.lookLines(z, at)[0], /on the bottom of the lake/);
+    assert.equal(wildP.bars(z, s, to), false, 'and you may row on');
+    await wLake.tick(z, c, noon + 1_000); assert.ok(c.wild.has); assert.match(wLake.lookLines(z, at)[0], /white hand/);
+    assert.equal(wildP.bars(z, s, to), true); assert.notEqual(c.aloft, undefined, 'one pull');
+    await wLake.tick(z, c, noon + 1_000 + wLake.HOLDS_MS); assert.ok(!c.wild.has); assert.equal(wildP.bars(z, s, to), false, 'he tires of it');
+    c.wild = { has: true, until: noon + 9e6 };
+    wildP.bars(z, s, to); wildP.bars(z, s, to); assert.equal(c.aloft, undefined, 'the second pull brings him up'); assert.equal(c.target, 'p');
+    assert.equal(wildP.bars(z, s, to), true, 'and he has it still');
+    c.hp = 10; await wLake.tick(z, c, Date.now()); assert.equal(c.aloft, undefined, 'hurt, he lets go of the boat and not of you: he can be killed'); assert.equal(wildP.bars(z, s, to), false);
+    const later = c.wild.until + 1; await wLake.tick(z, c, later); assert.notEqual(c.aloft, undefined, 'and down when he is done'); assert.equal(s.target, null);
+    await wLake.tick(z, c, later + 1_000); await wLake.tick(z, c, later + 601_000); assert.ok(c.hp > 19 && c.hp < 21, 'he mends down there, as anything does: ' + c.hp);
+    c.wild = {}; c.hp = 8; await wLake.tick(z, c, later + 602_000); assert.ok(!c.wild.has, 'and wants no boat till he has'); c.hp = 46;
+    assert.equal(await luck(0.99, () => wLake.takesCatch(z, s, 'a brown trout', noon)), false);
+    assert.equal(await luck(0, () => wLake.takesCatch(z, s, 'a brown trout', noon)), true); assert.match(said.join(' '), /off the hook/); assert.ok(c.wild.has);
+    assert.ok(await wLake.reachesIn(z, s, noon + 70_000)); assert.equal(z.struck, 1, 'a hand in the water');
+  });
+  await checkAsync('a slough takes whoever stands by it, drags them in, and an edge cuts them loose; on your toes it lets you by (2026-12-23)', async () => {
+    const { z, s, put } = wildWorld(SHORE), c = put('slough', 'the-soft-flats');
+    s.roomId = 'the-soft-flats'; s.movedAt = noon;
+    await wLake.tick(z, c, noon); assert.notEqual(c.aloft, undefined, 'buried'); assert.match(wLake.lookLines(z, 'the-soft-flats')[0], /two wet round things/);
+    await wLake.tick(z, c, noon + 1_000); assert.ok(!s.seizedBy, 'going by is nothing');
+    s.pose = 'crouch'; await wLake.tick(z, c, noon + 9_000); assert.ok(!s.seizedBy, 'nor on your toes'); s.pose = undefined;
+    await wLake.tick(z, c, noon + 9_500);
+    assert.equal(s.seizedBy, c.id); assert.equal(c.aloft, undefined);
+    for (const n of [1, 2, 3]) await wLake.tick(z, c, noon + 9_500 + n * 6_000);
+    assert.equal(s.hp, 60, 'three warnings'); await wLake.tick(z, c, noon + 9_500 + 24_000); assert.ok(s.hp < 60);
+    z.weapon = { tmpl: { bleed: 2 } }; assert.ok(wildP.gripMult(z, s, c, false) >= 4); z.weapon = null; assert.ok(wildP.gripMult(z, s, c, false) < 1);
+    wLake.fell(z, c); assert.equal(s.seizedBy, undefined);
+    s.roomId = 'the-moss-shore'; c.target = null; c.hp = 5; await wLake.tick(z, c, noon + 9e6); assert.notEqual(c.aloft, undefined, 'and down again');
+    await wLake.tick(z, c, noon + 9e6 + 1_000); await wLake.tick(z, c, noon + 9e6 + 301_000); assert.ok(c.hp > 9, 'the mud mends it');
+    assert.ok(wildP.rooted('slough') && !wildP.rooted('candle-eater'));
+    assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /const nerve = !wildPlaces\.rooted\(tmpl\.id\) &&/);
+    assert.match(readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8'), /mode === "flee" && wildPlaces\.rooted\(creature\.templateId\)\) return;/);
+  });
+  await checkAsync('the wet pony has your hand, walks in with you, and lets go when it is dead', async () => {
+    const { z, s, put, said } = wildWorld(SHORE);
+    const c = put('wet-pony', 'the-wet-hoofprints');
+    s.roomId = 'the-wet-hoofprints';
+    assert.equal(wLake.touches(z, s, 'the wall', noon), false);
+    assert.ok(wLake.touches(z, s, 'pony', noon)); assert.equal(s.seizedBy, c.id);
+    await wLake.tick(z, c, noon + 6_000); s.seizedBy = undefined; await wLake.tick(z, c, noon + 7_000);
+    assert.ok(!said.some((l) => l.includes('comes up out of the lake')), 'it had not got there');
+    wLake.touches(z, s, 'pony', noon);
+    for (const n of [1, 2, 3]) await wLake.tick(z, c, noon + n * 6_000);
+    assert.equal(s.hp, 60, 'three warnings'); await wLake.tick(z, c, noon + 24_000); assert.ok(s.hp < 60);
+    assert.ok(wLake.ponyGrip({ bleed: 1, stun: 0 }) > wLake.ponyGrip(undefined), 'an edge gets you loose');
+    wLake.fell(z, c); assert.equal(s.seizedBy, undefined);
+  });
+  // THE SIX PLACES' ANIMALS KEEP THE LIVING-REGIONS RULES (2026-12-23, living-regions.md): the
+  // ponies had no hunter, the hound and the marten settled where there was nothing to eat, the
+  // rabbits had six rooms, and the ducks and pigs were fed by nothing.
+  check('the six places\' animals keep the living regions\' rules: ground, food, hunters, land and a loner now and then (2026-12-23)', () => {
+    const rooms = [...GROUND_OF.keys()].filter((r) => northLife.northKinds('rat', r));
+    const homes = (l) => rooms.filter((r) => settlesOn(l, r));
+    for (const [l, least] of [['fallow-doe', 20], ['red-squirrel', 20], ['thornback', 20], ['long-hare', 20], ['down-pony', 20], ['rabbit', 12], ['buzzard', 20], ['lake-duck', 8], ['candle-eater', 8]]) {
+      assert.equal(roamsIn(l, 'north'), 'north', l + ' roams');
+      assert.ok(homes(l).length >= least, l + ' has only ' + homes(l).length);
+    }
+    // everything has hunters (rule 11), and the ones that eat somebody in the six places are fed by them
+    const hunted = (l) => [...PREYS_ON].some(([h, p]) => p.has(l) && roamsIn(h, 'north')) || [...PACK_PREY].some(([h, p]) => p.has(l) && roamsIn(h, 'north'));
+    for (const l of ['fallow-doe', 'red-squirrel', 'down-pony', 'rabbit', 'lake-duck']) assert.ok(hunted(l), l + ' has no hunter');
+    assert.equal(PACK_PREY.get('grey-wolf').get('down-pony'), 2); assert.equal(PACK_PREY.get('masterless-dog').get('down-pony'), 3);
+    assert.ok(PACK_QUARRY.has('down-pony'), 'and a hungry pack sets out after one');
+    assert.ok(!PREYS_ON.get('grey-wolf').has('down-pony'), 'one wolf does not');
+    // a hunter with no wings settles by its prey (rule 4), and hunters hold their land (rule 13)
+    for (const l of ['gaze-hound', 'long-hare']) assert.ok(northData.SETTLES_BY_PREY.has(l), l);
+    for (const l of ['gaze-hound', 'long-hare', 'buzzard']) assert.ok(LAND_HOLDERS.has(l), l);
+    for (const l of ['buzzard']) assert.ok(northData.FOOD_FLIERS.has(l), l);
+    for (const l of ['fallow-doe', 'down-pony', 'lake-duck']) assert.ok(groupOf(l, 'north').lone > 0, l + ': a share goes alone (rule 5)');
+    // food: what eats its own ground has some, and hungers
+    assert.ok(hungers('thornback') && northData.GRAZERS.has('thornback'));
+    for (const l of ['farm-pig', 'candle-eater']) { assert.ok(hungers(l) && OWN_FORAGE_GROUNDS[l]?.size && northData.MUCK_EATERS.has(l), l + ' is fed by nothing'); assert.ok(!northData.GRAZERS.has(l), l + ' is no runner'); }
+    assert.ok(hungers('lake-duck') && northData.GRAZERS.has('lake-duck') && FORAGE_ROOMS.has('the-weed-beds'));
+    for (const l of ['slough', 'heaper', 'under-rower', 'the-chalk-man', 'wet-pony', 'reiver']) assert.equal(hungers(l), false, l);
+  });
+  check('a duck keeps to the lake and its shore, comes off the ice, and the lake is never called grass (2026-12-23)', () => {
+    const { z, put } = wildWorld(SHORE), d = put('lake-duck', 'the-north-landing');
+    const ways = () => wildP.keepsIn(z, d, z.world.exits.get(d.roomId)).map((e) => e.to_room);
+    assert.ok(ways().some((r) => wWorks.LAKE_ROOMS.has(r)), 'out it goes'); assert.ok(ways().every((r) => wWorks.LAKE_COUNTRY.has(r)));
+    z.events.set('lakeice', { phase: 'active', until: 9e15 });
+    assert.ok(!ways().some((r) => wWorks.LAKE_ROOMS.has(r)), 'not onto the ice');
+    assert.equal(wildP.holds(d), false, 'it may move house'); assert.equal(wildP.holds(put('candle-eater', 'the-crawl')), false);
+    assert.equal(wildP.holds(put('slough', 'the-soft-flats')), true, 'the slough has its mud');
+    assert.equal(grass.groundOf(z, 'the-weed-beds'), null);
+    for (const l of ['farm-pig', 'lake-duck', 'candle-eater']) assert.ok(wWorks.WORKS_FEEDS[l], l);
+  });
+  await checkAsync('ducks go up together from a noise', async () => {
+    const { z, s, put, said } = wildWorld(SHORE);
+    const raft = [1, 2, 3].map(() => put('lake-duck', 'the-duck-bay')), o = friend(z, 'o', 'the-lake-path');
+    s.roomId = 'the-duck-bay'; s.movedAt = noon - 60_000;
+    await wLake.tick(z, raft[0], noon); assert.equal(raft[0].roomId, 'the-duck-bay', 'quiet, they sit');
+    s.target = 'x'; await wLake.tick(z, raft[0], noon + 1_000);
+    assert.equal(new Set(raft.map((d) => d.roomId)).size, 1); assert.notEqual(raft[0].roomId, 'the-duck-bay');
+    assert.ok(said.some((l) => l.startsWith('Ducks go up')) && o);
+  });
+  await checkAsync('a farm pig is nobody\'s to hurt, and a straw man stands still in the light and burns', async () => {
+    const { z, s, put } = wildWorld(['north-farms']);
+    const pig = put('farm-pig', 'the-stubble', { home: 'the-north-sty' });
+    assert.ok(wildP.spared(pig) && wildP.swing(z, s, pig, null).miss);
+    const c = put('straw-man', 'the-straw-mans-field');
+    const words = 'In the middle of it stands a pole with a crosspiece, and a sack of straw buttoned into a coat. The arms are up. The rooks sit on the hedge and look at it, and not one of them goes down into the field.';
+    await wFarms.tick(z, c, day); assert.notEqual(c.aloft, undefined, 'by day the field has him');
+    assert.equal(wFarms.roomText(z, 'the-straw-mans-field', words), words);
+    await wFarms.tick(z, c, midnight); assert.equal(c.aloft, undefined);
+    s.roomId = 'the-stubble';
+    await wFarms.tick(z, c, midnight + 60_000); assert.equal(c.roomId, 'the-stubble', 'he comes to where you are');
+    assert.notEqual(wFarms.roomText(z, 'the-straw-mans-field', words), words, 'and is not on his pole');
+    z.carriesLight = () => true; await wFarms.tick(z, c, midnight + 120_000);
+    assert.equal(c.target, null); assert.ok(wFarms.beforeAttack(z, c));
+    z.carriesLight = () => false; await wFarms.tick(z, c, midnight + 180_000); assert.equal(c.target, 'p');
+    const with_ = (tmpl, fire) => wFarms.mult({ items: [], litUntil: fire ? Date.now() + 9e6 : undefined, litSource: 'torch' }, c, tmpl);
+    assert.ok(with_({ bleed: 1, stun: 0 }) < with_({ bleed: 0, stun: 0.2 }) && with_({ bleed: 1, stun: 0 }, true) >= 30);
+  });
+  await checkAsync('the reivers take a pig, fire a rick and go; drop one and another carries him off with the pig put down', async () => {
+    const { z, s, put } = wildWorld(['north-farms']);
+    s.roomId = 'the-oat-field';
+    const pig = put('farm-pig', 'the-north-sty'), band = [1, 2, 3].map(() => put('reiver', 'the-track-gate'));
+    const night = wFarms.nightOf(midnight);
+    z.events.set('reivers', { data: JSON.stringify({ night, on: true, at: 0, door: 'the-track-gate', sty: 'the-north-sty' }) });
+    for (const c of band) { c.wild = {}; c.aloft = 1; }
+    let t = midnight;
+    const run = async (till) => { for (let i = 0; i < 400 && !till(); i++, t += 3_000) for (const c of band) if (z.creatures.has(c.id)) await wFarms.tick(z, c, t); assert.ok(till()); };
+    await run(() => pig.wild?.gone); await run(() => wFarms.alight(z, wWorks.RICK_YARD));
+    s.roomId = wWorks.RICK_YARD;
+    assert.ok(z.said.some((l) => l.startsWith('There is a red light')));
+    for (let i = 0; i < wFarms.BUCKETS; i++) assert.ok(wFarms.putOut(z, s, t + i * 3_000));
+    assert.ok(!wFarms.alight(z, wWorks.RICK_YARD)); assert.equal(wFarms.ricks(z).left, wFarms.RICKS, 'saved');
+    const [a, b, c] = band; z.creatures.delete(a.id); wFarms.fell(z, a, s, t);
+    assert.equal([b, c].filter((x) => x.aloft === undefined).length, 1, 'one left to fight');
+    const last = [b, c].find((x) => x.aloft === undefined); z.creatures.delete(last.id); wFarms.fell(z, last, s, t);
+    assert.deepEqual(wFarmWork.work(z, t).owed.p.map((o) => o.chore).sort(), ['fire', 'reivers'], 'and the farms know who did it');
+    assert.equal(pig.aloft, undefined, 'the pig is put down'); assert.equal(pig.roomId, last.roomId);
+  });
+  // THE FARMERS AND THEIR WORK (2026-12-23), and `break free`, which the game says and had no answer for.
+  const FD = DAY_CYCLE_MS * 9000, FNOON = FD + DAY_CYCLE_MS * 0.25, FNIGHT = FD + DAY_CYCLE_MS * 0.75;
+  let FDUSK = FD; while (!northIsDusk(FDUSK)) FDUSK += 60_000;
+  const farmWorld = () => { const w = wildWorld(['north-farms']); w.z.world.rooms.set('the-town-green', {}); w.z.jobsTaken = new Map(); return w; };
+
+  // THE FOUR EVENTS OF THE NORTH'S PLACES (2026-12-23): big-hunt.ts, big-raid.ts, lake-ice.ts, open-mounds.ts.
+  const eventWorld = (files) => {
+    const w = wildWorld(files), { z } = w;
+    Object.assign(z, { told: [], roomFeedBands: (_b, l) => z.told.push(l), fxPose: () => {}, snowLow: {}, loadOf: () => 0, jobsTaken: new Map(), rollCarry: () => undefined });
+    Object.assign(z.world, { mobVariants: [], mobSpawns: [] });
+    return w;
+  };
+  await checkAsync('the hunt is up: one line through the whole forest, and the stag runs out of it, along the road, to the downs, turns when he is run out, and goes home', async () => {
+    const { z, s, put, said } = eventWorld(['north-forest', 'north-downs', 'the-north-road-1', 'the-north-road-2', 'the-north-road-3', 'the-north-road-4', 'the-north-road-5']);
+    const g = bigHunt.ground(z);
+    assert.equal(g.road[0], bigHunt.GAP); assert.ok(wLife.DOWN_ROOMS.has(g.road.at(-1)), 'it gets to the downs');
+    for (let i = 1; i < g.road.length; i++) assert.ok(z.world.exits.get(g.road[i - 1]).some((e) => e.to_room === g.road[i]));
+    assert.ok(g.road.slice(1).every((r) => !wLife.FOREST_ROOMS.has(r) && !wWorks.LAKE_ROOMS.has(r)));
+    for (let row = 4; row <= 20; row++) assert.equal(bigHunt.posts(z, row, 6).length, 6, 'a man for every place in row ' + row);
+    s.roomId = 'the-middle-down';
+    const stag = put('the-tall-stag', 'the-hidden-lawn'), st = () => z.events.get('bighunt'), leg = () => JSON.parse(st().data ?? '{}').leg;
+    let t = day + CYCLE * 0.05; z.events.set('bighunt', { phase: 'idle', until: 0 });
+    await bigHunt.tick(z, t); assert.equal(st().until, 9e15, 'nobody to make a line: no hunt');
+    const men = [...Array(3)].map(() => put('beater', 'the-worn-threshold')).concat([...Array(3)].map(() => put('beater', 'the-dark-hollies')));
+    z.events.set('bighunt', { phase: 'idle', until: 0 });
+    await bigHunt.tick(z, day + CYCLE * 0.6); assert.ok(st().phase === 'idle' && st().until > day + CYCLE * 0.6 && st().until < 9e15, 'not at night');
+    st().until = 0; await bigHunt.tick(z, t); assert.equal(st().phase, 'telegraph');
+    const seen = new Set(), run = async (till, most = 3_000) => { for (let i = 0; i < most && !till(); i++, t += 1_000) { await bigHunt.tick(z, t); if (leg()) seen.add(leg()); if (leg() !== 'abroad') assert.equal(stag.target, null); } assert.ok(till(), 'stuck at ' + leg()); };
+    await run(() => leg() === 'sweep');
+    assert.ok(new Set(men.map((m) => m.roomId)).size >= 3, 'spread out, not in a knot'); assert.ok(bigHunt.linesOut(z));
+    await wHunt.tick(z, men[0], t); const at = stag.roomId; wStag.tick(z, stag, t); assert.equal(stag.roomId, at, 'his own habits wait');
+    await run(() => leg() === 'run'); assert.ok(men.every((m) => wLife.FOREST_ROOMS.has(m.roomId)), 'none of them comes out from the trees');
+    assert.ok(z.told.some((l) => /broken out/.test(l))); assert.equal(bigHunt.linesOut(z), false, 'and they may go back to their walks');
+    await run(() => leg() === 'abroad'); assert.ok(wLife.DOWN_ROOMS.has(stag.roomId));
+    for (let i = 0; i < 400 && !stag.target; i++, t += 1_000) { s.roomId = stag.roomId; await bigHunt.tick(z, t); }
+    assert.equal(stag.target, 'p', 'run out, he turns round'); assert.ok(said.some((l) => /does not run/.test(l)));
+    stag.target = null; s.target = null; s.roomId = 'nowhere'; 
+    await run(() => leg() === 'home' || st().phase === 'aftermath'); await run(() => st().phase === 'aftermath');
+    assert.ok(wLife.FOREST_ROOMS.has(stag.roomId), 'home'); assert.deepEqual([...seen], ['muster', 'sweep', 'run', 'abroad', 'home']);
+    st().phase = 'active'; st().until = t + 9e6; st().data = JSON.stringify({ leg: 'sweep' }); z.creatures.delete(stag.id);
+    await bigHunt.tick(z, t); assert.equal(st().phase, 'aftermath', 'his death ends it');
+  });
+  await checkAsync('reivers over both walls: every sty between them, no ordinary raid that night, the extra men gone after, and better pay only if they had nothing', async () => {
+    for (const keepOff of [true, false]) {
+      const { z, s, put } = eventWorld(['north-farms']); z.world.rooms.set('the-town-green', {});
+      s.roomId = 'nowhere';
+      const pigs = wWorks.STIES.flatMap((r) => [put('farm-pig', r), put('farm-pig', r)]), old = put('reiver', 'the-track-gate', { aloft: 1 });
+      const st = () => z.events.get('bigraid'), reivers = () => [...z.creatures.values()].filter((c) => c.templateId === 'reiver');
+      z.events.set('bigraid', { phase: 'idle', until: 0 }); bigRaid.tick(z, day + CYCLE * 0.2);
+      assert.ok(st().phase === 'idle' && st().until > day + CYCLE * 0.2, 'it waits for dusk'); st().until = 0;
+      let t = day + CYCLE * 0.45; assert.ok(northIsDusk(t)); bigRaid.tick(z, t); assert.equal(st().phase, 'telegraph');
+      t = midnight; await luck(0, () => wFarms.beat(z, t)); assert.equal(z.events.get('reivers'), undefined, 'the ordinary raid stays at home');
+      bigRaid.tick(z, t); assert.equal(st().phase, 'active'); assert.deepEqual([wFarms.men(z, 0).length, wFarms.men(z, 1).length], [3, 3]);
+      const both = [0, 1].flatMap((b) => JSON.parse(z.events.get(b ? 'reivers2' : 'reivers').data).all); assert.deepEqual([...both].sort(), [...wWorks.STIES].sort());
+      let fellen = 0;
+      for (let i = 0; i < 3_000 && st().phase === 'active'; i++, t += 2_000) {
+        for (const c of reivers()) if (z.creatures.has(c.id)) await wFarms.tick(z, c, t);
+        if (keepOff) for (const c of reivers()) if (z.creatures.has(c.id) && c.aloft === undefined) { z.creatures.delete(c.id); wFarms.fell(z, c, s, t); fellen++; }
+        wFarms.beat(z, t); bigRaid.tick(z, t);
+      }
+      assert.equal(st().phase, 'aftermath'); assert.ok(reivers().every((c) => c.id === old.id), 'nobody left over');
+      const f = wFarmWork.FARMS[0];
+      if (keepOff) {
+        assert.ok(fellen >= 4 && pigs.every((p) => !p.wild?.gone)); assert.equal(bigRaid.grateful(z, t), true); assert.equal(bigRaid.grateful(z, t + bigRaid.GRATEFUL_MS + 1), false);
+        assert.deepEqual(new Set(wFarmWork.work(z, t).owed.p.filter((o) => o.chore === 'reivers').map((o) => o.farm)).size, 4, 'all four farms know');
+        assert.equal(wFarmWork.payFor(f, 'crop', 0, true)[0][1], wFarmWork.payFor(f, 'crop', 0)[0][1] + 1); assert.equal(wFarmWork.payFor(f, 'crop', 1, true).length, 2);
+      } else { assert.equal(pigs.filter((p) => p.wild?.gone).length, 4, 'one from every sty'); assert.equal(bigRaid.grateful(z, t), false); assert.equal(wFarms.ricks(z).left, wFarms.RICKS - 1); }
+    }
+  });
+  await checkAsync('the lake freezes only under long snow; then it is walked, holds the light and not the laden, holds the boat, and opens without leaving anybody out there', async () => {
+    const { z, s, put, said } = eventWorld(SHORE), st = () => z.events.get('lakeice'); let t = noon;
+    assert.deepEqual(Object.keys(lakeIce.ON_THE_ICE).sort(), [...wWorks.LAKE_ROOMS].sort(), 'words for every room of it');
+    assert.ok(!/\boars? (drip|bring)|under the boat|the boat (is|does|will|shoulders)/i.test(Object.values(lakeIce.ON_THE_ICE).join(' ')));
+    const lake = readFileSync(new URL('../regions/north-lake.rooms', import.meta.url), 'utf8'), src = readFileSync(new URL('../src/lake-ice.ts', import.meta.url), 'utf8');
+    for (const m of src.match(/const SHORE[\s\S]*?\n\};/)[0].matchAll(/\["([^"]+)", "/g)) assert.ok(lake.includes(m[1]), m[1]);
+    s.roomId = 'the-north-landing'; z.snowLow = { north: t + 9e7 };
+    lakeIce.tick(z, t); lakeIce.tick(z, t += lakeIce.SNOW_LIES_MS - 1_000); assert.equal(st().phase, 'idle'); assert.equal(wFrozen(z, 'the-north-water'), false);
+    lakeIce.tick(z, t += 2_000); assert.equal(st().phase, 'telegraph'); assert.equal(lakeIce.iced(z), false);
+    z.events.set('boat', { phase: 'idle', until: 9e15, data: JSON.stringify({ at: 'the-south-landing', tied: 'the-south-landing' }) });
+    const duck = put('lake-duck', 'the-weed-beds'), hare = put('mountain-hare', 'the-north-landing');
+    assert.equal(step(z, s, 'south'), false, 'no boat, no lake');
+    lakeIce.tick(z, t += lakeIce.SKIN_MS); assert.ok(lakeIce.iced(z)); assert.ok(!wWorks.LAKE_ROOMS.has(duck.roomId), 'the ducks have come ashore');
+    assert.equal(wFrozen(z, 'the-north-water'), true); assert.equal(wBoat.noBoat(z, 'the-north-landing', 'the-north-water'), false);
+    assert.ok(wildP.keepsIn(z, hare, z.world.exits.get('the-north-landing')).some((e) => wWorks.LAKE_ROOMS.has(e.to_room)));
+    assert.ok(step(z, s, 'south')); assert.equal(wBoat.boat(z).at, 'the-south-landing', 'the boat stays where it is');
+    assert.match(lakeIce.roomText(z, 'the-north-water', 'x'), /^Ice/);
+    for (const n of [0, 8_000, 60_000]) { lakeIce.tick(z, t + n); wBoat.beat(z, t + n); } assert.equal(s.roomId, 'the-north-water', 'light, you stand there as long as you like');
+    z.loadOf = () => northData.NOISY_LOAD + 1; s.hp = 60;
+    lakeIce.tick(z, t += 90_000); assert.match(said.at(-1), /The ice bends/); lakeIce.tick(z, t += 3_000); assert.equal(s.roomId, 'the-north-water');
+    assert.ok(step(z, s, 'south')); lakeIce.tick(z, t += 5_000); assert.equal(s.roomId, 'the-boats-way', 'keep moving and it holds');
+    lakeIce.tick(z, t += lakeIce.STANDS_MS + 1); assert.equal(s.roomId, 'the-island-landing', 'stand, and it does not'); assert.equal(s.hp, 60 - 18);
+    assert.ok(lakeIce.lookLines(z, 'the-boats-way', t)[0].includes('hole'));
+    assert.ok(wBoat.swim(z, s, t)); assert.match(said.at(-1), /ice from here/); assert.ok(wBoat.boards(z, { ...s, roomId: 'the-south-landing' }, 'boat')); assert.match(said.at(-1), /fast in the ice/);
+    z.loadOf = () => 0; s.roomId = 'the-cold-water'; s.hp = 1; hare.roomId = 'the-still-water'; const rower = put('under-rower', 'the-drowned-timber', { aloft: 9e15 });
+    z.snowLow = {}; lakeIce.tick(z, t += 1_000); assert.equal(st().phase, 'aftermath'); assert.ok(lakeIce.iced(z));
+    lakeIce.tick(z, t += 1_000); lakeIce.tick(z, t += lakeIce.STANDS_MS + 1); assert.ok(!wWorks.LAKE_ROOMS.has(s.roomId), 'going, it holds nobody'); assert.equal(s.hp, 1, 'and never kills');
+    s.roomId = 'the-cold-water'; lakeIce.tick(z, t += lakeIce.ROTTEN_MS); assert.equal(st().phase, 'idle');
+    assert.ok(!wWorks.LAKE_ROOMS.has(s.roomId) && !wWorks.LAKE_ROOMS.has(hare.roomId), 'nobody is left out there'); assert.equal(rower.roomId, 'the-drowned-timber');
+    assert.equal(lakeIce.roomText(z, 'the-north-water', 'x'), 'x');
+  });
+  await checkAsync('the mounds open: all of them walk to the cross and leave what is theirs, mind who stands among them, and go home and look for it', async () => {
+    const { z, s, put, said } = eventWorld(), homes = Object.keys(wLife.GRAVE_GOODS); let t = midnight;
+    const five = homes.map((h) => put('mound-keeper', h)); for (const h of homes) z.ground.set(h, [wLife.GRAVE_GOODS[h]]);
+    s.roomId = homes[0]; s.movedAt = t; const st = () => z.events.get('moundsopen');
+    z.events.set('moundsopen', { phase: 'idle', until: 0 }); openMounds.tick(z, day + CYCLE * 0.45); assert.equal(st().phase, 'telegraph');
+    openMounds.tick(z, t); assert.equal(st().phase, 'active');
+    const beat = async (n) => { for (let i = 0; i < n; i++, t += 2_000) for (const c of five) await wDowns.tick(z, c, t); };
+    await beat(1); assert.match(said.join(' '), /leaves it there/);
+    s.items = [{ itemId: wLife.GRAVE_GOODS[homes[0]] }]; z.ground.set(homes[0], []);
+    await beat(200); assert.ok(five.every((c) => c.roomId === openMounds.CROSS && !c.target), 'whoever takes it, they do not turn round');
+    assert.ok(openMounds.lookLines(z, homes[1])[0].includes('lying there still')); assert.ok(!openMounds.lookLines(z, homes[0])[0].includes('still'));
+    assert.match(wDowns.tell(z, five[0]), /cross/);
+    s.roomId = openMounds.CROSS; s.movedAt = t; await beat(5); assert.match(said.at(-1), /all turned round/); assert.ok(five.every((c) => !c.target));
+    await beat(6); assert.equal(five.filter((c) => c.target).length, 1, 'one of them, and not all five');
+    for (const c of five) c.target = null; s.target = null; s.roomId = 'nowhere';
+    openMounds.tick(z, st().until); assert.equal(openMounds.open(z), false);
+    await beat(300); assert.ok(five.every((c) => c.roomId === c.home), 'home');
+    s.roomId = 'the-lone-mound' === homes[0] ? 'the-mound-side' : homes[1]; await beat(3); assert.ok(five[0].wild?.up, 'and one of them has got up again');
+  });
+  check('the four farmers: real rooms they can walk between, home at dusk, gone in at night, and no word of the fever', () => {
+    const { z } = farmWorld();
+    assert.deepEqual(wFarmWork.FARMS.map((f) => f.by), wFolk.FARMERS.map((p) => p.id));
+    for (const p of wFolk.FARMERS) {
+      for (const r of [...p.day, p.dry, p.home]) assert.ok(z.world.rooms.has(r) && wWorks.FARM_ROOMS.has(r), p.id + ': ' + r);
+      for (const r of [...p.day, p.home, p.dry]) assert.ok(p.doing[r] && p.pose[r], p.id + ' at ' + r);
+      assert.ok(p.says.length >= 4 && !/fever/i.test(p.says.join(' ') + p.look));
+      assert.equal(unthank.placeOf(z, p, FDUSK), p.home); assert.equal(unthank.placeOf(z, p, FNIGHT), null);
+      assert.ok(p.day.includes(unthank.placeOf(z, p, FNOON)));
+    }
+    for (const f of wFarmWork.FARMS) {
+      for (const r of [f.sty, f.barn, f.crop.from, f.crop.to]) assert.ok(z.world.rooms.has(r), r);
+      assert.ok(wWorks.STIES.includes(f.sty)); assert.ok(z.roomDist(f.crop.from, f.crop.to) <= 2);
+      assert.ok(f.crop.word.test(f.crop.chip), 'the button says a word it knows');
+      assert.equal(wFarmWork.payFor(f, 'barn', 0).length, 2); assert.equal(wFarmWork.payFor(f, 'barn', 1).length, 1, 'less, when the farm is short');
+    }
+  });
+  check('the farmers, the new trades and the cats have a frame asked for, for everything they are said to do (2026-12-23)', () => {
+    const sheets = readFileSync(new URL('./mob-prompt.mjs', import.meta.url), 'utf8');
+    const drawnFor = (id) => JSON.parse(new RegExp('^  "' + id + '": (\\["idle".*\\]),?', 'm').exec(sheets)[1]);
+    for (const p of [...wFolk.FARMERS, ...newFolk.NEW_FOLK]) {
+      assert.deepEqual(Object.keys(p.pose).sort(), Object.keys(p.doing).sort(), p.id);
+      for (const f of [...Object.values(p.pose), 'talk', 'move-a', 'move-b', 'turn-the-back']) assert.ok(drawnFor(p.id).includes(f), p.id + ': ' + f);
+    }
+    for (const c of newFolk.CATS) for (const f of [...Object.keys(c.at).filter((k) => k !== 'walk'), 'move-a', 'move-b']) assert.ok(drawnFor(c.id).includes(f), c.id + ': ' + f);
+  });
+  check('the smith, the baker, the lamplighter, the boat-keeper, the islander and three cats: real rooms, each to their own hours, and work of their own (2026-12-23)', () => {
+    const src = [1, 2, 3, 4, 5].map((n) => readFileSync(new URL('../regions/the-north-road-' + n + '.rooms', import.meta.url), 'utf8')).join('\n');
+    const { z } = wildWorld(['north-unthank', 'north-lake']), has = (r) => z.world.rooms.has(r) || new RegExp('^## ' + r + ' \\|', 'm').test(src);
+    z.world.rooms.set('the-town-green', {});
+    for (const p of newFolk.NEW_FOLK) {
+      const all = [...p.day, p.dry, p.home, ...(p.dusk ? [p.dusk] : []), ...(p.night ? [p.night] : []), ...(p.stays ? [] : ['the-town-green'])];
+      for (const r of all) assert.ok(has(r) && p.doing[r] && p.pose[r], p.id + ' at ' + r);
+      assert.ok(p.says.length >= 4 && !/fever/i.test(p.says.join(' ') + p.look), p.id);
+      assert.ok(p.day.includes(unthank.placeOf(z, p, FNOON)) || p.dry === unthank.placeOf(z, p, FNOON));
+      assert.ok(northData.JOB_WANTS.some((w) => w.id === p.id && w.town && w.asks.length), p.id + ' brings work');
+      for (const from of all.filter((r) => r !== 'the-town-green' && z.world.rooms.has(r) && z.world.rooms.has(p.home))) assert.ok(p.id === 'the-smith' || z.roomDist(from, p.home) < 12, p.id + ' can walk to ' + from);
+    }
+    const night = (id) => unthank.placeOf(z, newFolk.NEW_FOLK.find((p) => p.id === id), FNIGHT);
+    assert.equal(night('the-baker'), 'the-bakehouse', 'bread is made at night'); for (const id of ['the-smith', 'the-lamplighter', 'the-boat-keeper', 'the-islander']) assert.equal(night(id), null);
+    assert.equal(unthank.lampLit(z, 'the-lamp-court', FNOON), false); assert.equal(unthank.lampLit(z, 'the-lamp-court', FDUSK), true); assert.equal(unthank.lampLit(z, 'the-lamp-court', FNIGHT), true); assert.equal(unthank.lampLit(z, 'the-north-lane', FNIGHT), false);
+    assert.ok(unthank.roomLines(z, 'the-lamp-court', FNIGHT).includes(newFolk.LAMP_LIT)); assert.ok(unthank.roomLines(z, 'the-bakehouse', FNIGHT).some((l) => l.startsWith('The baker is here')));
+    for (const c of newFolk.CATS) {
+      for (const r of [c.day, c.dusk, c.night, c.wet]) assert.ok(has(r), c.id + ': ' + r);
+      assert.deepEqual(Object.keys(c.at).sort(), Object.keys(newFolk.CAT_DOING).sort());
+    }
+    assert.equal(unthank.roomLines(z, 'the-cats-wall', FNOON).filter((l) => l.includes('asleep on the top of the wall')).length, 3);
+  });
+  check('the lake does not freeze while its boat is going (2026-12-23)', () => {
+    const src = readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8');
+    assert.match(src, /export function frozen\([^)]*\): boolean \{\n  if \(LAKE_FISH\.has\(roomId\)\) return lakeIce\.iced\(z\);/, 'one cold night does nothing to it (lake-ice.ts)');
+    assert.match(src, /!FISHING_SURFACE\.has\(s\.roomId\) \|\| LAKE_FISH\.has\(s\.roomId\)\) continue;/, 'and nobody at the lake goes through ice that was never there');
+  });
+  await checkAsync('a cat comes to a raw fish, once, and can be patted; the boat-keeper knows where the boat is', async () => {
+    const { z, s, said } = wildWorld(['north-unthank', 'north-lake']);
+    z.world.rooms.set('the-town-green', {}); s.roomId = 'the-cats-wall'; s.movedAt = FNOON - 60_000; s.items = [{ itemId: 'river-trout' }];
+    unthank.tick(z, FNOON); unthank.tick(z, FNOON + 10_000);
+    assert.equal(said.filter((l) => /fish|your pack/.test(l)).length, 1);
+    s.roomId = unthank.whereIs(z, 'the-white-cat'); assert.ok(unthank.pats(z, s, 'white cat')); assert.match(said.at(-1), /purr/);
+    assert.equal(wBoat.news(z), null, 'at home'); z.events.set('boat', { data: JSON.stringify({ at: 'the-island-landing', tied: 'the-north-landing' }) }); assert.match(wBoat.news(z), /island/);
+  });
+  await checkAsync('a crop is carried in load by load and owed for; rain on a half-carried one spoils it for the day', async () => {
+    const { z, s } = farmWorld(), f = wFarmWork.FARMS[0];
+    const carry = (t) => { s.roomId = f.crop.from; const got = wFarmWork.lifts(z, s, 'bundle', t); s.roomId = f.crop.to; if (got) assert.ok(wFarmWork.sets(z, s, 'the bundle', t + wFarmWork.LIFT_MS)); return got; };
+    assert.ok(!wFarmWork.lifts(z, s, 'bundle', FNOON), 'not from here');
+    for (let i = 0; i < wFarmWork.LOADS; i++) assert.ok(carry(FNOON + i * 10_000));
+    assert.ok(!carry(FNOON + 90_000), 'done for today');
+    assert.deepEqual(wFarmWork.work(z, FNOON).owed.p.map((o) => o.farm + ':' + o.chore), ['the-old-farmer:crop']);
+    assert.ok(carry(FNOON + DAY_CYCLE_MS), 'and wanted again tomorrow'); assert.equal(wFarmWork.work(z, FNOON + DAY_CYCLE_MS).owed.p.length, 1, 'what is owed keeps');
+    const dry = !NORTH_T_OUT.has(f.crop.from); if (dry) NORTH_T_OUT.add(f.crop.from);
+    z.events.set('rain', { phase: 'active', until: Number.MAX_SAFE_INTEGER, bands: ['north'] });
+    wFarmWork.beat(z, FNOON + DAY_CYCLE_MS + 5_000);
+    assert.equal(wFarmWork.work(z, FNOON + DAY_CYCLE_MS).shut['the-old-farmer:crop'], 'wet'); if (dry) NORTH_T_OUT.delete(f.crop.from);
+  });
+  await checkAsync('pigs are driven home at dusk, a room at a time, and stay; the last one in is what is paid for', async () => {
+    const { z, s, put } = farmWorld(), pig = put('farm-pig', 'the-pig-run', { home: 'the-north-sty' }), far = put('farm-pig', 'northfold-barn', { home: 'the-north-sty' });
+    s.roomId = 'the-pig-run';
+    await luck(0.9, () => wFarmWork.drives(z, s, 'pig', FDUSK)); assert.equal(pig.roomId, 'the-north-sty');
+    assert.ok(!wFarmWork.work(z, FDUSK).owed.p, 'one still out');
+    s.roomId = 'northfold-barn'; await luck(0.9, () => wFarmWork.drives(z, s, 'the pig', FDUSK + 6_000)); s.roomId = far.roomId;
+    await luck(0.9, () => wFarmWork.drives(z, s, 'pig', FDUSK + 12_000)); assert.equal(far.roomId, 'the-north-sty');
+    assert.deepEqual(wFarmWork.work(z, FDUSK).owed.p.map((o) => o.chore), ['pigs']);
+  });
+  await checkAsync('sitting up in a barn: a noise you must answer, sleep through it and begin again, and a quarter of an hour does it', async () => {
+    const { z, s, said } = farmWorld();
+    s.roomId = 'northfold-house'; assert.ok(await wFarmWork.job(z, s, 'take barn', FNIGHT), 'through the door');
+    assert.equal(wFarmWork.work(z, FNIGHT).watch.p.farm, 'the-old-farmer');
+    s.roomId = 'northfold-barn'; s.lastActiveAt = FNIGHT;
+    let t = FNIGHT; const run = (ms, till = () => false) => { for (const end = t + ms; t < end && !till(); t += 5_000) wFarmWork.beat(z, t); };
+    const rang = () => said.filter((l) => l.startsWith('The bell on the string')).length;
+    run(12 * 60_000, () => rang() === 1); assert.equal(rang(), 1);
+    run(wFarmWork.STIR_MS + 20_000); assert.ok(said.some((l) => l.startsWith('You open your eyes')));
+    run(12 * 60_000, () => rang() === 2); s.lastActiveAt = t; run(16 * 60_000);
+    assert.deepEqual(wFarmWork.work(z, FNIGHT).owed.p.map((o) => o.chore), ['barn']);
+  });
+  await checkAsync('`break free` is answered whatever has hold of you, and lets nobody out by itself', async () => {
+    const { z, s, put, said } = farmWorld(), c = put('reiver', 'the-stubble');
+    const cmd = wParse('break free'); assert.equal(cmd.verb, 'salvage');
+    assert.ok(await wildP.does(z, s, cmd)); assert.equal(said.at(-1), 'Nothing has hold of you.');
+    s.seizedBy = c.id; assert.ok(await wildP.does(z, s, cmd)); assert.match(said.at(-1), /does not give/); assert.equal(s.seizedBy, c.id);
+    assert.ok(!await wildP.does(z, s, wParse('break the sword')), 'the bench still has its own word');
+  });
+  await checkAsync('a rick left to burn is lost, the yard says so, and it is built again in time', async () => {
+    const { z } = wildWorld(['north-farms']);
+    const text = 'Round ricks on stone staddles, thatched and roped, four of them, and a black circle on the ground where there was a fifth. The circle is still soft.';
+    z.events.set('ricks', { data: JSON.stringify({ left: 4, fire: noon }) });
+    wFarms.beat(z, noon + 1_000); assert.equal(wFarms.ricks(z).left, 3);
+    assert.ok(wFarms.roomText(z, wWorks.RICK_YARD, text).includes('three of them left'));
+    wFarms.beat(z, noon + 2_000 + wFarms.RICK_BACK_MS); assert.equal(wFarms.ricks(z).left, 4);
+    const src = readFileSync(new URL('../regions/north-farms.rooms', import.meta.url), 'utf8') + readFileSync(new URL('../regions/north-mine.rooms', import.meta.url), 'utf8') + readFileSync(new URL('../regions/north-lake.rooms', import.meta.url), 'utf8');
+    for (const [room, t] of [['the-rick-yard'], ['the-straw-mans-field'], ['the-other-straw-man'], ['the-masters-face'], ['the-heaped-dam']]) {
+      const w = src.split('## ' + room + ' |')[1].split('\n')[1];
+      z.events.set('ricks', { data: JSON.stringify({ left: 1 }) }); z.events.set('props', { data: JSON.stringify({ left: 0 }) }); z.events.set('dam', { data: JSON.stringify({ open: true }) });
+      z.world.rooms.set('the-heaped-dam', {});
+      assert.notEqual(wildP.roomText(z, room, w), w, room + ' has words for it');
+    }
+  });
+  await checkAsync('three haulers walk the stone and pull you down; one short, they stand', async () => {
+    const { z, s, put } = wildWorld(PIT);
+    const gang = [1, 2, 3].map(() => put('hauler', 'the-stone-road'));
+    let t = noon; const run = async (ms) => { for (const end = t + ms; t < end; t += 5_000) for (const c of gang) if (z.creatures.has(c.id)) await wQuarry.tick(z, c, t); };
+    await run(200_000); assert.notEqual(gang[0].roomId, 'the-stone-road'); assert.equal(new Set(gang.map((c) => c.roomId)).size, 1);
+    s.roomId = gang[0].roomId; s.movedAt = t - 20_000;
+    await run(5_000); assert.ok(gang.every((c) => c.target === 'p'));
+    await luck(0, () => wQuarry.landed(z, gang[0], {}, s)); assert.ok(s.stunned);
+    const later = (n) => Date.now() + n * wQuarry.ROPE_SLACK_MS;
+    s.stunned = false; await luck(0, () => wQuarry.landed(z, gang[0], {}, s)); assert.ok(!s.stunned, 'the rope is still on the ground');
+    await luck(0, () => wQuarry.landed(z, gang[0], {}, s, later(2))); assert.ok(s.stunned, 'and then it is not');
+    s.stunned = false; z.creatures.delete(gang[2].id); wQuarry.fell(z, gang[2], s, t);
+    await luck(0, () => wQuarry.landed(z, gang[0], {}, s, later(4))); assert.ok(!s.stunned);
+    assert.ok(await luck(0, () => wQuarry.beforeAttack(z, gang[0])), 'and they miss their turn');
+    s.roomId = 'the-tally-hut'; gang.forEach((c) => { c.target = null; }); const at = gang[0].roomId; await run(300_000); assert.equal(gang[0].roomId, at);
+  });
+  await checkAsync('in the dark, a thing coming at you is told by ear and by touch (2026-12-23)', async () => {
+    const { z, s, put, said } = wildWorld(PIT);
+    z.litFor = () => false; s.roomId = 'the-masters-face';
+    const c = put('the-quarry-master', 'the-masters-face');
+    await wQuarry.tick(z, c, noon); assert.equal(c.target, 'p');
+    assert.ok(said.some((l) => l.startsWith('The tapping stops')) && !said.some((l) => /looks you up/.test(l)));
+  });
+  check('a hound on dry ground is not heard splashing (2026-12-23)', () => {
+    const z = { regionOf: (r) => r === 'the-hound-ground' ? 'north' : 'crossing' };
+    assert.ok(!/[Ww]ater/.test(wildP.stepSound(z, { templateId: 'marsh-hound', roomId: 'the-hound-ground' })));
+    assert.equal(wildP.stepSound(z, { templateId: 'marsh-hound', roomId: 'the-salting-edge' }), undefined);
+  });
+  await checkAsync('a bench-man drops stones from his ledge, and something long brings him down', async () => {
+    const { z, s, put } = wildWorld(PIT);
+    const c = put('bench-man', 'the-ledge-end'); s.roomId = 'the-adit';
+    await wQuarry.tick(z, c, noon); assert.equal(s.hp, 60, 'grit first');
+    await luck(0.9, () => wQuarry.tick(z, c, noon + 6_000)); assert.ok(s.hp < 60);
+    assert.equal(wildP.above(z, 'the-adit', 'bench-man'), c); assert.equal(wildP.above(z, 'the-quarry-floor', 'bench-man'), null);
+    wQuarry.hooks(z, s, c, noon); assert.equal(c.roomId, 'the-ledge-end');
+    z.weapon = { tmpl: { name: 'a bill', traitMap: new Map([['reach', 1]]), bleed: 1, stun: 0 } };
+    await luck(0, () => wQuarry.hooks(z, s, c, noon + 60_000)); assert.equal(c.roomId, 'the-adit'); assert.ok(c.stunned);
+  });
+  await checkAsync('the Quarry Master: wide heavy blows take the props, and the last brings the roof on everybody', async () => {
+    const { z, s, put } = wildWorld(PIT);
+    const c = put('the-quarry-master', 'the-masters-face'); s.roomId = 'the-masters-face';
+    await wQuarry.tick(z, c, noon); assert.equal(c.target, 'p');
+    const maul = { tmpl: { stun: 0.2, bleed: 0 } }, blade = { tmpl: { stun: 0, bleed: 2 } };
+    await luck(0, () => { assert.equal(wQuarry.wide(z, s, c, blade), null); for (let i = 0; i < wQuarry.PROPS; i++) assert.ok(wQuarry.wide(z, s, c, maul)); assert.equal(wQuarry.wide(z, s, c, maul), null); });
+    await wQuarry.beat(z, Date.now() + 5_000);
+    assert.equal(s.hp, 60 - Math.round(60 * wQuarry.ROOF_ON_YOU)); assert.ok(c.hp < 30 && c.stunned);
+    assert.equal(wQuarry.props(z).left, 0); s.roomId = 'the-crawl';
+    await wQuarry.beat(z, Date.now() + wQuarry.PROPS_BACK_MS + 60_000); assert.equal(wQuarry.props(z).left, wQuarry.PROPS);
+  });
+  await checkAsync('a candle-eater comes to a light, eats it, and cannot find you without one (2026-12-23)', async () => {
+    const { z, s, put, said } = wildWorld(PIT), c = put('candle-eater', 'the-wax-level'); let lit = false;
+    z.carriesLight = () => lit; s.litSource = 'torch'; s.roomId = 'the-wet-wall'; s.movedAt = noon - 10_000; z.litFor = () => lit;
+    await wQuarry.tick(z, c, noon); assert.equal(c.roomId, 'the-wax-level', 'nothing to come to');
+    lit = true; await wQuarry.tick(z, c, noon + 10_000); assert.equal(c.roomId, 'the-wet-wall', 'it comes');
+    await wQuarry.tick(z, c, noon + 12_000); assert.equal(c.target, 'p'); assert.equal(wildP.beforeAttack(z, c), false);
+    lit = false; assert.equal(wildP.beforeAttack(z, c), true, 'in the dark it hits nothing');
+    await wQuarry.tick(z, c, noon + 13_000); await wQuarry.tick(z, c, noon + 40_000); assert.equal(c.target, null, 'and gives you up');
+    lit = true; await wQuarry.tick(z, c, noon + 50_000); assert.equal(c.target, 'p');
+    await luck(0, () => wQuarry.landed(z, c, z.world.mobTemplates.get('candle-eater'), s, noon + 51_000));
+    assert.equal(s.litSource, undefined, 'your light is gone'); assert.ok(c.wild.has); assert.equal(c.target, null); assert.match(said.join(' '), /burning end of it in its mouth/);
+    await wQuarry.tick(z, c, noon + 52_000 + wQuarry.CHEWS_MS); assert.ok(!c.wild.has);
+    lit = false; c.target = 'p'; assert.equal(wildP.beforeAttack(z, c), true);
+    wildP.hurt(z, c, 4, { s }); assert.equal(wildP.beforeAttack(z, c), false, 'hit it, and it knows where you are');
+    c.wild = { has: true, until: Date.now() + 60_000 }; c.target = null; wildP.hurt(z, c, 4, { s });
+    assert.ok(!c.wild.has); assert.equal(c.target, 'p'); assert.equal(wildP.beforeAttack(z, c), false, 'and it does not sit chewing through a beating');
+  });
+
+  // GOODLEAVE'S OWN (2026-12-22, goodleave.ts), on its real map.
+  const leaveWorld = () => {
+    const rooms = new Map(), exits = new Map();
+    for (const n of [1, 2, 3, 4]) {
+      let at = null, floor = 0;
+      for (const l of readFileSync(new URL('../regions/goodleave-' + n + '.rooms', import.meta.url), 'utf8').split('\n')) {
+        let m;
+        if ((m = /^!floor (\d)/.exec(l))) floor = +m[1];
+        else if ((m = /^## (\S+) \|/.exec(l))) { at = m[1]; rooms.set(at, { name: at, map_z: floor, map_x: 0, map_y: 0 }); exits.set(at, []); }
+        else if ((m = /^!at (-?\d+) (-?\d+)/.exec(l))) { rooms.get(at).map_x = +m[1]; rooms.get(at).map_y = +m[2]; }
+        else if ((m = /^> (\S+) (\S+)(?: key:(\S+))?/.exec(l))) exits.get(at).push({ room_id: at, dir: m[1], to_room: m[2], key_item: m[3] ?? null });
+      }
+    }
+    const mob = (id, max_hp, is_boss = 0) => [id, { id, name: /^(the-|door)/.test(id) && id !== 'door-tier' ? id.replace(/-/g, ' ') : 'a ' + id, max_hp, is_boss, dmg_min: 1, dmg_max: 2 }];
+    const said = [];
+    const z = { said, events: new Map(), openDoors: new Set(), sessions: new Map(), creatures: new Map(), struck: 0, weapon: null,
+      world: { rooms, exits, mobTemplates: new Map([mob('lodger', 22), mob('the-landlord', 32), mob('door-tier', 36), mob('the-first-tier', 46), mob('the-bellman', 26), mob('the-alderman', 125, 1)]) },
+      creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r),
+      roomDist: (a, b) => { const d = new Map([[a, 0]]), q = [a]; for (const r of q) { if (r === b) return d.get(r); for (const e of exits.get(r) ?? []) if (!d.has(e.to_room)) { d.set(e.to_room, d.get(r) + 1); q.push(e.to_room); } } return 999; },
+      send: (_s, l) => said.push(l), roomFeed: (_r, l) => said.push(typeof l === 'string' ? l : l(s)), roomSound: () => {}, refreshRoomCtx: () => {}, markSimDirty: () => {}, noteExitsChanged: () => {}, noteCreaturesChanged: () => {}, creatureNoise: () => {},
+      reachable: () => true, outOfWorld: () => false, wearsTrait: () => false, litFor: () => true, inCombat: (p) => !!p.target, equippedItem: () => z.weapon, creatureFirstStrike: async () => { z.struck++; } };
+    const s = { pubkey: 'p', name: 'A', roomId: 'the-high-street', hp: 60, maxHp: 60, target: null, movedAt: 0 };
+    z.sessions.set('p', s);
+    const put = (id, templateId, roomId, over = {}) => { const c = { id, templateId, roomId, home: roomId, hp: z.world.mobTemplates.get(templateId).max_hp, target: null, grudges: [], nextWanderAt: 0, ...over }; z.creatures.set(id, c); return c; };
+    const go = (to, now) => { const from = s.roomId; s.roomId = to; s.movedAt = now; leave.walked(z, s, from, now); };
+    const beat = async (now) => { for (const c of [...z.creatures.values()]) await leave.tick(z, c, now); leave.beat(z, now); };
+    const ways = (r) => exits.get(r).map((e) => e.dir).sort().join();
+    return { z, s, put, go, beat, said, ways };
+  };
+
+  check('Goodleave: every place its people start, lie or walk is a room there, and there are forty-eight of them on the levels they were given (2026-12-22)', () => {
+    const { z } = leaveWorld(), at = (r) => z.world.rooms.get(r)?.map_z;
+    const on = (l) => leaveLife.LODGER_HOMES.filter(([r]) => at(r) === l).reduce((n, [, k]) => n + k, 0);
+    assert.deepEqual([1, 2, 3, 4].map(on), [18, 5, 11, 0]);
+    assert.deepEqual([1, 2, 3, 4].map((l) => leaveLife.TIER_HOMES.filter((r) => at(r) === l).length), [4, 1, 4, 3]);
+    for (const r of [...Object.keys(leaveLife.DEAD), ...leaveLife.BELL_ROUND, leaveLife.CHAIR]) assert.ok(at(r), r);
+    assert.equal(leaveLife.TOWN_ROOMS.size, 120);
+    for (const [r] of leaveLife.LODGER_HOMES) assert.ok(leaveLife.DEAD[r], r + ': a lodger lies among real dead');
+    for (const id of leaveLife.TOWNSMEN) {
+      for (const [n, t] of Object.entries({ MOVE_SOUNDS: northData.MOVE_SOUNDS, STILL_SOUNDS: northData.STILL_SOUNDS, WITNESSED_LINES: northData.WITNESSED_LINES, TRACK_PRINTS: northData.TRACK_PRINTS })) assert.ok(t[id], id + ' in ' + n);
+      assert.ok(leaveLife.LEAVE_LOOKS[id] && leaveLife.LEAVE_HIT[id], id);
+    }
+  });
+
+  await checkAsync('a lodger is counted with the dead and nothing names him; a close look finds no dust on him; he gets up when you have gone, and at once for a fight; the landlord gets the level up (2026-12-22)', async () => {
+    let w = leaveWorld(); let now = Date.now();
+    w.s.roomId = 'the-long-room';
+    const c = w.put('l', 'lodger', 'the-long-room'), far = w.put('f', 'lodger', 'the-gate-passage'), up2 = w.put('u', 'lodger', 'the-nave');
+    assert.ok(leave.lies(c));
+    assert.deepEqual(leave.roomLines(w.z, 'the-long-room'), ['Three bodies lie under the table.']);
+    assert.match(leave.lookBodies(w.z, w.s, 'bodies'), /no dust at all/);
+    assert.equal(leave.lookBodies(w.z, w.s, 'table'), null);
+    assert.equal(leave.strikeBody(w.z, w.s, 'body', now), c, 'having looked, you know which');
+    await w.beat(now); assert.ok(leave.lies(c), 'he lies still while you stand there');
+    w.go('the-wall-houses', now);
+    assert.ok(c.town.up && c.chase?.pubkey === 'p', 'gone, and he is up and after you');
+    assert.ok(leave.lies(far));
+    c.chase = undefined; c.town.pk = undefined; await w.beat(now += 1000); await w.beat(now += 17_000);
+    assert.ok(leave.lies(c), 'lost you: down again');
+    w = leaveWorld(); w.s.roomId = 'the-long-room'; w.s.target = 'x';
+    const d = w.put('l', 'lodger', 'the-long-room'); await w.beat(now); assert.equal(d.target, 'p', 'a fight in the room');
+    w = leaveWorld(); w.s.roomId = 'the-long-room';
+    w.put('o', 'the-landlord', 'the-long-room'); const a = w.put('a', 'lodger', 'the-sleepers-row'), b = w.put('b', 'lodger', 'the-gate-passage'), e = w.put('e', 'lodger', 'the-nave');
+    w.go('the-wall-houses', now);
+    assert.ok(a.town?.up && a.town.pk === 'p' && b.town?.up && !b.town.pk && !e.town?.up, 'all of his level, and only the near ones come');
+    void up2;
+  });
+
+  await checkAsync('a door-tier ties the way you came by, never one that would cut anybody off, not while you swing at him; an edge opens it in a round and bare hands in three (2026-12-22)', async () => {
+    const w = leaveWorld(); let now = Date.now();
+    w.s.roomId = 'the-tanners-turn'; w.go('the-shuttered-row', now);
+    const c = w.put('t', 'door-tier', 'the-shuttered-row');
+    await w.beat(now); assert.equal(c.town.tying?.to, 'the-tanners-turn');
+    w.s.target = 't'; await w.beat(now += 1000); assert.equal(c.town.tying, undefined, 'swung at');
+    w.s.target = null; await w.beat(now += 1000); await w.beat(now += leave.TIE_MS);
+    assert.equal(w.ways('the-shuttered-row'), 'east'); assert.equal(w.ways('the-tanners-turn'), 'south,west');
+    assert.match(leave.tiedLine(w.z, 'the-shuttered-row', 'west'), /tied shut/);
+    assert.deepEqual(leave.tiedWays(w.z, 'the-tanners-turn'), ['east']);
+    await w.beat(now += 5000); assert.equal(c.target, 'p', 'and then he sees to you');
+    w.z.creatures.clear();
+    assert.equal(leave.mayTie(w.z, 'the-shuttered-row', 'the-market-foot'), false, 'the only way left');
+    assert.equal(leave.mayTie(w.z, 'the-ladder-turn', 'the-blind-end'), false, 'a dead end');
+    assert.equal(leave.mayTie(w.z, 'the-gaolers-loft', 'the-lock-up'), false, 'a locked door is not cord');
+    assert.equal(await leave.cut(w.z, w.s, 'north', now), false);
+    assert.equal(await leave.cut(w.z, w.s, 'west', now), true); assert.ok(leave.busy(w.z, w.s));
+    await w.beat(now + 4000); assert.equal(w.ways('the-shuttered-row'), 'east', 'fingers');
+    await w.beat(now += 12_000); assert.equal(w.ways('the-shuttered-row'), 'east,west'); assert.ok(!leave.busy(w.z, w.s));
+    // walked in the real game (2026-12-22): cutting was refused in a fight, two tied one way at once, and three came at once
+    assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /goodleave\.cut\(this, session, cmd\.arg\)\) return;[^\n]*\n\s*if \(ZoneDO\.NEEDS_CALM/, 'cutting comes before "not in a fight"');
+    const v = leaveWorld(); v.s.roomId = 'the-tanners-turn'; v.go('the-shuttered-row', now);
+    const two = [v.put('t1', 'door-tier', 'the-shuttered-row'), v.put('t2', 'door-tier', 'the-shuttered-row')], third = v.put('t3', 'door-tier', 'the-market-foot');
+    await v.beat(now); await v.beat(now + 3500);
+    assert.equal(two.filter((c) => c.town.tying).length, 1, 'one ties, the other waits');
+    assert.equal(third.roomId, 'the-market-foot', 'two is enough');
+    for (const c of two) { c.target = 'p'; c.town = {}; } third.roomId = 'the-shuttered-row'; third.town = { turnAt: now };
+    await v.beat(now + 5000); assert.equal(third.target, null, 'a third waits while two are at you');
+    two[0].hp = 0; v.z.creatures.delete('t1'); await v.beat(now + 6000); assert.equal(third.target, 'p');
+    // any two of the town's ways that may be tied together, tied together, still leave it whole
+    const pairs = [...w.z.world.exits].flatMap(([a, l]) => l.map((e) => [a, e.to_room])).filter(([a, b]) => a < b && leaveLife.TOWN_ROOMS.has(b));
+    let tied = 0;
+    for (const [a, b] of pairs) if (leave.mayTie(w.z, a, b)) { const t = leaveWorld().z; void t; for (const [x, y] of [[a, b], [b, a]]) w.z.world.exits.set(x, w.z.world.exits.get(x).filter((e) => e.to_room !== y)); tied++; }
+    assert.ok(tied > 5);
+    for (const r of leaveLife.TOWN_ROOMS) assert.ok(w.z.roomDist('the-high-street', r) < 999, r + ' is still reached');
+    const src = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(src, /goodleave\.restore\(this\)/);
+    assert.match(src, /if \(goodleave\.busy\(this, session\)\) continue;/);
+  });
+
+  await checkAsync('a tied way comes back tied after a restart, and loose in twenty minutes (2026-12-22)', async () => {
+    const w = leaveWorld(), now = Date.now();
+    w.z.events.set('goodleave', { phase: 'idle', until: 9e15, data: JSON.stringify({ ties: [{ a: 'the-shuttered-row', b: 'the-tanners-turn', by: 't', until: now + 60_000 }] }) });
+    leave.restore(w.z); assert.equal(w.ways('the-shuttered-row'), 'east');
+    leave.beat(w.z, now); assert.equal(w.ways('the-shuttered-row'), 'east');
+    leave.beat(w.z, now + 61_000); assert.equal(w.ways('the-shuttered-row'), 'east,west');
+  });
+
+  await checkAsync('the bellman: rings when he has seen you, a blow spoils the stroke, and the lodgers within three rooms get up for it (2026-12-22)', async () => {
+    const w = leaveWorld(); let now = Date.now();
+    w.s.roomId = 'the-great-bell';
+    const c = w.put('b', 'the-bellman', 'the-great-bell'), near = w.put('n', 'lodger', 'the-nave'), far = w.put('f', 'lodger', 'the-arcade');
+    leave.footfall(w.z, w.s, 0, now); await w.beat(now); assert.equal(c.town?.stroke, undefined, 'you came in without a sound');
+    leave.footfall(w.z, w.s, 1, now); await w.beat(now); assert.ok(c.town.stroke);
+    c.hp -= 3; await w.beat(now += 6000); assert.ok(!c.town.stroke && leave.lies(near), 'spoiled');
+    await w.beat(now += 1000); await w.beat(now += 6000);
+    assert.ok(near.town?.up && near.town.pk === 'p' && leave.lies(far));
+    assert.ok(leave.atWork(c) && !leave.atWork(far), 'ringing: he does not stand idle in the words as well');
+    assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /if \(!goodleave\.isTownsman\(creature\.templateId\) && [^\n]*\) ai\.mobPresence/);
+  });
+
+  check('the bench never asks for "3 iron + 3 iron": a trophy that ends in iron goes by its whole name (2026-12-22)', () => {
+    assert.equal(T_gate.trophyWord('a hooked iron'), 'hooked iron'); assert.equal(T_gate.trophyWord('a grey-wolf pelt'), 'pelt');
+    const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.equal(g.match(/trophyWord\(/g).length, 3, 'the typed list and the window both');
+  });
+
+  await checkAsync('the lock-up: one key, one opening; it stands open for anybody, through a restart, until the bellman is about to lock it, and no tie counts on the way through it (2026-12-22)', async () => {
+    const w = leaveWorld(); let now = Date.now(); const gone = [];
+    w.z.env = { DB: { prepare: () => ({ bind: (id) => ({ run: async () => { gone.push(id); return {}; } }) }) } }; w.z.sendCtx = () => {};
+    w.s.roomId = 'the-gaolers-loft'; w.s.items = [];
+    const door = 'the-gaolers-loft:north';
+    assert.equal(await leave.openLockUp(w.z, w.s, door, now), false); assert.match(w.said.at(-1), /locked/); assert.doesNotMatch(w.said.at(-1), /bellman|ribbon/i, 'it does not say who has the key');
+    w.s.items = [{ rowId: 'k1', itemId: 'lock-up-key' }, { rowId: 'k2', itemId: 'lock-up-key' }];
+    assert.equal(await leave.openLockUp(w.z, w.s, door, now), true);
+    assert.deepEqual([w.s.items.length, gone], [1, ['k1']]); assert.ok(w.z.openDoors.has(door));
+    leave.beat(w.z, now += 90 * 60_000); assert.ok(w.z.openDoors.has(door), 'he is dead: it stays open');
+    w.put('b', 'the-bellman', 'the-great-bell'); leave.beat(w.z, now); assert.ok(!w.z.openDoors.has(door), 'he is back');
+    await leave.openLockUp(w.z, w.s, door, now); leave.beat(w.z, now + 60_000); assert.ok(w.z.openDoors.has(door), 'a kept key buys its few minutes'); leave.beat(w.z, now + 301_000); assert.ok(!w.z.openDoors.has(door));
+    assert.equal(leave.mayTie(w.z, 'the-lock-up', 'the-lock-up-hatch'), false);
+    assert.equal(await leave.unlocks(w.z, w.s, 'lid'), false, 'some other lock');
+  });
+
+  check('the north road\'s gear and boxes: what each is made of, every box keeps its room, and the town chest gives only to its own key and never gives nothing (2026-12-22)', () => {
+    const made = { hide: ['gaze-hide-gaiters', 'gaze-hide-mantle', 'hind-hide-boots', 'sunday-boots', 'skinners-cap'], cloth: ['cord-wound-jack', 'bellmans-coat', 'the-aldermans-hat'], wood: ['shutter-board', 'town-door', 'post-driver'], steel: ['hook-pole', 'toll-hook', 'the-due', 'felt-backed-cuirass', 'town-watch-harness'] };
+    for (const [m, ids] of Object.entries(made)) for (const id of ids) assert.equal(T_materialOf(id), m, id);
+    for (const b of ['box-heath', 'box-downs', 'box-valley', 'box-levels', 'box-dunes', 'box-porter', 'box-watch', 'box-chained-shop', 'box-vestry', 'box-store-loft', 'box-knocked-through', 'box-lock-up']) assert.ok(T_STAYS_HOME.has(b), b);
+    assert.ok(T_DOOR_PRIZE.has('town-chest') && T_UNFORCED.has('town-chest-key'));
+    assert.equal(T_CACHE_ART['box-downs'], undefined, 'a hole under a flag draws no box');
+  });
+
+  await checkAsync('the Alderman: speaks before he fights, shuts all four ways under half health, each opened by one round, calls two door-tiers at the most, and it all comes down with him (2026-12-22)', async () => {
+    const w = leaveWorld(); let now = Date.now();
+    w.s.roomId = leaveLife.CHAIR;
+    const c = w.put('a', 'the-alderman', leaveLife.CHAIR);
+    const men = ['the-roof-stairhead', 'the-old-banner', 'the-rain-butts'].map((r, i) => w.put('m' + i, 'door-tier', r)); w.put('low', 'door-tier', 'the-high-street');
+    await w.beat(now); assert.equal(c.target, null); assert.match(w.said.join(' '), /The town is closed/);
+    await w.beat(now += 10_000); assert.equal(c.target, 'p');
+    await w.beat(now += 4000); assert.equal(w.ways(leaveLife.CHAIR), 'east,north,south,west');
+    const chair = { id: leaveLife.CHAIR, description: /## the-aldermans-chair[^]*?\n((?!!|>|#).{60,})\n/.exec(readFileSync(new URL('../regions/goodleave-4.rooms', import.meta.url), 'utf8'))[1] };
+    assert.match(leave.roomText(w.z, chair), /lie flat on the lead/);
+    c.hp = 60; await w.beat(now += 4000); assert.equal(w.ways(leaveLife.CHAIR), '');
+    assert.doesNotMatch(leave.roomText(w.z, chair), /lie flat/, 'they are up');
+    assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /band === "goodleave"[^]{0,200}High Floor/, 'his fall is told in the town, with no trees in it');
+    assert.match(readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8'), /tmpl\.id === ALDERMAN\)[^]{0,120}Set\(\["goodleave"\]\)/, 'and his coming back');
+    assert.equal(leave.tiedWays(w.z, leaveLife.CHAIR).length, 4);
+    for (let k = 0; k < 12; k++) { c.hp -= 2; await w.beat(now += 7000); }
+    assert.equal(men.filter((m) => m.roomId === leaveLife.CHAIR).length, 2, 'two, never three');
+    assert.equal(await leave.cut(w.z, w.s, 'north', now), true); assert.equal(w.z.struck, 1, 'your back was turned');
+    await w.beat(now += 4000); assert.equal(w.ways(leaveLife.CHAIR), 'north', 'bare hands, one round');
+    await w.beat(now += 4000); assert.equal(w.ways(leaveLife.CHAIR), 'north', 'he does not have them up twice');
+    w.z.creatures.delete('a'); leave.fell(w.z, c);
+    assert.equal(w.ways(leaveLife.CHAIR), 'east,north,south,west');
+  });
+
+  // THE BRIDGE, AND WORK IN UNTHANK (2026-12-22, bridge.ts, trades.ts), on the real map.
+  const northWorld = () => {
+    const rooms = new Map(), exits = new Map();
+    let at = null;
+    for (const n of [1, 2, 3, 4, 5]) for (const l of readFileSync(new URL('../regions/the-north-road-' + n + '.rooms', import.meta.url), 'utf8').split('\n')) {
+      const h = /^## (\S+) \| (.*)$/.exec(l), e = /^> (\S+) (\S+)/.exec(l);
+      if (h) { at = h[1]; rooms.set(at, { id: at, name: h[2], region: 'north', description: '' }); exits.set(at, []); }
+      else if (e) exits.get(at).push({ dir: e[1], to_room: e[2] });
+      else if (at && l && !/^[#!>]/.test(l)) rooms.get(at).description += l;
+    }
+    const item = (id, name, barter = 0, o = {}) => [id, { id, name, slot: '', barter, rarity: 'uncommon', traits: '', ...o }];
+    const itemTemplates = new Map([item('split-wood', 'a bundle of split wood'), item('iron', 'a bar of forge iron'), item('hempen-cord', 'a hempen cord'),
+      item('hook', 'a hooked iron', 5), item('fang', 'a long fang', 3), item('horn', 'a black horn', 12), item('tail', 'a grey tail', 6), item('claw', 'a split claw', 9),
+      item('hardtack', 'hardtack', 0, { edible: 1 }), item('dried-meat', 'dried meat', 0, { edible: 1 }), item('smoked-haunch', 'a smoked haunch', 0, { edible: 1 }), item('salt-fish', 'salt fish', 0, { edible: 1 })]);
+    const mob = (id, loot_item, o = {}) => [id, { id, name: 'a ' + id, max_hp: 30, loot_item, ...o }];
+    const said = [], heard = [], deleted = [];
+    const z = { said, heard, deleted, isTrophy: (id) => ['hook', 'fang', 'horn', 'tail', 'claw'].includes(id), events: new Map(), sessions: new Map(), creatures: new Map(), jobsTaken: new Map(), jobBoards: new Map(), theftsOwed: [], fishStock: new Map(), noted: 0,
+      world: { rooms, exits, itemTemplates, entryRooms: new Set(), mobSpawns: [{ room_id: 'the-far-bank', template_id: 'hookman' }],
+        mobTemplates: new Map([mob('hookman', 'hook'), mob('wolf', 'fang'), mob('ram', 'horn'), mob('fox', 'tail'), mob('bear', 'claw'), mob('the-bridge-holder', '', { name: 'the Bridge-Holder' })]) },
+      env: { DB: { prepare: () => ({ bind: (id) => ({ run: async () => { deleted.push(id); } }) }), batch: async () => { deleted.push('batch'); } } },
+      creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r), regionOf: () => 'north', bandOf: () => 'north',
+      send: (_s, l) => said.push(l), roomFeed: (r, l) => heard.push(l), roomSound: () => {}, refreshRoomCtx: () => {}, sendCtx: () => {}, sendStatus: () => {}, markSimDirty: () => {}, durableSave: async () => {}, persist: async () => true,
+      noteExitsChanged: () => { z.noted++; }, inCombat: () => false, reachable: () => true, outOfWorld: () => false, chronicle: [], grantItem: async (s, itemId) => { const c = { rowId: 'g' + s.items.length + itemId, itemId, serial: null }; s.items.push(c); return c; } };
+    const s = { pubkey: 'p', name: 'Ada', roomId: 'the-timber-yard', hp: 50, maxHp: 50, target: null, movedAt: 0, items: [] };
+    z.sessions.set('p', s);
+    const load = (id, n) => { for (let i = 0; i < n; i++) s.items.push({ rowId: id + i + Math.random(), itemId: id, serial: null, equipped: false }); };
+    const works = (o) => z.events.set('bridge', { phase: 'idle', until: 9e15, data: JSON.stringify({ stage: 0, wood: 0, iron: 0, gave: [], ...o }) });
+    const over = () => z.world.exits.get(bridgeT.SITE).some((e) => e.to_room === 'the-east-abutment') && z.world.exits.get('the-east-abutment').some((e) => e.to_room === bridgeT.SITE);
+    return { z, s, load, works, over };
+  };
+  const morning = DAY_CYCLE_MS * 9000 + DAY_CYCLE_MS * 0.05;
+
+  // STONE AND IRON, AND WHAT THE SIX PLACES GIVE (2026-12-23, stonework.ts, bridge.ts)
+  const stoneWorld = (at) => {
+    const w = northWorld(), { z, s } = w;
+    for (const [id, o] of [['cut-stone', {}], ['ironstone', {}], ['rusted-pick', { slot: 'weapon' }], ['dagger', { slot: 'weapon' }]]) z.world.itemTemplates.set(id, { id, name: 'a ' + id, traits: '', stun: 0, bleed: 0, ...o });
+    for (const r of [...Object.keys(stoneP.FACES), stoneP.WALL_ROOM]) { z.world.rooms.set(r, { id: r, name: r }); z.world.exits.set(r, []); }
+    Object.assign(z, { litFor: () => true, packRoom: () => true, packCap: () => 30, loadOf: () => 10, worn: 0, wear: async (_s, _c, _t, n) => { z.worn += n; }, noise: 0, creatureNoise: () => { z.noise++; } });
+    s.roomId = at; s.exhaustion = { units: 0, at: 0, mode: 'rest' };
+    return w;
+  };
+  // NINE FAULTS FOUND READING THE SIX PLACES OVER (2026-12-23)
+  await checkAsync('a reiver new in the world is not standing in the yard: he is over the wall till he comes, and nobody is told he left', async () => {
+    const { z, put, said } = wildWorld(['north-farms']);
+    const c = put('reiver', 'the-stubble'); friend(z, 'o', 'the-stubble');
+    await wFarms.tick(z, c, midnight); assert.notEqual(c.aloft, undefined); assert.equal(c.target, null); assert.deepEqual(said, []);
+    const hit = put('reiver', 'the-stubble', { target: 'o' });
+    await wFarms.tick(z, hit, midnight); assert.equal(hit.aloft, undefined, 'but one somebody is fighting stays');
+    assert.ok(hit.wild.up && !wildP.busy(hit), 'over the wall is not busy: he keeps his idle line');
+  });
+  await checkAsync('dying clears the dust from your eyes, the crop from your arms and the pick from the stone', async () => {
+    const { z, s, put } = wildWorld(), c = put('the-chalk-man', 'the-bare-prints');
+    s.roomId = 'the-bare-prints'; await luck(0, () => wDowns.landed(z, c, s)); assert.ok(wDowns.isBlinded(s));
+    wildP.died(s); assert.ok(!wDowns.isBlinded(s));
+    const f = farmWorld(), at = [...wWorks.FARM_ROOMS].find((r) => { f.s.roomId = r; return wFarmWork.lifts(f.z, f.s, 'bundle', FNOON); }); assert.ok(at);
+    wildP.died(f.s); f.s.roomId = at; f.said.length = 0; wFarmWork.lifts(f.z, f.s, 'bundle', FNOON);
+    assert.ok(!f.said.some((l) => /arms are full/.test(l)));
+    const k = stoneWorld('the-south-face'); k.load('rusted-pick', 1);
+    assert.ok(stoneP.cuts(k.z, k.s, 'stone')); assert.deepEqual(stoneP.chips(k.z, k.s), []);
+    wildP.died(k.s); assert.deepEqual(stoneP.chips(k.z, k.s), ['cut stone']);
+    const src = (n) => readFileSync(new URL(`../src/${n}.ts`, import.meta.url), 'utf8');
+    assert.match(src('zone'), /wildPlaces\.died\(victim\)/);
+  });
+  await checkAsync('a room crossed in the boat, or swum to, goes down on your map; two steps at once lose neither', async () => {
+    const { z, s } = wildWorld(SHORE), wrote = [];
+    const db = { prepare: (q) => ({ bind: (...a) => ({ all: async () => { await new Promise((r) => setTimeout(r, 5)); return { results: [] }; }, run: async () => { if (/map_ink/.test(q)) wrote.push(a[1]); return { meta: {} }; } }) }) };
+    z.env = { DB: db }; s.items = [{ rowId: 'r', itemId: 'surveyor-map', journalId: 'm1' }];
+    const o = friend(z, 'o', 'the-north-landing'); o.items = [{ rowId: 'q', itemId: 'surveyor-map', journalId: 'm2' }];
+    s.roomId = 'the-north-landing'; assert.ok(wBoat.boards(z, o, 'boat')); assert.ok(step(z, s, 'south'));
+    await new Promise((r) => setTimeout(r, 30)); assert.ok(o.mapInk?.get('m2')?.has('the-north-water'), 'the one who did not row');
+    s.mapInk = undefined; s.roomId = 'the-north-water'; const one = wInkRooms(z, s); s.roomId = 'the-boats-way'; const two = wInkRooms(z, s);
+    await Promise.all([one, two]); for (const r of ['the-north-water', 'the-boats-way']) assert.ok(s.mapInk.get('m1').has(r) && wrote.includes(r), r);
+    s.roomId = 'the-island-landing'; wBoat.swim(z, s, noon); wBoat.swim(z, s, noon + 1_000);
+    await new Promise((r) => setTimeout(r, 30)); assert.ok(s.mapInk.get('m1').has('the-north-landing'));
+  });
+  check('nothing plans a road over the lake, or down the path the dam has drowned', () => {
+    const { z, put } = wildWorld(SHORE), hare = put('mountain-hare', 'the-north-landing'), otter = put('otter', 'the-north-landing');
+    assert.ok(wRoute(z, otter, 'the-north-landing', 'the-north-water') === 1); assert.equal(wRoute(z, hare, 'the-north-landing', 'the-north-water'), Infinity);
+    assert.equal(wRoute(z, hare, 'the-mud-flats', 'the-sunken-path'), Infinity);
+    z.events.set('dam', { data: JSON.stringify({ open: true }) }); assert.equal(wRoute(z, hare, 'the-mud-flats', 'the-sunken-path'), 1, 'and it is a path again when the dam is down');
+    for (const f of ['wild-step', 'goodleave']) assert.match(readFileSync(new URL(`../src/${f}.ts`, import.meta.url), 'utf8'), /routeDist\(z, c, /, f + ' walks by its own ways');
+  });
+  await checkAsync('with no light a long hare is two feet and a reiver is somebody on a wall', async () => {
+    const { z, put, said } = wildWorld(['north-forest', 'north-farms']); z.litFor = () => false;
+    const m = put('long-hare', 'the-doe-lawn', { target: 'p', stole: 'offal', wild: { raid: 'p', up: true, until: 0 } });
+    await wForest.tick(z, m, noon); assert.match(said.at(-1), /^Two feet hit/);
+    const c = put('reiver', 'the-stubble', { wild: { up: true } }); await wFarms.tick(z, c, noon);
+    assert.match(said.at(-1), /^Somebody goes over a wall/);
+    for (const l of said) assert.doesNotMatch(l, /hare|reiver|looks/);
+  });
+  await checkAsync('a farmer whose barn you have watched tonight sends you to bed', async () => {
+    const { z, s, said } = farmWorld(); s.roomId = 'northfold-house';
+    await wFarmWork.job(z, s, 'take barn', FNIGHT); await wFarmWork.job(z, s, 'take barn', FNIGHT + 1_000); assert.match(said.at(-1), /said you will already/);
+    const w = wFarmWork.work(z, FNIGHT); w.watch.p.ok = true; z.events.get('farmwork').data = JSON.stringify(w);
+    await wFarmWork.job(z, s, 'take barn', FNIGHT + 2_000); assert.match(said.at(-1), /Go and sleep/);
+  });
+  check('far from the farms and the lake, neither is asked what you could do there', () => {
+    const { z, s } = wildWorld(['north-farms', ...SHORE, 'north-downs']); s.roomId = 'the-worn-step'; let asked = 0;
+    const get = z.events.get.bind(z.events); z.events.get = (k) => { asked++; return get(k); };
+    assert.deepEqual(wFarmWork.chips(z, s), []); assert.deepEqual(wBoat.chips(z, s), []); assert.equal(asked, 0);
+  });
+  check('a gang, a line and a band look the world over once between them, not once each', () => {
+    const { z, put } = wildWorld(['north-farms']); for (let i = 0; i < 4; i++) put('reiver', 'the-stubble');
+    put('mountain-hare', 'the-stubble'); let looks = 0; const values = z.creatures.values.bind(z.creatures);
+    z.creatures.values = () => { looks++; return values(); };
+    for (let i = 0; i < 20; i++) assert.equal(wKin(z, 'reiver').length, 4);
+    assert.ok(looks <= 2, 'looked ' + looks + ' times'); // two, if the second turned over
+    z.creatures.delete([...z.creatures.keys()][0]); assert.equal(wKin(z, 'reiver').length, 3, 'and a man down is seen at once');
+  });
+  check('a room with no picture is shown as text, asked before anything is painted (2026-12-23)', () => {
+    const p = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const at = p.indexOf('viewForRoom(f);'); assert.ok(at > 0 && at < p.indexOf('paintFrame(f);'));
+    const fn = p.slice(p.indexOf('function bareRoom(f) {')), body = fn.slice(0, fn.indexOf('\n}') + 2);
+    const bare = new Function('BANDS_WITH_PLATES', 'ROOM_PLATE', 'GATE_PLATE', body + ';return bareRoom')({ road: 1 }, { den: 'day' }, { 'the-old-gate': 'day' });
+    assert.ok(bare({ band: 'north', terrain: 'ling' }) && bare({ band: 'north', terrain: 'gate:the-new-gate', place: '' }));
+    for (const f of [{ band: 'road', terrain: 'ruts' }, { band: 'north', terrain: 'gatehouse' }, { band: 'north', terrain: '', place: 'den' }, { band: 'upper', terrain: 'gate:the-old-gate' }]) assert.ok(!bare(f), JSON.stringify(f));
+    assert.match(p, /viewWant === "image" && artAllowed && !roomBare\)/);
+    assert.match(p, /artAllowed && roomBare \? "text \(no picture here\)" : viewWant/, 'and the button says why');
+    assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /t: "status",\n\s+rid: session\.roomId/);
+  });
+  await checkAsync('cutting stone: with a pick, in the light, one at a time; it takes a while and tires you, a face gives out and comes back by the hour, and walking off leaves it (2026-12-23)', async () => {
+    const { z, s, load } = stoneWorld('the-south-face'), t0 = Date.now(), have = (id) => s.items.filter((c) => c.itemId === id).length;
+    assert.equal(stoneP.cuts(z, { ...s, roomId: 'the-tip-foot' }, 'stone', t0), false, 'there is a face or there is not');
+    assert.equal(stoneP.cuts(z, s, 'the grain sack', t0), false);
+    load('dagger', 1); stoneP.cuts(z, s, 'stone', t0); assert.match(z.said.at(-1), /take a pick/); assert.deepEqual(stoneP.chips(z, s), []);
+    load('rusted-pick', 1); assert.deepEqual(stoneP.chips(z, s), ['cut stone']);
+    z.litFor = () => false; stoneP.cuts(z, s, 'stone', t0); assert.match(z.said.at(-1), /cannot see/); z.litFor = () => true;
+    assert.ok(stoneP.cuts(z, s, 'some stone', t0)); assert.equal(z.noise, 1, 'and it is heard');
+    await stoneP.beat(z, t0 + stoneP.CUT_MS - 1_000); assert.equal(have('cut-stone'), 0);
+    await stoneP.beat(z, t0 + stoneP.CUT_MS); assert.equal(have('cut-stone'), 1); assert.ok(s.exhaustion.units > 50 && z.worn > 1);
+    stoneP.cuts(z, s, '', t0); s.roomId = 'the-tip-foot'; await stoneP.beat(z, t0 + 60_000); s.roomId = 'the-south-face'; assert.equal(have('cut-stone'), 1, 'half cut is not cut');
+    let t = Date.now(); for (let i = 0; i < 2; i++) { stoneP.cuts(z, s, 'blocks', t); await stoneP.beat(z, t += stoneP.CUT_MS); }
+    assert.equal(have('cut-stone'), 3); assert.equal(stoneP.left(z, 'the-south-face', t0 + stoneP.CUT_MS), 0);
+    stoneP.cuts(z, s, 'stone', t0 + 60_000); assert.match(z.said.at(-1), /runs bad/);
+    assert.equal(stoneP.left(z, 'the-south-face', t0 + 61 * 60_000), 1); assert.equal(stoneP.left(z, 'the-south-face', t0 + 9 * 3_600_000), 3, 'and never more than it had');
+    s.roomId = 'the-red-streaks'; stoneP.cuts(z, s, 'iron', t0); await stoneP.beat(z, t0 + stoneP.CUT_MS); assert.equal(have('ironstone'), 2);
+    z.grantItem = async () => null; stoneP.cuts(z, s, 'iron', t0); await stoneP.beat(z, t0 + stoneP.CUT_MS); assert.equal(stoneP.left(z, 'the-red-streaks', t0 + stoneP.CUT_MS), 1, 'a full pack takes nothing out of the face');
+  });
+  await checkAsync('the wall at Southfold: two blocks to a gap, everybody who laid one is owed, each gap keeps some reivers home, the words change, and it comes down again (2026-12-23)', async () => {
+    const { z, s, load } = stoneWorld(stoneP.WALL_ROOM), t0 = Date.now();
+    const text = /## southfold-gate[^]*?\n([^#!>\n]{60,})\n/.exec(readFileSync(new URL('../regions/north-farms.rooms', import.meta.url), 'utf8'))[1];
+    assert.equal(stoneP.roomText(z, stoneP.WALL_ROOM, text), text);
+    assert.equal(await stoneP.mends(z, s, 'my sword', false, t0), false, 'a sword is not a wall');
+    await stoneP.mends(z, s, 'wall', false, t0); assert.match(z.said.at(-1), /you have none/);
+    load('cut-stone', 7); assert.deepEqual(stoneP.chips(z, s), ['mend wall']);
+    z.litFor = () => false; await stoneP.mends(z, s, 'wall', false, t0); assert.equal(s.items.length, 7, 'not in the dark'); assert.deepEqual(stoneP.chips(z, s), []); z.litFor = () => true;
+    const seen = new Set([text]);
+    for (let i = 1; i <= 3; i++) { assert.ok(await stoneP.mends(z, s, 'the wall', false, t0)); assert.equal(stoneP.gapsLeft(z), 3 - i); seen.add(stoneP.roomText(z, stoneP.WALL_ROOM, text)); }
+    assert.equal(seen.size, 4, 'new words for every gap'); assert.equal(s.items.length, 1, 'six blocks, and the seventh stays yours');
+    assert.equal(wFarmWork.work(z, t0).owed.p.filter((o) => o.chore === 'wall').length, 3, 'paid by the gap');
+    assert.ok(Math.abs(stoneP.raidMult(z) - 0.55) < 1e-9); assert.ok(stoneP.look(z, s, 'the bedstead')); assert.equal(z.theftsOwed.length, 0);
+    s.roomId = 'the-far-bank';
+    const night = (Math.floor(t0 / DAY_CYCLE_MS) + 30) * DAY_CYCLE_MS + DAY_CYCLE_MS * 0.75;
+    await stoneP.beat(z, night); assert.equal(stoneP.gapsLeft(z), 1, 'one at a time');
+  });
+  await checkAsync('stone round the piers: laid by hand, twelve and no more, never in the flood; the deck stands four hours longer, and half the stone goes with it (2026-12-23)', async () => {
+    const { z, s, load, works } = stoneWorld(bridgeT.SITE);
+    works({ stage: 3 }); assert.equal(await bridgeT.lays(z, s, ''), false, 'with no stone, build is not about stone');
+    load('cut-stone', 5); assert.ok(bridgeT.wantsStone(z, s)); z.litFor = () => false; await bridgeT.lays(z, s, 'stone'); assert.ok(!bridgeT.state(z).stone && !bridgeT.wantsStone(z, s), 'not in the dark'); z.litFor = () => true; assert.ok(await bridgeT.lays(z, s, 'stone')); assert.equal(bridgeT.state(z).stone, 5); assert.deepEqual(bridgeT.state(z).gave, [['p', 'Ada']]);
+    assert.match(bridgeT.roomLines(z, bridgeT.SITE).join(' '), /five blocks[^]*seven more/); assert.match(bridgeT.wants(z), /seven blocks yet/);
+    assert.equal(bridgeT.floodAt(bridgeT.state(z)), bridgeT.FLOOD_MS);
+    load('cut-stone', 9); await bridgeT.lays(z, s, ''); assert.equal(bridgeT.state(z).stone, 12); assert.equal(s.items.length, 2);
+    assert.equal(bridgeT.floodAt(bridgeT.state(z)), 16 * 3_600_000);
+    works({ stage: 3, stone: 4, rain: bridgeT.HIGH_MS }); await bridgeT.lays(z, s, 'stone'); assert.equal(bridgeT.state(z).stone, 4);
+    assert.match(readFileSync(new URL('../src/bridge.ts', import.meta.url), 'utf8'), /if \(s\.stone\) s\.stone = Math\.floor\(s\.stone \/ 2\);/);
+  });
+  check('what the six places give: what each piece is made of, the boxes keep their rooms, the meat is meat to all who want it, ironstone melts as scrap, and the two great weapons do what they say (2026-12-23)', () => {
+    const made = { hide: ['hauling-jerkin', 'wildfowlers-boots', 'badger-hide-jack', 'mane-lash', 'dam-hide-treads', 'leaded-apron'], cloth: ['tarred-net-cape', 'foresters-cloak'], wood: ['beaters-stave', 'bronze-faced-shield', 'root-woven-hat'], steel: ['clench-nail-sickle', 'pinch-bar', 'steel-bonnet', 'gilt-helm', 'barbed-leister', 'the-mort', 'the-long-shift'] };
+    for (const [m, ids] of Object.entries(made)) for (const id of ids) assert.equal(T_materialOf(id), m, id);
+    for (const b of ['box-hunt', 'box-digger', 'box-barge', 'box-tally', 'box-pay']) assert.ok(T_STAYS_HOME.has(b) && T_CACHE_ART[b], b);
+    for (const m of ['rabbit-carcass', 'wild-duck']) assert.ok(wLife.RAW_MEAT.has(m) && T_CURE[m], m);
+    assert.ok(T_STOCK.has('ironstone') && T_STOCK.has('cut-stone'), 'neither is a trophy');
+    const gate = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8'), zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.equal(gate.split('await meltDown(z, session, spend);').length, 3, 'at the gate and at a wild forge');
+    const a = { units: 0 }, b = { units: 0 }; T_exert(a, 20); T_exert(b, 20, 0.5); assert.equal(b.units * 2, a.units);
+    assert.match(zs, /if \(this\.wearsTrait\(victim, SIG\.runDown\)\) creature\.windAt = 1;[^\n]*\n\s+await ai\.creatureMoves\(this, creature, now, "flee"/, 'set before it goes, so it is blown in the first room');
+    assert.match(readFileSync(new URL('../src/farms.ts', import.meta.url), 'utf8'), /chance\(RAID_ODDS \* stonework\.raidMult\(z\)\)/);
+  });
+
+  check('the road bridge: shut till the beams are up, open after, and the room says which (2026-12-22)', () => {
+    const { z, works, over } = northWorld(), room = z.world.rooms.get(bridgeT.SITE), first = room.description;
+    assert.ok(over(), 'the map has the way');
+    bridgeT.restore(z);
+    assert.equal(over(), false, 'down');
+    assert.match(bridgeT.gapLine(z, bridgeT.SITE, 'east'), /nothing to cross on/);
+    assert.equal(bridgeT.gapLine(z, bridgeT.SITE, 'west'), null);
+    const n = z.noted; bridgeT.restore(z); assert.equal(z.noted, n, 'asked again, nothing changes and nothing is worked out twice');
+    const texts = new Set([first]);
+    for (const stage of [1, 2, 3, 4]) { works({ stage }); bridgeT.restore(z); assert.equal(over(), stage >= 2, 'stage ' + stage); texts.add(room.description); assert.equal(room.name, stage >= 3 ? 'The Mended Bridge' : 'The Fallen Bridge'); }
+    assert.equal(texts.size, 5, 'five different bridges');
+    const vb = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
+    assert.ok(vb.indexOf('bridge.look(z, session.roomId, arg)') < vb.indexOf('const own = detail.ROOM_FEATURES[session.roomId] ?? {};'), 'the bridge as it stands is read before the look written for the fallen one');
+    assert.ok(vb.indexOf('bridge.gapLine(z, session.roomId, facing)') > 0, 'and looking over the gap says so');
+    works({}); bridgeT.restore(z);
+    assert.equal(room.description, first); assert.equal(over(), false);
+    assert.deepEqual([bridgeT.STAGES.reduce((a, c) => a + c.wood, 0), bridgeT.STAGES.reduce((a, c) => a + c.iron, 0)], [120, 12]);
+  });
+
+  await checkAsync('timber for the bridge: by hand to the wright in the yard, never more than she wants, and the giver\'s name kept once (2026-12-22)', async () => {
+    const { z, s, load, works } = northWorld();
+    load('split-wood', 34); load('iron', 2);
+    s.items.push({ rowId: 'sealed', itemId: 'split-wood', serial: 9, equipped: false });
+    assert.equal(await bridgeT.give(z, s, 'an old hat'), false, 'not hers to answer');
+    assert.equal(await bridgeT.give(z, s, '4 wood'), true);
+    assert.equal(bridgeT.state(z).wood, 4);
+    await bridgeT.give(z, s, 'wood');
+    assert.equal(bridgeT.state(z).wood, 34);
+    assert.deepEqual(s.items.map((c) => c.itemId + (c.serial ? '*' : '')), ['iron', 'iron', 'split-wood*'], 'a sealed one stays yours');
+    await bridgeT.give(z, s, 'iron');
+    assert.equal(bridgeT.state(z).iron, 2);
+    assert.deepEqual(bridgeT.state(z).gave, [['p', 'Ada']]);
+    assert.equal(z.theftsOwed.length, 0, 'every row settled');
+    works({ stage: 3, wood: 8, iron: 8 }); load('split-wood', 5);
+    await bridgeT.give(z, s, 'wood');
+    assert.equal(bridgeT.state(z).wood, 10, 'the two she wanted');
+    assert.equal(s.items.filter((c) => c.itemId === 'split-wood' && !c.serial).length, 3);
+    s.roomId = 'the-alehouse'; await bridgeT.give(z, s, 'wood');
+    assert.equal(bridgeT.state(z).wood, 10, 'not in the alehouse');
+    assert.deepEqual(bridgeT.wanted({ stage: 4, wood: 0, iron: 0, gave: [] }), { wood: 50, iron: 8 }, 'and laid by against the next flood');
+  });
+
+  check('the wright goes out: only with the stack full, the Bridge-Holder dead and the day in front of her; she walks there, is sent home by what comes at her, and finishes it (2026-12-22)', () => {
+    const { z, s, works } = northWorld();
+    s.roomId = 'the-far-bank';
+    const at = (now) => unthank.whereIs(z, 'the-wright', now);
+    z.creatures.set('h', { id: 'h', templateId: 'the-bridge-holder', roomId: 'the-west-abutment', hp: 100, hunger: 0 });
+    works({ wood: 30 });
+    let now = morning;
+    const run = (ms, till = () => false) => { for (const end = now + ms; now < end && !till(); now += 2_000) unthank.tick(z, now); };
+    run(60_000);
+    assert.ok(!bridgeT.state(z).out, 'not to him');
+    z.creatures.delete('h');
+    run(4_000);
+    assert.equal(bridgeT.state(z).out, true);
+    const set = now;
+    run(40 * 60_000, () => at(now) === bridgeT.SITE);
+    assert.equal(at(now), bridgeT.SITE, 'she gets there by the road');
+    assert.ok(now - set < 20 * 60_000, 'in ' + Math.round((now - set) / 60_000) + ' minutes');
+    const done = bridgeT.state(z).done ?? 0;
+    run(5 * 60_000);
+    assert.ok(bridgeT.state(z).done > done + 4 * 60_000);
+    z.creatures.set('f', { id: 'f', templateId: 'footpad', roomId: bridgeT.SITE, hp: 20, hunger: 0, target: 'p' });
+    s.roomId = bridgeT.SITE;
+    run(30_000);
+    assert.equal(bridgeT.state(z).out, true, 'somebody has hold of it');
+    s.roomId = 'the-far-bank';
+    run(20_000);
+    assert.equal(bridgeT.state(z).out, false, 'nobody has: she goes home');
+    assert.equal(bridgeT.state(z).stage, 0); assert.equal(bridgeT.state(z).wood, 30, 'and nothing is lost');
+    z.creatures.delete('f');
+    run(60_000);
+    assert.equal(bridgeT.state(z).out, false, 'once a day');
+    now = morning + DAY_CYCLE_MS;
+    run(90 * 60_000, () => bridgeT.state(z).stage === 1);
+    assert.equal(bridgeT.state(z).stage, 1, 'the next day it is done');
+    assert.equal(bridgeT.state(z).wood, 0); assert.equal(bridgeT.state(z).out, false);
+    run(30 * 60_000, () => northLife.UNTHANK_ROOMS.has(at(now)));
+    assert.ok(northLife.UNTHANK_ROOMS.has(at(now)), 'and she walks home');
+    works({ wood: 30 });
+    now = DAY_CYCLE_MS * 9002 + DAY_CYCLE_MS * 0.4;
+    run(60_000);
+    assert.ok(!bridgeT.state(z).out, 'too late in the day to start');
+  });
+
+  await checkAsync('a bad flood: twelve hours of settled rain takes the deck, not the beams; a finished bridge is safe a fortnight, stands one, and can be braced (2026-12-22)', async () => {
+    const t0 = DAY_CYCLE_MS * 9000 + DAY_CYCLE_MS * 0.6, added = !NORTH_T_OUT.has('the-west-abutment');
+    if (added) NORTH_T_OUT.add('the-west-abutment');
+    const flood = (o, hours = 12.1, during) => {
+      const w = northWorld(); w.works(o);
+      w.z.events.set('rain', { phase: 'active', until: 9e15, data: 'settled', bands: ['north'] });
+      bridgeT.tick(w.z, t0);
+      for (let i = 1; i <= hours * 360; i++) { bridgeT.tick(w.z, t0 + i * 10_000); during?.(w, i / 360, t0 + i * 10_000); }
+      return w;
+    };
+    const old = t0 - 30 * 86_400_000;
+    assert.equal(bridgeT.state(flood({ stage: 3 }).z).stage, 2, 'a bare deck goes');
+    assert.equal(bridgeT.state(flood({ stage: 3 }, 11).z).stage, 3, 'not before twelve hours');
+    assert.equal(bridgeT.state(flood({ stage: 2 }).z).stage, 2, 'beams never do');
+    assert.equal(bridgeT.state(flood({ stage: 4, upAt: t0 - 86_400_000 }).z).stage, 4, 'newly finished');
+    const once = flood({ stage: 4, upAt: old });
+    assert.equal(bridgeT.state(once.z).stage, 4); assert.equal(bridgeT.state(once.z).stood, true);
+    const twice = flood({ stage: 4, upAt: old, stood: true, gave: [['p', 'Ada']] });
+    assert.equal(bridgeT.state(twice.z).stage, 2); assert.equal(twice.over(), true);
+    assert.match(bridgeT.look(twice.z, bridgeT.SITE, 'names'), /posts that are left[^]*Ada/);
+    let tried = false;
+    const held = flood({ stage: 4, upAt: old, stood: true }, 12.1, (w, h, now) => {
+      if (tried || h < 9) return;
+      tried = true; w.s.roomId = bridgeT.SITE; w.load('split-wood', 12);
+      bridgeT.brace(w.z, w.s, now);
+    });
+    assert.equal(bridgeT.state(held.z).stage, 4, 'braced');
+    assert.equal(held.s.items.length, 2, 'for ten wood');
+    held.z.events.delete('rain'); bridgeT.tick(held.z, t0 + 13 * 3_600_000);
+    assert.equal(bridgeT.state(held.z).braced, false, 'the bracing is for that flood');
+    if (added) NORTH_T_OUT.delete('the-west-abutment');
+  });
+
+  await checkAsync('the skinner: four trophies up, one of this country\'s, each paid once a posting in food that keeps (2026-12-22)', async () => {
+    const { z, s } = northWorld(), b = tradesT._test.skins(z, 1000);
+    assert.equal(b.up.length, 4); assert.equal(new Set(b.up).size, 4);
+    assert.ok(b.up.includes('hook'), 'the only one of this country\'s here');
+    assert.ok(b.next - 1000 >= 45 * 60_000 && b.next - 1000 <= 90 * 60_000);
+    const food = { hardtack: 4, 'dried-meat': 8, 'smoked-haunch': 12, 'salt-fish': 14 };
+    let last = 0;
+    for (let w = 2; w <= 45; w++) {
+      const pay = tradesT.skinPay(w), heal = pay.reduce((a, [id, n]) => a + food[id] * n, 0);
+      assert.ok(pay.every(([id, n]) => food[id] && n >= 1 && n <= 8), 'worth ' + w);
+      assert.ok(Math.abs(heal - w * 4.5) <= 7.5, 'worth ' + w + ' pays ' + heal);
+      assert.ok(heal >= last - 7, 'worth ' + w + ' pays about as much as one less'); last = heal;
+    }
+  });
+
+  check('work in Unthank: each posts their own and pays no gear, and the keeper keeps his four (2026-12-22)', () => {
+    const J = northData.JOB_WANTS;
+    assert.equal(J[0].id, 'keeper');
+    const food = new Set(['hardtack', 'dried-meat', 'smoked-haunch', 'salt-fish', 'linen-dressing', 'bloodroot-poultice', 'honeycomb', 'torch']);
+    for (const w of J.filter((x) => x.town)) {
+      assert.ok(unthank.PEOPLE.some((p) => p.id === w.id) || /^the-(smith|baker|lamplighter|boat-keeper|islander)$/.test(w.id), w.id);
+      assert.deepEqual(w.regions, ['north']);
+      assert.ok(!('gear' in w.pays) && Object.values(w.pays).every((p) => ['kit', 'goods', 'share'].includes(p)));
+      for (const a of w.asks ?? []) for (const [id] of a.pays) assert.ok(food.has(id), w.id + ' pays ' + id);
+    }
+    const vz = { variantBase: new Map([['snow-hare', 'mountain-hare'], ['the-pale-courser', 'gaze-hound']]) };
+    for (const id of ['the-pale-courser', 'gaze-hound', 'grey-wolf', 'wild-boar']) assert.equal(T_jobs.hunterAfoot(vz, id), true, 'the reeve wants thinned: ' + id);
+    for (const id of ['snow-hare', 'mountain-hare', 'red-hind', 'tawny-owl', 'hill-eagle']) assert.equal(T_jobs.hunterAfoot(vz, id), false, 'and never: ' + id);
+    const jt = readFileSync(new URL('../src/jobs.ts', import.meta.url), 'utf8');
+    assert.ok(jt.includes('beastsOf(z, region).filter((b) => !w.town || hunterAfoot(z, b.c.templateId))'), 'by name as well as by kind');
+    assert.equal(T_jobs.voiceOf('keeper').the, 'the keeper'); assert.equal(T_jobs.voiceOf('the-reeve').he, 'she');
+  });
+
+  await checkAsync('a blow in Unthank stops the clock on the work you hold for them, and no sale is made to somebody shunned (2026-12-22)', async () => {
+    const { z, s } = northWorld(), dusk = (() => { let d = DAY_CYCLE_MS * 9000; while (!northIsDusk(d)) d += 60_000; return d; })();
+    s.roomId = 'the-alehouse'; s.items = [{ rowId: 'n', itemId: 'job-note', journalId: 'j', serial: null }];
+    z.jobsTaken.set('j', { at: 100, by: 'p', job: { by: 'the-reeve' } }); z.jobsTaken.set('k', { at: 100, by: 'p', job: { by: 'keeper' } });
+    const who = unthank.PEOPLE[0];
+    unthank.strike(z, s, who, dusk); assert.equal(z.jobsTaken.get('j').at, 100 + 8 * 3_600_000);
+    unthank.strike(z, s, who, dusk + 60_000); assert.equal(z.jobsTaken.get('j').at, 100 + 8 * 3_600_000 + 60_000, 'only the time added');
+    assert.equal(z.jobsTaken.get('k').at, 100, 'the keeper has no part in it');
+    assert.deepEqual(tradesT.chips(z, s, dusk), []);
+  });
+
+  // THE BRIDGE-HOLDER AND HIS HOOKMEN (2026-12-22, tollmen.ts).
+  const tollWorld = () => {
+    const mob = (id, name, max_hp, is_boss = 0) => [id, { id, name, max_hp, is_boss, respawn_secs: 1200, level: 3 }];
+    const templates = new Map([['old-sword', { id: 'old-sword', name: 'an old sword', rarity: 'rare', barter: 9, traits: '' }], ['rock', { id: 'rock', name: 'a rock', rarity: 'common', barter: 0, traits: '' }]]);
+    const line = ['the-hookmens-thorn', 'the-bank-road', 'the-reed-ditch', 'the-west-abutment', 'the-fallen-bridge', 'the-east-abutment', 'the-far-bank'];
+    const said = [], deleted = [];
+    const z = { said, deleted, events: new Map(), sessions: new Map(), creatures: new Map(), ground: new Map(), groundCond: new Map(), groundLore: new Map(), groundRolled: new Map(), groundHeart: new Map(), groundStack: new Map(), theftsOwed: [],
+      world: { mobTemplates: new Map([mob('hookman', 'a hookman', 32), mob('the-old-hookman', 'the old hookman', 42), mob('the-bridge-holder', 'the Bridge-Holder', 110, 1)]), itemTemplates: templates, rooms: new Map(line.map((r) => [r, { name: r }])), exits: new Map() },
+      env: { DB: { prepare: () => ({ bind: (id) => ({ run: async () => { deleted.push(id); } }) }) } },
+      creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r), roomDist: (a, b) => Math.abs(line.indexOf(a) - line.indexOf(b)),
+      send: (_s, l) => said.push(l), roomFeed: () => {}, refreshRoomCtx: () => {}, sendCtx: () => {}, markSimDirty: () => {}, durableSave: async () => {}, gearName: (id) => templates.get(id).name, isGear: (id) => id === 'old-sword',
+      reachable: () => true, outOfWorld: () => false, stampFresh: () => {}, armStrayDecay: () => {}, dropInstance: () => {}, ward: () => 1, poiseOf: () => 0 };
+    const s = { pubkey: 'p', name: 'A', roomId: 'the-west-abutment', hp: 60, maxHp: 60, target: null, movedAt: 0, items: [
+      { rowId: 'r1', itemId: 'rock', serial: null, equipped: false, condition: 100 }, { rowId: 'r2', itemId: 'old-sword', serial: null, equipped: false, condition: 40, loreId: 'L' }, { rowId: 'r3', itemId: 'old-sword', serial: 7, equipped: false, condition: 100 }] };
+    z.sessions.set('p', s);
+    const put = (id, templateId, roomId, over = {}) => { const c = { id, templateId, roomId, home: roomId, hp: z.world.mobTemplates.get(templateId).max_hp, target: null, grudges: [], hunger: 0, nextWanderAt: 0, ...over }; z.creatures.set(id, c); return c; };
+    const h = put('h', 'the-bridge-holder', 'the-west-abutment'), a = put('a', 'hookman', 'the-west-abutment'), b = put('b', 'hookman', 'the-west-abutment');
+    const beat = (now) => { for (const c of [...z.creatures.values()]) tollmen.tick(z, c, now); };
+    return { z, s, h, a, b, put, beat, said };
+  };
+
+  await checkAsync('the toll: he names your best loose thing, a paid crossing is let alone that once, and what he took comes out of his box when he falls (2026-12-22)', async () => {
+    const { z, s, h, a, beat, said } = tollWorld();
+    const now = Date.now();
+    tollmen.walked(z, s, 'the-reed-ditch');
+    beat(now);
+    assert.ok(tollmen.owes(z, s) && /an old sword/.test(said.join()), 'he names the sword, not the rock and not the sealed one');
+    assert.equal(h.target ?? a.target, null, 'and they wait on his word');
+    assert.equal(tollmen.bars(z, s, 'the-reed-ditch', now), false, 'the way back is open');
+    assert.equal(await tollmen.pay(z, s, now), true);
+    assert.deepEqual(s.items.map((c) => c.rowId), ['r1', 'r3']);
+    assert.deepEqual(z.deleted, ['r2'], 'the row is gone from the pack for good');
+    assert.equal(tollmen.bars(z, s, 'the-fallen-bridge', now), false, 'paid: over you go');
+    beat(now + 120_000);
+    assert.equal(h.target, null);
+    s.roomId = 'the-far-bank'; tollmen.walked(z, s, 'the-east-abutment');
+    s.roomId = 'the-west-abutment'; tollmen.walked(z, s, 'the-fallen-bridge');
+    beat(now + 130_000);
+    assert.ok(tollmen.owes(z, s), 'back again is another crossing');
+    z.creatures.delete('h'); tollmen.fell(z, h);
+    assert.deepEqual(z.ground.get('the-west-abutment'), ['old-sword']);
+    assert.equal(z.groundCond.get('old-sword@the-west-abutment'), 40, 'with its own wear');
+    assert.equal(z.groundLore.get('old-sword@the-west-abutment'), 'L', 'and its engraving');
+    assert.equal(tollmen.owes(z, s), false);
+    assert.equal(await tollmen.pay(z, s, now), false, 'nobody to pay: the word means what it always did');
+  });
+
+  await checkAsync('the toll refused: going past him, or keeping him waiting, is a fight with all of them; nothing worth taking is waved through (2026-12-22)', async () => {
+    const now = Date.now();
+    let t = tollWorld();
+    tollmen.walked(t.z, t.s, 'the-reed-ditch');
+    assert.equal(tollmen.bars(t.z, t.s, 'the-fallen-bridge', now), true, 'through at a run: he stops you and asks');
+    assert.equal(t.h.target, null);
+    assert.equal(tollmen.bars(t.z, t.s, 'the-fallen-bridge', now), true, 'and again is your answer');
+    assert.deepEqual([t.h.target, t.a.target, t.b.target], ['p', 'p', 'p']);
+    assert.equal(tollmen.bars(t.z, t.s, 'the-fallen-bridge', now), false, 'in the fight you run where you can');
+    t = tollWorld(); t.beat(now); t.beat(now + 44_000);
+    assert.equal(t.h.target, null);
+    t.beat(now + 46_000);
+    assert.equal(t.h.target, 'p', 'kept waiting');
+    t = tollWorld(); t.s.items = []; t.beat(now);
+    assert.equal(tollmen.owes(t.z, t.s), false);
+    assert.equal(tollmen.bars(t.z, t.s, 'the-fallen-bridge', now), false);
+    assert.equal(await tollmen.pay(t.z, t.s, now), true, 'waved through, and offering anyway: he answers, not the keeper of a gate');
+    assert.match(t.said.at(-1), /square/);
+    assert.match(readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8'), /if \(tollmen\.isTollman\(tmpl\.id\)\) continue;[^\n]*\n\s*if \(NOISE_SHY/, 'the noise of some other fight brings none of them in');
+    t = tollWorld(); t.a.target = 'p'; t.beat(now);
+    assert.equal(t.h.target, 'p', 'strike a man of his and he comes too');
+  });
+
+  // WHAT HAPPENS IN THE NORTH (2026-12-22, north-events.ts).
+  check('the north has its events on the roll at the usual odds, and a keeper who speaks of them (2026-12-22)', () => {
+    const ev = readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8');
+    const pool = ev.match(/const POOL: \[string, number, string\]\[\] = \[([\s\S]*?)\n\];/)[1].replace(/\/\/.*$/gm, '');
+    for (const [id, band] of [['tollwalk', 'north'], ['market', 'north'], ['townwakes', 'goodleave'], ['bighunt', 'north'], ['bigraid', 'north'], ['moundsopen', 'north']]) {
+      assert.ok(pool.includes(`["${id}", 2, "${band}"]`), id);
+      assert.equal(T_ARC_BAND[id], 'north'); assert.equal(T_ARC_TELL[id].length, 2);
+    }
+    const told = T_TELLINGS.north, all = told.join(' ');
+    assert.equal(told.length, 12);
+    for (const [what, re] of [['the name', /ground nobody gave you/], ['the ones from the strip', /up the road from the strip/], ['the east end', /houses at the east end/], ['the gates tied', /Tied, with cord/], ['the lights', /lights up there/], ['the toll', /no toll on that bridge/], ['the dogs', /dogs were theirs/], ['the neighbours', /asked where I go/]]) assert.match(all, re, what);
+    assert.ok(!/fever|cave|legendary|odds|tier\b/i.test(all + Object.values(T_ARC_TELL).slice(0, 3).flat().join(' ')), 'no name for the fever, and nothing off his ground');
+  });
+
+  await checkAsync('the toll-men walk: he sets off only from the bridge, asks his toll on the road without barring anybody, is home if the world slept, and his death ends it (2026-12-22)', async () => {
+    const t = tollWorld(), { z, s, h, a } = t; let now = Date.now();
+    z.roomFeedBands = () => {}; z.noteCreaturesChanged = () => {}; z.regionOf = () => 'north'; z.bandOf = () => 'north';
+    const set = (o) => z.events.set('tollwalk', { phase: 'idle', until: 0, ...o }), arc = () => z.events.get('tollwalk');
+    s.roomId = 'the-far-bank';
+    set({}); h.target = 'p'; await northEv.tick(z, now);
+    assert.equal(arc().phase, 'idle', 'not out of the middle of a fight'); h.target = null;
+    set({}); await northEv.tick(z, now); assert.equal(arc().phase, 'telegraph');
+    assert.equal(tollmen.holds(z, h), true, 'at his post still');
+    await northEv.tick(z, now += 91_000); assert.deepEqual([arc().phase, arc().data], ['active', 'out']);
+    for (const c of [h, a, t.b]) c.roomId = 'the-bank-road';
+    assert.ok(tollmen.holds(z, h) && tollmen.holds(z, a), 'on the walk they do not stray');
+    assert.equal(tollmen.bars(z, s, 'the-fallen-bridge', now), false);
+    s.roomId = 'the-bank-road'; s.movedAt = 0;
+    t.beat(now); assert.ok(tollmen.owes(z, s)); assert.match(t.said.at(-1), /saved you the walk/);
+    assert.equal(await tollmen.march(z, h, 'the-hookmens-thorn', now), false, 'he waits to be paid'); assert.equal(h.roomId, 'the-bank-road');
+    assert.equal(tollmen.bars(z, s, 'the-reed-ditch', now), false, 'and you can walk off');
+    await tollmen.pay(z, s, now); assert.match(t.said.at(-1), /knows you/);
+    assert.equal(tollmen.spares(z, a, s), true, 'paid on the road is paid');
+    t.beat(now += 60_000); assert.equal(h.target, null);
+    await northEv.tick(z, now += 3 * 3_600_000);
+    assert.deepEqual([h.roomId, a.roomId, arc().phase], ['the-west-abutment', 'the-west-abutment', 'aftermath'], 'the world slept: he is back');
+    set({ phase: 'active', until: 9e15, data: 'out' }); z.creatures.delete('h');
+    await northEv.tick(z, now); assert.equal(arc().phase, 'idle', 'dead, and nothing more said of it');
+    set({}); await northEv.tick(z, now); assert.equal(arc().phase, 'idle', 'nobody holds the bridge: nobody walks');
+    const wild = { roomId: 'the-barley-side', home: 'the-west-abutment', templateId: 'the-bridge-holder' };
+    const w = northWorld(), ways = w.z.world.exits.get('the-barley-side');
+    assert.ok(unthank.wildWays(w.z, wild, ways).some((e) => e.to_room === northEv.EAST_BAR), 'the town\'s bar is open to him');
+    assert.ok(!unthank.wildWays(w.z, { ...wild, templateId: 'hookman', home: 'the-bank-road' }, ways).some((e) => e.to_room === northEv.EAST_BAR), 'and to no other of them');
+  });
+
+  await checkAsync('market day: up on the post till a morning, everybody on the Green till dusk, and the skinner buys any kind, once each (2026-12-22)', async () => {
+    const { z, s } = northWorld(), heard = []; z.roomFeedBands = (_b, l) => heard.push(l);
+    const day = DAY_CYCLE_MS * 9000, noon = day + DAY_CYCLE_MS * 0.4, arc = () => z.events.get('market');
+    z.events.set('market', { phase: 'idle', until: 0 });
+    await northEv.tick(z, noon);
+    assert.equal(arc().phase, 'idle'); assert.ok(arc().until > noon && arc().until < noon + DAY_CYCLE_MS);
+    assert.match(northEv.greenLine(z), /IN THE MORNING/);
+    let now = arc().until; await northEv.tick(z, now); assert.equal(arc().phase, 'telegraph', 'the next dawn');
+    await northEv.tick(z, now += 91_000); assert.equal(arc().phase, 'active');
+    for (const p of unthank.PEOPLE) { assert.equal(unthank.placeOf(z, p, now), 'the-town-green', p.id); assert.ok(p.doing['the-town-green']); }
+    s.roomId = 'the-town-green';
+    z.env.DB = { prepare: () => ({ bind: (...ids) => ({ run: async () => ({}), all: async () => ({ results: ids.map((id) => ({ id })) }) }) }), batch: async () => [] };
+    const real = Date.now; Date.now = () => now;
+    try {
+      unthank.tick(z, now);
+      const b = tradesT._test.skins(z, now), other = ['hook', 'fang', 'horn', 'tail', 'claw'].find((k) => !b.up.includes(k));
+      const n = z.world.itemTemplates.get(other).name.replace(/^a /, '');
+      s.items = [{ rowId: 't1', itemId: other, serial: null, equipped: false }, { rowId: 't2', itemId: other, serial: null, equipped: false }];
+      assert.ok(tradesT.chips(z, s, now).some((c) => c === 'sell ' + n), 'offered');
+      await tradesT.offer(z, s, n, now); assert.equal(s.items.filter((c) => c.itemId === other).length, 1, 'bought, though it is not posted');
+      await tradesT.offer(z, s, n, now); assert.equal(s.items.filter((c) => c.itemId === other).length, 1); assert.match(z.said.at(-1), /had one of those off you/);
+      z.events.get('market').data = 'another'; assert.ok(tradesT.chips(z, s, now).some((c) => c === 'sell ' + n), 'another market is another day');
+      let dusk = now; while (!northIsDusk(dusk)) dusk += 60_000;
+      await northEv.tick(z, dusk); assert.equal(arc().phase, 'aftermath');
+      assert.ok(!tradesT.chips(z, s, now).some((c) => c === 'sell ' + n), 'and then he is particular again');
+    } finally { Date.now = real; }
+  });
+
+  await checkAsync('the town wakes: the lodgers go about their day and do not see you, a fight in the room or the bell and they do, and at the end they lie down where they are (2026-12-22)', async () => {
+    const w = leaveWorld(); let now = Date.now();
+    for (const e of leaveLife.DAY_ERRANDS) { assert.ok(leaveLife.DAY_DOING[e.kind]?.length); for (const r of e.rooms) assert.ok(w.z.world.rooms.has(r), r); }
+    const a = w.put('a', 'lodger', 'the-nave'), b = w.put('b', 'lodger', 'the-nave');
+    w.s.roomId = 'the-nave';
+    w.z.events.set('townwakes', { phase: 'active', until: 9e15 });
+    await w.beat(now); await w.beat(now += 46_000);
+    assert.ok(a.town.day && b.town.day && !leave.lies(a), 'up');
+    a.town.stepAt = b.town.stepAt = 9e15;
+    for (let k = 0; k < 20; k++) await w.beat(now += 5000);
+    assert.equal(a.target ?? b.target, null, 'you stand among them, and nobody sees you');
+    const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    assert.match(ai, /export function remembers\([^\n]*\n  if \(creature\.town\?\.day\) return false;/, 'nor does one that fought you once');
+    assert.match(ai, /walksAsPeople\(creature\.templateId\) \? "comes in" : "creeps in"/, 'people walk in; they do not creep');
+    assert.match(ai, /if \(investigating && [^\n]*!tollmen\.isTollman\(tmpl\.id\)/, 'and the bridge men walking by a fight do not join it');
+    a.target = 'p'; w.s.target = 'a'; await w.beat(now += 2000);
+    assert.equal(b.target, 'p', 'you struck one: the rest of the room sees');
+    a.target = b.target = w.s.target = null; await w.beat(now += 2000);
+    assert.ok(a.town.day && b.town.day, 'it is over, and the day goes on');
+    a.town.stepAt = b.town.stepAt = 9e15;
+    // the bell
+    w.s.roomId = 'the-great-bell';
+    const bell = w.put('m', 'the-bellman', 'the-great-bell'); a.roomId = b.roomId = 'the-great-bell';
+    leave.footfall(w.z, w.s, 1, now); await w.beat(now += 1000); await w.beat(now += 6000); await w.beat(now += 1000);
+    assert.equal(a.target, 'p', 'the bell ends it for whoever hears it'); assert.ok(bell);
+    w.z.creatures.delete('m'); a.target = b.target = w.s.target = null;
+    // nobody in the town: they get about without the walking
+    w.s.roomId = 'elsewhere'; await w.beat(now += 2000);
+    const seen = new Set(); for (let k = 0; k < 40; k++) { await w.beat(now += 60_000); seen.add(a.roomId); }
+    assert.ok(seen.size > 2 && a.roomId === a.home, 'out, about, and home at the end of it');
+    a.roomId = 'the-market-cross'; w.z.events.set('townwakes', { phase: 'aftermath', until: 9e15 });
+    await w.beat(now += 1000); await w.beat(now += 21_000);
+    assert.ok(leave.lies(a) && a.roomId === 'the-market-cross', 'down where he stood');
+  });
+
+  check('long rain: an hour of it puts the river over the low levels and shuts the Wath by every test, it drains after, and each side of the road still has a way out (2026-12-22)', () => {
+    const added = !NORTH_T_OUT.has('the-west-abutment'); if (added) NORTH_T_OUT.add('the-west-abutment');
+    const real = Date.now; let now = DAY_CYCLE_MS * 9000; Date.now = () => now;
+    try {
+      const { z } = northWorld(), run = (min) => { for (let i = 0; i < min * 6; i++) bridgeT.tick(z, now += 10_000); };
+      const beast = { templateId: 'sheep' };
+      z.events.set('rain', { phase: 'active', until: 9e15, data: 'settled', bands: ['north'] });
+      run(58); assert.equal(bridgeT.levelsUp(z, 'the-middle-levels'), false, 'not at once');
+      run(4); assert.equal(bridgeT.levelsUp(z, 'the-middle-levels'), true); assert.equal(bridgeT.levelsUp(z, 'the-bank-road'), false, 'the road is dry');
+      assert.equal(T_wayUnderWater(z, 'the-wath'), true); assert.equal(T_wayUnderWater(z, 'the-river-edge'), false, 'whoever is in it can come out');
+      assert.ok(bridgeT.roomLines(z, 'the-river-edge').some((l) => /way east is all river/.test(l)) && bridgeT.roomLines(z, 'the-wath-landing').some((l) => /way west is all river/.test(l)));
+      assert.equal(caveShift.creatureMayEnter(z, beast, 'the-wath'), false); assert.deepEqual(caveShift.floodShutRooms(z), ['the-wath'], 'and no animal plans its way through it');
+      for (const r of northLife.LOW_LEVELS) { assert.ok(z.world.rooms.has(r), r); assert.ok(T_tollRooms().includes(r)); }
+      assert.match(bridgeT.gapLine(z, 'the-river-edge', 'east'), /all river/, 'looking that way says so too'); assert.equal(bridgeT.gapLine(z, 'the-river-edge', 'west'), null);
+      z.events.delete('rain'); run(30); assert.equal(T_wayUnderWater(z, 'the-wath'), true, 'it takes its time going');
+      run(16); assert.equal(T_wayUnderWater(z, 'the-wath'), false);
+      // with the bridge down and the Wath shut, both sides leave the country another way
+      const reach = (a) => { const got = new Set([a]); for (const r of got) for (const e of z.world.exits.get(r) ?? []) if (e.to_room !== 'the-wath' && e.to_room !== bridgeT.SITE && z.world.rooms.has(e.to_room)) got.add(e.to_room); return got; };
+      const east = reach('the-east-abutment'), west = reach('unthank-gatehouse');
+      assert.ok(!east.has('the-reed-ditch') && !west.has('the-far-bank'), 'cut in the middle');
+      assert.ok(east.has('the-ford-stones') && west.has('the-elder-road'), 'the Crossing on one side, the wood on the other');
+    } finally { Date.now = real; if (added) NORTH_T_OUT.delete('the-west-abutment'); }
+  });
+
+  check('the Bridge-Holder behind his men: a swung blow lands at half, reach goes past, and each man down makes him hit a tenth harder (2026-12-22)', () => {
+    const { z, s, h, a, b, beat } = tollWorld();
+    const sword = { tmpl: { traitMap: new Map() } }, pike = { tmpl: { traitMap: new Map([['reach', 1]]) } };
+    assert.equal(tollmen.guarded(z, s, h, sword), 0.5);
+    assert.equal(tollmen.guarded(z, s, h, null), 0.5, 'a fist too');
+    assert.equal(tollmen.guarded(z, s, h, pike), 1);
+    assert.equal(tollmen.guarded(z, s, a, sword), 1, 'nobody stands in front of the men');
+    assert.equal(tollmen.angry(h), 1);
+    z.creatures.delete('a'); tollmen.fell(z, a);
+    assert.equal(tollmen.guarded(z, s, h, sword), 0.5, 'one is enough');
+    z.creatures.delete('b'); tollmen.fell(z, b);
+    assert.equal(tollmen.guarded(z, s, h, sword), 1);
+    assert.equal(tollmen.angry(h), 1.2);
+    s.roomId = 'the-far-bank';
+    beat(Date.now());
+    assert.equal(tollmen.angry(h), 1.2, 'he is angry till his men are back');
+    z.creatures.set('a', { ...a, target: null }); z.creatures.set('b', { ...b, target: null });
+    beat(Date.now());
+    assert.equal(tollmen.angry(h), 1);
+  });
+
+  check('a hookman hooks only with another man in the fight, lets go at a bad blow, and alone starts nothing and gives ground toward the others (2026-12-22)', () => {
+    const { z, s, h, a, b, put, beat } = tollWorld();
+    const tmpl = z.world.mobTemplates.get('hookman');
+    const tryHook = (c) => { s.seizedBy = undefined; for (let k = 0; k < 200 && !s.seizedBy; k++) tollmen.landed(z, c, tmpl, s); return s.seizedBy; };
+    assert.equal(tryHook(a), undefined, 'the others are not in it');
+    b.target = 'p';
+    assert.equal(tryHook(a), 'a');
+    for (let k = 0; k < 200; k++) tollmen.landed(z, b, tmpl, s);
+    assert.equal(s.seizedBy, 'a', 'one hook on you at a time');
+    tollmen.hurt(z, a, tmpl, 7);
+    assert.equal(s.seizedBy, 'a');
+    tollmen.hurt(z, a, tmpl, 8);
+    assert.equal(s.seizedBy, undefined, 'a quarter of his health in one blow');
+    assert.ok(tollmen.gripMult({ templateId: 'the-old-hookman' }) < 1 && tollmen.gripMult(a) === 1);
+    b.target = null;
+    const lone = put('c', 'hookman', 'the-bank-road');
+    s.roomId = 'the-bank-road';
+    beat(Date.now());
+    assert.equal(lone.target, null, 'alone he starts nothing');
+    lone.target = 'p';
+    assert.equal(tollmen.givesGround(z, lone), false, 'not touched yet');
+    lone.hp -= 5;
+    assert.equal(tollmen.givesGround(z, lone), true);
+    assert.equal(tollmen.givesGround(z, lone), false, 'and not again until he is struck again');
+    assert.deepEqual(tollmen.towardMen(z, lone, [{ to_room: 'the-hookmens-thorn' }, { to_room: 'the-reed-ditch' }]).map((e) => e.to_room), ['the-reed-ditch']);
+    a.hp -= 5;
+    assert.equal(tollmen.givesGround(z, a), false, 'with others beside him he stands');
+    lone.target = null; put('d', 'hookman', 'the-bank-road');
+    beat(Date.now());
+    assert.equal(lone.target, 'p', 'two of them are another matter');
+    assert.equal(h.target, null);
+  });
+
+  check('the bridge men keep their places: two at the bridge while he holds it, and the road rounds are walkable and never enter his end (2026-12-22)', () => {
+    const { z, h } = tollWorld();
+    const rows = ['the-west-abutment', 'the-west-abutment', 'the-hookmens-thorn', 'the-bank-road', 'the-far-bank'];
+    assert.equal(tollmen.openHomes(z, 'footpad', rows), null);
+    assert.deepEqual(tollmen.openHomes(z, 'hookman', rows), ['the-hookmens-thorn', 'the-bank-road', 'the-far-bank']);
+    z.creatures.delete('a');
+    assert.ok(tollmen.openHomes(z, 'hookman', rows).includes('the-west-abutment'));
+    z.creatures.delete('h');
+    assert.ok(!tollmen.openHomes(z, 'hookman', rows).includes('the-west-abutment'), 'nobody holds the bridge: no men come to it');
+    assert.equal(tollmen.atPost(h), true);
+    const src = [1, 2, 3, 4, 5].map((n) => readFileSync(new URL('../regions/the-north-road-' + n + '.rooms', import.meta.url), 'utf8')).join('\n');
+    for (const [key, round] of Object.entries(northLife.TOLL_ROUNDS)) {
+      const [id, home] = key.split('@');
+      assert.equal(patrolRoute(id, home), round);
+      assert.equal(round[0], home);
+      for (const r of round) assert.ok(new RegExp('^## ' + r + ' \\|', 'm').test(src), r);
+      if (home !== northLife.TOLL_POST) assert.ok(!round.some((r) => northLife.BRIDGE_ROOMS.has(r)), key);
+    }
+    for (const id of [...northLife.HOOKMEN, northLife.BRIDGE_HOLDER]) {
+      assert.equal(hungers(id), false, id + ' eats at the hut');
+      for (const n of ['MOVE_SOUNDS', 'STILL_SOUNDS', 'TRACK_PRINTS', 'WITNESSED_LINES', 'MOB_HIT', 'MOB_VITALS']) assert.ok(northData[n][id], id + ' in ' + n);
+      assert.equal(unthank.barksAt({ templateId: id, hp: 9 }), true, 'the dogs know ' + id);
+    }
+  });
+
   check('the stone-hog feeds the broods: a herd grazer on the dressed stone, under the brood, with a haunch that smokes (mig 415, 2026-11-26)', () => {
     const mig = readFileSync(new URL('../migrations/415_the_stone_hogs.sql', import.meta.url), 'utf8');
     assert.match(mig, /\('stone-hog', 'a stone-hog',\n[^\n]*\n\s+2, 24, 2, 4, 600, 0, 'stone-hog-haunch', 0\.6,/, '24hp 2-4, leaves its haunch');
@@ -8195,7 +10070,7 @@ try {
     // Only an animal something really hunts may be sorted (seals, bears and a cave lion once were).
     const zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
     const preys = zd.slice(zd.indexOf('export const PREYS_ON'), zd.indexOf('\n]);', zd.indexOf('export const PREYS_ON')));
-    const hunted = new Set([...preys.matchAll(/new Set\(\[([^\]]*)\]\)/g)].flatMap((m) => [...m[1].matchAll(/"([a-z-]+)"/g)].map((x) => x[1])));
+    const hunted = new Set([...preys.matchAll(/new Set\(\[([^\]]*)\]\)/g)].flatMap((m) => [...m[1].matchAll(/"([a-z-]+)"/g)].map((x) => x[1])).concat([...PREYS_ON.values()].flatMap((s) => [...s])));
     for (const name of ['KILL_SMALL', 'KILL_BIG']) {
       const ids = [...zd.match(new RegExp('export const ' + name + ' = new Set\\(\\[([\\s\\S]*?)\\]\\);'))[1].matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
       assert.deepEqual(ids.filter((id) => !hunted.has(id)), [], name + ' holds something nothing hunts');
@@ -8588,7 +10463,7 @@ try {
       world: { exits: new Map([['the-pawed-sand', [{ room_id: 'the-pawed-sand', dir: 'south', to_room: 'the-breakdown' }]]]), rooms: new Map() } };
     assert.match(caveShift.fallenLine(fz, 'the-pawed-sand', 'south'), /^The way south has collapsed on the other side\./);
     assert.equal(caveShift.fallenLine(fz, 'the-pawed-sand', 'east'), null, 'any other way is the plain answer');
-    assert.match(readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8'), /if \(!exit\) return z\.send\(session, caveShift\.fallenLine\(z, session\.roomId, dir\) \?\? caveShift\.slabLine\(z, session\.roomId, dir\) \?\? "There is no way "/, 'a fall, then a slab, then the plain answer (2026-12-02)');
+    assert.match(readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8'), /if \(!exit\) return z\.send\(session, caveShift\.fallenLine\(z, session\.roomId, dir\) \?\? caveShift\.slabLine\(z, session\.roomId, dir\) \?\? bridge\.gapLine\(z, session\.roomId, dir\) \?\? "There is no way "/, 'a fall, then a slab, then the plain answer (2026-12-02)');
     const wet = caveShift.lookLines({ ...wood, events: new Map([['cave-ways', ways(2, [])]]), world: { exits: new Map(), rooms: new Map() } }, 'the-ford');
     assert.ok(wet.length === 1 && wet[0].startsWith('\u0003The wood\'s rain has come down into the cave'), JSON.stringify(wet));
     const gate = mk('gate'); gate.events.set('cave-ways', ways(2, [{ a: 'the-breakdown', b: 'the-pawed-sand', at: 0 }])); ask(gate);
@@ -8604,8 +10479,7 @@ try {
     // 45 had none (the whole mountain, the cave lion, the lynx, the wood stag, the rat king, the fever rat,
     // the chainman, the sea cave's crabs), and the cave's rare bloods carried their line's text word for word
     const det = readFileSync(new URL('../src/detail.ts', import.meta.url), 'utf8');
-    const s = det.slice(det.indexOf('export const MOB_LORE')); const body = s.slice(0, s.indexOf('\n};'));
-    const L = {}; for (const m of body.matchAll(/"?([a-z0-9-]+)"?:\s*"((?:[^"\\]|\\.)*)"/g)) L[m[1]] = m[2];
+    const L = T_MOB_LORE; // as the game has it: the new countries' books are in files of their own (2026-12-23)
     const pairs = [];
     for (const f of readdirSync(new URL('../migrations', import.meta.url)).sort()) {
       const sql = readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8');
@@ -8613,6 +10487,10 @@ try {
         for (const r of blk[1].matchAll(/\(\s*'([a-z0-9-]+)'\s*,\s*'([a-z0-9-]+)'/g)) pairs.push([r[1], r[2]]);
     }
     assert.ok(pairs.length > 50, 'rare bloods read: ' + pairs.length);
+    const m437 = readFileSync(new URL('../migrations/437_the_north_country_and_goodleave.sql', import.meta.url), 'utf8');
+    const north = [...m437.slice(m437.indexOf('INSERT INTO mob_templates'), m437.indexOf('INSERT INTO mob_variants')).matchAll(/^\('([a-z-]+)',/gm)].map((m) => m[1]);
+    assert.equal(north.length, 43);
+    for (const id of north) assert.ok(L[id], id + ' has no lore');
     for (const [base, rare] of pairs) {
       assert.ok(L[rare], rare + ' has no lore');
       assert.ok(L[base], base + ' has no lore');
@@ -8717,7 +10595,7 @@ try {
     assert.ok(LAND_HOLDERS.has('fen-viper') && LAND_HOLDERS.has('bittern'));
     // the viper is fed: oystercatchers off the marsh as well as rats, and it settles only near them (2026-11-12)
     assert.ok(PREYS_ON.get('fen-viper').has('oystercatcher') && PREYS_ON.get('fen-viper').has('rat'));
-    assert.match(readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8'), /export const SETTLES_BY_PREY = new Set\(\["lynx", "fen-viper"[^\]]*\]\);/);
+    assert.match(readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8'), /export const SETTLES_BY_PREY = new Set\(\[[^\]]*"lynx", "fen-viper"[^\]]*\]\);/);
     // the eels keep to water and the marsh creeks; nothing but a crab homes in the sea cave
     assert.ok(settlesOn('ford-eel', 'the-third-channel') && !settlesOn('ford-eel', 'the-shore-road'));
     assert.ok(settlesOn('wrack-crab', 'the-sea-cave') && !settlesOn('marsh-hound', 'the-sea-cave'));
@@ -8899,7 +10777,7 @@ try {
     for (const h of ['hill-fox', 'ermine', 'fen-viper', 'gill-adder', 'stone-adder', 'otter', 'coyote'])
       assert.ok(!PREYS_ON.get(h).has('brood-rat'), h + ' is smaller than she is');
     // every rat-eater is one or the other: none was missed
-    for (const [h, eats] of PREYS_ON) if (eats.has('rat')) assert.ok(eats.has('brood-rat') || ['hill-fox', 'ermine', 'fen-viper', 'gill-adder', 'stone-adder', 'otter', 'coyote'].includes(h), h + ' is sorted');
+    for (const [h, eats] of PREYS_ON) if (eats.has('rat')) assert.ok(eats.has('brood-rat') || ['hill-fox', 'ermine', 'fen-viper', 'gill-adder', 'stone-adder', 'otter', 'coyote', 'long-hare'].includes(h), h + ' is sorted');
   });
 
   check('something on the crossing kills a marsh hound: the conger, up the creeks where they walk (2026-11-12)', () => {
@@ -10912,7 +12790,7 @@ try {
 
   check('what a creature is doing reads as a storied line of its own under its look (2026-11-19)', () => {
     const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
-    assert.match(ai, /\+ \(tell \? `\\n\$\{LORE_LINE\}It is \$\{tell\}\.` : ""\);/, 'the doing line is its own line, in the lore look');
+    assert.match(ai, /\+ \(tell \? `\\n\$\{LORE_LINE\}\$\{wildPlaces\.walksUpright\(tmpl\.id\) \? "He" : "It"\} is \$\{tell\}\.` : ""\);/, 'the doing line is its own line, in the lore look');
     assert.doesNotMatch(ai, /\(\$\{z\.condition\(creature\)\}\)\$\{tell \? ` It is/, 'and is no longer run on after the condition');
   });
 
@@ -12484,7 +14362,10 @@ try {
     // ...and the cave's two (mig 410, 2026-11-24): the sleeper's flag and the swallowed hood
     const sql410 = readFileSync(new URL('../migrations/410_what_the_cave_gives_up.sql', import.meta.url), 'utf8');
     for (const m of sql410.matchAll(/^\s+\('([a-z-]+)', '[^\n]*?, 'legendary', [^\n]*'([^']*)'\)[,;]?$/gm)) rows.set(m[1], m[2]);
-    assert.equal(rows.size, 31, 'the twenty-seven, the cold lining, the head start, and the cave\'s two');
+    // ...and the north country's four (mig 437, 2026-12-23)
+    const sql437 = readFileSync(new URL('../migrations/437_the_north_country_and_goodleave.sql', import.meta.url), 'utf8');
+    for (const m of sql437.matchAll(/^\('([a-z-]+)', .*'legendary', .*'([^']*)'\)[,;]?$/gm)) rows.set(m[1], m[2]);
+    assert.equal(rows.size, 35, 'the twenty-seven, the cold lining, the head start, the cave\'s two and the north\'s four');
     const seen = new Set();
     const SOFT = ['quiet', 'slick', 'padded', 'wardhide', 'strapped', 'staunched', 'fleeced', 'hooded', 'keen', 'wicked', 'weighted', 'balanced', 'tempered', 'greased'];
     for (const [id, traits] of rows) {
@@ -13577,13 +15458,13 @@ try {
     // page's tab regex reads every printed line, every hole is a real hole
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const pageTunes = JSON.parse(/var HARP_TUNES = (\[[^\]]*\]);/.exec(pub)[1]);
-    assert.deepEqual(pageTunes, T_HARP_TUNES.map((t) => t.tab), 'the page knows the same tunes');
+    assert.deepEqual(pageTunes, [...T_HARP_TUNES, ...T_DROVER_TUNES].map((t) => t.tab), 'the page knows the same tunes');
     for (const t of T_HARP_TUNES) {
       for (const h of t.tab.split(' ')) { const n = Math.abs(parseInt(h, 10)); assert.ok(n >= 1 && n <= 10, t.tab + ' hole ' + h); }
     }
     // only the player sees the tab; the room's line carries the tune's number
     // (harp-N) and the page plays that one (2026-12-02)
-    assert.match(verbsSrc, /cls: `sfx-harmonica harp-\$\{HARMONICA_TUNES\.indexOf\(t\)\}`/, 'the tune number rides the line');
+    assert.match(verbsSrc, /cls: `sfx-harmonica harp-\$\{ALL_TUNES\.indexOf\(t\)\}`/, 'the tune number rides the line');
     for (const src of [verbsSrc, gateSrc]) {
       assert.match(src, /play \$\{tune\.what\}\.\\n  ♪ \$\{tune\.tab\} ♪`, tune\.cls\)/, 'the player sees the tab');
       assert.match(src, /on a harmonica\.`, session\.pubkey, (false, )?tune\.cls\)/, 'the room sees no tab, and hears the same tune');
@@ -14328,7 +16209,7 @@ try {
     assert.match(j, /export function boardKeyAt\(z: ZoneDO, roomId: string\): string \{\n  return z\.world!\.rooms\.get\(roomId\)\?\.region \|\| FORT;/, 'a gate keeps its country\'s board');
     assert.match(j, /const region = kind === "carry" \? \(key === FORT \? "" : key\) : pick\(regions\);/, 'a parcel starts at its own country\'s gates');
     assert.ok(!/huntedNow|rewrite\(/.test(j), 'no beast is held back for one wanderer: a hunt is a race');
-    assert.match(j, /if \(!b \|\| now >= b\.next \|\| !seen\) return "stale";/, 'a number means the list you read');
+    assert.match(j, /if \(bs\.some\(\(b\) => !b \|\| now >= b\.next\) \|\| !seen\) return "stale";/, 'a number means the list you read');
     const store = readFileSync(new URL('../src/simstore.ts', import.meta.url), 'utf8');
     assert.match(store, /const B_JOBS_PREFIX = "b:jobs:";/, 'each board its own row');
   });
@@ -14360,7 +16241,7 @@ try {
   check('the compass offers no way the step refuses for water, cave flood or sea, and a flooded room is walked out of; look down in a den is its floor (2026-12-07)', () => {
     const c = readFileSync(new URL('../src/chips.ts', import.meta.url), 'utf8');
     const v = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
-    assert.match(readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8'), /export function wayUnderWater\(z: ZoneDO, toRoom: string\): boolean \{\n  return caveShift\.floodShut\(z, toRoom\) \|\| seaShut\(z, toRoom\);/, 'one test for water over a way');
+    assert.match(readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8'), /export function wayUnderWater\(z: ZoneDO, toRoom: string\): boolean \{\n  return caveShift\.floodShut\(z, toRoom\) \|\| seaShut\(z, toRoom\) \|\| bridge\.wathShut\(z, toRoom\) \|\| lake\.drowned\(z, toRoom\);/, 'one test for water over a way');
     assert.match(c, /!shutWays\.has\(e\.dir\) && !events\.wayUnderWater\(z, e\.to_room\)/, 'the compass asks it');
     assert.match(c, /knownPathsHere\(z, session\)\) if \(!events\.wayUnderWater\(z, e\.to_room\)\)/, 'animal paths too');
     assert.match(v, /if \(events\.wayUnderWater\(z, exit\.to_room\)\) \{/, 'the step asks the same');
@@ -15696,7 +17577,7 @@ try {
   });
   check("no hand-in while a note is being written; a map already given is never given twice (B62, 2026-12-11)", () => {
     const src = readFileSync(join(root, "jobs.ts"), 'utf8');
-    assert.ok(src.includes("if (takingNow.has(s.pubkey)) return \"The keeper is still writing out the last one.\";\n"), "if (takingNow.has(s.pubkey)) return \"The keeper is still wri");
+    assert.ok(src.includes('if (takingNow.has(s.pubkey)) return `${cap(voiceOf(job.by).the)} is still writing out the last one.`;'), 'one taking at a time');
     assert.ok(src.includes("SELECT 1 AS x FROM player_items WHERE id = ? OR journal_id = ? LIMIT 1"), "SELECT 1 AS x FROM player_items WHERE id = ? OR journal_id =");
   });
   check("the trails of the ones who never come back are let go past a thousand (B64, 2026-12-11)", () => {

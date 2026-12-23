@@ -32,7 +32,7 @@ import { chance, pick } from "./rng";
 import { cap } from "./zone-util";
 import { RAT_KING, WHITE_ROE, FEVER_RAT, MIGRATION_FACTOR, SUMMIT_BOSSES } from "./zone-data";
 
-export type Kind = "slain" | "killed" | "died" | "den-raised" | "den-left" | "den-fell" | "boarded" | "opened" | "fever" | "fever-lifted" | "man-hunter" | "nest";
+export type Kind = "slain" | "killed" | "died" | "den-raised" | "den-left" | "den-fell" | "boarded" | "opened" | "fever" | "fever-lifted" | "man-hunter" | "nest" | "bridge-up" | "bridge-down";
 export interface Entry { at: number; region: string; room: string; kind: Kind; who: string; what: string; notable: boolean }
 
 // One record to every region, keyed by the room's own region ('' is the
@@ -64,6 +64,10 @@ export const RECORDS: Record<string, { room: string; feature: string; intro: str
   // stop, the newer lines go on in the same rock.
   cave: { room: "the-tally-wall", feature: "tallies|tally|wall|strokes|marks|scratches",
     intro: "Past where the diggers' strokes stop, newer lines are scratched into the rock, each by a different hand:" },
+  north: { room: "unthank-reeves-house", feature: "book of deaths|book|deaths|shelf",
+    intro: "The last page is this season's, and the ink on it is black still:" },
+  goodleave: { room: "the-vestry", feature: "register|page|pages|book|table",
+    intro: "On the page that was left ruled, somebody has begun to write, small, and keeping to the lines:" },
 };
 const RECORD_ROOMS = new Map(Object.entries(RECORDS).map(([region, r]) => [r.room, { region, ...r }]));
 export const RECORD_SHOWS = 5; // the newest this many; the rest are further down the bundle
@@ -246,6 +250,8 @@ export function entryLine(z: ZoneDO, e: { kind: Kind; who: string; what: string;
     case "fever-lifted": return "The fever, lifted.";
     case "man-hunter": return `${cap(e.what)}, that took ${e.who} at ${at}, hunts people now.`;
     case "nest": return `A rats' nest made at ${at}.`;
+    case "bridge-up": return "The road bridge over the river, up again.";
+    case "bridge-down": return "The road bridge, taken by the river, all but the beams.";
   }
 }
 
@@ -275,6 +281,7 @@ export async function recordAt(z: ZoneDO, roomId: string): Promise<string> {
 const REGION_AT: Record<string, string> = {
   "": "in the fortress", out: "out on the waste", den: "in the old village", deep: "down in the deep",
   road: "out on the road", crossing: "out at the crossing", wood: "out in the wood", mountain: "up on the mountain",
+  north: "up the north road", goodleave: "up in Goodleave",
 };
 // THE KEEPER KNOWS NOTHING OF THE CAVE (rome, 2026-11-27; its deaths and kills
 // too, 2026-12-01): a man at a hatch above ground cannot know what happens

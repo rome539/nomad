@@ -1,0 +1,400 @@
+# THE LAKE, its shore and its island. Water meets land only at the three
+# landings and the Bare Rock: the rest is crossed by boat. There is no boat yet,
+# so these rooms do not go live before it does.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+
+## the-foot-of-the-steep | attachment
+!existing
+> south the-lake-path
+
+## the-soft-moss | attachment
+!existing
+> east the-lake-stile
+
+## the-beck-crossing | attachment
+!existing
+> west the-beckmouth
+
+## the-pasture-wall | attachment
+!existing
+> west the-walls-end
+
+## the-lake-path | The Lake Path
+The paving at the foot of the steep lets a path go here, down through birches, and the first of the lake shows between the trunks. It is bigger than anyone tells you. The path was gravelled once, for wheels, by people who came in good carriages.
+!at 24 -8
+> south the-boat-keepers-house
+> north the-foot-of-the-steep
+
+## the-reeded-bay | The Reeded Bay
+The shore bends in and has filled with reeds, higher than a hand can reach, all whispering. A channel has been cut through them as straight as a street. Coots have built on both sides of it, on heaps of their own rubbish.
+!at 21 -7
+> south the-heron-shallows
+> east the-stony-point
+
+## the-stony-point | The Stony Point
+A finger of round stones goes out into the lake and stops. At the end they are piled in a cone, waist high. Everyone who comes puts one on. The lowest have been under the water so long that they are bearded with green.
+!at 22 -7
+> west the-reeded-bay
+> east the-north-landing
+
+## the-north-landing | The North Landing
+A jetty of black oak goes out on piles over deep water, with rings along both sides. Only one of the rings has any shine on it. A bell hangs on the end post, for calling the boat, and its rope has been knotted to be found by feel.
+!at 23 -7
+> south the-north-water
+> west the-stony-point
+> east the-boat-keepers-house
+
+## the-boat-keepers-house | The Boat-Keeper's House
+One room, tarred outside and in, standing with its front feet in the lake. The rafters are full of oars. All the work is done at the window, where a bench has been worn into the shape of an elbow, and the window looks at the island.
+!at 24 -7
+> north the-lake-path
+> west the-north-landing
+> east the-willow-point
+
+## the-willow-point | The Willow Point
+Pollard willows lean out from a low green point, each with its great fist of a head full of ferns. Their rods have been cut for baskets. The bark is scraped off one trunk on the lake side, in a spiral, by a mooring rope.
+!at 25 -7
+> south the-rotten-punt
+> west the-boat-keepers-house
+
+## the-sunk-posts | The Sunk Posts
+A line of posts walks out from the shore, each a little shorter than the last, until there is only a ripple where the next should be. They carried something. The nearest has a mortise in it that a head would fit into.
+!at 20 -6
+> south the-rushes-end
+> east the-heron-shallows
+
+## the-heron-shallows | The Heron Shallows
+Flat clear shallows over sand, no deeper than a hand for a long way out. A very tall narrow footprint is set down in the wet edge, and another, a yard on, and there they both stop. Fish the size of needles hang in the warm part.
+!at 21 -6
+> north the-reeded-bay
+> west the-sunk-posts
+
+## the-north-water | The North Water
+Off the end of the jetty the bottom goes down in three steps, green, then brown, then nothing. The oars drip and make rings. From here the shore looks very tidy, like something put out on a shelf.
+!at 23 -6
+> north the-north-landing
+> south the-boats-way
+
+## the-rotten-punt | The Rotten Punt
+A flat-bottomed boat has been drawn up on the grass and left, and the grass has come up through it. It is full of brown water and leaves. There are three thwarts, and somebody small has cut a row of boats along the edge of the middle one.
+!at 25 -6
+> north the-willow-point
+> east the-kingfisher-bank
+
+## the-kingfisher-bank | The Kingfisher Bank
+The bank stands up sheer here, a wall of tight yellow sand with a row of round holes in it near the top. Each has a white streak beneath and a smell of old fish. The roots of an ash hang down over them like a curtain drawn back.
+!at 26 -6
+> south the-east-shore
+> west the-rotten-punt
+
+## the-rushes-end | The Rushes' End
+The rushes stop, and there is a strip of black wet sand between them and the turf. A rake has been left standing in it. The whole length of the strip is ribbed with fine lines, and no feet have been over them but birds'.
+!at 20 -5
+> north the-sunk-posts
+> south the-soft-flats
+
+## the-weed-beds | The Weed Beds
+Long weed grows up from the bottom and lies over along the top, all combed one way. The oars bring it up in ropes. In the gaps one can look straight down between the stems, into a dim brown place like the inside of a barn.
+!at 22 -5
+> south the-lily-water
+> east the-boats-way
+
+## the-boats-way | The Boat's Way
+The deep line that the boat takes between the shore and the island, kept clear of weed by nothing more than going up and down it. The island is ahead with its one roof. There is a slow swirl under the keel, a good way down.
+!at 23 -5
+> north the-north-water
+> south the-island-landing
+> west the-weed-beds
+> east the-cold-water
+
+## the-cold-water | The Cold Water
+A spring comes up in the bed of the lake here and the cold rises with it in a column. A hand put over the side knows the edge to an inch. Nothing grows in it. The water is as clear as air and there is a good deal too much of it.
+!at 24 -5
+> south the-lee-water
+> west the-boats-way
+
+## the-east-shore | The East Shore
+The shore is open grass, coming down to a hand's breadth of pebbles and a neat small lapping. Flat stones have been put aside in a heap, chosen for skimming. The bank is worn in one place to the shape of a long afternoon.
+!at 26 -5
+> north the-kingfisher-bank
+> south the-stony-shore
+
+## the-moss-shore | The Moss Shore
+Bog comes down to the lake with nothing to mark which is which, all red and gold moss, quaking for ten feet round every step. Planks have been laid. They have been laid over older planks, and there is no telling how far down it goes.
+!at 19 -4
+> south the-lake-stile
+> east the-soft-flats
+
+## the-soft-flats | The Soft Flats
+Wide mud flats, shining, and as smooth as a laid table. There are birds all along the edge of them, a great many, and not one has set a foot any further out. In the wettest part is a low round hump, as broad as a cart, with weed on it.
+!at 20 -4
+> north the-rushes-end
+> west the-moss-shore
+
+## the-lily-water | The Lily Water
+Lily pads cover the lake from edge to edge, leathery, overlapping, tilting up at the rim when the boat shoulders through them. The stems go down as thick as a thumb. A long lane goes through the whole raft of them, as wide as a man's shoulders, and has not closed over.
+!at 22 -4
+> north the-weed-beds
+> south the-drop-off
+> east the-island-landing
+
+## the-island-landing | The Island Landing
+A flight of stone steps comes up out of the lake with a ring at the top, and they go on down under the water a good deal further than anyone could need. The upper ones have been scrubbed. A plank gate stands at the head with a string to it.
+!at 23 -4
+> north the-boats-way
+> south the-island-garden
+> west the-lily-water
+> east the-lee-water
+
+## the-lee-water | The Lee Water
+The island keeps this piece of the lake quiet. The surface is like oil, and the trees stand on their heads in it to the last twig. When the boat has gone by it puts itself back together rather quickly.
+!at 24 -4
+> north the-cold-water
+> south the-still-water
+> west the-island-landing
+
+## the-stony-shore | The Stony Shore
+Round grey stones, from the size of an egg to the size of a sheep's head, all the way along, and all of them turn underfoot. The herds came by this way with their bells muffled. A clapper wrapped in rag has been wedged in a crack.
+!at 26 -4
+> north the-east-shore
+> east the-beckmouth
+
+## the-beckmouth | The Beckmouth
+The beck comes out into the lake here over a fan of gravel, talking all the way, and is not heard again. The gravel is a different bank every year. Trout lie along the edge of it with their noses in the current.
+!at 27 -4
+> south the-ponies-drinking-place
+> west the-stony-shore
+> east the-beck-crossing
+
+## the-lake-stile | The Lake Stile
+A stile out of the soft ground, one plank and a hand-pole, and the pole is a fishing rod. It has the rings on it still. From the step there is a view of the whole west side, and of what has been building at the foot of it.
+!at 19 -3
+> north the-moss-shore
+> south the-flat-shore
+> west the-soft-moss
+
+## the-dark-water | The Dark Water
+The lake goes the colour of strong tea here, and then of the pot. It is the peat off the moss. The blade of the oar vanishes a foot down, and comes back up each time with a sort of surprise.
+!at 21 -3
+> south the-drowned-timber
+> east the-drop-off
+
+## the-drop-off | The Drop-Off
+The bed runs along pale and plain a few feet under the boat, and comes to an edge, and there is no more of it. A chain goes over the edge. Its links are as long as a hand, and it is quite tight.
+!at 22 -3
+> north the-lily-water
+> west the-dark-water
+
+## the-island-garden | The Island Garden
+A garden walled with driftwood, dug deep, black as a hat. Beans, kale, a bed of leeks, a bee skep on a stone. Everything is set out in twos. One of each pair is thriving, and the other has been let go to seed.
+!at 23 -3
+> north the-island-landing
+> south the-island-house
+
+## the-still-water | The Still Water
+The middle of the lake, or it feels like it. No sound comes off the shore. The boat will sit here without an oar in the water and turn by degrees until its nose is to the island, whichever way you had it.
+!at 24 -3
+> north the-lee-water
+> east the-far-water
+
+## the-far-water | The Far Water
+The boat is a long way from anything here. The east shore is a green line with dots on it. Down over the side, at the limit of seeing, a row of straight dark shapes goes along the bottom, evenly, like the stumps of a hedge.
+!at 25 -3
+> south the-windy-water
+> west the-still-water
+
+## the-ponies-drinking-place | The Ponies' Drinking Place
+The turf has been broken down to a ramp of mud and shingle, where a whole herd can stand along the edge and drink. Their prints are all over it. Every set goes in and comes out, except for one, unshod, small and very neat, that only goes in.
+!at 27 -3
+> north the-beckmouth
+> south the-wet-hoofprints
+
+## the-flat-shore | The Flat Shore
+Flat grass and flat mud and flat water, with hardly a line between them. A boat's length out, the tops of a gate and two gateposts show. The grass is wet through, and there are snail shells on it, water ones, still shut.
+!at 19 -2
+> north the-lake-stile
+> south the-low-shore
+
+## the-drowned-timber | The Drowned Timber
+Old timber lies on the bottom here, criss-cross, furred with weed. The small fish keep to the top and all face outward. There is a way through among the logs, about as wide as a man, and the weed has been worn off them on both sides of it.
+!at 21 -2
+> north the-dark-water
+> southeast the-rocking-water
+
+## the-west-rocks | The West Rocks
+The island goes down to the lake in shelves of bare rock on this side, warm to the hand, with otter spraint on every corner. Lines have been set. Their corks are cut in the shapes of little men, with hats, and each man has a different hat.
+!at 22 -2
+> east the-island-house
+
+## the-island-house | The Island House
+A house of one room and a loft, with a hearth in the middle and shelves all round it. There are two of everything on the shelves. One cup is stained and one is clean. The table is laid along one side only, and the other chair has been dusted.
+!at 23 -2
+> north the-island-garden
+> west the-west-rocks
+> east the-east-point
+
+## the-east-point | The East Point
+The island narrows to a grass bank, a bench, and the end of it. On the bench the initials of two people are cut together. A path of sunk stones goes round to the back door, and it has been kept weeded by somebody on their knees.
+!at 24 -2
+> west the-island-house
+
+## the-windy-water | The Windy Water
+The hills leave a gap on this side and the lake is never quite easy in it. Short steep waves come from nowhere and slap under the bow. An oar floats here, going round and round, that does not belong to any boat you have seen.
+!at 25 -2
+> north the-far-water
+> southwest the-bright-water
+
+## the-wet-hoofprints | The Wet Hoofprints
+Small unshod hoofprints go along the turf, close to the edge, unhurried, one before the other. They are full of water, though the ground about them is dry. A few long hairs lie in the last, like weed, and are cold.
+!at 27 -2
+> north the-ponies-drinking-place
+> south the-white-shingle
+
+## the-low-shore | The Low Shore
+The land is hardly above the lake on this side and drains by a ditch that has stopped draining. Young birches stand about in it up to the ankle, or used to. Every other one has been drawn up out of the ground like a carrot, and there is a round hole full of water.
+!at 19 -1
+> north the-flat-shore
+> east the-wrenched-stumps
+
+## the-wrenched-stumps | The Wrenched Stumps
+Two dozen stumps, every one of them pulled half out of the ground and let go of, with its roots in the air. The trunks have gone, broken off at the height of a man's chest. There are wide smooth slides worn in the mud from the place where each tree stood straight down into the lake.
+!at 20 -1
+> south the-heaped-dam
+> west the-low-shore
+
+## the-rocking-water | The Rocking Water
+Two currents meet off the back of the island and neither will give way, and the boat does what a cork would. It is quite safe, probably. There are things washed together in the slack between, a pail, a shoe, a wooden spoon, and always the same ones.
+!at 22 -1
+> east the-islands-shadow
+> northwest the-drowned-timber
+
+## the-islands-shadow | The Island's Shadow
+Close in under the back of the island, where the rock goes straight up on one side and straight down on the other. Roots hang to the water. The steps at the front cannot be the first ones, for here is another flight, drowned, and coming up to nothing.
+!at 23 -1
+> south the-deep-hole
+> west the-rocking-water
+> east the-bright-water
+
+## the-bright-water | The Bright Water
+Pale sand lies not far under the boat, ribbed like the roof of a mouth, and the whole of the lake is lit from beneath by it. The boat's own shape goes along the bottom. It keeps a little behind.
+!at 24 -1
+> south the-bare-rock
+> west the-islands-shadow
+> northeast the-windy-water
+
+## the-washed-stones | The Washed Stones
+The lake has sorted the shore here, big stones at the top, then small, then sand as fine as flour. Bits of blue plate turn up in the sand, worn round. There is enough of the pattern left on them to see a boat, and a house, and half a bridge.
+!at 26 -1
+> south the-duck-bay
+> east the-white-shingle
+
+## the-white-shingle | The White Shingle
+White pebbles lie in a bank along the shore, chalk, all carried here, for there is no chalk on this side. They were laid as a mark to steer for. Somebody has kept picking out the green ones and throwing them back in the lake.
+!at 27 -1
+> north the-wet-hoofprints
+> west the-washed-stones
+
+## the-heaped-dam | The Heaped Dam
+A wall of sticks and mud and stones is built out across the way the lake used to leave by, taller than a man and as long as a barn. The top is wide enough to walk on. It has been patched all along with black timbers off the bed of the lake, any way up.
+!at 20 0
+> north the-wrenched-stumps
+> south below-the-dam
+
+## the-deep-hole | The Deep Hole
+The lead line that hangs in the boat has forty knots in it, and here it runs out to the last and is still hanging. The top of the water is dished, very slightly. There is a taste of iron in the air above it.
+!at 23 0
+> north the-islands-shadow
+> south the-south-water
+> east the-bare-rock
+
+## the-bare-rock | The Bare Rock
+One rock breaks the lake, bald and round and streaked with white. It has a ring let into it. A cup is chained to the ring, which is a joke, or was put there by somebody who once had to wait.
+!at 24 0
+> north the-bright-water
+> west the-deep-hole
+
+## the-duck-bay | The Duck Bay
+A round bay, sheltered, thick with floating down and small curled feathers. The shore is paddled to a paste. A blind has been built of reeds, with a slot in it and a plank to lie on, and moss has come up through the plank.
+!at 26 0
+> north the-washed-stones
+> south the-felled-willows
+
+## below-the-dam | Below the Dam
+The old bed of the river that let the lake out, with the great untidy wall of sticks standing over it and weeping at every joint. Boulders lie about in it, still smooth. It would not do to be standing here if the thing went.
+!at 20 1
+> north the-heaped-dam
+> east the-sunken-path
+
+## the-sunken-path | The Sunken Path
+A path, well made, stone-edged, going along the shore below where the shore is now. Silt has drifted over it. Water weed lies across the stones in dry grey hanks, all pointing the same way, and there is a snail on the milestone.
+!at 21 1
+> south the-mud-flats
+> west below-the-dam
+
+## the-south-water | The South Water
+The bottom comes up to meet the boat, brown and soft, with the old road running out across it from the shore. Its stones go by underneath one after another. There are wheel tracks in them.
+!at 23 1
+> north the-deep-hole
+> south the-south-landing
+
+## the-boat-ribs | The Boat Ribs
+The ribs of a barge stand up out of the turf in a double row, black, and hung with lichen. It was a big one. It must have brought stone, for there are blocks of it lying still between the ribs, dressed, and numbered in red.
+!at 25 1
+> south the-low-pasture
+> east the-felled-willows
+
+## the-felled-willows | The Felled Willows
+Willows have been pushed over all along here, and most of them lie where they fell with their tops in the lake. They have not died. Each has thrown up a hedge of rods along its upper side.
+!at 26 1
+> north the-duck-bay
+> south the-wet-meadow
+> west the-boat-ribs
+
+## the-mud-flats | The Mud Flats
+The shore spreads out into grey mud with a skin on it like a pudding. It takes a foot, considers, and lets go. A sledge with broad runners has been left at the edge, for whoever fetches the reeds, and the runners are greased.
+!at 21 2
+> north the-sunken-path
+> east the-old-causeway
+
+## the-old-causeway | The Old Causeway
+Big square stones, set two by two, lead along the shore and then straight down into the lake. The wear in them goes the whole way. Where they meet the water the last few have been marked with a white cross each, some of them twice.
+!at 22 2
+> west the-mud-flats
+> east the-south-landing
+
+## the-south-landing | The South Landing
+A stone quay with a slope beside it for hauling out, worn in a long groove. The mooring post was a gate pier, and still has the hinge in it. Someone has painted a line on the stone at the level of the lake, and dated it, and painted another, lower.
+!at 23 2
+> north the-south-water
+> west the-old-causeway
+> east the-bell-post
+
+## the-bell-post | The Bell Post
+A tall post with a bell on it and a board beneath. The board had the charges on it for the boat. All but the last have been planed off, and the last is for a coffin, and says nothing.
+!at 24 2
+> west the-south-landing
+> east the-low-pasture
+
+## the-low-pasture | The Low Pasture
+Good wet grass, very green, running down to the lake between two ditches. It has been grazed to the edge and a yard beyond. A rope is stretched along the bottom on short pegs, at the height of a pony's chest, with rags tied on it.
+!at 25 2
+> north the-boat-ribs
+> west the-bell-post
+> east the-wet-meadow
+
+## the-wet-meadow | The Wet Meadow
+Meadow with the wet in it, all flags and buttercups and hummocks. The path keeps to the hummocks, and has worn each to a stool. It is noisy underfoot. Cut hay lies in long thin heaps, and has begun to grow again where it is.
+!at 26 2
+> north the-felled-willows
+> west the-low-pasture
+> east the-walls-end
+
+## the-walls-end | The Wall's End
+A field wall comes down off the hill pasture, crosses the grass, and goes on for three yards into the lake before it gives up. The last stones have been taken off the top and stacked. There is a hoofprint on the wrong side of it.
+!at 27 2
+> west the-wet-meadow
+> east the-pasture-wall

@@ -1,0 +1,195 @@
+# GOODLEAVE, 3 of 4: THE LOFTS. Attics knocked into one another. Dark. The lock-up is locked and
+# the bellman has the key; from above, its hatch lets you down and out.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region goodleave
+!floor 3
+
+## the-roof-stair | The Roof Stair
+The west end of the lofts, and a proper stair with a rail going up to the open deck. Air comes down it. There are muddy marks on the treads, all of them going up.
+!at -12 -6
+> east the-crossed-beams
+> up the-roof-stairhead
+
+## the-crossed-beams | The Crossed Beams
+The roofs of two houses run into one another here, and their timbers cross and miss and cross again. There is a way through for someone who does not mind stooping. A lantern hook has been screwed into every second beam. A gap opens south.
+!at -11 -6
+> west the-roof-stair
+> east the-pigeon-loft
+> south the-thatch-space
+
+## the-pigeon-loft | The Pigeon Loft
+Nest boxes from floor to rafters, five or six hundred, whitewashed. There are no birds. The doors of the boxes have all been fastened with a twist of wire, and in a box here and there something has been put by, wrapped in leaf.
+!at -10 -6
+> west the-crossed-beams
+> east the-drying-loft
+
+## the-drying-loft | The Drying Loft
+Lines have been strung from end to end and there are still a few things pegged on them, gone to lace. The slats in the wall let in thin stripes of draught, and everything on the lines moves together and then hangs still.
+!at -9 -6
+> west the-pigeon-loft
+> east the-loft-head
+
+## the-loft-head | The Loft Head
+The top of the way up from the market, with lofts leading off on every side. The trapdoor has a rope handle and a very large stone beside it. On the wall is a painted hand pointing north, and the words ON NO ACCOUNT.
+!at -8 -6
+> west the-drying-loft
+> east the-low-rafters
+> north the-gaolers-loft
+> down the-loft-stair
+
+## the-low-rafters | The Low Rafters
+The roof comes down so low here that the only way along is a plank laid across the joists, on hands and knees. There are other hands' prints in the dust. They go the same way, and none come back.
+!at -7 -6
+> west the-loft-head
+> east the-plank-walk
+
+## the-plank-walk | The Plank Walk
+Planks go from one attic to the next across a drop between two houses. At the bottom of the drop, a long way down, there is a bit of street. A line has been hung alongside for a handhold. North, the walk goes on toward the hoist.
+!at -6 -6
+> west the-low-rafters
+> east the-store-loft
+> north the-hoist-walk
+
+## the-store-loft | The Store Loft
+Trunks, cots, a rocking horse, a mirror with a cloth over it. Every household put up here what it could not find room for. Each heap has a chalk line drawn round it, and in one place there are two lines, and a third between them.
+!at -5 -6
+> west the-plank-walk
+> east the-loft-door
+
+## the-loft-door | The Loft Door
+A door that was once an outside door, high in a gable, opens now into other people's roofs. The ladder from the market comes up beside it. The step is scrubbed white. Someone has gone on scrubbing it, by the bucket and the brush.
+!at -4 -6
+> west the-store-loft
+> east the-grain-store
+> south the-knocked-through-wall
+> down the-notice-wall
+
+## the-grain-store | The Grain Store
+The town granary, a great dry room on staddle stones, though it is four floors from any ground. The hoppers are empty, and have been swept, and swept again with a finer brush. There is a guard's chair in here, and a guard's dinner.
+!at -3 -6
+> west the-loft-door
+> east the-far-grain
+
+## the-far-grain | The Far Grain
+The last bay of the granary. Sacks are piled up here to the roof, full, and tied at the neck. They hold sand. Somebody has slit one, low down where it would not be noticed, and had then to sit down for a bit against the wall.
+!at -2 -6
+> west the-grain-store
+
+## the-thatch-space | The Thatch Space
+Under old thatch that was roofed over and forgotten. It is black and soft and warm, and it rustles after there is no longer anything moving. A tunnel has been worn through the straw, not very big, by something that uses it.
+!at -11 -5
+> north the-crossed-beams
+> south the-belfry-step
+
+## the-belfry-step | The Belfry Step
+A hatch from the tower comes up on to a lead-covered ledge between two roofs. The lead has been scratched with outlines of feet, dozens, as boys do, with letters inside them. One pair is much newer than the others.
+!at -11 -4
+> north the-thatch-space
+> south the-lead-valley
+> down the-tower-ladder
+
+## the-lead-valley | The Lead Valley
+A gutter between two roofs, lined with lead and wide enough to walk in, going round a corner to the east. Here they caught the rain. The lead has a run of little dams across it made of clay, and rags, and somebody's prayer book.
+!at -11 -3
+> north the-belfry-step
+> east the-chimney-stacks
+
+## the-chimney-stacks | The Chimney Stacks
+Chimneys come up through the floor here and go on up through the ceiling, eleven, all different. Every one is cold. Soot has been scraped off to a certain height, all the way round, and it is hard to think of any good use for soot.
+!at -10 -3
+> west the-lead-valley
+> east the-cold-flue
+
+## the-cold-flue | The Cold Flue
+A chimney broad enough to stand in has been opened at the side to make a passage. There are rungs in it. It smells of old fires, and a voice at the bottom of it would be very clear up here. A cushion has been put where a listener might sit.
+!at -9 -3
+> west the-chimney-stacks
+> east the-swallows-loft
+
+## the-swallows-loft | The Swallows' Loft
+Swallows' nests line the ridge, empty cups of mud with a white streak below each. There must have been an open window. It has been filled with a door, on its side, and there are small bones along the bottom of the door.
+!at -8 -3
+> west the-cold-flue
+> east the-attic-beds
+
+## the-attic-beds | The Attic Beds
+A room for servants, six beds under a slope. The straw has been taken out of the mattresses. The tickings were folded and put back on the beds with great care, and there is a dress spread out on one of them, with its shoes.
+!at -7 -3
+> west the-swallows-loft
+> east the-rope-loft
+
+## the-rope-loft | The Rope Loft
+Rope, in coils, as high as the rafters: bell rope, well rope, window cord, washing line, clothes torn in strips and plaited. All of the rope in the town was brought up here. There is a bench for knotting it, and the bench is in use.
+!at -6 -3
+> west the-attic-beds
+> east the-slipped-tiles
+
+## the-slipped-tiles | The Slipped Tiles
+A patch of tiles has gone from the roof and been covered by a table top. Chinks of air show round it. The floor beneath has rotted in a long tongue, and it is necessary to go round by the wall to the east.
+!at -5 -3
+> west the-rope-loft
+> east the-deck-ladder
+
+## the-deck-ladder | The Deck Ladder
+A wide ladder, made to carry heavy men two at a time, goes up to the hatch of the deck. The hatch cover has cords on its underside and a man's name painted on it, and ALDERMAN, much larger, after the name.
+!at -4 -3
+> west the-slipped-tiles
+> north the-skylight
+> up the-deck-stairhead
+
+## the-skylight | The Skylight
+One pane of thick green glass is let into the slope of the roof, furred over now with soot and moss. It was too small for anyone to get out by. The boards under it are bleached in a square, and that square has been polished by people sitting down in it, in turn.
+!at -4 -4
+> south the-deck-ladder
+> north the-knocked-through-wall
+
+## the-knocked-through-wall | The Knocked-Through Wall
+A hole has been smashed between two attics, from this side. The bricks lie on the other. Beyond it is a small room, very neatly kept, with a door that was never tied and a loaf tin on the table with a lock on it.
+!at -4 -5
+> south the-skylight
+> north the-loft-door
+
+## the-hoist-walk | The Hoist Walk
+A gangway of planks runs north beneath the roof to the hoist, with a rail polished by sacks. There are chalk strokes at the start of it, hundreds, and a line under them, and a number that was arrived at and then gone over again.
+!at -6 -7
+> south the-plank-walk
+> north the-sack-loft
+
+## the-sack-loft | The Sack Loft
+Sacks by the thousand, folded flat and tied in twenties, not one with anything in it. They make a sort of maze. There is a nest among them, big enough for a person, with a candle end in a saucer, and a good book.
+!at -6 -8
+> south the-hoist-walk
+> north the-hoist-beam
+
+## the-hoist-beam | The Hoist Beam
+The great beam of the hoist passes through here on its way out to the air, black with grease and as thick as a horse. The weights that worked it have been unhooked and lined up. Each has a rag tied round it, so that it should not clink.
+!at -6 -9
+> south the-sack-loft
+> north the-long-drop
+
+## the-long-drop | The Long Drop
+The floor stops short of the wall here to make room for the chain, and beside the gangway there is nothing at all. A long way down there is a small square of road. A shoe is on the edge, placed there, its lace undone.
+!at -6 -10
+> south the-hoist-beam
+> north the-hoist-door
+
+## the-hoist-door | The Hoist Door
+A pair of loading doors high in the wall of the town, one of them hanging out over the air. The chain comes in here off its beam. It is as far down as it looks. The sill has been gripped by a great many fingers, and it is the inside of it that is worn.
+!at -6 -11
+> south the-long-drop
+> down the-hanging-chain
+
+## the-gaolers-loft | The Gaoler's Loft
+The gaoler lived next to his work. He had a table, a lamp, one spoon, and a set of hooks for keys with a picture drawn under each. The only picture without its key is a bell. North there is an iron door with a slot in it.
+!at -8 -7
+> south the-loft-head
+> north the-lock-up key:lock-up-key
+
+## the-lock-up | The Lock-Up
+Four cells and a corridor, whitewashed. The cells are open. In the ceiling a hatch gives on to the deck, with irons set in the wall to climb by. On the inside of the iron door somebody has scratched, small and very neat, IT IS BETTER IN HERE.
+!at -8 -8
+> south the-gaolers-loft
+> up the-lock-up-hatch

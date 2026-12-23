@@ -51,8 +51,9 @@ export function recover(e: Exhaustion, now: number, nextMode: RecoveryMode = e.m
 export function swingCost(weight: number): number {
   return 16 + 0.4 * Math.max(0, weight);
 }
-export function exert(e: Exhaustion, weight: number): void {
-  e.units = Math.min(FATIGUE_CAP, e.units + swingCost(weight));
+// mult: the Long Shift halves a round's cost (legendary.ts SIGNATURE).
+export function exert(e: Exhaustion, weight: number, mult = 1): void {
+  e.units = Math.min(FATIGUE_CAP, e.units + swingCost(weight) * mult);
 }
 // WALKING TIRES YOU (rome, 2026-10-29): the heaviest kit there is (41 kg)
 // walks itself empty in about 125 rooms, and every other load is scaled by the
@@ -138,6 +139,19 @@ export const CREATURE_ENDURANCE: Record<string, readonly [number, number, number
   "marrow-cantor": [0, 0, 0, 0],
   "marrow-king": [0, 0, 0, 0],
   "marsh-hound": [40, 2, 32, 0],
+  "lodger": [0, 0, 0, 0], "the-landlord": [0, 0, 0, 0], "door-tier": [0, 0, 0, 0], "the-first-tier": [0, 0, 0, 0], "the-bellman": [0, 0, 0, 0], "the-alderman": [0, 0, 0, 0], // the dead do not tire
+  "hookman": [24, 3, 32, 0], "the-old-hookman": [24, 3, 32, 0], "the-bridge-holder": [24, 4, 60, 0], // men, and he is a very big one
+  // the farms, the lake and the quarry (works-life.ts)
+  "lake-duck": [0, 0, 0, 0], "farm-pig": [0, 0, 0, 0], "straw-man": [0, 0, 0, 0],
+  "slough": [16, 3, 40, 0], "candle-eater": [28, 3, 32, 0], "heaper": [0, 0, 0, 0], "under-rower": [0, 0, 0, 0], "wet-pony": [0, 0, 0, 0], "reiver": [28, 3, 36, 0],
+  "hauler": [0, 0, 0, 0], "head-hauler": [0, 0, 0, 0], "bench-man": [0, 0, 0, 0], "the-quarry-master": [0, 0, 0, 0],
+  // the hunting forest and the downs (places-life.ts)
+  "fallow-doe": [0, 0, 0, 0], "white-doe": [0, 0, 0, 0], "red-squirrel": [0, 0, 0, 0], "rabbit": [0, 0, 0, 0],
+  "thornback": [12, 3, 32, 0], "long-hare": [30, 3, 28, 0], "the-chalk-man": [0, 0, 0, 0], "buzzard": [20, 2, 28, 0], "badger": [40, 3, 40, 0], "old-badger": [40, 4, 44, 0],
+  "down-pony": [32, 3, 36, 0], "the-tall-stag": [30, 5, 40, 0], "the-grey-dam": [24, 4, 40, 0],
+  "beater": [0, 0, 0, 0], "master-beater": [0, 0, 0, 0], "netman": [0, 0, 0, 0], "the-huntsman": [0, 0, 0, 0],
+  "mound-keeper": [0, 0, 0, 0], "black-mound-keeper": [0, 0, 0, 0],
+  "gaze-hound": [24, 3, 28, 0], "the-pale-courser": [24, 3, 28, 0], // a sprinter: fast, and soon spent
   "masterless-dog": [32, 3, 32, 0],
   "mountain-chough": [0, 0, 0, 0],
   "mountain-hare": [0, 0, 0, 0],

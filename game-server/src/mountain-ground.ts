@@ -1,3 +1,5 @@
+import { NORTH_GROUND, GOODLEAVE_GROUND } from "./north-ground";
+import { northKinds } from "./north-life";
 import { CROSSING_GROUND, CROSSING_SETTLES } from "./crossing-ground";
 import { ROAD_GROUND, ROAD_SETTLES } from "./road-ground";
 import { WOOD_GROUND, DEN_GROUND, WOOD_SETTLES } from "./wood-ground";
@@ -124,7 +126,7 @@ export const MOUNTAIN_GROUND: Record<string, string[]> = {
 
 // Every living region's ground, room -> kinds (the crossing's: crossing-ground.ts).
 export const GROUND_OF = new Map<string, string[]>();
-for (const table of [MOUNTAIN_GROUND, CROSSING_GROUND, ROAD_GROUND, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, WOOD_GROUND, DEN_GROUND, CAVE_GROUND]) for (const kind in table) {
+for (const table of [MOUNTAIN_GROUND, CROSSING_GROUND, ROAD_GROUND, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, WOOD_GROUND, DEN_GROUND, CAVE_GROUND, NORTH_GROUND, GOODLEAVE_GROUND]) for (const kind in table) {
   for (const room of table[kind]) GROUND_OF.set(room, [...(GROUND_OF.get(room) ?? []), kind]);
 }
 // The kinds of ground each animal will settle on. The draw stays random inside them.
@@ -159,6 +161,6 @@ export const SETTLES_ON = new Map<string, string[]>([
 
 /** Whether this line would settle in this room. A room with no entry refuses nobody. */
 export function settlesOn(line: string, room: string): boolean {
-  const ground = GROUND_OF.get(room), kinds = SETTLES_ON.get(line);
+  const ground = GROUND_OF.get(room), kinds = northKinds(line, room) ?? SETTLES_ON.get(line);
   return !ground || !kinds || ground.some((k) => kinds.includes(k));
 }

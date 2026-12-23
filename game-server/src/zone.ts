@@ -124,6 +124,15 @@ import * as dice from "./dice";
 import * as works from "./works";
 import * as jobs from "./jobs";
 import * as wanderer from "./wanderer";
+import * as unthank from "./unthank";
+import * as trades from "./trades";
+import * as bridge from "./bridge";
+import * as tollmen from "./tollmen";
+import * as goodleave from "./goodleave";
+import * as wildPlaces from "./wild-places";
+import * as notBone from "./not-bone";
+import { LAKE_ROOMS } from "./works-life";
+import { HUNTSMAN } from "./places-life";
 import * as styles from "./styles";
 import * as cave from "./cave";
 import * as settle from "./settle";
@@ -137,8 +146,9 @@ import * as badges from "./badges";
 import * as wildTraits from "./wild-traits";
 import type { WorksPlan } from "./works";
 import type { WorksWear } from "./zone-data";
+import { wordsOf, voiceOf, PLACE_VOICES, PLACE_DARK } from "./north-places";
 import { MAP_QUARTERS, QUARTER_AMBIENCE, QUARTER_DARK, DOOR_ARC_LINES, DOOR_BOARD_TOP, SIGNPOSTS, WAYSTONES, waystoneLine, wayFar } from "./detail";
-import { FORGE_STOCK,
+import { FORGE_STOCK, SMELTS,
   TURNING_BOARS,
   TICK_MS, TICK_SIM_FLUSH_MS, TICK_SLOW_LOG_MS, IDLE_TICK_MS, IDLE_MIDPOINT_MS, HOT_WINDOW_MS, IDLE_TIMEOUT_MS, COMBAT_ROUND_MS, PLAYER_DMG_MIN, PLAYER_DMG_MAX, CRIT_CHANCE, FUMBLE_CHANCE,
   GROUND_ROOTED,
@@ -779,7 +789,7 @@ export class ZoneDO implements DurableObject {
   private cacheRoom = new Map<string, string>(); // cacheId -> its CURRENT room; roaming chests relocate on refill
   private nextSurfaceAt = 0; // ms epoch the deep next coughs a dweller up (only while the deep door is sealed)
   public events = new Map<string, EventState>(); // room events mid-arc (events.ts owns the arcs; the spine just keeps the clock)
-  public fishStock = new Map<string, { left: number; at: number }>(); // per-water catch budget (verbs.cmdFish spends it; rain refreshes the surface)
+  public fishStock = new Map<string, { left: number; at: number; by?: string }>(); // per-water catch budget (verbs.cmdFish spends it; rain refreshes the surface)
   public nests = new Map<string, string[]>(); // corvid nests: nest roomId -> gear the raven carried home (ABSTRACT, off the floor — the only way in is feeding the bird)
   private savedAt = 0;
   public replaying = false; // events.replayWeather is walking a gap: nothing it says goes to the relays
@@ -1244,6 +1254,8 @@ export class ZoneDO implements DurableObject {
       this.cacheRoom = new Map(Object.entries(saved.cacheRoom ?? {}));
       this.nextSurfaceAt = saved.nextSurfaceAt ?? 0;
       this.events = new Map(Object.entries(saved.events ?? {}));
+      bridge.restore(this); // the road bridge as it stands (bridge.ts)
+      goodleave.restore(this); // the ways tied in Goodleave (goodleave.ts)
       caveShift.restore(this); // the cave as it was saved: rooms moved, falls, slabs, hidden ways (cave-shift.ts)
       cavework.restore(this);  // ...and the grubbets' crawls round them (cavework.ts)
       this.fishStock = new Map(Object.entries(saved.fishStock ?? {}));
@@ -1454,6 +1466,7 @@ export class ZoneDO implements DurableObject {
   // The shard a room's creatures and floor are filed under (simstore).
   private shardOf(roomId: string): string {
     const band = this.bandOf(roomId);
+    if (band === "north") return band + ":" + wildPlaces.shardOf(roomId); // one country, and too much of it for one row
     return band === "mountain" ? band + ":" + (MAP_QUARTERS[roomId] ?? "0") : band;
   }
   // Run the catch-up a reloaded world owes, or the one an unwatched world wakes to.
@@ -2920,6 +2933,8 @@ export class ZoneDO implements DurableObject {
   ]);
 
   public async dispatch(session: Session, cmd: Command): Promise<void> {
+    if (await wildPlaces.does(this, session, cmd)) return; // the boat, the dam, the ricks, the wet pony (wild-places.ts)
+    if ((cmd.verb === "unlock" || cmd.verb === "salvage") && await goodleave.cut(this, session, cmd.arg)) return; // cord across a way: a fight is when it wants cutting
     if (ZoneDO.NEEDS_CALM.has(cmd.verb) && this.inCombat(session)) {
       return this.send(session, "Not while something is trying to kill you.");
     }
@@ -2933,13 +2948,15 @@ export class ZoneDO implements DurableObject {
       case "ring": return verbs.cmdRing(this, session, cmd.arg);
       case "attack": return this.cmdAttack(session, cmd.arg);
       case "throw": return this.cmdThrow(session, cmd.arg);
+      case "drive": return this.send(session, "There is nothing here that would go.");
+      case "touch": return this.send(session, "You put a hand on it. Nothing comes of that.");
       case "stance": return verbs.cmdStance(this, session, cmd.arg);
       case "get": return verbs.cmdGet(this, session, cmd.arg);
       case "drop": return verbs.cmdDrop(this, session, cmd.arg);
       case "burn": return verbs.cmdBurn(this, session, cmd.arg);
       case "equip": return verbs.cmdEquip(this, session, cmd.arg);
       case "remove": return verbs.cmdRemove(this, session, cmd.arg);
-      case "unlock": return this.cmdUnlock(session, cmd.arg);
+      case "unlock": if (await goodleave.unlocks(this, session, cmd.arg)) return; return this.cmdUnlock(session, cmd.arg);
       case "salvage": return gate.cmdSalvage(this, session, cmd.arg);
       case "forge": return gate.cmdForge(this, session, cmd.arg);
       case "scan": return verbs.cmdScan(this, session, cmd.arg);
@@ -2952,7 +2969,7 @@ export class ZoneDO implements DurableObject {
       case "roll": return dice.cmdRoll(this, session);
       case "stand": if (cmd.arg && cave.pryRing(this, session, cmd.arg, Date.now())) return; return dice.cmdStand(this, session); // stand on a ring stone (cave.ts)
       case "buy": return gate.cmdBuy(this, session, cmd.arg);
-      case "offer": return gate.cmdOffer(this, session, cmd.arg);
+      case "offer": if (await tollmen.pay(this, session) || await trades.offer(this, session, cmd.arg)) return; return gate.cmdOffer(this, session, cmd.arg);
       case "inventory": return verbs.cmdInventory(this, session);
       case "who": return verbs.cmdWho(this, session);
       case "census": return verbs.cmdCensus(this, session);
@@ -2966,7 +2983,7 @@ export class ZoneDO implements DurableObject {
       case "emote": return verbs.cmdEmote(this, session, cmd.arg);
       case "follow": return follow.cmdFollow(this, session, cmd.arg);
       case "whistle": return verbs.cmdWhistle(this, session);
-      case "play": return verbs.cmdPlay(this, session);
+      case "play": return verbs.cmdPlay(this, session, cmd.arg);
       case "wave": case "nod": case "brow": return verbs.cmdCourtesy(this, session, cmd.verb, cmd.arg);
       case "dance": return verbs.cmdDance(this, session, cmd.arg);
       case "keen": return verbs.cmdKeen(this, session, cmd.arg);
@@ -3023,7 +3040,7 @@ export class ZoneDO implements DurableObject {
       case "settle": return den.cmdSettle(this, session, cmd.arg);
       case "abandon": return den.cmdAbandon(this, session);
       case "bar": return den.cmdBar(this, session);
-      case "build": return den.cmdBuild(this, session, cmd.arg);
+      case "build": if (await bridge.brace(this, session)) return; return den.cmdBuild(this, session, cmd.arg);
       case "stretch": return den.cmdStretch(this, session, cmd.arg);
       case "draw": return den.cmdDraw(this, session, cmd.arg);
       case "bolt": return den.cmdBolt(this, session);
@@ -3102,6 +3119,8 @@ export class ZoneDO implements DurableObject {
     if (!!until && Date.now() < until) return true;
     // ...and a campfire is the same open flame, bigger (campfire.ts).
     if (campfire.burning(this, roomId)) return true;
+    if (unthank.lit(this, roomId)) return true; // the town's one lamp, and the baker's oven (unthank.ts)
+    if (wildPlaces.alight(this, roomId)) return true; // a rick on fire (farms.ts)
     // A FIREKEEPER'S CLAMP burns while he does. Not a torch on the floor with a
     // clock on it — a banked mound that has been alight for days and will be
     // alight tomorrow. Kill him and the wood takes its dark back.
@@ -3270,12 +3289,18 @@ export class ZoneDO implements DurableObject {
     const found = this.findCreatureIn(session.roomId, arg, session);
     // You cannot swing at what hasn't shown itself: an unseen lurker is not a
     // target, and naming it must not confirm it's there.
-    const creature = found && this.lurkerUnseen(found, session) ? null : found;
+    const lain = found && !this.lurkerUnseen(found, session) ? null : goodleave.strikeBody(this, session, arg); // one of Goodleave's dead
+    if (typeof lain === "string") return this.send(session, lain);
+    const creature = lain ?? (found && this.lurkerUnseen(found, session) ? null : found);
+    const over = creature ? null : wildPlaces.above(this, session.roomId, arg); // a man on the ledge overhead (quarry.ts)
+    if (over) return wildPlaces.hooks(this, session, over);
     if (!creature) {
       // No beast by that name — but a wanderer's name reaches for steel too.
       const other = verbs.findPlayerIn(this, session.roomId, arg);
       if (other) return pvp.attackPlayer(this, session, other);
       if (wanderer.named(this, session.roomId, arg)) return this.send(session, wanderer.UNTOUCHED_TEXT);
+      const local = unthank.named(this, session.roomId, arg);
+      if (local) return unthank.strike(this, session, local);
       return this.send(session, "Nothing by that name is here to fight.");
     }
     const tmpl = this.world!.mobTemplates.get(creature.templateId)!;
@@ -3290,6 +3315,8 @@ export class ZoneDO implements DurableObject {
         return this.send(session, `${cap(tmpl.name)} is somewhere above you. There is nothing there to hit.`, "dmgin");
       }
     }
+    const outOfReach = wildPlaces.swing(this, session, creature, this.equippedItem(session, "weapon")).miss; // a farmer's pig
+    if (outOfReach) return this.send(session, outOfReach);
     // Rung senseless: the swing is gone, whether the tick asked for it or YOU
     // did. The combat round (tickCombat) and the steel exchange (tickPvp) both
     // pay this debt, and the two VERBS never did — so a stunned player could
@@ -3323,7 +3350,7 @@ export class ZoneDO implements DurableObject {
       const weapon = this.equippedItem(session, "weapon");
       let dmg = Math.round(
         (randInt(PLAYER_DMG_MIN, PLAYER_DMG_MAX) + (weapon ? this.effDmg(weapon) + (this.itemRolled(weapon, "honed") ? 1 : 0) : 0)) * // honed: +1 to every blow that lands (2026-12-01)
-          this.stanceAtk(session) * this.wallDrag(session) * (this.itemRolled(weapon, SIG.attaint) ? SIG_AMBUSH_MULT : AMBUSH_MULT), // SIGNATURE: the attainder
+          this.stanceAtk(session) * this.wallDrag(session) * (this.itemRolled(weapon, SIG.attaint) ? SIG_AMBUSH_MULT : AMBUSH_MULT) * tollmen.guarded(this, session, creature, weapon) * wildPlaces.swing(this, session, creature, weapon).mult, // SIGNATURE: the attainder
       );
       if (session.hp < session.maxHp * WOUNDED_FRACTION) { dmg = Math.round(dmg * WOUNDED_DMG_MULT); this.tellWounded(session); }
       // No crit on top: the surprise IS the crit. (Stacked, a pebble
@@ -3333,6 +3360,13 @@ export class ZoneDO implements DurableObject {
       dmg = exhaustion.playerDamage(dmg, session.exhaustion);
       creature.hp -= dmg;
       this.fxStruck(creature.roomId, creature.templateId);   // and it is SEEN to take it
+      wildPlaces.hurt(this, creature, dmg, { s: session, weapon: weapon?.tmpl }); // the opener is a blow like any other: the hare drops the meat, the thorns catch
+      const thorns = wildPlaces.pricks(creature, weapon?.tmpl); // ...and they are as sharp the first time
+      const costs = async (): Promise<void> => {
+        if (!thorns) return;
+        this.pricked(session, thorns, wildPlaces.thornLines(weapon?.tmpl));
+        if (session.hp <= 0) await this.onPlayerDeath(session, tmpl);
+      };
       // ...and the opener can find the throat like any other landed blow. The
       // vitals line REPLACES the "one heavy blow" report rather than following
       // it: "it never wakes" and "you open its throat" are two accounts of the
@@ -3351,7 +3385,8 @@ export class ZoneDO implements DurableObject {
           ? `You fall on ${tmpl.name} in its sleep — one heavy blow, for ${dmg}. It never wakes.`
           : `You fall on ${tmpl.name} before it marks you — one heavy blow, for ${dmg}.`, "dmgout big");
         await this.onCreatureDeath(session, creature, tmpl,
-          avitals ? this.playerVitalsVerb(weapon, tmpl.name) : undefined, avitals);
+          avitals ? this.playerVitalsVerb(weapon, tmpl) : undefined, avitals);
+        await costs();
         await this.ensureAlarm();
         return;
       }
@@ -3364,6 +3399,7 @@ export class ZoneDO implements DurableObject {
       // or piercing) recovers quick and keeps its opener-plus-swing (rome, 2026-07-17).
       if ((weapon?.tmpl.stun ?? 0) > 0) session.openedHeavy = true;
       if (tmpl.is_boss) ai.bossPhase(this, creature, tmpl, session);
+      await costs();
       await this.ensureAlarm();
       return;
     }
@@ -3382,6 +3418,13 @@ export class ZoneDO implements DurableObject {
   }
 
 
+
+  /** What it costs to hit something with spines or thorns on it. */
+  private pricked(session: Session, got: number, lines: string[]): void {
+    session.hp -= got;
+    this.send(session, `${pick(lines)} — ${got}. [${hpLabel(session.hp, session.maxHp)}]`, "dmgin");
+    this.sendStatus(session);
+  }
 
   // A thrown thing: its own bite plus the arm behind it — resolved on the spot,
   // not on the tick. Then it lies where the fight is, anyone's to take back.
@@ -3415,6 +3458,9 @@ export class ZoneDO implements DurableObject {
     // Same law as the blade: you can't hurl a stone at a thing you haven't seen.
     if (creature && this.lurkerUnseen(creature, session)) creature = null;
     if (creature && creature.roomId !== session.roomId) creature = null;
+    if (!creature && targetArg) creature = wildPlaces.above(this, session.roomId, targetArg); // up on the ledge (quarry.ts)
+    const spared = creature && wildPlaces.spared(creature);
+    if (spared) return this.send(session, spared);
     // Named a foe that isn't here: that's a miss of the tongue, not the arm.
     if (!creature && targetArg) return this.send(session, "Nothing by that name is here.");
     // No foe to hit: this is a NOISE-throw. Hurl something hard into the room to
@@ -3463,9 +3509,10 @@ export class ZoneDO implements DurableObject {
       if (!creature.target) creature.target = session.pubkey;
       ai.addGrudge(this, creature, session.pubkey);
       session.target = creature.id;
-      this.send(session, `Your throw sails wide — ${throwLand(this.regionOf(session.roomId), this.gearName(itmpl.id))}. ${cap(tmpl.name)} turns on you.`);
+      this.send(session, `Your throw sails wide — ${throwLand(wordsOf(session.roomId, this.regionOf(session.roomId)) as Region, this.gearName(itmpl.id), session.roomId)}. ${cap(tmpl.name)} turns on you.`);
       this.actorFeed(session, session.roomId, `${session.name} hurls ${this.gearName(itmpl.id)} — and misses.`);
       this.combatNoise(session.roomId);
+      wildPlaces.thrownUp(this, session, creature);
       this.refreshRoomCtx(session.roomId);
       this.markSimDirty();
       await this.ensureAlarm();
@@ -3514,6 +3561,8 @@ export class ZoneDO implements DurableObject {
     this.fxStruck(creature.roomId, creature.templateId);
     // A thrown point can find the heart too. Gated on the THROWN item, not on
     // whatever is still in your hand — see playerVitals.
+    tollmen.hurt(this, creature, tmpl, dmg);
+    wildPlaces.hurt(this, creature, dmg, { s: session, weapon: itmpl, thrown: true }); // a burning brand burns where it lands, too
     const tvitals = this.playerVitals(creature, tmpl, { tmpl: itmpl });
     if (tvitals) creature.hp = 0;
     this.markHurt(creature, tmpl, session.pubkey);
@@ -3521,7 +3570,7 @@ export class ZoneDO implements DurableObject {
     session.target = creature.id;
     this.actorFeed(session, session.roomId, `${session.name} hurls ${this.gearName(itmpl.id)} at ${tmpl.name}!`);
     this.combatNoise(session.roomId);
-    const landing = shattered ? " It shatters on impact." : ` It lands on ${groundWord(this.regionOf(session.roomId), session.roomId)}.`;
+    const landing = shattered ? " It shatters on impact." : ` It lands on ${groundWord(this.regionOf(session.roomId), session.roomId, true)}.`;
     if (creature.hp > 0) {
       if (!creature.target) creature.target = session.pubkey;
       this.send(session, `You hurl ${this.gearName(itmpl.id)} — it strikes ${tmpl.name} for ${dmg}${flourish} (${this.condition(creature)})${landing}`);
@@ -3535,6 +3584,7 @@ export class ZoneDO implements DurableObject {
       // A bird hit while it is up: enough of these knock it out of the air (styles.ts).
       styles.thrownAt(this, creature, tmpl, session, Date.now());
       if (tmpl.is_boss) ai.bossPhase(this, creature, tmpl, session);
+      wildPlaces.thrownUp(this, session, creature); // he stays on his ledge
     } else {
       // Where the thing you threw ended up is still news, so the landing is
       // reported either way — but on a vitals hit the killing line comes from
@@ -3542,7 +3592,7 @@ export class ZoneDO implements DurableObject {
       if (tvitals) this.send(session, `You hurl ${this.gearName(itmpl.id)} at ${tmpl.name}.${landing}`);
       else this.send(session, `You hurl ${this.gearName(itmpl.id)} — it strikes ${tmpl.name} for ${dmg}${flourish}${landing}`);
       await this.onCreatureDeath(session, creature, tmpl,
-        tvitals ? this.playerVitalsVerb({ tmpl: itmpl }, tmpl.name) : undefined, tvitals);
+        tvitals ? this.playerVitalsVerb({ tmpl: itmpl }, tmpl) : undefined, tvitals);
     }
     this.refreshRoomCtx(session.roomId);
     this.markSimDirty();
@@ -3574,7 +3624,7 @@ export class ZoneDO implements DurableObject {
     // The noise-throw's landing obeys the stray law too — a lure you retrieve
     // in minutes never notices; only the abandoned copy spoils.
     this.armStrayDecay(session.roomId);
-    this.send(session, `You hurl ${this.gearName(itmpl.id)} — ${throwLand(this.regionOf(session.roomId), "it")} — the sound carries.`);
+    this.send(session, `You hurl ${this.gearName(itmpl.id)} — ${throwLand(wordsOf(session.roomId, this.regionOf(session.roomId)) as Region, "it", session.roomId)} — the sound carries.`);
     this.roomFeed(session.roomId, `${session.name} sends ${this.gearName(itmpl.id)} clattering across the room.`, session.pubkey, false);
     // The clatter: players next door hear it (WS-only, no relay flood), the idle
     // curious drift in to look, and any lurker here may drop on the noise.
@@ -4049,8 +4099,8 @@ export class ZoneDO implements DurableObject {
   public async refreshGateStock(session: Session): Promise<void> {
     if (!this.outOfWorld(session)) { session.gateSmeltable = false; session.gateCureName = undefined; session.gateCookName = undefined; return; }
     // only what those three can use, not the whole keeping (this runs after every word in the gatehouse)
-    const pools = await this.gatePools(session, [SCRAP_ID, ...Object.keys(CURE_RECIPES), ...Object.keys(COOK_RECIPES)]);
-    session.gateSmeltable = this.countLooseIn(pools, SCRAP_ID) >= SMELT_SCRAP_PER_IRON;
+    const pools = await this.gatePools(session, [...SMELTS, ...Object.keys(CURE_RECIPES), ...Object.keys(COOK_RECIPES)]);
+    session.gateSmeltable = SMELTS.reduce((n, id) => n + this.countLooseIn(pools, id), 0) >= SMELT_SCRAP_PER_IRON;
     // Name a curable raw (from ANY pool — the cure verb hangs it from pack,
     // lockbox or vault alike) so the chip can be 'cure <meat>' and actually hang
     // it on click, not bare 'cure' that only reads the racks. Undefined = nothing
@@ -5168,6 +5218,7 @@ export class ZoneDO implements DurableObject {
         this.sendStatus(session); // clear the pill as the lost swing is paid, not a beat later
         continue;
       }
+      if (goodleave.busy(this, session)) continue; // both hands on the cord (goodleave.ts)
       // A heavy blunt opener was your whole beat: the head is slow to rise, so the
       // foe answers before you come round again (edged/pierce never set this).
       if (session.openedHeavy) {
@@ -5280,18 +5331,18 @@ export class ZoneDO implements DurableObject {
             dmg = Math.max(1, Math.round(dmg * how.mult)); // a spent charger, bone against an edge, a guard, a pinned arm
             dmg = exhaustion.playerDamage(dmg, session.exhaustion);
             creature.hp -= dmg;
+            tollmen.hurt(this, creature, tmpl, dmg); // a bad blow makes a hookman let go
+            wildPlaces.hurt(this, creature, dmg, { s: session, weapon: weapon?.tmpl }); // ...and a long hare drop what it took (forest.ts)
             this.noteFx(session.pubkey, "struck", creature);   // it takes the recoil
             this.markHurt(creature, tmpl, session.pubkey);
             // A landed blow on a crow is a stone in the pond: the murder rises.
             this.rouseCrows(session, creature);
             // THE SPINES (rome, 2026-10-21): hitting a hedgehog hurts the one who
             // hits it - more with a bare fist. Flat, no armor, and it can kill.
-            const prick = PRICKLY[tmpl.id];
+            const thorns = wildPlaces.pricks(creature, weapon?.tmpl); // not from the end of a pole, nor once they are burnt (forest.ts)
+            const prick = thorns || PRICKLY[tmpl.id];
             if (prick) {
-              const got = prick + (weapon ? 0 : 1);
-              session.hp -= got;
-              this.send(session, `${pick(PRICK_LINES)} — ${got}. [${hpLabel(session.hp, session.maxHp)}]`, "dmgin");
-              this.sendStatus(session);
+              this.pricked(session, prick + (weapon || thorns ? 0 : 1), thorns ? wildPlaces.thornLines(weapon?.tmpl) : PRICK_LINES);
               if (session.hp <= 0) prickedBy = tmpl;
             }
             // The vitals lottery, PLAYER side (playerVitals holds the rules, and
@@ -5330,11 +5381,11 @@ export class ZoneDO implements DurableObject {
               // between ribs (a corpse has them), but a blunt blow cracks dry —
               // and their bleed immunity speaks through BONE_DRY_TELL like bone.
               const tail = flourish !== "." ? flourish
-                : pierced ? ` — ${pick(hollow && !GRAVE_FLESH.has(tmpl.id) ? PIERCE_TELL : PIERCE_TELL_FLESH)}.`
-                : crushed ? ` — ${pick(hollow ? BLUNT_TELL_BONE : BLUNT_TELL)}.`
-                : opened ? ` — ${pick(STAGGER_EDGE_TELL)}.`
+                : pierced ? ` — ${pick(notBone.tell(tmpl.id, "point") ?? (hollow && !GRAVE_FLESH.has(tmpl.id) ? PIERCE_TELL : PIERCE_TELL_FLESH))}.`
+                : crushed ? ` — ${pick(notBone.tell(tmpl.id, "blunt") ?? (hollow ? BLUNT_TELL_BONE : BLUNT_TELL))}.`
+                : opened ? ` — ${pick(notBone.tell(tmpl.id, "edge") ?? STAGGER_EDGE_TELL)}.`
                 : freshBleed ? ` — ${pick(BLEED_TELL)}.`
-                : bleedDry && chance(0.3) ? ` — ${pick(BONE_DRY_TELL)}.`
+                : bleedDry && chance(0.3) ? ` — ${pick(notBone.tell(tmpl.id, "edge") ?? BONE_DRY_TELL)}.`
                 : ".";
               this.send(session, `${this.playerHit(weapon, tmpl.name)} for ${dmg}${tail} (${this.condition(creature)})`, flourish === "." ? "dmgout" : "dmgout big");
               // A blunt blow can ring it senseless — it loses its next swing.
@@ -5372,7 +5423,7 @@ export class ZoneDO implements DurableObject {
               if (tmpl.is_boss) ai.bossPhase(this, creature, tmpl, session);
             } else {
               await this.onCreatureDeath(session, creature, tmpl,
-                pvitals ? `${this.playerVitalsVerb(weapon, tmpl.name)}` : undefined, pvitals);
+                pvitals ? `${this.playerVitalsVerb(weapon, tmpl)}` : undefined, pvitals);
             }
             // Every landed strike grinds the blade (a sweep grinds it per
             // foe) — and bone or old iron grinds it far faster than flesh.
@@ -5417,12 +5468,12 @@ export class ZoneDO implements DurableObject {
       // break sites — this one and the typed break in verbs — because a grip you
       // could shrug off only when you thought to type at it would be a property
       // of the interface rather than of the animal.
-      const breakOdds = SEIZE_BREAK_ODDS * (grip.traits?.includes("weak-gripped") ? MOB_WEAKGRIP_MULT : 1)
+      const breakOdds = SEIZE_BREAK_ODDS * (grip.traits?.includes("weak-gripped") ? MOB_WEAKGRIP_MULT : 1) * tollmen.gripMult(grip) * wildPlaces.gripMult(this, s, grip, false)
         + (this.wearsTrait(s, "slick") ? SLICK_BREAK_BONUS : 0);
       if (chance(breakOdds)) {
         s.seizedBy = undefined;
         s.draggedRooms = 0;
-        this.send(s, "You tear loose of its grip.");
+        this.send(s, `You tear loose of ${tollmen.isTollman(grip.templateId) ? "the hook" : wildPlaces.gripWord(grip.templateId) ?? "its grip"}.`);
         continue;
       }
       // THE FERRYMAN TAKES YOU ACROSS. He holds the grip — and this beat he
@@ -5787,12 +5838,14 @@ export class ZoneDO implements DurableObject {
         const fleeAt = tmpl.max_hp * FLEE_BELOW * (creature.traits?.includes("bloodthirsty") ? MOB_BLOODTHIRSTY_FLEE_MULT
           : creature.traits?.includes("skittish") ? MOB_SKITTISH_FLEE_MULT
           : creature.traits?.includes("marked") ? MOB_MARKED_FLEE_MULT : 1) * ratking.fleeMult(this, creature);
-        const nerve = !creature.traits?.includes("maneater") && !creature.traits?.includes("hind-mother");
+        const nerve = !wildPlaces.rooted(tmpl.id) && !creature.traits?.includes("maneater") && !creature.traits?.includes("hind-mother");
         const fireScare = nerve && ai.dreadsFire(this, creature, victim);
         const wantsFlee = nerve && (
           fireScare
           || RUNNERS.has(tmpl.id)
           || ai.packBroken(this, creature)
+          || goodleave.getsOut(this, creature) // a door-tier under half health; the bellman, for his bell
+          || tollmen.givesGround(this, creature) // a hookman alone steps back toward the others
           || (!tmpl.is_boss && !HOLLOW.has(tmpl.id) && !BROODERS.has(tmpl.id) && !DROWNERS.has(tmpl.id) && !SENTINELS.has(tmpl.id) && !HOARDERS.has(tmpl.id) && !TURNING_BOARS.has(tmpl.id) && creature.hp < fleeAt && chance(FLEE_CHANCE)));
         // A BLOWN ANIMAL CANNOT RUN, whatever it wants. It has spent the rout
         // it had in it (ai.creatureMoves), so the roll it just won is worth
@@ -5812,6 +5865,7 @@ export class ZoneDO implements DurableObject {
               `${cap(tmpl.name)} strains against the pole, feet scrabbling — it is not going anywhere.`,
             ]), "block");
           } else {
+            if (this.wearsTrait(victim, SIG.runDown)) creature.windAt = 1; // SIGNATURE: the mort
             await ai.creatureMoves(this, creature, now, "flee", false, false, fireScare);
             continue;
           }
@@ -5823,6 +5877,7 @@ export class ZoneDO implements DurableObject {
         // announcement of it was true (ai.holdsExit).
         if (ai.holdsExit(this, creature, victim)) continue;
         // A bird that stays up, a lurker gone back into the dark (styles.ts).
+        if (wildPlaces.beforeAttack(this, creature)) continue; // off with your meat, or it has lost you in the dark (wild-places.ts)
         if (styles.beforeAttack(this, creature, tmpl, victim, now)) {
           if (ai.airborne(creature, now)) exhaustion.creatureAttempt(creature, now);
           continue;
@@ -5982,6 +6037,8 @@ export class ZoneDO implements DurableObject {
             this.send(victim, `${cap(tmpl.name)} drags you under — black water fills your lungs for ${drowned}. (break free, or drown)`, "dmgin big");
             cough.swallowedWater(victim); // and you will be coughing it up for a while (cough.ts)
           }
+          tollmen.landed(this, creature, tmpl, victim); // the hook (tollmen.ts)
+          wildPlaces.landed(this, creature, tmpl, victim); // the net (huntsman.ts)
           cave.landed(this, creature, tmpl, victim); // what the cave's own do on a landed blow (cave.ts)
           wildTraits.landed(this, creature, tmpl, victim); // lamp-breaker (wild-traits.ts)
           // light-snuffing: a landed blow puts your flame out (mob trait lottery).
@@ -6172,7 +6229,7 @@ export class ZoneDO implements DurableObject {
     if (combatRound) for (const s of this.sessions.values()) {
       const start = fightingBodies.get(s.pubkey);
       if (start && start.deaths === s.deaths && (start.fighting || this.inCombat(s))) {
-        exhaustion.exert(s.exhaustion!, start.weight);
+        exhaustion.exert(s.exhaustion!, start.weight, this.wearsTrait(s, SIG.longShift) ? legendary.SIG_SWING_MULT : 1); // SIGNATURE: the long shift
         this.sendStatus(s);
       }
     }
@@ -6250,6 +6307,7 @@ export class ZoneDO implements DurableObject {
 
     // The other nomad takes its next step, or puts its hand out (wanderer.ts).
     wanderer.tickWanderer(this, now);
+    unthank.tick(this, now); // the town goes about its day
     // The vultures come to wait on whoever is badly hurt (ai.vulturesWait).
     ai.vulturesWait(this, now);
     // A man-hunter, hungry, goes looking for a nomad (manhunter.ts).
@@ -6522,6 +6580,7 @@ export class ZoneDO implements DurableObject {
         // A still-bleeding thing doesn't knit up; the wound has to clot first.
         if (!creature.bleedTicks) creature.hp = Math.min(tmpl.max_hp, creature.hp + CREATURE_HEAL_PER_MIN * tickMins);
         if (creature.hp >= tmpl.max_hp) creature.phase = 0; // whole again, seated again
+        if (goodleave.lies(creature)) continue; // lying among the dead: nothing shows him
         // A scavenger standing on the dead eats first of all — and drags off
         // any gear left lying where a body fell.
         if (eatsCarrion(creature.templateId)) { ai.feedsOnDead(this, creature, false); if (haulsLoot(creature.templateId)) ai.scavengerScoops(this, creature); ai.mourns(this, creature, now); }
@@ -6584,9 +6643,9 @@ export class ZoneDO implements DurableObject {
         // The summer people dance the last night's circle, on some nights.
         ai.summerDance(this, creature, now);
         // ...and everything else performs the one habit it has, when watched.
-        ai.mobHabit(this, creature, now);
+        if (!goodleave.atWork(creature) && !wildPlaces.busy(creature)) ai.mobHabit(this, creature, now);
         // ...and, now and then, what it is about while you stand there.
-        ai.mobPresence(this, creature, now);
+        if (!goodleave.isTownsman(creature.templateId) && !wildPlaces.busy(creature)) ai.mobPresence(this, creature, now); // they have their own business (goodleave.ts)
         // ...and the small things the animals do (beats.ts).
         beats.act(this, creature, now);
         // ...and the rag-and-bone man decides he likes the look of your pack.
@@ -7077,6 +7136,8 @@ export class ZoneDO implements DurableObject {
       const q = draw(QUARTER_AMBIENCE[quarter] ?? []);
       if (q) return q;
     }
+    const voice = voiceOf(roomId); // the forest, the lake, the quarry and the mine up the north road
+    if (voice) return draw(PLACE_VOICES[voice]!);
     // A region with no pool of its own simply has nothing to say — better a
     // quiet band than the dungeon's drips leaking into a wood. Add lines to
     // AMBIENCE and it starts breathing.
@@ -7264,14 +7325,16 @@ export class ZoneDO implements DurableObject {
         if (age < 10 * 60_000) lines.push(`A trail of blood drops crosses ${ground}, bright and fresh — something wounded passed through, and not long ago.`);
         else lines.push(`A dotted line of blood, going dark, crosses ${ground} — something wounded passed this way.`);
       } else if (t.kind === "remains") {
-        if (age < 10 * 60_000) lines.push(`Broken remains litter ${ground}, still settling.`);
+        const own = notBone.left(t.id, age < 3 * 3_600_000);
+        if (own) lines.push(own);
+        else if (age < 10 * 60_000) lines.push(`Broken remains litter ${ground}, still settling.`);
         else if (age < 3 * 3_600_000) lines.push("Broken remains lie scattered here.");
         else lines.push("Old remains, long picked over.");
       } else if (t.kind === "scraps") {
         if (age < 3_600_000) lines.push(`Fresh gnawed scraps litter ${ground}.`);
         else lines.push("Gnawed scraps rot quietly where they fell.");
       } else if (t.kind === "rest") {
-        if (age < 3_600_000) lines.push(pick(REST_TRACE[region] ?? REST_TRACE.upper!));
+        if (age < 3_600_000) lines.push(pick(REST_TRACE[wordsOf(roomId, region) as Region] ?? REST_TRACE.upper!));
         else lines.push("Someone rested here, a while back.");
       } else if (t.kind === "track") {
         lines.push(clues.trackLine(t, age));
@@ -7281,6 +7344,7 @@ export class ZoneDO implements DurableObject {
         else if (age < 36 * 3_600_000) lines.push("Old bear sign: a trodden bed of bracken gone flat and dry, dung darkening by it, and claw marks scored deep.");
         else lines.push("A bear used this place a while ago. The bed has sprung back; the claw marks have not.");
       } else if (t.kind === "passage") {
+        if (LAKE_ROOMS.has(roomId)) continue; // a boat leaves no prints
         lines.push(passageLine(this, roomId, region, age));
       }
     }
@@ -7491,7 +7555,7 @@ export class ZoneDO implements DurableObject {
           if (idx !== -1) { floor.splice(idx, 1); changed = true; }
           if (silent) return;
           if (corroding) this.roomFeed(roomId, `${cap(t.name)}, left lying where the verdigris-thing has been, has bloomed green and flaked away to nothing.`, undefined, false);
-          else this.roomFeed(roomId, `${cap(t.name)}, left lying on ${groundWord(this.regionOf(roomId), roomId)}, has gone to ruin — the ground takes what nobody comes back for.`, undefined, false); // housekeeping stays off the relay, like every other decay
+          else this.roomFeed(roomId, `${cap(t.name)}, left lying on ${groundWord(this.regionOf(roomId), roomId, true)}, has gone to ruin — the ground takes what nobody comes back for.`, undefined, false); // housekeeping stays off the relay, like every other decay
         };
         // The copies lying under the top one rust on their own wear (B26), and
         // one that rusts through leaves the stones by itself.
@@ -7730,11 +7794,11 @@ export class ZoneDO implements DurableObject {
       // axe spins from your grip and IT cracks against the stone". Cut at the
       // full stop instead, and compute the landing ONCE so the room and the
       // fumbler are told about the same event in the same words.
-      const land = cap(throwLand(this.regionOf(session.roomId), "it"));
+      const land = cap(throwLand(wordsOf(session.roomId, this.regionOf(session.roomId)) as Region, "it", session.roomId));
       this.send(session, `Your swing goes wide — ${weapon.tmpl.name} spins from your grip. ${land}.`
         + (weapon.carried.serial !== null ? " The seal cracks where it lands." : ""), "fumble");
       this.roomFeed(session.roomId, `${session.name}'s weapon spins from their grip. ${land}.`, session.pubkey, false);
-      this.roomSound(session.roomId, metalFall(this.regionOf(session.roomId)));
+      this.roomSound(session.roomId, metalFall(wordsOf(session.roomId, this.regionOf(session.roomId)) as Region, session.roomId));
       this.creatureNoise(session.roomId);
       this.refreshRoomCtx(session.roomId);
     } else {
@@ -7831,7 +7895,7 @@ export class ZoneDO implements DurableObject {
               `${cap(tmpl.name)} falls — and does not rise. It is over.`,
               `You end ${tmpl.name}. The weight of the deep shifts, somewhere far below.`])
       : HOLLOW.has(tmpl.id)
-      ? pick([`${cap(tmpl.name)} comes apart in a clatter of loose bone.`,
+      ? pick(notBone.falls(tmpl.id, tmpl.name) ?? [`${cap(tmpl.name)} comes apart in a clatter of loose bone.`,
               `You shatter ${tmpl.name}; the pieces go still.`,
               `${cap(tmpl.name)} folds, and is only bones again.`,
               `The light goes out of ${tmpl.name} and it drops in a heap.`])
@@ -7898,7 +7962,7 @@ export class ZoneDO implements DurableObject {
     return items.filter((c) => !held.has(c.rowId));
   }
 
-  private async onCreatureDeath(killer: Session, creature: Creature, tmpl: MobTemplate, killLine?: string, vital = false): Promise<void> {
+  public async onCreatureDeath(killer: Session, creature: Creature, tmpl: MobTemplate, killLine?: string, vital = false): Promise<void> {
     // KILL THE SINGER MID-SONG AND THE SONG DOES NOT END — it stops, and the
     // things standing to it are never told. They hold the pose they were in,
     // facing a silence, until something else moves them. (The held clock is
@@ -7926,6 +7990,9 @@ export class ZoneDO implements DurableObject {
     ai.offTheBody(this, creature); // killed at a meal: what it had not eaten goes back on the body (B57)
     this.creatures.delete(creature.id);
     this.markSimDirty();
+    goodleave.fell(this, creature);
+    wildPlaces.fell(this, creature, killer); // a doe or a beater, and the Huntsman hears of it (wild-places.ts)
+    tollmen.fell(this, creature); // a man of the bridge, or its holder and his box (tollmen.ts)
     if (creature.templateId === RAT_KING) ratking.fell(this); // its rats go leaderless (ratking.ts)
     if (creature.templateId === WHITE_ROE) whiteroe.slain(this, killer); // the wood turns on its killer (whiteroe.ts)
     if (creature.templateId === FEVER_RAT) events.feverLifts(this, creature.home); // its graves' fever goes with it (feverrat.ts)
@@ -8014,6 +8081,12 @@ export class ZoneDO implements DurableObject {
       const band = this.regionOf(creature.roomId);
       if (band === "mountain") {
         this.roomFeedBands(MOUNTAIN_HEARD_BANDS, `High up, something stops — a sound the mountain has always made ends, and the quiet that comes after it is a different quiet: ${tmpl.name} has fallen.`, undefined, false);
+      } else if (creature.templateId === HUNTSMAN) {
+        this.roomFeedBands(new Set(["north"]), `Away under the trees a horn starts, and stops in the middle: ${tmpl.name} has fallen.`, undefined, false, "fall");
+      } else if (band === "north") {
+        this.roomFeedBands(new Set(["north"]), `Down at the river somebody shouts, and then nobody does: ${tmpl.name} has fallen.`, undefined, false, "fall");
+      } else if (band === "goodleave") {
+        this.roomFeedBands(new Set(["goodleave"]), `Something heavy goes down on the lead of the High Floor, and after it there is no sound up there at all: ${tmpl.name} has fallen.`, undefined, false, "fall");
       } else if (SURFACE_BANDS.has(band)) {
         this.roomFeedBands(SURFACE_BANDS, `Somewhere out under the trees, a cry goes up and is not answered: ${tmpl.name} has fallen.`, undefined, false, "fall");
       } else {
@@ -8325,6 +8398,7 @@ export class ZoneDO implements DurableObject {
     light.saveWell(this, victim); // a lantern falls shuttered, with what it had not burned
     victim.litUntil = undefined; victim.litSource = undefined; victim.litRow = undefined; victim.torchWarned = undefined;
     victim.buying = undefined; // death ends any open trade; the counter clears
+    wildPlaces.died(victim); // nor chalk in the eyes, or an armful of beans (wild-places.ts)
     victim.seizedBy = undefined; victim.draggedRooms = 0; // no grip holds the dead: the gate is not on the rope (B40)
     trade.cancelDealForSession(this, victim); // and any open deal with another wanderer
     dice.endGamesFor(this, victim.pubkey); // a dead hand plays no bones — nothing staked changes hands
@@ -8388,7 +8462,7 @@ export class ZoneDO implements DurableObject {
       onBody.length > 0
         ? `${victim.name} is slain by ${slayer}. The body stiffens where it falls, the hands locked round everything it carried.`
         : scattered.length > 0
-        ? `${victim.name} is slain by ${slayer}. Their pack scatters across ${groundWord(this.regionOf(fell), fell)}${hadSealed ? " — cracked seals glitter among the spill" : ""}.`
+        ? `${victim.name} is slain by ${slayer}. Their pack scatters across ${groundWord(this.regionOf(fell), fell, true)}${hadSealed ? " — cracked seals glitter among the spill" : ""}.`
         : `${victim.name} is slain by ${slayer}.`,
     );
     if (slayerName) this.roomFeed(fell, `${slayerName} stands over the body.`, victim.pubkey, false);
@@ -8430,7 +8504,7 @@ export class ZoneDO implements DurableObject {
       ]) + (home.barred ? " The bar is in its sockets." : " There is no bar in the sockets, and the doorway is a doorway."),
     ].join("\n") : slayerName ? pick([
       `${slayerName} kills you.\nDarkness. Then the gate, again.`,
-      `${slayerName} puts you down on ${groundWord(this.regionOf(fell), fell)}.\nThe dark takes you — and gives you back at the gate.`,
+      `${slayerName} puts you down on ${groundWord(this.regionOf(fell), fell, true)}.\nThe dark takes you — and gives you back at the gate.`,
       `The last thing you see is ${slayerName}, already stooping for your pack.\nThen cold air, and the gate, and breath again.`,
     ]) : tmpl ? pick([
       `${cap(tmpl.name)} kills you.\nDarkness. Then the gate, again.`,
@@ -8789,7 +8863,7 @@ export class ZoneDO implements DurableObject {
         // used to give one identical generic line in the dark, so the region you
         // get lost in was also the one where being blind told you nothing at all
         // about which part of it you were blind in.
-        const own = DARK_TOUCH[room.id] ?? QUARTER_DARK[MAP_QUARTERS[room.id] ?? ""];
+        const own = DARK_TOUCH[room.id] ?? QUARTER_DARK[MAP_QUARTERS[room.id] ?? ""] ?? PLACE_DARK[voiceOf(room.id) ?? ""];
         const touch = own ? ` ${own}` : "";
         // THE NORTHERN LIGHTS STILL SHOW (rome, 2026-11-15: pitch black, and the picture
         // had the aurora in it). On the sky the page draws them in (a clear night,
@@ -8823,7 +8897,7 @@ export class ZoneDO implements DurableObject {
     // what lies on it - was being read out indoors. Inside, the house speaks
     // instead, and the ground's lines wait for 'out'.
     const indoors = den.interiorDescription(this, session);
-    const lines = full ? [title, indoors || room.description] : [title];
+    const lines = full ? [title, indoors || wildPlaces.roomText(this, room.id, goodleave.roomText(this, room))] : [title];
     // WHO LIVES HERE (mig 162). A holding says how it stands as part of the room
     // rather than as something you have to ask for — an empty roof advertises
     // itself, an occupied one names its holder, and a barred door is visible
@@ -8989,7 +9063,7 @@ export class ZoneDO implements DurableObject {
 
     // The cave as it is now: a choked way, a closed slab, the wood's rain standing in it (cave-shift.ts).
     if (!indoors) {
-      lines.push(...caveShift.lookLines(this, room.id));
+      lines.push(...caveShift.lookLines(this, room.id), ...goodleave.lookLines(this, room.id), ...goodleave.roomLines(this, room.id), ...wildPlaces.lookLines(this, room.id));
       // ...and the sea over the way on, by the same test the step uses (2026-12-07)
       for (const e of world.exits.get(room.id) ?? []) if (events.seaShut(this, e.to_room)) lines.push(`${LORE_LINE}The way ${e.dir} is under the sea, moving, with the reed tops combing through it.`);
       lines.push(...worldwork.lookLines(this, room.id)); // the bear's marks, the boars' rooting (worldwork.ts)
@@ -9055,7 +9129,7 @@ export class ZoneDO implements DurableObject {
       if (itemized || loose.length <= FLOOR_ITEMS_BRIEF) {
         for (const l of loose) lines.push(l);
       } else if (loose.length) {
-        lines.push(`Loot lies scattered across ${groundWord(this.regionOf(room.id), room.id)} — ${loose.length} things in all. ('look' to pick them out.)`);
+        lines.push(`Loot lies scattered across ${groundWord(this.regionOf(room.id), room.id, true)} — ${loose.length} things in all. ('look' to pick them out.)`);
       }
       // A CORVID NEST, and what is in it. Only the THREE fixed pools (RAVEN_NEST_ROOMS)
       // can hold a nest — every corvid in the world carries to the nearest of
@@ -9130,7 +9204,7 @@ export class ZoneDO implements DurableObject {
       // In fog the tell already says "you cannot read it" — so the glance must
       // not then hand over its exact wounds and its haul in the same breath.
       const fogged = events.foggy(this, room.id);
-      const redEyes = isBloodMoon() && HOLLOW.has(creature.templateId) ? BLOOD_MOON_EYES_ROOM : "";
+      const redEyes = isBloodMoon() && HOLLOW.has(creature.templateId) && !notBone.blank(creature.templateId) ? BLOOD_MOON_EYES_ROOM : "";
       lines.push(`${cap(t.name)} is here${fogged ? "" : this.bearsClause(creature)}${tell ? `, ${tell}` : ""}${fogged ? "" : redEyes}.${!fogged && creature.hp < t.max_hp ? ` (${this.condition(creature)})` : ""}`);
     }
     // THE DEAD ON THE GROUND, named (2026-11-10: a look said only that something
@@ -9163,6 +9237,7 @@ export class ZoneDO implements DurableObject {
     }
     const other = indoors ? "" : wanderer.roomLine(this, room.id);
     if (other) lines.push(other);
+    if (!indoors) lines.push(...bridge.roomLines(this, room.id), ...unthank.roomLines(this, room.id)); // the bridge, and the people of Unthank
     return lines.join("\n");
   }
 
@@ -9176,6 +9251,8 @@ export class ZoneDO implements DurableObject {
     const f = creature.hp / tmpl.max_hp;
     // Bone doesn't scratch or bleed toward death — it chips, cracks, and comes
     // apart. The HOLLOW read their damage in their own material.
+    const own = notBone.state(tmpl.id, f); // ...and mud, straw and drowned flesh in theirs
+    if (own) return own;
     if (HOLLOW.has(tmpl.id)) {
       if (f >= 1) return "whole";
       if (f > 0.66) return "chipped";
@@ -9291,8 +9368,9 @@ export class ZoneDO implements DurableObject {
   }
 
   // PvE convenience: the mob has no client, so only the killer's side is read.
-  public playerVitalsVerb(weapon: { tmpl: ItemTemplate } | null | undefined, name: string): string {
-    return this.vitalsHit(this.pickVitals(weapon), name);
+  public playerVitalsVerb(weapon: { tmpl: ItemTemplate } | null | undefined, tmpl: MobTemplate): string {
+    const own = notBone.ends(tmpl.id); // chalk has no throat (not-bone.ts)
+    return this.vitalsHit(own ? { hit: pick(own) } : this.pickVitals(weapon), tmpl.name);
   }
 
   // Carried loot lives ON the holder. An elite spawns bearing its gear (or not)
@@ -9495,6 +9573,7 @@ export class ZoneDO implements DurableObject {
   // in your hand finds it; so does a fight. The roll is per player and per ten
   // minutes, so two looks agree with each other.
   public mossUnseen(creature: Creature, session: Session): boolean {
+    if (goodleave.lies(creature)) return true; // among the dead, and counted with them (goodleave.ts)
     const spot = MOSS_SPOT[creature.templateId];
     if (spot === undefined || creature.target || this.carriesLight(session)) return false;
     const now = Date.now();
@@ -10166,6 +10245,7 @@ export class ZoneDO implements DurableObject {
         JSON.stringify({
           v: 0,
           t: "status",
+          rid: session.roomId, // as the ctx frame has it: whose row of creatures the page is holding
           name: session.name,
           named: session.named ? 1 : 0,
           hp: wholeHp(session.hp),
@@ -10594,6 +10674,8 @@ export class ZoneDO implements DurableObject {
     for (const c of this.creatures.values()) {
       if (c.target || c.roomId === sourceRoomId) continue;
       if (!ai.roomFor(this, sourceRoomId, c.templateId)) continue; // too big for what space is left
+      if (goodleave.isTownsman(c.templateId)) continue; // they go by their own ears (goodleave.ts)
+      if (wildPlaces.ownBusiness(c.templateId)) continue; // so do these (wild-places.ts)
       if (c.asleep) continue; // a sleeper doesn't hear the next room over (same-room noise has its own wake roll)
       if (c.traits?.includes("stone-deaf")) continue; // hears nothing (wild-traits.ts)
       const tmpl = world.mobTemplates.get(c.templateId)!;
@@ -10830,7 +10912,7 @@ export class ZoneDO implements DurableObject {
   public feedKill(killer: string, tmpl: MobTemplate, vital: boolean): string {
     if (vital) return cap(pick(FEED_VITAL).replaceAll("{k}", killer).replaceAll("{n}", tmpl.name));
     const kind = HOLLOW.has(tmpl.id) ? "hollow" : DROWNERS.has(tmpl.id) ? "drowner" : "plain";
-    return cap(pick(FEED_KILL[kind]).replaceAll("{k}", killer).replaceAll("{n}", tmpl.name));
+    return cap(pick(notBone.crowd(tmpl.id) ?? FEED_KILL[kind]).replaceAll("{k}", killer).replaceAll("{n}", tmpl.name));
   }
   public feedProc(pool: string[], actor: string, target: string): string {
     return cap(pick(pool).replaceAll("{a}", actor).replaceAll("{t}", target)); // replaceAll: a pool line may name {t} twice

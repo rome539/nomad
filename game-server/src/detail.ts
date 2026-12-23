@@ -45,6 +45,12 @@
 // It is the second paragraph the room did not have space for. Everything a
 // feature says has to be true of a player who never types `look` at all.
 
+import { LEAVE_LOOKS } from "./goodleave-life";
+import { WILD_LOOKS } from "./places-life";
+import { NORTH_LOOKS } from "./north-looks";
+import { PLACES_LOOKS, PLACES_COMMON } from "./north-places-looks";
+import { voiceOf } from "./north-places";
+
 export type FeatureTable = Record<string, string>;
 
 // Things that exist everywhere, answered honestly and briefly. This is the
@@ -261,11 +267,52 @@ export const REGION_FEATURES: Record<string, FeatureTable> = {
     "corpse|body|dead|remains":
       "Nothing down here tidies the dead away but the rats, and the rats are slow and thorough. What they leave, the cold keeps.",
   },
+  // ---- the north road (2026-12-22) ----------------------------------------
+  // Heath, downs, plough, common and levels: only what holds on all of them.
+  north: {
+    "road|paving|stones|kerb":
+      "Where the old stone shows it is good stone, set on edge by people who meant it to last, and it has lasted. It is the people who went another way.",
+    "turf|grass":
+      "Short and springy where things feed on it, long where they do not. Most of the paths in this country are only places where the grass has been trodden out of the habit of growing.",
+    "ling|heather|heath":
+      "Brown and wiry, knee-high, and older in the stem than it looks. It closes over a path in a few summers if nobody uses it, and there are paths here it has not closed.",
+    "chalk|flint|flints":
+      "White chalk with black flint in it, one soft and the other sharp. They have built with both, and mended with both, and the chalk comes off on everything.",
+    "bank|banks|ditch|dyke":
+      "Somebody dug it with a spade and somebody else went on digging. There is a great deal of that here: long low lines across the country, saying whose side was whose.",
+    "sky|cloud|clouds":
+      "There is a lot of it. The country is low and open, and the weather can be watched coming for a long time before it gets here.",
+    "wind|air":
+      "It has come a good way with nothing to stop it, and leans on you a little, and goes on east.",
+    "goodleave|hill|town":
+      "The town on the hill is walls all the way up, one tier over another, to a flat top. The town in the fields is one street, and that is the one with smoke.",
+    "corpse|body|dead|remains":
+      "What dies out here is gone over by whatever finds it first, and there is always something. The town buries its own, with the name.",
+  },
+  // ---- Goodleave (2026-12-22) ---------------------------------------------
+  goodleave: {
+    "cord|cords|rope|ropes|knot|knots":
+      "There is no end of it: window cord, bell rope, washing line, strips of sheet. The knots are all good ones. Whoever tied them had time, and tied each as if it were the only one.",
+    "door|doors|handle|handles":
+      "The doors of Goodleave are sound and heavy and most of them are shut. A good many are tied, and it takes some looking to see which side they were tied from.",
+    "beam|beams|timber|timbers|post|posts":
+      "Oak, for the most part, and a lot of it has been something else first. New timber stands on old wall and old wall on older, each of them carrying more than it was cut for.",
+    "wall|walls|stone|brick":
+      "Big stones low down, small ones over them, then brick, then board. The town could not go out past its own wall, so it went up, and the wall went up with it.",
+    "dust":
+      "Thick, and soft, and grey. It lies as it fell in most places. In some it does not.",
+    "smell|air":
+      "Lamp oil, old straw, cord, and cold stone. Nothing has been cooked here for a long time.",
+    "corpse|body|dead|remains":
+      "They were laid straight and covered, all the ones that somebody was left to see to. That was not all of them.",
+  },
 };
 
 // The specific. Room-keyed, checked first, and every entry here is a noun that
 // the room's OWN description already put in front of the player.
 export const ROOM_FEATURES: Record<string, FeatureTable> = {
+  ...NORTH_LOOKS, // the north road and Goodleave (north-looks.ts)
+  ...PLACES_LOOKS, // the six places off the road (north-places-looks.ts)
   // ======================= THE NEW GROUND (2026-10-19) ===================
   // The Old Growth (mig 309).
   "the-ward-oak": {
@@ -1803,6 +1850,16 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
   "the-toll-board": {
     "toll board|board|figures|numbers":
       "A board on two posts, boarded and battened and painted, and the paint has gone except where it was thickest, which was the numbers. What survives is a column of figures with nothing to say what they were for. Somebody has scratched a fifth line under the last one, freehand, and doubled it.",
+  },
+  // THE NORTH ROAD'S TWO RECORDS (2026-12-22): the reeve's book, and the page the
+  // vestry left ruled. The rest of the country's close looks go beside them.
+  "unthank-reeves-house": {
+    "book of deaths|book|deaths|shelf":
+      "A thick book on a shelf by itself, its spine mended with a strip of good leather. Every page is names, one to a line, with a place beside each, in the hands of one reeve after another. Nobody is put down as a stranger. Where a name could not be found out, the line has been left, with room enough for one.",
+  },
+  "the-vestry": {
+    "register|page|pages|book|table":
+      "Births down the left side, burials down the right, a page to a year. For a long time the two sides keep about level. Then the right side fills and the left does not, and then both stop, at the foot of a page. The next has been ruled up in the same neat hand.",
   },
   // THE RECORDS THAT HAD NO CLOSE LOOK (rome, 2026-11-02): the deep's, the
   // waste's and the road's, each read with its region's record under it
@@ -7796,7 +7853,7 @@ const COMMON_NEEDS: Record<string, RegExp> = {
 export function lookFeature(roomId: string, region: string, arg: string, roomText?: string): string | null {
   const tables: (FeatureTable | undefined)[] = [
     ROOM_FEATURES[roomId],
-    REGION_FEATURES[region],
+    PLACES_COMMON[voiceOf(roomId) ?? ""] ?? REGION_FEATURES[region], // the forest, lake, quarry and mine have their own
     COMMON_FEATURES,
   ];
   for (const table of tables) {
@@ -9119,6 +9176,14 @@ export const MOB_LORE: Record<string, string> = {
   "oystercatcher": "The bird is not the threat and was never going to be. It is the ANNOUNCEMENT. Black and white and built out of two straight lines, running ahead of you along the tideline, stopping, running again — and at some distance it privately settles on, it goes up screaming and does not stop, and everything on a mile of open gravel is told where you are and which way you are facing. The ford is the safe crossing. This is the price of the safe crossing.",
   "bittern": "It is within ten feet of you. It has been within ten feet of you for a while. It is pointing straight up, striped precisely like the reed it is standing in, and swaying — and this is the part that undoes people — at the reed's rate, not its own. You will not find it by looking, because looking is the thing it is built to defeat. You will find it when it decides the distance is wrong, and it comes out of the stems at the height of your face.",
   "fen-viper": "It does not want this. Read the animal honestly and that is the only conclusion available: it is coiled on the one dry plank in a hundred yards of water, it has nowhere to go that is not water, and you are standing on the plank. Everything that happens next happens because two things that would both rather be elsewhere are on the only piece of dry wood in the marsh. What it leaves in you outlasts the encounter by a considerable margin.",
+  // THE NORTH ROAD (2026-12-22)
+  ...LEAVE_LOOKS, // Goodleave (goodleave-life.ts)
+  ...WILD_LOOKS, // the hunting forest and the downs (places-life.ts)
+  "hookman": "The pole is twice his height, ash, with a cooper's hook on one end and an iron foot on the other. It was made for getting logs out of a river. His coat is sailcloth, off something that sank. He is not angry with you. He looks at you the way a man looks at a gate, to see how it opens.",
+  "the-old-hookman": "He has been at this longer than the rest of them and has all the scars on one side, the side he keeps toward people. Two fingers of the lower hand are gone and the pole has worn to fit what is left. He does not swing it much. He waits, and then he has hold of something, and then he does not let go.",
+  "the-bridge-holder": "He would be a big man without the coat, which is three coats. The pole across his knees is a bridge timber cut down, with the longest hook you have seen let into the end and pinned the way the beams were pinned. There is a box by him with a rope handle. He did not build the bridge and he did not break it. He was only the first to see what a broken one was worth.",
+  "gaze-hound": "It is built out of legs and lungs and there is nothing on it that does another job. The head is narrow and carried high, because it does not smell for a thing, it looks for it. There is a worn ring in the coat of the neck where a collar sat for years. Somebody kept these, and ran them, and was proud of them.",
+  "the-pale-courser": "Taller than the others by a hand, and the no-colour of dry grass, with pale eyes that hold what light there is. The scars on it are all on the chest and the face. Nothing has ever caught it from behind.",
   "marsh-hound": "Watch the pattern, not the dog. It is quartering — working the ground in overlapping arcs, nose down, ears up, covering everything and covering it once. That is taught. Somebody taught it, with a whistle and a great deal of patience, and then that somebody stopped existing, and the dog kept the method and lost the point of it. It is still searching the marsh very thoroughly. It no longer has anything it is searching for, which means what it finds will do.",
   "a-lymer": "A lymer was the finding-hound, run ahead of the pack on a line: silent, slow, and certain. It does not bay and it does not quarter, because both of those are for dogs that have not found anything yet. If you can see it, it has been on you for some time.",
   "wrack-crab": "There is never one. That is the entire natural history of the animal and it is the only part worth knowing. Move the weed and you find out how many there were, and the number is not the one you had in mind, and each of them is two hands across with a claw that shuts on a tendon and goes on shutting after the crab has stopped caring.",
@@ -9303,6 +9368,12 @@ export const DOOR_ARC_LINES: Record<string, string> = {
   cold: "It is cold enough out there to matter.",
   tide: "The water is rising in the deep.",
   crows: "The crows are up over the keep and will not settle.",
+  market: "It is market day in a town on the north road.",
+  townwakes: "There are people up and about in a town that tied its gates.",
+  bighunt: "There are horns in the north, and something very big is running from them.",
+  bigraid: "Every farm in the north has its door barred tonight.",
+  moundsopen: "In the north there are old graves standing open, and nobody in them.",
+  lakeice: "A lake in the north has frozen from shore to shore.",
 };
 
 // How deep the door's reckoning goes. The modal shows a PAGE of ten and pages

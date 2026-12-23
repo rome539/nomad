@@ -1,0 +1,514 @@
+# THE DOWNS. Open chalk and turf, with mounds older than either town.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+
+## the-cattle-stance | attachment
+!existing
+> east the-stance-bank
+
+## the-deep-ruts | attachment
+!existing
+> west the-rutted-edge
+
+## the-dug-earth | attachment
+!existing
+> north the-raw-earth
+
+## the-camp-graves | attachment
+!existing
+> west the-graves-edge
+
+## the-hills-skirt | The Hill's Skirt
+The downs begin again where the hill under Goodleave leaves off, and the slope eases, and the turf is short and close. Everything the town threw off its wall came to rest along this line. Oyster shells, mostly, and broken dishes of a very good make.
+> south the-mound-side
+> east the-chalk-scar
+
+## the-chalk-scar | The Chalk Scar
+The turf has slipped here and left the chalk bare, in a white scoop that can be seen for miles. Nothing has healed over it. The edges have been picked at by hooves and by weather, and it is a little wider than it was meant to be.
+> south the-hare-forms
+> west the-hills-skirt
+> east the-wind-bent-thorn
+
+## the-wind-bent-thorn | The Wind-Bent Thorn
+One hawthorn, grown entirely sideways. The trunk goes up to the height of a knee, changes its mind, and runs along the ground for three yards. All its leaves are at the far end. A great many things have rubbed against it.
+> south the-open-down
+> west the-chalk-scar
+> east the-worn-turf
+
+## the-worn-turf | The Worn Turf
+The grass gives out over a patch the size of a threshing floor, and the ground is as hard and pale as a plate. There is no path to it or from it. The whole of it has been worn by something going round.
+> south the-long-view
+> west the-wind-bent-thorn
+> east the-lark-ground
+
+## the-lark-ground | The Lark Ground
+Rough, tussocky grass that has never been grazed as close as the rest. Small cups of woven bent are hidden in the feet of the tussocks, dozens of them, last year's and older. You find them mostly by nearly treading on them.
+> south the-white-path
+> west the-worn-turf
+
+## the-cropped-bowl | The Cropped Bowl
+A round shallow bowl in the hill, cropped as smooth as the inside of a hat. Whatever is said at one side is heard at the other. Little pellets lie all over it, fresh ones on old ones on older.
+> south the-crossing-paths
+> east the-grass-terraces
+
+## the-grass-terraces | The Grass Terraces
+The slope goes down in steps, long and low and all of a height, too regular to have made themselves. Somebody ploughed this hill once, along and not up. The steps have been in grass since before there was anyone to ask.
+> south the-blind-combe
+> west the-cropped-bowl
+> east the-pale-ridge
+
+## the-pale-ridge | The Pale Ridge
+A spine of the down where the soil is no thicker than a blanket. The grass on it is thin and silvery and lies over in one direction. From up here there is nothing to be seen that has a straight edge, except the town.
+> west the-grass-terraces
+> east the-butterfly-bank
+
+## the-butterfly-bank | The Butterfly Bank
+A bank of warm short turf, stitched all over with thyme and trefoil and little yellow rock-roses. The ants have built it up into soft green cushions. Each has a flat place on top, and you would not be the first to sit on one.
+> south the-barrow-path
+> west the-pale-ridge
+> east the-broken-chalk
+
+## the-broken-chalk | The Broken Chalk
+Lumps of chalk as big as loaves have been rolled into a line along the slope, and spaced. The line runs out after a dozen. Whatever it was to be, it was meant to be seen from a long way off by somebody standing where the road is.
+> south the-long-mound
+> west the-butterfly-bank
+
+## the-lone-mound | The Lone Mound
+A green mound as high as a house, standing by itself, with nothing near it. In its side is a doorway of three stones that a man would have to stoop for. The grass is worn away on the sill, and the worn place is worn outward.
+> south the-stance-bank
+> east the-mound-side
+
+## the-mound-side | The Mound Side
+The ground swells gently on one side toward the big mound, and all the paths bend round to give it room. Nobody has ever ploughed up to it. There is a strip left, a dozen yards wide, that even the thistles seem to respect.
+> north the-hills-skirt
+> south the-short-cut
+> west the-lone-mound
+> east the-hare-forms
+
+## the-hare-forms | The Hare Forms
+Long grass, with neat narrow hollows pressed in it, each fitted to the back end of a hare. They all face down the slope. In the newest the grass is still slowly standing up again, blade by blade.
+> north the-chalk-scar
+> west the-mound-side
+> east the-open-down
+
+## the-open-down | The Open Down
+There is nothing here but grass. It goes up a little and it goes down a little and it goes on. The only thing to walk toward is wherever you were already going, and it does not seem to get any nearer.
+> north the-wind-bent-thorn
+> south the-ring-ditch
+> west the-hare-forms
+> east the-long-view
+
+## the-long-view | The Long View
+The down drops away and lays the country out below, the camp and its scars, the fortress on its rock, and the strip beyond that. The road is a hair. There is a flat stone at the best of the view with a game of some sort scratched on it.
+> north the-worn-turf
+> south the-sunning-stones
+> west the-open-down
+> east the-white-path
+
+## the-white-path | The White Path
+Feet have cut through the turf to the chalk here and made a path of it, white as a bandage. It wanders. It was made by people with no need to hurry, or by animals, who are never in the wrong place to begin with.
+> north the-lark-ground
+> south the-grass-sea
+> west the-long-view
+> east the-cowslip-slope
+
+## the-cowslip-slope | The Cowslip Slope
+A damp fold where the grass is lusher and the leaves of cowslips lie flat to the ground in hundreds. Someone has been along with a basket and a small knife. They took one in three, and left the rest to come again.
+> south the-lower-slope
+> west the-white-path
+> east the-crossing-paths
+
+## the-crossing-paths | The Crossing Paths
+Five or six paths meet on a bare shoulder of the down, and none of them is wider than a plate. A cairn has been started at the middle, only a few stones. One is a door hinge, and one is a tooth.
+> north the-cropped-bowl
+> west the-cowslip-slope
+> east the-blind-combe
+
+## the-blind-combe | The Blind Combe
+A little valley with steep sides that goes in and stops. The end of it is a wall of turf. Sound drops dead in here, and there are the bones of a pony up against the wall, a good while clean, still standing up in the ribs.
+> north the-grass-terraces
+> south the-combe-floor
+> west the-crossing-paths
+
+## the-barrow-path | The Barrow Path
+A straight track, sunk by a foot, runs along the crest toward a long low mound against the sky. It was made to be walked slowly. There are stones along both sides at even distances, all fallen, and all fallen inward.
+> north the-butterfly-bank
+> south the-mound-foot
+> east the-long-mound
+
+## the-long-mound | The Long Mound
+A mound sixty paces from end to end, high and broad at one end and dying away to nothing at the other. At the high end two slabs stand with a third across them. Behind them it goes in further than the light does.
+> north the-broken-chalk
+> south the-yellow-turf
+> west the-barrow-path
+> east the-rutted-edge
+
+## the-rutted-edge | The Rutted Edge
+The army turned its carts on the edge of the down here, and cut it to pieces. The ruts have grassed over into long green waves, very awkward to walk on. A linchpin lies in the bottom of one, rusted to the shape of a twig.
+> south the-quaking-grass
+> west the-long-mound
+> east the-deep-ruts
+
+## the-stance-bank | The Stance Bank
+A low bank along the side of the old drovers' stance, with the turf rubbed off the top by leaning. The down begins behind it. Somebody has pushed a row of clay pipes into the earth, stems down, one for each of a good many nights.
+> north the-lone-mound
+> south the-rabbit-banks
+> east the-short-cut
+> west the-cattle-stance
+
+## the-short-cut | The Short Cut
+A steep little path goes over the shoulder of the down and saves perhaps a quarter of a mile. It has been used by everybody who was late. In two places it has been so much used that it has become a gully, and there is a path round it.
+> north the-mound-side
+> south the-warren
+> west the-stance-bank
+
+## the-ring-ditch | The Ring Ditch
+A shallow ditch runs in a perfect ring, thirty paces across, with nothing in the middle. The grass in the ditch is a deeper green. There is one gap in it, toward the lone mound, and the turf in the gap is worn.
+> north the-open-down
+> south the-ringed-mound
+> east the-sunning-stones
+
+## the-sunning-stones | The Sunning Stones
+A spill of flat grey stones on a slope that catches all the warmth there is. They are cleaner than they should be. In the cracks between them there are shed skins, thin as onion, one of them as long as your arm.
+> north the-long-view
+> south the-far-side
+> west the-ring-ditch
+> east the-grass-sea
+
+## the-grass-sea | The Grass Sea
+The grass has been let grow here and stands to the thigh, and the whole hillside leans and shivers and stands up again. Paths close behind whatever makes them. A little way off is a parting that is still closing.
+> north the-white-path
+> west the-sunning-stones
+> east the-lower-slope
+
+## the-lower-slope | The Lower Slope
+The hill lets you down by degrees, with a flat place to stand between one steepness and the next. Molehills run along it in strings. The earth in them is black here, though the ground is white, and there are bits of burnt clay in it.
+> north the-cowslip-slope
+> south the-pony-ground
+> west the-grass-sea
+
+## the-combe-floor | The Combe Floor
+The bottom of a dry valley, flat and narrow, winding between slopes like the bed of a river. No river was ever in it. The grass is long and soft, and all the flints lie on the surface, sorted by size.
+> north the-blind-combe
+> south the-chalk-pool
+> east the-combe-mouth
+
+## the-combe-mouth | The Combe Mouth
+The dry valley opens here onto the wider down. Two banks come out from either side and nearly meet, with a gap for a gate and a post still standing. It was a good place to hold ponies in. The post is chewed.
+> south the-trampled-edge
+> west the-combe-floor
+> east the-mound-foot
+
+## the-mound-foot | The Mound Foot
+The paths come together below the long mound and go no nearer. A ring of burnt stones marks where fires were made. They faced the mound to sit at them, and there are scraps of bone about, not cracked for the marrow, but laid.
+> north the-barrow-path
+> south the-burnet-slope
+> west the-combe-mouth
+> east the-yellow-turf
+
+## the-yellow-turf | The Yellow Turf
+A patch of down where the grass is always thin and yellow and comes away in the hand. It is long, and narrow, and has square corners. Beside it there is another, and another, all lying the same way.
+> north the-long-mound
+> south the-graves-edge
+> west the-mound-foot
+> east the-quaking-grass
+
+## the-quaking-grass | The Quaking Grass
+Fine grass full of little hanging heads that shiver at nothing, so that the slope always seems to be about to do something. It stops dead at the ditch the army dug. On the other bank there is only dock, and nettles.
+> north the-rutted-edge
+> west the-yellow-turf
+
+## the-rabbit-banks | The Rabbit Banks
+A long sandy bank riddled from end to end. The holes run together, and fall in, and are dug again. The grass before them has been eaten down to a green nap, with one tall thistle left standing in it like a guest.
+> north the-stance-bank
+> south the-lower-warren
+> east the-warren
+
+## the-warren | The Warren
+Mound after mound of thrown-out chalk, grey and white, with holes between and beneath. The ground sounds hollow. Put a heel down hard and you can hear it answered, a quick double thump, from somewhere under your feet, and after that nothing.
+> north the-short-cut
+> south the-loose-burrows
+> west the-rabbit-banks
+> east the-nibbled-green
+
+## the-nibbled-green | The Nibbled Green
+The turf is like cloth. Not a stalk is standing for fifty yards around, only the flat rosettes of plants that have learned to keep their heads down. Little runs go off from it on all sides, each as clear as a chalk line.
+> south the-sand-scrape
+> west the-warren
+> east the-ringed-mound
+
+## the-ringed-mound | The Ringed Mound
+A round mound with a ring of stones set about its foot, waist high, leaning, a few of them missing. The doorway is on the far side from every path. A slab has been moved off it and stood to one side, with great care.
+> north the-ring-ditch
+> south the-standing-flint
+> west the-nibbled-green
+> east the-far-side
+
+## the-far-side | The Far Side
+The down goes over the shoulder here, out of sight of the town. The air is different, and the grass is longer. A rag has been tied to a stake, and the stake has been moved several times, a yard or so, always the same way.
+> north the-sunning-stones
+> south the-middle-down
+> west the-ringed-mound
+
+## the-pony-ground | The Pony Ground
+A broad level of good grass, grazed in patches, long here and short there, and heaped at the edges with old dung. Long hairs are caught in the thistles, brown and cream and black. The ground has been drummed as hard as a road.
+> north the-lower-slope
+> south the-bare-prints
+> east the-pony-path
+
+## the-pony-path | The Pony Path
+A path beaten by hooves to the width of one animal, going straight for water. It has been walked in single file so often that it is knee deep. Your own feet do not fit it very well.
+> south the-stubbed-thorns
+> west the-pony-ground
+> east the-chalk-pool
+
+## the-chalk-pool | The Chalk Pool
+A pond the colour of milk lies in a hollow of the chalk, trampled all round its edge into a white paste. It is cleaner than it looks. The deepest prints go in up to the hock and come out again the same side.
+> north the-combe-floor
+> south the-buzzards-post
+> west the-pony-path
+> east the-trampled-edge
+
+## the-trampled-edge | The Trampled Edge
+The ground above the pool is broken and pocked, and has dried in peaks as hard as brick. Everything that comes to drink stands here first and has a look round. There is a hump just the height for it.
+> north the-combe-mouth
+> west the-chalk-pool
+> east the-burnet-slope
+
+## the-burnet-slope | The Burnet Slope
+Dark red heads of burnet nod all over the slope on long wires. The grass between is thick with old seed. A track goes through it as wide as a pony, and here and there beside it, narrower, runs one that does not go in and out of the hollows.
+> north the-mound-foot
+> south the-dry-dip
+> west the-trampled-edge
+> east the-graves-edge
+
+## the-graves-edge | The Graves' Edge
+The turf ends at a low rope strung between pegs, beyond which the ground has been dug over in rows. The rope is army rope. Nothing grazes within ten feet of it. On this side somebody has planted a few daffodils, and trodden them in.
+> north the-yellow-turf
+> west the-burnet-slope
+> east the-camp-graves
+
+## the-lower-warren | The Lower Warren
+The oldest end of the warren, all fallen in, a slope of pits and humps with nettles in the bottoms. A stoat has set up house. There are five skulls laid out at the mouth of one of the holes, small ones, in a row.
+> north the-rabbit-banks
+> south the-west-slope
+> east the-loose-burrows
+
+## the-loose-burrows | The Loose Burrows
+The chalk is rotten here and will not hold a roof. Every few steps a foot goes through into somebody's passage. The rabbits have given it up and gone uphill, and left their bedding, and one very large boulder of a doorstop.
+> north the-warren
+> south the-stone-litter
+> west the-lower-warren
+> east the-sand-scrape
+
+## the-sand-scrape | The Sand Scrape
+A pocket of yellow sand in the chalk has been scooped out for some purpose, by hand, and then by paws. The sides are cut with little shelves. There are finger marks in the back wall, deep, close together, all slanting down.
+> north the-nibbled-green
+> west the-loose-burrows
+> east the-standing-flint
+
+## the-standing-flint | The Standing Flint
+One flint, taller than a man, standing on its narrow end with no visible means of doing so. It is black where it has been chipped and white everywhere else. The chips are at every height that a hand can reach.
+> north the-ringed-mound
+> south the-narrow-shelf
+> west the-sand-scrape
+> east the-middle-down
+
+## the-middle-down | The Middle Down
+As near as can be judged, the middle. The skyline is the same all round, a smooth green rim like the edge of a dish. Somebody has cut a cross in the turf and packed it with flints, and the grass has been kept back from it.
+> north the-far-side
+> south the-sunk-mound
+> west the-standing-flint
+> east the-dust-bath
+
+## the-dust-bath | The Dust Bath
+A scatter of round hollows full of fine white dust, each as wide as a cartwheel. They are used in turn, and there are small feathers in most of them. In the largest there is the print of a whole man, lying on his back, with one arm up.
+> south the-harrow-marks
+> west the-middle-down
+> east the-bare-prints
+
+## the-bare-prints | The Bare Prints
+Wide open turf with not a bush on it or a dip that would hide a dog. Footprints go across it from one side to the other, a man's, barefoot, a long pace apart. In every one of them the grass has gone and the chalk shows through, quite clean.
+> north the-pony-ground
+> south the-old-field-lines
+> west the-dust-bath
+> east the-stubbed-thorns
+
+## the-stubbed-thorns | The Stubbed Thorns
+A few thorns have been cut down to stubs and have come up again, been bitten, and come up again, until each is a dense little cushion with a spike for every leaf. A shrike has been using them. Three beetles are spiked in order of size.
+> north the-pony-path
+> south the-long-grass
+> west the-bare-prints
+> east the-buzzards-post
+
+## the-buzzards-post | The Buzzard's Post
+A gatepost with no gate and no fence, silver-grey, ten feet from anything. The top is white with droppings and so is the grass beneath. There are pellets there, grey and neat as thumbs. One has a very small jaw in it.
+> north the-chalk-pool
+> south the-quiet-hollow
+> west the-stubbed-thorns
+
+## the-dry-dip | The Dry Dip
+Water stood here once, for long enough to lay down a floor of fine grey silt, and it has gone and the floor has cracked into plates. Rushes still ring the place, brown and brittle, holding the shape of the edge.
+> north the-burnet-slope
+> south the-last-thistles
+
+## the-west-slope | The West Slope
+The down goes away here in one long unbroken sweep toward the lane, with nothing on it to stop a rolling stone. A few flat stones make a sort of path across the steepest part. They have been put in by one person, going by the size of the stride.
+> north the-lower-warren
+> south the-bone-litter
+> east the-stone-litter
+
+## the-stone-litter | The Stone Litter
+A litter of grey stones across the turf, sunk to their shoulders. They were a wall, or were going to be. Lichen has mapped each of them in orange and black, and the maps do not meet from one stone to the next.
+> north the-loose-burrows
+> south the-flattened-grass
+> west the-west-slope
+
+## the-narrow-shelf | The Narrow Shelf
+A flat ledge runs round the hill below the crest, only a few feet wide. Pale bones of small things are scattered along it. It would suit an animal that wished to see a long way and not be seen against the sky.
+> north the-standing-flint
+> south the-chewed-thorn
+> east the-sunk-mound
+
+## the-sunk-mound | The Sunk Mound
+The top of this mound has fallen in and left it like a loaf that did not rise. The door is buried to the lintel. There is another way, down through the hollow, between two tilted slabs, and the nettles have been trodden back from it.
+> north the-middle-down
+> south the-scratched-bank
+> west the-narrow-shelf
+> east the-harrow-marks
+
+## the-harrow-marks | The Harrow Marks
+Fine straight lines run across the whole of this slope, close together, under the turf. You see them only out of the corner of the eye. They go up to the edge of the mound and bend round it, and go on.
+> north the-dust-bath
+> west the-sunk-mound
+> east the-old-field-lines
+
+## the-old-field-lines | The Old Field Lines
+Low banks cross the down and divide it into small squarish plots, a great many, hardly bigger than gardens. People lived up here on very little. In the corner of each is a heap of stones they had picked out of it.
+> north the-bare-prints
+> south the-marked-stone
+> west the-harrow-marks
+> east the-long-grass
+
+## the-long-grass | The Long Grass
+A stretch the ponies do not care for, coarse and pale and high, that hisses when it is walked through. There are forms and tunnels in the bottom of it, a whole low country with its own roads. Something keeps the crossings clear.
+> north the-stubbed-thorns
+> south the-slopes-end
+> west the-old-field-lines
+> east the-quiet-hollow
+
+## the-quiet-hollow | The Quiet Hollow
+The hill folds round on three sides and shuts out everything. After the open down it is like having a door closed gently behind you. The grass is flattened at the very bottom, in a circle, as if by one large thing lying curled.
+> north the-buzzards-post
+> south the-bald-turf
+> west the-long-grass
+> east the-twice-dug-mound
+
+## the-twice-dug-mound | The Twice-Dug Mound
+A shaft has been sunk into this mound from the top and filled in, and then somebody has come back and dug it again. The spoil lies in two heaps, one grassed, one not. The spade is still here. So is one glove.
+> south the-low-thorns
+> west the-quiet-hollow
+> east the-last-thistles
+
+## the-last-thistles | The Last Thistles
+Thistles stand in a crowd at the end of the good grass, tall as a man, with their down blowing off. Beyond them it is all army ground. A lane has been forced through the middle, and there is tawny hair on the spines at hip height.
+> north the-dry-dip
+> west the-twice-dug-mound
+
+## the-bone-litter | The Bone Litter
+Long bones and round ones lie about in the grass here, picked and scattered, hare for the most part. Some are deer. They have not been gnawed to get at the marrow. Whatever ate here had plenty, and was not worried about being interrupted.
+> north the-west-slope
+> south under-the-bank
+> east the-flattened-grass
+
+## the-flattened-grass | The Flattened Grass
+The grass has been laid in long shapes, three of them, side by side, and a fourth larger one a little apart. They have been lain in often. All four look out along the same stretch of open hill, with their backs to the slope.
+> north the-stone-litter
+> south the-clean-bones
+> west the-bone-litter
+> east the-hound-paths
+
+## the-hound-paths | The Hound Paths
+Narrow paths run down off the hill from several sides, very straight, and draw together. They were made at speed. On the bends, where there are bends, the turf is torn, and the claw marks are deep and a long way apart.
+> south the-whelping-hole
+> west the-flattened-grass
+> east the-chewed-thorn
+
+## the-chewed-thorn | The Chewed Thorn
+A thorn root has been worked at until it looks like rope. Small teeth did most of it. There are other things lying near, a strap, the heel of a boot, a wooden bowl with both sides gone, that have been brought here to be chewed.
+> north the-narrow-shelf
+> south the-dams-shelf
+> west the-hound-paths
+> east the-scratched-bank
+
+## the-scratched-bank | The Scratched Bank
+The bank has been clawed bare in long parallel lines, higher than a dog could comfortably reach. The chalk shows white in the newest. It is a warm sheltered place, and nothing has made a burrow in any part of it.
+> north the-sunk-mound
+> south the-pups-ground
+> west the-chewed-thorn
+
+## the-marked-stone | The Marked Stone
+A hip-high stone stands on the corner of the slope and has been marked by everything that ever passed it. It is stained yellow and black down one side. The reek would turn a horse. The grass has died round it in a neat ring.
+> north the-old-field-lines
+> south the-raw-earth
+> east the-slopes-end
+
+## the-slopes-end | The Slope's End
+The down runs out and the ground flattens, and goes grey and stony, and the first of the old diggings show. Nobody has drawn a line there. The turf simply thins, thread by thread, until you find that you are not walking on any.
+> north the-long-grass
+> west the-marked-stone
+> east the-bald-turf
+
+## the-bald-turf | The Bald Turf
+The grass has worn off the brow in a cap, down to a crust of chalk and rabbit droppings. Feathers have blown up against the one tuft that is left. It would be a good place to stand if you wanted to be looked at.
+> north the-quiet-hollow
+> west the-slopes-end
+> east the-low-thorns
+
+## the-low-thorns | The Low Thorns
+Thorn bushes no higher than your belt, flat-topped, combed all one way. You could lose a dog in them, or a small child. Tufts of coarse hair hang in the outermost, very old, felted, the colour of the bush.
+> north the-twice-dug-mound
+> west the-bald-turf
+
+## under-the-bank | Under the Bank
+The slope overhangs here a little, and has made a dry place along its foot, floored with dust. The dust has been slept in. There is a strong smell of dog, and scraped-together leaves, and the grey stump of a deer's leg.
+> north the-bone-litter
+> east the-clean-bones
+
+## the-clean-bones | The Clean Bones
+A great many bones, and these have been cracked. They lie thickest close in under the bank. The ground between them is trodden smooth, with a sort of path left through the middle, and it leads the one way, in.
+> north the-flattened-grass
+> west under-the-bank
+> east the-whelping-hole
+
+## the-whelping-hole | The Whelping Hole
+A cave in the chalk, not deep, dug out wider by claws and lined with her own hair. The floor is packed and warm. It has been used by one line of hounds for longer than most houses. The bones at the back are quite brown.
+> north the-hound-paths
+> west the-clean-bones
+> east the-dams-shelf
+
+## the-dams-shelf | The Dam's Shelf
+A flat slab juts from the hill above the hollow, polished along its front edge by a body that lies there with its chin over. It looks down on every way in. A few steps back, the best of a hind has been put by for later.
+> north the-chewed-thorn
+> west the-whelping-hole
+> east the-pups-ground
+
+## the-pups-ground | The Pups' Ground
+The turf is scuffed and rolled and torn up in play. Half-chewed things lie about, a horn, a bird's wing, a wooden pail with its handle off. The digging is all shallow, and each hole has been given up for a better one alongside.
+> north the-scratched-bank
+> west the-dams-shelf
+> east the-loose-chalk
+
+## the-loose-chalk | The Loose Chalk
+Chalk rubble comes down off the slope whenever it is walked on, and rattles all the way to the bottom. There is no crossing this quietly. It has been left just as it is, though the paths on both sides are kept clear.
+> west the-pups-ground
+> east the-raw-earth
+
+## the-raw-earth | The Raw Earth
+The down has been cut into from below by the old diggings, and the edge hangs, brown over white, dropping a crumb at a time. Below it the ground belongs to somebody else. There are claw marks at the lip, facing out, going no further.
+> north the-marked-stone
+> west the-loose-chalk
+> south the-dug-earth

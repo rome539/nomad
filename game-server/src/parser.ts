@@ -65,6 +65,8 @@ export type Verb =
   | "listen"
   | "dive"
   | "wash"
+  | "touch"
+  | "drive"
   | "smoke"
   | "cure"
   | "cook"
@@ -159,7 +161,7 @@ export const VERB_ALIASES: Record<string, Verb> = {
   unlock: "unlock", open: "unlock", pry: "unlock", force: "unlock",
   // the Ring of Nine's stones are stepped on (cave.pryRing); anywhere else these read as open
   step: "unlock", tread: "unlock", stamp: "unlock", press: "unlock", push: "unlock", lift: "unlock", heave: "unlock",
-  cut: "unlock", unbind: "unlock", snip: "unlock",
+  cut: "unlock", unbind: "unlock", snip: "unlock", mine: "unlock", hew: "unlock", quarry: "unlock", // a face of stone (stonework.ts)
   // ...and `pour` for the same reason at the bell-pit: its own refusal says the
   // mould "wants bell-metal — a lump of it, and the pour", and until now the
   // only sentence that worked was `unlock mould`. (`cast` is NOT added here —
@@ -246,7 +248,7 @@ export const VERB_ALIASES: Record<string, Verb> = {
   settle: "settle", homestead: "settle", inhabit: "settle",
   abandon: "abandon", forsake: "abandon", vacate: "abandon",
   bar: "bar", barricade: "bar", fortify: "bar",
-  build: "build", construct: "build",
+  build: "build", construct: "build", lay: "build",
   stretch: "stretch", scrape: "stretch", tan: "stretch",
   draw: "draw",
   bolt: "bolt", tunnel: "bolt",
@@ -274,7 +276,10 @@ export const VERB_ALIASES: Record<string, Verb> = {
   ring: "ring", toll: "ring", chime: "ring",
   listen: "listen", hark: "listen", eavesdrop: "listen",
   dive: "dive", swim: "dive", plunge: "dive",
-  wash: "wash", scrub: "wash", rinse: "wash", clean: "wash",
+  wash: "wash", scrub: "wash", rinse: "wash", clean: "wash", wipe: "wash", // wipe: your eyes (lake.ts)
+  drive: "drive", shoo: "drive", herd: "drive", // a farm's pigs, at dusk (farm-work.ts)
+  touch: "touch", pat: "touch", stroke: "touch", pet: "touch", ride: "touch",
+  row: "go", paddle: "go", // the boat goes the way you say (boat.ts)
   // The door in the wall. At a gate, 'in' is the gatehouse — the sanctuary, and
   // the only room in the world where other people can hear you and nothing else can.
   enter: "enter", in: "enter", inside: "enter", gatehouse: "enter",

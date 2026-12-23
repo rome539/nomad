@@ -5,10 +5,13 @@
 import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
 import { FOOD_FLIERS, SALT_HAMLET_ROOMS, SHIELING_HAMLET_ROOMS, roamsIn } from "./zone-data";
+import { NORTH_ROAMERS, HOOKMEN, BRIDGE_HOLDER } from "./north-life";
+import { STAG, GREY_DAM, NETMAN, HUNTSMAN } from "./places-life";
+import { WORKS_ALL } from "./works-life";
 
 const DAY_MS = 24 * 3_600_000;
 type Kills = Record<string, Record<string, number>>;
-export interface Tally { since: number; moved?: number; flights: number; chases: number; caught: number; stolen: number; kills: Kills; crossingKills?: Kills; roadKills?: Kills; outKills?: Kills; upperKills?: Kills; deepKills?: Kills; woodKills?: Kills; caveKills?: Kills; denKills?: Kills }
+export interface Tally { since: number; moved?: number; flights: number; chases: number; caught: number; stolen: number; kills: Kills; crossingKills?: Kills; roadKills?: Kills; outKills?: Kills; upperKills?: Kills; deepKills?: Kills; woodKills?: Kills; caveKills?: Kills; northKills?: Kills; denKills?: Kills }
 type Event = "moved" | "flights" | "chases" | "caught" | "stolen";
 
 const SHOWN = [
@@ -35,7 +38,10 @@ const WOOD_SHOWN = [
 const DEN_SHOWN = ["rat", "roe-deer", "masterless-dog"];
 // THE CAVE UNDER THE WOOD (mig 409, 2026-11-24): its roamers, and the gulpers, diggers and brood that keep their places.
 const CAVE_SHOWN = ["cave-cougar", "mole-hound", "grubbet", "pale-salamander", "cave-spider", "cave-bat", "river-gulper", "digger", "stone-brood", "polecat", "cave-crayfish", "stone-mites", "stone-hog"];
-const ALL_SHOWN = new Set([...SHOWN, ...CROSSING_SHOWN, ...ROAD_SHOWN, ...OUT_SHOWN, ...UPPER_SHOWN, ...DEEP_SHOWN, ...WOOD_SHOWN, ...DEN_SHOWN, ...CAVE_SHOWN]);
+// THE NORTH ROAD (2026-12-22), the first of the new countries.
+const NORTH_SHOWN = [...NORTH_ROAMERS, HOOKMEN[0]!, BRIDGE_HOLDER, "badger", STAG, GREY_DAM, "beater", NETMAN, HUNTSMAN, "mound-keeper",
+  ...WORKS_ALL.filter((id) => id !== "head-hauler")]; // the farms, the lake and the quarry
+const ALL_SHOWN = new Set([...NORTH_SHOWN, ...SHOWN, ...CROSSING_SHOWN, ...ROAD_SHOWN, ...OUT_SHOWN, ...UPPER_SHOWN, ...DEEP_SHOWN, ...WOOD_SHOWN, ...DEN_SHOWN, ...CAVE_SHOWN]);
 const lineOf = (z: ZoneDO, id: string): string => ALL_SHOWN.has(id) || roamsIn(id) ? id : (z.variantBase.get(id) ?? id);
 const onMountain = (z: ZoneDO, c: Creature): boolean => z.regionOf(c.home ?? c.roomId) === "mountain";
 
@@ -145,7 +151,7 @@ function mountainLines(z: ZoneDO, now: number): string[] {
 
 // What a living region's section shows: its packs, its herds, its lines against
 // their limit, and what was killed and by what.
-interface RegionView { title: string; words: string[]; region: string; shown: string[]; packs: { line: string; label: string; hamlet?: string[] }[]; herds: string[]; kills: "crossingKills" | "roadKills" | "outKills" | "upperKills" | "deepKills" | "woodKills" | "denKills" | "caveKills" }
+interface RegionView { title: string; words: string[]; region: string; shown: string[]; packs: { line: string; label: string; hamlet?: string[] }[]; herds: string[]; kills: "crossingKills" | "roadKills" | "outKills" | "upperKills" | "deepKills" | "woodKills" | "denKills" | "caveKills" | "northKills" }
 const CROSSING_VIEW: RegionView = {
   title: "THE CROSSING", words: ["crossing"], region: "crossing", shown: CROSSING_SHOWN, kills: "crossingKills",
   packs: [{ line: "marsh-hound", label: "Marsh hounds", hamlet: SALT_HAMLET_ROOMS }],
@@ -186,7 +192,12 @@ const CAVE_VIEW: RegionView = {
   packs: [{ line: "mole-hound", label: "Mole hounds" }],
   herds: ["cave-bat", "stone-hog"],
 };
-const VIEWS = [CROSSING_VIEW, ROAD_VIEW, OUT_VIEW, UPPER_VIEW, DEEP_VIEW, WOOD_VIEW, DEN_VIEW, CAVE_VIEW];
+const NORTH_VIEW: RegionView = {
+  title: "THE NORTH ROAD", words: ["north road", "north"], region: "north", shown: NORTH_SHOWN, kills: "northKills",
+  packs: [{ line: "grey-wolf", label: "Grey wolves" }, { line: "masterless-dog", label: "Masterless dogs" }, { line: "marsh-hound", label: "Marsh hounds" }],
+  herds: ["red-hind", "feral-goat", "roe-deer", "wild-boar", "oystercatcher", "scarp-raven", "fallow-doe", "down-pony", "lake-duck"],
+};
+const VIEWS = [CROSSING_VIEW, ROAD_VIEW, OUT_VIEW, UPPER_VIEW, DEEP_VIEW, WOOD_VIEW, DEN_VIEW, CAVE_VIEW, NORTH_VIEW];
 
 function regionLines(z: ZoneDO, now: number, v: RegionView): string[] {
   const world = z.world!;

@@ -33,7 +33,7 @@ import * as groups from "./groups";
 import * as flight from "./flight";
 import * as conditions from "./conditions";
 import {
-  ECO_LINES, HOLLOW, BROODERS, DROWNERS, SENTINELS, PREYS_ON, PACK_PREY, GRAZERS, GRASS_BITES, ROAMING_DENS, roamsIn,
+  ECO_LINES, HOLLOW, BROODERS, DROWNERS, SENTINELS, PREYS_ON, PACK_PREY, GRAZERS, GRASS_BITES, roamsDens, roamsIn,
   HERD_PACE_SECS, HERD_BIRTH_PER_H, HERD_BIRTH_MIN, HERD_BIRTH_MAX, HERD_STRAY_FRAC,
   HERD_FLOOR_FRAC, HERD_FLOOR_PER_HUNTER_PER_H, HERD_NO_PREY_SHARE,
   ROOTED, NOCTURNAL, SURFACE_FORAGE, ROUND_REGIONS, ROUND_RANGE, HUNT_RECHECK_MS,
@@ -201,7 +201,7 @@ export function tick(z: ZoneDO, now: number, silent: boolean): void {
         // rolled across every region it lives in, a deer owed to the road
         // would settle in the wood and the wood would hold one more than it
         // carries.
-        if (ROAMING_DENS.has(line)) {
+        if (roamsDens(line, band)) {
           const ground = [...world.rooms.keys()].filter((r) =>
             z.regionOf(r) === band && !world.entryRooms.has(r) && !world.safeRooms.has(r));
           if (ground.length) homes = ground;

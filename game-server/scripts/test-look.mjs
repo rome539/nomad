@@ -17,10 +17,10 @@ const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
   await build({
-    stdin: { contents: "export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {loadInventory} from './world'; export * as trade from './trade'; export * as inspect from './inspect'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export {PLACES_WATER} from './north-places'; export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {loadInventory} from './world'; export * as trade from './trade'; export * as inspect from './inspect'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
-  const { ZoneDO, trade, inspect, loadInventory, verbs, chips, den, gate, events, ai, parse, LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  const { ZoneDO, trade, inspect, loadInventory, verbs, chips, den, gate, events, ai, parse, LURKERS, REFLECTING_ROOMS, PLACES_WATER, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
   const statement = (query, args = []) => ({
@@ -103,7 +103,11 @@ try {
   // 4. 'LOOK WATER' NEEDS WATER, AND A REFLECTION A STILL POOL
   {
     for (const r of ['the-weir', 'pocket-of-air', 'the-trap-line', 'the-eel-run']) assert.ok(!REFLECTING_ROOMS.has(r), r + ' throws no face back');
-    for (const r of REFLECTING_ROOMS) assert.ok(FISHING_ROOMS.has(r) && world.rooms.has(r), r + ' is a real pool');
+    // the north road's rooms are written and not yet in a migration (2026-12-22): until
+    // they are, its two pools are held to their own text; once they are, to the world
+    const coming = [...world.rooms.values()].some((r) => r.region === 'north') ? ''
+      : readdirSync(join(root, 'regions')).filter((f) => /^(the-north-road|north-|goodleave-)/.test(f)).map((f) => readFileSync(join(root, 'regions', f), 'utf8')).join('\n');
+    for (const r of REFLECTING_ROOMS) assert.ok((FISHING_ROOMS.has(r) || PLACES_WATER.includes(r)) && (world.rooms.has(r) || coming.includes('## ' + r + ' |')), r + ' is a real pool');
     const dry = [...world.rooms.values()].filter((r) => !/water|pool|pond|stream|river|beck|brook|mere|sea|tide|ford|puddle|well|spring|marsh|mire|fen|ditch|weir|drip|wet|flood|channel|canal|cistern|sump|leat|race|burn/i.test(r.description) && ['road', 'out', 'upper'].includes(r.region)).slice(0, 25);
     assert.ok(dry.length > 5, 'there are dry rooms to try');
     for (const r of dry) { me.roomId = r.id; const said = await look(me, 'water'); assert.doesNotMatch(said, /Standing water|still|reflection|your own face/i, `no water made up at ${r.id}: ${said}`); }

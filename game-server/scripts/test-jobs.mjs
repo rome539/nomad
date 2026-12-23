@@ -529,7 +529,7 @@ try {
       assert.match(f.notes.find((n) => n.id === p.h).progress, /still owes you/, 'what is owed is still on the board');
       assert.match((await press(back, 'job-hand', p.g)).note, /He wants/, 'the gather row is the gather');
       assert.ok(back.jobsTaken.get(p.h).settling, 'and the hunt is still owed');
-      assert.match((await press(back, 'job-drop', p.h)).note, /still owes you/, 'what is owed cannot be torn up');
+      assert.match((await press(back, 'job-drop', p.h)).note, /still owed for it/, 'what is owed cannot be torn up');
       assert.match((await press(back, 'job-hand', p.h)).note, /hears you out[\s\S]*(pays you|Off his shelf he hands you)/, 'the hunt row finishes the hunt');
       assert.ok(!back.jobsTaken.has(p.h) && back.jobsTaken.has(p.g), 'once, and the gather still open');
       z.jobsTaken.clear();
@@ -549,7 +549,7 @@ try {
       const num = (j) => z.jobBoards.get(key).jobs.findIndex((x) => x.id === j.id) + 1;
       assert.match(await jobs.cmdJob(z, me, 'hand in ' + num(p.gather), true), /He wants/, 'by number: the gather');
       assert.ok(z.jobsTaken.has(p.h));
-      assert.match(await jobs.cmdJob(z, me, 'hand in zzz', true), /no note of his for that/);
+      assert.match(await jobs.cmdJob(z, me, 'hand in zzz', true), /no note for that/);
       assert.match(await jobs.cmdJob(z, me, 'hand in dead', true), /hears you out/, 'by a word: the hunt');
       assert.match(await jobs.cmdJob(z, me, 'hand in', true), /He wants/, 'with one left it needs no naming');
       assert.match(await jobs.cmdJob(z, me, 'drop ' + num(p.gather), true), /tear/);
@@ -661,7 +661,7 @@ try {
     await z.persist(true);
     { const back = new ZoneDO(state, env); await back.init('door'); back.sessions.set(me.pubkey, me);
       jobs.tickJobs(back, Date.now() + JOB_KEEP_MS + 1);
-      assert.match(await jobs.drop(back, me, iid), /still owes you/);
+      assert.match(await jobs.drop(back, me, iid), /still owed for it/);
       assert.equal(bars(me), 1, 'one of two before it broke');
       assert.match(await jobs.handIn(back, me), /Off his shelf he hands you/);
       assert.match(await jobs.handIn(back, me), /no note of his/);

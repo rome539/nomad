@@ -29,8 +29,9 @@ import {
   MOVE_SOUNDS, STILL_SOUNDS, TRACK_PRINTS,
   NAPPERS, NOCTURNAL, SENTINELS, SCAVENGERS, trueScavenger, VERMIN, GRAZERS, PREYS_ON, PACK_PREY, STARVE_HUNTERS, SMALL_HUNTERS,
   THIEVES, LURKERS, HOLLOW, GRAVE_FLESH, BIG_VITALS, OUTDOOR_ROOMS, HUNGRY_AT, CORPSE_TRACES,
-  FAT_DROPS, LEATHER_DROPS, BONE_DROPS, FAT_ITEM, LEATHER_ID, BONE_BITS_ID, SUMMIT_BOSSES,
+  FAT_DROPS, LEATHER_DROPS, BONE_DROPS, FAT_ITEM, LEATHER_ID, BONE_BITS_ID, SUMMIT_BOSSES, MUCK_EATERS,
 } from "./zone-data";
+import { WORKS_FORAGE } from "./works-life";
 
 export type Behaviour = "about" | "asleep" | "feeding" | "hungry" | "dead";
 export const BEHAVIOURS: Behaviour[] = ["about", "asleep", "feeding", "hungry", "dead"];
@@ -45,7 +46,7 @@ const STILL: Record<Behaviour, string> = {
 };
 
 const eatsAtAll = (id: string): boolean =>
-  ai.hungers(id) && (PREYS_ON.has(id) || PACK_PREY.has(id) || GRAZERS.has(id) || SCAVENGERS.has(id)
+  ai.hungers(id) && (PREYS_ON.has(id) || PACK_PREY.has(id) || GRAZERS.has(id) || MUCK_EATERS.has(id) || SCAVENGERS.has(id)
     || VERMIN.has(id) || THIEVES.has(id) || LURKERS.has(id) || STARVE_HUNTERS.has(id));
 const hunts = (id: string): boolean => PREYS_ON.has(id) || PACK_PREY.has(id) || STARVE_HUNTERS.has(id);
 
@@ -178,6 +179,7 @@ function feedLine(z: ZoneDO, id: string): string {
   const pack = names(PACK_PREY.get(id)?.keys() ?? []).filter((n) => !prey.includes(n));
   if (pack.length) bits.push(`With enough of its own kind about it takes ${listOf(pack.slice(0, 3))} too.`);
   if (GRAZERS.has(id)) bits.push("It lives off the ground it walks, and eats food left lying on the floor.");
+  else if (WORKS_FORAGE[id]) bits.push("It lives off the ground it keeps to.");
   if (SCAVENGERS.has(id)) bits.push("It eats the dead, and a few bodies in it grow it bold.");
   else if (VERMIN.has(id)) bits.push("It gnaws at the dead when it is hungry enough.");
   if (THIEVES.has(id) && !GRAZERS.has(id)) bits.push("It will snatch food off a wanderer and eat it running.");

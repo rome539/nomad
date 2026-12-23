@@ -499,6 +499,7 @@ export async function tickLights(z: ZoneDO, now: number): Promise<void> {
       session.torchWarned = false;
       z.send(session, `The lantern is out of your hands — its light goes with it.${guardBack(z, session)}`, "dmgin");
       z.sendStatus(session);
+      z.refreshRoomCtx(session.roomId);
       continue;
     }
     // A lit brand that leaves your hands (dropped, traded, burned at the bench)
@@ -509,6 +510,7 @@ export async function tickLights(z: ZoneDO, now: number): Promise<void> {
       session.torchWarned = false;
       z.send(session, `The brand is out of your hands — its light goes with it.${guardBack(z, session)}`, "dmgin");
       z.sendStatus(session);
+      z.refreshRoomCtx(session.roomId);
       continue;
     }
     const left = session.litUntil - now;
@@ -539,6 +541,7 @@ export async function tickLights(z: ZoneDO, now: number): Promise<void> {
       }
       z.sendStatus(session);
       if (inDark) z.send(session, z.describeRoom(session, false));
+      z.refreshRoomCtx(session.roomId); // what the dark hides leaves the picture too, for everyone this lit
     } else if (left <= 90_000 && !session.torchWarned) {
       session.torchWarned = true;
       z.send(session, lantern

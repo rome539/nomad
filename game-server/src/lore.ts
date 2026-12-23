@@ -97,6 +97,7 @@ export async function milestoneRead(z: ZoneDO, session: Session): Promise<void> 
 // Called from every room-change (and on unroll): mint the copy's identity if
 // it never got one, warm the ink cache, and set down the room underfoot.
 export async function inkRooms(z: ZoneDO, session: Session): Promise<void> {
+  const here = session.roomId; // the room this step came into: in a boat you may be in the next before the ink is loaded
   for (const carried of session.items) {
     // A crude copy takes ink the same way (rome, 2026-10-23): what you walk with
     // it is set down true on top of whatever the copyist drew.
@@ -110,12 +111,13 @@ export async function inkRooms(z: ZoneDO, session: Session): Promise<void> {
     session.mapInk ??= new Map();
     let ink = session.mapInk.get(carried.journalId);
     if (!ink) {
-      ink = new Set(await mapInkLoad(z.env.DB, carried.journalId));
+      const kept = await mapInkLoad(z.env.DB, carried.journalId);
+      ink = session.mapInk.get(carried.journalId) ?? new Set(kept); // two steps at once: one ink
       session.mapInk.set(carried.journalId, ink);
     }
-    if (!ink.has(session.roomId)) {
-      ink.add(session.roomId);
-      await mapInkAdd(z.env.DB, carried.journalId, session.roomId);
+    if (!ink.has(here)) {
+      ink.add(here);
+      await mapInkAdd(z.env.DB, carried.journalId, here);
       // THE LAST ROOM GOES DOWN (rome, 2026-11-09: a walked map scores). Only a
       // surveyor's copy, and only the step that finishes it: a map picked up
       // already whole was somebody else's walking.
@@ -542,6 +544,8 @@ function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detai
     crossing: { key: "crossing", label: "The Crossing", rooms: [] },
     // ...and the cave under the wood (2026-11-22), or its rooms file under the Halls.
     cave: { key: "cave", label: "The Cave", rooms: [] },
+    north: { key: "north", label: "The North Road", rooms: [] }, // the first new country (2026-12-22)
+    goodleave: { key: "goodleave", label: "Goodleave", rooms: [] },
   };
   for (const id of shown) {
     const room = world.rooms.get(id)!;
@@ -620,6 +624,7 @@ function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detai
 const MAP_REGION_LABEL: Record<string, string> = {
   gate: "The Gates", out: "The Open Ground", sky: "The Overworks", upper: "The Halls", warrens: "The Warrens", deep: "The Deep",
   road: "The Roads", wood: "The Wood", den: "Assart End", mountain: "The Mountain", crossing: "The Crossing", cave: "The Cave",
+  north: "The North Road", goodleave: "Goodleave",
 };
 /** A place on the paper by name (rome, 2026-12-06): whole name first, then any
  *  name it starts, then any it is in. Only the rooms this copy shows. */

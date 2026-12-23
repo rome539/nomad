@@ -18,6 +18,7 @@ import type { Creature, Session } from "./zone-types";
 import { pick, randInt } from "./rng";
 import { cap } from "./zone-util";
 import { creatureMoves } from "./ai";
+import * as gaze from "./gaze";
 import { SIG, SIG_CHASE_LAG_MULT } from "./legendary";
 import {
   CHASE_PREY, CHASE_PLAYERS, CHASE_LAG_MIN_MS, CHASE_LAG_MAX_MS, CHASE_RUSH_MS, CHASE_LETS_GO,
@@ -114,6 +115,7 @@ export async function tick(z: ZoneDO, now: number): Promise<void> {
       if (s && s.hp > 0 && !z.outOfWorld(s) && z.reachable(s)) where = s.roomId;
     }
     if (!where) { end(c, now); continue; }
+    if (s && gaze.circles(c.templateId) && gaze.loses(z, c, s)) { end(c, now); continue; } // it hunts by sight (gaze.ts)
     if (where === c.roomId) {
       if (s) await engage(z, c, s, false);
       else { c.huntRestUntil = undefined; ch.at = HELD; } // predation rushes it this beat

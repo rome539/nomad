@@ -9,6 +9,9 @@ import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
 import { fitsCrawl } from "./cavework";
 import { breathesWater, floodShutRooms } from "./cave-shift";
+import { DAM_DROWNS, LAKE_ROOMS, SWIMS } from "./works-life";
+import { damStands } from "./lake";
+import { iced } from "./lake-ice";
 
 type Row = { room_id: string; dir: string; to_room: string; key_item: string | null; crawl?: boolean };
 // A kept route is one small number per room (Int16Array by room index), not a Map
@@ -63,9 +66,10 @@ function cacheFor(z: ZoneDO): Cache {
 /** Steps from `a` to `b` by ways this creature may take (Infinity if none). */
 export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): number {
   if (a === b) return 0;
-  const fits = fitsCrawl(z, creature), swims = breathesWater(creature);
+  const fits = fitsCrawl(z, creature), swims = breathesWater(creature), lake = SWIMS.has(creature.templateId) || iced(z), // on the lake: only what lives on it, till it freezes
+    path = SWIMS.has(creature.templateId) || !damStands(z); // ...and the path the heapers' dam has put under it
   const cache = cacheFor(z);
-  const key = `${fits ? 1 : 0}${swims ? 1 : 0}|${b}`;
+  const key = `${fits ? 1 : 0}${swims ? 1 : 0}${lake ? 1 : 0}${path ? 1 : 0}|${b}`;
   const ix = cache.index;
   let arr = cache.dists.get(key);
   if (!arr) {
@@ -82,6 +86,8 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
     }
     arr.fill(UNREACHED);
     const flooded = new Set(swims ? [] : floodShutRooms(z));
+    if (!lake) for (const r of LAKE_ROOMS) flooded.add(r);
+    if (!path) for (const r of DAM_DROWNS) flooded.add(r);
     // walked backwards from the target: every room that has a legal step into one
     // already counted is one further
     const bi = ix.get(b);
@@ -110,7 +116,7 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
   const d = dist.get(a);
   if (d !== undefined) return d;
   // standing in a flooded room itself: it may always come out, so count from the ways out
-  if (!swims && floodShutRooms(z).includes(a)) {
+  if ((!lake && LAKE_ROOMS.has(a)) || (!path && DAM_DROWNS.has(a)) || (!swims && floodShutRooms(z).includes(a))) {
     let best = Number.POSITIVE_INFINITY;
     for (const e of (z.world!.exits.get(a) ?? []) as Row[]) {
       if ((e.key_item && !z.openDoors?.has(`${a}:${e.dir}`)) || (e.crawl && !fits)) continue;

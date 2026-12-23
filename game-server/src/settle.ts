@@ -303,6 +303,22 @@ export async function theft(z: ZoneDO, owner: string, row: string): Promise<void
   await clearTheft(z, r);
 }
 
+/** Several things given up at once: one save with every receipt in it, then every row. */
+export async function thefts(z: ZoneDO, owner: string, rows: string[]): Promise<void> {
+  const rs = rows.map((row): TheftReceipt => ({ row, owner, at: Date.now() }));
+  z.theftsOwed.push(...rs);
+  z.markSimDirty();
+  if (!(await durable(z))) { for (const r of rs) failed(r, "theft settlement (world save)", r.row, "the world save failed"); return; }
+  try {
+    await z.env.DB.batch(rows.map((row) => z.env.DB.prepare("DELETE FROM player_items WHERE id = ? AND pubkey = ?").bind(row, owner)));
+  } catch (e) {
+    for (const r of rs) failed(r, "theft settlement", r.row, e);
+    return;
+  }
+  const gone = new Set(rs);
+  z.theftsOwed = z.theftsOwed.filter((t) => !gone.has(t));
+}
+
 async function clearTheft(z: ZoneDO, r: TheftReceipt): Promise<boolean> {
   try {
     await z.env.DB.prepare("DELETE FROM player_items WHERE id = ? AND pubkey = ?").bind(r.row, r.owner).run();

@@ -217,7 +217,7 @@ export async function read(z: ZoneDO, s: Session, c: Candidate, inWindow = false
   if (c.kind === "stock") return gate.stockRead(z, c, inWindow);
   const t = world.itemTemplates.get(idOf(c))!;
   if (c.kind === "floor") {
-    const lies = ` It lies here on ${groundWord(z.regionOf(s.roomId), s.roomId)}.`;
+    const lies = ` It lies here on ${groundWord(z.regionOf(s.roomId), s.roomId, true)}.`;
     if (c.inst) return t.description + lies; // the outside of it: what a paper says is for whoever picks it up
     const at = `${c.itemId}@${s.roomId}`, loreId = z.groundLore.get(at);
     return t.description + z.itemStat(t) + z.rolledTell(c.itemId, parseTraits(z.groundRolled.get(at)))

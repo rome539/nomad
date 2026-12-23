@@ -41,6 +41,7 @@
 // THE BAR TO CLEAR (rome): "does having a den make leaving it feel MORE
 // dangerous." A den holds what you did not dare carry, it is a fixed point an
 // enemy can learn, and the walk home is a walk you now have a reason to survive.
+import { LAKE_ROOMS } from "./works-life";
 import * as chronicle from "./chronicle";
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
@@ -380,7 +381,7 @@ export function groundBar(z: ZoneDO, roomId: string): "" | "gate" | "safe" | "se
   if (DRAKE_GROUND.has(roomId)) return "drake";
   if (isWoodwardGround(roomId)) return "woodward";
   if (w.safeRooms.has(roomId)) return "safe";
-  if (SEA_ROOMS.has(roomId)) return "sea";
+  if (SEA_ROOMS.has(roomId) || LAKE_ROOMS.has(roomId)) return "sea";
   if (!OUTDOOR_ROOMS.has(roomId)) return "roofed";
   if (stepsFromGate(z, roomId) < DEN_MIN_GATE_STEPS) return "near";
   return "";

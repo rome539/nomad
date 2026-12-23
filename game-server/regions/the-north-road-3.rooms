@@ -1,0 +1,168 @@
+# THE NORTH ROAD, 3 of 5: UNTHANK and its fields. The country's one gate.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+
+## the-west-street | The West Street
+The street begins. Low houses of flint and timber stand shoulder to shoulder on either side with their doors painted, no two alike, and the doorsteps scrubbed. The ruts have been filled with broken pot. After the open road it is strange to be looked at by so many windows.
+> west the-west-bar
+> east unthank-pound
+
+## unthank-pound | Unthank Pound
+A square of wall where stray beasts are kept until somebody comes and admits to them. There is a trough and a rick of hay. The charges are on a board: a goat, a horse, a pig, and lower down, in another hand, a goose.
+> west the-west-street
+> east the-shut-shops
+> north the-skinners-lane
+
+## the-shut-shops | The Shut Shops
+Four shop fronts in a row with their boards up. They are not derelict. The boards are oiled and a chalk mark on each says what day it opens and what for: candles, pots, thread, and one that just says ASK.
+> west unthank-pound
+> east the-town-green
+
+## the-town-green | The Town Green
+A wedge of grass with the street going round it, cropped short, with a bench, a stump to stand on for saying things, and a post where notices are pinned. The reeve's house is north of it and the alehouse south. It is the middle of everywhere, here.
+> west the-shut-shops
+> east unthank-gatehouse
+> north unthank-reeves-house
+> south the-alehouse
+
+## unthank-gatehouse | Unthank Gatehouse
+A townhouse like its neighbours, but for the hatch in the wall beside the door and the shutter drawn down over it. The step is as worn as any in the street, and nobody has painted this door. People going by lower their voices, and do not seem to notice that they do it.
+!entry
+!safe
+> west the-town-green
+> east the-drove-corner
+
+## the-drove-corner | The Drove Corner
+The drove way comes in from the south and the street widens to let it round the corner. The house on the bend has stones set along its foot to keep off horns and hubs. Every one of them has been hit.
+> west unthank-gatehouse
+> east the-east-street
+> south the-drove-bar
+> north the-bonesetters
+
+## the-east-street | The East Street
+The street goes on between more flint fronts, with washing strung across it from upper windows. A gutter runs down the middle in a stone channel, quick and clean. There is a stick lying in it that somebody was racing.
+> west the-drove-corner
+> east the-smithless-forge
+
+## the-smithless-forge | The Smithless Forge
+A smithy with the doors standing open. The hearth is swept, the bellows are greased, the tongs hang in order of size, and there has been no smith for some while. The neighbours do the sweeping. On the anvil lies a nail, begun.
+> west the-east-street
+> east the-newer-houses
+> north the-wrights-shop
+
+## the-newer-houses | The Newer Houses
+Six houses that do not match. They were built quickly, by people used to building something else: the joints are wrong for here and good, and the doors face west. Someone has cut a row of little marks beside one of them, as if counting days, and then stopped counting.
+> west the-smithless-forge
+> east the-east-bar
+
+## the-skin-yard | The Skin Yard
+Hides are stretched on frames all round this yard, scraped side out, and others lie under water in stone pits with oak bark. It smells as it would. Along the fence, on a wire, is every sort of tail and tooth and claw there is.
+> north the-orchard-wall
+> south the-skinners-lane
+> east the-tenter-ground
+
+## the-skinners-lane | The Skinner's Lane
+A narrow lane down the side of the skinner's house, its wall hung with knives in order from a cleaver to something for a mouse. The cobbles slope to a drain and are kept sluiced. Dogs like it here and are not allowed.
+> south unthank-pound
+> north the-skin-yard
+
+## the-tenter-ground | The Tenter Ground
+Long rails set with hooks stand in rows across the grass with new cloth stretched on them to dry. It is grey, mostly, and one length of blue. Walking between the rows is like being in a house with no roof and very soft walls.
+> west the-skin-yard
+> east the-town-well
+
+## the-town-well | The Town Well
+The town well, with a tiled roof over it and a winding handle rubbed to a shine. The bucket comes up from a long way down, white-cold and clean. A tin cup hangs from a string, and there are nineteen notches on the string for no reason that anybody can give.
+> west the-tenter-ground
+> east the-washing-lane
+> south unthank-reeves-house
+
+## the-washing-lane | The Washing Lane
+Stone tubs down one side of the lane, sheets and shirts down the other. The water from the well runs along through each tub in turn, so that everyone knows whose place is nearest the top. The wall is white with old soap.
+> west the-town-well
+> east the-physic-garden
+
+## the-physic-garden | The Physic Garden
+Square beds with box edging and a slate in each with a word on it. Feverfew, comfrey, poppy, dock. One bed has a cover of wire with a padlock. It is a very neat garden, and the bench in it is set where the whole gate can be seen.
+> west the-washing-lane
+> south the-bonesetters
+
+## the-bonesetters | The Bonesetter's
+One long room with a table down the middle that has straps, folded back and tucked in politely. Jars line the shelves. On the wall hangs the drawing of a hand, all its bones numbered, and on the sill there is a real one, to check it by.
+> north the-physic-garden
+> south the-drove-corner
+
+## unthank-reeves-house | Unthank Reeve's House
+Bigger than the rest by one window. The front room is a table, ledgers, and a map of the common drawn from memory by several people who did not agree. The book of deaths is on its own shelf. It has been kept up, every one, with the name.
+> north the-town-well
+> south the-town-green
+
+## the-alehouse | The Alehouse
+Low beams, a long fire, benches black with use. The pot over the fire is never empty and never quite the same. There is a corner seat with a cushion that nobody takes even when the room is full, and a shelf of other people's mugs.
+> north the-town-green
+> south the-alehouse-yard
+
+## the-alehouse-yard | The Alehouse Yard
+Barrels, a pump, a pig trough, and a skittle alley laid in good flat stone that must have cost more than the house. Fish are split and hung along the south wall. A gate at the end lets out onto the churchyard path.
+> north the-alehouse
+> west unthank-churchyard
+
+## unthank-churchyard | Unthank Churchyard
+Yews, and close green turf, and graves in rows that have been added to at one end for as long as there have been people. The stones are plain. The church itself is only a room with a bell on it, and its door is never locked.
+> east the-alehouse-yard
+> west the-named-graves
+
+## the-named-graves | The Named Graves
+The oldest corner of the churchyard. The stones here have sunk to their shoulders and tilted together, and every one of them has a name on it, cut deep. Where the weather has been at the letters somebody has gone over them again. On a few of them it has been done many times.
+> east unthank-churchyard
+
+## the-wrights-shop | The Wright's Shop
+Planks up in the rafters, planks along the walls, a saw pit, and a floor so deep in shavings it is quiet to walk on. Along the bench lies a bridge, as long as an arm, with every beam and pin in it. Half of its pieces have been taken out and put back a number of times.
+> south the-smithless-forge
+> north the-timber-yard
+
+## the-timber-yard | The Timber Yard
+Oak and ash laid up in stacks with laths between to let the air through, each marked with a year. There is a clear space in the middle, chalked out on the ground, about the right size for a great deal of wood. The wright has written on the fence how much.
+> south the-wrights-shop
+
+## the-bar-loft | The Bar Loft
+A loft over the first house of the street, up an outside stair, with a window looking west down the road and a stool at it. There is a lantern, a horn, and a blanket. The sill has been leaned on by so many elbows that it has two dips.
+> south the-west-bar
+
+## the-field-path | The Field Path
+A path between two strips of plough, one person wide, beaten hard as a floor. The furrows come right to its edge on either side and not an inch over. It goes north toward the far end of the fields.
+> south the-headland
+> north the-old-plough-ridges
+
+## the-old-plough-ridges | The Old Plough Ridges
+The land lies in long ridges and hollows, the ploughing of so many years heaped always the same way. Water stands in the hollows and corn on the tops. Walking across it is like walking over a sleeping row of something.
+> south the-field-path
+> north the-field-corner
+
+## the-field-corner | The Field Corner
+The corner where the field path turns east. Stones off the plough have been thrown here in a heap for generations, and brambles have it, and there is a hole under the brambles with a well-used doorstep.
+> south the-old-plough-ridges
+> east the-barley-strips
+
+## the-barley-strips | The Barley Strips
+Strips of barley, each a different man's, and each with its own way of being kept. They are marked off by stones no bigger than a fist. Every one of those stones is exactly where it should be, and there are knees worn in the soil beside them.
+> west the-field-corner
+> east the-scarecrow
+
+## the-scarecrow | The Scarecrow
+A scarecrow stands in the middle of the corn with its arms out, in a good coat. It has a turnip for a head and somebody has taken trouble with the face. The birds sit along its arms.
+> west the-barley-strips
+> east the-bean-rows
+
+## the-bean-rows | The Bean Rows
+Beans grow here on peeled sticks, row after row, hoed clean between. The path squeezes through. A stool with three legs and a basket with no bottom have been left at the row end, ready.
+> west the-scarecrow
+> east the-orchard-wall
+
+## the-orchard-wall | The Orchard Wall
+The end of the fields, and a wall with apple boughs leaning over it from the town side. A few have been let fall outside and lie in the grass. South, a lane goes in among the backs of the houses.
+> west the-bean-rows
+> south the-skin-yard

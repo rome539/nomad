@@ -86,6 +86,9 @@ export const PAGE = `<!doctype html>
     --stone: #d3d6d8;
     /* THE CAVE UNDER THE WOOD (rome's pick, 2026-11-24): wet clay, the cave's floor. */
     --clay: #b07f5f;
+    /* THE NORTH ROAD AND GOODLEAVE (2026-12-22): the two hues left between the green, the blue and the omen. */
+    --downs: #5fb0a4;
+    --leave: #b980b4;
     --name-s: 55%; /* key-coloured names: saturation/lightness, reset per theme from its ground (applyThemeColors) */
     --name-l: 70%;
     --border: #3a3020;
@@ -4008,25 +4011,25 @@ function sndWatch() {
 // voice of their own get what they would actually make: the eels and the
 // followers are water and footsteps, the hollow wardens are their armour.
 var VOICE_FAMILY = {
-  dog: "masterless-dog lead-dog drove-dog a-fold-dog marsh-hound a-lymer the-last-dog the-drove-master",
+  dog: "masterless-dog lead-dog drove-dog a-fold-dog marsh-hound a-lymer the-last-dog the-drove-master gaze-hound the-pale-courser",
   twohound: "two-hound",
   threehound: "three-hound",
-  wolf: "grey-wolf dire-wolf hill-wolf lead-wolf the-old-grey",
+  wolf: "grey-wolf dire-wolf hill-wolf lead-wolf the-old-grey the-grey-dam",
   fox: "hill-fox snow-fox the-blue-fox the-raiding-fox",
   coyote: "coyote",
   hyena: "grave-hyena",
   direhyena: "dire-hyena",
-  rat: "rat fleet-rat brood-rat albino-rat hedgehog rat-king fever-rat water-vole",
+  rat: "rat fleet-rat brood-rat albino-rat hedgehog rat-king fever-rat water-vole red-squirrel",
   gull: "great-gull black-backed-gull",
   oystercatcher: "oystercatcher",
   chough: "mountain-chough",
   ptarmigan: "ptarmigan capercaillie",
-  heron: "grey-heron",
+  heron: "grey-heron lake-duck",
   crow: "gibbet-crow scarp-raven the-old-raven",
-  eagle: "hill-eagle eyrie-holder",
+  eagle: "hill-eagle eyrie-holder buzzard",
   vulture: "brooding-vulture carrion-vulture great-vulture bone-breaker the-bone-dropper",
   owl: "eagle-owl tawny-owl",
-  bittern: "bittern",
+  bittern: "bittern slough",
   adder: "fen-viper gill-adder stone-adder the-gravid-adder",
   eel: "silver-eel ford-eel conger old-conger",
   crab: "wrack-crab devil-crab",
@@ -4035,22 +4038,22 @@ var VOICE_FAMILY = {
   seal: "grey-seal bull-seal",
   stoat: "ermine the-dancer",
   otter: "otter dog-otter",
-  badger: "glutton the-old-glutton",
-  boar: "wild-boar old-boar stone-hog",
-  deer: "roe-deer white-roe red-hind",
-  stag: "red-stag wood-stag",
+  badger: "glutton the-old-glutton badger old-badger",
+  boar: "wild-boar old-boar stone-hog farm-pig thornback",
+  deer: "roe-deer white-roe red-hind fallow-doe white-doe",
+  stag: "red-stag wood-stag the-tall-stag down-pony wet-pony",
   goat: "feral-goat old-billy",
   cat: "lynx wildcat the-tom",
   beast: "cave-lion",
   bear: "the-baited-bear the-chain-breaker brown-bear",
-  hare: "mountain-hare snow-hare",
+  hare: "mountain-hare snow-hare rabbit long-hare",
   sloth: "wood-sloth",
-  human: "cutthroat cutpurse footpad wayman strand-thief the-wrecker the-chainman the-bellfounder the-butter-wife the-milker the-herd the-one-who-stayed road-carrier",
+  human: "cutthroat cutpurse footpad wayman strand-thief the-wrecker the-chainman the-bellfounder the-butter-wife the-milker the-herd the-one-who-stayed road-carrier hookman the-old-hookman the-bridge-holder reiver",
   mason: "the-bridge-mason",
   drover: "the-drover",
   eelcutter: "the-eel-cutter",
   fowler: "the-fowler",
-  hollowworker: "the-tide-warden the-scaffold-hand the-salt-widow the-refuge-man the-pilot the-toll-clerk the-sapper the-cook",
+  hollowworker: "the-tide-warden the-scaffold-hand the-salt-widow the-refuge-man the-pilot the-toll-clerk the-sapper the-cook lodger the-landlord door-tier the-first-tier the-bellman the-alderman beater master-beater netman the-huntsman mound-keeper black-mound-keeper straw-man hauler head-hauler bench-man the-quarry-master",
   boneknight: "bone-knight",
   hulk: "drowned-hulk",
   drownedgod: "drowned-god",
@@ -4064,10 +4067,10 @@ var VOICE_FAMILY = {
   bone: "skeleton twice-dead thrice-dead rag-and-bone",
   cantor: "marrow-cantor",
   king: "forgotten-king marrow-king",
-  drowned: "the-miller the-drowned the-drowned-ferryman the-mire-walker",
-  pale: "pale-crawler",
-  steps: "the-follower something-ahead the-reed-walker the-hush",
-  root: "root-thing verdigris-thing",
+  drowned: "the-miller the-drowned the-drowned-ferryman the-mire-walker under-rower",
+  pale: "pale-crawler candle-eater",
+  steps: "the-follower something-ahead the-reed-walker the-hush the-chalk-man",
+  root: "root-thing verdigris-thing heaper",
   drake: "the-drake the-pale-drake",
   // THE CAVE UNDER THE WOOD (2026-11-24): each its own voice, none borrowed.
   // ...and each line's rare blood (mig 414, 2026-11-26) in its line's voice.
@@ -4247,7 +4250,9 @@ var VOX = {
 var HARP_BLOW = [261.6, 329.6, 392, 523.3, 659.3, 784, 1046.5, 1318.5, 1568, 2093];
 var HARP_DRAW = [293.7, 392, 493.9, 587.3, 698.5, 880, 987.8, 1174.7, 1396.9, 1760];
 // The same tabs as HARMONICA_TUNES on the server, for a tune heard through a wall.
-var HARP_TUNES = ["4 4 -4 5 5 -5 6 -6 6", "6 -6 6 5 -4 4", "-2 -3 4 -4 -3 -2", "4 5 6 5 4 -4 4", "-4 -4 4 -3 4", "6 6 -6 6 5 -5 5 -4 4"];
+// A line may instead carry the holes themselves (reed-4_5_d5, d for a draw): somebody feeling for a tune.
+var HARP_TUNES = ["4 4 -4 5 5 -5 6 -6 6", "6 -6 6 5 -4 4", "-2 -3 4 -4 -3 -2", "4 5 6 5 4 -4 4", "-4 -4 4 -3 4", "6 6 -6 6 5 -5 5 -4 4",
+  "4 5 -5 5 4 -4 4", "-4 5 -4 4 -3 -2", "6 -5 5 -4 5 4", "4 4 5 6 -6 6 5"]; // the last four are the old drover's (DROVER_TUNES)
 var HARP_TAB = null; // the tab the last harmonica line printed, read by its sound
 var ACTION_SOUNDS = {
   echo: function (t, out) {
@@ -4321,7 +4326,7 @@ var ACTION_SOUNDS = {
   // the note, as they do in a player's mouth. Heard through a wall (no tab),
   // it plays one of the same tunes, muffled by the output it is given.
   harmonica: function (t, o) {
-    var tab = HARP_TAB || HARP_TUNES[Math.floor(Math.random() * HARP_TUNES.length)];
+    var tab = HARP_TAB || HARP_TUNES[Math.floor(Math.random() * 6)]; // the keeper's six
     HARP_TAB = null;
     var at = t;
     tab.split(/\\s+/).forEach(function (h) {
@@ -5050,6 +5055,7 @@ function heardSound(f, delay, destination) {
   try {
     var t = actx.currentTime + 0.05 + (delay || 0), o = VOX.wall(heardPan(f.dir), destination);
     var fam = f.mob && VOICE_OF[f.mob];
+    if (f.act === "harmonica") harpTab(f.cls || "");
     if (ACTION_SOUNDS[f.act]) { ACTION_SOUNDS[f.act](t, o); }
     else if (f.act === "move" || f.act === "flee") {
       var style = MOVE_STYLE_OF[f.mob] || MOVE_STYLE[fam] || "boots", fast = f.act === "flee";
@@ -5241,9 +5247,14 @@ function farSound(name) {
   if (name === "fall" && inGatehouseNow) return;
   try { FAR[name](actx.currentTime + 0.05, VOX.far()); } catch (e) {}
 }
+function harpTab(c) {
+  var harp = /(?:^| )harp-([0-9]+)(?: |$)/.exec(c); HARP_TAB = harp ? HARP_TUNES[+harp[1]] || null : null;
+  var reed = /(?:^| )reed-([0-9d_]+)(?: |$)/.exec(c);
+  if (reed) HARP_TAB = reed[1].replace(/d/g, "-").split("_").join(" ");
+}
 function sndFor(line, c) {
   var action = /(?:^| )sfx-([a-z]+)(?: |$)/.exec(c);
-  if (action && action[1] === "harmonica") { var harp = /(?:^| )harp-([0-9]+)(?: |$)/.exec(c); HARP_TAB = harp ? HARP_TUNES[+harp[1]] || null : null; }
+  if (action && action[1] === "harmonica") harpTab(c);
   if (action && SND[action[1]]) return action[1];
   // Read the message, not a speaker's name. One sound per spoken line.
   if ((c === "say" || c === "tell") && /\\bsquinks?\\b/i.test(line.slice(line.indexOf(":") + 1))) return "echo";
@@ -6538,12 +6549,13 @@ async function connect() {
       // would collapse a "+more" for a step that never left the room.
       if (f.room && f.room !== lastRoomName) chipsExpanded = false;
       lastRoomName = f.room || "";
+      viewForRoom(f);
       if (f.art) grantArt();
       lastEcl = f.ecl ? 1 : 0;
       lastBow = f.bow ? 1 : 0;
       lastDrake = f.dk || "";
       lastHallFog = f.hf ? 1 : 0;
-      paintScene(f.band, f.sky, f.terrain, f.room, f.torch, f.skyroll, f.place, f.sea, f.red, f.covered, f.nt, f.lo);
+      paintFrame(f);
       roomEl.textContent = "";
       if (f.room) {
         roomEl.appendChild(document.createTextNode(f.room));
@@ -9303,6 +9315,8 @@ function mapRegionColor(region, isGate, isHamlet) {
   if (region === "mountain") return mapCssVar("--stone");
   // THE CAVE UNDER THE WOOD is wet clay (2026-11-24; it was the mountain's grey).
   if (region === "cave") return mapCssVar("--clay");
+  if (region === "north") return mapCssVar("--downs");
+  if (region === "goodleave") return mapCssVar("--leave");
   // No colour for the mountain until the mountain exists — the cream I first
   // gave it was the overworks exactly.
   return mapCssVar("--gold"); // the halls / default
@@ -9367,7 +9381,7 @@ var MAP_BANDS = [
 // these are the only names on the paper (rome, 2026-10-10: the map should name
 // the regions on far zoom), so they hold a readable size there and the quarters
 // wait until you come in close enough to tell them apart.
-var MAP_MAJOR_REGIONS = { sky: 1, out: 1, upper: 1, warrens: 1, deep: 1, road: 1, eastroad: 1, wood: 1, den: 1, mountain: 1, crossing: 1, salthamlet: 1, shieling: 1, cave: 1 };
+var MAP_MAJOR_REGIONS = { sky: 1, out: 1, upper: 1, warrens: 1, deep: 1, road: 1, eastroad: 1, wood: 1, den: 1, mountain: 1, crossing: 1, salthamlet: 1, shieling: 1, cave: 1, north: 1, goodleave: 1 };
 var MAP_FAR_SCALE = 0.35;
 var MAP_FAR_BELOW = { shieling: 1 }; // the Shieling hamlet lies below the mountain's name
 var MAP_REGION_LABELS = {
@@ -9382,6 +9396,8 @@ var MAP_REGION_LABELS = {
   mountain: "THE MOUNTAIN",
   crossing: "THE CROSSING",
   cave: "THE CAVE",
+  north: "THE NORTH ROAD",
+  goodleave: "GOODLEAVE",
   // THE WOOD'S SEVEN QUARTERS. It is 170 rooms — 42% of the world — and it
   // carried one caption while the fortress's 110 carried five, so the biggest
   // region on the paper was the one that told you least about where you were.
@@ -11265,6 +11281,8 @@ function applyThemeColors(c) {
   document.documentElement.style.colorScheme = lightGround ? "light" : "dark";
   document.documentElement.style.setProperty("--tide", lightGround ? "#426595" : "#6f93c9");
   document.documentElement.style.setProperty("--clay", lightGround ? "#7a4e33" : "#b07f5f");
+  document.documentElement.style.setProperty("--downs", lightGround ? "#2b6f66" : "#5fb0a4");
+  document.documentElement.style.setProperty("--leave", lightGround ? "#7f467a" : "#b980b4");
   document.documentElement.style.setProperty("--name-s", lightGround ? "62%" : "55%");
   document.documentElement.style.setProperty("--name-l", lightGround ? "24%" : "70%");
   // Rarity adapts to the ground like names. Green and gold need deeper ink
@@ -14555,6 +14573,11 @@ var SKY_LIFE = {
     { id: "bone-breaker", kind: "circle", size: [0.034, 0.04], w: .7, glide: .97 },
     { id: "the-drake", kind: "lone", size: [0.045, 0.052], w: .25, glide: .5, slow: 1, steady: 1 },
   ],
+  north: [
+    { id: "gibbet-crow", kind: "flock", n: [3, 7], size: [0.02, 0.0375], w: 3, glide: .25 },
+    { id: "scarp-raven", kind: "lone", size: [0.0275, 0.0425], w: 2, glide: .4 },
+    { id: "great-gull", kind: "flock", n: [2, 5], size: [0.02, 0.035], w: 1, glide: .7 },
+  ],
   road: [
     { id: "gibbet-crow", kind: "flock", n: [3, 7], size: [0.02, 0.0375], w: 3, glide: .25 },
     { id: "scarp-raven", kind: "lone", size: [0.0275, 0.0425], w: 1.5, glide: .4 },
@@ -16845,8 +16868,42 @@ var sceneFx = { prepare: fxPrepare, paint: fxScene, stop: fxStop };
 
 // Put on screen whatever is currently both wanted and permitted. Saves nothing,
 // so it is safe to call on load, on the grant, and on every reconnect.
-function applyView() {
-  viewMode = (viewWant === "image" && artAllowed) ? "image" : "text";
+// A ROOM WITH NO PICTURE IS READ (2026-12-23). A country whose pictures are not made
+// yet was a blank dark panel with a few animals standing in it. While you are in one
+// the page is the text view, and the picture comes back at the first room that has
+// one: over the border, behind a gatehouse's door, inside a den. What you asked for
+// (viewWant) is not touched. Nothing here to change when the pictures come: the band
+// goes into BANDS_WITH_PLATES, or the room into ROOM_PLATE, and it is painted.
+var roomBare = false;
+function bareRoom(f) {
+  var t = f.terrain || "";
+  return !BANDS_WITH_PLATES[f.band] && t !== "gatehouse"
+    && !(f.place && ROOM_PLATE[f.place] !== undefined)
+    && !(t.slice(0, 5) === "gate:" && GATE_PLATE[t.slice(5)] !== undefined);
+}
+function paintFrame(f) {
+  paintScene(f.band, f.sky, f.terrain, f.room, f.torch, f.skyroll, f.place, f.sea, f.red, f.covered, f.nt, f.lo);
+}
+function viewForRoom(f) {
+  if (!f.band) return;
+  var bare = bareRoom(f);
+  if (bare === roomBare) return;
+  // Going into text, the picture is put away while there is still a picture view to
+  // do it, so the next one never opens on the room you were in before all this.
+  if (bare) paintFrame(f);
+  roomBare = bare;
+  if (viewWant !== "image" || !artAllowed) return;
+  // Coming out of it, the creatures of the room behind you do not come too: theirs is
+  // the row the page is holding until this room's own arrives.
+  if (!bare && (f.rid !== mobRid || f.terrain === "gatehouse" || f.place === "den")) {
+    lastMobFrame = null; mobLoose = 0; mobChests = [];
+    mobHold = 0; mobPending = null; mobPendingRest = null; mobPendingDead = null;
+  }
+  applyView(true);
+}
+// stepping: the room itself is about to be painted, by the frame that brought you into it.
+function applyView(stepping) {
+  viewMode = (viewWant === "image" && artAllowed && !roomBare) ? "image" : "text";
   document.body.setAttribute("data-view", viewMode);
   // The grip, the band and the chips all appear or vanish with the view, so the
   // floor of the picture is a different number either side of this line. After
@@ -16855,12 +16912,13 @@ function applyView() {
   // The button reads the CHOICE, not the compromise — otherwise it would say
   // "text" back to someone who had just asked for pictures and was waiting.
   if (viewBtn) {
-    viewBtn.textContent = viewWant;
+    viewBtn.textContent = viewWant === "image" && artAllowed && roomBare ? "text (no picture here)" : viewWant;
     viewBtn.setAttribute("aria-checked", viewMode === "image" ? "true" : "false");
   }
-  paintScene(null, null, null, null);
+  if (!stepping) paintScene(null, null, null, null);
   if (viewMode !== "image") { lastMobs = "x"; paintMobs(null); }
   else if (lastMobFrame) paintMobs(lastMobFrame.ids, lastMobFrame.doing, lastMobFrame.dead);
+  else paintMobs(null);
   runAnims();   // a hidden strip must not keep a timer alive
   // The strip changes height under the text, so put the newest line back on
   // the floor of it — switching view must never lose your place in a fight.
@@ -17104,6 +17162,11 @@ var MOB_SPRITE = {
   // nomad comes out exactly the cutthroat's height (idle fills 0.92 of its box
   // against his 0.97; measured, rome 2026-10-05).
   "nomad": 32,
+  // THE PEOPLE OF UNTHANK AND THEIR DOGS (2026-12-22). Sized before their strips are cut:
+  // nothing with no row in MOB_ANIM is drawn (paintMobs), so they wait on the pictures.
+  "the-reeve": 31, "the-skinner": 33, "the-bonesetter": 29, "the-alewife": 31,
+  "the-old-drover": 31, "the-wright": 32,
+  "the-grey-dog": 11, "the-black-dog": 11,
   "wayman": 28,               // 1.75
   "road-carrier": 32,         // 1.85  a tall figure, as the prose has it
   "the-miller": 34,           // 1.75 (28 until his redraw came out smaller)
@@ -17792,7 +17855,7 @@ var HOP = 0.16;             // how far a hare or the dancer leaves the ground, o
 // picture keeps it up: it hangs at SWOOP_HOVER of its height, dips to SWOOP_DIP at the
 // blow and rises again. FLIER_KIND's hunters and mobbers (a test holds the two lists
 // together); crows and ravens fight on foot, and the words say so.
-var SWOOPERS = { "eagle-owl": 1, "tawny-owl": 1, "hill-eagle": 1, "eyrie-holder": 1, "bone-breaker": 1, "the-bone-dropper": 1, "great-gull": 1, "black-backed-gull": 1 };
+var SWOOPERS = { "eagle-owl": 1, "tawny-owl": 1, "hill-eagle": 1, "eyrie-holder": 1, "bone-breaker": 1, "the-bone-dropper": 1, "great-gull": 1, "black-backed-gull": 1, "buzzard": 1 };
 var SWOOP_HOVER = 0.55, SWOOP_DIP = 0.2;
 // THE BAT HANGS FROM THE ROOF (mig 409, 2026-11-24). Its rest, its idle and its
 // alert are drawn hanging head down, and drawn on the floor line they hung from
@@ -17933,7 +17996,7 @@ function paintMobs(ids, doing, dead) {
     // creature in this list, so a sprite has to remember its own slot in it —
     // the row is about to be sorted by size and dealt out from the middle, and
     // after that position in the row says nothing about position on the wire.
-    for (var i = 0; i < ids.length; i++) if (MOB_SPRITE[ids[i]]) list.push({ id: ids[i], idx: i });
+    for (var i = 0; i < ids.length; i++) if (MOB_SPRITE[ids[i]] && MOB_ANIM[ids[i]]) list.push({ id: ids[i], idx: i });
   }
   // BODIES FIRST, and only ones we have a death frame for. They are part of the
   // key: a corpse appearing or being eaten has to reflow the row like anything else.
@@ -18531,6 +18594,25 @@ function poseAt(a, now) {
     // finds nothing and a torch-bearer shows the plain frame.
     if (torch && f["torch-" + nn] !== undefined) nn = "torch-" + nn;
     return { k: f[nn], x: 0, air: nair, s: 1 + Math.sin(a.t * 1.6) * BREATH };
+  }
+  // ONE OF THE PEOPLE OF UNTHANK, OR A DOG (2026-12-22, unthank.drawn): the server names
+  // the frame, "as:write", and over it something of the moment for so many seconds,
+  // "as:write|talk:<when>:<seconds>". Never wanders on its own and never picks a frame.
+  if (a.state && a.state.indexOf("as:") === 0) {
+    var fs = a.state.slice(3).split("|"), fn = fs[0], fg = fs[1] ? fs[1].split(":") : null, fx = 0, fa = 0;
+    if (fg && t < Number(fg[2]) && f[fg[0]] !== undefined) fn = fg[0];
+    // up on its feet, and at it: the bark comes and goes
+    if (fn === "bark" && Math.floor(t * 3) % 2) fn = "idle";
+    // on the way somewhere: a few steps out and back, a stand, and again
+    if (fn === "walk") {
+      var ft = t % 7.4;
+      fn = "idle";
+      if (ft < 2 * Math.PI / 1.7) {
+        fn = Math.floor(ft * GAIT_HZ) % 2 ? "move-a" : "move-b";
+        fx = Math.sin(ft * 1.7) * SWAY; fa = Math.abs(Math.sin(ft * 5 * Math.PI)) * BOB;
+      }
+    }
+    return { k: f[fn] !== undefined ? f[fn] : f.idle, x: fx, air: fa, s: 1 + Math.sin(t * 1.6) * BREATH };
   }
   // WHICH OF ITS CALM POSES THIS TIME. Kept inside poseAt on purpose: the
   // driver test and the preview builder both lift this function whole by

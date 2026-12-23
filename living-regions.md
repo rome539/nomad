@@ -2,7 +2,7 @@
 
 How a region's animals stop being fixed furniture and start deciding where to live. The mountain is the first region built this way (November 2026), the crossing the second, the road the third, the fortress with its open ground the fourth, the wood with Assart End the fifth, and the cave under the wood the seventh. Use this as the standard for the others.
 
-**Status:** live on the mountain since November 6, 2026; built for the crossing November 12, 2026, for the road November 13, 2026, for the fortress November 14, 2026, and for the wood and Assart End November 17, 2026. The numbers are first settings from simulation; update this file when real play changes them.
+**Status:** live on the mountain since November 6, 2026; built for the crossing November 12, 2026, for the road November 13, 2026, for the fortress November 14, 2026, for the wood and Assart End November 17, 2026, and for the north country December 23, 2026 (not live yet). The numbers are first settings from simulation; update this file when real play changes them.
 
 ## The goal
 
@@ -181,6 +181,25 @@ Built November 17, 2026, the fifth, by the steps above. Two living regions, as t
 ## The cave under the wood
 
 Built November 24, 2026, the seventh, with its creatures (cave-plan.md, step three). Region `cave`. Ground: `cave-ground.ts`, every one of its 228 rooms sorted into mouth, roots, wet, rough, gallery, bones, dripstone, ledge, hollow, river, foxfire, roost, silk, workings, camp, dry, stone, buried, drowned and under (from the picture ground each room was given by its text); nothing settles on the mouths or the under-stone. The cave cougars, mole hounds, grubbets, pale salamanders, cave spiders, cave bats, polecats, cave crayfish and stone-mites roam it; the hounds in packs of 3-4 (1 in 10 alone), the bats in company of 3-6 and the grubbets in colonies of 3-6 (`CAVE_GROUPS`). The cougars hold their land. The grubbets, salamanders, bats, crayfish and mites graze ground of their own (`OWN_FORAGE_GROUNDS`: the leavings, camps, guano and spoil; the pools; the river; the river bed; the stone's joints). Left where they are: the gulpers (drowners), the diggers, the lamp-man, the brood and the sleeper. Simulated November 24, 2026 (`sim-cave.mjs`, old once and new twice, 48 hours): no errors and the groups form, but the hunters ate the small life down under the old rules and the new alike (mole hounds to 2-4 of 12, bats to 2-3 of 14, salamanders to 2-8 of 14). After it the bats live on every high roof and over the river (`CAVE_SETTLES`; they had only the 8 roosts), a spider takes a bat only in its own silk (`CATCHES_ONLY_ON`), and the dusk flight is turned from the world beat (`cave.tick`), where it had run only within reach of a player. Not simulated again since. Later the same day the rest of the standard went in: the hound packs hold their ground and run the polecat off it (`GROUND_HOLDERS`, `GROUND_DRIVEN`) and hunt as a pack, closing on a grubbet colony or, more often the bigger the pack, the cougar (`PACK_HUNTERS`, `PACK_QUARRY`, `PACK_STAGS`); the cougar, the polecat and the spider hold land; the cougar, the hounds, the spider and the polecat settle only within 3 rooms of prey (`SETTLES_BY_PREY`); the grubbet bolts as the fleet rat does and the bats, crayfish and stone-mites keep out of a fight; and a fed polecat kills for sport. Measured with homes 4 rooms apart (`sim-cave.mjs measure`): the cougar's ground fits 10 for its 9, the hound packs 12 for 4, the polecat 11 for 6, and the spider at first only 3 for its 6: its ground was the silk and the roosts alone, bunched together in the middle cave. Migration 411 moved three of its rows to the upper cave's dripstone and overhang and to the foxfire wall, and its ground now takes dripstone, ledges, hollows and the foxfire as well: 10 for 6.
+
+## The north country
+
+One region for the road, the forest, the downs, the farms, the lake and the quarry. Its lines are `NORTH_ROAMERS` and `NORTH_GROUPS` (north-life.ts); `scripts/sim-north.mjs new|old|measure` reads them.
+
+48 hours with no players, one run each (December 23, 2026), no errors in either:
+
+| Line | Rows | New rules, hours 12 / 24 / 36 / 48 | Old rules |
+|---|---|---|---|
+| Mountain hare | 28 | 6 / 6 / 4 / 6 | 6 / 9 / 6 / 6 |
+| Rabbit | 12 | 4 / 3 / 3 / 2 | 1 / 3 / 0 / 2 |
+| Rat | 16 | 14 / 11 / 10 / 16 | 7 / 3 / 5 / 6 |
+| Feral goat | 16 | 4 / 2 / 6 / 3 | 8 / 13 / 9 / 8 |
+| Fallow doe | 10 | 2 / 8 / 5 / 3 | 5 / 7 / 6 / 6 |
+| Lake duck | 8 | 7 / 6 / 4 / 7 | 3 / 3 / 5 / 2 |
+| Down pony | 10 | 6 / 8 / 8 / 9 | 10 / 10 / 10 / 10 |
+| Masterless dog | 4 | 4 / 5 / 4 / 4 | 2 / 2 / 3 / 4 |
+
+Groups form and homes move only under the new rules. The other hunters hold their numbers either way. The new rules cost about 10 ms more a beat (43 against 33), with a worst beat of 602 ms against 155.
 
 ## What the mountain taught us
 

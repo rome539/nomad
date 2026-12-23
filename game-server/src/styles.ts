@@ -10,6 +10,10 @@ import { SIG } from "./legendary";
 import type { ZoneDO } from "./zone";
 import * as ratking from "./ratking";
 import * as cave from "./cave";
+import * as gaze from "./gaze";
+import * as tollmen from "./tollmen";
+import * as goodleave from "./goodleave";
+import * as wildPlaces from "./wild-places";
 import * as wildTraits from "./wild-traits";
 import type { Creature, Session } from "./zone-types";
 import type { MobTemplate } from "./world";
@@ -60,6 +64,8 @@ export function creatureBlow(z: ZoneDO, creature: Creature, tmpl: MobTemplate, v
     }
   }
 
+  out.mult *= tollmen.angry(creature); // the Bridge-Holder, for the men he has lost
+
   if (HEAVIES.has(id)) {
     out.knock = !exhaustion.heavyTired(creature) && chance(HEAVY_KNOCK_ODDS * (victim.stance === "guarded" ? 0.5 : 1));
   }
@@ -70,12 +76,13 @@ export function creatureBlow(z: ZoneDO, creature: Creature, tmpl: MobTemplate, v
     out.flourish = ", a quick nip, and it is back out of reach.";
   }
 
-  if (PACKS[id] && victim.target !== creature.id && flanking(z, creature, victim, now)) {
+  const alone = (!!PACKS[id] || SWARMS.has(id)) && z.wearsTrait(victim, SIG.oneAtATime); // SIGNATURE: the Alderman's Hat
+  if (PACKS[id] && victim.target !== creature.id && flanking(z, creature, victim, now) && !alone) {
     out.mult *= PACK_FLANK_MULT;
     out.flourish = ", coming in from the side.";
   }
 
-  if (SWARMS.has(id)) {
+  if (SWARMS.has(id) && !alone) {
     swarmShift(z, creature.roomId, victim.pubkey);
     const others = swarmOn(z, creature.roomId, victim.pubkey) - 1;
     // The king's rats bite harder together while it lives (ratking.ts).
@@ -240,7 +247,8 @@ export function playerSwing(z: ZoneDO, session: Session, creature: Creature, tmp
   if (FLIERS.has(id) && airborne(creature, now) && !(weapon && hasTrait(weapon.tmpl, "reach"))) {
     return { miss: `${cap(tmpl.name)} is overhead, out of reach of anything you swing.`, mult: 1 };
   }
-  if (STRIKERS.has(id) && !(creature.openUntil && now < creature.openUntil)) {
+  if (STRIKERS.has(id) && !(creature.openUntil && now < creature.openUntil)
+    && !(weapon && hasTrait(weapon.tmpl, SIG.unslipped))) { // SIGNATURE: the Due
     const speed = weapon?.tmpl.speed ?? 0;
     const odds = !weapon ? STRIKER_DODGE_BARE : STRIKER_DODGE[Math.min(STRIKER_DODGE.length, Math.max(1, speed)) - 1]!;
     if (chance(odds)) return { miss: `${cap(tmpl.name)} is not there when the blow lands.`, mult: 1 };
@@ -256,6 +264,12 @@ export function playerSwing(z: ZoneDO, session: Session, creature: Creature, tmp
     // weight goes through a guard
     if (!(st === "guarded" && weapon && weapon.tmpl.stun > 0)) mult *= STANCE[st].def;
   }
+  mult *= tollmen.guarded(z, session, creature, weapon); // the Bridge-Holder, behind his men
+  const wild = wildPlaces.swing(z, session, creature, weapon); // a farmer's pig, straw, chalk (wild-places.ts)
+  if (wild.miss) return { miss: wild.miss, mult: 1 };
+  mult *= wild.mult;
+  const astray = wildPlaces.wide(z, session, creature, weapon); // chalk in the eyes, a prop in the way
+  if (astray) return { miss: astray, mult: 1 };
   const grip = session.seizedBy ? z.creatures.get(session.seizedBy) : undefined;
   if (grip && PINCHERS.has(grip.templateId)) mult *= PINNED_DMG_MULT;
   return { mult };
@@ -303,6 +317,8 @@ export function entryStrike(creature: Creature, now: number): void {
 // The look reads the state, so the player can see what to do about it.
 export function tell(z: ZoneDO, creature: Creature, viewer: string): string | null {
   const now = Date.now();
+  const wild = wildPlaces.tell(z, creature);
+  if (wild) return wild;
   if (creature.blownUntil && now < creature.blownUntil) return "spent from the charge, head low and wide open";
   if (HEAVIES.has(creature.templateId) && creature.target && exhaustion.heavyTired(creature)) {
     return "sides heaving, its blows gone heavy and slow";
@@ -311,6 +327,7 @@ export function tell(z: ZoneDO, creature: Creature, viewer: string): string | nu
   if (endurance?.[0] && (creature.exertion?.effort ?? 0) >= endurance[0]) return "exhausted, its attacks losing force";
   if (FLIERS.has(creature.templateId) && creature.target && airborne(creature, now)) return "wheeling overhead, out of reach";
   if (creature.bluffing === viewer) return "up close and blowing at you, slapping the ground: a warning";
+  if (creature.gaze === viewer) return "circling you side-on, its eyes never leaving you";
   if (creature.stalks === viewer) return "low and still in the cover, watching you";
   if (FOLK.has(creature.templateId) && creature.target && creature.folkStance) {
     return creature.folkStance === "guarded" ? "giving ground behind a careful guard" : "coming on wild, past caring";
@@ -429,7 +446,13 @@ export async function tickHabits(z: ZoneDO, now: number): Promise<void> {
   for (const c of [...z.creatures.values()]) {
     if (c.bluffing) await resolveBluff(z, c, now);
     if (c.stalks) await stalk(z, c, now);
+    if (gaze.circles(c.templateId)) await gaze.tick(z, c, now); // the gaze-hound circles (gaze.ts)
+    if (tollmen.isTollman(c.templateId)) tollmen.tick(z, c, now); // the toll, and the men who take it (tollmen.ts)
+    if (goodleave.isTownsman(c.templateId)) await goodleave.tick(z, c, now); // the lodgers and the rest (goodleave.ts)
+    if (wildPlaces.isOurs(c.templateId)) await wildPlaces.tick(z, c, now); // the six places of the north (wild-places.ts)
   }
+  goodleave.beat(z, now);
+  await wildPlaces.beat(z, now);
 }
 
 async function resolveBluff(z: ZoneDO, c: Creature, now: number): Promise<void> {
@@ -481,7 +504,7 @@ export function stalking(c: Creature): boolean {
   return STALKERS.has(c.templateId) && !!c.stalks;
 }
 export function holdsHere(z: ZoneDO, c: Creature): boolean {
-  if (c.bluffing) return true;
+  if (c.bluffing || gaze.holds(z, c) || tollmen.holds(z, c) || goodleave.holdsHere(z, c) || wildPlaces.holds(c)) return true;
   if (!c.stalks) return false;
   const s = z.sessions.get(c.stalks);
   return !!s && s.roomId === c.roomId;

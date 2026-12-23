@@ -24,9 +24,11 @@ import { uuid, randInt, chance, pick, rand } from "./rng";
 import * as events from "./events";
 import * as works from "./works";
 import * as jobs from "./jobs";
+import * as trades from "./trades";
+import * as farmWork from "./farm-work";
 import * as lore from "./lore";
 import { cap, shortName, nameMatches, roundTender, rollShopCondition, heartWord, foodWord, isNight, isBloodMoon, isFullMoon, moonPhase, eclipsePhase, skyBand, halfFrac } from "./zone-util";
-import { SCRAP_ID, IRON_ID, salvageYield, repairCost, stuffCount, forgeCost, STUFF_WORD, SMELT_SCRAP_PER_IRON, NO_SALVAGE, PACK_CAP, PACK_FOOD_CAP, LOCKBOX_CAP, VAULT_CAP, RICH_TENDER, KEEPER_LEARN_SALES, WORTH_MARK_AT, GEAR_FAILING_AT, JOURNAL_ITEM, SALVAGE_YIELD, REPAIR_COST, MATERIAL_READ, WEAPON_CLASS_READ, WEAPON_CLASS_TRAIT, TRAIT_DOES, TRAIT_COUNTED, materialOf, traitAdj, LANTERN_ITEM, LANTERN_MEND_IRON, isLantern, lumpMs, THROW_TOUGH, DEEP_HEART,
+import { SCRAP_ID, SMELTS, IRON_ID, salvageYield, repairCost, stuffCount, forgeCost, STUFF_WORD, SMELT_SCRAP_PER_IRON, NO_SALVAGE, PACK_CAP, PACK_FOOD_CAP, LOCKBOX_CAP, VAULT_CAP, RICH_TENDER, KEEPER_LEARN_SALES, WORTH_MARK_AT, GEAR_FAILING_AT, JOURNAL_ITEM, SALVAGE_YIELD, REPAIR_COST, MATERIAL_READ, WEAPON_CLASS_READ, WEAPON_CLASS_TRAIT, TRAIT_DOES, TRAIT_COUNTED, materialOf, traitAdj, LANTERN_ITEM, LANTERN_MEND_IRON, isLantern, lumpMs, THROW_TOUGH, DEEP_HEART,
   ALTAR_ROOMS, HEART_FRESH_SEC,
   TOLL_STONES, WHETSTONE_ROOMS, WHET_GAIN, WHET_CAP, FORGE_ROOMS, TORCH_BURN_MS,
   FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS, GLUT_FREE, GLUT_FLOOR, GLUT_EASE_MS, GLUT_EASE_SHARE, CIGARETTES, FENCE_LAST_ONE_ODDS, FENCE_CHURN_MIN_MS, FENCE_CHURN_MAX_MS, FENCE_ABSENT_FRACTION, FENCE_ALWAYS, FENCE_MATS, SHOP_LEANS, SHOP_LEAN_OFF_WEIGHT, SHOP_LEAN_MAT_MULT, TORCH_ITEM,
@@ -97,12 +99,18 @@ export const slateRead = (z: ZoneDO, r: ForgeRecipe, inWindow = false): string =
 /** The same for a thing on the keeper's shelf, and what he wants for it. */
 export const stockRead = (z: ZoneDO, s: { itemId: string; cost: number }, inWindow = false): string => makeRead(z, "On the keeper's shelf", z.world!.itemTemplates.get(s.itemId)!, `He wants ${s.cost} in trade for it.`, inWindow);
 
+// A trophy goes by its last word ("2 pelt"), except where that word is a metal
+// the bench also counts: "3 iron + 3 iron" is a toll hook nobody can price.
+export function trophyWord(name: string): string {
+  const w = shortName(name);
+  return w === "iron" ? name.toLowerCase().replace(/^(a|an|the) /, "") : w;
+}
 function recipeCostText(z: ZoneDO, r: ForgeRecipe): string {
   const cost = forgeCost(r.itemId, r.scrap);
   const parts: string[] = [];
   if (cost.iron) parts.push(`${cost.iron} iron`);
   if (cost.stuff) parts.push(`${cost.stuff.n} ${STUFF_WORD[cost.stuff.id] ?? cost.stuff.id}`);
-  if (r.material) parts.push(`${r.materialQty} ${shortName(z.world!.itemTemplates.get(r.material)?.name ?? r.material)}`);
+  if (r.material) parts.push(`${r.materialQty} ${trophyWord(z.world!.itemTemplates.get(r.material)?.name ?? r.material)}`);
   return parts.join(" + ");
 }
 
@@ -367,7 +375,7 @@ export async function sendForge(z: ZoneDO, session: Session, note?: string, sfx?
       let material: { id: string; name: string; qty: number; have: number } | null = null;
       if (r.material) {
         const mt = world.itemTemplates.get(r.material);
-        material = { id: r.material, name: shortName(mt?.name ?? r.material), qty: r.materialQty, have: z.countLooseIn(pools, r.material) };
+        material = { id: r.material, name: trophyWord(mt?.name ?? r.material), qty: r.materialQty, have: z.countLooseIn(pools, r.material) };
       }
       const cost = forgeCost(r.itemId, r.scrap);
       const stuff = cost.stuff ? { id: cost.stuff.id, name: STUFF_WORD[cost.stuff.id] ?? cost.stuff.id, qty: cost.stuff.n, have: haveStuff(cost.stuff.id) } : null;
@@ -423,6 +431,8 @@ export function bountyGuard(z: ZoneDO, session: Session): string | null {
 // board itself, taking work on and settling it are at a gate that serves you,
 // through the door like the rest of the gatehouse.
 export async function cmdJobs(z: ZoneDO, session: Session, arg: string): Promise<void> {
+  if (await farmWork.job(z, session, arg)) return; // ...or beside one of the farmers (farm-work.ts)
+  if (await trades.job(z, session, arg)) return; // beside one of the people of Unthank (trades.ts)
   if (!z.gateServes(session) || /^(drop|abandon|quit|give up)$/i.test(arg.trim())) {
     return z.send(session, await jobs.cmdJob(z, session, arg, false));
   }
@@ -1515,6 +1525,14 @@ export async function cmdSalvage(z: ZoneDO, session: Session, arg: string): Prom
 // Smelt scrap into iron: SMELT_SCRAP_PER_IRON scrap -> 1 iron bar. 'smelt' casts
 // one; 'smelt N' casts N; 'smelt all' casts as many as the scrap allows. The
 // brazier reaches the pack AND the gate's keeping, same as forge/salvage.
+/** So much out of the pack and the keeping, for the fire: ironstone first, then scrap. What is on your back goes before what is put by. */
+async function meltDown(z: ZoneDO, session: Session, n: number): Promise<void> {
+  const carried = new Map(SMELTS.map((id) => [id, session.items.filter((c) => c.itemId === id).length]));
+  for (const id of SMELTS) { const k = Math.min(n, carried.get(id)!); if (k) await z.takeLooseAcross(session, id, k); n -= k; }
+  if (n <= 0) return;
+  const pools = await z.gatePools(session);
+  for (const id of SMELTS) { const k = Math.min(n, z.countLooseIn(pools, id)); if (k) await z.takeLooseAcross(session, id, k); n -= k; }
+}
 export async function cmdSmelt(z: ZoneDO, session: Session, arg: string): Promise<void> {
   // THE FIELD SMELT (2026-09-04). Three stripped smithies in the world can melt
   // even though none of them can shape — every anvil was carried off, and the
@@ -1537,7 +1555,7 @@ export async function cmdSmelt(z: ZoneDO, session: Session, arg: string): Promis
       z.roomFeed(session.roomId, `${session.name} wakes the old forge, and the light of it comes up the walls.`, session.pubkey, false);
       z.refreshRoomCtx(session.roomId);
     }
-    const inPack = session.items.filter((c) => c.itemId === SCRAP_ID).length;
+    const inPack = session.items.filter((c) => SMELTS.includes(c.itemId)).length;
     const most = Math.floor(inPack / SMELT_SCRAP_PER_IRON);
     if (most < 1) {
       return z.send(session, `A bar takes ${SMELT_SCRAP_PER_IRON} scrap and you are carrying ${inPack}. Out here there is only what is on your back — the gate's brazier reaches your keeping, this reaches your hands.`);
@@ -1558,7 +1576,7 @@ export async function cmdSmelt(z: ZoneDO, session: Session, arg: string): Promis
     }
     if (!room) return z.send(session, `Your pack is full (${z.packCap(session)} slots). Make room before you cast.`);
     const spend = room * SMELT_SCRAP_PER_IRON;
-    await z.takeLooseAcross(session, SCRAP_ID, spend);
+    await meltDown(z, session, spend);
     z.send(session, `You rake the scrap into the hearth and work the bellows until it runs. ${room === 1 ? "A bar" : room + " bars"} of iron, cast in the ash and cooling — ${spend} scrap off your back, and the weight of it gone with them.`, "forge");
     z.roomFeed(session.roomId, `${session.name} works the bellows, and something runs molten in the old hearth.`, session.pubkey, false);
     z.creatureNoise(session.roomId); // a fire and a bellows in open country is an announcement
@@ -1577,7 +1595,7 @@ export async function cmdSmelt(z: ZoneDO, session: Session, arg: string): Promis
   if (!z.packRoom(session, IRON_ID)) {
     return z.send(session, `Your pack is full (${z.packCap(session)} slots). Make room before you smelt.`);
   }
-  const scrap = z.countLooseIn(await z.gatePools(session), SCRAP_ID);
+  const pools = await z.gatePools(session), scrap = SMELTS.reduce((n, id) => n + z.countLooseIn(pools, id), 0);
   const maxBars = Math.floor(scrap / SMELT_SCRAP_PER_IRON);
   if (maxBars < 1) {
     return z.send(session, `Smelting a bar of iron takes ${SMELT_SCRAP_PER_IRON} scrap; you have ${scrap} between pack and keeping.`);
@@ -1593,10 +1611,10 @@ export async function cmdSmelt(z: ZoneDO, session: Session, arg: string): Promis
   // only the REFUSAL ever said "between pack and keeping". On success the line
   // just reported the scrap spent, so a man watching four handfuls in his pack
   // turn into a bar was told nothing about the fifth leaving his vault.
-  const fromPack = session.items.filter((c) => c.itemId === SCRAP_ID).length;
+  const fromPack = session.items.filter((c) => SMELTS.includes(c.itemId)).length;
   const spend = bars * SMELT_SCRAP_PER_IRON;
   const reached = Math.max(0, spend - fromPack);
-  await z.takeLooseAcross(session, SCRAP_ID, spend);
+  await meltDown(z, session, spend);
   for (let i = 0; i < bars; i++) {
     const id = uuid();
     await insertLoot(z.env.DB, id, session.pubkey, IRON_ID, null);
@@ -3405,7 +3423,7 @@ export async function handleGatehouse(z: ZoneDO, session: Session, text: string)
     // By the fire nothing sleeps, so it wakes nothing: it is just a tune, and
     // everybody on the benches hears it.
     if (!holdsHarmonica(session)) return z.send(session, "You have nothing to play.");
-    const tune = harmonicaTune();
+    const tune = harmonicaTune(session, cmd.arg);
     z.send(session, `You cup the harmonica in your hands and play ${tune.what}.\n  ♪ ${tune.tab} ♪`, tune.cls);
     gatehouseFeed(z, `${session.name} plays ${tune.what} on a harmonica.`, session.pubkey, tune.cls);
     return;
@@ -3624,6 +3642,8 @@ export function wallStudy(z: ZoneDO, session: Session, arg = ""): void {
     // so the shallow ring around it is nothing BUT crossing rooms.
     crossing: { key: "crossing", label: "The Crossing", rooms: [] },
     cave: { key: "cave", label: "The Cave", rooms: [] }, // the cave under the wood (2026-11-22)
+    north: { key: "north", label: "The North Road", rooms: [] }, // the first new country (2026-12-22)
+    goodleave: { key: "goodleave", label: "Goodleave", rooms: [] },
   };
   for (const id of shown) {
     const room = world.rooms.get(id)!;

@@ -1,3 +1,13 @@
+import * as gaze from "./gaze";
+import * as notBone from "./not-bone";
+import * as unthank from "./unthank";
+import * as tollmen from "./tollmen";
+import * as goodleave from "./goodleave";
+import * as wildPlaces from "./wild-places";
+import { ALDERMAN } from "./goodleave-life";
+import { HUNTSMAN } from "./places-life";
+import { FED_APART, WORKS_FEEDS } from "./works-life";
+import { BRIDGE_HOLDER } from "./north-life";
 import { manHuntsAt, bornManHunter } from "./manhunter";
 import { hpLabel } from "./util";
 import * as exhaustion from "./exhaustion";
@@ -65,7 +75,7 @@ import {
   STANCE, WOUNDED_FRACTION, WOUNDED_DMG_MULT, DEEP_HEART, KINGS_ROOMS_DEEP,
   WARY_BOLT_ODDS, SCAVENGER_HEAL, bodyOf, CORPSE_TRACES, DEN_MOVES, CROWS, CROW_ROUSE_RADIUS, CROW_CALL_ODDS, KILL_TAKERS, KILL_FRESH_MS, MOBBED_OWLS, OWL_MOB_REARM_MS, NOISE_COVER, CAVE_DWELLERS, DEFENDS_CAVE, HUNTS_WHEN_HUNGRY, CAVE_HOLD_MIN_MS, CAVE_HOLD_MAX_MS, DIRE_ROUSE_MS, HOLLOW, CORRODERS, LISTENERS, LURKERS, ROOTED, PROVISIONED, DROWNERS, VERMIN, FORAGE_ROOMS, FORAGE_HEAL, FORAGE_RAIN_MULT, MAST_FORAGE_MULT, WRACK_FORAGE_MULT, GRAZERS, MOB_TRAIT_ODDS, MOB_BAD_SHARE, FLIGHT_BATS, NOT_UNDERGROUND, MOB_ARMOR_TOP, MOB_TRAIT_HP, MOB_TRAIT_DMG, MOB_BRINE_SLOW_MULT, MOB_TRAIT_TELL, MOB_TRAITS, MOB_HELD_RECHECK_MS, MOB_STARVELING_MULT, MOB_BONE_CRACKER_MULT, MOB_BOLTHOLE_MULT, MOB_HALFBLIND_MULT,
   HEARTH_DRAW_EVERY_MS, HEARTH_DRAW_ODDS,
-  FLIERS, RUNNERS, NOISE_SHY, BROWSERS, CRAG_ROOMS, BROODERS, SENTINELS, AGGRESSIVE, GUARDIANS, ROAMING_DENS, roamsIn, groupOf, WALKING_DEAD, CAVE_WALKERS, DIGGER_GAP, DIGGER_WAIT_MIN_MS, DIGGER_WAIT_MAX_MS, FOOD_FLIERS, BIRD_CATCH_MULT, REED_COVER, REED_COVER_MULT, SETTLES_BY_GRAZING, SETTLES_BY_SCRAPS, ROUND_RANGE, SURFACE_FORAGE, SENTINEL_ROOMS, FEARS_FIRE, FIRE_ITEMS, FIRE_FLEE_CHANCE, SURFACERS, SURFACE_ROOMS, PATROLS, DIGGERS_ROUND, HUNTS_OFF_GROUND, patrolRoute, HUNGRY_AT, GRAZE_AT, STARVING_AT, TERRITORY_RADIUS, CROWD_CAP, ROOM_HOLDS, roomTaken, NOISE_HEED_ODDS,
+  FLIERS, RUNNERS, NOISE_SHY, BROWSERS, CRAG_ROOMS, BROODERS, SENTINELS, AGGRESSIVE, GUARDIANS, roamsDens, roamsIn, groupOf, WALKING_DEAD, CAVE_WALKERS, DIGGER_GAP, DIGGER_WAIT_MIN_MS, DIGGER_WAIT_MAX_MS, FOOD_FLIERS, BIRD_CATCH_MULT, REED_COVER, REED_COVER_MULT, SETTLES_BY_GRAZING, SETTLES_BY_SCRAPS, ROUND_RANGE, SURFACE_FORAGE, SENTINEL_ROOMS, FEARS_FIRE, FIRE_ITEMS, FIRE_FLEE_CHANCE, SURFACERS, SURFACE_ROOMS, PATROLS, DIGGERS_ROUND, HUNTS_OFF_GROUND, patrolRoute, HUNGRY_AT, GRAZE_AT, STARVING_AT, TERRITORY_RADIUS, CROWD_CAP, ROOM_HOLDS, roomTaken, NOISE_HEED_ODDS,
   SHADOWS, SHADOW_PACE_ODDS, SHADOW_REACH, SHADOW_KEEP,
   RAVEN_SCOOPERS, RAVEN_NEST_ROOMS, RAVEN_NEST_CAP,
   WAITING_VULTURES, VULTURE_SMELL_ROOMS, VULTURE_LOSE_AT, VULTURE_CHECK_MS, SILENT_HUNTERS,
@@ -77,7 +87,7 @@ import {
   HUNT_RANGE, HUNT_RECHECK_MS, MORPHS, MOUNTAIN_HEARD_BANDS, BOSS_ROUSE_ODDS, BEAKS, COILS,
   VARIANT_HOMES,
   groundWord,
-  PRICKLY, MOSS_HIDDEN, OWN_FORAGE_ROOMS, OWN_FORAGE_RANGE, BODY_ERRANDS, BODY_ERRAND_RANGE, BIG_GAME_FIRST, PACK_QUARRY, OWN_FORAGE_MEAL_LEFT,
+  TURNING_BOARS, PRICKLY, MOSS_HIDDEN, OWN_FORAGE_ROOMS, OWN_FORAGE_RANGE, BODY_ERRANDS, BODY_ERRAND_RANGE, BIG_GAME_FIRST, PACK_QUARRY, OWN_FORAGE_MEAL_LEFT,
   SURPLUS_KILLERS, SURPLUS_ODDS, SURPLUS_REARM_MS, WOLF_TESTERS, TEST_START_ODDS, TEST_GAP_MIN_MS, TEST_GAP_MAX_MS,
   TEST_FEINTS, TEST_FORGET_MS, TEST_RUSH_LINES,
   RAT_KING, MUCK_EATERS, KILL_LEFT_SHARE, KILL_LEFT_MIN_BODY, WHITE_ROE, FEVER_RAT, bossStands, FEVER_GRAVES, RAT_KING_RATS, HOARD_HOLE, HOARD_HOLE_CAP,
@@ -479,6 +489,7 @@ export function forgetMs(z: ZoneDO, tmpl: MobTemplate): number {
   // Does it still remember (and still hate) this pubkey? Expired grudges don't
   // count even if they haven't been pruned from the array yet.
 export function remembers(z: ZoneDO, creature: Creature, pubkey: string, now: number): boolean {
+  if (creature.town?.day) return false; // one of Goodleave's about an ordinary day: he sees nobody (goodleave.ts)
     const ms = forgetMs(z, z.world!.mobTemplates.get(creature.templateId)!);
     return creature.grudges.some((g) => g.pk === pubkey && now - g.at < ms);
   }
@@ -570,6 +581,9 @@ export function joinSameRoomFight(z: ZoneDO, roomId: string): void {
       // covers the wood's roe deer, which were "throwing themselves into the
       // fight" and then immediately fleeing it (2026-08-02).
       if (bolts(z, tmpl.id, creature.roomId)) continue;
+      if (goodleave.isTownsman(tmpl.id)) continue; // ...and goodleave.ts's
+      if (wildPlaces.ownBusiness(tmpl.id)) continue; // ...and wild-places.ts's
+      if (tollmen.isTollman(tmpl.id)) continue; // who the bridge's men fight is tollmen.ts's to say
       if (NOISE_SHY.has(tmpl.id)) continue; // a stag or a goat does not join a fight it is not in (rome, 2026-11-08)
       // ...and in the QUIET a great deal more of them do: there is nothing else
       // to hear. The silence is not safety, it is a better microphone.
@@ -674,13 +688,13 @@ export function creatureRead(z: ZoneDO, creature: Creature, viewer: string): str
     " It is marked somehow — the eye sees it, and the mind will not name it.",
   ]) : "";
   // On a blood moon the hollow read by their eyes before anything else.
-  const redEyes = isBloodMoon() && HOLLOW.has(creature.templateId) ? BLOOD_MOON_EYES_READ : "";
+  const redEyes = isBloodMoon() && HOLLOW.has(creature.templateId) && !notBone.blank(creature.templateId) ? BLOOD_MOON_EYES_READ : "";
   // WHAT IT IS DOING WEARS THE LORE LOOK (rome, 2026-11-19), on a line of its own
   // under the description, as the sky does under a room: "It is head down in the
   // carcass of a capercaillie, tearing at it with its bill."
   return `${tmpl.description}${mark ? ` ${mark}` : ""}${marked}${redEyes} (${z.condition(creature)})`
     + (hoard || (bears ? ` It is ${bears.slice(2)}.` : ""))
-    + (tell ? `\n${LORE_LINE}It is ${tell}.` : "");
+    + (tell ? `\n${LORE_LINE}${wildPlaces.walksUpright(tmpl.id) ? "He" : "It"} is ${tell}.` : "");
 }
 
 // THE PACK WITH NO TERRITORY (RANGERS). World-level, once a tick beside
@@ -800,12 +814,14 @@ export function bloodMoonHollowMult(templateId: string): number {
   // pubkey, so "fixed on you" only fires for the one being hunted.
 // The walk-in line, built as the room look builds "X is here, ...": the same
 // load, tell, red eyes and condition, so arriving and being found read alike.
+/** People of the north, on their feet: they walk, they do not creep (2026-12-22). */
+const walksAsPeople = (id: string): boolean => tollmen.isTollman(id) || goodleave.isTownsman(id) || wildPlaces.walksUpright(id);
 export function arrivalLine(z: ZoneDO, creature: Creature, tmpl: MobTemplate, viewer: string, jingle: (l: string) => string = (l) => l): string {
   const tell = creatureTell(z, creature, viewer);
   const fogged = events.foggy(z, creature.roomId);
-  const redEyes = isBloodMoon() && HOLLOW.has(creature.templateId) ? BLOOD_MOON_EYES_ROOM : "";
+  const redEyes = isBloodMoon() && HOLLOW.has(creature.templateId) && !notBone.blank(creature.templateId) ? BLOOD_MOON_EYES_ROOM : "";
   // a drake does not creep anywhere (2026-12-10)
-  const comes = SUMMIT_BOSSES.has(creature.templateId) ? "comes in on foot with its wings folded, and the room is suddenly too small for it" : "creeps in";
+  const comes = SUMMIT_BOSSES.has(creature.templateId) ? "comes in on foot with its wings folded, and the room is suddenly too small for it" : walksAsPeople(creature.templateId) ? "comes in" : "creeps in";
   const line = `${cap(tmpl.name)} ${comes}${fogged ? "" : z.bearsClause(creature)}${tell ? `, ${tell}` : ""}${fogged ? "" : redEyes}.`;
   return jingle(line) + (!fogged && creature.hp < tmpl.max_hp ? ` (${z.condition(creature)})` : "");
 }
@@ -1146,6 +1162,7 @@ export async function provokeGrudges(z: ZoneDO, session: Session, ambush: boolea
       // and no rat comes for the one who wears its crown, whatever it remembers.
       // A bear awake in one of its own caves comes at whoever walks in (DEFENDS_CAVE).
       const cave = defendsCave(creature);
+      if (tollmen.spares(z, creature, session)) continue; // paid at the bridge (tollmen.ts)
       if (ratking.spares(z, creature, session)) continue;
       const hostile = AGGRESSIVE.has(creature.templateId) || bloodWake || ratking.bold(z, creature) || events.crabMarching(z, creature) || cave; // a crab on the march goes for whoever is in its way
       // A king with no quarrel with you speaks as you come in (KING_WORDS); the
@@ -1216,7 +1233,7 @@ export async function provokeGrudges(z: ZoneDO, session: Session, ambush: boolea
         ? `${cap(tmpl.name)} moves to bar ${session.name}'s way.`
         : `${cap(tmpl.name)} comes straight at ${session.name}.`, session.pubkey, false);
       // The first one to reach you gets the jump; the rest merely engage.
-      if (ambush && !struck && !AMBUSH_ONLY.has(creature.templateId)) {
+      if (ambush && !struck && !AMBUSH_ONLY.has(creature.templateId) && !tollmen.backing(creature)) {
         struck = true;
         await z.creatureFirstStrike(creature, tmpl, session);
         if (session.deaths !== deathsBefore || session.hp <= 0) return; // felled by the ambush — already moved to a gate
@@ -1594,6 +1611,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // a minute, so big prey, which takes longer to kill, strolled out of it most of
     // the time. It leaves by breaking the grip (worryPrey) or being driven off.
     if (mode === "wander" && creature.heldBy) return;
+    if (mode === "flee" && wildPlaces.rooted(creature.templateId)) return; // it has its mud (lake.ts)
     const world = z.world!;
     const tmpl = world.mobTemplates.get(creature.templateId)!;
     // its walks toward a place count only the ways it can take (routes.ts)
@@ -1630,6 +1648,10 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       const dry = exits.filter((e) => caveShift.creatureMayEnter(z, creature, e.to_room));
       if (dry.length) exits = dry; // never strand
     }
+    if (mode === "flee") exits = tollmen.towardMen(z, creature, exits); // a hookman gives ground toward the others
+    exits = goodleave.keepsIn(z, creature, exits); // Goodleave's own never leave it
+    exits = wildPlaces.keepsIn(z, creature, exits); // nor do the forest's or the downs', and nothing walks out on the lake
+    exits = unthank.wildWays(z, creature, exits); // the north: not up into Goodleave, not into the town off the fields
     // Every gate is the dungeon's threshold — cold air and the way out. No
     // ordinary creature holds a doorway, so a respawn is never spawn-camped
     // where it appears. (The boss may go anywhere; it fears nothing.)
@@ -2250,7 +2272,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       const fleeFam = FLEE_TELL[fledFrom ? z.fleeStyleOf(fledFrom) : "plain"] ?? FLEE_TELL.plain;
       const outLine = mode !== "flee"
         ? (SUMMIT_BOSSES.has(tmpl.id) ? `${cap(tmpl.name)} goes ${exit.dir} on foot, wings folded, and the ground takes every step of it.`
-          : `${cap(tmpl.name)} ${tmpl.is_boss ? "moves" : "slips away"} ${exit.dir}.`)
+          : `${cap(tmpl.name)} ${walksAsPeople(tmpl.id) ? "goes" : tmpl.is_boss ? "moves" : "slips away"} ${exit.dir}.`)
         : fromFire ? `${cap(tmpl.name)} ${pick(FIRE_FLEE_OUT).replace("{dir}", exit.dir)}`
         : runner ? `${cap(tmpl.name)} darts ${exit.dir} and is gone.`
         : hurt ? `${cap(tmpl.name)} ${hurt.out.replace("{dir}", exit.dir)}`
@@ -2278,7 +2300,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       const ring = !hush && keys.carriesRing(z, creature);
       const jingle = (line: string) => ring ? line.replace(/\.$/, ", keys clinking at its belt.") : line;
       if (!hush) z.roomFeed(from, jingle(viaPath?.out ?? outLine), undefined, false);
-      const inLine = mode !== "flee" ? "creeps in."
+      const inLine = mode !== "flee" ? (walksAsPeople(tmpl.id) ? "comes in." : "creeps in.")
         : runner ? "skitters in, already looking for the next way out."
         : hurt ? hurt.in_.replace(/ \{dir\}/g, "") : pick(fleeFam.in_).replace("{ground}", groundWord(z.regionOf(creature.roomId), creature.roomId));
       // A walk-in is told whole, as the look tells the animal standing there
@@ -2293,7 +2315,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
         mode === "flee"
           ? (runner ? "Something small scrabbles away {dir}, fast." : HOLLOW.has(tmpl.id) ? "Something clatters away {dir}, broken." : "Something crashes away {dir}, wounded.")
           : ring ? "Keys clink {dir} - a great many of them, on one ring, coming or going."
-          : (MOVE_SOUNDS[tmpl.id] ?? "Something moves {dir}."),
+          : (wildPlaces.stepSound(z, creature) ?? MOVE_SOUNDS[tmpl.id] ?? "Something moves {dir}."),
         from, undefined, false, { mob: tmpl.id, act: ring && mode !== "flee" ? "keys" : mode === "flee" ? "flee" : "move" },
       );
       z.refreshRoomCtx(from);
@@ -2352,7 +2374,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       // only runner in the game; the sibling site in joinSameRoomFight was
       // generalised earlier today and this one was missed. Every other
       // investigator — the scabby rat very much included — still pays the price.
-      if (investigating && !creature.target && !LISTENERS.has(tmpl.id)
+      if (investigating && !creature.target && !LISTENERS.has(tmpl.id) && !tollmen.isTollman(tmpl.id) && !wildPlaces.ownBusiness(tmpl.id) // the bridge's men on their walk: whose fight they are in is theirs to say (tollmen.ts)
           && !bolts(z, tmpl.id, creature.roomId)) {
         for (const s of z.sessions.values()) {
           if (s.roomId === creature.roomId && z.inCombat(s)) {
@@ -2487,7 +2509,7 @@ export function creatureEatsHere(z: ZoneDO, creature: Creature, silent: boolean,
       if (!silent) {
         z.roomFeed(creature.roomId, THIEVES.has(creature.templateId)
           ? `${cap(tmpl.name)} crouches in a corner, gnawing at something it has scavenged.`
-          : `${cap(tmpl.name)} noses through the muck, gnawing at fungus and scraps.`, undefined, false);
+          : WORKS_FEEDS[creature.templateId] ?? `${cap(tmpl.name)} noses through the muck, gnawing at fungus and scraps.`, undefined, false);
         // AND THE PICTURE IS TOLD, which it was not until now. The line above
         // has always said the animal is eating; only the scavenger's version of
         // this moment ever reached the sprite, so every grazer in the game fed
@@ -2519,6 +2541,7 @@ export function defendsCave(creature: Creature): boolean {
 }
 
 export function starvingHunts(z: ZoneDO, creature: Creature): boolean {
+    if (gaze.circles(creature.templateId)) return false; // hungry or not, it circles first (gaze.ts)
     if (!STARVE_HUNTERS.has(creature.templateId) || SMALL_HUNTERS.has(creature.templateId) || HOLLOW.has(creature.templateId)) return false;
     if (SENTINELS.has(creature.templateId) || DROWNERS.has(creature.templateId) || AGGRESSIVE.has(creature.templateId)) return false;
     if ((creature.hunger ?? 0) < manHuntsAt(creature, huntsAt(creature.templateId))) return false;
@@ -2546,6 +2569,7 @@ export function starvingHunts(z: ZoneDO, creature: Creature): boolean {
   // blows and worsens their fumbles — one meaningful number, one more reason
   // to fear it).
 export function woundedPreyHunts(z: ZoneDO, creature: Creature): boolean {
+    if (gaze.circles(creature.templateId)) return false; // hungry or not, it circles first (gaze.ts)
     if (!STARVE_HUNTERS.has(creature.templateId) || SMALL_HUNTERS.has(creature.templateId) || HOLLOW.has(creature.templateId)) return false;
     if (SENTINELS.has(creature.templateId) || DROWNERS.has(creature.templateId) || AGGRESSIVE.has(creature.templateId)) return false;
     if (creature.manHunter) return true; // a man-hunter is not put off by an easier animal (manhunter.ts)
@@ -3657,7 +3681,7 @@ export function mourns(z: ZoneDO, creature: Creature, now: number): void {
   // speaks when something living is there to hear, and only in the quiet (no
   // target) — a wight mid-lunge does not reminisce. One name, then a long hush.
 export function deadRemembers(z: ZoneDO, creature: Creature, now: number): void {
-    if (!HOLLOW.has(creature.templateId) || creature.target) return;
+    if (!HOLLOW.has(creature.templateId) || notBone.blank(creature.templateId) || creature.target) return;
     if (creature.murmuredAt && now - creature.murmuredAt < MURMUR_COOLDOWN_MS) return;
     const ears = [...z.sessions.values()].filter(
       (s) => s.roomId === creature.roomId && z.reachable(s) && s.hp > 0,
@@ -3800,7 +3824,7 @@ export function waters(z: ZoneDO, creature: Creature, now: number, span = 0, she
         creature.refusedWater = undefined;
         creature.thirstAt = now + randInt(THIRST_MIN_MS, THIRST_MAX_MS);
         // A boar at water is not drinking politely, it is getting in.
-        const wallows = creature.templateId === "wild-boar" || creature.templateId === "old-boar";
+        const wallows = TURNING_BOARS.has(creature.templateId);
         z.roomFeed(creature.roomId, wallows
           ? `${cap(tmpl.name)} walks straight into the shallows and lies down in it, and the water goes brown around it.`
           : BEAKS.has(creature.templateId)
@@ -4217,6 +4241,7 @@ export function drill(z: ZoneDO, creature: Creature, now: number): void {
     const own = PRESENCE_OWN[creature.templateId];
     const hang = PRESENCE_HANGING[creature.templateId]; // a bat on the roof: never the lines for a thing on its legs
     const kind = HOLLOW.has(creature.templateId) ? "hollow" : FOLK.has(creature.templateId) || CUTTHROATS.has(creature.templateId) ? "folk" : "animal";
+    if (!own && notBone.blank(creature.templateId)) return null; // no head to turn; its own doings are told elsewhere
     const set = PRESENCE_LINES[kind];
     let lines: string[];
     if (hang) lines = creature.hp < tmpl.max_hp * 0.5 ? hang.hurt : hungry && chance(0.5) ? hang.hungry : hang.calm;
@@ -4855,9 +4880,9 @@ export function rollDen(z: ZoneDO, templateId: string, fallback: string): string
     const pool = livingHomes(z, templateId, z.regionOf(fallback));
     return pool.length ? pool[randInt(0, pool.length - 1)] : fallback;
   }
-  if (!ROAMING_DENS.has(templateId)) return fallback;
+  if (!roamsDens(templateId, z.regionOf(fallback))) return fallback;
   const bands = new Set(
-    world.mobSpawns.filter((s) => s.template_id === templateId).map((s) => z.regionOf(s.room_id)),
+    world.mobSpawns.filter((s) => s.template_id === templateId).map((s) => z.regionOf(s.room_id)).filter((b) => roamsDens(templateId, b)),
   );
   const pool = [...world.rooms.keys()].filter((r) =>
     bands.has(z.regionOf(r)) && !world.entryRooms.has(r) && !world.safeRooms.has(r));
@@ -5239,6 +5264,11 @@ export function applyArrivals(z: ZoneDO, now: number, silent: boolean): void {
           if (open.length) homes = open;
         }
       }
+      const places = tollmen.openHomes(z, templateId, world.mobSpawns.filter((s) => s.template_id === templateId).map((s) => s.room_id));
+      if (places) {
+        if (!places.length) continue; // his men wait for him (tollmen.ts)
+        homes = places;
+      }
       let home = homes[randInt(0, Math.max(0, homes.length - 1))] ?? world.entryRoom;
       const creature = mintCreature(z, baseTmpl, home, now);
       markArrived(creature, now); // come onto the map: seen before it is rushed
@@ -5256,7 +5286,17 @@ export function applyArrivals(z: ZoneDO, now: number, silent: boolean): void {
         if (!b) { b = new Map(); homedBand.set(templateId, b); }
         b.set(z.regionOf(home), (b.get(z.regionOf(home)) ?? 0) + 1);
       }
-      if (tmpl.is_boss) {
+      if (tmpl.id === BRIDGE_HOLDER) {
+        tollmen.cameBack(z, now);
+        if (!silent) z.roomFeedBands(new Set(["north"]), "Down at the river somebody is knocking a post in, and somebody else laughs. The bridge has a holder again.", undefined, false, "thud");
+        z.refreshRoomCtx(roomId);
+      } else if (tmpl.id === HUNTSMAN) {
+        if (!silent) z.roomFeedBands(new Set(["north"]), "Somebody under the trees tries a horn, twice, to see whether it still blows. It does.", undefined, false, "thud");
+        z.refreshRoomCtx(roomId);
+      } else if (tmpl.id === ALDERMAN) { // told in his own town and nowhere else
+        if (!silent) z.roomFeedBands(new Set(["goodleave"]), "Up on the High Floor somebody lets himself down into a heavy chair, and the lead creaks under it. The town is closed.", undefined, false, "thud");
+        z.refreshRoomCtx(roomId);
+      } else if (tmpl.is_boss) {
         // What lives behind the black door has reformed — and the door knows.
         let closedDoor = false;
         for (const [rid, exits] of world.exits) {
@@ -5276,6 +5316,8 @@ export function applyArrivals(z: ZoneDO, now: number, silent: boolean): void {
             : "Deep below, iron grinds shut. Something remembers its shape.",
             undefined, false, SURFACE_BANDS.has(z.regionOf(roomId)) ? "thud" : "grind"); // a boss line: never by the gatehouse fire
         }
+      } else if (goodleave.comesUnseen(creature)) {
+        z.refreshRoomCtx(roomId); // one more lying among the dead (goodleave.ts)
       } else if (!silent) {
         z.roomFeed(roomId, `${cap(tmpl.name)} creeps out of the dark.`, undefined, false);
         z.roomSound(roomId, "Something stirs {dir}.", undefined, undefined, false, { act: "rustle" });
@@ -5873,6 +5915,9 @@ export function nestRobbed(z: ZoneDO, session: Session): void {
 
   // The King does not mind that you came — until you make him stand.
 export function bossPhase(z: ZoneDO, creature: Creature, tmpl: MobTemplate, foe: Session): void {
+    if (creature.templateId === HUNTSMAN) return; // what makes him worse is catching you on the move (huntsman.ts)
+    if (creature.templateId === ALDERMAN) return; // his turn comes at half (goodleave.ts)
+    if (creature.templateId === BRIDGE_HOLDER) return; // he gets worse as his men fall, not as he does (tollmen.ts)
     const ratio = creature.hp / tmpl.max_hp;
     const newPhase = ratio <= 1 / 3 ? 2 : ratio <= 2 / 3 ? 1 : 0;
     if (newPhase <= (creature.phase ?? 0)) return;
@@ -6137,7 +6182,10 @@ function clearEaten(z: ZoneDO, b: MealBody | undefined): void {
 // NOTHING FEEDS THESE (2026-12-01 audit): the crabs that march, the Gaunt, the
 // chainman and the fever rat counted hunger up and nothing in the world ever fed
 // them or acted on it, so they stood "restless with hunger" for nothing.
-const NEVER_FED = new Set(["the-great-crab", "the-great-devil-crab", "the-gaunt", "the-chainman", "fever-rat"]);
+const NEVER_FED = new Set(["the-great-crab", "the-great-devil-crab", "the-gaunt", "the-chainman", "fever-rat",
+  "the-grey-dam", // her hounds bring it to her (downs.ts)
+  ...FED_APART, // the slough, the wet pony and the reivers (works-life.ts)
+]);
 
 export function hungers(templateId: string): boolean {
   // A CREATURE THE SIM GIVES NO WAY TO EAT MUST NOT DISPLAY HUNGER (rome,

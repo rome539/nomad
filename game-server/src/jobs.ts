@@ -39,7 +39,7 @@ import { randInt, pick, chance, uuid } from "./rng";
 import * as events from "./events";
 import { cap, nameMatches, isNight, isFullMoon } from "./zone-util";
 import {
-  DETAILED_MAP, VAULT_CAP, JOB_NOTE, SEA_ROOMS, INDOOR_ROOMS, DARK_ROOMS, PREYS_ON, HOLLOW,
+  DETAILED_MAP, VAULT_CAP, JOB_NOTE, SEA_ROOMS, INDOOR_ROOMS, DARK_ROOMS, PREYS_ON, HOLLOW, FLIERS,
   JOB_KINDS, JOB_WANTS, JOB_CHURN_MIN_MS, JOB_CHURN_MAX_MS, JOB_KEEP_MS, JOB_FIND, JOB_PARCEL,
   JOB_REGION_WORD, JOB_REGION_DANGER, JOB_FOOD_PAY, JOB_FIND_SHARE, JOB_CULL_FLOOR, JOB_FIND_WHY,
   JOB_WALK_TOP, JOB_FIGHT_BARS, JOB_KIT_PAY, JOB_FORT_REGIONS, JOB_TOTAL_BARS, JOB_MANY, JOB_HORDE, JOB_BEASTS, JOB_LAIR_BEASTS,
@@ -51,6 +51,9 @@ import { only } from "./inspect";
 import { inStock, matLeft, takeMat, putMat, sendBench, shopOf } from "./gate";
 import * as rising from "./rising";
 import * as herds from "./herds";
+import * as unthank from "./unthank";
+import { FARMERS, WEAVER, WIDOW } from "./farm-folk";
+import { UNTHANK_ROOMS } from "./north-life";
 
 export type JobCond = "night" | "low-water" | "full-moon" | "snow";
 /** One line of a job that names several: a beast by its own id, or so many of a kind. */
@@ -77,6 +80,7 @@ export interface Job {
   diff: number;          // 1-5
   pay: JobPay;           // what it is paid in
   goods?: [string, number][]; // shelf: what it pays
+  say?: string;          // gather, one of a town's people: what is wanted, in their words
   why?: string;          // the trouble it answers, in a few words (7.1); none for work with no cause
   manHunter?: boolean;   // hunt: a man-hunter, posted while it lives and taken down when it dies (12.4)
 }
@@ -91,6 +95,7 @@ export interface Settling {
   map?: string;                                        // a country drawn onto a surveyor's map (notes from before the word)
   word?: boolean;                                      // word of a strongbox, spoken
   done: number[];                                      // units of pay already given
+  bare?: boolean;                                      // there was no note: a trophy sold (trades.ts)
 }
 export interface TakenJob {
   job: Job;
@@ -106,6 +111,28 @@ export interface TakenJob {
 }
 
 const DAY_MS = 24 * 3_600_000;
+
+// ---- WHOSE WORK IT IS ------------------------------------------------------------
+// A keeper's work is taken at a gate and settled at any gate. One of Unthank's people
+// (JobWants.town) posts their own, where they stand, and only they settle it.
+interface Voice { the: string; he: string; him: string; his: string; to: string }
+const KEEPER: Voice = { the: "the keeper", he: "he", him: "him", his: "his", to: "a gate" };
+const TOWN = new Map(JOB_WANTS.filter((w) => w.town).map((w): [string, Voice] => [w.id, { the: w.name, ...w.town!, to: w.name }]));
+const FARM = new Map(FARMERS.map((p): [string, Voice] => { const she = p.id === WEAVER || p.id === WIDOW; return [p.id, { the: p.name, he: she ? "she" : "he", him: she ? "her" : "him", his: she ? "her" : "his", to: p.name }]; }));
+export const voiceOf = (by: string): Voice => TOWN.get(by) ?? FARM.get(by) ?? KEEPER;
+const AT = "at:"; // a townsman's board is kept under this and who they are
+const atGate = (z: ZoneDO, s: Session): boolean => !!z.world?.entryRooms?.has(s.roomId);
+/** Whoever is here with a board of their own. */
+const posters = (z: ZoneDO, s: Session): string[] => atGate(z, s) ? [] : unthank.idsAt(z, s.roomId).filter((id) => TOWN.has(id));
+/** Whose boards can be read from here: the gate's, or those of the people standing here. */
+function keysHere(z: ZoneDO, s: Session): string[] {
+  const here = posters(z, s);
+  return here.length ? here.map((id) => AT + id) : [boardKeyAt(z, s.roomId)];
+}
+/** Can this work be settled here? */
+const settledHere = (z: ZoneDO, s: Session, j: Job): boolean => TOWN.has(j.by) ? posters(z, s).includes(j.by) : !posters(z, s).length;
+/** Who is reading the paper you put down here. */
+const voiceHere = (z: ZoneDO, s: Session): Voice => voiceOf(posters(z, s)[0] ?? "keeper");
 
 // ---- WHERE THINGS ARE ----------------------------------------------------------
 function gates(z: ZoneDO): string[] {
@@ -188,7 +215,7 @@ function openRoomsNow(z: ZoneDO, region: string): string[] {
   const w = z.world!;
   const out: string[] = [];
   for (const [id, r] of w.rooms) {
-    if (r.region !== region || w.entryRooms.has(id) || w.safeRooms?.has(id)) continue;
+    if (r.region !== region || w.entryRooms.has(id) || w.safeRooms?.has(id) || UNTHANK_ROOMS.has(id)) continue;
     out.push(id);
   }
   return out;
@@ -338,6 +365,11 @@ function beastsNow(z: ZoneDO, region: string): Beast[] {
   }
   return out;
 }
+/** What a town wants put down: a hunter that walks, or the boar, rare blood or not. Never a hare. */
+export function hunterAfoot(z: ZoneDO, id: string): boolean {
+  const base = z.variantBase.get(id) ?? id;
+  return !FLIERS.has(id) && !FLIERS.has(base) && (PREYS_ON.has(id) || PREYS_ON.has(base) || JOB_THIN_TOO.has(base));
+}
 /** A pick where each choice with a cause counts JOB_CAUSE_WEIGHT times (7.1). */
 function weighed<T>(xs: T[], caused: (x: T) => boolean): T {
   return pick(xs.flatMap((x) => caused(x) ? Array<T>(JOB_CAUSE_WEIGHT).fill(x) : [x]));
@@ -361,8 +393,9 @@ function kindTrouble(z: ZoneDO, k: Kind, region: string): string | undefined {
 type Kind = { id: string; t: MobTemplate; alive: number };
 /** The kinds a country has enough of to thin: those that hunt, and the boar. He never
  *  asks for more than half of what is alive. */
-function kindsOf(z: ZoneDO, region: string): Kind[] {
-  return kept("kinds:" + region, () => kindsNow(z, region));
+function kindsOf(z: ZoneDO, region: string, w: JobWants): Kind[] {
+  const all = kept("kinds:" + region, () => kindsNow(z, region)).filter((k) => k.alive >= (w.floor ?? JOB_CULL_FLOOR));
+  return w.town ? all.filter((k) => !FLIERS.has(k.id)) : all; // what a town wants thinned walks
 }
 function kindsNow(z: ZoneDO, region: string): Kind[] {
   const counts = new Map<string, number>();
@@ -373,7 +406,7 @@ function kindsNow(z: ZoneDO, region: string): Kind[] {
     if (/^the /i.test(t.name) || z.regionOf(c.roomId) !== region) continue;
     counts.set(c.templateId, (counts.get(c.templateId) ?? 0) + 1);
   }
-  return [...counts].filter(([, n]) => n >= JOB_CULL_FLOOR).map(([id, alive]) => ({ id, alive, t: z.world!.mobTemplates.get(id)! }));
+  return [...counts].map(([id, alive]) => ({ id, alive, t: z.world!.mobTemplates.get(id)! }));
 }
 /** A bundle on the ground something keeps for its own, while it is at home. */
 function lairIn(z: ZoneDO, region: string, band: Band): { room: string; diff: number } | null {
@@ -404,7 +437,7 @@ const MAKERS: Record<JobKind, Maker> = {
     const near = nearestGate(z, room)!;
     // THE WAGER: a farther gate pays more, one not too far past the nearest
     let bonusTo: string | undefined, far = -1;
-    for (const g of gates(z)) {
+    if (!w.town) for (const g of gates(z)) {
       if (g === near.gate) continue;
       const d = gateDist(z, g, room);
       if (Number.isFinite(d) && d <= near.d + 15 && d > far) { far = d; bonusTo = g; }
@@ -448,6 +481,12 @@ const MAKERS: Record<JobKind, Maker> = {
   },
   gather(z, w, region) {
     const world = z.world!;
+    if (w.asks) { // they want what they want, wherever it comes from; never the same thing twice at once
+      const open = w.asks.filter((a) => world.itemTemplates.has(a.item) && !building.some((j) => j.target === a.item));
+      if (!open.length) return null;
+      const a = pick(open);
+      return { id: newId(z), by: w.id, kind: "gather", region, target: a.item, n: a.n, say: a.say, goods: a.pays, pay: w.pays.gather, diff: walkDiff(a.diff) };
+    }
     // what lies on this country's ground right now, by kind, and where
     const lying = kept("lying:" + region, () => {
       const out = new Map<string, string[]>();
@@ -469,7 +508,7 @@ const MAKERS: Record<JobKind, Maker> = {
     return { id: newId(z), by: w.id, kind: "gather", region, target: item, n, pay: w.pays.gather, diff: walkDiff(distTier(far) + (JOB_REGION_DANGER[region] ?? 0)) };
   },
   cull(z, w, region, _now, band) {
-    const kinds = kindsOf(z, region).filter((k) => !JOB_THIN_TOO.has(k.id));
+    const kinds = kindsOf(z, region, w).filter((k) => !JOB_THIN_TOO.has(k.id));
     const asks: { target?: string; any?: string[]; n: number; diff: number; why?: string }[][] = [];
     for (const k of kinds) {
       const of = [], why = kindTrouble(z, k, region); // the trouble it makes, if any, weighs the pick and goes on the note (7.1)
@@ -490,7 +529,7 @@ const MAKERS: Record<JobKind, Maker> = {
     return { id: newId(z), by: w.id, kind: "cull", region, ...pick(weighed(fit, (of) => !!of[0].why)), pay: w.pays.cull };
   },
   several(z, w, region, _now, band) {
-    const beasts = beastsOf(z, region), kinds = kindsOf(z, region);
+    const beasts = beastsOf(z, region).filter((b) => !w.town || hunterAfoot(z, b.c.templateId)), kinds = kindsOf(z, region, w);
     const few = (k: Kind, least: number): number => randInt(least, Math.max(least, Math.min(5, Math.floor(k.alive / 2))));
     for (let i = 0; i < 40; i++) {
       const named: Beast[] = [], thin: { k: Kind; n: number }[] = [];
@@ -529,15 +568,16 @@ export function postBoard(z: ZoneDO, key: string, now: number): Job[] {
 function writeBoard(z: ZoneDO, key: string, now: number): Job[] {
   z.jobBoards.delete(key); // the old one comes down first: its beasts are free again
   const home = key !== FORT && JOB_REGION_WORD[key] ? key : null;
+  const wants = JOB_WANTS.filter((w) => key.startsWith(AT) ? AT + w.id === key : !w.town);
   const board: Job[] = [];
   building = board; // ids and beasts are checked against the board being built
-  for (const w of JOB_WANTS) {
+  for (const w of wants) {
     const usedKinds = new Set<JobKind>(), usedRegions = new Map<string, number>();
     let homeMisses = 0;
     for (let slot = 0; slot < w.board; slot++) {
       // one hard, one easy, the rest between; a slot the world cannot fill takes what there is
       for (let tries = 0; tries < 160; tries++) {
-        const band: Band = tries < 100 ? JOB_BANDS[slot % JOB_BANDS.length] : [1, 5];
+        const band: Band = tries < 100 ? (w.bands ?? JOB_BANDS)[slot % (w.bands ?? JOB_BANDS).length] : [1, w.bands ? JOB_WALK_TOP : 5];
         const can = JOB_KINDS.filter((k) => (w.kinds[k] ?? 0) > 0 && (band[0] <= JOB_WALK_TOP || k === "hunt" || k === "cull" || k === "several" || k === "fetch"));
         const fresh = can.filter((k) => !usedKinds.has(k));
         const pool = (fresh.length ? fresh : can).flatMap((k) => Array(w.kinds[k]).fill(k) as JobKind[]);
@@ -610,8 +650,9 @@ function manHunts(z: ZoneDO, key: string): Job[] | undefined {
 }
 /** The board of the gate this wanderer stands at. */
 export function boardHere(z: ZoneDO, s: Session, now = Date.now()): Job[] {
-  return boardOf(z, boardKeyAt(z, s.roomId), now);
+  return keysHere(z, s).flatMap((k) => boardOf(z, k, now));
 }
+const boardsHere = (z: ZoneDO, s: Session): Board[] => keysHere(z, s).map((k) => z.jobBoards.get(k)).filter((b): b is Board => !!b);
 
 export function tickJobs(z: ZoneDO, now: number): void {
   if (!z.world) return;
@@ -631,7 +672,7 @@ export function tickJobs(z: ZoneDO, now: number): void {
       if (t.job.kind !== "witness" || !condHolds(z, t.job.cond, now)) continue;
       if (s.roomId === t.job.room && !t.done) {
         t.done = true; z.markSimDirty();
-        z.send(s, `You stand a while at ${at(z, t.job.room, t.job.cond)} and take it all in, enough to tell it again at a gate.`);
+        z.send(s, `You stand a while at ${at(z, t.job.room, t.job.cond)} and take it all in, enough to tell it again ${voiceOf(t.job.by) === KEEPER ? "at a gate" : "to " + voiceOf(t.job.by).the}.`);
       } else if (s.roomId === t.job.also && !t.also) {
         t.also = true; z.markSimDirty();
         z.send(s, `You take in ${at(z, t.job.also, t.job.cond)} as well.`);
@@ -677,19 +718,19 @@ export function noteKill(z: ZoneDO, killer: Session, creatureId: string, templat
   for (const [, t] of liveNotes(z, killer.items)) {
     if (t.job.kind === "hunt" && t.job.target === creatureId && !t.done) {
       t.done = true; z.markSimDirty();
-      z.send(killer, `That was the one on the keeper's note. Take it to a gate.`);
+      z.send(killer, `That was the one on ${voiceOf(t.job.by).the}'s note. Take it to ${voiceOf(t.job.by).to}.`);
       return;
     } else if (t.job.kind === "cull" && (t.job.any ? t.job.any.includes(templateId) || t.job.any.includes(z.variantBase.get(templateId) ?? "") : t.job.target === templateId)
         && z.regionOf(roomId) === t.job.region && (t.count ?? 0) < (t.job.n ?? 1)) {
       t.count = (t.count ?? 0) + 1; z.markSimDirty();
-      z.send(killer, t.count >= (t.job.n ?? 1) ? `That makes ${t.job.n}. Take the note to a gate.` : `That is ${t.count} of ${t.job.n} for the keeper.`);
+      z.send(killer, t.count >= (t.job.n ?? 1) ? `That makes ${t.job.n}. Take the note to ${voiceOf(t.job.by).to}.` : `That is ${t.count} of ${t.job.n} for ${voiceOf(t.job.by).the}.`);
       return;
     } else if (t.job.kind === "several") {
       const parts = t.job.parts!, tally = (t.tally ??= parts.map(() => 0));
       const i = parts.findIndex((p, k) => tally[k] < p.n && (p.id ? p.id === creatureId : p.tmpl === templateId && z.regionOf(roomId) === t.job.region));
       if (i === -1) continue;
       tally[i]++; z.markSimDirty();
-      z.send(killer, partsLeft(z, t).length ? `That one was on the keeper's note. ${progressLine(z, t)}` : "That is the last of them on the keeper's note. Take it to a gate.");
+      z.send(killer, partsLeft(z, t).length ? `That one was on ${voiceOf(t.job.by).the}'s note. ${progressLine(z, t)}` : `That is the last of them on ${voiceOf(t.job.by).the}'s note. Take it to ${voiceOf(t.job.by).to}.`);
       return;
     }
   }
@@ -711,19 +752,21 @@ export function jobLine(z: ZoneDO, j: Job): string {
 }
 function jobLineBare(z: ZoneDO, j: Job): string {
   const world = z.world!;
+  const w = voiceOf(j.by), He = cap(w.he);
   switch (j.kind) {
     case "fetch":
-      return `Something lies at ${roomName(z, j.room)}, ${inRegion(j.region)}: ${j.lair ? "a bundle, and whoever carried it in there did not come out" : JOB_FIND_WHY[j.region]?.[Number.parseInt(j.id, 36) % (JOB_FIND_WHY[j.region]?.length || 1)] ?? "left there, and wanted back"}. Bring it to any gate${j.bonusTo ? `, and more for it at ${roomName(z, j.bonusTo)}` : ""}.`;
+      return `Something lies at ${roomName(z, j.room)}, ${inRegion(j.region)}: ${j.lair ? "a bundle, and whoever carried it in there did not come out" : JOB_FIND_WHY[j.region]?.[Number.parseInt(j.id, 36) % (JOB_FIND_WHY[j.region]?.length || 1)] ?? "left there, and wanted back"}. Bring it to ${w === KEEPER ? "any gate" : w.him}${j.bonusTo ? `, and more for it at ${roomName(z, j.bonusTo)}` : ""}.`;
     case "hunt":
-      if (j.manHunter) return `${cap(j.name ?? "a beast")} ${inRegion(j.region)} has killed one of us, and it will again. He wants it dead.`;
-      return j.great ? `He wants ${j.name} dead. It keeps its place ${inRegion(j.region)}.` : `${cap(j.name ?? "a beast")} is loose ${inRegion(j.region)}. He wants it dead.`;
+      if (j.manHunter) return `${cap(j.name ?? "a beast")} ${inRegion(j.region)} has killed one of us, and it will again. ${He} wants it dead.`;
+      return j.great ? `${He} wants ${j.name} dead. It keeps its place ${inRegion(j.region)}.` : `${cap(j.name ?? "a beast")} is loose ${inRegion(j.region)}. ${He} wants it dead.`;
     case "several":
-      return `He wants these put down ${inRegion(j.region)}: ${listed(j.parts!.map((p) => some(p.name, p.n)))}.`;
+      return `${He} wants these put down ${inRegion(j.region)}: ${listed(j.parts!.map((p) => some(p.name, p.n)))}.`;
     case "carry":
       return `A sealed parcel, taken up at ${roomName(z, j.from)} and handed in at ${roomName(z, j.to)}.`;
     case "witness":
-      return `Stand at ${at(z, j.room, j.cond, true)} and tell him what you saw${j.also ? `, and ${placed(z, j.also)} as well, for more` : ""}.`;
+      return `Stand at ${at(z, j.room, j.cond, true)} and tell ${w.him} what you saw${j.also ? `, and ${placed(z, j.also)} as well, for more` : ""}.`;
     case "gather":
+      if (j.say) return `${He} wants ${j.say}.`;
       return `${j.n} of ${world.itemTemplates.get(j.target!)?.name ?? "something"}, from ${regionWord(j.region)}.`;
     case "cull": {
       const name = (id: string) => plural(world.mobTemplates.get(id)?.name ?? "a beast");
@@ -740,8 +783,9 @@ function payWord(z: ZoneDO, j: Job): string {
   if (j.pay === "shelf") return `${goodsWord(z, j.goods ?? [])}, off his shelf${more}`;
   if (j.pay === "share") return "your share of what is in it";
   if (j.pay === "word") return "word of where a strongbox sits";
+  if (j.pay === "goods") return goodsWord(z, j.goods ?? []);
   if (j.pay === "kit") {
-    return `${goodsWord(z, kitOf(j))}, from the keeper there`;
+    return `${goodsWord(z, kitOf(j))}, ${TOWN.has(j.by) ? "out of the town's store" : "from the keeper there"}`;
   }
   if (j.pay === "map") return `a map of ${regionWord(j.region)}`;
   return j.kind === "carry" ? "food, from the keeper there" : j.kind === "gather" ? "your cut, in food" : `food from his stores${more}`;
@@ -752,15 +796,15 @@ function goodsWord(z: ZoneDO, goods: [string, number][]): string {
 
 /** How far along a taken job is, said plainly. */
 export function progressLine(z: ZoneDO, t: TakenJob): string {
-  const j = t.job;
-  if (t.settling) return "Handed in, and the keeper still owes you for it.";
-  if (j.kind === "hunt") return t.done ? "It is dead. Take the note to a gate." : !z.creatures.has(j.target!) && !rising.isFallen(z, j.target!) ? "Word is it is dead, and not by the hand that held this note." : "It is still out there.";
+  const j = t.job, to = voiceOf(j.by).to;
+  if (t.settling) return `Handed in, and ${voiceOf(j.by).the} still owes you for it.`;
+  if (j.kind === "hunt") return t.done ? `It is dead. Take the note to ${to}.` : !z.creatures.has(j.target!) && !rising.isFallen(z, j.target!) ? "Word is it is dead, and not by the hand that held this note." : "It is still out there.";
   if (j.kind === "cull") return `${t.count ?? 0} of ${j.n} so far.`;
   if (j.kind === "several") {
     const said = j.parts!.map((p, i) => `${cap(p.n > 1 ? plural(p.name) : p.name)}: ${lostPart(z, t, i) ? "dead, and not by the hand that held this note" : p.n > 1 ? `${t.tally?.[i] ?? 0} of ${p.n}` : t.tally?.[i] ? "done" : "still to do"}.`).join(" ");
-    return partsLeft(z, t).length || lostHunt(z, t) ? said : `${said} Take the note to a gate.`;
+    return partsLeft(z, t).length || lostHunt(z, t) ? said : `${said} Take the note to ${to}.`;
   }
-  if (j.kind === "witness") return t.done ? (j.also && !t.also ? "Seen. The second place is still to see, if you want the more." : "Seen. Take the note to a gate.") : "Not seen yet.";
+  if (j.kind === "witness") return t.done ? (j.also && !t.also ? "Seen. The second place is still to see, if you want the more." : `Seen. Take the note to ${to}.`) : "Not seen yet.";
   return "";
 }
 
@@ -769,6 +813,7 @@ export function progressLine(z: ZoneDO, t: TakenJob): string {
 async function heldRows(z: ZoneDO, s: Session, itemId: string, bound?: string): Promise<{ item: CarriedItem; boxed: boolean }[]> {
   const mine = (c: CarriedItem) => c.itemId === itemId && (bound === undefined || c.journalId === bound);
   const out = s.items.filter(mine).map((item) => ({ item, boxed: false }));
+  if (posters(z, s).length) return out; // the lockbox is at the gates
   for (const c of await loadContainer(z, s.pubkey, "lockbox")) if (mine(c)) out.push({ item: c, boxed: true });
   return out;
 }
@@ -786,11 +831,11 @@ export function findJob(z: ZoneDO, s: Session, arg: string, now = Date.now()): J
   if (Number.isFinite(n) && String(n) === a) {
     // THE NUMBER IS THE ONE YOU READ (2026-12-06): a board that turned over between
     // reading and taking gave 'take 1' to whatever was first on the new one.
-    const b = z.jobBoards.get(boardKeyAt(z, s.roomId));
-    const seen = b?.seen[s.pubkey];
-    if (!b || now >= b.next || !seen) return "stale";
+    const bs = keysHere(z, s).map((k) => z.jobBoards.get(k));
+    const seen = bs[0]?.seen[s.pubkey];
+    if (bs.some((b) => !b || now >= b.next) || !seen) return "stale";
     const id = seen[n - 1];
-    return id ? b.jobs.find((j) => j.id === id) : undefined;
+    return id ? bs.flatMap((b) => b!.jobs).find((j) => j.id === id) : undefined;
   }
   const board = boardHere(z, s, now);
   return board.find((j) => j.id === a) ?? board.find((j) => nameMatches(jobWords(z, j), a));
@@ -800,7 +845,7 @@ function jobWords(z: ZoneDO, j: Job): string {
   const kinds = [...(j.kind === "cull" && j.target ? [j.target] : []), ...(j.any ?? [])].map((id) => z.world!.mobTemplates.get(id)?.name ?? "");
   return [jobLine(z, j), ...kinds, ...(j.parts ?? []).map((p) => p.name)].join(" ");
 }
-function doneOf(z: ZoneDO, s: Session): string[] { return z.jobBoards.get(boardKeyAt(z, s.roomId))?.done[s.pubkey] ?? []; }
+function doneOf(z: ZoneDO, s: Session): string[] { return boardsHere(z, s).flatMap((b) => b.done[s.pubkey] ?? []); }
 
 // ONE TAKING AT A TIME (2026-12-10 audit). The checks below run, then the note is
 // written to the database, and only then is the work recorded; a second press that
@@ -809,20 +854,21 @@ function doneOf(z: ZoneDO, s: Session): string[] { return z.jobBoards.get(boardK
 // until it is done.
 const takingNow = new Set<string>();
 export async function take(z: ZoneDO, s: Session, job: Job): Promise<string> {
-  if (takingNow.has(s.pubkey)) return "The keeper is still writing out the last one.";
+  if (takingNow.has(s.pubkey)) return `${cap(voiceOf(job.by).the)} is still writing out the last one.`;
   takingNow.add(s.pubkey);
   try { return await takeOne(z, s, job); } finally { takingNow.delete(s.pubkey); }
 }
 async function takeOne(z: ZoneDO, s: Session, job: Job): Promise<string> {
-  if (liveNotes(z, s.items).length) return "You are already carrying a note of his. Finish that work, or drop it, first.";
+  const have = liveNotes(z, s.items)[0]?.[1].job.by, w = voiceOf(job.by), He = cap(w.he);
+  if (have) return `You are already carrying a note of ${voiceOf(have) === KEEPER ? "his" : voiceOf(have).the + "'s"}. Finish that work, or drop it, first.`;
   if (!boardHere(z, s).some((j) => j.id === job.id)) return "That job has come off the board.";
   if (doneOf(z, s).includes(job.id)) return "You have taken that one already. It stands for someone else.";
-  if (crossedOff(z, job)) return "He has crossed that one off. It is dead already.";
+  if (crossedOff(z, job)) return `${He} has crossed that one off. It is dead already.`;
   if (job.kind === "carry" && s.roomId !== job.from) return `The parcel is taken up at ${roomName(z, job.from)}, not here.`;
-  if (!z.packRoom(s, JOB_NOTE)) return "Your pack is full. Make room for his note first.";
+  if (!z.packRoom(s, JOB_NOTE)) return `Your pack is full. Make room for ${w.his} note first.`;
   const noteId = "job-" + uuid();
   const note = await z.grantItem(s, JOB_NOTE, { condition: 100, journalId: noteId });
-  if (!note) return "Your pack is full. Make room for his note first.";
+  if (!note) return `Your pack is full. Make room for ${w.his} note first.`;
   if (job.kind === "carry") {
     if (!(await z.grantItem(s, JOB_PARCEL, { condition: 100, journalId: noteId }))) { // this parcel, for this note
       await takeAway(z, s, { item: note, boxed: false });
@@ -839,12 +885,12 @@ async function takeOne(z: ZoneDO, s: Session, job: Job): Promise<string> {
   const held = mine.pay === "shelf" ? mine.goods : undefined;
   for (const [id, n] of held ?? []) for (let i = 0; i < n; i++) takeMat(z, shop, id);
   z.jobsTaken.set(noteId, { job: { ...mine }, held, shop: held ? shop : undefined, at: Date.now(), by: s.pubkey, count: job.kind === "cull" ? 0 : undefined, tally: job.parts?.map(() => 0) });
-  const tb = z.jobBoards.get(boardKeyAt(z, s.roomId));
+  const tb = boardsHere(z, s).find((b) => b.jobs.some((j) => j.id === job.id));
   if (tb) tb.done[s.pubkey] = [...(tb.done[s.pubkey] ?? []), job.id]; // one taking of a posting each
   z.markSimDirty();
   return job.kind === "carry"
     ? `The keeper writes it out on a scrap of paper and hands you that and a sealed parcel. "${roomName(z, job.to)}. Nowhere else."`
-    : `The keeper writes it out on a scrap of paper and hands it you. ${jobLine(z, job)}${mine.pay !== job.pay ? " What he was going to pay for it has gone off the shelf, so it pays food." : ""}`;
+    : `${cap(w.the)} writes it out on a scrap of paper and hands it you. ${jobLine(z, job)}${mine.pay !== job.pay ? " What he was going to pay for it has gone off the shelf, so it pays food." : ""}`;
 }
 
 /** Tear up a note: the work is let go. With no note named it is the one in your
@@ -855,14 +901,15 @@ export async function drop(z: ZoneDO, s: Session, noteId?: string): Promise<stri
     : (await heldRows(z, s, JOB_NOTE, noteId));
   const jobOn = (c: CarriedItem) => (c.journalId ? z.jobsTaken.get(c.journalId) : undefined);
   if (noteId !== undefined && z.jobsTaken.get(noteId)?.settling?.to === s.pubkey) return STILL_OWED;
-  if (!rows.length) return noteId === undefined ? "You are not carrying a note of his." : "You are not holding that note.";
+  if (!rows.length) return noteId === undefined ? "You are not carrying anybody's note." : "You are not holding that note.";
   const free = rows.filter((r) => !jobOn(r.item)?.settling); // what is owed is never torn up
   const row = free.find((r) => jobOn(r.item)) ?? free[0];
   if (!row) return STILL_OWED;
+  const whose = voiceOf((row.item.journalId && z.jobsTaken.get(row.item.journalId)?.job.by) || "keeper").the;
   if (row.item.journalId) closeNote(z, row.item.journalId);
   z.markSimDirty();
   await takeAway(z, s, row);
-  return "You tear the keeper's note across and across, and let the pieces go.";
+  return `You tear ${whose}'s note across and across, and let the pieces go.`;
 }
 
 /** Nothing on it can be done any more, and nothing was: someone else got there first. */
@@ -881,9 +928,9 @@ async function readyHere(z: ZoneDO, s: Session, t: TakenJob, id: string): Promis
   if (j.kind === "fetch") return (await heldRows(z, s, JOB_FIND, id)).length ? null : `You haven't brought it. It lies at ${roomName(z, j.room)}.`;
   if (j.kind === "gather") {
     const have = (await heldRows(z, s, j.target!)).length;
-    return have >= (j.n ?? 1) ? null : `He wants ${j.n}. You have ${have}.`;
+    return have >= (j.n ?? 1) ? null : `${cap(voiceOf(j.by).he)} wants ${j.n}. You have ${have}.`;
   }
-  if (j.kind === "cull") return (t.count ?? 0) >= (j.n ?? 1) ? null : `He wants ${j.n}. You have put down ${t.count ?? 0}.`;
+  if (j.kind === "cull") return (t.count ?? 0) >= (j.n ?? 1) ? null : `${cap(voiceOf(j.by).he)} wants ${j.n}. You have put down ${t.count ?? 0}.`;
   if (j.kind === "several") return partsLeft(z, t).length ? `That is not all of it. ${progressLine(z, t)}` : null;
   if (j.kind === "hunt") return t.done ? null : !z.creatures.has(j.target!) && !rising.isFallen(z, j.target!) ? "It is dead, and not by the hand that held this note. There is nothing to pay." : "It is still out there.";
   return t.done ? null : `You have not stood at ${at(z, j.room, j.cond, true)} yet.`; // witness
@@ -898,11 +945,11 @@ export async function handIn(z: ZoneDO, s: Session, noteId?: string): Promise<st
   // a hand-in that broke off is finished first, exactly as it was promised
   for (const [id, t] of z.jobsTaken) if (t.settling?.to === s.pubkey && (noteId === undefined || id === noteId)) return payOut(z, s, id, t);
   const rows = await heldRows(z, s, JOB_NOTE, noteId);
-  if (!rows.length) return noteId === undefined ? "You have no note of his to hand in." : "You are not holding that note.";
+  if (!rows.length) return noteId === undefined ? `You have no note of ${voiceHere(z, s).his} to hand in.` : "You are not holding that note.";
   // old paper first: work that lapsed is only kindling
   const dead = rows.filter((r) => !r.item.journalId || !z.jobsTaken.has(r.item.journalId));
   for (const r of dead) await takeAway(z, s, r);
-  const burnt = dead.length ? `He reads the old note${dead.length > 1 ? "s" : ""}, shakes his head and drops ${dead.length > 1 ? "them" : "it"} in the brazier. That work is long done. ` : "";
+  const burnt = dead.length ? `${cap(voiceHere(z, s).he)} reads the old note${dead.length > 1 ? "s" : ""}, shakes ${voiceHere(z, s).his} head and drops ${dead.length > 1 ? "them" : "it"} in the ${posters(z, s).length ? "fire" : "brazier"}. That work is long done. ` : "";
   const live = rows.filter((r) => !dead.includes(r));
   if (!live.length) return burnt.trim();
   let first: string | null = null;
@@ -910,13 +957,15 @@ export async function handIn(z: ZoneDO, s: Session, noteId?: string): Promise<st
     const id = row.item.journalId!;
     const t = z.jobsTaken.get(id);
     if (!t || t.settling) continue;
+    const w = voiceOf(t.job.by);
+    if (!settledHere(z, s, t.job)) { first ??= `That note is ${w.the}'s. Take it to ${w.to}.`; continue; }
     if (lostHunt(z, t)) {
       // SOMEONE ELSE GOT THERE FIRST (dot, 2026-12-07): the keeper closes the note
       // unpaid, so the hand that lost the race is free for other work.
       if (z.jobsTaken.get(id) !== t) continue;
       closeNote(z, id);
       await takeAway(z, s, row);
-      return burnt + `He reads the note and shakes his head. ${t.job.kind === "several" ? "They are dead" : "That one is dead"}, and not by your hand. He crosses it off and drops the note in the brazier. There is nothing to pay.`;
+      return burnt + `${cap(w.he)} reads the note and shakes ${w.his} head. ${t.job.kind === "several" ? "They are dead" : "That one is dead"}, and not by your hand. ${cap(w.he)} crosses it off and drops the note in the ${w === KEEPER ? "brazier" : "fire"}. There is nothing to pay.`;
     }
     const bar = await readyHere(z, s, t, id);
     if (bar) { first ??= bar; continue; }
@@ -933,7 +982,7 @@ export async function handIn(z: ZoneDO, s: Session, noteId?: string): Promise<st
     await z.persist(true);
     return burnt + await payOut(z, s, id, t);
   }
-  return burnt + (first ?? "The keeper has nothing to say to that note.");
+  return burnt + (first ?? `${cap(voiceHere(z, s).the)} has nothing to say to that note.`);
 }
 
 function owe(z: ZoneDO, s: Session, t: TakenJob, take: Settling["take"]): Settling {
@@ -943,13 +992,14 @@ function owe(z: ZoneDO, s: Session, t: TakenJob, take: Settling["take"]): Settli
   const bonus = (j.kind === "fetch" && !!j.bonusTo && s.roomId === j.bonusTo) || (j.kind === "witness" && !!j.also && !!t.also);
   // a beast on the note that someone else killed: the rest still pays, a dot less for each
   const lost = j.parts?.filter((_, i) => lostPart(z, t, i)).length ?? 0;
+  const w = voiceOf(j.by), The = cap(w.the), He = cap(w.he);
   const diff = Math.max(1, j.diff - lost);
-  const said = lost ? "The keeper hears you out and nods. Not all of them were yours, and he pays a little less for it."
-    : j.kind === "witness" ? "You tell the keeper what you saw. He listens to all of it."
-    : j.kind === "hunt" || j.kind === "cull" || j.kind === "several" ? "The keeper hears you out and nods."
+  const said = lost ? `${The} hears you out and nods. Not all of them were yours, and ${w.he} pays a little less for it.`
+    : j.kind === "witness" ? `You tell ${w.the} what you saw. ${He} listens to all of it.`
+    : j.kind === "hunt" || j.kind === "cull" || j.kind === "several" ? `${The} hears you out and nods.`
     : j.kind === "carry" ? "The keeper here takes the parcel, looks at the seal and puts it away."
-    : j.kind === "gather" ? "The keeper takes what you gathered and counts it."
-    : "The keeper cuts the cord, opens the oilskin and takes his part.";
+    : j.kind === "gather" ? `${The} takes what you gathered and counts it.`
+    : `${The} cuts the cord, opens the oilskin and takes ${w.his} part.`;
   const pay: Settling["pay"] = [];
   let map: string | undefined;
   let word = false;
@@ -959,7 +1009,9 @@ function owe(z: ZoneDO, s: Session, t: TakenJob, take: Settling["take"]): Settli
     const [item, n] = pick(JOB_FIND_SHARE[j.diff - 1] ?? JOB_FIND_SHARE[0])!;
     pay.push({ itemId: item, n, verb: "You keep" });
   } else if (j.pay === "kit") {
-    kitOf(j).forEach(([item, n], i) => pay.push({ itemId: item, n, verb: i === 0 ? "He kits you out for the road:" : "He adds" }));
+    kitOf(j).forEach(([item, n], i) => pay.push({ itemId: item, n, verb: i === 0 ? `${He} kits you out for the road:` : `${He} adds` }));
+  } else if (j.pay === "goods") {
+    j.goods!.forEach(([item, n], i) => pay.push({ itemId: item, n, verb: `${He} ${i === 0 ? "pays you" : "adds"}` }));
   } else if (j.pay === "shelf" && !lost) {
     j.goods!.forEach(([item, n], i) => pay.push({ itemId: item, n, verb: i === 0 ? "Off his shelf he hands you" : "He adds", shelf: true }));
   } else {
@@ -972,7 +1024,7 @@ function owe(z: ZoneDO, s: Session, t: TakenJob, take: Settling["take"]): Settli
   }
   if (bonus) {
     const [food, n] = JOB_FOOD_PAY[Math.max(0, j.diff - 2)];
-    pay.push({ itemId: food, n, verb: j.kind === "fetch" ? "For the farther walk he adds" : "For the second place he adds" });
+    pay.push({ itemId: food, n, verb: j.kind === "fetch" ? "For the farther walk he adds" : `For the second place ${w.he} adds` });
   }
   return { to: s.pubkey, said, take, pay, map, word, done: [] };
 }
@@ -982,8 +1034,8 @@ const paying = new Set<string>(); // hand-ins being paid out right now, so a sec
 /** Take what the job was for and pay what is owed. Every step can be run again:
  *  rows taken are deleted by id, and every unit of pay has its own named row, so a
  *  retry gives only what the broken try did not. */
-async function payOut(z: ZoneDO, s: Session, id: string, t: TakenJob): Promise<string> {
-  if (paying.has(id)) return "The keeper is still counting it out.";
+export async function payOut(z: ZoneDO, s: Session, id: string, t: TakenJob): Promise<string> {
+  if (paying.has(id)) return `${cap(voiceOf(t.job.by).the)} is still counting it out.`;
   paying.add(id);
   try {
     const st = t.settling!;
@@ -1004,7 +1056,9 @@ async function payOut(z: ZoneDO, s: Session, id: string, t: TakenJob): Promise<s
     }
     z.jobsTaken.delete(id);
     z.markSimDirty();
-    return `${st.said} He drops his note in the brazier. ${lines.join(" ")}`;
+    const w = voiceOf(t.job.by);
+    if (st.bare) return `${st.said} ${lines.join(" ")}`;
+    return `${st.said} ${cap(w.he)} drops ${w === KEEPER ? "his note in the brazier" : "the note in the fire"}. ${lines.join(" ")}`;
   } finally {
     paying.delete(id);
   }
@@ -1064,12 +1118,13 @@ async function give(z: ZoneDO, s: Session, itemId: string, n: number, verb: stri
   let packed = 0, banked = 0, spilled = 0;
   const ids = Array.from({ length: n }, (_, i) => `${id}:${first + i}`);
   const there = await rowsThere(z, ids);
-  const [vault] = await loadHeld(z, s.pubkey, ["vault"]);
+  const far = !atGate(z, s); // no vault out here: what the pack will not take goes at your feet
+  const vault = far ? [] : (await loadHeld(z, s.pubkey, ["vault"]))[0];
   for (let i = 0; i < n; i++) {
     const k = first + i, rowId = ids[i];
     if (st.done.includes(k) || there.has(rowId)) { packed++; continue; }
     if (await z.grantItem(s, itemId, { condition: 100, rowId })) packed++;
-    else if (z.hasRoom(vault, itemId, VAULT_CAP, "vault")) {
+    else if (!far && z.hasRoom(vault, itemId, VAULT_CAP, "vault")) {
       await insertLoot(z.env.DB, rowId, s.pubkey, itemId, null, 100);
       await setContainer(z.env.DB, rowId, "vault");
       vault.push({ rowId, itemId, serial: null, equipped: false, condition: 100 } as CarriedItem);
@@ -1086,6 +1141,7 @@ async function give(z: ZoneDO, s: Session, itemId: string, n: number, verb: stri
   const what = n > 1 ? `${name} ×${n}` : name;
   if (!banked && !spilled) return `${verb} ${what}. It is in your pack.`;
   if (!spilled) return packed ? `${verb} ${what}. What your pack would not take is in the vault.` : `${verb} ${what}, and it goes in the vault for you.`;
+  if (far) return `${verb} ${what}. ${packed ? "What your pack would not take" : "Your pack is full, and it"} is on the ground at your feet.`;
   return `${verb} ${what}. Pack and vault are full, and the rest is on the stones at your feet.`;
 }
 
@@ -1093,9 +1149,10 @@ async function give(z: ZoneDO, s: Session, itemId: string, n: number, verb: stri
 export function boardLines(z: ZoneDO, s: Session): string[] {
   const done = new Set(doneOf(z, s));
   const board = boardHere(z, s);
-  const b = z.jobBoards.get(boardKeyAt(z, s.roomId));
+  const b = boardsHere(z, s)[0];
   if (b) b.seen[s.pubkey] = board.map((j) => j.id); // 'job take 1' is the first of THESE
   const lines = board.map((j, i) => `  ${i + 1}. ${jobLine(z, j)} ${pips(j.diff)} Pays: ${payWord(z, offered(z, shopOf(z, s.roomId), j))}.${crossedOff(z, j) ? " (crossed off)" : done.has(j.id) ? " (taken)" : ""}`);
+  if (posters(z, s).length) return board.flatMap((j, i) => i && board[i - 1].by === j.by ? [lines[i]] : [`Work ${voiceOf(j.by).the} wants done:`, lines[i]]);
   return lines.length ? ["Work the keeper wants done:", ...lines] : ["The keeper has no work posted just now."];
 }
 /** A hunt whose beast is dead: it stays where it stands on the board, so the numbers
@@ -1104,7 +1161,7 @@ function crossedOff(z: ZoneDO, j: Job): boolean {
   const gone = (id: string) => !z.creatures.has(id) && !rising.isFallen(z, id); // a revenant down is not gone (B60)
   return j.kind === "hunt" ? gone(j.target!) : !!j.parts?.some((p) => p.id && gone(p.id));
 }
-const STILL_OWED = "You have handed that one in, and the keeper still owes you for it. Hand it in again and he will finish paying.";
+const STILL_OWED = "You have handed that one in, and you are still owed for it. Hand it in again and the paying will be finished.";
 /** Your notes by their ids, in the pack and (at a gate) the lockbox; at a gate also
  *  one handed in whose pay broke off, though its paper is already burnt. */
 async function heldNotes(z: ZoneDO, s: Session, box: boolean): Promise<[string, TakenJob][]> {
@@ -1120,7 +1177,7 @@ async function whichNote(z: ZoneDO, s: Session, words: string, box: boolean): Pr
   const notes = await heldNotes(z, s, box);
   if (/^((the|his|my) )?(it|that|note|job|work|parcel|find)?$/.test(a)) {
     // ONE NOTE NEEDS NO NAMING; MORE THAN ONE DOES (2026-12-08: it settled whichever was ready)
-    return notes.length > 1 ? { say: [...notes.map(([, t]) => `The keeper's note: ${noteLine(z, t)}`), SAY_WHICH].join("\n") } : {};
+    return notes.length > 1 ? { say: [...notes.map(([, t]) => `${noteOf(t)}: ${noteLine(z, t)}`), SAY_WHICH].join("\n") } : {};
   }
   let of = notes.filter(([, t]) => nameMatches(jobWords(z, t.job), a));
   if (box && /^\d+$/.test(a)) {
@@ -1128,10 +1185,11 @@ async function whichNote(z: ZoneDO, s: Session, words: string, box: boolean): Pr
     if (job === "stale") return { say: "The board has turned over since you read it. 'job' shows it as it is now." };
     of = notes.filter(([, t]) => t.job.id === job?.id);
   }
-  if (!of.length) return { say: "You have no note of his for that." };
+  if (!of.length) return { say: "You have no note for that." };
   if (of.some(([, t]) => t.job.id !== of[0][1].job.id)) return { say: "More than one of your notes says that. Use a word that is only on the one you mean." };
   return { id: of[0][0] };
 }
+const noteOf = (t: TakenJob): string => `${cap(voiceOf(t.job.by).the)}'s note`;
 function noteLine(z: ZoneDO, t: TakenJob): string {
   const left = Math.max(0, JOB_KEEP_MS - (Date.now() - t.at));
   const hours = Math.max(1, Math.round(left / 3_600_000));
@@ -1139,7 +1197,7 @@ function noteLine(z: ZoneDO, t: TakenJob): string {
   return `${jobLine(z, t.job)}${prog ? " " + prog : ""} (${hours} hour${hours === 1 ? "" : "s"} left to do it)`;
 }
 export async function mineLines(z: ZoneDO, s: Session, box = false): Promise<string[]> {
-  return (await heldNotes(z, s, box)).map(([, t]) => `The keeper's note: ${noteLine(z, t)}`);
+  return (await heldNotes(z, s, box)).map(([, t]) => `${noteOf(t)}: ${noteLine(z, t)}`);
 }
 export async function boardFrame(z: ZoneDO, s: Session) {
   const board = boardHere(z, s);
@@ -1166,7 +1224,7 @@ export async function readNote(z: ZoneDO, s: Session, arg: string): Promise<bool
  *  window shows the same words (gate.sendBench, 2026-12-06). */
 export function noteRead(z: ZoneDO, item: CarriedItem): string {
   const t = item.journalId ? z.jobsTaken.get(item.journalId) : undefined;
-  return t ? `In the keeper's hand: ${noteLine(z, t)}` : "In the keeper's hand, but the work on it has lapsed. He will only burn it now.";
+  return t ? `In ${voiceOf(t.job.by).the}'s hand: ${noteLine(z, t)}` : "The work on it has lapsed. It is only good for burning now.";
 }
 
 // ---- THE TYPED COMMAND ---------------------------------------------------------------------
@@ -1181,12 +1239,12 @@ export async function cmdJob(z: ZoneDO, s: Session, arg: string, atBoard: boolea
   }
   if (!atBoard) {
     const mine = await mineLines(z, s);
-    return mine.length ? mine.join("\n") : "You are not carrying a note of his. The keeper posts work at the gates.";
+    return mine.length ? mine.join("\n") : "You are not carrying anybody's note. The keeper posts work at the gates.";
   }
   if (m) {
     const job = findJob(z, s, m[2]);
-    if (job === "stale") return ["The board has turned over since you read it. Here is what he wants now; choose again.", ...boardLines(z, s)].join("\n");
-    if (!job) return "That isn't on the board. 'job' shows what he wants done.";
+    if (job === "stale") return ["The board has turned over since you read it. Here is what is wanted now; choose again.", ...boardLines(z, s)].join("\n");
+    if (!job) return "That isn't on the board. 'job' shows what is wanted.";
     return take(z, s, job);
   }
   const h = /^(hand in|handin|turn in|deliver|done|finish|claim)\s*(.*)$/i.exec(a);
@@ -1195,8 +1253,18 @@ export async function cmdJob(z: ZoneDO, s: Session, arg: string, atBoard: boolea
     return w.say ?? handIn(z, s, w.id);
   }
   const mine = await mineLines(z, s, true);
-  return [...boardLines(z, s), ...mine, "'job take <number>' takes one on; 'job hand in' settles it at a gate; 'job drop' lets it go.",
+  return [...boardLines(z, s), ...mine, `'job take <number>' takes one on; 'job hand in' settles it${posters(z, s).length ? " with whoever's note it is" : " at a gate"}; 'job drop' lets it go.`,
     ...(mine.length > 1 ? [SAY_WHICH] : [])].join("\n");
+}
+
+/** What to press beside whoever here has a board, once it has been read: the first few to
+ *  take, or the note of theirs that is in your hand. */
+export function chips(z: ZoneDO, s: Session, now = Date.now()): string[] {
+  const mine = liveNotes(z, s.items);
+  if (mine.length) return mine.some(([, t]) => settledHere(z, s, t.job)) ? ["job hand in"] : [];
+  const bs = boardsHere(z, s), seen = bs[0]?.seen[s.pubkey] ?? [], done = new Set(doneOf(z, s));
+  if (bs.some((b) => now >= b.next)) return [];
+  return seen.flatMap((id, i) => done.has(id) || !bs.some((b) => b.jobs.some((j) => j.id === id && !crossedOff(z, j))) ? [] : [`job take ${i + 1}`]);
 }
 
 export const _test = { MAKERS, nearestGate, condHolds, DAY_MS };

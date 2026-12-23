@@ -1,0 +1,334 @@
+# THE NORTH ROAD, 5 of 5: THE EAST. The herds' way, the valley head, the low
+# levels and the dunes.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+
+## the-herds-way | The Herd's Way
+A trodden way goes north from the herd's hut, down off the hill. It takes the slope in long slants, the way a tired animal would pick for itself. There are little cairns at the bends for finding it in cloud.
+> south the-herds-hut
+> north the-worn-step
+
+## the-worn-step | The Worn Step
+A single step of rock crosses the way, worn in the middle to a saddle. Everything has gone over it at the same place. To one side there is a smaller hollow, made by one person sitting down to wait for the rest.
+> south the-herds-way
+> north the-hill-pasture
+
+## the-hill-pasture | The Hill Pasture
+Good grass on a long easy slope, kept for the summer herds. The bracken is held off by a line of cut stalks. There are flat places cut for haycocks, and a scythe stone has been left on a rock, worn to the shape of a fish.
+> south the-worn-step
+> north the-pasture-wall
+
+## the-pasture-wall | The Pasture Wall
+The top wall of the pasture. The way turns along beside it, eastward. The wall is well made and has a cripple-hole in it for lambs, stopped with a slate, and the slate has a face scratched on it.
+> south the-hill-pasture
+> east the-wall-stile
+
+## the-wall-stile | The Wall Stile
+Stones built out through the wall make a stair on either side. The way goes over. The top stone has a groove round it from ropes, and there is a view from it straight down the length of the valley, all the way to a glitter that is the river.
+> west the-pasture-wall
+> east the-bare-shoulder
+
+## the-bare-shoulder | The Bare Shoulder
+A shoulder of the hill with the soil gone from it, all smooth grey rock and little rims of turf. The way north is marked with dabs of white. Every sound comes up here from the valley, small and exact: water, a raven, a stone going down.
+> west the-wall-stile
+> north the-bracken-fall
+
+## the-bracken-fall | The Bracken Fall
+The hillside drops through bracken taller than a child. The way is a slot in it, and the fronds have been broken back on either side by something heavier than a person. Brambles have got in along the lower edge.
+> south the-bare-shoulder
+> north the-little-beck
+
+## the-little-beck | The Little Beck
+A small quick beck comes across the way over a slab, thin as a curtain, and falls into a basin it has made for itself. The basin is as round as a pot. Cress grows at the lip of it.
+> south the-bracken-fall
+> north the-sheltered-hollow
+
+## the-sheltered-hollow | The Sheltered Hollow
+A hollow between two folds of the hill, out of all winds, where the leaves collect. It is deep in them. Somebody built a wall of loose stones across the open end once, and lit a fire behind it, and stayed a fair while.
+> south the-little-beck
+> north the-roe-lawn
+
+## the-roe-lawn | The Roe Lawn
+A small clearing of sweet grass among birch and hazel, cropped short and hidden from below. The saplings round it are frayed to ribbons at knee height. There are beds in the edge of the fern, each just big enough for one.
+> south the-sheltered-hollow
+> north the-beck-terrace
+
+## the-beck-terrace | The Beck Terrace
+The beck has left a flat shelf along the hillside and the way uses it. The turf on it is dry and full of thyme. An old hurdle lies here, weathered to silver, with the thyme come up through every gap.
+> south the-roe-lawn
+> north the-valley-corner
+> east the-soft-ground
+
+## the-valley-corner | The Valley Corner
+The way comes to a corner of the valley and turns west to get down to the water. A great ash has fallen here and gone on living, and its branches have grown up along the trunk like a row of young trees.
+> south the-beck-terrace
+> west the-alder-shade
+
+## the-alder-shade | The Alder Shade
+Alders and hazels grow over the way, and it is dim and wet beneath them, with a brown light. The ground is all roots. Hazel shells lie about on the flat stones, some gnawed and some neatly cracked.
+> east the-valley-corner
+> west the-beck-crossing
+
+## the-beck-crossing | The Beck Crossing
+The way goes over the beck here on stones set a cow's stride apart, which is a long one. The pool above them is still and very clear. Below them the water splits up and makes a great to-do about it.
+> east the-alder-shade
+> north the-deer-wallow
+
+## the-deer-wallow | The Deer Wallow
+A patch of black mud in the trees, churned to soup, with hair in it. Trees all round are plastered with it to the height of a rump. It has the reek of an old wet dog, and it is used often enough to be warm.
+> south the-beck-crossing
+> north the-long-pasture
+
+## the-long-pasture | The Long Pasture
+Pasture runs along the valley floor between the beck and the wall, long and narrow and very green. There is a barn's outline in it, floor and footings, with a fine crop of nettles in the shape of a barn.
+> south the-deer-wallow
+> north the-flat-stones
+
+## the-flat-stones | The Flat Stones
+Broad flat stones lie out in the grass like tables, warm when anything is warm. Clothes were beaten on them once, or skins. They are pitted all over with small round dents in lines.
+> south the-long-pasture
+> north the-herds-gate
+
+## the-herds-gate | The Herds' Gate
+The way narrows between two walls that lean toward one another, so beasts would go through it one at a time and be touched on the back and counted. The stones on both sides are dark and shining at that height. North of it is the road.
+> south the-flat-stones
+> north the-herds-turn
+
+## the-back-of-the-dunes | The Back of the Dunes
+Behind the white dunes the sand settles down under a skin of moss and lichen, grey and brittle. It crunches. A path goes west among the hummocks, marked with bits of bleached wood set on end.
+> east the-white-dunes
+> west the-slack-path
+
+## the-slack-path | The Slack Path
+A long flat trough between two lines of dune, green and damp, with creeping willow no higher than a boot. There are old wheel marks in it, very narrow. Whatever they brought along the back way they brought by hand.
+> east the-back-of-the-dunes
+> west the-marram-corner
+
+## the-marram-corner | The Marram Corner
+The path turns north through a gap where marram has got hold. The roots hang out of the broken sand in long brown strings. Each blade has drawn a neat half circle round itself on the sand, as far as it could reach.
+> east the-slack-path
+> north the-blown-fence
+
+## the-blown-fence | The Blown Fence
+Hurdles were set up here to stop the sand, and the sand has gone over them. The tops of a second row stand out on the crest, and the tops of a third above that. It must have been somebody's whole life.
+> south the-marram-corner
+> north the-sand-shoulder
+
+## the-sand-shoulder | The Sand Shoulder
+The path comes round the shoulder of a big dune and turns west with the open shore below it on the north side. The sand is firm and ribbed. The noise of the sea arrives all at once.
+> south the-blown-fence
+> west the-shore-path
+
+## the-shore-path | The Shore Path
+The path keeps to the foot of the dunes, just above the weed. It has to be made again after every big tide, and people make it, in much the same place, without thinking about it. There are boot prints and bare ones.
+> east the-sand-shoulder
+> west the-shell-drift
+
+## the-shell-drift | The Shell Drift
+Shells have been swept up into a bank here, knee-deep, cockles and mussels and razors, some of them still shut. They slip and chink at every step. Wading birds have printed the wet sand below it with rows of neat arrows.
+> east the-shore-path
+> west the-tern-bank
+
+## the-tern-bank | The Tern Bank
+A long bank of shingle where birds nest in nothing, simply on the stones. The eggs look like stones, and so do the chicks. A ring of real stones has been laid round one part, with a stick, meaning go the other way.
+> east the-shell-drift
+> west the-driftwood-heap
+
+## the-driftwood-heap | The Driftwood Heap
+Everything the sea has finished with comes ashore at this one place: spars, roots, a hatch, half an oar. It is piled up over head height, silver and tangled, and there are small lives going on in it. Most of the good timber has been sawn off and taken.
+> east the-tern-bank
+> west the-brackish-pool
+
+## the-brackish-pool | The Brackish Pool
+A pool behind the shingle, neither salt nor fresh, dark green and deep. Fish have got into it on some high tide and not got out. There is a well-chosen rock to sit on, and a circle of old bait beside it.
+> east the-driftwood-heap
+> west the-buried-boat
+
+## the-buried-boat | The Buried Boat
+The ribs of a boat stand up out of the sand in two curved rows, and the sand has been hollowed out between them to make a sort of room. A sail was stretched across once; there is a strip of it left. Out of the wind it is very quiet.
+> east the-brackish-pool
+> west the-last-dune
+
+## the-last-dune | The Last Dune
+The last dune before the river, with a flat top trodden hard. There is a view west over the road and the brown water to the broken bridge, and people have stood here and looked at that for some time. They have left apple cores.
+> east the-buried-boat
+> west the-far-bank
+
+## the-valley-path | The Valley Path
+A path goes north along the lip of the valley, just below the skyline, where the walking is level. The road falls away behind. Down to the east there is bracken, then trees, then the sound of the beck.
+> south the-valley-turn
+> north the-beck-steps
+
+## the-beck-steps | The Beck Steps
+The path goes up beside a chattering little water that comes down in steps, each with its own pool, each pool the size of a bucket. The stones have been moved here and there, to make better noises. That is the only reason that will fit.
+> south the-valley-path
+> north the-valley-top
+
+## the-valley-top | The Valley Top
+The head of the valley, where the path turns east to go round it. The hill stands in a half circle with its back to everything. An ash with a split trunk grows here, and there are owl pellets in the split.
+> south the-beck-steps
+> east the-empty-fold
+
+## the-empty-fold | The Empty Fold
+A square fold with high walls and the gate gone. The floor is old dung turned to black earth, and nettles. Bones are heaped in one corner, picked and bleached, more than one winter's worth, and they were stacked there tidily.
+> west the-valley-top
+> east the-beck-rise
+
+## the-beck-rise | The Beck Rise
+The beck begins here. It comes out from under a mossy rock without any fuss, fully made, cold as iron, over a bed of cress. A coin has been pressed into a crack in the rock, and there are cracks beside it where others might have been.
+> west the-empty-fold
+> east the-upper-pasture
+
+## the-upper-pasture | The Upper Pasture
+Thin grass on a high shelf, with the wind going through it. Hares have worn a race along the wall. It was mown once: the swathes that nobody came back for have left long yellow stripes.
+> west the-beck-rise
+> east the-grey-boulders
+
+## the-grey-boulders | The Grey Boulders
+Boulders the size of huts stand about on the slope where they stopped rolling. Ravens have whitened the biggest. Between them there are small rooms with grass floors, very private, and in one a stick nest as wide as a table has fallen down whole.
+> west the-upper-pasture
+> east the-far-hill-sight
+
+## the-far-hill-sight | The Far Hill Sight
+The path comes round to where the east opens up. Beyond the river flats and the sea, very far away and higher than seems right, there is a mountain. It has snow on it. Nothing else in the whole view looks as if it were watching.
+> west the-grey-boulders
+> east the-east-shoulder
+
+## the-east-shoulder | The East Shoulder
+The path turns south here on the east shoulder of the valley and starts down. There is a flat stone at the corner with a hole through it, and a rag of rope in the hole. A dog was tied here, going by the ground.
+> west the-far-hill-sight
+> south the-dropped-wall
+
+## the-dropped-wall | The Dropped Wall
+A wall came down the hill to this point, and here it was left, with the next stones laid out beside it in the order they would be wanted. The string is still pegged out ahead of it, or the pegs are.
+> north the-east-shoulder
+> south the-stony-foot
+
+## the-stony-foot | The Stony Foot
+Broken stone has come down off the shoulder and spread into the grass. It clinks. A way has been picked through it, stone by stone, and the bigger ones turned flat side up by somebody who came along here often.
+> north the-dropped-wall
+> south the-rowan-shelf
+
+## the-rowan-shelf | The Rowan Shelf
+Rowans hang on along a shelf of rock above the beck, with their roots in cracks no wider than a coin. Bird droppings and berry stones are thick beneath. The path goes by with one hand on the rock.
+> north the-stony-foot
+> south the-beckside-stile
+
+## the-beckside-stile | The Beckside Stile
+The path comes down to the valley wall and a stile, with the road on the other side. The step has been mended with a gravestone's blank half. It is upside down, out of politeness, or so that nobody should have to wonder.
+> north the-rowan-shelf
+> south the-pasture-end
+
+## the-levels-bank | The Levels Bank
+The track slithers down off the raised road onto the levels, and that is the end of dry feet. It has been trodden to a gutter. People have cut across it, and across that, looking for something firmer, and every one of them was disappointed.
+> north the-levels-turn
+> south the-wet-steps
+
+## the-wet-steps | The Wet Steps
+Bundles of willow have been staked down across the soft places one after another, like steps laid flat. They sink a hand's width and come up again. Between them the water is the colour of strong ale.
+> north the-levels-bank
+> south the-sedge-turn
+
+## the-sedge-turn | The Sedge Turn
+Sedge stands in tall saw-edged clumps with black water round the feet of each. The track winds between them. Red and green moss has filled in the older pools up to the brim, and looks just like ground, and is not.
+> north the-wet-steps
+> south the-middle-levels
+
+## the-middle-levels | The Middle Levels
+The track forks in the middle of a great flatness, one way going west into the soft ground and one going east for the river. There is a post with two arms. Both arms have fallen off and been stood against it, so it is no help.
+> north the-sedge-turn
+> west the-boar-wallow
+> east the-levels-pool
+
+## the-boar-wallow | The Boar Wallow
+The turf has been rolled back like a rug and the mud beneath wallowed into a trough. There is coarse black hair stuck to everything. The rushes round about have been bitten off, rooted up, or laid flat for a bed.
+> east the-middle-levels
+> west the-vole-banks
+
+## the-vole-banks | The Vole Banks
+Low banks with clear water between, bored through and through with small round holes. Each has a little lawn in front of it, nibbled short, and a pile of cut stems all the same length. Something plops, and then something else further on.
+> east the-boar-wallow
+> west the-willow-stubs
+
+## the-willow-stubs | The Willow Stubs
+A bed of willows grown for baskets and not cut lately. The stubs are as fat as heads and the rods stand up from them in shocks. A good many lie cut and bundled on a rack, black with wet, the binding still sound.
+> east the-vole-banks
+> west the-soft-ground
+
+## the-soft-ground | The Soft Ground
+The end of anything that could be called ground. It moves in a slow ripple when it is trodden on, and takes a while to stop. A pole has been stuck in it upright, to find the bottom. Only the top is showing.
+> east the-willow-stubs
+> west the-beck-terrace
+
+## the-levels-pool | The Levels Pool
+A wide pool, shallow, holding the whole of the sky. The track goes round by the edge of it over bits of old boat. There are fish scales on one of the planks, and a tail, and wet marks leading off.
+> west the-middle-levels
+> east the-otter-slide
+
+## the-otter-slide | The Otter Slide
+The bank drops to the water here and there is a slide down it, smooth and dark and shining, a foot across. There is another beside it. No creature needs two. A flat stone at the bottom is covered with crushed shell.
+> west the-levels-pool
+> east the-river-edge
+
+## the-river-edge | The River Edge
+The river, wide and brown and strong, with its edges broken away in steps. It makes hardly any noise for its size. Downstream to the north the stumps of the bridge can be seen with the water piling up on them.
+> west the-otter-slide
+> east the-wath
+
+## the-wath | The Wath
+The only shallow place in the river, a broad tail of gravel with the water going over it thigh-deep and pulling. White stakes show the line. One is missing, and there is a stick there instead with a sock on it.
+> west the-river-edge
+> east the-wath-landing
+
+## the-wath-landing | The Wath Landing
+The far side of the river. The track comes up out of the water between two banks that streaming clothes and wet beasts have made as slick as butter. There is a fire place under a bent willow, much used, with a line strung over it.
+> west the-wath
+> south the-flood-fence
+
+## the-flood-fence | The Flood Fence
+A fence stands across the levels to catch what the floods bring down, and it has caught a good deal: branches, a door, straw, a chair with one arm. The rubbish is as high as a man's chest. That is where the water comes to.
+> north the-wath-landing
+> south the-silted-ditch
+
+## the-silted-ditch | The Silted Ditch
+A ditch as wide as a street, dug by gangs and long since filled, a long smear of mud and brooklime with a trickle finding its way down the middle. Every footmark in it has water standing in it. Some are not feet.
+> north the-flood-fence
+> south the-levels-corner
+
+## the-levels-corner | The Levels Corner
+The track comes to the south corner of the levels and turns east along the back of a bank. On the other side, close, there is the hiss of the shore. The grass has gone grey with salt on that side only.
+> north the-silted-ditch
+> east the-white-tufts
+
+## the-white-tufts | The White Tufts
+White-tufted grass, acres of it, nodding all together over ground that is mostly water. It marks the worst places to put a foot. A track goes through by one narrow twisting way, marked with snapped stems.
+> west the-levels-corner
+> east the-duckboards
+
+## the-duckboards | The Duckboards
+Boards on short posts carry the track over a stretch that nobody could wade. They have been taken from other things: a stable floor, a sign, the side of a cart. The sign has an arrow on it and points straight down.
+> west the-white-tufts
+> east the-hound-ground
+
+## the-hound-ground | The Hound Ground
+A dry hump in the marsh, all flattened. The grass is worn off the top of it and there is a rank warm smell, and a great many bones that something has carried here to be comfortable with. There is one way on and one way off.
+> west the-duckboards
+> east the-reed-bank
+
+## the-reed-bank | The Reed Bank
+Reeds, twice the height of a man, on both sides and overhead, with the track a slot of brown light between. They knock and whisper. It is impossible to tell whether anything is moving in there, because everything is.
+> west the-hound-ground
+> east the-salt-line
+
+## the-salt-line | The Salt Line
+The levels change from fresh to salt along a line that could be drawn with a stick. On one side of it there is rush, and on the other, fat green samphire in grey mud. The track goes along the line, and has a foot in each.
+> west the-reed-bank
+> north the-levels-lane
+
+## the-levels-lane | The Levels Lane
+The track gets its feet under it at last and climbs north between two hedges of blackthorn toward the road. It is still wet, but it is only wet. Somebody has thrown down broken tiles, and somebody else has thrown down more.
+> south the-salt-line
+> north the-levels-end

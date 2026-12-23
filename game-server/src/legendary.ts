@@ -50,6 +50,10 @@ export const SIG = {
   sureGrip: "sig-sure-grip",        // the-long-tooth: never fumbles
   unfound: "sig-unfound",           // sleepers-flag: no creature finds your vitals (mig 410)
   heldBreath: "sig-held-breath",    // swallowed-boots: a drowner never drags you under (mig 410)
+  unslipped: "sig-unslipped",       // the-due: no striker is too quick for it
+  oneAtATime: "sig-one-at-a-time",  // the-aldermans-hat: no pack flank, no swarm press
+  runDown: "sig-run-down",          // the-mort: what runs from you is blown after one room
+  longShift: "sig-long-shift",      // the-long-shift: a round of fighting tires you half as much
 } as const;
 
 // The numbers the signatures move to. Each names the ordinary constant it beats.
@@ -59,6 +63,7 @@ export const SIG_DOGPILE = 2;              // the-turnpike, against DOGPILE_CAP 
 export const SIG_AMBUSH_MULT = 2;          // the-attainder, against AMBUSH_MULT 1.5
 export const SIG_CRIT_CHANCE = 0.10;       // houndsbane, against CRIT_CHANCE 0.05
 export const SIG_HARVEST_BLEED_TICKS = 5;  // the-harvest, against BLEED_TICKS 3
+export const SIG_SWING_MULT = 0.5;         // the-long-shift: a round's tiredness cost
 export const SIG_WALK_MULT = 0.5;          // the-carriers-mile: walking's tiredness cost
 export const SIG_CHASE_LAG_MULT = 2;       // the-head-start: a chaser's lag behind you
 export const SIG_FOOD_AGE_MULT = 0.5;      // the-cold-lining: as the den larder
@@ -98,6 +103,10 @@ export const SIG_TELL: Record<string, string> = {
   [SIG.sureGrip]: "It never turns in the hand (never fumbles).",
   [SIG.unfound]: "Held over you it covers every place a blow could end it (no creature finds your vitals).",
   [SIG.heldBreath]: "Whoever wore them went down into the black water and walked back up out of it (a drowner never drags you under).",
+  [SIG.unslipped]: "What it reaches for it gets; the hook is already where the quick thing was going (nothing is too quick for it).",
+  [SIG.oneAtATime]: "Under that brim there is only ever one of them, and it waits its turn to speak (packs and swarms bite no harder together).",
+  [SIG.runDown]: "It was made for the end of the chase, and the end comes sooner for it (what runs from you is out of breath in one room).",
+  [SIG.longShift]: "It goes round as if somebody had the other end of the haft (fighting tires you half as much).",
 };
 // The gear sheet's short "does" column (gate.ts, beside TRAIT_DOES): the bracket alone.
 export const SIG_DOES: Record<string, string> = Object.fromEntries(

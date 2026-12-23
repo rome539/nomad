@@ -15,7 +15,7 @@ const {PAGE}=await import('data:text/javascript;base64,'+Buffer.from(code).toStr
 // this test paints would turn into a feast plate on those dates: pin it plain.
 const hook=`FEAST_FORCE="none";window.demo={fitMobRow,setTheme, palettes:THEMES, contrastRatio, renderBench, renderTrade, renderForge, renderMap,
  themeOptions:(design,ornate)=>{doorAtmosphere=design;ornateBorders=ornate;syncDoorAtmosphere();},
- grantArt,setView,setLogBig,fitPicture,paintScene,updateMobs,renderChips,skyDrift,weatherState:()=>({kind:weatherKind}),view:()=>viewMode,painted:()=>scenePainted,cacheSize:()=>readySceneImage.cache?.size||0,
+ grantArt,setView,viewForRoom,choice:()=>viewWant,setLogBig,fitPicture,paintScene,updateMobs,renderChips,skyDrift,weatherState:()=>({kind:weatherKind}),view:()=>viewMode,painted:()=>scenePainted,cacheSize:()=>readySceneImage.cache?.size||0,
  fxState:()=>({name:fxName,ready:fxReady,seq:fxSeq,mist:fxGl&&fxGl.getUniform(fxProg,fxU.mistOn),wet:fxGl&&fxGl.getUniform(fxProg,fxU.wetOn)}),
  evictImage:path=>readySceneImage.cache.delete(path+'?v='+BG_V),
  mobBeat,stepAnims,
@@ -361,6 +361,22 @@ try{
  await page.evaluate(()=>decodeStops.get('/room-bg/gatehouse.webp').release());
  await page.waitForFunction(()=>demo.painted()==='/room-bg/gatehouse.webp');
  assert.equal(await page.$eval('#weather-particles',e=>e.style.display),'none');
+ // A room with no picture is read as text, and the next one that has a picture shows it (2026-12-23).
+ const seen=(f)=>page.evaluate(f=>{demo.viewForRoom(f);demo.paintScene(f.band,'day',f.terrain,'bare-'+f.band,false,1,f.place||'',0,0,false);
+  return {view:demo.view(),body:document.body.dataset.view,choice:demo.choice(),saved:localStorage.getItem('nomad_view')};},f);
+ await page.evaluate(()=>{demo.grantArt();demo.updateMobs(['hill-wolf']);});
+ const row=()=>page.evaluate(()=>({n:document.querySelectorAll('#mobs > *').length,painted:demo.painted(),button:document.getElementById('viewbtn').textContent}));
+ const before=await seen({band:'mountain',terrain:'scree'});assert.equal((await row()).n,1);assert.equal(before.view,'image');
+ for(const f of [{band:'north',terrain:'ling'},{band:'goodleave',terrain:'gate:the-town-green'}])
+  assert.deepEqual(await seen(f),{...before,view:'text',body:'text'},'no picture: text, and the choice is kept');
+ assert.deepEqual(await row(),{n:0,painted:'',button:'text (no picture here)'},'the old picture is put away, and the button says why');
+ await page.evaluate(()=>demo.updateMobs(['hill-wolf','hill-wolf']));
+ assert.equal((await seen({band:'north',terrain:'gatehouse',rid:'a-gate'})).view,'image','the gatehouse has its picture anywhere');
+ assert.equal((await row()).n,0,'and nothing from outside is standing in it');assert.equal((await row()).button,'image');
+ assert.equal((await seen({band:'north',terrain:'ling'})).view,'text');
+ assert.equal((await seen({band:'north',terrain:'ling',place:'den'})).view,'image','and so has the inside of a den');
+ assert.equal((await seen({band:'north',terrain:'ling'})).view,'text');
+ assert.deepEqual(await seen({band:'mountain',terrain:'scree'}),before,'over the border it comes back');
  await page.evaluate(()=>{holdDecode('/room-bg/gully-day.webp');demo.paintScene('mountain','rain','gully','stale-rain',false,1,'',0,0,false);});
  await page.waitForFunction(()=>decodeStops.get('/room-bg/gully-day.webp').reached);
  await page.evaluate(()=>demo.paintScene('mountain','day','gatehouse','still-inside',false,1,'',0,0,true));

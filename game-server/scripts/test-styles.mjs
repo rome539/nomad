@@ -34,6 +34,7 @@ try {
       openDoors: new Set(), noteCreaturesChanged: () => {},
       creaturesInRoom(r) { return [...this.creatures.values()].filter((c) => c.roomId === r); },
       equippedItem: () => weapon,
+      wearsTrait: (p, tag) => !!p.wears?.includes(tag),
       roomFeed: (_r, text) => feed.push(text),
       send: (_s, text) => feed.push(text),
       litFor: () => lit,
@@ -110,6 +111,7 @@ try {
     assert.equal(side.mult, 1.4, 'the one you are not facing comes in from the side');
     assert.ok(lead.leads, 'the named lead leads');
     assert.ok(S.tell(z, lead, 'you').includes('lead'), 'and the look shows which one');
+    assert.equal(S.creatureBlow(z, b, tmpl('grey-wolf'), { ...facingA, wears: ['sig-one-at-a-time'] }, now).mult, 1, "in the Alderman's Hat it bites as if alone");
     z.creatures.delete('w3'); // the lead is killed
     assert.equal(S.creatureBlow(z, b, tmpl('grey-wolf'), facingA, now + 4000).mult, 1, 'lead dead: no more flanking');
     assert.equal(feed.filter((l) => l.includes('lead one down')).length, 1, 'the room is told once');
@@ -135,6 +137,7 @@ try {
     const rats = [1, 2, 3, 4].map((i) => ({ id: 'r' + i, templateId: 'rat', roomId: 'r', hp: 11, target: 'you' }));
     const { z, feed } = world(rats);
     assert.equal(S.creatureBlow(z, rats[0], tmpl('rat'), you(), now).mult, 1.75, 'three others on you: each bite is worse');
+    assert.equal(S.creatureBlow(z, rats[0], tmpl('rat'), { ...you(), wears: ['sig-one-at-a-time'] }, now).mult, 1, "in the Alderman's Hat numbers do not count");
     assert.equal(feed.filter((l) => l.includes('press in together')).length, 1, 'the room hears it close in');
     S.creatureBlow(z, rats[1], tmpl('rat'), you(), now);
     assert.equal(feed.filter((l) => l.includes('press in together')).length, 1, 'once, not on every bite');
@@ -162,6 +165,7 @@ try {
     roll = 0.3 * 0xffffffff; // rand() = 0.3: under the slow dodge, over the fast one
     assert.ok(S.playerSwing(z, you('v'), viper, tmpl('fen-viper'), blade(1), now).miss, 'slow steel misses it');
     assert.equal(S.playerSwing(z, you('v'), viper, tmpl('fen-viper'), blade(3), now).miss, undefined, 'fast steel finds it');
+    assert.equal(S.playerSwing(z, you('v'), viper, tmpl('fen-viper'), blade(1, { traitMap: new Map([['sig-unslipped', 1]]) }), now).miss, undefined, 'nothing slips the Due');
     S.creatureBlow(z, viper, tmpl('fen-viper'), you('v'), now);
     assert.equal(S.playerSwing(z, you('v'), viper, tmpl('fen-viper'), blade(1), now + 4000).miss, undefined, 'after it bites, your next swing cannot miss');
     roll = 0;

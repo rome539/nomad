@@ -169,6 +169,7 @@ const SPRITE = {}; for (const m of grab("MOB_SPRITE").matchAll(/"([a-z-]+)":\s*(
 const ANIM = {};
 for (const m of grab("MOB_ANIM").matchAll(/"([a-z-]+)":\s*\{\s*n:\s*(\d+),\s*aspect:\s*([\d.]+),\s*f:\s*(\{[^}]*\})\s*\}/g))
   ANIM[m[1]] = { n:+m[2], aspect:+m[3], f: JSON.parse(m[4]) };
+for (const id of Object.keys(SPRITE)) if (!ANIM[id]) delete SPRITE[id]; // sized, and its picture not made yet
 // The page lifts paintScene as well as paintMobs, so it needs every stamp the
 // lifted code reaches for - not just the mob one. Declaring only MOB_V left
 // BG_V undefined and took the whole preview script down with it.
@@ -656,9 +657,9 @@ function build(){
       anims.push(mkAnim(id,a,el));
     } else {
       el.style.aspectRatio="1"; el.dataset.id=id;
-      el.style.backgroundImage=(bloodMoon&&MOB_EYES[id]?"url(mob/"+id+".eyes.webp?v="+MOB_V+"), ":"")
+      el.style.backgroundImage=(bloodNow()&&MOB_EYES[id]?"url(mob/"+id+".eyes.webp?v="+MOB_V+"), ":"")
         +"url(mob/"+id+".webp?v="+MOB_V+")";
-      el.style.backgroundSize=bloodMoon&&MOB_EYES[id]?"contain, contain":"contain";
+      el.style.backgroundSize=bloodNow()&&MOB_EYES[id]?"contain, contain":"contain";
       el.style.backgroundPositionX="center";
     }
     stage.appendChild(el); cell.appendChild(stage);

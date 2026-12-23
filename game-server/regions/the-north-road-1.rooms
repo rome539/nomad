@@ -1,0 +1,497 @@
+# THE NORTH ROAD, 1 of 5: THE ROAD ITSELF, west to east, from the Road Bend to
+# the Ford Head. The older road, that the paved one turned away from.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+
+## the-road-bend | attachment
+!existing
+> east the-elder-road
+
+## the-ford-head | attachment
+!existing
+> north the-ford-stones
+
+## the-boundary-dyke | attachment
+!existing
+> north the-long-dyke
+
+## the-horse-pits | attachment
+!existing
+> north the-picket-road
+
+## the-drovers-cairn | attachment
+!existing
+> north the-cairn-track
+
+## the-common-boundary | attachment
+!existing
+> north the-bank-foot
+
+## the-herds-hut | attachment
+!existing
+> north the-herds-way
+
+## the-white-dunes | attachment
+!existing
+> west the-back-of-the-dunes
+
+## the-elder-road | The Elder Road
+Past the bend the paving gives out and an older road goes on east by itself, narrower, its stones set on edge like loaves in a tray. Nobody turned the traffic off it. The new road simply went south, and people followed the new road.
+> west the-road-bend
+> east the-buried-kerb
+
+## the-buried-kerb | The Buried Kerb
+A line of kerb shows along the south side for thirty paces, then dives under leaf mould and comes up again further on. The road between is soft and brown and quiet underfoot, and wider than it looks.
+> west the-elder-road
+> east the-root-lifted-stones
+
+## the-root-lifted-stones | The Root-Lifted Stones
+Oak roots have come up through the road from both sides and met in the middle, and the stones ride on them at every angle. Somebody has cut one root through, long ago, to let a wheel by. The cut has healed over like a mouth.
+> west the-buried-kerb
+> east the-last-of-the-trees
+
+## the-last-of-the-trees | The Last of the Trees
+The oaks stop here all in a row, as if they had been told to. West of them the road is under leaves; east of them it runs out into open country, sand and ling and a great deal of sky, with nothing on it taller than a gorse bush.
+> west the-root-lifted-stones
+> east the-sandy-spring
+
+## the-sandy-spring | The Sandy Spring
+Clear water wells up through clean sand at the roadside, turning the grains over and over without ever muddying itself. A half-barrel was sunk round it once and only the hoops are left. The sand is printed with small feet, coming and going.
+> west the-last-of-the-trees
+> east the-heath-turn
+
+## the-heath-turn | The Heath Turn
+The road meets a bank of old dune it did not care to cut through, and turns north to go round. The corner stone is scored to the height of a wheel hub, hundreds of scores, laid one over another.
+> west the-sandy-spring
+> north the-heath-climb
+
+## the-heath-climb | The Heath Climb
+A short pull up through loose sand, with logs pinned across the road for a horse to get its feet against. Most of the logs have rotted to a dark stripe. The ling grows in from either side and has nearly met.
+> south the-heath-turn
+> north the-heath-corner
+
+## the-heath-corner | The Heath Corner
+The road comes up onto the level of the heath and swings east again. From here it can be followed a long way by eye, a pale thread through the dark ling, dipping out of sight and coming back, and always going east.
+> south the-heath-climb
+> east the-ling-road
+
+## the-ling-road | The Ling Road
+Ling on both sides, knee-high and springy, and the road between them bare white sand over stone. Bees worked this ground once in numbers; there are flat stones set at intervals along the verge where the hives stood out of the wet.
+> west the-heath-corner
+> east the-hives-turn
+
+## the-hives-turn | The Hives Turn
+A path goes off north here between two flat stones, trodden by people carrying something heavy between them and minding their step. A row of rotted straw domes leans against the bank, each one gone soft and grey and slumped into itself.
+> west the-ling-road
+> east the-unnumbered-stone
+> north the-ling-edge
+
+## the-unnumbered-stone | The Unnumbered Stone
+A milestone of the same cut as the ones on the paved road, set square in the verge, dressed smooth and never lettered. The mason left the face ready. Whoever was to tell him the number did not come, or did not know it.
+> west the-hives-turn
+> east the-sand-ruts
+
+## the-sand-ruts | The Sand Ruts
+Two deep ruts run on through the sand with a high ridge between them. The stones are down there somewhere under the wheels. A cart that got into these stayed in them until it came out at the far end, and there was no passing anything.
+> west the-unnumbered-stone
+> east the-pine-clump
+
+## the-pine-clump | The Pine Clump
+Five pines stand together on a hump by the road, bare-stemmed, dark-headed, leaning the way the wind goes. The ground beneath is brown needles and nothing else. They were planted, near enough in a ring, to be seen from a distance by somebody driving stock.
+> west the-sand-ruts
+> east the-dry-verge
+
+## the-dry-verge | The Dry Verge
+The verge widens out into a long strip of cropped turf and rabbit scrapes, kept open by grazing and by feet. Fires were lit on it in the same few places for years. The black rings have sunk in and grown a different, greener grass.
+> west the-pine-clump
+> east the-heath-rejoining
+
+## the-heath-rejoining | The Heath Rejoining
+The path round the heath comes back to the road here, down a bank worn smooth in the middle. There is a post with a hole through it for hanging a lantern, at the height of somebody shorter than most.
+> west the-dry-verge
+> east the-road-pond
+> north the-heath-foot
+
+## the-road-pond | The Road Pond
+A round pond right against the road, with a cobbled ramp going down into it so a cart could be driven through to tighten its wheels. The cobbles are green and slick. The water is brown as tea and quite clean.
+> west the-heath-rejoining
+> east the-dyke-end
+
+## the-dyke-end | The Dyke End
+The old boundary dyke comes up from the south, straight as a rule across the heath, and stops at the road's edge as though it had only ever been meant to get this far. On the north side there is nothing to carry it on.
+> west the-road-pond
+> east the-last-ling
+> south the-dyke-head
+
+## the-last-ling | The Last Ling
+The ling thins and goes to patches here, and the sand between them has started to show white. A few steps east the turf is another green altogether, short and tight and full of small flowers, and the bushes are gone.
+> west the-dyke-end
+> east the-first-chalk
+
+## the-first-chalk | The First Chalk
+The road surface changes from sand to chalk in the length of a cart. The chalk is bruised grey in the wheel lines and bone white everywhere else, and it comes off on boots and hems and will not brush out.
+> west the-last-ling
+> east the-white-road
+
+## the-white-road | The White Road
+Bare white road over short green turf, going up. It has worn down so far that its edges stand up on either hand like low walls, and there are flints in them, black and glassy where they have broken.
+> west the-first-chalk
+> east the-shallow-cutting
+
+## the-shallow-cutting | The Shallow Cutting
+The road goes through the shoulder of a hill in a cutting no deeper than a man. The sides are clean chalk, picked by hand, with every pick stroke still in it. At one place somebody stopped to scratch a tally, and did not finish it.
+> west the-white-road
+> east the-step-in-the-road
+
+## the-step-in-the-road | The Step in the Road
+A ledge of harder chalk crosses the road here and nobody ever got it out. A ramp of rammed flint was built up to it instead, north and up, and has been mended so many times that it is mostly mending.
+> west the-shallow-cutting
+> north the-upper-step
+
+## the-upper-step | The Upper Step
+The top of the ramp. The road turns east along the open edge of the downs, and the whole of the heath lies behind it to the west, brown and flat, with the wood a dark line at the end.
+> south the-step-in-the-road
+> east the-downs-road
+
+## the-downs-road | The Downs Road
+Nothing grows on the downs above the height of an ankle. The road runs along the slope with the ground falling away soft and green on one side and rising soft and green on the other, and there is no shelter on it anywhere.
+> west the-upper-step
+> east the-windy-mile
+
+## the-windy-mile | The Windy Mile
+The turf is combed flat on this stretch and stays flat. There is a wall end here, four stones long, that never joined to anything: something to stand behind for a minute. The lee side of it is worn to bare chalk.
+> west the-downs-road
+> east the-yew-stump
+
+## the-yew-stump | The Yew Stump
+The stump of a yew sits at the roadside, wider than a cart, cut down so long ago that the cut face is silver. It is hollow and swept clean inside. There is not another tree in sight, and nothing to say why there was this one.
+> west the-windy-mile
+> east the-ramp-turn
+
+## the-ramp-turn | The Ramp Turn
+A made way goes off south here, broad and well founded, toward the hill with the walls on it. It was the better road of the two. Its paving is whole and grass grows in every joint, which is what paving looks like when nobody has used it.
+> west the-yew-stump
+> east the-townward-stones
+> south the-ramp-road
+
+## the-townward-stones | The Townward Stones
+White-limed stones stand in pairs along the road, a pair to every thirty paces, to bring a late cart in after dark. The lime has gone from all but the undersides. On the hill to the south the walls stand up, tier over tier, with no smoke over them.
+> west the-ramp-turn
+> east the-walkers-fork
+
+## the-walkers-fork | The Walkers' Fork
+A footpath leaves the road for the high downs to the north, thin as a string on the turf. People went that way on foot to be out of the wall's sight, or to look at it. It is worn deeper than a path with nothing on it ought to be.
+> west the-townward-stones
+> east the-road-under-the-wall
+> north the-north-slope
+
+## the-road-under-the-wall | The Road Under the Wall
+The town wall of Goodleave comes right down to the road. It is chalk block and flint to three times a man's height, and above that it goes on in brick, and above that in timber, each stage leaning out a little over the last. No window in it is lower than the timber.
+> west the-walkers-fork
+> east the-shadowed-mile
+
+## the-shadowed-mile | The Shadowed Mile
+The road goes along close under the hill, with the wall leaning over it and shutting out half the sky. The verge here is thick with fallen things: roof slates, a shutter, a length of gutter, half a chimney pot. They have come down one at a time and been left where they lay.
+> west the-road-under-the-wall
+> east the-hoist-stones
+
+## the-hoist-stones | The Hoist Stones
+A platform of big squared stones stands beside the road, the height of a cart bed, its edge rounded by goods being slid across it. Look straight up and there is a beam sticking out of the town, very high, with a wheel in the end of it.
+> west the-shadowed-mile
+> east the-hanging-chain
+
+## the-hanging-chain | The Hanging Chain
+A chain hangs down the outside of the town from a beam near the top, every link as long as a hand, and its last few feet lie coiled on the road. It took up corn and timber. The links are rusted brown but the wear on them is bright, as if a hand had been on them lately.
+> west the-hoist-stones
+> east the-downs-fork
+> up the-hoist-door
+
+## the-downs-fork | The Downs Fork
+The path from the high downs drops back to the road here by a flight of steps cut in the turf and faced with flint. The road goes on east with its back to the town on the hill, and seems the better for it.
+> west the-hanging-chain
+> east the-wheelless-cart
+> north the-north-path
+
+## the-wheelless-cart | The Wheelless Cart
+A long cart lies on its axles in the verge with all four wheels gone. It was taken apart with care: the pins were drawn, not broken, and laid in a row on the tailboard. Bindweed has the shafts.
+> west the-downs-fork
+> east the-armys-turn
+
+## the-armys-turn | The Army's Turn
+Another road comes in from the south, ploughed and rutted and three times as wide as this one, made by a great many wheels in a single season. It tears straight across the turf and through the kerb. There was no toll paid here.
+> west the-wheelless-cart
+> east the-flint-heap
+> south the-armys-corner
+
+## the-flint-heap | The Flint Heap
+Road flints, broken and graded and piled in three long heaps by size, ready for mending. A hammer with a split handle lies on the smallest. Moss has started on the north side of all of them.
+> west the-armys-turn
+> east the-last-rise
+
+## the-last-rise | The Last Rise
+The road goes over one more fold of the downs, and on the far side the country is different: hedges, strips of plough, a pond, a line of roofs. After the bare chalk it looks close enough to pick up.
+> west the-flint-heap
+> east the-headland
+
+## the-headland | The Headland
+The road runs along the end of the ploughland, where the teams turned. The turning has heaped the soil into a bank with a flat top that people have used for a path. A gap leads north into the fields.
+> west the-last-rise
+> east the-first-hedge
+> north the-field-path
+
+## the-first-hedge | The First Hedge
+The first hedge since the wood, thick and laid and properly kept. The cuts on it are pale. Somebody has been along here with a billhook this year, and has taken the trimmings home for the fire.
+> west the-headland
+> east the-west-bar
+
+## the-west-bar | The West Bar
+A pole on a stone pivot stands upright beside the road where the town begins, with a bucket of stones on the short end to balance it. A child could bring it down. The street goes in past it to the east, between painted doors, and there is a smell of bread.
+> west the-first-hedge
+> east the-west-street
+> north the-bar-loft
+
+## the-east-bar | The East Bar
+The east end of the street, and a pole on a pivot the twin of the one at the other end. The paint on this one is newer, and there is a bench beside it and a horn on a nail. The road goes out east between fields.
+> west the-newer-houses
+> east the-barley-side
+
+## the-barley-side | The Barley Side
+Barley comes right up to the north side of the road here and goes along with it for a furlong. A strip has been left uncut from last time along the very edge, thin and knocked about, for whoever is passing and has nothing.
+> west the-east-bar
+> east the-common-turn
+
+## the-common-turn | The Common Turn
+A gate stands open to the south, tied open, with the rope grown into the post. Beyond it the ground goes down rough and brown to the low side of the common. The road keeps to the ridge and carries on east.
+> west the-barley-side
+> east the-thorn-row
+> south the-common-gate
+
+## the-thorn-row | The Thorn Row
+Old thorns stand along the road in a line, bent over so far that they have rooted again at the tips. Together they make a sort of arcade, low and black. Wool is caught in it from flocks that are not here any more.
+> west the-common-turn
+> east the-goat-stones
+
+## the-goat-stones | The Goat Stones
+Three smooth boulders beside the road, polished to the height of a goat's shoulder and greasy to the hand. Everything that has come along this road with an itch has stopped here. There are hoofprints in the turf round them, small and split and fresh enough.
+> west the-thorn-row
+> east the-two-posts
+
+## the-two-posts | The Two Posts
+Two oak posts stand either side of the road with nothing hung between them. There was a gate; the pintles are there. It kept the common's beasts off the town's corn, and then it was wanted for something else, and nobody has needed it since.
+> west the-goat-stones
+> east the-bank-turn
+
+## the-bank-turn | The Bank Turn
+A long bank comes up out of the south and ends at the road, broad and grassed, with a ditch along its west side. A path runs on top of it. It is the oldest thing on the common by the look of it, and the only straight one.
+> west the-two-posts
+> east the-common-road
+> south the-bank-head
+
+## the-common-road | The Common Road
+The road crosses the common with no fence on either side, only turf, thistle and gorse in clumps. Where the wet crossed it they laid brushwood, then stone on the brushwood, then more brushwood. It gives a little at every step.
+> west the-bank-turn
+> east the-burnt-thorn
+
+## the-burnt-thorn | The Burnt Thorn
+One thorn by itself, black down one side from an old fire and green down the other. Rags have been tied in it, a good many, most of them gone to threads. There is one of blue cloth that has hardly faded.
+> west the-common-road
+> east the-long-dip
+
+## the-long-dip | The Long Dip
+The road goes down into a wide shallow dip and up the other side, and from the bottom of it there is nothing to be seen but the two ends of the road and the sky between them. Sound carries oddly. Steps come back a moment late.
+> west the-burnt-thorn
+> east the-spring-stones
+
+## the-spring-stones | The Spring Stones
+A spring comes out from under the road between two upright stones and runs off down a channel somebody cut for it, choked now with cress. The stones have been rubbed hollow, one on each side, where people leaned a hand to stoop and drink.
+> west the-long-dip
+> east the-down-road
+
+## the-down-road | The Down-Road
+The common is ending. The ground on either hand begins to fall and fold, and the road falls with it, eastward, and there is the noise of running water from somewhere below, still too far off to place.
+> west the-spring-stones
+> east the-valley-turn
+
+## the-valley-turn | The Valley Turn
+The road comes out on the edge of a valley and turns south to go down the side of it. A path keeps to the high ground and goes off north. Below there is a beck, alder trees, stone walls, and a long slope of bracken.
+> west the-down-road
+> south the-steep-paving
+> north the-valley-path
+
+## the-steep-paving | The Steep Paving
+The road is laid in ribs here, a proud course of stone every second step to give hooves something to catch. It is the best made piece of the whole road and the least worn. The people who laid it had plainly gone down it once without.
+> north the-valley-turn
+> south the-foot-of-the-steep
+
+## the-foot-of-the-steep | The Foot of the Steep
+The bottom of the hill. The road levels and turns east along the valley. A stone trough stands here with a block beside it for getting back on a horse, and a pile of the wooden drags they used on the wheels coming down.
+> north the-steep-paving
+> east the-beckside-road
+
+## the-beckside-road | The Beckside Road
+The beck runs alongside, quick and shallow over brown stones, close enough that a wheel must have gone in it now and then. The bank has been faced with boulders to stop it taking any more of the road.
+> west the-foot-of-the-steep
+> east the-alder-bend
+
+## the-alder-bend | The Alder Bend
+The road bends round a stand of alders with their feet in the wet. It is close in here and greenish, and the stones are slippery with leaves. Something has been stripping the bark from the smaller trees, up as high as a deer can reach.
+> west the-beckside-road
+> east the-green-wall
+
+## the-green-wall | The Green Wall
+A field wall follows the road, five feet of dry stone so furred over with moss that no stone of it shows. It is soft and cold to the hand, like the side of an animal. A wren goes in and out of it.
+> west the-alder-bend
+> east the-herds-turn
+
+## the-herds-turn | The Herds' Turn
+A way comes down the valley side from the south and meets the road at a wide trampled corner. The herds were brought this way off the hill at the back of the summer. The wall has been built out in a curve to turn them.
+> west the-green-wall
+> east the-beck-bridge
+> south the-herds-gate
+
+## the-beck-bridge | The Beck Bridge
+One low arch, a cart wide, with no parapet, only a kerb. The beck goes under it with a hollow sound. On the downstream side some patient person has built a row of little stone boxes in the shallows, to keep fish in alive.
+> west the-herds-turn
+> east the-pasture-end
+
+## the-pasture-end | The Pasture End
+The last of the good grass. A stile in the wall lets a path down from the north. East of here the ground on either side of the road is darker, and rushes have come into it, and the walls stop because there is nothing that needs keeping in.
+> west the-beck-bridge
+> east the-damp-stones
+> north the-beckside-stile
+
+## the-damp-stones | The Damp Stones
+The road sweats. Water stands in the joints of it and beads on the stones, and a skin of green has grown along the crown where nothing has walked. The beck has gone off on its own somewhere to the south, and can only just be heard.
+> west the-pasture-end
+> east the-hookmens-thorn
+
+## the-hookmens-thorn | The Hookmen's Thorn
+A big thorn stands over the road with its lower branches sawn off, and iron hooks have been driven into the trunk at the height of a tall man's reach. Straps hang from two of them. The grass beneath is trodden bare, by people who had time to wait.
+> west the-damp-stones
+> east the-valley-foot
+
+## the-valley-foot | The Valley Foot
+The valley opens and lets the road out. It turns south here and begins to drop toward a great flat of green and silver, cut up with ditches, with the shine of a river lying across it and dunes beyond.
+> west the-hookmens-thorn
+> south the-falling-road
+
+## the-falling-road | The Falling Road
+The road goes down on a causeway of its own making, banked higher and higher as the land falls away from it. The stones have slid at the edges and gone down into the wet on either side, and nobody has gone in after them.
+> north the-valley-foot
+> south the-levels-edge
+
+## the-levels-edge | The Levels Edge
+The land has finished falling. Flat wet ground goes out in every direction, and the road turns east along the top of its bank with a ditch on either hand. The next hill in that direction is a long way off and very blue.
+> north the-falling-road
+> east the-raised-road
+
+## the-raised-road | The Raised Road
+The road runs level on a bank as high as a man. Pollard willows were planted down both sides to hold it, and have held it, though most are split and hollow and one is growing quite happily lying down.
+> west the-levels-edge
+> east the-levels-turn
+
+## the-levels-turn | The Levels Turn
+A second track slides down off the bank to the south here, muddy, printed and recently used. The bank and the good stones go on east. It is plain which way people have been choosing, and that they were not pleased about it.
+> west the-raised-road
+> east the-bank-road
+> south the-levels-bank
+
+## the-bank-road | The Bank Road
+The road goes on along its bank, and the grass in the joints is long. It is odd to walk so good a road with so few marks on it. A little to the east the river can be heard, not loud, only wide.
+> west the-levels-turn
+> east the-reed-ditch
+
+## the-reed-ditch | The Reed Ditch
+A cut runs under the road through a stone drain, brim full, and reeds stand in it on either side. A plank has been laid down to the water for dipping a bucket. Eels knot and slide about in the mouth of the drain.
+> west the-bank-road
+> east the-west-abutment
+
+## the-west-abutment | The West Abutment
+The road climbs to the bridge between two stone piers cut with the same mark as the milestones. A hut of planks and sailcloth has been put up in the shelter of one, with a ring of fire stones, a chopping block, and a good many bones thrown just beyond the light.
+> west the-reed-ditch
+> east the-fallen-bridge
+
+## the-fallen-bridge | The Fallen Bridge
+Two piers stand in the river, and the bridge that joined them is in the water between. Beams stick up out of the brown current with weed on them, all leaning downstream. It did not wear out. The river came down very big, once, and took the middle.
+> west the-west-abutment
+> east the-east-abutment
+
+## the-east-abutment | The East Abutment
+The far end of the bridge, and nobody has put a hut on this one. The approach is clean stone, swept by wind. The marks of ropes are worn into the inner corner of the pier, where people have tried one thing and another to get across.
+> west the-fallen-bridge
+> east the-far-bank
+
+## the-far-bank | The Far Bank
+The river's east bank, higher than the west and sandy. The road turns south along it. A path keeps on east from here toward the dunes, through grass that has begun to go blue and stiff, and there is salt in the smell of everything.
+> west the-east-abutment
+> south the-shore-fork
+> east the-last-dune
+
+## the-shore-fork | The Shore Fork
+The road once divided here, to go two ways round a pool. The pool has gone and so has one of the ways; it can be made out as a dent in the sand with sea holly growing down the middle.
+> north the-far-bank
+> south the-sanded-road
+
+## the-sanded-road | The Sanded Road
+Sand has blown across the road and settled, and been walked on, and settled again. It takes prints beautifully. The road turns east here through low banks of it, held together with marram at the tops and nothing at all beneath.
+> north the-shore-fork
+> east the-salt-wind
+
+## the-salt-wind | The Salt Wind
+There is a gap in the dunes to the north and the sea comes through it, not the water but everything else: the noise, the taste, the damp. The road stones are bleached on that side and brown on the other.
+> west the-sanded-road
+> east the-drifted-paving
+
+## the-drifted-paving | The Drifted Paving
+A drift lies clean across the road from bank to bank, with the paving going in at one side and out at the other. It moves. There is a stake driven in at its edge, with older stakes beyond it, one sunk to the waist, one to the neck, and one that is only a tip.
+> west the-salt-wind
+> east the-half-buried-kerb
+
+## the-half-buried-kerb | The Half-Buried Kerb
+Only the north kerb shows, standing out of the sand like a row of teeth. Shells have been set along it, cockles mostly, in a line that goes on for quite some way and then stops at a gap with one shell lying beside it.
+> west the-drifted-paving
+> east the-southward-turn
+
+## the-southward-turn | The Southward Turn
+The road gives up on the sea and turns south. Behind the last dune the wind drops all at once, and it is suddenly possible to hear feet on stone again, and small birds in the buckthorn.
+> west the-half-buried-kerb
+> south the-bleached-posts
+
+## the-bleached-posts | The Bleached Posts
+Tall posts lead the road over a flat that must go under in the worst tides. They are silver, and grooved like old hands. Each has a ring of green round it at the same height, and it is higher than would be comfortable.
+> north the-southward-turn
+> south the-low-rise
+
+## the-low-rise | The Low Rise
+A hump of shingle under thin turf, thrown up by some storm nobody remembers. The road goes over it. It is the only dry sleeping place for a mile and there is a scoop on the lee side, the length of a person, lined with old grass.
+> north the-bleached-posts
+> south the-levels-end
+
+## the-levels-end | The Levels' End
+The track from the low levels comes up here out of the south and joins the road again, with its mud still on it. The road goes east. There is a scraper set in the stones, an old iron blade, for getting the worst off a boot.
+> north the-low-rise
+> east the-shell-road
+> south the-levels-lane
+
+## the-shell-road | The Shell Road
+They ran out of stone here, or patience, and made the road of shell: a deep white bed of it, crushed, that crunches and slides and shines. It has been topped up from time to time. There are oyster shells in it as big as a plate.
+> west the-levels-end
+> east the-gull-stones
+
+## the-gull-stones | The Gull Stones
+Flat stones line the road, spattered white, and under each lies a litter of broken shell. The gulls have been dropping things on them for longer than there has been a road. Now and then one misses, and there is a mussel lying whole on the paving.
+> west the-shell-road
+> east the-sight-of-water
+
+## the-sight-of-water | The Sight of Water
+The road comes over a low lip and there is the crossing: grey water and grey gravel out to the end of sight, with a darker line that may be the other side. The road turns south and goes down to meet it.
+> west the-gull-stones
+> south the-ford-stones
+
+## the-ford-stones | The Ford Stones
+Big flat stones are set in a double line down the last of the slope, for carts to stand on while they waited for the water. They are rutted deeper than any other stones on the road. There must have been a great deal of waiting.
+> north the-sight-of-water
+> south the-ford-head

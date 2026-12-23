@@ -22,6 +22,8 @@
 // the WIND blows it out (rome, 2026-10-29) and will not let one be lit,
 // wherever nothing breaks it: a roof, the canopy, or a shelter's walls.
 
+import { LAKE_ROOMS } from "./works-life";
+import { iced } from "./lake-ice";
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
 import * as events from "./events";
@@ -89,7 +91,7 @@ export function sparkOf(z: ZoneDO, s: Session): "lit" | "torch" | "strike" | nul
 /** Could a fire be made or fed here, by you, right now? (The chip asks.) */
 export function canTend(z: ZoneDO, s: Session): boolean {
   if (z.outOfWorld(s) || z.inCombat(s)) return false;
-  if (rainedOn(z, s.roomId) || inWater(z, s.roomId) || windBlown(z, s.roomId)) return false;
+  if (rainedOn(z, s.roomId) || inWater(z, s.roomId) || LAKE_ROOMS.has(s.roomId) || windBlown(z, s.roomId)) return false;
   if (!s.items.some((c) => c.itemId === WOOD_ID && c.serial === null)) return false;
   return burning(z, s.roomId) ? (z.campfires.get(s.roomId)! - Date.now()) < CAMPFIRE_MAX_MS - CAMPFIRE_MS : !!sparkOf(z, s);
 }
@@ -101,6 +103,7 @@ export async function cmdCampfire(z: ZoneDO, session: Session): Promise<void> {
   if (z.inCombat(session)) return z.send(session, "Not with something trying to kill you.");
   const roomId = session.roomId;
   if (events.exhaling(z, roomId)) return z.send(session, "The air itself is moving down here. It would pull a fire apart before it caught.");
+  if (LAKE_ROOMS.has(roomId)) return z.send(session, iced(z) ? "On the ice. No." : "In a boat. No.");
   if (inWater(z, roomId)) return z.send(session, "You are standing in water. There is nowhere here dry enough to lay a fire.");
   if (rainedOn(z, roomId)) return z.send(session, "The rain would have it out before it ever caught.");
   if (windBlown(z, roomId)) return z.send(session, "The wind would have it out before it ever caught. It wants somewhere out of the wind.");

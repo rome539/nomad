@@ -347,12 +347,14 @@ check('listen sends real nearby cues but sealed doors and hidden lurkers stay qu
     MOON_DOOR_KEY:'moon',TIDE_DOOR_KEY:'tide',BELL_DOOR_KEY:'bell',
     groundWord:()=> 'stone', cap:s=>s, dirPhrase:s=>s, pick:a=>a[0],
     cave: { SOUNDING_ROOM:'the-sounding-room', soundingLine:()=>'' }, // the ring's song, heard in one room only (cave.ts)
+    goodleave: { lies:c=>!!c.lying }, wordsOf:(_,region)=>region, // whoever lies among the dead (goodleave.ts); whose words a place borrows (north-places.ts)
   });
   vm.runInContext(listenCode,c);
   const z = { world:{exits:new Map([['here',[exit]]])}, creatures:new Map([['m',mob]]), sessions:new Map(), openDoors:new Set(), regionOf:()=> 'upper', send:(...args)=>sent.push(args) };
   c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4][0].mob,'the-bridge-mason'); assert.equal(sent.at(-1)[4][0].dir,'east');
   exit.key_item='locked'; c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4].length,0);
-  delete exit.key_item; mob.templateId='pale-stalker'; mob.hidden=true; c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4].length,0);
+  delete exit.key_item; mob.lying=true; c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4].length,0,'lying among the dead'); delete mob.lying;
+  mob.templateId='pale-stalker'; mob.hidden=true; c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4].length,0);
 });
 check('armoured movement follows each written tell without the old pitched clank', () => {
   const { c } = fixture(), events = [];

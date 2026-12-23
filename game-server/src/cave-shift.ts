@@ -19,6 +19,8 @@
 // The closed ways live in the in-memory world book, which a deploy rebuilds from
 // D1, so every tick re-asserts them (as the breach does); the state rides the
 // saved events ("cave-ways").
+import * as bridge from "./bridge";
+import { WATH } from "./north-life";
 import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
 import { chance, pick, randInt, rand } from "./rng";
@@ -154,7 +156,7 @@ function wayRows(z: ZoneDO, a: string, b: string): ExitRow[] {
   return (z.world!.exits.get(a) ?? []).filter((e) => e.to_room === b && !(e as { crawl?: boolean }).crawl) as ExitRow[];
 }
 /** Shut a passage both ways (idempotent). */
-function closeWay(z: ZoneDO, a: string, b: string): boolean {
+export function closeWay(z: ZoneDO, a: string, b: string): boolean {
   let changed = false;
   for (const [x, y] of [[a, b], [b, a]]) {
     const list = z.world!.exits.get(x) ?? [];
@@ -171,7 +173,7 @@ function closeWay(z: ZoneDO, a: string, b: string): boolean {
   return changed;
 }
 /** Open a passage both ways again, as it was. */
-function openWay(z: ZoneDO, a: string, b: string): void {
+export function openWay(z: ZoneDO, a: string, b: string): void {
   let changed = false;
   for (const [x, y] of [[a, b], [b, a]]) {
     const row = taken.get(x + ">" + y);
@@ -194,12 +196,12 @@ export function closedWays(z: ZoneDO): Set<string> {
   for (const [a, b] of [...(w.falls ?? []).map((f) => [f.a, f.b] as const), ...(w.stone ?? [])]) { out.add(a + ">" + b); out.add(b + ">" + a); }
   return out;
 }
-function dirOf(z: ZoneDO, from: string, to: string): string | undefined {
+export function dirOf(z: ZoneDO, from: string, to: string): string | undefined {
   return taken.get(from + ">" + to)?.dir ?? (z.world!.exits.get(from) ?? []).find((e) => e.to_room === to)?.dir;
 }
 
 /** Can `a` still reach `b` without the passage between them and without the rooms in `banned`? */
-function reaches(z: ZoneDO, a: string, b: string, banned: Set<string>, without?: Way, within?: Set<string>): boolean {
+export function reaches(z: ZoneDO, a: string, b: string, banned: Set<string>, without?: Way, within?: Set<string>): boolean {
   const seen = new Set([a]), q = [a];
   for (const at of q) {
     for (const e of z.world!.exits.get(at) ?? []) {
@@ -720,12 +722,15 @@ export function floodShut(z: ZoneDO, roomId: string): boolean {
 }
 
 /** The rooms full to the roof just now (routes.ts counts no way through them). */
-export function floodShutRooms(z: ZoneDO): string[] { return read(z)?.shut ?? []; }
+export function floodShutRooms(z: ZoneDO): string[] {
+  const shut = read(z)?.shut ?? [];
+  return bridge.wathShut(z, WATH) ? [...shut, WATH] : shut; // ...and the ford the river is over (bridge.ts)
+}
 /** Whether this creature breathes water, and so may go where it stands to the roof. */
 export function breathesWater(c: Creature): boolean { return BREATHES_WATER.has(c.templateId); }
 /** May a creature step into this room? (Not into one full of water, unless it breathes it.) */
 export function creatureMayEnter(z: ZoneDO, c: Creature, roomId: string): boolean {
-  return BREATHES_WATER.has(c.templateId) || !floodShut(z, roomId);
+  return BREATHES_WATER.has(c.templateId) || !(floodShut(z, roomId) || bridge.wathShut(z, roomId));
 }
 
 /** The lines a look adds: a choked way, a closed slab, standing water. */

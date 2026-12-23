@@ -7,6 +7,9 @@
 //
 // Nothing here is news. Every field is something the room's prose or the
 // weather lines already say out loud; the sound only says it again.
+import { iced, icedAt } from "./lake-ice";
+import { PLACES_LAP, QUARRY_MINE, inForest } from "./north-places";
+import { NORTH_CREAK, NORTH_RUN, NORTH_DRIP, NORTH_SURF, NORTH_LEVELS, NORTH_FLOOR, GOODLEAVE_BURIED, GOODLEAVE_DECK } from "./north-ground";
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
 import {
@@ -22,6 +25,7 @@ import { isNight, isDusk, isDawn, terrainOf } from "./zone-util";
 // ids and the prose (hulls, piers, lofts, huts, gibbets, scaffolds). A stand
 // in the wood is only listed when it is a built one; the wood's living trees
 // creak through the wind rule below instead. Add a room here and it creaks.
+const LEVELS = new Set<string>(NORTH_LEVELS), DECK = new Set<string>(GOODLEAVE_DECK);
 export const CREAK_ROOMS = new Set<string>([
   "the-rotted-scaffold", "the-bell-cote", "the-undermine",
   "the-crooked-gibbet", "the-hanging-hill", "the-gibbet-field",
@@ -38,6 +42,7 @@ export const CREAK_ROOMS = new Set<string>([
   "the-oar-store", "the-hurdle-store", "the-hook-hut", "the-eel-hut",
   "the-net-loft", "the-cart-shed", "the-tar-shed", "the-salt-store",
   "the-drying-frames", "the-starling", "the-creek-crossing",
+  ...NORTH_CREAK,
 ]);
 
 // WATER AND FIRE, ROOM BY ROOM, from what each room's own description says.
@@ -74,6 +79,7 @@ export const RUN_ROOMS = new Set<string>([
   "the-glow-tunnel", "the-rising-water", "the-under-spring", "the-spring-foot", "the-spring-throat",
   "the-ditch-water", "the-wet-passage", "the-listening-floor", "the-fern-hole", "the-cold-sand",
   "the-bridge-end", "the-wet-ledge", "the-spring-gallery", "the-wet-cut", "the-salamander-pools",
+  ...NORTH_RUN,
 ]);
 // ...and water that is ALWAYS loud: falls, races, an open sluice.
 export const FALLS_ROOMS = new Set<string>([
@@ -95,12 +101,16 @@ export const QUIET_WATER_ROOMS = new Set<string>([
   "the-black-water-hall", "the-drowned-flags",
 ]);
 // The sea, beyond the crossing.
-export const SHORE_ROOMS = new Set<string>(["the-burn-mouth", "the-cobble-bank"]);
+export const SHORE_ROOMS = new Set<string>(["the-burn-mouth", "the-cobble-bank",
+  ...NORTH_SURF,
+]);
 // Surfaces and water are explicit where the prose distinguishes them.
 export const WOOD_FLOOR_ROOMS = new Set<string>(["the-plank-bridge", "the-rope-bridge", "the-plank-crossing", "the-first-pier", "the-second-pier", "the-third-pier", "the-fourth-pier"]);
 export const LEAF_FLOOR_ROOMS = new Set<string>(["the-holly-brake", "the-close-dark", "the-turned-ground", "the-heart-of-it", "the-sunken-ditch", "the-deer-fence", "the-crooked-stand"]);
 export const GRASS_FLOOR_ROOMS = new Set<string>(["the-first-clearing"]);
-export const LAP_ROOMS = new Set<string>(["the-open-water", "the-salt-pool", "the-wet-hollow"]);
+export const LAP_ROOMS = new Set<string>(["the-open-water", "the-salt-pool", "the-wet-hollow",
+  ...PLACES_LAP, // the north country's lake (2026-12-22)
+]);
 export const CAVE_SURF_ROOMS = new Set<string>(["the-sea-cave", "the-blowhole"]);
 // Water in the dark: dripping, standing, sweating out of the walls.
 export const DRIP_ROOMS = new Set<string>([
@@ -120,17 +130,21 @@ export const DRIP_ROOMS = new Set<string>([
   "the-drip-stones", "the-dripping-ledge", "the-wet-step", "the-ditch-sink", "the-bears-wallow",
   "the-weeping-crawl", "the-seep-hall", "the-weeping-wall", "the-shaft-foot", "the-glow-crawl",
   "the-foxfire-hall", "the-blue-passage", "the-sheet-water",
+  ...NORTH_DRIP,
 ]);
 // UNDER STONE, with or without water: the hollow tone of a room with a great
 // deal of rock around it. The deep, the warrens and the keep's own halls have
 // it by band; these are the rooms elsewhere that are cut into the ground.
-export const HOLLOW_ROOMS = new Set<string>(["the-kept-room", "the-mine-gallery", "the-camouflet", "the-last-shelter"]);
+export const HOLLOW_ROOMS = new Set<string>(["the-kept-room", "the-mine-gallery", "the-camouflet", "the-last-shelter",
+  ...GOODLEAVE_BURIED, ...QUARRY_MINE,
+]);
 // A fire actually burning. Twenty-five rooms have a hearth; this is the one
 // whose prose says it is lit. The gatehouse's own hearth is `inside`.
 export const FIRE_ROOMS = new Set<string>([
   "the-shieling",
   // and the cave's deep camp (2026-11-22), whose fire is kept
   "the-deep-camp",
+  "the-alehouse", // Unthank's long fire, with the pot over it (2026-12-22)
 ]);
 
 // WHAT EVERY OTHER STEP LANDS ON (rome, 2026-11-02: the Heart of It crunched
@@ -142,6 +156,7 @@ export const FIRE_ROOMS = new Set<string>([
 // its text, else the plain step. A roof over you is always the plain step.
 // Rain, snow, a ford in spate and the hand lists above still come first.
 export const FLOOR_BY_ROOM: Record<string, string> = {
+  ...NORTH_FLOOR, // the north road and Goodleave (2026-12-22)
   // boards and planks you stand on
   "the-rotted-scaffold": "wood", "the-hunters-stand": "wood", "the-rush-shore": "wood",
   "the-rope-stage": "wood", "the-plank-span": "wood", "the-plank-run": "wood",
@@ -168,6 +183,8 @@ const FLOOR_OF_TERRAIN: Record<string, string> = {
   "under-roots": "leaves", sunken: "leaves", "road-oaks": "leaves",
   wet: "mud", "wood-osier": "mud", marsh: "mud", "marsh-carr": "mud", "marsh-samphire": "mud",
   reed: "mud", alder: "mud",
+  downs: "grass", "unthank-churchyard": "grass", levels: "mud",
+  "hunting-oaks": "leaves", barrow: "grass", "hounds-lair": "grass", "lake-shore": "grass", // the six places (2026-12-22)
   ford: "wet",
 };
 // ...and ground that is no one kind (an unnamed hillside, a corrie's rim, the
@@ -243,6 +260,7 @@ export interface Place {
 }
 export interface Weather {
   dripsStopped?: boolean; // the deep drawing breath
+  iced?: boolean;  // the water here has a floor on it (lake-ice.ts)
   rain: number;    // 0 none, 1 a shower, 2 settled - the world's, before any roof
   windUp: boolean; // the wind event is blowing
   snow: boolean;   // snow lies here
@@ -288,6 +306,7 @@ export function soundscapeOf(p: Place, w: Weather): Soundscape {
   const { roomId, band, inside } = p;
   const den = !inside && !!p.den;
   const open = p.open && !den;
+  const wooded = band === "wood" || inForest(roomId); // the hunting forest is the north's (2026-12-22)
   const sunless = band === "deep" || band === "warrens" || band === "cave"; // the cave under the wood (2026-11-22)
   const buried = !inside && !open && (sunless || band === "upper" || HOLLOW_ROOMS.has(roomId));
   // no rain is heard through solid rock: the deep, the warrens, and a room cut
@@ -295,7 +314,7 @@ export function soundscapeOf(p: Place, w: Weather): Soundscape {
   const rain = sunless || buried ? 0 : w.rain;
   let wind = 0;
   if (open) {
-    wind = band === "mountain" || band === "sky" ? 2 : 1;
+    wind = band === "mountain" || band === "sky" || band === "goodleave" ? 2 : 1; // goodleave: its open deck
     if (w.windUp) wind = 3;
     else if (rain || w.snow) wind = Math.min(3, wind + 1);
   } else if (!sunless && !buried && w.windUp) {
@@ -306,7 +325,7 @@ export function soundscapeOf(p: Place, w: Weather): Soundscape {
   const runUp = !inside && w.runUp;
   const falls = FALLS_ROOMS.has(roomId);
   const water = inside || den ? ""
-    : LAP_ROOMS.has(roomId) ? "lap"
+    : LAP_ROOMS.has(roomId) ? (w.iced ? "" : "lap")
     : CAVE_SURF_ROOMS.has(roomId) ? "cave"
     : QUIET_WATER_ROOMS.has(roomId) ? ""
     : DRIP_ROOMS.has(roomId) ? (w.dripsStopped ? "" : "drip")
@@ -316,12 +335,12 @@ export function soundscapeOf(p: Place, w: Weather): Soundscape {
     : SPATE_ROOMS.has(roomId) || ROAD_FORDS.has(roomId) || FEN_ROOMS.has(roomId) ? "run"
     : "";
   return {
-    leaves: !inside && open && band === "wood" ? 1 : 0, // (open is false behind a den door)
+    leaves: !inside && open && wooded ? 1 : 0, // (open is false behind a den door)
     rain,
     roof: rain && !open ? 1 : 0,
     shut: open ? 0 : 1,
     wind,
-    creak: inside || den || CREAK_ROOMS.has(roomId) || (open && band === "wood" && wind >= 2) ? 1 : 0,
+    creak: inside || den || CREAK_ROOMS.has(roomId) || (open && wooded && wind >= 2) ? 1 : 0,
     fire: inside || (den && w.hearth) || FIRE_ROOMS.has(roomId) ? 1 : 0, // a den's lit hearth, heard centred
     // the gatehouse hearth is on the LEFT of its picture, so it is heard there
     // (rome, 2026-10-14); a fire with no picture to place it by sits centred
@@ -344,9 +363,9 @@ export function soundscapeOf(p: Place, w: Weather): Soundscape {
     // A hut in the wood still hears the wood, through its walls (shut); a room
     // cut into stone hears none of it.
     life: inside || den || sunless || buried ? ""
-      : FEN_ROOMS.has(roomId) ? "fen"
-      : band === "wood" ? "wood"
-      : band === "road" || band === "out" || band === "den" || band === "gate" ? "open"
+      : FEN_ROOMS.has(roomId) || LEVELS.has(roomId) ? "fen"
+      : wooded ? "wood"
+      : band === "road" || band === "out" || band === "den" || band === "gate" || band === "north" ? "open"
       : "",
     hour: w.hour === "low" || w.hour === "night" ? w.hour : "day",
     fog: w.fog ? 1 : 0,
@@ -364,7 +383,7 @@ export function placeOfRow(row: { id: string; region?: string | null; is_entry?:
   const band = region || (entry ? "gate"
     : GROUNDS_ROOMS.has(id) ? "out" : OVERWORKS_ROOMS.has(id) ? "sky" : WARRENS_ROOMS.has(id) ? "warrens"
     : DEEP_ROOMS.has(id) ? "deep" : "upper");
-  const open = entry || (!INDOOR_ROOMS.has(id) && (OUTDOOR_REGIONS.has(region) || GROUNDS_ROOMS.has(id) || OVERWORKS_ROOMS.has(id)));
+  const open = entry || (!INDOOR_ROOMS.has(id) && (OUTDOOR_REGIONS.has(region) || GROUNDS_ROOMS.has(id) || OVERWORKS_ROOMS.has(id) || DECK.has(id)));
   return { roomId: id, band, open, inside: false, floor: floorOf(id, row.description || "", band, open) };
 }
 
@@ -377,9 +396,10 @@ export function soundscapeFor(z: ZoneDO, s: Session): Soundscape {
   const band = lore.mapRegionOf(z, roomId), open = !inside && OUTDOOR_ROOMS.has(roomId);
   const water = events.waterHere(z, roomId);
   return soundscapeOf(
-    { roomId, band, open, inside, den: z.inDen.has(s.pubkey), floor: floorOf(roomId, z.world?.rooms.get(roomId)?.description ?? "", band, OUTDOOR_ROOMS.has(roomId)) },
+    { roomId, band, open, inside, den: z.inDen.has(s.pubkey), floor: icedAt(z, roomId) ? "wet" : floorOf(roomId, z.world?.rooms.get(roomId)?.description ?? "", band, OUTDOOR_ROOMS.has(roomId)) }, // under its snow, that is snow
     {
       dripsStopped: !inside && events.deepRoom(z, roomId) && ["telegraph", "active"].includes(events.phaseOf(z, "exhale")),
+      iced: PLACES_LAP.includes(roomId) && iced(z),
       rain: rainState?.phase !== "active" || !events.wxCovers(z, "rain", roomId) ? 0 : rainState.data === "settled" ? 2 : 1,
       windUp: events.wxPhase(z, "wind", roomId) === "active",
       snow: events.snowed(z, roomId),

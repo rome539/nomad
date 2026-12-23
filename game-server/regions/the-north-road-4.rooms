@@ -1,0 +1,248 @@
+# THE NORTH ROAD, 4 of 5: THE COMMON. The drove way, the boundary bank and the
+# low side.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+
+## the-cairn-track | The Cairn Track
+The drove way sets off north from the cairn, a green road thirty paces broad between low banks. The turf is close and even, made by thousands of slow feet. It is easy going, which was the whole idea of it.
+> south the-drovers-cairn
+> north the-goat-walk
+
+## the-goat-walk | The Goat Walk
+The bank on this side is all ledges, and there are goat droppings on every one. Something has browsed the thorns to a flat table as high as it could reach standing on its hind legs. There is a path along the very top that no person made.
+> south the-cairn-track
+> north the-worn-bank
+
+## the-worn-bank | The Worn Bank
+The drove way narrows past a spur and the bank on the inside is worn back to the rock. Beasts being beasts, every one had cut the corner. Tufts are caught in the crack, red and black and white, packed so tight they have turned to felt.
+> south the-goat-walk
+> north the-drovers-halt
+
+## the-drovers-halt | The Drovers' Halt
+A level place with a ring of stones for the fire and a long wall to put the wind behind. The stones are sat smooth. On the end one a board for some game has been scratched, and someone has lost a counter down the crack beside it, and can be seen to have tried to get it out.
+> south the-worn-bank
+> north the-elbow
+
+## the-elbow | The Elbow
+The drove turns east here round a boss of rock, and the way is so broad on the bend that it is a field. They let them spread out here and counted them in on the other side. There is a stone with a slot for the tally stick.
+> south the-drovers-halt
+> east the-bell-wethers-grave
+
+## the-bell-wethers-grave | The Bell-Wether's Grave
+A small mound by itself in the middle of the drove, with a flat stone on it, and the way parts to go round. An old iron bell without a tongue sits on the stone. It has been knocked off and put back. The grass is worn where people have stood.
+> west the-elbow
+> east the-thorn-elbow
+
+## the-thorn-elbow | The Thorn Elbow
+An old thorn marks the place where the drove turns north again. It leans over the way like somebody listening. The bark is rubbed off one side of it as high as a horse, and the wood underneath is as smooth as a table.
+> west the-bell-wethers-grave
+> north the-long-common
+
+## the-long-common | The Long Common
+The common opens out on both hands, rough and wide and going nowhere in particular. The grass is grey-green and tussocky and there are ways through it that are not paths. Dogs have been here; there is dung, and a sheep's leg bone carried a long way from any sheep.
+> south the-thorn-elbow
+> north the-dew-hollow
+
+## the-dew-hollow | The Dew Hollow
+A shallow round hollow with water lying in the bottom of it among rushes. The rest of the common is dry. All the little trods in the turf hereabouts bend toward this place in the end, whatever they meant to do when they set out.
+> south the-long-common
+> north the-broad-drove
+
+## the-broad-drove | The Broad Drove
+The way is so wide here that its two edges seem to have nothing to do with each other. Eight or nine separate paths wander along inside it, crossing and dividing. Each beast, at some time, thought that it knew better.
+> south the-dew-hollow
+> north the-cropped-ground
+
+## the-cropped-ground | The Cropped Ground
+Everything that can be eaten here has been, right down to the root, and the turf that is left is fine as a carpet. The thistles stand up out of it very green and entirely alone. Rabbits' and hares' droppings lie everywhere.
+> south the-broad-drove
+> north the-upper-elbow
+
+## the-upper-elbow | The Upper Elbow
+The drove way bends west to get round the head of a wet slack, and is built up on the low side with sods. They did that by hand, for animals that were being taken to be eaten, and they made it wide enough that none should slip.
+> south the-cropped-ground
+> west the-stone-row
+
+## the-stone-row | The Stone Row
+Nine stones in a line across the drove, set just near enough together to slow a herd and let it be counted. The gaps are worn to troughs. The end stone is not like the others, being much older, and carries a cup-shaped hollow with rain in it that nobody has seen dry.
+> east the-upper-elbow
+> west the-turned-drove
+
+## the-turned-drove | The Turned Drove
+The way turns north for the town. Whoever used it last left in a hurry, or in two minds: the prints of heavy boots go on some way, come back, and go on. They have dried hard and grass has seeded in the heels.
+> east the-stone-row
+> north the-rowan-post
+
+## the-rowan-post | The Rowan Post
+A gatepost that took root and became a rowan. It has the iron pin of the gate still in it, swallowed to the head. The gate went long ago, but nobody has liked to cut down the post.
+> south the-turned-drove
+> north the-drove-pool
+
+## the-drove-pool | The Drove Pool
+The beasts' last water before the town, a long pool behind a dam of sods, stone-edged on the near side. There are fish in it, put in by somebody, and rising. Forked sticks have been pushed into the bank at the good places.
+> south the-rowan-post
+> north the-hoof-worn-stones
+
+## the-hoof-worn-stones | The Hoof-Worn Stones
+The drove crosses a sill of bare rock here, and hooves have worn it into cups, hundreds, each the size of a foot and polished inside. They hold water after rain and flies after that. There is no comfortable way to walk over it.
+> south the-drove-pool
+> north the-stone-bield
+
+## the-stone-bield | The Stone Bield
+Two walls crossed like an X stand out on the open ground, to give a lee side whichever way it blows. They are higher than a man and well built. All four corners have been slept in, and the driest is deep in goat dung.
+> south the-hoof-worn-stones
+> north the-broom-slope
+
+## the-broom-slope | The Broom Slope
+The whole slope is broom, higher than a head, with the drove going up through it like a parting. The pods crack underfoot. It is good cover on both sides for anything that would rather not be seen until it is ready.
+> south the-stone-bield
+> north the-strip-fields
+
+## the-strip-fields | The Strip Fields
+The town's plough comes out as far as this. Narrow strips run off on either side of the drove behind a dead hedge, and there are stones piled at intervals, for throwing at whatever gets in. Somebody has been practising against a post.
+> south the-broom-slope
+> north the-town-ditch
+
+## the-town-ditch | The Town Ditch
+A ditch goes round the south side of the town, broad and shallow with a bank inside it, more to say where the town is than to keep anybody out. The drove goes over it on a slab. The slab booms.
+> south the-strip-fields
+> north the-drove-bar
+
+## the-drove-bar | The Drove Bar
+The way passes between two walls and is shut by a rail that lifts out. It is lying on the ground at the side. Beyond it, north, the backs of the houses begin, with their middens and beanpoles and cats.
+> south the-town-ditch
+> north the-drove-corner
+
+## the-bank-foot | The Bank Foot
+The old bank gets up out of the turf here and sets off north by itself, higher than the ditch beside it is deep. A path runs along its top. It seems to know where it is going, though there is nothing up there now for it to come to.
+> south the-common-boundary
+> north the-bank-walk
+
+## the-bank-walk | The Bank Walk
+The top of the bank is flat and an arm-span wide, and makes a fine dry path with the common spread out below it on both sides. Everyone has used it, evidently, for the turf has gone from the crown and the soil is packed like clay.
+> south the-bank-foot
+> north the-dug-bank
+
+## the-dug-bank | The Dug Bank
+Badgers have been at the bank for some hundreds of years. There are eleven ways in, each with a ramp of thrown soil as big as a cart, and the whole length of it has sagged. Old bedding lies outside the freshest one, put out to air.
+> south the-bank-walk
+> north the-boundary-thorn
+
+## the-boundary-thorn | The Boundary Thorn
+A thorn was planted on the bank to mark a corner, and has been cut and laid and cut again until it is all elbow. There is a nail in it. A shred of leather hangs on the nail, with half a word tooled into it.
+> south the-dug-bank
+> north the-owl-post
+
+## the-owl-post | The Owl Post
+A tall post stands in the bank with a crosspiece at the top, white down both sides. The ground at the foot is thick with grey pellets, and they have come apart into fur and small clean bones. Whatever sits here has sat here every night for years.
+> south the-boundary-thorn
+> north the-slack-hollow
+
+## the-slack-hollow | The Slack Hollow
+The bank drops into a hollow and comes up out of it again without changing its mind. Down here it is damp and quiet, and the moss is so thick on the north side that a hand goes in to the wrist.
+> south the-owl-post
+> north the-rush-slack
+
+## the-rush-slack | The Rush Slack
+The ditch has held its water here and spread, and it is all rushes and black peaty pools on the west side of the bank, with bogbean and, further in, bloodwort. A row of flat stones goes out from the bank a little way and stops.
+> south the-slack-hollow
+> north the-far-common
+
+## the-far-common | The Far Common
+The furthest part of the common from anywhere. The gorse is old and bare in the leg. No one has cut, burned or grazed this end in a long time, and there is a sort of stillness on it, as if it had got used to that.
+> south the-rush-slack
+> north the-turf-fold
+
+## the-turf-fold | The Turf Fold
+A round fold built of nothing but sods, stacked grass to grass and grown into a single wall. Inside it is as green as anything on the common. The way in has been stopped up with a thorn bush, recently, from the inside.
+> south the-far-common
+> north the-split-boulder
+
+## the-split-boulder | The Split Boulder
+A boulder the size of a hay cart sits against the bank, split clean in two from top to bottom, with room to walk between the halves. Inside it is cold and there are ferns. The two faces would still fit.
+> south the-turf-fold
+> north the-soft-moss
+
+## the-soft-moss | The Soft Moss
+The ditch side is a slope of bog-moss, green and red and gold in cushions, and it is wet right through and holds the print of anything that treads on it. Handfuls have been pulled from the edges, neatly, by someone who left the roots.
+> south the-split-boulder
+> north the-bank-gap
+
+## the-bank-gap | The Bank Gap
+A gap goes right through the bank, faced on either side with set stones. It is the width of a coffin and bearers. A little track passes through it east and west and has almost gone.
+> south the-soft-moss
+> north the-whin-bank
+
+## the-whin-bank | The Whin Bank
+Gorse has the bank here from end to end, and the path goes down on hands and knees through a tunnel in it, or else along the ditch. Both have been used. There is as much wool on the thorns as would make a sleeve.
+> south the-bank-gap
+> north the-meeting-of-banks
+
+## the-meeting-of-banks | The Meeting of Banks
+A lesser bank comes in from the west and joins the great one. It was the lesser one's people, by the look of it, who did the joining, and they took trouble to do it well. A stone was set at the corner by each side.
+> south the-whin-bank
+> north the-high-bank
+> west the-bank-stile
+
+## the-high-bank | The High Bank
+The bank stands twice the height of a man here and nobody knows why. From the top there is a view of the town roofs to the west and the road along the north. It is the best place on the common to see from, and to be seen.
+> south the-meeting-of-banks
+> north the-harebell-bank
+
+## the-harebell-bank | The Harebell Bank
+Short turf and thin soil, thick with harebells, and lower down with bloodwort, dark-leaved, rooted in the stones. The flowers never stop moving. The bloodwort has been picked over by somebody who knew to take one stem in three.
+> south the-high-bank
+> north the-fallen-post
+
+## the-fallen-post | The Fallen Post
+The mate of the post further south has fallen across the bank and lies there. It has rings of worn rope-marks round its middle. Something was tied to it, and walked round and round.
+> south the-harebell-bank
+> north the-bank-head
+
+## the-bank-head | The Bank Head
+The bank ends at the road, going from its full height to nothing in a few steps. The last stones in it are the biggest. It might have gone further before there was a road, but it did not leave any sign.
+> south the-fallen-post
+> north the-bank-turn
+
+## the-common-gate | The Common Gate
+The way down to the low side of the common. The gate is off its hinges and has been made into a bridge over the ditch, face up, with its latch still on. The ground beyond is brown and uneven.
+> north the-common-turn
+> south the-gorse-walk
+
+## the-gorse-walk | The Gorse Walk
+A path has been kept open through tall gorse by one person, always the same height: at a tall man's shoulder the branches close over. It goes south and down. The gorse seeds pop, now and then, like somebody cracking a knuckle.
+> north the-common-gate
+> south the-turbary
+
+## the-turbary | The Turbary
+Where the town cuts its peat. The face of it is black and wet, stepped like stairs, and marked off in widths with pegs, each with a household's sign. Turves are set up in rows to dry, light as bread.
+> north the-gorse-walk
+> south the-black-cuts
+
+## the-black-cuts | The Black Cuts
+Old peat workings, worked out and flooded and healed over. The ground between them quakes a little. A tree lies down there in the black, whole, with its bark on, that was never in anybody's lifetime standing up.
+> north the-turbary
+> south the-low-corner
+
+## the-low-corner | The Low Corner
+The lowest corner of the common, where the path turns east. Nothing is dry. Planks have been put down, and planks on those, and it is as well not to stand and think for too long on any one of them.
+> north the-black-cuts
+> east the-rushy-bottom
+
+## the-rushy-bottom | The Rushy Bottom
+The bottom is all rushes and slow clear water sliding among them. There are paths under the surface, or at least firmer places, and white stones showing which. Frogs go in ahead of every step.
+> west the-low-corner
+> east the-cross-bank
+
+## the-cross-bank | The Cross-Bank
+A low bank takes the path up out of the wet and across to the east. It was built in short lengths by different hands, and the lengths do not quite line up. Each man did his piece from peg to peg and went home.
+> west the-rushy-bottom
+> east the-bank-stile
+
+## the-bank-stile | The Bank Stile
+Steps go up the side of the small bank toward the great one: three long stones that stick straight out of the turf with nothing under them. The middle one rocks. It has probably always rocked.
+> west the-cross-bank
+> east the-meeting-of-banks

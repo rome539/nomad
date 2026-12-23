@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
 const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
 const start = ai.indexOf('// What lives behind the black door has reformed');
-const end = ai.indexOf('} else if (!silent)', start);
+const end = ai.indexOf('\n      } else if (', start); // whichever branch comes next
 const boss = new Function('z', 'world', 'roomId', 'silent', 'SURFACE_BANDS', 'FORTRESS_BANDS', ai.slice(start, end));
 const timerStart = zone.indexOf('    for (const [key, at] of this.doorCloseAt)');
 const timerEnd = zone.indexOf('\n\n    // Bodies and appetites', timerStart);

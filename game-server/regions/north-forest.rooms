@@ -1,0 +1,446 @@
+# THE HUNTING FOREST. Goodleave's own chase, west of the road, and the
+# huntsmen it tied its gates on are still working it.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+
+## the-buried-kerb | attachment
+!existing
+> south the-kerb-oaks
+
+## the-ling-road | attachment
+!existing
+> south the-stub-oak
+
+## the-heath-rejoining | attachment
+!existing
+> south the-road-beeches
+
+## the-cut-turf | attachment
+!existing
+> west the-bank-oaks
+
+## the-root-bridge | attachment
+!existing
+> east the-rooted-stair
+
+## the-lost-stand | attachment
+!existing
+> north the-high-seat
+
+## the-first-oaks | attachment
+!existing
+> west the-leaf-bank
+
+## the-stub-oak | The Stub Oak
+An oak at the edge of the road, taken off at the height of a man's chest and grown out again from the cut in a dozen thick arms. Anyone turning in here passes under it. The bark on the turning side is worn as smooth as a banister.
+> south the-leaning-hornbeam
+> east the-grown-over-ride
+> north the-ling-road
+
+## the-grown-over-ride | The Grown-Over Ride
+A ride was cut through here wide enough for horsemen three abreast, and it can still be read in the trees, which stand back from it in two straight lines. Birch and briar have come up between them. A single narrow path goes down the middle.
+> west the-stub-oak
+
+## the-wicket | The Wicket
+A small gate hangs in nothing. The fence it belonged to has gone on both sides and there is no reason to go through it, but the path does, and the ground under it is trodden hard. The latch has been greased.
+> south the-squirrel-oak
+> east the-broken-paling
+
+## the-broken-paling | The Broken Paling
+Split oak pales, silver with age, lean in and out in a long uneven row. They were set to keep deer from walking onto the road. Something large went through them from the inside, and nobody stood them up again.
+> west the-wicket
+> east the-bramble-edge
+
+## the-bramble-edge | The Bramble Edge
+Brambles have taken the whole of the wood's edge and built it into a wall, arching over and rooting and arching again. There are low round doors in the bottom of it, worn by backs a good deal lower than yours.
+> west the-broken-paling
+> east the-road-beeches
+
+## the-road-beeches | The Road Beeches
+Two beeches stand either side of the way in like gateposts, grey and enormous. Letters were cut in them when they were young. The bark has stretched since, and the letters with it, until they are wide and shallow and say nothing.
+> south the-root-step
+> west the-bramble-edge
+> north the-heath-rejoining
+
+## the-leaning-hornbeam | The Leaning Hornbeam
+A hornbeam has gone over as far as it can go without falling, and stayed. Its trunk is ridged like a wrung cloth. Under the lean the ground is dry and bare, and there is a hollow in it the shape of somebody sitting.
+> north the-stub-oak
+> south the-long-ride
+
+## the-two-beeches | The Two Beeches
+A pair of beeches grown so close that they have run together at the knee and part again above. No one stem can be said to end anywhere. The mast lies deep beneath them, most of it already opened.
+> south the-harts-water
+> east the-squirrel-oak
+
+## the-squirrel-oak | The Squirrel Oak
+Half the ground around this oak has been turned over in little scoops, each with its lid of leaf put nearly back. Split shells are heaped on a stump beside it. Whatever sits there to eat has sat there for years, always facing the same way.
+> north the-wicket
+> west the-two-beeches
+
+## the-root-step | The Root Step
+The path climbs a yard all at once over a root as thick as a barrel. Boots have cut a step in it, and then a second step in the first. The wood has gone black and hard there and shines a little.
+> north the-road-beeches
+> south the-mossed-trunk
+
+## the-ivy-gate | The Ivy Gate
+Ivy has gone up two dead trees and met overhead, and hangs down between them in a curtain. The way in is wherever it is thinnest. It closes behind you, and the leaves go on moving for longer than they should need to.
+> south the-fallen-ivy
+> east the-kerb-oaks
+
+## the-kerb-oaks | The Kerb Oaks
+A few paces in from the buried road the oaks begin properly, short in the leg and broad, with fern growing along the tops of the boughs. Kerbstones have been carried in and set among the roots as seats. There are nine.
+> west the-ivy-gate
+> east the-dark-hollies
+> north the-buried-kerb
+
+## the-dark-hollies | The Dark Hollies
+Hollies crowd in under the oaks, so thick that nothing grows below them but their own dropped leaves, which are as sharp dead as living. The path has been kept open with a billhook. The cuts are clean, and quite white.
+> south the-thick-holly
+> west the-kerb-oaks
+
+## the-crossed-boughs | The Crossed Boughs
+Two boughs have rubbed across each other so long that each has worn a saddle in the other. They creak when anything shifts up there. It is very like a door, and it is hard not to look round for it.
+> south the-worn-threshold
+> east the-long-ride
+
+## the-long-ride | The Long Ride
+The best kept of the old rides, straight as a string, floored with moss. You can be seen the whole length of it from either end. On both sides, a little way in, someone has woven the hazel into screens with a slot at eye height.
+> north the-leaning-hornbeam
+> west the-crossed-boughs
+> east the-horn-post
+
+## the-horn-post | The Horn Post
+A post stands where three ways meet, with a cow's horn hung from it on a thong. The horn has been blown down to a dull yellow at the mouthpiece. Its silver rim was cut off with a knife, and the thong is new.
+> west the-long-ride
+> east the-harts-water
+
+## the-harts-water | The Hart's Water
+A spring comes up among stones and makes a pool no deeper than a hand before it starts away downhill. The stones are set in a horseshoe with the open side to the wood. The mud there is all slots, large and small, and one much larger.
+> north the-two-beeches
+> south the-crossing-stones
+> west the-horn-post
+
+## the-bracken-floor | The Bracken Floor
+Bracken stands shoulder high from trunk to trunk and hides the ground entirely. There are lanes through it, narrow and winding, that part around nothing. Here and there a patch has been flattened, in a ring, by something turning round before it lay down.
+> south the-dug-roots
+> east the-wind-thrown-oak
+
+## the-wind-thrown-oak | The Wind-Thrown Oak
+One of the great oaks is down, root and all, and has left a long gap open behind it. The plate of its roots stands up higher than a house, with stones still gripped in it. The hole they came out of has a floor of ferns.
+> west the-bracken-floor
+> east the-mossed-trunk
+
+## the-mossed-trunk | The Mossed Trunk
+A trunk lies along the path so deep in moss that it has lost its shape. It gives to the hand like a cushion. Two or three small pines have seeded on its back in a row and are doing very well there.
+> north the-root-step
+> west the-wind-thrown-oak
+> east the-dyke-wood
+
+## the-dyke-wood | The Dyke Wood
+The wood comes up against the foot of an old bank and stops to think. Then a few oaks climb it, and lean out from the top. Between their roots the bank shows its layers, dark and pale and dark, as neat as a cut cake.
+> south the-bank-oaks
+> west the-mossed-trunk
+
+## the-fallen-ivy | The Fallen Ivy
+A dead tree came down with all its ivy on it, and the ivy did not notice. It has gone on growing along the ground in the shape of the tree. It is possible to walk down the trunk, if you trust it.
+> north the-ivy-gate
+> south the-rooted-stair
+
+## the-thick-holly | The Thick Holly
+One holly has been let grow until it is a room. There is a way in on the hands and knees, and inside is a clean floor, a bent nail in the trunk at hanging height, and a flat stone with wax on it.
+> north the-dark-hollies
+> east the-badger-bank
+
+## the-badger-bank | The Badger Bank
+A steep sandy bank under the trees, spilling yellow earth down its face in long aprons. Dry grass and bracken have been dragged up it backwards by the armful, and half of it dropped. The trail goes in under a root and does not come out.
+> south the-sett
+> west the-thick-holly
+> east the-night-path
+
+## the-night-path | The Night Path
+A path as wide as two hands and beaten as hard as a floor. It takes no notice of the way people go, and passes under a log a child would have to climb over. On the log there are hairs, black at the root and white at the tip.
+> west the-badger-bank
+> east the-worn-threshold
+
+## the-worn-threshold | The Worn Threshold
+A slab of stone lies flat across the path with a hollow worn in the middle by feet. Nothing stands behind it, no wall and no post, only trees of a good age. They came to a great deal of trouble to get it here.
+> north the-crossed-boughs
+> south the-beaters-line
+> west the-night-path
+
+## the-crossing-stones | The Crossing Stones
+Five flat stones take the path across the stream, set for a long stride. The middle one rocks. Someone has cut a line across each at the edge, and the water is well below the lowest of the lines.
+> north the-harts-water
+> south the-cold-dip
+
+## the-dug-roots | The Dug Roots
+The roots of a big ash have been dug about until the tree stands on its toes. The earth thrown out is packed hard and reaches almost to the path. Old bedding lies on it, put out to air, and there are deep claw scores in the lowest root.
+> north the-bracken-floor
+> south the-fraying-stock
+
+## the-bank-oaks | The Bank Oaks
+Oaks grow along the line of a dyke here with their roots in it like fingers in a loaf. A gap has been trodden through between two of them. Beyond it the wood stops at once, and there is ling, and open sky.
+> north the-dyke-wood
+> south the-long-shadows
+> east the-cut-turf
+
+## the-rooted-stair | The Rooted Stair
+The way down to the old bridge goes by the roots of one tree, which have made a stair of eleven steps with the odd one missing. Somebody has filled the gap with a wedge of slate and tapped it in tight.
+> north the-fallen-ivy
+> east the-black-leaves
+> west the-root-bridge
+
+## the-black-leaves | The Black Leaves
+The leaves have drifted into this dip from all sides and never been cleared or blown, and lie deep, and black, and pressed flat like the pages of a wet book. A foot goes in to the ankle. It comes out without a sound.
+> south the-damp-hollow
+> west the-rooted-stair
+
+## the-sett | The Sett
+A dozen holes go into the slope, with a broad porch of trampled earth before each. Two are cobwebbed over. The rest are clean at the lip and have a warm, sour, lived-in smell, and the nearest tree has been used for sharpening on.
+> north the-badger-bank
+> south the-knotted-thorns
+
+## the-beaters-line | The Beaters' Line
+Six staves lean in a row against a rail, ash, peeled, all of a length, each with its end burred over from knocking on trees. There are pegs for more. The ground before the rail is worn in six places, a pace apart.
+> north the-worn-threshold
+> east the-knocked-trees
+
+## the-knocked-trees | The Knocked Trees
+Every trunk along here is bruised at the same height, a dark ring of old blows, bark gone and the wood under it polished and dented. The trees have grown a lip round the place. Some of the dents are still wet.
+> south the-beaten-path
+> west the-beaters-line
+
+## the-cold-dip | The Cold Dip
+The stream drops into a round basin under a bank and turns there once before it goes on. The cold of it stands up off the surface. There is a ledge at the back worn by something that comes to stand in it to the belly.
+> north the-crossing-stones
+> south the-sunk-stream
+> east the-deer-slots
+
+## the-deer-slots | The Deer Slots
+A soft place where the track of every deer in the wood seems to cross. The prints lie over one another in the clay, going all ways. One set goes straight through the rest, long and splayed and very deep, and none is laid on top of it.
+> west the-cold-dip
+> east the-fraying-stock
+
+## the-fraying-stock | The Fraying Stock
+A young ash has had its bark rubbed off in ribbons from the knee to well above your reach. The ribbons hang. The bare wood is stained brown and smells of resin and of something ranker, and there are threads of grey velvet stuck to it.
+> north the-dug-roots
+> west the-deer-slots
+> east the-doe-lawn
+
+## the-doe-lawn | The Doe Lawn
+The trees open round a piece of grass so short and so even that it might have been cut. There are oval places pressed in it, close together, each just the size to hold one sleeper. The edges of it have been nibbled into the wood.
+> south the-young-ashes
+> west the-fraying-stock
+
+## the-long-shadows | The Long Shadows
+The oaks thin out and stand each in its own ground, tall and far apart. Down one side of every trunk runs a stripe of black moss, and it carries on across the grass from the foot of each, straight and dark, like a shadow that has been told to stay.
+> north the-bank-oaks
+
+## the-damp-hollow | The Damp Hollow
+A hollow that never dries. Everything in it is furred with moss, the stones and the sticks and a lost boot, all to the same thickness. It muffles things. A twig broken in here goes no louder than a finger against a sleeve.
+> north the-black-leaves
+> south the-hazel-stools
+
+## the-knotted-thorns | The Knotted Thorns
+Hawthorns, very old, have grown into one another so thoroughly that no one could say how many there are. The path goes in by a gap and turns twice inside. Rags of wool-coloured lichen hang from every point.
+> north the-sett
+> east the-drive-head
+
+## the-drive-head | The Drive Head
+The trees have been cut back here in the shape of a bottle's shoulder, wide at the top, drawing in to the way south. Brushwood has been piled along both sides to the height of a deer's eye. None of it is very old.
+> south the-drive
+> west the-knotted-thorns
+
+## the-beaten-path | The Beaten Path
+Not a path made by walking. The undergrowth on both sides has been thrashed flat with sticks, over and over, for longer than anything could stand, and only coarse grass has come up in it. It runs quite straight through whatever was in the way.
+> north the-knocked-trees
+> south the-funnel
+
+## the-sunk-stream | The Sunk Stream
+The stream slides in under a lip of rock and is gone. It can be heard for a little way further on, below the leaves, and then it cannot. Twigs and scum turn in the last pool, waiting to be let through.
+> north the-cold-dip
+
+## the-young-ashes | The Young Ashes
+A thicket of ash poles, every one as straight as the next, come up all together in a place where something big was felled. A good few have been taken at the ankle with one slanting cut. They would make a stave apiece.
+> north the-doe-lawn
+> south the-hidden-lawn
+
+## the-hazel-stools | The Hazel Stools
+Hazels cut to the ground and let grow and cut again, until each is a ring of rods round a rotten middle. They should have been cut a long time since. The rods are thick as wrists now, and lean out on each other for support.
+> north the-damp-hollow
+> south the-mouldered-rack
+> east the-nutting-ground
+
+## the-nutting-ground | The Nutting Ground
+The hazels are lower here and there is a trodden space under each, where people have stood and pulled the boughs down with a crook. The crook is still hanging in one. Shells crunch at every step, down through more than one layer.
+> west the-hazel-stools
+
+## the-drive | The Drive
+Hurdles and brushwood close in on both sides, and there is just room for a beast to run between them without turning. The moss has been torn up in clods by hard feet. All the clods are thrown one way, back.
+> north the-drive-head
+> east the-stop-stand
+
+## the-stop-stand | The Stop Stand
+A pit has been cut at the edge of the drive, chest deep and floored with planks, with a seat of turf in the back wall. From it one can see and not be seen. The front edge has a groove in it, where a rope has run out fast.
+> south the-hanging-nets
+> west the-drive
+> east the-funnel
+
+## the-funnel | The Funnel
+The two fences come together until they are hardly wider than your shoulders. The stakes here are thicker, driven deep, and lashed with rawhide that has shrunk as hard as horn. There is hair caught in every lashing, red and grey and brown.
+> north the-beaten-path
+> west the-stop-stand
+> east the-netted-gap
+
+## the-netted-gap | The Netted Gap
+Between two posts at the bottom of the funnel hangs a net of tarred cord, slack, looped up on pegs that one pull would drop. It has been mended so often that hardly a mesh is the first maker's. The posts have been padded with old blanket so as not to spoil the hides.
+> west the-funnel
+
+## the-stinging-oak | The Stinging Oak
+A dead oak, hollow from the crown down, with a slot in it at about the level of a face. The wood round the slot has been chewed to grey paper and built out in frills. It hums. The hum is in the ground, too.
+> south the-deers-drink
+
+## the-hidden-lawn | The Hidden Lawn
+Four or five paces of good grass with no way in that you would call a way in. It has been grazed by one mouth. The bitten edge is higher than a doe would reach without stretching, and there is a single line of prints.
+> north the-young-ashes
+> east the-warm-bed
+
+## the-warm-bed | The Warm Bed
+A bed has been pressed in the bracken in the lee of a log, longer than a man, with the fronds bent all one way. The best of the shelter is at the back and the best of the view at the front. It was well chosen.
+> south the-thorn-screen
+> west the-hidden-lawn
+
+## the-stripped-logs | The Stripped Logs
+Oak logs with the bark taken off them, stacked for a cart, have sunk into each other and into the ground. The bark was tied in rolls beside them. The rolls have opened and grown a skin of little orange cups.
+> east the-mouldered-rack
+
+## the-mouldered-rack | The Mouldered Rack
+A long rack on legs, made to hold hay for deer in hard weather. Its slats have mostly dropped. A few armfuls of something greyish are still wedged at one end, and the ground round it is dished like a doorstep.
+> north the-hazel-stools
+> south the-winter-hay
+> west the-stripped-logs
+
+## the-hurdle-line | The Hurdle Line
+Woven hurdles have been set end to end between the trees, two dozen of them, and staked. They are of all ages, black ones and brown ones and one with the bark still bright. It is not clear which side is meant to be the inside.
+> south the-kennel-yard
+
+## the-hanging-nets | The Hanging Nets
+Nets have been hung to dry over a pole between two oaks, enough of them to roof a barn. They smell of tar and old blood. A stool stands under the edge, with a wooden needle on it, and the cord in the needle is wet.
+> north the-stop-stand
+> south the-hunting-lodge
+
+## the-alder-pool | The Alder Pool
+A black pool under alders, roofed over, with roots hanging into it like the fringe of a shawl. Nothing seems to run in or out. The leaves on the top lie perfectly still, and then for no reason at all one of them turns round.
+> south the-wet-alders
+> east the-deers-drink
+
+## the-deers-drink | The Deer's Drink
+The shore of the pool shelves here to a little beach of trodden mud, and everything in the wood has been down it. They come on their knees, by the look of it, some of them. There are two round dents beside each narrow one.
+> north the-stinging-oak
+> west the-alder-pool
+> east the-trodden-mud
+
+## the-trodden-mud | The Trodden Mud
+The path has been crossed so often at this place, by so many feet coming up wet, that it has given up being a path. Branches have been thrown down for a footing and trampled in. It holds a print for weeks.
+> south the-cast-antler
+> west the-deers-drink
+
+## the-thorn-screen | The Thorn Screen
+A line of blackthorn has been planted across the ground as a blind, close as a hedge, with a gap left at each end. Behind it the grass is worn bare. The thorns on the worn side have been snapped off short by somebody with time on his hands.
+> north the-warm-bed
+> south the-deer-leap
+
+## the-winter-hay | The Winter Hay
+A round rick on a staddle of stones, thatched, with one side cut away in steps by a hay knife. What is left has gone to a brown felt. The knife is standing in it up to the handle. Ivy has started on the thatch.
+> north the-mouldered-rack
+
+## the-kennel-yard | The Kennel Yard
+A cobbled yard among the trees, with a drain down the middle and iron rings along one wall, low, at the height of a dog's neck. There are twenty rings. The wall under each is worn into a smooth shallow bay.
+> north the-hurdle-line
+> east the-hounds-beds
+
+## the-hounds-beds | The Hounds' Beds
+A long low lodge with raised benches down both sides, planked, and a rail along the front to stop the straw. Names were painted over the places. The straw is flat, and grey, and laid in good order, and there is nothing in it.
+> west the-kennel-yard
+> east the-hunting-lodge
+
+## the-hunting-lodge | The Hunting Lodge
+Stone below and timber above, with a hearth you could stand in and antlers up every inch of the walls, tier over tier into the roof. Boots are set out by the fire in a row to dry. There is mud on one pair.
+> north the-hanging-nets
+> west the-hounds-beds
+
+## the-cut-bough | The Cut Bough
+An oak bough has been sawn off clean and carried away, and left the tree with one arm out and one stump. The cut is painted with tar to keep the rot out. The tar still takes the print of a thumb.
+> south the-green-ride
+> east the-wet-alders
+
+## the-wet-alders | The Wet Alders
+Alders stand about on stilts of root in a black slop that is neither ground nor anything else. The way goes from one tree's foot to the next. Hands have polished the trunks at the places where one would naturally grab.
+> north the-alder-pool
+> west the-cut-bough
+
+## the-cast-antler | The Cast Antler
+One antler lies on a flat stone in the middle of a clearing, six points, bleached, with the tips gnawed by mice. It was not dropped there. The stone has been cleaned round it, and it has been turned to point the way you were going.
+> north the-trodden-mud
+> east the-twisted-oak
+
+## the-twisted-oak | The Twisted Oak
+An oak that has turned as it grew, a full turn and a half from root to crown. Lightning went down it once and followed the grain round, and the scar goes round after it like the stripe on a pole. It has not died of it.
+> west the-cast-antler
+> east the-deer-leap
+
+## the-deer-leap | The Deer Leap
+The bank has been built up on one side and dug away on the other, so that a deer can jump in and not jump out again. The turf on the top is scored by hooves that came over fast. There are a few scores on the wrong face too.
+> north the-thorn-screen
+> south the-leaf-bank
+> west the-twisted-oak
+
+## the-hounds-graves | The Hounds' Graves
+Small stones in rows under a yew, each with one word on it. Bellman. Truelove. Ringwood. Drab. The further ones have been set with less care, the last few are only pieces of slate, and the very last has no word on it.
+> east the-green-ride
+
+## the-green-ride | The Green Ride
+A broad ride of short turf runs through between oaks set out by eye at even distances. It has been scythed. The swathes lie where they fell, in long curved rows, brown at the bottom and going through every colour up to green.
+> north the-cut-bough
+> south the-high-seat
+> west the-hounds-graves
+
+## the-leaf-bank | The Leaf Bank
+The hill has been shedding its leaves down onto this bank since there were trees on it. The path has been scooped along the side and has to be scooped again each year. This year it has been done as far as the bend.
+> north the-deer-leap
+> south the-last-beeches
+> east the-first-oaks
+
+## the-high-seat | The High Seat
+A platform of poles in the fork of an oak, twenty rungs up, with a rail round three sides of it. The ladder is sound. From below you can see that the boards of the seat are worn, and that a cushion of fresh bracken has been put up there.
+> north the-green-ride
+> east the-fungus-log
+> south the-lost-stand
+
+## the-fungus-log | The Fungus Log
+A beech log has sprouted brackets from end to end, one above another, broad enough to stand a cup on. They are hard as wood and ringed like it. The oldest has been sawn off flat, and the powder from the cut is quite pale.
+> west the-high-seat
+> east the-far-sett
+
+## the-far-sett | The Far Sett
+A single big hole under a fallen slab, away from any path. The slab is as good as a lintel. The earth in front of it is thrown out for yards, and in among it are flints, a clay pipe, and the bowl of a spoon.
+> west the-fungus-log
+> east the-soft-leaves
+
+## the-soft-leaves | The Soft Leaves
+Beech leaves lie knee deep in a trough between two banks, dry on top and damp under, and close over your feet as you go. Several long furrows have been ploughed through them by something with a narrow nose. They stop at nothing in particular.
+> west the-far-sett
+> east the-humming-beech
+
+## the-humming-beech | The Humming Beech
+A great smooth beech with a split in it as long as your arm, sealed along both edges with grey paper. Put a hand on the bark and it trembles, all the way round. Nothing at all grows on the ground beneath it, and there are some small bones.
+> west the-soft-leaves
+> east the-last-beeches
+
+## the-last-beeches | The Last Beeches
+The beeches stop at the lip of a slope, and lean out over it with their roots in the air. Under them the ground is clean and brown and swept. Someone has cut a mark in the outermost, a ring with a bar across, and cut it again lately.
+> north the-leaf-bank
+> west the-humming-beech

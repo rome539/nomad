@@ -20,7 +20,7 @@ import {
   DAY_CYCLE_MS, HOME_FED_EXTRA_DAYS, HOME_MAX_DAYS, HOME_MIN_DAYS, HUNGER_FLOOR, mealOf, RIVAL_AVOID_MS, RIVAL_REST_MS, SMALL_PREY, GROUP_GONE_MS, GROUP_LEAN_MS, GROUP_SWEEP_MS, HUNGRY_AT, roamsIn, groupOf,
   PACK_PREY, PREYS_ON, SCAVENGERS, GRAZERS, SETTLES_BY_PREY, SURFACE_FORAGE, TERRITORY_RADIUS, BROWSERS, CRAG_ROOMS, GRASS_BITES, FLOCKS, SPREAD_ROOSTS,
   WHITE_ROE, PACK_QUARRY, PACK_HUNTERS, PACK_STAG_ODDS, PACK_STAGS, PACK_HUNT_RANGE, HUNT_RECHECK_MS, LAND_HOLDERS, LAND_BITE_ODDS, FOOD_PULL, LEAN_AGAIN_MS,
-  BODY_HOLDERS, FORAGE_ROOMS, OWN_FORAGE_ROOMS, bodyOf, MOBBERS, MOB_AT, BODY_CHASE_ODDS, MOB_ODDS, BODY_AVOID_MS, BODY_REST_MS, BROODERS, tiedHome } from "./zone-data";
+  BODY_HOLDERS, FORAGE_ROOMS, OWN_FORAGE_ROOMS, bodyOf, MOBBERS, MOB_AT, BODY_CHASE_ODDS, MOB_ODDS, BODY_AVOID_MS, BODY_REST_MS, BROODERS, FLIERS, tiedHome } from "./zone-data";
 
 export interface Group { line: string; region?: string; home: string; size: number; peak: number; leanSince?: number; leanMovedAt?: number; moveAt?: number; kept?: boolean; quarry?: string; quarryAt?: number }
 export interface GroupsState { at: number; flownAt?: number; packs: Record<string, Group>; gone: Record<string, number>; tally?: beasts.Tally; lastTally?: beasts.Tally }
@@ -539,9 +539,9 @@ async function driveOffLand(
   if (bit) rival.hp = Math.max(1, rival.hp - Math.max(1, randInt(ht.dmg_min, ht.dmg_max) - rt.armor));
   beasts.note(z, "chases", now);
   z.roomFeed(roomId, bit
-    ? `${cap(ht.name)} goes for ${rt.name} and gets its teeth in before ${rt.name} tears loose and runs.`
+    ? `${cap(ht.name)} goes for ${rt.name} and gets its ${FLIERS.has(holder.templateId) ? "claws" : "teeth"} in before ${rt.name} tears loose and runs.`
     : `${cap(ht.name)} goes for ${rt.name}. ${cap(rt.name)} does not wait for it, and runs.`, undefined, false);
-  z.roomSound(roomId, "A snarl {dir}, and something going away fast.", undefined, undefined, false, { mob: holder.templateId, act: "fight" });
+  z.roomSound(roomId, FLIERS.has(holder.templateId) ? "A scream {dir}, and something going away fast." : "A snarl {dir}, and something going away fast.", undefined, undefined, false, { mob: holder.templateId, act: "fight" });
   if (bit) z.fxClash(roomId, holder.templateId, rival.templateId);
   rival.avoids = [
     ...(rival.avoids ?? []).filter((a) => a.until > now && a.roomId !== roomId),

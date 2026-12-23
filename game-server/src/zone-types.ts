@@ -251,6 +251,13 @@ export interface Creature {
   stalks?: string;      // styles.ts: a cat following this pubkey a room behind
   chase?: { mob?: string; pubkey?: string; left: number; at: number; since: number; to?: string }; // chase.ts: what it is running after, rooms left, when it next comes through
   stalkSince?: number;
+  menDown?: number;   // the Bridge-Holder: how many of his men have fallen in front of him (tollmen.ts)
+  standHp?: number;   // a hookman: his health when he last chose whether to stand (tollmen.ts)
+  town?: import("./goodleave").Town; // the people of Goodleave: what each is about (goodleave.ts)
+  wild?: import("./places-life").Wild; // the hunting forest and the downs: what each is about (wild-places.ts)
+  gaze?: string;      // the wanderer a gaze-hound is circling (gaze.ts)
+  gazeSince?: number; // since when
+  gazeAt?: number;    // when it next shows itself doing it
   skyHits?: number;     // styles.ts: throws that have landed on this bird while it was up
   groundedUntil?: number; // ...and, knocked out of the air, when it can fly again
   boltAt?: number;      // a chased runner's next bolt: each room already given up pushes this out by BOLT_TIRE_MS, so the rout visibly slows before it ends
@@ -443,7 +450,7 @@ export interface SimState {
   cacheRoom?: Record<string, string>; // cacheId -> its CURRENT room (roaming chests relocate on refill; unset = place on first access)
   nextSurfaceAt?: number; // ms epoch the deep next surfaces a dweller (corpse-key minting; only while the deep door is sealed)
   events?: Record<string, EventState>; // room events mid-arc (rain and its kin) — the sky survives hibernation
-  fishStock?: Record<string, { left: number; at: number }>; // per-water catch budget: what's left, and when a fished-out pool forgets (survives deploys — no free refill)
+  fishStock?: Record<string, { left: number; at: number; by?: string }>; // per-water catch budget: what's left, and when a fished-out pool forgets (survives deploys — no free refill)
   nextChainmanAt?: number; // ms the world next rolls whether the chainman turns up somewhere
   works?: Record<string, number>; // gate roomId -> ms epoch its door reopens (the gatehouse shut for works; the gate ROOM is untouched)
   nextWorksAt?: number; // ms epoch the world next considers shutting a gatehouse

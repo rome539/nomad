@@ -1,0 +1,139 @@
+# GOODLEAVE, 2 of 4: THE MARKET AND THE CHURCH. Held up on arches over the old streets. Dark.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region goodleave
+!floor 2
+
+## the-north-stalls | The North Stalls
+Market stalls stand in a line with striped awnings up, though no weather has got in here since they roofed it. The goods are gone and the price tickets are not. A stuffed bird sits on one counter, for company or for luck.
+!at -8 -8
+> east the-stairhead
+> south the-corn-side
+
+## the-stairhead | The Stairhead
+The stair from the street comes up into the market square. The square was in the open, long ago; there are still iron rings in the floor for tethering, and a gutter all round. Now it is a hall, held up on the backs of the houses below.
+!at -7 -8
+> west the-north-stalls
+> east the-charter-stone
+> south the-market-cross
+> down the-market-stair
+
+## the-charter-stone | The Charter Stone
+A tall slab is let into the floor, lettered from top to bottom and gilded. It grants the town leave: to build, to wall, to hold a market, to keep out whom it would. The last line has been touched so often that the gold is gone from it.
+!at -6 -8
+> west the-stairhead
+> south the-weighing-beam
+
+## the-corn-side | The Corn Side
+Corn was sold on this side, and there are stone measures built into the wall, a peck, a bushel, each with a slot to strike it level. Someone has slept in the biggest. Westward, the doors of the church stand open.
+!at -8 -7
+> east the-market-cross
+> north the-north-stalls
+> south the-loft-stair
+> west the-church-door
+
+## the-market-cross | The Market Cross
+Steps go up on all four sides to a stone cross with a little roof. The notices on it are pinned one over another as thick as a book. The top one is very short. It is signed by the Alderman, and says that the town is closed.
+!at -7 -7
+> west the-corn-side
+> east the-weighing-beam
+> north the-stairhead
+> south the-butter-side
+
+## the-weighing-beam | The Weighing Beam
+A great wooden beam hangs from the ceiling with a pan at either end big enough to stand in. It was for wool. It is quite level, and so nicely balanced that a breath will move it, and it is moving a little now.
+!at -6 -7
+> west the-market-cross
+> north the-charter-stone
+> south the-empty-stalls
+
+## the-loft-stair | The Loft Stair
+A ladder-stair at the corner of the square goes up through a trap to the lofts. It has a gate at the bottom, corded, and the cord has been cut and tied again so many times that it is mostly knots.
+!at -8 -6
+> east the-butter-side
+> north the-corn-side
+> up the-loft-head
+
+## the-butter-side | The Butter Side
+Slate shelves, cool and clean and bare. Here is where the women sat. There is a row of low stools under the slate, and a pair of clogs beneath each stool, set side by side with the toes pointing out.
+!at -7 -6
+> west the-loft-stair
+> east the-empty-stalls
+> north the-market-cross
+
+## the-empty-stalls | The Empty Stalls
+The stalls here have been stripped of their boards and awnings, and stand like a row of bedsteads. The boards were wanted for something. By the marks on the floor they were dragged off to the east, all in one evening.
+!at -6 -6
+> west the-butter-side
+> east the-arcade
+> north the-weighing-beam
+
+## the-arcade | The Arcade
+A covered walk with stone arches, along what used to be the side of the square. The boards went here. Every arch is filled in from top to bottom with planking, and there is one small square hole in each at the height of a face.
+!at -5 -6
+> west the-empty-stalls
+> east the-notice-wall
+
+## the-notice-wall | The Notice Wall
+Boards are nailed up here to say who is wanted for what. Water carriers. Bearers. A strong man, two strong men. Six strong men. A ladder beside them goes on up through the ceiling, and a passage runs back east.
+!at -4 -6
+> west the-arcade
+> east the-coopers-stair
+> up the-loft-door
+
+## the-coopers-stair | The Cooper's Stair
+The head of the crooked stair from the cooper's lane. It comes up behind a stall, in a sort of cupboard, where nobody would look. A string has been stretched across at ankle height with a spoon and a cup on it.
+!at -3 -6
+> west the-notice-wall
+> down the-crooked-stair
+
+## the-church-door | The Church Door
+The west side of the market was the church's front. The doors are open, and tied open. Inside, the houses have been built up so close around it that there are bedroom walls where its windows were, and a cat door in one of them.
+!at -9 -7
+> east the-corn-side
+> west the-nave
+
+## the-nave | The Nave
+The nave has lost all its light. Pews are set out as for a full service. On the end of each hangs a loop of cord with a tally in it, and a small bench has been placed crossways at the front, facing all the rest.
+!at -10 -7
+> east the-church-door
+> west the-ringers-arch
+> north the-vestry
+
+## the-ringers-arch | The Ringers' Arch
+An arch at the end of the nave, and the way south goes under it into the foot of the tower. The ringers' rules are painted on a board: no spurs, no swearing, no ringing out of turn. Below, in a different paint: no ringing.
+!at -11 -7
+> east the-nave
+> south the-ringers-stair
+
+## the-ringers-stair | The Ringers' Stair
+A stair winds up inside the tower wall, and the rope runs up the middle of it through a hole in every floor. It is as thick as a wrist and there is a woollen grip on it, red and white, quite bright.
+!at -11 -6
+> north the-ringers-arch
+> south the-great-bell
+
+## the-great-bell | The Great Bell
+The great bell of Goodleave hangs at eye level in a cage of oak, wider than a man's two arms can reach. There are words round its lip that begin with I CALL. The clapper is greased, and the floor beneath it is worn by one pair of feet.
+!at -11 -5
+> north the-ringers-stair
+> south the-tower-ladder
+
+## the-tower-ladder | The Tower Ladder
+A ladder goes up from the bell chamber through a hatch to the leads and the lofts beyond. The rungs are lashed with cord where they have broken. Every surface hums a little, all the time, too low to hear with anything but the hand.
+!at -11 -4
+> north the-great-bell
+> east the-belfry-hatch
+> up the-belfry-step
+
+## the-belfry-hatch | The Belfry Hatch
+A small square room beside the bell, with the back stair coming up into it through the floor. A coat hangs on the door. There is a cot, a cup, a plate, and a chair with its back to the bell, all of it very clean.
+!at -10 -4
+> west the-tower-ladder
+> down the-back-stair
+
+## the-vestry | The Vestry
+Robes hang on pegs along the wall, each with a paper pinned to the shoulder with a name on it. The register is on the table. It stops at the bottom of a page, and the next page has been ruled up ready and left.
+!at -10 -8
+> south the-nave

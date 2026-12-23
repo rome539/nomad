@@ -1,0 +1,90 @@
+# THE MINE, under the quarry, down the Adit. Dark.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+!floor -1
+
+## the-candle-shelf | The Candle Shelf
+A shelf has been cut along the wall of the level at the height of a hand, and is solid with old tallow, brown and yellow and white, run down in curtains. New candles are set in it at the end, seven, and their wicks have been trimmed.
+!at 35 2
+> south the-adit-foot
+> east the-first-props
+
+## the-first-props | The First Props
+The rock is bad here, and it is held up by oak, a whole grove of props set close with caps across them. The bark was left on. Someone has hung a tin whistle on a nail, and each prop has a mark cut in it, for the man who set it.
+!at 36 2
+> west the-candle-shelf
+> east the-low-stope
+
+## the-low-stope | The Low Stope
+A wide low space where the stone has been taken out sideways, and the roof left on a few thick pillars. You go through it bent. The pillars have been robbed, a slice at a time, until they are narrower in the middle than at either end.
+!at 37 2
+> south the-crawl
+> west the-first-props
+
+## the-wet-wall | The Wet Wall
+The rock sweats, and the sweat gathers and comes down the wall in a sheet as thin as glass. A gutter of split pipe catches it and takes it to a barrel. The dipper is on its hook. The wall is worn shiny at the height of a forehead.
+!at 33 3
+> south the-wax-level
+> east the-dripping-level
+
+## the-dripping-level | The Dripping Level
+Drops fall the length of this passage, each with its own small basin worn in the floor, and each basin with a different note. The rails go on through. There is a hood on a peg, sacking and pitch, stiff in the shape of the last head in it.
+!at 34 3
+> west the-wet-wall
+> east the-adit-foot
+
+## the-adit-foot | The Adit Foot
+The way in from the quarry comes down to a square chamber with rails going off from it. Benches are cut in the rock. The tools are racked by size with one of each missing, and there is a slate that says who is on which face, in a clear strong hand.
+!at 35 3
+> north the-candle-shelf
+> west the-dripping-level
+> up the-adit
+
+## the-crawl | The Crawl
+It is a yard high for thirty feet, with grooves for the knees. The edges have been padded with rag in the worst places. Halfway along somebody has scratched on the roof, where you would only see it lying on your back, that it is not much further.
+!at 37 3
+> north the-low-stope
+> south the-prop-stacks
+
+## the-wax-level | The Wax Level
+This level was given up to the wet. Black mud, rotted sleepers, a tub on its side with ferns of white mould growing out of it. There is a niche cut for a candle every few yards, and every one of them has been licked as clean as a spoon.
+!at 33 4
+> north the-wet-wall
+> south the-mine-sump
+
+## the-prop-stacks | The Prop Stacks
+Spare props lie stacked to the roof, cut to length and never set, and grown together with white threads as thick as string. There is a saw in the last cut. A few near the front are clean and pale, and there is a gap where more were taken from.
+!at 37 4
+> north the-crawl
+> east the-cracked-roof
+
+## the-cracked-roof | The Cracked Roof
+A crack runs down the middle of the roof with wedges tapped up in it all the way, and slips of glass glued across to show if it moves. Most of the glass is broken. The newest slip is dated, and has gone too.
+!at 38 4
+> west the-prop-stacks
+> east the-ringing-floor
+
+## the-ringing-floor | The Ringing Floor
+The floor is one hard plate of rock over a hollow, and rings underfoot like a cracked bell. Everyone ahead will know that you are coming. Boots with nails in them have worn a path round the edge, where it is duller.
+!at 39 4
+> south the-masters-face
+> west the-cracked-roof
+
+## the-mine-sump | The Mine Sump
+All the water in the mine finds its way here and stops, black, with a skin of dust on it that has not been broken. A chain of buckets goes down into it over a wheel. The top few are dry, and the lowest you can see is full of picks.
+!at 33 5
+> north the-wax-level
+> east the-drowned-tools
+
+## the-drowned-tools | The Drowned Tools
+The level dips and has been under water, and come out again, and left a yellow line round the walls at the height of your chest. Hammers, bars and shovels are rusted into one lump. They had been put down in good order, and in a row.
+!at 34 5
+> west the-mine-sump
+
+## the-masters-face | The Master's Face
+The end of the mine, a high square room with a wall of flawless pale stone at the back of it and not a tool mark on it anywhere. Oak props as thick as a man stand down both sides. There is a table, with drawings weighted flat, for a town a great deal bigger than Goodleave.
+!at 39 5
+> north the-ringing-floor

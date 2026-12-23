@@ -15,6 +15,8 @@ import * as events from "./events";
 import * as ai from "./ai";
 import * as paths from "./paths";
 import * as caveShift from "./cave-shift";
+import * as bridge from "./bridge";
+import * as goodleave from "./goodleave";
 
 // THE SECRET DOORS NAME THEMSELVES (2026-08-25). A door whose state the
 // room can see must be seen before you walk into it — the moon door says
@@ -60,17 +62,18 @@ export function doorLine(z: ZoneDO, roomId: string, e: Exit): string | null {
 export function lookToward(z: ZoneDO, s: Session, dir: string): string | null {
   const e = (z.world!.exits.get(s.roomId) ?? []).find((x) => x.dir === dir);
   if (!e) {
-    return caveShift.fallenLine(z, s.roomId, dir) ?? caveShift.slabLine(z, s.roomId, dir)
+    return caveShift.fallenLine(z, s.roomId, dir) ?? caveShift.slabLine(z, s.roomId, dir) ?? goodleave.tiedLine(z, s.roomId, dir)
       ?? (paths.knownPath(z, s, dir) ? `An animal path goes ${dir}, low and narrow. You have seen it used.` : null);
   }
   const holder = ai.heldExits(z, s).get(dir);
   if (holder) return `${cap(holder)} is standing in the gap ${dir}. That way is shut.`;
   const door = doorLine(z, s.roomId, e);
   if (door) return door.trim();
+  if (e.key_item === goodleave.LOCK_UP_KEY) return `The iron door ${dir} is ${z.openDoors.has(`${s.roomId}:${dir}`) ? "open, with the key in it" : "locked. There is a slot in it to look through"}.`;
   if (e.key_item && !z.openDoors.has(`${s.roomId}:${dir}`)) {
     return `A black iron door bars the way ${dir}. It is shut.${e.key_item === DEEP_HEART ? " Cold pours up from under it, and it has no keyhole." : ""}`;
   }
-  if (events.wayUnderWater(z, e.to_room)) return caveShift.floodShut(z, e.to_room) ? caveShift.shutLine(dir) : `The way ${dir} is under water.`;
+  if (events.wayUnderWater(z, e.to_room)) return caveShift.floodShut(z, e.to_room) ? caveShift.shutLine(dir) : bridge.wathShut(z, e.to_room) ? bridge.wathLine(dir) : `The way ${dir} is under water.`;
   const king = TREASURY_DOORS.get(e.to_room);
   if (king && [...z.creatures.values()].some((c) => (z.variantBase.get(c.templateId) ?? c.templateId) === king)) return `The way ${dir} is shut fast.`;
   if (e.key_item) return `The black iron door ${dir} stands open.`;

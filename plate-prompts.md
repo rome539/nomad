@@ -116,6 +116,10 @@ Now it is snowing AND snow is lying: flakes in the air, snow along every <TOP SU
 REPLACE THE MAGENTA WITH REAL SKY - heavy grey snow sky, no magenta anywhere in the frame.
 ```
 
+Open water takes no snow, so a ground that is all water has its own snow line in
+place of the "Now it is snowing" one (the lake, 2026-12-23): the far shore goes
+white, the water stays black and open. Its day prompt says the water is the ground.
+
 ## 2. Indoor room (roofed, no sky)
 
 Day prompt: the same head and SUBJECT layout as above, and in place

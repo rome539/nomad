@@ -1,6 +1,10 @@
 import * as grass from "./grass";
 import * as finds from "./finds";
 import * as beasts from "./beasts";
+import * as gaze from "./gaze";
+import * as tollmen from "./tollmen";
+import * as goodleave from "./goodleave";
+import * as wildPlaces from "./wild-places";
 import * as chronicle from "./chronicle";
 import { hpLabel } from "./util";
 import * as exhaustion from "./exhaustion";
@@ -12,7 +16,8 @@ import { SIG, SIG_WALK_MULT } from "./legendary";
 import type { ZoneDO } from "./zone";
 import type { Session, Stance, GroundInstance, Creature, Trace } from "./zone-types";
 import type { CarriedItem, ItemTemplate } from "./world";
-import { BEAST_PATH_KEY } from "./world";
+import { BEAST_PATH_KEY, type Region } from "./world";
+import { wordsOf, restsAs, LAKE_FISH, LAKE_MISS, LAKE_CHAR_ODDS } from "./north-places";
 import * as paths from "./paths";
 import * as ways from "./ways";
 import * as clues from "./clues";
@@ -54,6 +59,9 @@ import { bodyRefs } from "./chips";
 import * as cough from "./cough";
 import * as study from "./study";
 import * as wanderer from "./wanderer";
+import * as unthank from "./unthank";
+import * as drover from "./drover";
+import * as bridge from "./bridge";
 import * as styles from "./styles";
 import {
   SURFACE_BANDS, SKY_ROOFED, SKY_UNDER, OUTDOOR_ROOMS,
@@ -71,7 +79,7 @@ import {
   tideSiltLine, RING_CD_MS,
   DREAM_ODDS, DREAMS,
   WRECK_DIVE_ROOMS, WRECK_DIVE_CATCHES, WRECK_DIVE_REST_MS, WRECK_LOOT,
-  WELL_ROOMS, SPRING_ROOMS, VANTAGE_ROOMS, LANDMARKS, LANDMARK_NEAR, LANDMARK_MID, OUTDOOR_REGIONS, CROW_ROOST, BEAM_ROOM, BEAM_FALL_ODDS, BEAM_FALL_DMG, FISHING_DITCH, DITCH_EEL_ODDS, YEW_ROOM, YEW_CAP,
+  WELL_ROOMS, SPRING_ROOMS, KNEEL_ROOMS, VANTAGE_ROOMS, LANDMARKS, LANDMARK_NEAR, LANDMARK_MID, OUTDOOR_REGIONS, CROW_ROOST, BEAM_ROOM, BEAM_FALL_ODDS, BEAM_FALL_DMG, FISHING_DITCH, DITCH_EEL_ODDS, YEW_ROOM, YEW_CAP,
   CARVE_MAX_LEN, HOBBLE_FLEE_MS, DEEP_HEART, HEART_FRESH_SEC, DEEP_DOOR_OPEN_MS, DEEP_DOOR_KEY, DEEP_ROOMS, SENTINELS, HOUND_WAKE_MS, HOUND_HEADS, TREASURY_DOORS, TORCH_ITEM, ALTAR_ROOMS,
   ARMOR_K, STANCE, WAKE_ENTER, WAKE_EXIT, PLAYER_DMG_MIN, PLAYER_DMG_MAX, REGROW_MIN_MS, REGROW_MAX_MS, ROT_MS,
   BURNER_NOD_ODDS, BURNER_NODS, DEAD_STOCK, CARRION_ROOMS, STOCK_REGROW_MIN_MS, STOCK_REGROW_MAX_MS, GEAR_ROLL_MIN_MS, GEAR_ROLL_MAX_MS, RELIABLE_GEAR, DICE_REGROW,
@@ -83,7 +91,7 @@ import {
   groundWord, carveMedium, footfall, HEARD_EMPTY,
   LANTERN_ITEM, LANTERN_FAT_MS, SLOT_WORD, isLantern, lumpMs,
   RANGERS, HUNGRY_AT, PATROLS, patrolRoute, SUMMIT_BOSSES,
-  HARMONICA_ID, HARMONICA_TUNES, HARMONICA_WAKE,
+  HARMONICA_ID, HARMONICA_TUNES, HARMONICA_WAKE, DROVER_HARMONICA_ID, DROVER_TUNES,
   STEEL_FIGHTERS, materialOf,
 } from "./zone-data";
 import { gatehouseFeed, inStock, throughTheDoor, worksBar, boxToHand, benchStore } from "./gate";
@@ -538,6 +546,16 @@ const squinkReplies: Record<string, string[]> = {
     "A drop of water lands on your nose, dead on the last note.",
     "Something in the dark tries it back, not quite right yet.",
   ],
+  north: [
+    "It goes off along the road by itself, and sounds pleased to be out.",
+    "Something in the bank answers. Something in the next bank asks it to do that again.",
+    "It gets as far as the skyline, has a look over, and comes back.",
+  ],
+  goodleave: [
+    "Behind a shut door, something small has a go at it, very quietly.",
+    "It goes up through four floors. The top one gives it back.",
+    "It stops a little too soon, as if somebody had put a hand over it.",
+  ],
   "the-sunk-bell": ["The crack in the bell hums along.", "A little bronze voice answers from the silt."],
   "the-bell-pit": ["The runner carries it down into the earth.", "The cold lump of metal rings once."],
   "the-wreck-ribs": ["It runs down the ribs like a stick along a fence.", "The old hull creaks as if trying to laugh."],
@@ -803,6 +821,8 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
       return z.send(session, way ?? "You are looking at a wall. Whatever lies that way, it is on the other side of it.");
     }
     if (!z.litFor(session)) return z.send(session, "You look off into the dark and the dark is all of it.");
+    const gap = bridge.gapLine(z, session.roomId, facing); // the missing middle of the road bridge is as near as the next step
+    if (gap) return z.send(session, gap);
     // The same weather that governs a vantage governs a horizon, and for the
     // same reason: height and distance are the same sense.
     if (events.foggy(z, session.roomId)) {
@@ -814,6 +834,8 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     const ox = here.map_x, oy = here.map_y;
     const seen: { d: number; text: string }[] = [];
     for (const L of LANDMARKS) {
+      if (L.within === here.region) continue; // you are standing on it
+      if (L.needs && !world.rooms.has(L.needs)) continue; // not in this world yet
       const dx = L.x - ox, dy = L.y - oy;
       // The quadrant this way faces. Four arcs, no overlap and no gaps.
       const inArc = inLookArc(facing, dx, dy);
@@ -873,6 +895,11 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     if (blind) return z.send(session, "Your fingers find the cut names, one crowded over another, and tell you nothing but that they are there. You need a light to read them.");
     return await lore.milestoneRead(z, session);
   }
+
+  const bodies = house ? null : goodleave.lookBodies(z, session, arg); // Goodleave's dead, and who lies among them
+  if (bodies) return z.send(session, bodies, "lore");
+  const sign = house || blind ? null : wildPlaces.look(z, session, arg); // the stag's signs, a squirrel's store (wild-places.ts)
+  if (sign) return z.send(session, sign, "lore");
 
   // "look dead rat" asks for the body, so a living rat here never answers it.
   const askDead = study.asksForDead(arg);
@@ -951,6 +978,8 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   // bedrock). Only the head word of the room's own close look, and only where the
   // room's words name it; every other word still finds the floor first.
   if (!blind && !house) {
+    const works = bridge.look(z, session.roomId, arg); // the bridge, and the yard its timber is stacked in, as they stand now
+    if (works) return z.send(session, works, "lore");
     const want = arg.trim().toLowerCase().replace(/^(the|a|an)\s+/, "");
     const own = detail.ROOM_FEATURES[session.roomId] ?? {};
     const text = world.rooms.get(session.roomId)?.description ?? "";
@@ -975,6 +1004,8 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   const piece = blind ? null : lookOnPlayer(z, session, arg, [...z.sessions.values()].filter((s) => s.roomId === session.roomId && (house ? den.insideOf(z, s.pubkey) === house : z.reachable(s))));
   if (piece) return z.send(session, piece, "study");
   if (!blind && !house && wanderer.named(z, session.roomId, arg)) return z.send(session, wanderer.LOOK_TEXT, "lore");
+  const local = !blind && !house ? unthank.named(z, session.roomId, arg) : undefined; // the people of Unthank
+  if (local) return z.send(session, unthank.look(z, session, local), "lore");
   // Only in the lockbox (rome, 2026-07-11: look reaches into your own keeping too):
   // after whoever is standing here by that name.
   if (things.length) return inspect.answer(z, session, things);
@@ -1158,7 +1189,9 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   const world = z.world!;
   // An animal path is a way only to someone who has watched it used (paths.ts).
   const exit = (world.exits.get(session.roomId) ?? []).find((e) => e.dir === dir) ?? paths.knownPath(z, session, dir);
-  if (!exit) return z.send(session, caveShift.fallenLine(z, session.roomId, dir) ?? caveShift.slabLine(z, session.roomId, dir) ?? "There is no way " + dir + " from here.");
+  const tied = exit ? null : goodleave.tiedLine(z, session.roomId, dir); // cord across it (goodleave.ts)
+  if (tied) return z.send(session, tied);
+  if (!exit) return z.send(session, caveShift.fallenLine(z, session.roomId, dir) ?? caveShift.slabLine(z, session.roomId, dir) ?? bridge.gapLine(z, session.roomId, dir) ?? "There is no way " + dir + " from here.");
   // Silk across the way holds you a moment, or burns at your light (cavework.ts).
   if (cavework.silkStops(z, session, exit.to_room, z.carriesLight(session))) return;
   // THE DOOR FIRST (rome, 2026-10-22: he walked north and south out of his own
@@ -1189,6 +1222,8 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   // the same law, the room you go to, never the one you are in.
   if (events.wayUnderWater(z, exit.to_room)) {
     if (caveShift.floodShut(z, exit.to_room)) return z.send(session, caveShift.shutLine(dir), "dmgin");
+    if (bridge.wathShut(z, exit.to_room)) return z.send(session, bridge.wathLine(dir), "dmgin");
+    if (wildPlaces.drowned(z, exit.to_room)) return z.send(session, wildPlaces.drownedLine(dir), "dmgin"); // behind the heapers' dam
     return z.send(session, [
       `The way ${dir} is under water. Not a channel with a bottom you could find — the whole flat is sea, moving, with the tops of the reeds combing through it and no line anywhere in it to walk.`,
       `It will go out. It always does.`,
@@ -1211,6 +1246,10 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     ].join("\n"), "dmgin");
   }
 
+  // THE TOLL (tollmen.ts): past the Bridge-Holder only once he is paid.
+  if (tollmen.bars(z, session, exit.to_room)) return;
+  if (wildPlaces.bars(z, session, exit.to_room)) return; // the lake, and no boat (boat.ts)
+
   // Held by a drowned thing: you can't just walk off. Trying is a struggle —
   // sometimes you tear loose and go, sometimes it drags you back.
   if (session.seizedBy) {
@@ -1223,11 +1262,11 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
       session.seizedBy = undefined;
     // The typed break reads weak-gripped the same way the tick's does (zone.ts)
     // — the grip is the animal's, not the command's.
-    } else if (chance(SEIZE_BREAK_ODDS * (grip.traits?.includes("weak-gripped") ? MOB_WEAKGRIP_MULT : 1)
+    } else if (chance(SEIZE_BREAK_ODDS * (grip.traits?.includes("weak-gripped") ? MOB_WEAKGRIP_MULT : 1) * tollmen.gripMult(grip) * wildPlaces.gripMult(z, session, grip, true)
       + (z.wearsTrait(session, "slick") ? SLICK_BREAK_BONUS : 0))) {
       session.seizedBy = undefined;
       session.draggedRooms = 0;
-      z.send(session, "You wrench free of its grip.");
+      z.send(session, `You wrench free of ${tollmen.isTollman(grip.templateId) ? "the hook" : wildPlaces.gripWord(grip.templateId) ?? "its grip"}.`);
     } else {
       return z.send(session, `${cap(world.mobTemplates.get(grip.templateId)!.name)} drags you back — you can't break away yet.`);
     }
@@ -1339,6 +1378,8 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     // THE BREATHING STONE (cave.ts): the way down is a stone of the ring, pried up.
     // The way back up from under it is never shut, so nobody is sealed below.
     if (session.roomId === cave.RING_ROOM) return z.send(session, cave.RING_SHUT, "dmgin");
+  } else if (exit.key_item === goodleave.LOCK_UP_KEY && !z.openDoors.has(doorKey)) {
+    if (!(await goodleave.openLockUp(z, session, doorKey))) return; // one key, one opening (goodleave.ts)
   } else if (exit.key_item === BEAST_PATH_KEY) {
     // A KNOWN ANIMAL PATH: no door, no key. It was only found here because you
     // have seen it used; walk on.
@@ -1396,6 +1437,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   // swept your open trade. Then you did not move. That made a failed crossing a
   // free aggro wipe on demand, repeatable, for five hp that Math.max floors so
   // it can never kill you.
+  if (await bridge.comesOff(z, session, exit.to_room)) return; // the north road's bridge, on bare beams (bridge.ts)
   if (exit.to_room === BEAM_ROOM && events.windy(z, exit.to_room)) {
     const cord = session.items.find((c) => c.itemId === "hempen-cord");
     if (!cord) {
@@ -1570,6 +1612,10 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     z.send(session, "Your foot goes onto something sharp in the dark: a stake, driven in and angled out. It goes in deep before you can stop.", "dmgin");
     z.sendStatus(session);
   }
+  tollmen.walked(z, session, from); // the toll is for one crossing (tollmen.ts)
+  goodleave.walked(z, session, from); // whoever was lying there gets up (goodleave.ts)
+  wildPlaces.walked(z, session, from); // the stag, and the Huntsman on your trail (wild-places.ts)
+  gaze.walkedOff(z, session, from, Date.now()); // a gaze-hound runs down whoever turns away (gaze.ts)
   ai.shadowFollow(z, session, from, session.roomId, Date.now()); // a wolf testing you comes after
   session.movedAt = Date.now();
   // Charge only a completed step, after every blocked-exit/failed-flight check.
@@ -1663,7 +1709,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     const now = Date.now();
     if (now - (session.loudSelfAt ?? 0) >= LOUD_SELF_COOLDOWN_MS) {
       session.loudSelfAt = now;
-      const foot = footfall(z.regionOf(session.roomId));
+      const foot = footfall(wordsOf(session.roomId, z.regionOf(session.roomId)) as Region);
       z.send(session, loudest === "armor"
         ? "Your armor rings as you go — that carried far."
         : loudest === "held"
@@ -1686,6 +1732,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   // light tread scales that roll DOWN (rome, 2026-07-19: the plate ninja is
   // dead). Cloth tiptoes past the sleeper; plate wakes the thing in the room.
   await ai.wakeListeners(z, session, session.roomId, WAKE_ENTER * stealthMult, "twists toward the sound of you and lunges!");
+  goodleave.footfall(z, session, stealthMult); // the bellman listens (goodleave.ts)
   cave.footfall(z, session, stealthMult); // the mole hounds hear you two rooms off (cave.ts)
   wildTraits.footfall(z, session, stealthMult); // long-eared and flame-drawn come (wild-traits.ts)
   cave.ringEntry(z, session); // the Ring of Nine's nearest stone sings under your foot (cave.ts)
@@ -2063,23 +2110,27 @@ export async function cmdWhistle(z: ZoneDO, session: Session): Promise<void> {
   await ai.wakeListeners(z, session, session.roomId, WHISTLE_WAKE, "comes awake at the whistle and turns on you!", true);
 }
 
-// THE HARMONICA. One of the keeper's tunes. The player sees the tab it is
+// THE HARMONICA. One of the keeper's tunes, or on the old drover's make one of
+// his (drover.ts); with both in the pack, whichever you name, or either. The player sees the tab it is
 // played from; the room sees only what it sounds like. Both lines carry the
 // tune's number (harp-N beside sfx-harmonica), and the page plays that tune,
 // so everyone hears the one the player printed.
 // Music is a noise on purpose, like the whistle: it carries a room off and it
 // wakes what sleeps here, a shade under a whistle.
-export function harmonicaTune(): { tab: string; what: string; cls: string } {
-  const t = pick(HARMONICA_TUNES);
-  return { ...t, cls: `sfx-harmonica harp-${HARMONICA_TUNES.indexOf(t)}` };
+const ALL_TUNES: { tab: string; what: string }[] = [...HARMONICA_TUNES, ...DROVER_TUNES]; // the page's HARP_TUNES, in its order
+export function harmonicaTune(session: Session, arg = ""): { tab: string; what: string; cls: string } {
+  const tin = session.items.some((c) => c.itemId === HARMONICA_ID), his = session.items.some((c) => c.itemId === DROVER_HARMONICA_ID);
+  const t = pick(!his || (tin && /\b(tin|keeper)/i.test(arg)) ? HARMONICA_TUNES : !tin || /\bdrover/i.test(arg) ? DROVER_TUNES : ALL_TUNES);
+  return { tab: t.tab, what: t.what, cls: `sfx-harmonica harp-${ALL_TUNES.indexOf(t)}` };
 }
 export function holdsHarmonica(session: Session): boolean {
-  return session.items.some((c) => c.itemId === HARMONICA_ID);
+  return session.items.some((c) => c.itemId === HARMONICA_ID || c.itemId === DROVER_HARMONICA_ID);
 }
-export async function cmdPlay(z: ZoneDO, session: Session): Promise<void> {
+export async function cmdPlay(z: ZoneDO, session: Session, arg = ""): Promise<void> {
+  if (await drover.play(z, session, arg)) return; // beside the old drover, at dusk
   if (!holdsHarmonica(session)) return z.send(session, "You have nothing to play.");
   if (z.inCombat(session)) return z.send(session, "You have not the breath for it.");
-  const tune = harmonicaTune();
+  const tune = harmonicaTune(session, arg);
   z.send(session, `You cup the harmonica in your hands and play ${tune.what}.\n  ♪ ${tune.tab} ♪`, tune.cls);
   z.roomFeed(session.roomId, `${session.name} plays ${tune.what} on a harmonica.`, session.pubkey, false, tune.cls);
   z.roomSound(session.roomId, "A harmonica plays {dir} — a thin, reedy tune, and human.", undefined, undefined, false, { act: "harmonica" });
@@ -3361,7 +3412,7 @@ export function cmdRest(z: ZoneDO, session: Session): void {
   const fire = den.lightHearth(z, session);
   if (fire) z.send(session, fire);
   else {
-    const flavor = REST[z.regionOf(session.roomId)] ?? REST.upper!;
+    const flavor = REST[restsAs(session.roomId, z.regionOf(session.roomId)) as Region] ?? REST.upper!;
     z.send(session, pick(hurt ? flavor.hurt : flavor.whole));
   }
   // DREAMS (2026-08-29). Rest occasionally reads YOU, not just the ground — a
@@ -3397,12 +3448,12 @@ export function cmdRest(z: ZoneDO, session: Session): void {
 // food, and the eel is a real meal. A short patience between casts.
 // A catch (or a snag) spends from the water's budget; the last one starts the
 // pool's rest clock — it forgets you slowly.
-function spendPool(z: ZoneDO, roomId: string, pool: { left: number; at: number }, restMs = FISH_POOL_REST_MS): void {
+function spendPool(z: ZoneDO, roomId: string, pool: { left: number; at: number; by?: string }, restMs = FISH_POOL_REST_MS, by?: string): void {
   pool.left -= 1;
   // The rest is the WATER's, not this function's. It was hard-coded to the
   // fishing rest, which quietly made WRECK_DIVE_REST_MS a dead constant and ran
   // the wreck on 25 minutes instead of its own 45.
-  if (pool.left <= 0) pool.at = Date.now() + restMs;
+  if (pool.left <= 0) { pool.at = Date.now() + restMs; pool.by = by; }
   z.fishStock.set(roomId, pool);
 }
 
@@ -3413,7 +3464,7 @@ function spendPool(z: ZoneDO, roomId: string, pool: { left: number; at: number }
 export async function cmdFish(z: ZoneDO, session: Session): Promise<void> {
   const world = z.world!;
   if (z.inCombat(session)) return z.send(session, "Not with something trying to kill you.");
-  if (!FISHING_ROOMS.has(session.roomId)) {
+  if (!FISHING_ROOMS.has(session.roomId) && !wildPlaces.fishes(z, session.roomId)) {
     return z.send(session, "There's no water here to fish. You'd need to drop a line where the flood pools deep — or where the fen lies still.");
   }
   // THE ICE (5a): the still waters freeze over in the cold, and nothing takes
@@ -3440,7 +3491,8 @@ export async function cmdFish(z: ZoneDO, session: Session): Promise<void> {
     ]));
   }
   const surface = FISHING_SURFACE.has(session.roomId);
-  const beck = FISHING_BECK.has(session.roomId);
+  const dam = wildPlaces.fishes(z, session.roomId), deep = wildPlaces.onWater(session.roomId); // behind the heapers' dam; out in the boat
+  const beck = dam || FISHING_BECK.has(session.roomId), lake = dam || LAKE_FISH.has(session.roomId); // the lake holds the beck's fish, and has no current
   // THE EEL DITCH (2026-09-01): the wood's first water, cut by somebody who
   // knew eels keep alive out of water — so the ditch gives eel, and often.
   const ditch = FISHING_DITCH.has(session.roomId);
@@ -3461,7 +3513,7 @@ export async function cmdFish(z: ZoneDO, session: Session): Promise<void> {
   if (!chance(Math.min(0.9, FISH_ODDS * (biting ? RAIN_BITE_MULT : 1) * runMult))) {
     // The bottom keeps old iron; sometimes the hook finds that instead.
     if (chance(JUNK_SNAG_ODDS) && (await z.grantItem(session, "scrap-iron"))) {
-      spendPool(z, session.roomId, pool);
+      spendPool(z, session.roomId, pool, undefined, session.name);
       z.send(session, pick([
         "The line snags dead weight — you haul up a fist of scrap iron, dripping.",
         "Something heavy and lifeless: old iron off the bottom, good for the forge.",
@@ -3477,7 +3529,7 @@ export async function cmdFish(z: ZoneDO, session: Session): Promise<void> {
       "You lift the trap, tip it, and put it back. Weed, and a stone somebody used for a weight.",
       "The withies come up heavy and come up empty — whatever was in this one got out the way it came in.",
       "Nothing in this one. You reset it mouth-upstream, the way it was set, because it seems wrong not to.",
-    ] : beck ? [
+    ] : lake ? LAKE_MISS : beck ? [
       "The line goes down the current and comes back with the current, and nothing has an opinion about it.",
       "Something moves under the far bank — a shadow with a shadow's timing — and does not come out again.",
       "The water goes over the stones and keeps going, and takes your line with it, and gives you nothing.",
@@ -3500,7 +3552,8 @@ export async function cmdFish(z: ZoneDO, session: Session): Promise<void> {
   // Depth writes the table, and so does the WATER: the lamprey never rises to
   // surface water, the cave fish never comes out of a river, and a line of eel
   // traps catches what eel traps are for.
-  const fishId = grigs
+  const fishId = deep && chance(LAKE_CHAR_ODDS) ? "lake-char" // caught nowhere but off the boat
+    : grigs
     ? (chance(CROSSING_TRAP_EEL) ? "pale-eel" : "salt-fish")
     : sea
     ? (chance(SEA_EEL_ODDS) ? "pale-eel" : "salt-fish")   // salt water gives no trout and never will
@@ -3516,23 +3569,27 @@ export async function cmdFish(z: ZoneDO, session: Session): Promise<void> {
     : chance(PALE_EEL_ODDS) ? "pale-eel" : "cave-fish";
   const fish = world.itemTemplates.get(fishId);
   if (!fish) return z.send(session, "Something takes the line — but it slips free before you can land it.");
+  if (deep && wildPlaces.takesCatch(z, session, fish.name)) return; // the under-rower (lake.ts)
   if (!(await z.grantItem(session, fish.id))) {
     return z.send(session, z.foodCapped(session, fish.id)
       ? `Something takes the line — but you're carrying all the food you can, and you let ${fish.name} slip back under.`
       : `Something takes the line — but your pack is full, and you have to let ${fish.name} go.`);
   }
-  spendPool(z, session.roomId, pool);
+  spendPool(z, session.roomId, pool, undefined, session.name);
   z.send(session, (fishId === "marrow-lamprey"
     ? `The line dives and holds — you fight it up hand over hand: ${fish.name}, coiling like a question.`
     : traps
     ? `The trap comes up heavy and moving. You get the mouth of it open over your hands and there is ${fish.name} in it, and it has been in there a while.`
     : fishId === "pale-eel"
     ? `The line goes taut and FIGHTS you — you haul up ${fish.name}, thrashing.`
+    : deep
+    ? `The line goes straight down, and stays down, and then comes up a yard at a time. You bring ${fish.name} in over the side, and it lies in the bottom of the boat and shines.`
     : fishId === "river-trout"
-    ? `The line goes across the current and stops, and then everything happens at once — you bring ${fish.name} up the shingle, bright and hard and bending.`
+    ? lake ? `The cork goes over on its side and then under, and stays under. You bring ${fish.name} in along the bank, bright and hard and bending.`
+    : `The line goes across the current and stops, and then everything happens at once — you bring ${fish.name} up the shingle, bright and hard and bending.`
     : `The line goes taut — you haul up ${fish.name}.`)
     + ` [${fish.rarity}] (unclaimed — good, fresh food)`, "gain");
-  z.roomFeed(session.roomId, `${session.name} lands a catch from the ${beck ? "beck" : surface ? "still water" : ditch ? "ditch" : "flood"}.`, session.pubkey, false);
+  z.roomFeed(session.roomId, `${session.name} lands a catch from the ${lake ? "lake" : beck ? "beck" : surface ? "still water" : ditch ? "ditch" : "flood"}.`, session.pubkey, false);
   z.sendCtx(session);
   z.markSimDirty();
 }
@@ -3588,7 +3645,7 @@ function heardIn(z: ZoneDO, roomId: string, cues?: ListenCue[], dir = ""): strin
   // family's register. More than one audible and the ear can tell.
   const audible = [...z.creatures.values()].filter(
     (c) => c.roomId === roomId && c.aloft === undefined // ...nor a thing that is off over the world (ai.drakePassage)
-      && !(LURKERS.has(c.templateId) && c.hidden),
+      && !(LURKERS.has(c.templateId) && c.hidden) && !goodleave.lies(c),
   );
   const parts: string[] = [];
   if (audible.length > 0) {
@@ -3630,7 +3687,7 @@ function heardIn(z: ZoneDO, roomId: string, cues?: ListenCue[], dir = ""): strin
   // An empty room still has to sound like WHERE IT IS. The drip is the
   // dungeon's silence and it was answering for the whole world — including 170
   // rooms of wood, where there is no stone to drip off (2026-08-02).
-  const region = z.regionOf(roomId);
+  const region = wordsOf(roomId, z.regionOf(roomId)) as Region;
   return pick(HEARD_EMPTY[region] ?? HEARD_EMPTY.upper!);
 }
 
@@ -3920,7 +3977,7 @@ export function cmdWash(z: ZoneDO, session: Session): void {
   const inRain = events.raining(z, session.roomId);
   // THE WELLS (2026-09-01): water where the rain isn't — the well-court and
   // the shallow well keep a draw for whoever has something to wash off.
-  const atWater = FISHING_ROOMS.has(session.roomId) || WELL_ROOMS.has(session.roomId) || SPRING_ROOMS.has(session.roomId) || events.tideFlooded(z, session.roomId);
+  const atWater = FISHING_ROOMS.has(session.roomId) || WELL_ROOMS.has(session.roomId) || SPRING_ROOMS.has(session.roomId) || KNEEL_ROOMS.has(session.roomId) || events.tideFlooded(z, session.roomId);
   if (!inRain && !atWater) {
     return z.send(session, "There's no water here to wash in — no pool, no rain, nothing to run your hands under.");
   }

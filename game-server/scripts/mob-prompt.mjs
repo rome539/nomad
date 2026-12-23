@@ -34,6 +34,15 @@ for (let i = 0; i < given.length; i++) {
 
 // --- what the world makes this one do -------------------------------------
 const zd = fs.readFileSync(path.join(GAME, "src/zone-data.ts"), "utf8");
+// Goodleave's own are put in those sets by name (goodleave-life.ts), not by id.
+const TOWN = { "lodger": ["...TOWNSMEN", "...LODGERS"], "the-landlord": ["...TOWNSMEN", "...LODGERS"],
+  "door-tier": ["...TOWNSMEN", "...TIERS"], "the-first-tier": ["...TOWNSMEN", "...TIERS"],
+  "the-bellman": ["...TOWNSMEN", "BELLMAN"], "the-alderman": ["...TOWNSMEN", "ALDERMAN"],
+  // the dead of the forest, the mounds and the quarry (works-life.ts, places-life.ts). The straw
+  // man is in that list too, and is left off here: he is straw, and has no bones to draw.
+  "beater": ["...PLACES_DEAD"], "master-beater": ["...PLACES_DEAD"], "netman": ["...PLACES_DEAD"], "the-huntsman": ["...PLACES_DEAD"], "mound-keeper": ["...PLACES_DEAD"], "black-mound-keeper": ["...PLACES_DEAD"], "hauler": ["...PLACES_DEAD"], "head-hauler": ["...PLACES_DEAD"], "bench-man": ["...PLACES_DEAD"], "the-quarry-master": ["...PLACES_DEAD"], "under-rower": ["...PLACES_DEAD"],
+  // ...and the living ones, which are in their sets by constant
+  "thornback": ["THORNBACK"], "long-hare": ["LONG_HARE"], "candle-eater": ["CANDLE_EATER"] };
 const inSet = (n) => {
   // PREYS_ON is a Map of predator -> prey, so the plain contains-test would call
   // every PREY a predator. Its keys are the only half that matters here.
@@ -45,13 +54,16 @@ const inSet = (n) => {
   }
   const i = zd.search(new RegExp("^export const " + n + " = new Set", "m"));
   if (i < 0) return false;
-  return zd.slice(i, zd.indexOf("]);", i)).includes(`"${id}"`);
+  const body = zd.slice(i, zd.indexOf("]);", i));
+  return body.includes(`"${id}"`) || (TOWN[id] || []).some((w) => body.includes(w));
 };
 const src = fs.readFileSync(path.join(GAME, "src/public.ts"), "utf8");
 let blk = src.slice(src.indexOf("var MOB_ANIM = {")); blk = blk.slice(0, blk.indexOf("\n};"));
 const row = blk.match(new RegExp(`^\\s{2}"${id}":\\s*\\{ n: \\d+, aspect: [\\d.]+, f: (\\{[^}]*\\})`, "m"));
 const had = row ? Object.keys(JSON.parse(row[1])) : [];
-const flyer = had.includes("up");
+// ...and the birds with no strip yet (2026-12-23)
+const NEW_BIRDS = new Set(["buzzard", "lake-duck"]);
+const flyer = had.includes("up") || NEW_BIRDS.has(id);
 
 // --- WHAT THE WORLD ASKS FOR, AND WHAT THE DRIVER CAN ACTUALLY SHOW ---------
 //
@@ -115,13 +127,13 @@ const shadowedBy = (key, poses, frame) => {
 // SETS WITH NO FRAME AT ALL. Named here so the next pass does not rediscover
 // them as an idea: nothing in the driver reads these, and a cell spent on one
 // is a cell burned.
-//   DRINKERS / PACK_CALLERS / RUNNERS - 28 creatures, no branch reads drink,
-//     call or flee. The names exist in SAY and nowhere else.
+//   DRINKERS / RUNNERS - no branch reads drink or flee. ("call" is read since the
+//     digger, 2026-11-24: an EVENT_POSES beat.) The names exist in SAY and nowhere else.
 //   BITERS / BEAKS / COILS / SMALL_BITE - text registers (zone.ts:7263,:7282).
 //     They pick the wording of a hit message. They never want a picture.
 //   DROWNERS - seize and hold, excluded from starve-hunting (ai.ts:1494).
 //     Not a feeding route.
-const DEAD_NAMES = { drink: "DRINKERS", call: "PACK_CALLERS", flee: "RUNNERS",
+const DEAD_NAMES = { drink: "DRINKERS", flee: "RUNNERS",
   // A POSE CAN BE DEAD FOR A SECOND REASON: the cell law forbids the thing it
   // is about. SURFACERS climb up out of the wells and the oubliettes, which is
   // a real behaviour and sounds like a real frame - but the sheet draws NO
@@ -165,6 +177,532 @@ const RULED_OUT = {
 const WALK_A = "Contact pose A: One leg reaches forward with the heel making contact, while the opposite leg trails behind. The body is transferring weight forward.";
 const WALK_B = "Passing pose B: The rear leg has swung forward, with its knee bent and foot lifted, passing beside the planted supporting leg. The legs are close together, not spread apart.";
 const LINES = {
+// THE SIX PLACES OFF THE NORTH ROAD (2026-12-23): the forest, the downs, the farms, the lake, the quarry
+"fallow-doe": {
+  "idle": "Standing side-on with all four feet neatly under her, the head up and turned to the viewer, ears forward, the tail held clear of the body",
+  "alert": "Head thrown up high on a straight neck, both ears pricked hard at the viewer, one forefoot lifted to stamp, the black-lined tail standing up",
+  "graze": "Head down cropping, the ears still turned back and listening",
+  "rest": "Lying with her legs folded under her, the head up a little and the eyes nearly shut",
+  "attack": "Reared up a little on her hind legs, both sharp forefeet striking down in front of her",
+},
+"white-doe": {
+  "idle": "Standing side-on with all four feet neatly under her, the head up and turned to the viewer, ears forward, the tail held clear of the body",
+  "alert": "Head thrown up high on a straight neck, both ears pricked hard at the viewer, one forefoot lifted to stamp, the black-lined tail standing up",
+  "graze": "Head down cropping, the ears still turned back and listening",
+  "rest": "Lying with her legs folded under her, the head up a little and the eyes nearly shut",
+  "attack": "Reared up a little on her hind legs, both sharp forefeet striking down in front of her",
+},
+"red-squirrel": {
+  "idle": "Sitting upright on its haunches, the tail laid up along its back, both hands held at its chest",
+  "alert": "Head down and hind end up as if clinging on a trunk, flat and tense, the head bent back to stare at the viewer, the tail flicked out. No trunk is drawn",
+  "bury": "Bent right over with its nose low and both hands patting something flat in front of it, the tail arched up behind",
+  "graze": "Sitting up and turning a single nut in both hands at its mouth",
+  "rest": "Curled round tight and low, asleep, its tail laid right over its face",
+  "attack": "A quick bite: the body stretched out flat and forward, teeth showing, forepaws grabbing",
+},
+"thornback": {
+  "idle": "Standing side-on, square and heavy, the head carried low, the bush rising off its back",
+  "alert": "Turned to face the viewer, head down and tusks level, one forefoot planted hard ahead, about to come",
+  "bristle": "Side-on with its back arched up high and its legs drawn in under it, so that the bush stands up and spreads as far as it goes, the head tucked down",
+  "graze": "Snout right down, rooting, the shoulders dropped and the bush tipped forward with them",
+  "rest": "Down flat on its belly asleep, legs folded out of sight, chin on the ground, eyes shut, the bush upright over it",
+  "attack": "Driving forward with its snout low and hooking upward, hind legs shoving hard behind",
+},
+"long-hare": {
+  "idle": "Standing tall and upright on its hind legs, quite still, both hands hanging loose in front of its chest, looking down at the viewer",
+  "alert": "Upright and leaning forward from the hips, both ears hard up, the whole face pointed at the viewer, hands lifted a little",
+  "snatch-escape": "Going away fast to the right on its hind legs, in one enormous stride, bent forward, both arms folded tight across its chest as if over something. What it holds is NOT drawn",
+  "feed": "Squatting on its haunches, knees up, both hands at its mouth, eating. What it eats is NOT drawn",
+  "rest": "Folded down small on its haunches with its knees up past its jaw and its ears laid flat down its back, one eye open",
+  "attack": "Rocked back and kicking straight out in front with both long hind feet, the arms thrown up for balance",
+},
+"the-chalk-man": {
+  "idle": "Standing upright and stiff, facing the viewer, one arm raised from the shoulder with the open hand turned palm out, the other arm straight down",
+  "lie-on-the-hill": "Laid out flat as the figure on the hill, seen from straight above: legs a little apart, one arm up with the palm open, the other arm down, all of it flat and still",
+  "alert": "The blank front of the head turned square to the viewer, the raised hand coming forward, the body leaning after it",
+  "swing": "One whole arm swung right back behind him from the shoulder, straight as a post, with no bend at an elbow",
+  "attack": "The open hand brought down flat in front of him at full reach, the whole weight of the body behind it",
+  "sweep": "One arm at the end of a wide level swing across the front of him, straight from shoulder to fingertips, the hand open",
+  "death": "Lying on his back, stiff and whole, one arm still up from the shoulder with the palm open",
+},
+"slough": {
+  "idle": "Sitting broad and low, propped on both elbows, the wide mouth shut, looking at nothing",
+  "lurk": "Sunk down as flat and wide as it will go, limbs spread and pressed under, chin down, only the two eyes standing up on top, open. No mud is drawn round it",
+  "alert": "Heaved up high on both arms, facing the viewer, both eyes turned the same way, the mouth just coming open",
+  "rest": "Settled in a heap, chin on its hands, both eyes drawn in and shut",
+  "attack": "Lunged forward with the huge mouth wide open, no teeth in it, both hands planted",
+  "hold": "Braced back on its haunches with its mouth open and its thick tongue shot straight out in front and curled round at the tip, pulling. The tongue is short enough to stay well inside the cell. What it has hold of is NOT drawn",
+  "death": "Dead, slumped flat on its side, mouth a little open, tongue inside it, no gore and no effects",
+},
+"heaper": {
+  "idle": "Standing hunched with its knuckles on the ground, the great arms hanging straight from the shoulder",
+  "pat-the-dam": "Bent forward with one flat hand out in front of it at chest height, patting, the other arm propping it up. What it pats is NOT drawn",
+  "alert": "Reared up as tall as it goes, both arms a little out from its sides, the front of it turned square to the viewer",
+  "swing": "Both fists lifted together high over its back, the body stretched up under them",
+  "attack": "Both fists brought down together in front of it, the whole back bent over the blow",
+  "sweep": "One huge arm swung flat across the front of it at full reach, the body twisted after it",
+  "death": "Sunk down in one low heap with its arms lying out in front of it, still one piece",
+},
+"under-rower": {
+  "idle": "Standing slack with his arms hanging and his face turned up, as if at something passing over his head",
+  "look-up": "The head bent right back and one arm beginning to rise, the fingers opening",
+  "hold": "Both arms straight up over his head at full stretch, all the fingers hooked over the edge of something and gripping, the body hanging from them. What he holds is NOT drawn",
+  "alert": "The face brought down and turned square to the viewer, both hands coming up in front of him, open",
+  "swing": "One arm drawn back behind him with the big hand open, the body turned away after it",
+  "attack": "Thrown forward with both arms at full reach, both hands closing as if on a coat collar. Nobody and nothing is drawn in his hands",
+  "death": "Lying on his back with his arms out wide and both hands open at last, the face turned up",
+},
+"candle-eater": {
+  "idle": "Standing low on all fours, side-on, the blind face turned up and the nose lifted",
+  "alert": "Facing the viewer with its head pushed forward and its mouth a little open, one big hand lifted and spread, feeling the air",
+  "dig": "Braced on its hind feet, both great hands thrown forward and raking back. What it digs is NOT drawn",
+  "feed": "Sitting back on its haunches with both hands cupped to its mouth, chewing. What it eats is NOT drawn, and there is no candle, no flame and no light",
+  "rest": "Curled up tight with its big hands folded over its nose",
+  "attack": "Reared up on its hind legs and reaching, both great hands spread, the mouth wide open",
+},
+"badger": {
+  "idle": "Standing low and square, the head down and swinging a little to one side, nosing",
+  "alert": "Head up and drawn back into the shoulders, the hair on its back risen, facing the viewer and giving no ground",
+  "feed": "Head right down, digging and eating, one forepaw scraping",
+  "rest": "Asleep on its back, all four paws loose and the big claws showing",
+  "attack": "A short heavy lunge, low to the ground, mouth wide open to bite at the height of an ankle",
+  "hold": "Braced back on all four feet with its jaws clamped shut on something at knee height and its whole weight hanging from the grip. The leg it has hold of is NOT drawn",
+},
+"old-badger": {
+  "idle": "Standing low and square, the head down and swinging a little to one side, nosing",
+  "alert": "Head up and drawn back into the shoulders, the hair on its back risen, facing the viewer and giving no ground",
+  "feed": "Head right down, digging and eating, one forepaw scraping",
+  "rest": "Asleep on its back, all four paws loose and the big claws showing",
+  "attack": "A short heavy lunge, low to the ground, mouth wide open to bite at the height of an ankle",
+  "hold": "Braced back on all four feet with its jaws clamped shut on something at knee height and its whole weight hanging from the grip. The leg it has hold of is NOT drawn",
+},
+"the-tall-stag": {
+  "idle": "Standing tall and side-on, the head high, looking straight at the viewer",
+  "alert": "Head flung up to its full height, nostrils wide, one forefoot lifted, the whole neck swollen and dark",
+  "stand-at-bay": "Turned square to face the viewer with his hindquarters crowded back under him, the head going down and the full spread of antlers coming level: nowhere left to go",
+  "graze": "Neck reached down, grazing, the antlers tipped forward",
+  "rest": "Lying with his legs folded under him, the great head up and heavy, the eyes half shut",
+  "attack": "Driving forward head down, antlers levelled and hooking up, hind legs shoving hard behind",
+},
+"down-pony": {
+  "idle": "Standing square and sturdy, side-on, the mane hanging over most of its face",
+  "alert": "Head up and ears hard forward, looking at the viewer through its mane, weight gone back ready to turn and run",
+  "rest": "Asleep on its feet, the head hanging low, one hind foot tipped, the lip loose",
+  "attack": "Spun half away from the viewer, both hind feet lashing out behind at full stretch, the head turned back",
+},
+"rabbit": {
+  "idle": "Sitting up on its haunches, the ears tall, the forepaws hanging, nose lifted",
+  "alert": "Crouched flat and tight with the ears laid back, wide eye on the viewer, gathered to run",
+  "thump": "Standing on all fours with one long hind foot raised high behind it, about to beat the ground",
+  "rest": "Settled down round like a loaf, the ears flat, the eyes half shut",
+  "attack": "Up on its hind legs, scratching forward with both forepaws",
+},
+"buzzard": {
+  "idle": "Standing hunched, wings folded, the head bent, looking straight down at the ground",
+  "glide": "Soaring, broad wings held wide and a little raised, the fingers of the wingtips spread, the head bent down to look",
+  "landing": "Coming down with the wings held up and back and both feet reaching for the ground",
+  "attack": "Dropping feet first, talons open, wings held up in a V",
+  "rest": "Hunched right down into its own feathers, shapeless, the eyes shut",
+},
+"the-grey-dam": {
+  "idle": "Standing side-on, long and heavy, the head carried low and level, the good eye on the viewer",
+  "rest": "Lying down along the ground with her chin laid flat out in front of her over her forepaws, the good eye open",
+  "rise": "Getting up: the forelegs straightened and the hindquarters still down, the head already turned to the viewer",
+  "alert": "Facing the viewer square, the head dropped below the shoulders, lips lifted off the teeth, every bit of her weight coming forward",
+  "attack": "Coming straight in at full weight, forelegs reaching, the long jaws wide open",
+},
+"farm-pig": {
+  "idle": "Standing side-on, long in the back, one ear flopped over its eye, the snout lifted a little",
+  "look-up": "Turned to the viewer with its whole face held up, snout high, ears back, hoping",
+  "graze": "Snout right down, rooting, one forefoot planted ahead",
+  "rest": "Flat out on its side asleep, legs straight, the ear over its face",
+  "call": "All four feet stiff, the head thrown up and the mouth wide open, squealing",
+  "attack": "Head down and shoving forward hard, butting at the height of a knee",
+},
+"lake-duck": {
+  "idle": "Sitting low as it does on water, the head sunk down between the shoulders, the eye open. No water is drawn there",
+  "up": "In fast flight side-on, wings at the top of the beat, neck stretched forward",
+  "landing": "Coming down on its heels, webbed feet pushed out in front, wings cupped and braking",
+  "attack": "Neck stretched out low and straight, beak open, wings half lifted",
+  "graze": "Tipped forward, the head and neck reaching straight down and the tail in the air",
+  "rest": "Sitting with its beak laid down its own back, one eye half open",
+},
+"wet-pony": {
+  "idle": "Standing quietly side-on, its near shoulder turned to the viewer, the head a little down, water running from the mane",
+  "look-round": "The same stand, the neck bent right round to look back at the viewer over its shoulder, mild and patient",
+  "alert": "Facing the viewer, the ears laid flat, the head low, the lips drawn up off long teeth",
+  "attack": "Head and neck struck forward like a snake, the jaws open on teeth too long and pointed for a pony",
+  "sweep": "Swung round, both hind feet lashing out behind at full stretch, the wet mane flung up",
+},
+"beater": {
+  "idle": "Standing with the staff grounded in one hand, the other arm held out sideways, feeling for the next man in a line without looking. The next man is NOT drawn",
+  "knock": "Side-on, the staff held in both hands at head height and rapped against something in front of him. The tree is NOT drawn",
+  "listen": "Leaning sideways with his ear pressed flat to something upright and one hand up to hold it, stock still. The tree is NOT drawn",
+  "alert": "Turned to the viewer, his head on one side, the staff brought up level across him in both hands",
+  "swing": "The staff drawn right back over one shoulder in both hands, the body turned away, wound up for the blow",
+  "attack": "The staff brought down hard in front of him in both hands, the back bent into it",
+  "death": "Dead, lying limp on his back, one knee fallen sideways, the staff beside him, no gore and no effects",
+},
+"master-beater": {
+  "idle": "Standing very straight, the staff grounded beside him, his head turned along a line of men, counting them under his breath. The men are NOT drawn",
+  "knock": "Side-on, the staff lifted in both hands and its brass end rapped hard against something in front of him. The tree is NOT drawn",
+  "hold-up-a-hand": "One hand held straight up flat over his head for silence, the staff still in the other, his face turned aside, listening",
+  "alert": "Turned to the viewer, chin up, the staff levelled at the viewer in one hand, brass end first",
+  "swing": "The staff drawn right back over one shoulder in both hands, the body turned away, wound up for the blow",
+  "attack": "The staff brought down hard in front of him in both hands, the back bent into it",
+  "death": "Dead, lying limp on his back, one knee fallen sideways, the staff beside him, no gore and no effects",
+},
+"netman": {
+  "idle": "Sitting on his heels, the net gathered over one arm, looking steadily at a gap far off to one side",
+  "mend-the-net": "Sitting on his heels with a fold of the net pulled tight across his knees, a flat wooden needle in his fingers, his head bent close to it",
+  "throw-the-net": "Up on his feet with one great swing of both arms, the net just leaving his hands and opening in front of him, small, no wider than he is tall, all of it inside the cell",
+  "alert": "Risen half up from his heels, the net bunched ready in both fists at his hip, face to the viewer",
+  "swing": "A bunched end of the net with its lead weights hanging drawn back past his shoulder in both hands",
+  "attack": "The weighted end of the net swung round in front of him at full reach, the lead weights leading",
+  "death": "Dead, lying limp on his back, one knee fallen sideways, the net heaped beside him, no gore and no effects",
+},
+"the-huntsman": {
+  "idle": "Standing long and easy, one hand on the strap of his horn, his head bent to look at the ground in front of him",
+  "read-the-print": "Down on one knee, two fingers pressed lightly to the ground, his face lifted to look away along the line of a track. The print is NOT drawn",
+  "blow-the-horn": "Standing with his head back and the horn at his mouth in one hand, the other hand resting on the hilt at his belt",
+  "alert": "Turned to the viewer, the short sword drawn and held low and level at his side, his weight on the front foot, in no hurry",
+  "swing": "The short sword drawn back at the height of his hip, the other hand reaching out to take hold, one long step begun",
+  "attack": "A long low stride, the short sword driven forward and up underhand at full reach, the free hand flat out in front",
+  "death": "Dead, lying limp on his back, one knee fallen sideways, the short sword beside him, no gore and no effects",
+},
+"mound-keeper": {
+  "idle": "Standing very straight, his arms a little out from his sides and the hands half closed round nothing",
+  "lie-in-state": "Lying flat on his back, straight as a plank, heels together, both hands arranged on his chest as if round the grip of something. What they hold is NOT drawn",
+  "rise": "Sitting up from lying flat, the back quite straight, the legs still out along the ground, the head turned to the viewer",
+  "alert": "Facing the viewer square, both hands lifted open at the height of his chest, the head lowered",
+  "swing": "Both arms raised high over his head together, fists closed, the back arched, wound up for the blow",
+  "attack": "Both fists brought down together in front of him with all his weight, one foot stepped forward",
+  "death": "Dead, lying limp on his back, no longer straight, one arm flung out, no gore and no effects",
+},
+"black-mound-keeper": {
+  "idle": "Standing very straight, his arms a little out from his sides and the hands half closed round nothing",
+  "lie-in-state": "Lying flat on his back, straight as a plank, heels together, both hands arranged on his chest as if round the grip of something. What they hold is NOT drawn",
+  "rise": "Sitting up from lying flat, the back quite straight, the legs still out along the ground, the head turned to the viewer",
+  "alert": "Facing the viewer square, both hands lifted open at the height of his chest, the head lowered",
+  "swing": "Both arms raised high over his head together, fists closed, the back arched, wound up for the blow",
+  "attack": "Both fists brought down together in front of him with all his weight, one foot stepped forward",
+  "death": "Dead, lying limp on his back, no longer straight, one arm flung out, no gore and no effects",
+},
+"hauler": {
+  "idle": "Standing with his weight forward and his arms hanging, his head down, waiting for the word",
+  "lean": "Bent far forward from the ankles, one leg driven out straight behind him, both fists closed on the rope at his chest, pulling with everything he has. What he pulls is NOT drawn",
+  "show-the-palms": "Standing with both hands turned up in front of him, looking down at his clean palms",
+  "alert": "Facing the viewer, shoulders dropped, a bight of the short rope taken up in both fists, leaning in to come on",
+  "swing": "A doubled length of thick rope drawn back past his shoulder in both fists",
+  "attack": "The doubled rope swung round hard across the front of him at full reach, his whole weight falling in after it",
+  "death": "Dead, lying limp on his face, one arm under him, no gore and no effects",
+},
+"head-hauler": {
+  "idle": "Standing at the front of nobody, leaning a little, one hand feeling for the knife on its string",
+  "lean": "Bent far forward from the ankles, one leg driven out straight behind him, both fists closed on the rope at his chest, pulling with everything he has. What he pulls is NOT drawn",
+  "cut-the-rope": "Drawn right up to his full height for the first time, the small knife in one fist and the cut end of a rope falling from the other",
+  "alert": "Facing the viewer with his head up, the knife held low in one hand, a bight of rope wound round the other fist",
+  "swing": "A doubled length of thick rope drawn back past his shoulder in both fists",
+  "attack": "The doubled rope swung round hard across the front of him at full reach, his whole weight falling in after it",
+  "death": "Dead, lying limp on his face, one arm under him, no gore and no effects",
+},
+"bench-man": {
+  "idle": "Squatting on his heels, forearms on his knees, looking straight down past his own toes. The edge is NOT drawn. One stone the size of a loaf hangs in his hand",
+  "choose-a-stone": "Squatting, turned to one side, one stone the size of a loaf weighed up and down in his hand",
+  "let-it-go": "Squatting, leaning out with both arms straight in front of him and the hands just opened, a stone the size of a loaf falling a hand's breadth below them",
+  "alert": "Stood up off his heels, stooped, facing the viewer, a stone the size of a loaf held in one hand at his hip",
+  "swing": "One arm drawn right back behind his head with the stone in the hand, the other arm out for balance",
+  "attack": "The stone brought over and down in his fist at full reach, the body bent after it",
+  "death": "Dead, lying limp on his back, one knee fallen sideways, the stone beside him, no gore and no effects",
+},
+"the-quarry-master": {
+  "idle": "Standing heavily with the long bar grounded beside him in one fist and the folding rule in the other hand, considering the viewer's height and breadth",
+  "sight-along-the-wall": "Side-on, bent a little forward with one eye shut, the rule held out straight at arm's length to look along it, the bar in the crook of his other arm. The wall is NOT drawn",
+  "rise": "Coming up off one knee, one great hand pushed down flat on his thigh, the bar planted in front of him to lift himself by, dust running off his shoulders",
+  "alert": "Turned square to the viewer, the rule put through his belt and the bar taken up across him in both hands",
+  "swing": "The long bar drawn right back level behind him in both hands, the heavy body turned away from the hips",
+  "attack": "The bar swung round flat at the height of a man's ribs at full reach, both arms straight",
+  "death": "Dead, lying limp on his back, one knee fallen sideways, the bar beside him, no gore and no effects",
+},
+"the-old-farmer": {
+  "idle": "Standing bow-legged and solid, thumbs in the armholes of his outer waistcoat, looking straight at the viewer with the whole of his attention",
+  "talk": "Facing the viewer, one thick finger held up, the other hand wiping something out with his sleeve",
+  "brush-a-pig": "Leaning far over from the waist as if over a low wall, a stiff brush in one hand scrubbing at something just below, the other hand holding it steady. The pig and the wall are NOT drawn",
+  "count-the-jaws": "Side-on, one arm out at chest height with the finger pointing, counting along a row. What he counts is NOT drawn",
+  "shake-the-blanket": "Both arms thrown up and out in front of him, a thick blanket snapped out flat from his two fists, all of it inside the cell",
+  "sit-at-the-table": "Sitting upright facing the viewer, both forearms laid along in front of him, looking down an empty length of something. The table and the chair are NOT drawn",
+  "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
+},
+"the-weaver": {
+  "idle": "Standing narrow and straight, hands folded in front of her, her eyes on what the viewer is wearing",
+  "talk": "One arm reached out toward the viewer, finger and thumb closed lightly together as if on the edge of a sleeve, her head bent to look at it",
+  "cut-the-nettles": "Bent forward, one bare arm gathering a bunch of something tall in against her, a small sickle in the other hand drawn through it low down. The nettles are NOT drawn",
+  "work-the-loom": "Sitting with her back three-quarters to the viewer, both hands held out level in front of her throwing something from one to the other, one foot pressed down. The loom and the bench are NOT drawn",
+  "set-out-acorns": "Crouched on her heels, reaching out and down to put one acorn in place with finger and thumb, more in the palm of the other hand",
+  "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
+},
+"the-young-farmer": {
+  "idle": "Standing with his arms held a little away from his sides, his face turned off past the viewer toward something behind",
+  "talk": "Half turned to the viewer, one burnt hand held up flat at the height of his waist, showing how high something was",
+  "fill-the-bucket": "Bent forward pouring from one wooden bucket held in both hands, carefully, though there is no need. What he pours into is NOT drawn",
+  "up-the-ladder": "Both feet on one level a little apart, one knee bent up as if on a rung, one arm reached high above his head to pick something, a basket hung on the other arm. The ladder and the tree are NOT drawn",
+  "change-the-flowers": "Down on one knee, a small bunch of plain field flowers in one hand, the other hand out low, smoothing water with its fingers. The trough is NOT drawn",
+  "watch-the-window": "Sitting forward with his elbows on his knees and his chin on his joined fists, staring straight out ahead. What he sits on is NOT drawn",
+  "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
+},
+"the-widow": {
+  "idle": "Standing small and straight with her feet apart, one hand resting on the billhook at her belt, watching the viewer",
+  "talk": "Facing the viewer, one hand holding up the horn on its cord, the other pointing away to one side",
+  "pick-the-grubs": "Bent over from the waist, picking something tiny off at knee height with finger and thumb, a small jar held in the other hand. The plants are NOT drawn",
+  "set-the-pans": "Stooping to put a wide shallow pan down on the ground with both hands, exactly, her head on one side to see that it is straight",
+  "grind-the-billhook": "Standing with one foot pressing down on a treadle, the billhook held flat out in front of her in both hands, leaning on it. The grindstone and the treadle are NOT drawn",
+  "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
+},
+"the-smith": {
+  "idle": "Standing big and quiet with his arms hanging and his hands open",
+  "talk": "Facing the viewer, leaning down a little, one hand held out low and flat as if to keep the noise down",
+  "turn-a-shoe": "Side-on, one arm out holding a horseshoe in a pair of tongs, the other arm raised with a short hammer, about to strike. The anvil is NOT drawn",
+  "oil-the-tongs": "Standing with a long pair of tongs held across him in one hand, drawing a rag slowly down it with the other",
+  "stand-cap-in-hand": "Standing with his feet together, his round leather cap held in both hands in front of him, his head bowed, touching nothing",
+  "hold-the-tray": "Holding a shallow wooden tray out level toward the viewer on both hands, nails and hinges on it and one bent spoon",
+  "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
+},
+"the-baker": {
+  "idle": "Standing with floury hands on her hips and her shoulders round, her head tilted, tired and pleased",
+  "talk": "Grinning at the viewer with one hand held up, showing her broad thumb",
+  "work-the-peel": "Side-on, leaning far forward with both arms out, sliding a long flat wooden shovel in front of her at waist height, drawn short so that it fits. The oven is NOT drawn",
+  "sit-shoes-off": "Sitting low with her bare feet stretched out in front of her and her shoes beside her, eating a crust held in one hand. The step is NOT drawn",
+  "sell-the-loaves": "Standing with a round loaf held out to the viewer in one hand and two more in the crook of the other arm. The trestle and the cloth are NOT drawn",
+  "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
+},
+"the-lamplighter": {
+  "idle": "Standing tall and tidy with his hands clasped behind him, gazing at a point a little above the viewer's head",
+  "talk": "Facing the viewer, one long hand up with the fingers spread, counting something off, his eyes still a little too high",
+  "trim-the-wick": "Bent over close, a pair of very small scissors in one hand, the end of a wick held up between finger and thumb of the other. The lamp is NOT drawn",
+  "up-the-ladder": "One foot higher than the other as if on two rungs, one hand holding on in front of him, the other reached up to open something small above his head. The ladder, the post and the lamp are NOT drawn",
+  "prop-the-flower": "Stooped, both hands cupped upright round something tall and thin, just letting go of it to see if it will stand. The flower is NOT drawn",
+  "ask-after-lamps": "Bending politely toward the viewer from the waist, one hand on his chest and the other held out open",
+  "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
+},
+"the-boat-keeper": {
+  "idle": "Standing short and square with her feet wide apart as if the ground might move, her arms folded",
+  "talk": "Her body to the viewer and her face turned away to one side, looking off a long way, one hand held up with four fingers spread",
+  "splice-a-rope": "Sitting with her legs hanging straight down, a short thick rope across her lap, working one strand through another with her thumbs. What she sits on is NOT drawn",
+  "scrape-an-oar": "Sitting bent forward, an oar laid slanting across her knees and drawn short so that it fits, dragging a scraper toward her along it, her face lifted from it to look up. The bench is NOT drawn",
+  "look-out-over-it": "Standing on her toes with one hand flat over her brow, leaning out, looking for something very far off",
+  "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
+},
+"the-islander": {
+  "idle": "Standing with a pair of old garden shears hanging in one hand, the other hand half lifted, his mouth a little open, not sure how to begin",
+  "talk": "Facing the viewer, one hand out and patting the air, getting a few words out one at a time",
+  "weed-one-row": "Down on both knees, bent forward, pulling something up with one hand, the other hand flat to the ground. The plants are NOT drawn",
+  "scrub-the-step": "Down on both knees with a wooden scrubbing brush pushed out in front of him in both hands. The step and the bucket are NOT drawn",
+  "sit-with-room": "Sitting well over to one side with his hands on his knees and an empty space left next to him, looking straight ahead. The seat is NOT drawn",
+  "sit-at-supper": "Sitting upright, a spoon in one hand, looking across at the place in front of him where nobody is. The table and the chair are NOT drawn",
+  "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
+},
+"the-ginger-cat": {
+  "idle": "Standing square, thick-necked, looking at the viewer as if the viewer were late",
+  "lie-in-the-sun": "Lying flat along on his belly with all four feet hanging straight down either side, one eye open a slit. The wall is NOT drawn",
+  "wait": "Sitting upright with his feet together and his tail round them, looking up at the same spot, being no trouble",
+  "hunt": "Flat to the ground, chin down, haunches bunched, only the end of the tail curled up",
+  "keep-dry": "Sitting with his back square to the viewer, wide and round, the ears just turned",
+  "arch": "Up on his toes sideways to the viewer, back arched high, every hair and the tail on end, mouth open to hiss",
+},
+"the-tabby": {
+  "idle": "Standing thin and sharp, one forepaw just lifted, looking hard at the viewer",
+  "lie-in-the-sun": "Wound up as tight as a snail, asleep, with the claws of one forepaw out",
+  "wait": "Sitting very neat and narrow, looking up at a door. The door is NOT drawn",
+  "hunt": "Crouched on all fours, nose out, staring at one low point just ahead without moving",
+  "keep-dry": "Lying folded up small with her feet under her, exactly square, eyes half shut",
+  "arch": "Up on her toes sideways to the viewer, back arched high, every hair and the tail on end, mouth open and complaining",
+},
+"the-white-cat": {
+  "idle": "Standing calm and a little stiff, looking up at the viewer's face",
+  "lie-in-the-sun": "Asleep sitting up, the head nodded forward, quite undisturbed",
+  "wait": "Sitting with her head tipped right back, looking straight up at something high above her",
+  "hunt": "Sitting up plain and square, one forepaw pressed down flat on something small. What she has caught is NOT drawn",
+  "keep-dry": "Sitting very narrow and still with all her feet together, as if between two things she is careful not to touch",
+  "arch": "Standing high on her toes, tail up, looking round the wrong way to see what the matter was",
+},
+"reiver": {
+  "idle": "Crouched low with one knee nearly on the ground, one finger held up wet to feel the wind, listening",
+  "shoulder-the-pig": "Going away bent under a load across both shoulders, his two arms up holding on to it by its ends, looking back at the viewer. What he carries is NOT drawn",
+  "drag-him-off": "Stooped and backing away, hauling something heavy along the ground by both hands, looking over his shoulder for the wall. Who he is dragging is NOT drawn",
+  "alert": "Risen into a crouch facing the viewer, the short bent blade out low in one hand, the looped end of the rope hanging from the other",
+  "swing": "The knotted end of the rope whirled back over his shoulder, the blade held in close to his ribs",
+  "attack": "Springing in low, the short bent blade slashing across in front of him at full reach, the rope hand out to grab",
+  "death": "Dead, lying limp on his side, the cap still strapped on, no gore and no effects",
+},
+"straw-man": {
+  "idle": "Standing up by itself, arms hanging too long, the head sagged over on one shoulder, straw sticking out of both cuffs",
+  "keep-the-post": "Hanging upright with both arms straight out to the sides and the feet dangling, head down on its chest, as if tied to a pole and crosspiece. The pole is NOT drawn",
+  "alert": "The sacking face lifted and turned square to the viewer, both arms slowly coming up from its sides",
+  "move-a": "Dragging itself forward, one stuffed leg slid out ahead and stiff, the other trailing",
+  "move-b": "Dragging itself forward, the other stuffed leg slid out ahead, same direction and body size",
+  "swing": "One long arm thrown right back behind it, loose from the shoulder, straw flying from the cuff, a few stalks only",
+  "attack": "One long arm come round in front at full reach like a flail, a bunch of thorn twigs sticking out of the cuff",
+  "hold": "Both arms wrapped tight round something at chest height and the whole body fallen in against it, the sacking face laid over the top. Who it has hold of is NOT drawn",
+  "death": "Fallen flat and empty: the coat burst open along its wrong buttons, the straw spilt out in a low heap, the sacking face lying on it",
+},
+// Unthank (2026-12-22)
+"the-reeve": {
+ "idle": "Standing square and upright, one hand on the ring of keys at her belt, the head bent a little to look at the viewer's boots",
+ "talk": "Facing the viewer, the chin up, one hand turned palm up and out, asking something and waiting for the answer",
+ "write": "Sitting upright with both forearms laid level in front of her, a pen in one hand held still, reading over what she has written. The chair, the table and the book are NOT drawn",
+ "pin-the-notice": "Reaching up with both hands at head height, thumbs pressed forward, squaring the corners of a paper on a post. The post and the paper are NOT drawn",
+ "sit-with-a-mug": "Sitting on the end of something with her knees together, a full mug held in both hands in her lap, looking away and not drinking. What she sits on is NOT drawn",
+ "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody"
+},
+"the-skinner": {
+ "idle": "Standing stooped, long arms hanging, his head on one side, looking the viewer up and down",
+ "talk": "Facing the viewer, one stained hand held up with finger and thumb a little apart, showing the size of something",
+ "scrape-the-hide": "Leaning forward side-on with both arms out straight, dragging a two-handled scraping blade downward in a long stroke. The hide and its frame are NOT drawn",
+ "choose-a-knife": "One arm reached up to shoulder height with an open hand, a short knife held up before his face in the other hand, turning it to the light. The wall is NOT drawn",
+ "sell-the-wire": "Standing with both hands spread flat and wide at waist height as if on a board, leaning over them toward the viewer. The trestle and what lies on it are NOT drawn",
+ "sit-with-a-mug": "Sitting hunched and alone with his long knees up and one mug in one hand, elbows on his thighs. What he sits on is NOT drawn",
+ "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody"
+},
+"the-bonesetter": {
+ "idle": "Standing neat and square with his thick forearms folded, his head tipped, looking at how the viewer stands",
+ "talk": "Facing the viewer, one finger pointing down at the viewer's knee, the other hand on his own hip",
+ "kneel-in-the-beds": "Down on both knees, bent forward, picking at something small near the ground with finger and thumb. The plants and the bed are NOT drawn",
+ "wipe-the-table": "Bent forward over one straight arm, a folded cloth under that hand, wiping hard and flat at waist height. The table is NOT drawn",
+ "look-down-a-throat": "Leaning in with both hands raised at head height as if holding a jaw open, his own head turned to look in. The other person is NOT drawn",
+ "feel-a-wrist": "Sitting forward, one hand held out low and cupped, the thumb pressing along something in it, his eyes elsewhere, listening. The other person and the seat are NOT drawn",
+ "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody"
+},
+"the-alewife": {
+ "idle": "Standing broad and quick, both hands on her hips, elbows out, already looking the viewer over",
+ "talk": "Facing the viewer, the long spoon shaken at them in one hand, the other hand on her hip",
+ "taste-the-pot": "Bent a little forward with the long spoon raised to her lips in one hand, the other hand out low over a pot. The pot is NOT drawn",
+ "ladle-it-out": "One arm reaching down and forward with the long spoon dipped, the other hand holding out a small bowl toward the viewer. The pot is NOT drawn",
+ "turn-the-fish": "Side-on, up on her toes, both arms reached above her head, turning something hung high on a wall. The wall and the fish are NOT drawn",
+ "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody"
+},
+"the-old-drover": {
+ "idle": "Standing bent with both hands on his stick, looking out from under the hat, his lips moving, counting",
+ "talk": "Leaning on the stick with one hand, the other arm swept out sideways, showing how far something stretched",
+ "sit-hat-down": "Sitting slumped back with his legs out straight and his ankles crossed, arms folded, the hat tipped right down over his face, asleep or nearly. What he sits on is NOT drawn",
+ "lean-and-watch": "Side-on, one shoulder leaned on a wall with the weight all on it and one foot crossed over the other, looking far away. The wall is NOT drawn",
+ "tell-him-wrong": "Sitting forward on the end of something, one finger jabbing down into his other open palm, the stick propped in the crook of his arm. What he sits on is NOT drawn",
+ "turn-the-harmonica": "Sitting bent over with his elbows on his knees, a small harmonica held in the fingertips of both hands, turning it over and looking at it. What he sits on is NOT drawn",
+ "play": "Sitting upright with the harmonica at his mouth, both hands cupped round it, elbows out, his head bent to it. What he sits on is NOT drawn"
+},
+"the-wright": {
+ "idle": "Standing with her weight on one leg, rapping the knuckles of one hand on something at her side and her head turned to listen to it. What she raps is NOT drawn",
+ "talk": "Facing the viewer, both hands held up flat and a long way apart, showing the length of a timber",
+ "pace-it-out": "In the middle of one very long measured stride, looking straight down at her feet and frowning, one hand out flat for balance",
+ "bend-to-the-model": "Bent right over at the waist with her face close down, drawing out something very small between finger and thumb. The bench and the model are NOT drawn",
+ "peg-the-trestle": "Crouched on her heels, one hand holding a wooden peg low in front of her and the heel of the other hand knocking it in. The trestle is NOT drawn",
+ "swing-the-mallet": "Seen from behind and to one side, a heavy wooden mallet raised in both hands over her shoulder, all her mind on the work, not looking round",
+ "draw-in-the-ale": "Sitting, leaning on one elbow, one fingertip drawing a line out in front of her at table height. The table and the seat are NOT drawn"
+},
+"the-grey-dog": {
+ "idle": "Standing side-on, four square, head level, ears up",
+ "lie-and-watch": "Lying flat on its belly with its chin down on its forepaws, eyes open and both ears standing up",
+ "look-up": "Lying on its belly with the head lifted high and turned away to look far off, ears hard forward",
+ "sit": "Sitting upright on its haunches, front legs straight, mouth a little open",
+ "bark": "Standing braced with the front feet wide and the head thrown up, jaws open in a bark, hackles raised",
+ "rest": "Curled up asleep on its side, nose under its tail, eyes closed"
+},
+"the-black-dog": {
+ "idle": "Standing side-on, light on its feet, head up, the tail out level",
+ "lie-and-watch": "Lying on its belly with the head up and the forepaws crossed, looking at the viewer",
+ "nose-the-hand": "Standing with the neck stretched forward and up and its nose pushed out into somebody's hand, tail low and moving. The hand is NOT drawn",
+ "sit": "Sitting upright on its haunches with its head tipped hard to one side, looking up",
+ "bark": "Crouched low in front with the hindquarters up, the head forward, jaws open in a bark, hackles raised",
+ "rest": "Stretched out asleep flat on its side, legs loose, eyes closed"
+},
+// THE NORTH ROAD AND GOODLEAVE (2026-12-22): what each does is gaze.ts, tollmen.ts, goodleave.ts.
+"gaze-hound": {
+  idle: "Standing easy, side-on, the head carried high on a long neck, the tail hanging low",
+  watch: "Side-on and checked in mid-step with one forefoot lifted, the body pointing across the picture and only the head turned to look straight at the viewer, mouth shut, perfectly steady: circling somebody and not taking its eyes off them",
+  alert: "Turned to face the viewer, the head dropped level with the shoulders, the long back arched and the hindquarters gathered under it, about to run",
+  attack: "At full stretch off the ground, forelegs reaching, the long jaws open in the bite",
+},
+"the-pale-courser": {
+  idle: "Standing square on all four feet, tall, side-on, the head carried high and level, not a foot out of place",
+  watch: "Standing on all four feet as still as a carving, the whole body side-on and the head low and level, turned to the viewer: nothing about it moves but the pale eyes",
+  alert: "Turned to face the viewer, the head dropped level with the scarred chest, the long back arched and the hindquarters gathered under it, about to run",
+  attack: "At full stretch off the ground, forelegs reaching, the long jaws open in the bite",
+},
+"hookman": {
+  idle: "Standing with his weight on one leg, both hands on the pole, the hook held low in front of him near the ground",
+  "look-down-the-road": "Standing with the pole slanting back over his shoulder in one hand, the other hand up to shade his eyes, leaning out sideways to look far off past the viewer for somebody",
+  alert: "Squared up to the viewer, feet wide, the pole held level across the front of him in both hands with the hook coming forward, keeping its length between you",
+  "take-hold": "Leaning hard back on his heels, both arms straight, hauling on the pole with the hook at the far end of it caught fast in something and pulled tight. The thing the hook has hold of is NOT drawn",
+  swing: "The pole drawn back past his hip in both hands, the body twisted away, wound up for the blow",
+  attack: "Lunging forward on a bent front knee, both hands driving the pole out low and level at full reach, hook first",
+},
+"the-old-hookman": {
+  idle: "Standing bent, leaning on the slanting pole with both hands high on it and his cheek near it, in no hurry at all",
+  watch: "Stooped forward with the pole trailing low in one hand and his head hung down, looking at the ground just in front of the viewer, at the viewer's feet, and working the fingers of the other hand",
+  alert: "Squared up low, the knees bent, the pole held level across the front of him in both hands with the hook hanging a hand off the ground",
+  "take-hold": "Sitting back on his heels, both arms straight, drawing in the pole hand over hand with the hook at the far end of it caught fast in something and pulled tight. The thing the hook has hold of is NOT drawn",
+  swing: "The pole drawn back low behind him, the body turned away, wound up for a sweep at the legs",
+  attack: "The pole swept round low and flat at full reach, hook leading, at the height of a man's shins, his back bent over it",
+},
+"the-bridge-holder": {
+  idle: "Standing square and planted with both feet wide, the pole grounded upright beside him in one fist, as if he had been built there",
+  "ask-the-toll": "The pole held out level at arm's length in one hand like a bar across a way, the other arm out toward the viewer with one thick finger pointing at the viewer's belongings",
+  alert: "Turned square to the viewer with his chin down and the pole taken up in both fists across his chest",
+  swing: "The pole heaved up over his shoulder in both fists, his weight gone back on the rear foot, wound up for the blow",
+  attack: "One great step forward and all of him behind it, the butt of the pole driven straight out in both fists as if he were setting a post",
+  sweep: "The pole swung flat right round the body at the height of the ribs, arms at full reach, the coats swinging out after it",
+},
+"lodger": {
+  idle: "Standing with his feet together and his hands held a little out in front of him, his head on one side, as if he had just got up and did not know the room",
+  "smooth-the-blanket": "Bent over at the waist with both palms held out flat and low in front of him, smoothing and patting a bed that is not there. No bed and no blanket are drawn there",
+  rise: "Sitting up from lying flat, the back straight and stiff, legs still out along the ground, one hand behind him pushing up",
+  alert: "Head up and face straight at the viewer, both arms lifted and stretched out at the viewer, the fingers wide",
+  swing: "Both arms drawn back and up beside his head, the fingers hooked, the thin body leaning back before it falls forward",
+  attack: "Falling forward onto the viewer with both hands clutching together at chest height, hauling something toward him, the mouth open to bite",
+  death: "Dead, lying limp on its back, the legs folded crooked and one arm across the chest, no gore and no effects",
+},
+"the-landlord": {
+  idle: "Standing broad and upright with one thumb in his waistcoat pocket, his head a little bent, his lips moving",
+  "count-heads": "One arm out with the finger pointing down, counting along a row at about knee height, the other hand up behind his ear at the pencil. Nothing is drawn where he points",
+  rise: "Sitting up from lying flat, the back straight and stiff, legs still out along the ground, one fist raised to knock on wood",
+  alert: "Turned square to the viewer with his head thrown up, one finger pointing straight at the viewer: one too many",
+  swing: "One fist drawn right back behind his head, the other hand out in front to take hold, wound up for the blow",
+  attack: "A long step in, one hand gripping at collar height and the other fist brought down hard over it",
+  death: "Dead, lying limp on its back, the shoes turned out and one arm flung wide, no gore and no effects",
+},
+"door-tier": {
+  idle: "Standing stooped, a short loop of cord between his two hands at the waist, his fingers working at it, his head turned to look past the viewer",
+  "tie-the-way": "Half turned from the viewer, both arms up at head height and wide apart with the cord drawn tight between his fists, pulling a knot closed. What he is tying it to is NOT drawn",
+  alert: "Facing the viewer, crouched with the feet apart, a short cord stretched tight between his two fists in front of his chest",
+  "pay-out-the-cord": "Backing away, his body turned to go and his face still to the viewer, one arm behind him feeling the way, cord running out short from the coil in his other hand",
+  swing: "One arm drawn back over the shoulder with a knotted end of cord hanging from the fist, wound up to strike",
+  attack: "The knotted cord's end brought down and across in front of him at full reach, the iron spike held in the other fist",
+},
+"the-first-tier": {
+  idle: "Standing upright and wide, arms hanging, a heavy coil on each, one palm turned out, not hurrying",
+  "tie-the-way": "Down on one knee, both hands low in front of him drawing two cords tight across each other. What he is tying them to is NOT drawn",
+  alert: "Facing the viewer with his feet planted, both arms opened wide with a cord stretched from fist to fist across his chest, filling the way",
+  "pay-out-the-cord": "Walking backwards, upright, one coil running short off his arm through his lowered hand, his face to the viewer",
+  swing: "Turned side-on with a doubled cord held short in both fists up beside his ear, wound up to strike",
+  attack: "Both fists brought down together and forward, the doubled cord looped between them to go over a head, his shoulder driving in behind",
+},
+"the-bellman": {
+  idle: "Standing very upright, small and neat, heels together, hands at his sides, his head on one side",
+  listen: "Turned three-quarters away from the viewer, bent forward from the waist, one big hand cupped behind his ear, stock still",
+  ring: "Both arms stretched right up over his head, fists closed one above the other on a rope, up on his toes and about to haul down with all his weight. The bell and the rope above his hands are NOT drawn, only the grip and the reach",
+  alert: "Jerked round to face the viewer, shoulders up, both hands snatched up in front of his chest, about to run for it",
+  swing: "A short rope's end drawn back over his shoulder in one hand, the other hand held out flat to keep somebody off",
+  attack: "Flinging himself forward with the rope's end lashed down in one hand and the other hand clawing, his face turned aside",
+},
+"the-alderman": {
+  idle: "Standing upright and heavy in the long gown, the mace grounded in front of him with both hands folded on its head",
+  "keep-the-seat": "Sitting bolt upright facing the viewer squarely, thighs level, knees apart and feet flat, the mace lying across his knees with a hand on each end of it, looking down at the viewer. THE CHAIR IS NOT DRAWN: only his body in the shape of sitting, in empty space",
+  "stand-from-the-throne": "Half risen out of sitting, facing the viewer squarely, leaning forward with the knees bent, one hand pressed down on an arm of a chair that is NOT drawn, the mace taken up in the other",
+  call: "Standing with the mace held up high over his head in one hand and the other arm thrown out to the side, his mouth open, calling others in to him",
+  alert: "Standing square to the viewer, chin up, the mace held across his body in one hand and the other hand raised flat at the viewer to forbid",
+  swing: "The mace raised high behind his head in both hands, his back arched, wound up for the blow",
+  attack: "The mace brought straight down in front of him in both hands as if onto a table, the body bent over it",
+  sweep: "The mace swung flat across the body at full reach in one hand, the gown thrown out after it",
+},
 // THE WOOD SLOTH (rome, 2026-10-21): it lives on the ground, never hangs, and
 // its claws are SHORT and the same size in every cell - they kept coming back a
 // different length each frame. It walks on the two short lines like every animal.
@@ -1029,6 +1567,76 @@ const BIRD_SHEETS = {
 // wrong one out of sixteen lists, which is how eight drawn sheets lost a real
 // cell. Restored, with hit gone instead.
 const REDRAW = {
+  // THE SIX PLACES OFF THE NORTH ROAD (2026-12-23): thirty-three creatures, death last; nine
+  // people and three cats, whom nothing can kill, with a frame for each thing they do.
+  "fallow-doe": ["idle", "alert", "rest", "graze", "move-a", "move-b", "attack", "death"],
+  "white-doe": ["idle", "alert", "rest", "graze", "move-a", "move-b", "attack", "death"],
+  "red-squirrel": ["idle", "alert", "bury", "graze", "rest", "move-a", "move-b", "attack", "death"],
+  "thornback": ["idle", "alert", "bristle", "graze", "rest", "move-a", "move-b", "attack", "death"],
+  "long-hare": ["idle", "alert", "snatch-escape", "feed", "rest", "move-a", "move-b", "attack", "death"],
+  "the-chalk-man": ["idle", "lie-on-the-hill", "alert", "move-a", "move-b", "swing", "attack", "sweep", "death"],
+  "slough": ["idle", "lurk", "alert", "rest", "move-a", "move-b", "attack", "hold", "death"],
+  "heaper": ["idle", "pat-the-dam", "alert", "move-a", "move-b", "swing", "attack", "sweep", "death"],
+  "under-rower": ["idle", "look-up", "hold", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "candle-eater": ["idle", "alert", "dig", "feed", "rest", "move-a", "move-b", "attack", "death"],
+  "badger": ["idle", "alert", "feed", "rest", "move-a", "move-b", "attack", "hold", "death"],
+  "old-badger": ["idle", "alert", "feed", "rest", "move-a", "move-b", "attack", "hold", "death"],
+  "the-tall-stag": ["idle", "alert", "stand-at-bay", "graze", "rest", "move-a", "move-b", "attack", "death"],
+  "down-pony": ["idle", "alert", "graze", "rest", "move-a", "move-b", "attack", "death"],
+  "rabbit": ["idle", "alert", "thump", "graze", "rest", "move-a", "move-b", "attack", "death"],
+  "buzzard": ["idle", "up", "glide", "landing", "attack", "feed", "rest", "death"],
+  "the-grey-dam": ["idle", "rest", "rise", "alert", "feed", "move-a", "move-b", "attack", "death"],
+  "farm-pig": ["idle", "look-up", "graze", "rest", "call", "move-a", "move-b", "attack", "death"],
+  "lake-duck": ["idle", "up", "glide", "landing", "attack", "graze", "rest", "death"],
+  "wet-pony": ["idle", "look-round", "alert", "move-a", "move-b", "attack", "sweep", "death"],
+  "beater": ["idle", "knock", "listen", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "master-beater": ["idle", "knock", "hold-up-a-hand", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "netman": ["idle", "mend-the-net", "throw-the-net", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "the-huntsman": ["idle", "read-the-print", "blow-the-horn", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "mound-keeper": ["idle", "lie-in-state", "rise", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "black-mound-keeper": ["idle", "lie-in-state", "rise", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "hauler": ["idle", "lean", "show-the-palms", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "head-hauler": ["idle", "lean", "cut-the-rope", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "bench-man": ["idle", "choose-a-stone", "let-it-go", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "the-quarry-master": ["idle", "sight-along-the-wall", "rise", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "the-old-farmer": ["idle", "talk", "move-a", "move-b", "brush-a-pig", "count-the-jaws", "shake-the-blanket", "sit-at-the-table", "turn-the-back"],
+  "the-weaver": ["idle", "talk", "move-a", "move-b", "cut-the-nettles", "work-the-loom", "set-out-acorns", "turn-the-back"],
+  "the-young-farmer": ["idle", "talk", "move-a", "move-b", "fill-the-bucket", "up-the-ladder", "change-the-flowers", "watch-the-window", "turn-the-back"],
+  "the-widow": ["idle", "talk", "move-a", "move-b", "pick-the-grubs", "set-the-pans", "grind-the-billhook", "turn-the-back"],
+  "the-smith": ["idle", "talk", "move-a", "move-b", "turn-a-shoe", "oil-the-tongs", "stand-cap-in-hand", "hold-the-tray", "turn-the-back"],
+  "the-baker": ["idle", "talk", "move-a", "move-b", "work-the-peel", "sit-shoes-off", "sell-the-loaves", "turn-the-back"],
+  "the-lamplighter": ["idle", "talk", "move-a", "move-b", "trim-the-wick", "up-the-ladder", "prop-the-flower", "ask-after-lamps", "turn-the-back"],
+  "the-boat-keeper": ["idle", "talk", "move-a", "move-b", "splice-a-rope", "scrape-an-oar", "look-out-over-it", "turn-the-back"],
+  "the-islander": ["idle", "talk", "move-a", "move-b", "weed-one-row", "scrub-the-step", "sit-with-room", "sit-at-supper", "turn-the-back"],
+  "the-ginger-cat": ["idle", "lie-in-the-sun", "wait", "hunt", "keep-dry", "arch", "move-a", "move-b"],
+  "the-tabby": ["idle", "lie-in-the-sun", "wait", "hunt", "keep-dry", "arch", "move-a", "move-b"],
+  "the-white-cat": ["idle", "lie-in-the-sun", "wait", "hunt", "keep-dry", "arch", "move-a", "move-b"],
+  "reiver": ["idle", "shoulder-the-pig", "drag-him-off", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "straw-man": ["idle", "keep-the-post", "alert", "move-a", "move-b", "swing", "attack", "hold", "death"],
+  // UNTHANK'S PEOPLE AND DOGS (2026-12-22, unthank.ts). Nothing can fight or kill them, so no
+  // blow and no death: a frame for each thing the game says they are doing, room by room.
+  "the-reeve": ["idle", "talk", "move-a", "move-b", "write", "pin-the-notice", "sit-with-a-mug", "turn-the-back"],
+  "the-skinner": ["idle", "talk", "move-a", "move-b", "scrape-the-hide", "choose-a-knife", "sell-the-wire", "sit-with-a-mug", "turn-the-back"],
+  "the-bonesetter": ["idle", "talk", "move-a", "move-b", "kneel-in-the-beds", "wipe-the-table", "look-down-a-throat", "feel-a-wrist", "turn-the-back"],
+  "the-alewife": ["idle", "talk", "move-a", "move-b", "taste-the-pot", "ladle-it-out", "turn-the-fish", "turn-the-back"],
+  "the-old-drover": ["idle", "talk", "move-a", "move-b", "sit-hat-down", "lean-and-watch", "tell-him-wrong", "turn-the-harmonica", "play"],
+  "the-wright": ["idle", "talk", "move-a", "move-b", "pace-it-out", "bend-to-the-model", "peg-the-trestle", "swing-the-mallet", "draw-in-the-ale"],
+  "the-grey-dog": ["idle", "lie-and-watch", "look-up", "sit", "bark", "move-a", "move-b", "rest"],
+  "the-black-dog": ["idle", "lie-and-watch", "nose-the-hand", "sit", "bark", "move-a", "move-b", "rest"],
+  // THE NORTH ROAD AND GOODLEAVE (2026-12-22), eleven new sheets, death last. Each spare cell
+  // is that creature's own odd thing. "swing" is the wind-up of the "attack" after it, as the
+  // digger's. The Alderman never walks: he sits, he stands, he calls.
+  "gaze-hound": ["idle", "watch", "alert", "rest", "feed", "move-a", "move-b", "attack", "death"],
+  "the-pale-courser": ["idle", "watch", "alert", "rest", "feed", "move-a", "move-b", "attack", "death"],
+  "hookman": ["idle", "look-down-the-road", "alert", "move-a", "move-b", "take-hold", "swing", "attack", "death"],
+  "the-old-hookman": ["idle", "watch", "alert", "move-a", "move-b", "take-hold", "swing", "attack", "death"],
+  "the-bridge-holder": ["idle", "ask-the-toll", "alert", "move-a", "move-b", "swing", "attack", "sweep", "death"],
+  "lodger": ["idle", "smooth-the-blanket", "rise", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "the-landlord": ["idle", "count-heads", "rise", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "door-tier": ["idle", "tie-the-way", "alert", "move-a", "move-b", "pay-out-the-cord", "swing", "attack", "death"],
+  "the-first-tier": ["idle", "tie-the-way", "alert", "move-a", "move-b", "pay-out-the-cord", "swing", "attack", "death"],
+  "the-bellman": ["idle", "listen", "ring", "alert", "move-a", "move-b", "swing", "attack", "death"],
+  "the-alderman": ["idle", "keep-the-seat", "stand-from-the-throne", "call", "alert", "swing", "attack", "sweep", "death"],
   // THE CAVE UNDER THE WOOD (mig 409, 2026-11-24): eleven new sheets, death last. HAND-BUILT
   // off the hush's, the capercaillie's and the strand thief's prompts: output/imagegen/<id>-prompt.txt.
   "cave-cougar": ["idle", "lurk", "alert", "move-a", "move-b", "attack", "feed", "rest", "death"],
@@ -1247,7 +1855,75 @@ try { cache = JSON.parse(fs.readFileSync(CACHE, "utf8")); } catch {}
 //
 // So an entry here wins over D1 until its migration ships. DELETE THE ENTRY the
 // moment it does, or this quietly becomes the thing that overrides live prose.
+const NOT_ON_PROD = new Set(["the-reeve", "the-skinner", "the-bonesetter", "the-alewife", "the-old-drover", "the-wright", "the-grey-dog", "the-black-dog", "gaze-hound", "the-pale-courser", "hookman", "the-old-hookman", "the-bridge-holder", "lodger", "the-landlord", "door-tier", "the-first-tier", "the-bellman", "the-alderman",
+  "fallow-doe", "white-doe", "red-squirrel", "thornback", "long-hare", "the-chalk-man", "slough", "heaper", "under-rower", "candle-eater", "badger", "old-badger", "the-tall-stag", "down-pony", "rabbit", "buzzard", "the-grey-dam", "farm-pig", "lake-duck", "wet-pony", "beater", "master-beater", "netman", "the-huntsman", "mound-keeper", "black-mound-keeper", "hauler", "head-hauler", "bench-man", "the-quarry-master", "the-old-farmer", "the-weaver", "the-young-farmer", "the-widow", "the-smith", "the-baker", "the-lamplighter", "the-boat-keeper", "the-islander", "the-ginger-cat", "the-tabby", "the-white-cat", "reiver", "straw-man"]); // until migration 437
 const PENDING_DESC = {
+  // THE SIX PLACES OFF THE NORTH ROAD (2026-12-23), until migration 437
+  "fallow-doe": "A small neat deer, red-brown and spotted white along the back, with a black line down the tail that never stops moving. She has her head up more than she has it down.",
+  "white-doe": "A fallow doe, white from nose to heel, with dark eyes and a pink edge to her ears. The rest of the herd keeps a little way off from her, as if she had told them to.",
+  "red-squirrel": "Red as a brick, with a tail as long as the rest of it and tufts on its ears. It holds what it is eating in both hands.",
+  "thornback": "A boar as high as your chest, and very old, with a hawthorn bush grown up out of its back. The roots go in between the ribs. The thorns are as long as your finger, and they move when it breathes.",
+  "long-hare": "A gaunt grey hare as tall as you are, standing upright on its hind legs with its hands hanging in front of it. Its ribs show. It holds quite still, and only the nose goes.",
+  "the-chalk-man": "A plain white man with no face and no clothes, the same white all through, like something drawn. He has one hand up with the palm out. Under his feet the grass has gone.",
+  "slough": "A toad the size of a cow, caked in grey mud, with a mouth that goes all the way round. The eyes stand up on top of it like two wet stones.",
+  "heaper": "A great hunched thing of mud and black roots, with arms like tree trunks and hardly any head. It goes along slowly, patting at things with the flat of its hand to find out where they leak.",
+  "under-rower": "A drowned man, white and swollen, in what is left of a jersey, with weed in his hair and his eyes wide open. He has a boatman's hands. The lake runs out of him and does not stop.",
+  "candle-eater": "A pale bald animal as big as a dog, with great flat digging hands and no eyes, only skin where they would go. Its face is turned up, and its mouth is a little open. There is old tallow all round it.",
+  "badger": "Low, wide and grey, with a striped face and a great deal of forearm. It moves as if the ground belonged to it, and in this part of the wood it has a case.",
+  "old-badger": "Broad as a hearth, with the stripes gone yellow and both ears chewed down to the edge. It has teeth missing at the front. It has none missing at the back.",
+  "the-tall-stag": "He stands a hand higher than any deer has a right to, dark down the neck, with more points on him than you would have time to count. There is an old scar the shape of a hook on his shoulder. He is already looking at you.",
+  "down-pony": "Short in the leg and deep in the chest, the colour of wet straw, with a mane that hangs over both sides and most of its face. Nobody has ever put a rope on it.",
+  "rabbit": "A brown rabbit, sitting up. Its nose goes, and its ears go, and the rest of it is ready.",
+  "buzzard": "A broad brown hawk with a pale band across the chest. It spends the day looking down, and it is in no hurry about anything it sees.",
+  "the-grey-dam": "A gaze-hound half as big again as any other, iron grey, with slack skin along her belly and one eye gone white. She does not get up until you have come far enough in.",
+  "farm-pig": "A long pink pig with ginger bristles and one ear over its eye. It has a notch cut in the other, to say whose it is. It walks up to people as though they were late.",
+  "lake-duck": "A small brown duck with a blue flash in the wing, sitting on the water with its head sunk in. It is one of a good many, and there is always one of them awake.",
+  "wet-pony": "A small neat pony, black, or it looks black with the wet on it. The water runs down out of its mane and goes on running. It has turned its shoulder to you, just at the height for a hand.",
+  "beater": "A grey, dried-out man in a green smock, with leaves tied round his hat and a stick worn smooth in one place. He knocks on a tree, listens, walks to the next, and knocks.",
+  "master-beater": "He has the hat with the most leaves on it, all of them long dead, and a stick with a brass end. When he knocks, the others knock after him.",
+  "netman": "A grey man sitting on his heels with forty feet of rope net gathered over one arm. His hands keep the lines apart without being watched. He is looking at the gap.",
+  "the-huntsman": "A long grey man in a green coat gone nearly black, with a horn on a strap and a short, broad sword for finishing things. He is not looking for you. He is looking at the ground, and it is telling him.",
+  "mound-keeper": "A tall dead man in a rotted cloak with the pin still in it, laid out straight. The earth has dried on him like a second skin. His hands are arranged to hold something.",
+  "black-mound-keeper": "He has lain in peat, and it has made him black and hard and left him every hair of his beard. There is a cord round his neck with a knot under the ear. His eyes are open in daylight.",
+  "hauler": "A big grey man in a leather harness, leaning. There is a rope from the harness to the man in front of him, and another to the man behind. All of him is dust but the palms of his hands.",
+  "head-hauler": "He has the front loop, and a knife on a string round his neck for cutting it. The harness has worn right through his shirt, and the shirt has grown into him.",
+  "bench-man": "A spare grey man with a leather cap and a rag over his mouth, squatting at the edge with a row of stones beside him, all the same size. He is looking down.",
+  "the-quarry-master": "A heavy man, white with dust from the hat down, with a rule in one hand and a long bar in the other. He is looking along the wall with one eye shut. He has not been told to stop.",
+  "the-old-farmer": "A thick old man in three waistcoats, bow-legged, with a pink bristle caught in his beard. One ear is mostly gone. He does not look round until he has finished what he is doing, and then he gives you the whole of his attention, like a dog.",
+  "the-weaver": "A narrow woman dressed from neck to ankle in her own cloth, grey-green, so fine that it moves when nothing else does. Her hands are stained to the wrist. She has a way of taking the edge of your sleeve between finger and thumb, and letting it go.",
+  "the-young-farmer": "A long young man with burnt hands, healed shiny, who carries things as if they might be hot. He has not shaved because he has not thought of it. He looks past you every little while, toward the rick yard.",
+  "the-widow": "A small upright woman in black gone green, with her sleeves pinned back and a horn on a cord round her neck. There is a billhook through her belt where somebody else would have a purse. She has already moved so as to have the wall behind her.",
+  "the-smith": "A big, slow, very clean man with his sleeves cut off, and forearms with the hair burnt away in patches. He came up the road with an anvil on a handcart. He speaks as though something in the next room were asleep.",
+  "the-baker": "A round-shouldered young woman, white all down the front and red in the face, with eyes that have been open since before anybody else's. One thumb is broader than the other. She sees you see it, and holds it up, and grins.",
+  "the-lamplighter": "A tall, thin, tidy old man with oil in the creases of his hands, and a taper stuck through the band of his hat like a feather. His coat has been mended with lamp wick. He is always looking a little above your head.",
+  "the-boat-keeper": "A short, wide woman, brown as an oar, in a jersey that would stand up without her. She has tar under every nail. While you are talking to her she looks at the lake, and while you are not she looks at you.",
+  "the-islander": "A spare old man with a white beard cut straight across, by himself, with garden shears. His shirt is clean. He opens his mouth when he sees you, and closes it, and has another try, like somebody with a door that sticks.",
+  "the-ginger-cat": "A ginger tom the size of a loaf tin, with a torn ear and a neck as wide as his head.",
+  "the-tabby": "A small striped cat, all corners, with a white chin and a rat's worth of scars.",
+  "the-white-cat": "An old white cat, gone yellow at the edges, stone deaf, with one blue eye and one green.",
+  "reiver": "A thin hard man in a steel cap with the shine taken off it, and rags tied round his boots. He has a rope over his shoulder with the loop already in it.",
+  "straw-man": "A coat stuffed with straw, buttoned up wrong, with sacking for a face. Straw hangs out of both cuffs. It is standing up, and there is no pole.",
+  // Unthank: these live in code (unthank.ts), never in D1
+  "the-reeve": "A square, grey woman in a good coat with the elbows patched, a ring of keys at her belt and ink on the side of her hand. She looks at your boots first, to see which way you came, and then at you.",
+  "the-skinner": "A long, stooped man in a leather apron gone black, bare-armed, his hands stained brown to the wrist from the pits. He has a way of looking at whatever you are wearing as if working out what it was.",
+  "the-bonesetter": "A small, clean man with rolled sleeves and very strong forearms. He watches how you stand, and which side you favour, and has clearly come to a conclusion.",
+  "the-alewife": "A broad, quick woman with her hair tied up in a cloth and a long spoon through her apron string. She has a scald mark on one arm in the shape of a handle. She has already looked to see if you are thin.",
+  "the-old-drover": "A very old man in a long coat that has been rained on for sixty years, with a stick worn to the shape of his hand. A harmonica makes a square in his breast pocket. He counts you as you come up, under his breath, and gets to one.",
+  "the-wright": "A lean woman with sawdust in her eyebrows and a flat pencil behind each ear. Two of her fingers stop at the first joint. She taps things as she passes them and listens to the sound.",
+  "the-grey-dog": "A rough grey drove dog, old in the muzzle, lying where it can see both ways along the street. It has looked you over and put its head back down. The ears have stayed up.",
+  "the-black-dog": "A black-and-white drove dog with one blue eye. It gets up, walks once round you, pushes its nose into your hand to see what the hand has been doing, and goes and lies down again.",
+  // migration 437: the North Road and Goodleave, new (2026-12-22)
+  "gaze-hound": "A tall, narrow hound, deep in the chest and drawn up to nothing behind it, rough-coated, on legs that look too long until it moves. It carries its head high and it makes no sound at all. It has seen you, and it goes on seeing you.",
+  "the-pale-courser": "A gaze-hound a hand taller than any other, the colour of dry grass, with a scarred chest and very pale eyes. It stands without shifting a foot. The eyes are the only part of it that follows you.",
+  "hookman": "A lean man in a sailcloth coat, holding a pole twice his own height with an iron hook on the end of it. He keeps the hook low and the pole between you. He looks past you, up the road and down it, to see who else is about.",
+  "the-old-hookman": "Grey, bent, and in no hurry, with two fingers gone from the hand he holds the pole by. The hook on it is older than the others and worn bright on the inside. He watches your feet.",
+  "the-bridge-holder": "A very big man in three coats, one over another, with a beard cut square and a pole made out of a bridge timber. There is a box beside him with a rope handle. He stands in the middle of the road as if he had been built there, and he looks at what you are carrying before he looks at you.",
+  "lodger": "A grey man in what he went to bed in, with his eyes open and his hands held a little out in front of him. He is as thin as his own blanket. He looks from you to the bed and back, as if one of the two of you were in the wrong place.",
+  "the-landlord": "A waistcoat over a nightshirt, a pencil behind the ear, and a grey face that has been counting for a very long time. He is broader than the others, and he has his shoes on.",
+  "door-tier": "A stooped man wound about with cord, more of it in his hands, and a spike for the knots on a string at his neck. He looks past you to the way you came in by. His fingers are already making a loop.",
+  "the-first-tier": "Old, and wide in the shoulder, with a coil on each arm and the cord gone into the skin of his hands. He does not hurry over anything. The others copy the way he stands.",
+  "the-bellman": "A small clean man in a red and white coat, very upright, with his head on one side. His wrists are twice too big for him. There is a key on his belt on a loop of ribbon.",
+  "the-alderman": "A heavy man gone hollow inside a black gown and a tall hat, sitting in the great chair with the town's mace across his knees. There is a key on a chain round his neck. He looks at you as he would at a hand put up out of turn.",
   // migration 409 — the cave under the wood, new (2026-11-24)
   "cave-cougar": "A long tawny cat, lean through the flanks, with a small head and a tail as long as the rest of it, held low and still. It is down here in the dark, where a cat has no business being, and it is at home. Its eyes take your light and throw it back green.",
   "mole-hound": "A long-legged hound, grey and hairless in patches, its ribs showing, with ears spread wide and eyes too big for its head, round and dark, that take the least light there is and shine it back. It holds its head high and turned, and the head turns with every sound you make.",
@@ -1276,6 +1952,7 @@ const PENDING_DESC = {
 
 let name = id, desc = "", region = "";
 try {
+  if (Object.keys(PENDING_DESC).includes(id) && NOT_ON_PROD.has(id)) throw 0;
   const out = execFileSync(path.join(GAME, "node_modules/.bin/wrangler"),
     ["d1", "execute", "nomad", "--remote", "--json", "--command",
      `SELECT t.name, t.description, (SELECT r.region FROM mob_spawns s JOIN rooms r ON r.id = s.room_id` +
@@ -1290,9 +1967,75 @@ try {
     name = cache[id].name; desc = cache[id].desc; region = cache[id].region || "";
     console.error("!! D1 did not answer — using the CACHED description for " + id + ". Check it is current.\n");
   } else {
-    console.error("!! could not read the description from D1 and nothing is cached — paste it in by hand\n");
+    if (!NOT_ON_PROD.has(id)) console.error("!! could not read the description from D1 and nothing is cached — paste it in by hand\n");
   }
 }
+const PENDING_NAME = {
+  "fallow-doe": ["a fallow doe", "hunting forest"],
+  "white-doe": ["the white doe", "hunting forest"],
+  "red-squirrel": ["a red squirrel", "hunting forest"],
+  "thornback": ["a thornback", "hunting forest"],
+  "long-hare": ["a long hare", "hunting forest"],
+  "the-chalk-man": ["the Chalk Man", "downs"],
+  "slough": ["a slough", "lake"],
+  "heaper": ["a heaper", "lake"],
+  "under-rower": ["an under-rower", "lake"],
+  "candle-eater": ["a candle-eater", "mine"],
+  "badger": ["a badger", "hunting forest"],
+  "old-badger": ["the old badger", "hunting forest"],
+  "the-tall-stag": ["the tall stag", "hunting forest"],
+  "down-pony": ["a down pony", "downs"],
+  "rabbit": ["a rabbit", "downs"],
+  "buzzard": ["a buzzard", "downs"],
+  "the-grey-dam": ["the grey dam", "downs"],
+  "farm-pig": ["a farm pig", "farms"],
+  "lake-duck": ["a lake duck", "lake"],
+  "wet-pony": ["the wet pony", "lake"],
+  "beater": ["a beater", "hunting forest"],
+  "master-beater": ["the master beater", "hunting forest"],
+  "netman": ["a netman", "hunting forest"],
+  "the-huntsman": ["the Huntsman", "hunting forest"],
+  "mound-keeper": ["a mound-keeper", "downs"],
+  "black-mound-keeper": ["the black mound-keeper", "downs"],
+  "hauler": ["a hauler", "quarry"],
+  "head-hauler": ["a head hauler", "quarry"],
+  "bench-man": ["a bench-man", "quarry"],
+  "the-quarry-master": ["the Quarry Master", "quarry"],
+  "the-old-farmer": ["the old farmer", "farms"],
+  "the-weaver": ["the weaver", "farms"],
+  "the-young-farmer": ["the young farmer", "farms"],
+  "the-widow": ["the widow", "farms"],
+  "the-smith": ["the smith", "unthank"],
+  "the-baker": ["the baker", "unthank"],
+  "the-lamplighter": ["the lamplighter", "unthank"],
+  "the-boat-keeper": ["the boat-keeper", "lake"],
+  "the-islander": ["the islander", "lake"],
+  "the-ginger-cat": ["the ginger cat", "unthank"],
+  "the-tabby": ["the tabby", "unthank"],
+  "the-white-cat": ["the white cat", "unthank"],
+  "reiver": ["a reiver", "farms"],
+  "straw-man": ["a straw man", "farms"],
+  "the-reeve": ["the reeve", "unthank"],
+  "the-skinner": ["the skinner", "unthank"],
+  "the-bonesetter": ["the bonesetter", "unthank"],
+  "the-alewife": ["the alewife", "unthank"],
+  "the-old-drover": ["the old drover", "unthank"],
+  "the-wright": ["the wright", "unthank"],
+  "the-grey-dog": ["the grey dog", "unthank"],
+  "the-black-dog": ["the black dog", "unthank"],
+  "gaze-hound": ["a gaze-hound", "north road"],
+  "the-pale-courser": ["the pale courser", "north road"],
+  "hookman": ["a hookman", "north road"],
+  "the-old-hookman": ["the old hookman", "north road"],
+  "the-bridge-holder": ["the Bridge-Holder", "north road"],
+  "lodger": ["a lodger", "goodleave"],
+  "the-landlord": ["the landlord", "goodleave"],
+  "door-tier": ["a door-tier", "goodleave"],
+  "the-first-tier": ["the first tier", "goodleave"],
+  "the-bellman": ["the bellman", "goodleave"],
+  "the-alderman": ["the Alderman", "goodleave"],
+};
+if (PENDING_NAME[id]) [name, region] = PENDING_NAME[id];
 if (PENDING_DESC[id]) {
   desc = PENDING_DESC[id];
   console.error("!! using the PENDING description for " + id + " (a migration has changed it and prod has not run that migration yet)\n");
@@ -1396,7 +2139,64 @@ const DECAY = {
 // THE BARROW-WIGHT IS NOT ONE OF THE DROWNED. It shares their set and none of
 // their sea: it dried in the earth, so it gets no salt, no sodden coat and no
 // shift it is still working - only its own skin, its grave-rags and its patience.
+// `head` and `torso`, where one of them is not the usual ruin: they stand in for the two lines
+// every dead man gets, which would otherwise argue with what he is.
 const LAND_DEAD = {
+  // THE SIX PLACES OFF THE NORTH ROAD (2026-12-23): the huntsmen, the quarrymen, and what lies in the mounds
+  "under-rower": {"decay": "- SWOLLEN AND WHITE FROM THE BOTTOM OF A LAKE: thick in the neck, the belly and the limbs, the skin tight, waterlogged and wrinkled at the fingertips, and still plainly the shape of a man.\n- THE HANDS ARE A BOATMAN'S, broad, thick-fingered and much too strong for the rest of him, the same two hands in every cell.", "head": "- THE FACE IS BLOATED AND SMOOTH, the features sunk into it, the lips pale and a little apart, the eye sockets wide open; dark lake weed lies flat in his wet hair.", "torso": "- THE TORSO HAS THE WRONG MASS: puffed and heavy, sagging low, the clothing stretched tight over it.", "cloth": "- What is left of a boatman's thick knitted jersey, black with wet, holed at the elbows, and breeches torn off at the knee. Bare feet. It all clings to him: no rag hangs loose or floats away from the body.", "skin": "\nTHE BODY IS WET AND WHITE, NOT ROTTEN: drowned long ago in cold fresh water and kept by it, dull white going to blue-grey. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie. No salt and no crust. No water, no drips, no bubbles and no splash are drawn.", "mood": "Puzzled and patient, not angry. He has a job of work he has done every morning of his life and cannot think what comes after it."},
+  "beater": {"decay": "- DRIED THIN AS A STAKE: long shins and wrists, the ribs plain through the open smock, the neck two cords and a windpipe.\n- THE SKIN IS CREASED LIKE BARK, grey, split in long dry cracks on the hands and cheeks, with a little dry moss in the cracks.", "cloth": "- A loose knee-length smock, dull green gone grey, over wrapped shins and stiff old shoes, and a flat hat with withered brown leaves tied all round the band.", "skin": "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried hard by four hundred years out of doors under trees, not one decaying. He is bark-grey and dusty. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.", "mood": "Attending to the trees and not to the viewer: he knocks, he listens, and he goes on to the next."},
+  "master-beater": {"decay": "- A TALL OLD FRAME, UPRIGHT AS A POST: big knuckles, a long jaw, the cheeks gone in under the bone.\n- THE SKIN IS CREASED LIKE BARK, grey-brown, split in long dry cracks, with a little dry moss in them.", "cloth": "- A loose knee-length smock, dull green gone grey, belted with rope, over wrapped shins and stiff old shoes, and a broad hat piled so thick with old dead leaves that it hangs over his brow like thatch.", "skin": "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried hard by four hundred years out of doors under trees, not one decaying. He is bark-grey and dusty. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.", "mood": "In charge of a line of men and not satisfied with it. The viewer is something in the way of the line."},
+  "netman": {"decay": "- DRIED IN A SQUAT: the thighs and calves wasted to cord, the knees big, the back curved, the arms long.\n- THE FINGERS ARE THE ONLY PART LEFT WITH ANY FLESH ON THEM, and are black with tar to the second joint. Grey skin drawn tight on everything else, dry leaf-dust in every crease.", "cloth": "- A short leather jerkin gone hard and grey over a coarse shirt, rough breeches tied under the knee, soft flat shoes; a wooden peg or two stuck through the belt.", "skin": "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried hard by four hundred years out of doors under trees, not one decaying. He is grey and dusty. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.", "mood": "Patient. He is watching a gap, and the viewer has walked into it."},
+  "the-huntsman": {"decay": "- VERY TALL AND LEAN, ALL LONG BONE: long shanks, long hands, the shoulders like a coat-rail, not an ounce on him, and none of it broken.\n- THE FACE IS A NARROW SKULL WITH DRY GREY SKIN CLOSE ON IT, the lips gone thin, a few long strands of hair tied back.", "cloth": "- A long close hunting coat to the knee, once green and now almost black, buttoned to the neck with small worn brass buttons, tall stiff boots, a plain belt with a short sheath.", "skin": "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried hard by four hundred years out of doors under trees, not one decaying. He is grey. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.", "mood": "Calm and thorough. He is not angry and does not hurry; he has found what he was following."},
+  "mound-keeper": {"decay": "- TALL AND LONG-BONED, NOTHING ON HIM BUT HIDE: the ribs, hips and long shins standing out plain.\n- DRIED EARTH COVERS HIM LIKE A SECOND SKIN, pale chalky brown and cracked all over like the bed of a dry pond, fallen off in flakes at the elbows, the jaw and the knees to show the brown leather skin beneath.", "cloth": "- A long heavy cloak rotted to a web, brown as earth, still held at one shoulder by a big plain bronze pin with a ring through it, over scraps of a belted tunic; bare feet.", "skin": "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried hard by lying in a chalk mound since long before any town, not one decaying. He is the brown of dry chalky earth. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.", "mood": "Grave and slow: he was laid out to keep what he was buried with, and somebody has come in."},
+  "black-mound-keeper": {"head": "- THE HEAD IS WHOLE AND IT IS A DEAD MAN'S: the face perfectly kept, black and hard, the lids drawn back wide off the sockets, the lips closed thin, every hair of the head and the beard still there.", "torso": "- THE TORSO HAS THE WRONG MASS: flat as a board, the belly gone in to the spine, the ribs standing out hard under tight black skin.", "decay": "- TALL AND WHOLE: the peat has kept every bit of him, the muscles flat and hard under the skin like straps, the ribs plain, the nails still on the fingers.\n- THE SKIN IS BLACK-BROWN AND SMOOTH AS POLISHED LEATHER, the face perfectly kept and creased in fine lines, and he has all his hair and a long beard, dark rusty red-brown.", "cloth": "- Only a rotted dark cloak with a bronze pin at one shoulder and a strip of hide round the hips; bare feet.", "skin": "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried hard by lying in peat since long before any town, not one decaying. He is black-brown all over, like old harness. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.", "mood": "Grave and slow, and more sure of himself than the others of his kind."},
+  "hauler": {"torso": "- THE TORSO HAS THE WRONG MASS: great shoulders and nothing below them, the belly gone and the ribs plain behind the straps of the harness.", "decay": "- A BIG MAN BENT TO ONE JOB: heavy shoulders and thick thighs dried down to ropes, the whole body set in a forward lean that it never quite comes out of.\n- GREY STONE DUST IS CAKED INTO EVERY CREASE OF HIM, the same colour as the quarry, except the PALMS of both hands, which are worn clean and pale.", "cloth": "- A coarse shirt and breeches the grey of the stone, worn through at the knees; bare feet with the heels worn flat.", "skin": "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried hard by four hundred years of wind and stone dust, not one decaying. He is stone grey from head to foot. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.", "mood": "Not angry and not looking at the viewer: there is a stone behind him and it has to be moved, and the viewer is standing where it goes."},
+  "head-hauler": {"torso": "- THE TORSO HAS THE WRONG MASS: great shoulders and nothing below them, the belly gone and the ribs plain behind the straps of the harness.", "decay": "- A BIG MAN BENT TO ONE JOB: heavy shoulders and thick thighs dried down to ropes, the whole body set in a forward lean that it never quite comes out of.\n- THE HARNESS HAS WORN THROUGH HIS SHIRT AND THE SHIRT HAS GROWN INTO HIM: threads of old cloth lie closed over by dry skin along both shoulders, healed and hard, no wound. Grey stone dust is caked into every crease, except the PALMS, which are worn clean and pale.", "cloth": "- The rags of a coarse shirt, breeches worn through at the knees; bare feet with the heels worn flat.", "skin": "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried hard by four hundred years of wind and stone dust, not one decaying. He is stone grey from head to foot. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.", "mood": "The one the others follow. He looks along the way ahead and not at the viewer until he has to."},
+  "bench-man": {"decay": "- SPARE AND SINEWY: sharp knees and elbows, no belly at all, dried to string over long light bones, the back curved from squatting.\n- THE EYES HAVE SUNK DEEP FROM LOOKING DOWN, the brows stand out over them, and the dry grey skin is pitted all over with tiny old scars from chips.", "cloth": "- A close leather cap, a rag tied over the nose and mouth, a thick patched jerkin, breeches, heavy nailed boots, all of it whitened with dust.", "skin": "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried hard by four hundred years of wind and stone dust, not one decaying. He is grey and dusty. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.", "mood": "Concentrating. He is choosing the moment, and he has not had anybody come up beside him before."},
+  "the-quarry-master": {"torso": "- THE TORSO HAS THE WRONG MASS: as broad and square as a block of stone, too dense and too stiff for flesh, and it does not give at the waist when he bends.", "decay": "- A HEAVY MAN STILL HEAVY: a great square body, a thick neck, broad hands, all of it dried hard and dense like seasoned wood, with deep hollows only at the eyes and the cheeks.\n- STONE DUST HAS SET ON HIM LIKE A SKIN OF PLASTER, white, cracked at the elbows, the knees and round the mouth.", "cloth": "- A flat square hat, a long thick coat to the knee and a leather apron, square-toed boots, every bit of it white with dust from the hat down.", "skin": "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried hard by four hundred years of wind and stone dust, not one decaying. He is white as chalk over grey. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.", "mood": "Measuring. He has a town to build, he has not been told to stop, and the viewer is out of true."},
+  // GOODLEAVE'S DEAD (2026-12-22): townsmen who shut themselves in. Dry and grey, from indoors.
+  "lodger": {
+    decay: "- HE IS AS THIN AS A BLANKET: the chest gone flat, the collar-bones and the points of the shoulders standing up through the cloth, wrists and shins no thicker than the bones in them.\n"
+      + "- DRY GREY SKIN DRAWN TIGHT OVER THE BONES, creased like paper that has been folded and opened, sunk between the ribs.",
+    cloth: "- A long plain nightshirt to the shins, once white, gone grey, creased flat from lying in; bare long-toed feet.",
+    skin: "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried out indoors in the dust of a shut town, not one decaying. He is grey all over. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.",
+    mood: "Not angry: somebody who had only just got off to sleep, and has been woken, and thinks the viewer is in his bed.",
+  },
+  "the-landlord": {
+    decay: "- A BROAD FRAME WITH NOTHING LEFT ON IT: wide shoulders and wide hips, and between them the belly fallen in so the waistcoat hangs in a hollow.\n"
+      + "- DRY GREY SKIN DRAWN TIGHT OVER THE BONES, the lips worn thin and drawn back, the forefinger of the counting hand worn to the bone at its tip.",
+    cloth: "- A dark buttoned waistcoat over a long grey nightshirt to the shins, and stout buckled shoes on his feet.",
+    skin: "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried out indoors in the dust of a shut town, not one decaying. He is grey all over. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.",
+    mood: "Busy and put out: he knows to a head how many should be lying down, and the viewer is one too many.",
+  },
+  "door-tier": {
+    decay: "- THE BACK IS BENT AND SET THAT WAY, the spine standing up in a ridge of knuckles through the cloth, the neck pushed forward.\n"
+      + "- THE FINGERS ARE WORN THIN AND LONG, bone showing at the tips where the cord has run over them, and dark polished grooves worn across the palms. Dry brown-grey skin tight over everything else.",
+    cloth: "- A plain working shirt and breeches gone brown and stiff, flat shoes tied on with cord.",
+    skin: "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried out indoors in the dust of a shut town, not one decaying. He is brown-grey and dusty. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.",
+    mood: "Not interested in the viewer: he was told to see that nobody got in or out, and he is looking at the way the viewer came in by.",
+  },
+  "the-first-tier": {
+    decay: "- OLD WHEN HE DIED AND WIDE IN THE SHOULDER: a big square frame, the flesh dried down onto it in long cords, the ribs plain at the open shirt.\n"
+      + "- THE CORD HAS GONE INTO HIM: turns of it lie sunk in the dried skin of both hands and wrists, with the skin grown shut over them, dry and closed, no wound.",
+    cloth: "- A heavy leather apron-front over a shirt and breeches gone dark brown and stiff, flat shoes tied on with cord.",
+    skin: "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried out indoors in the dust of a shut town, not one decaying. He is dark brown-grey and dusty. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.",
+    mood: "In no hurry over anything. He tied the first door, his own, and nobody has ever told him to stop.",
+  },
+  "the-bellman": {
+    decay: "- SMALL AND NEAT AND DRIED LIGHT AS A BIRD: narrow chest, thin neck, thin legs, the skin close and grey on the bones of the face.\n"
+      + "- THE WRISTS AND HANDS ARE TWICE TOO BIG FOR HIM, thick with cord and knuckle from the rope, on arms no thicker than sticks, the same in every cell.",
+    cloth: "- A short close-buttoned coat in broad panels of faded BRICK RED and off-white, kept clean and brushed, with breeches, stockings and small neat shoes. The red is a dull rust-red, never pink, never crimson, never purple.",
+    skin: "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried out indoors in the dust of a shut town, not one decaying. He is grey and clean, not dusty. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.",
+    mood: "Listening more than looking. He is no fighter and knows it: he would sooner run and tell everybody.",
+  },
+  "the-alderman": {
+    decay: "- A HEAVY MAN GONE HOLLOW: the great frame and the big hands of a stout man, and the gown fallen in where the belly was, loose folds of dry skin hanging at the jaw and neck.\n"
+      + "- DRY YELLOW-GREY SKIN DRAWN BACK OFF THE TEETH, the cheeks sunk to the bone, the hands whole and heavy on the mace.",
+    cloth: "- A long full black gown to the ankles with a band of dark fur down each side of the front, moth-eaten to bare hide in patches, and a tall plain black hat, on his head in every cell but the last, where it lies beside him. One iron key on a chain round his neck.",
+    skin: "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried out indoors in the dust of a shut town, not one decaying. He is yellow-grey and dusty. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.",
+    mood: "Affronted and certain: he has the chair, he has not called on the viewer to speak, and the motion is passed.",
+  },
   "twice-dead": {
     decay: "- THE SKIN IS BROWN AND HARD AS HARNESS-LEATHER, shrunk tight over every bone so the whole frame shows through it - ribs, knuckles, the line of the jaw. Nothing soft is left in it to spill.\n"
       + "- WHERE IT HAS SPLIT, IT HAS SPLIT DRY: dark, dusty cracks across the shoulders and the backs of the hands, with no wetness in them at all.",
@@ -1495,6 +2295,40 @@ THE WINGSPAN DECIDES THE SCALE OF EVERY CELL ON THIS SHEET. Find the pose with t
 DO NOT enlarge any pose to fill its cell. DO NOT let a wing, a tail, a foot or a bill touch or cross a cell edge in any cell, for any reason. If a wingspan will not fit, the bird is drawn TOO BIG - shrink the whole bird on every cell until it does. A wingtip that reaches the edge of its cell is not a tight crop, it is a severed wing: the rest of it lands in the next bird's cell and is lost.`;
 
 const CONSTANT = {
+  // THE SIX PLACES OFF THE NORTH ROAD (2026-12-23)
+  "fallow-doe": "\nIT IS A FALLOW DOE: SMALL, NEAT AND HAS NO ANTLERS. A fine short face, big ears, slim legs. The coat is dull red-brown with rows of small white spots down the back and sides, the belly pale, the tail long for a deer with one black line down it. The same rows of spots in every cell, fawn-brown and never orange. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "white-doe": "\nIT IS A FALLOW DOE, SMALL AND NEAT, WITH NO ANTLERS, AND SHE IS WHITE ALL OVER. White from nose to heel with NO spots and no brown anywhere, the shading in cool grey. Dark, ordinary, living eyes, not pink. A thin edge of dull pink round the rim of each ear and nowhere else. She does not glow. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "red-squirrel": "\nIT IS A RED SQUIRREL: brick red-brown on top, dirty white below, a tail as long as the rest of it, bushy, and a tall tuft of hair on the tip of each ear in every cell. Small hands with separate fingers. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "thornback": "\nIT IS A VERY OLD WILD BOAR WITH A HAWTHORN BUSH GROWN OUT OF ITS BACK. The boar: high in the shoulder, heavy in the neck, dark grey-brown bristle, a long snout, two short worn yellow tusks. The bush: one low dense dome of bare black twigs and long pale thorns with a few small dull leaves, rooted along the spine from the shoulders to the hips, about as high again as the body is deep. The bush is part of the animal and moves with it. ONE SOLID BODY, the same shape in every cell. The same bush, the same outline, in every cell. No flowers, no berries, no bird. No thorn is loose in the air. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "long-hare": "\nIT IS A GAUNT GREY HARE AS TALL AS A MAN, AND IT STANDS UPRIGHT ON ITS HIND LEGS. A true hare's head with a long face, wide-set dark eyes that are ordinary eyes and never lit, and two very long black-tipped ears. A narrow starved body with the ribs showing, very long hind legs and feet, thin arms ending in a hare's forepaws that hang like hands. Thin grey fur, paler down the front, a short tail. ONE SOLID BODY, the same shape in every cell. It never goes on all fours. No clothes, nothing carried, not a man in a mask, not a cartoon rabbit. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "slough": "\nIT IS A TOAD THE SIZE OF A COW, CAKED IN GREY MUD. Very wide and low, the mud dried and cracked over lumpy olive-brown skin, two big round eyes standing up on top of the head like wet stones, dull and never lit, a mouth so wide that it goes nearly all the way round the head, no teeth, short thick arms with blunt fingers. The tongue is dull pink, as thick as a man's leg, and is SEEN ONLY IN THE ONE CELL THAT NAMES IT. ONE SOLID BODY, the same shape in every cell. No loose mud, no puddle, no drips, no plants on its back. Camera: low, near its own level, a little toward the viewer's right.\n",
+  "heaper": "\nIT IS A GREAT HUNCHED BEAST MADE OF LAKE MUD AND DROWNED BLACK ROOTS, PACKED INTO ONE SOLID BODY. A high humped back, two enormous arms as thick as tree trunks that reach the ground, big blunt four-fingered fists, two short thick legs, and hardly any head: a low lump between the shoulders with two shallow dents where eyes would be and nothing in them. Dark wet brown mud, with black roots lying in it like sinew along the arms and back. ONE SOLID BODY, the same shape in every cell. The same roots in the same places in every cell. It holds nothing. No timber, no loose lumps, no dripping mud, no leaves. Not a man, not an ape, not a rock golem. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "candle-eater": "\nIT IS A PALE BALD ANIMAL AS BIG AS A DOG, WITH NO EYES. Low and thick-bodied, tallow-white wrinkled skin with no hair anywhere, a blunt face with a wet nose and a wide soft mouth, SMOOTH SKIN WHERE THE EYES WOULD GO: no eyes, no sockets, no slits. Small folded ears. Its two front hands are great flat shovels, each as wide as its head, with five broad blunt claws; its hind feet are small. A crust of old yellow tallow round the mouth and down the chin. ONE SOLID BODY, the same shape in every cell. Not a rat, not a dog, and much bigger than a mole. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "badger": "\nIT IS A BADGER: low, wide and heavy, coarse grey hair on the back, black legs and belly, a white head with ONE black stripe through each eye from nose to ear, small white-tipped ears, very thick forearms and long pale digging claws. The same stripes in every cell. Camera from only a little above its back.\n",
+  "old-badger": "\nIT IS A VERY BIG OLD BADGER: as broad as a hearth, low and heavy, coarse grey hair gone thin on the rump, black legs, a head whose white has gone old yellow with ONE dark stripe through each eye, both ears chewed down to a ragged edge, scars on the muzzle. The front teeth are gone and the back teeth are whole: it shows in every cell where the mouth is open. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "the-tall-stag": "\nHE IS A VERY BIG RED STAG AND THE SAME ONE IN EVERY CELL: a hand higher than any deer should be, long in the leg, grey-brown with a heavy dark mane down the neck. A great wide head of antlers, eight points to each side, the SAME antlers in every cell, neither lost nor grown. An old pale hairless scar in the shape of a hook on his LEFT shoulder, seen wherever that shoulder is seen. The antlers count as part of him: fit them inside the cell with clear space beyond every point. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "down-pony": "\nIT IS A SMALL WILD PONY: short legs, a deep chest, a big plain head, thick through the neck, the colour of wet straw, with a dark line down its back and a rough dark mane so heavy it falls on both sides and over its eyes. NO bridle, no rope, no saddle, no shoes. The same pony in every cell. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "rabbit": "\nIT IS A WILD BROWN RABBIT, NOT A HARE: small, round, short in the leg, grey-brown with a rusty patch at the nape, ears no longer than its head, a short white under-tail. The same size in every cell. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "buzzard": "\nIT IS A BUZZARD: a broad thickset brown hawk with a pale band across the chest, the SAME band in every cell, wide rounded wings, a short fanned tail with fine bars, plain yellow legs, dark eyes. A little ragged. It is not an eagle. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "the-grey-dam": "\nSHE IS A HOUND THAT HUNTS BY SIGHT, NOT A WOLF, AND SHE IS HUGE: half as big again as any other of her kind. A long narrow muzzle, small folded ears, a long neck, a deep chest, long legs, a rough iron-grey coat gone thin over the shoulders, old healed scars there. Slack loose skin hangs along her belly. ONE EYE IS WHITE AND BLIND, HER LEFT, and the other dark and clear, the same in every cell; neither is lit. No collar. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "farm-pig": "\nIT IS A FARM PIG, LONG AND LOW, dull pink with sparse ginger bristles and mud on its legs. One big ear falls forward over its eye; the OTHER ear has one clean notch cut in its edge, the same notch in every cell. No tusks. Not a boar and not a cartoon. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "lake-duck": "\nIT IS A SMALL BROWN DUCK, mottled in dull browns, with one short bar of slate blue in each wing that shows when the wing opens, a flat grey beak and dull orange webbed feet. The same bird in every cell. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "wet-pony": "\nIT LOOKS LIKE A SMALL NEAT PONY, black, or black with the wet on it: fine legs, small unshod hooves, a long mane and tail hanging straight down in ropes with water dripping off the ends. The drips stay close to it and make no pool. Its eyes are dark and ordinary, never lit. It has no bridle, no fins, no scales, no weed. Only the teeth are wrong, and only when the mouth is open. The same pony in every cell. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "the-ginger-cat": "\nA BIG GINGER TOM, NOT A LION AND NOT A KITTEN: short in the leg, a neck as wide as his head, a dull rust coat with darker bars, a torn left ear, the same ear in every cell. No collar. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "the-tabby": "\nA SMALL LEAN TABBY, all corners: grey-brown with black stripes, a clean white chin, old thin scars across the nose and shoulders, the same stripes and scars in every cell. No collar. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "the-white-cat": "\nAN OLD WHITE CAT, thin in the hip, the white gone yellowish at the edges of the ears, the feet and the tail. ONE EYE IS PALE BLUE AND THE OTHER IS GREEN, the same eye blue in every cell; ordinary eyes, never lit. She is deaf: her ears never point at anything. No collar. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "the-grey-dog": `
+A WORKING DROVE DOG, NOT A WOLF. Middle-sized, strong and shaggy, a rough grey coat hanging over the brows and along the jaw, the muzzle gone white with age, half-dropped ears, a full tail. No collar, no lead. The same dog and the same coat in every cell. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.
+`,
+  "the-black-dog": `
+A WORKING DROVE DOG, NOT A WOLF. Middle-sized, light and quick, a rough coat of black and white: black back and head, a white blaze down the face, white chest and white feet. ONE EYE IS PALE BLUE AND THE OTHER IS BROWN, the same eye blue in every cell: an ordinary eye, never glowing. Half-dropped ears, a long feathered tail. No collar, no lead. The same dog and the same markings in every cell. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.
+`,
+  "gaze-hound": `
+IT IS A HOUND THAT HUNTS BY SIGHT, NOT A WOLF AND NOT A PET. Tall and very narrow: a long fine muzzle, small folded ears, a long neck, a deep keel of a chest and a waist drawn up to almost nothing, a high arched back, very long thin legs and a long low whip of a tail. A rough broken coat, brindled grey, longer at the brows and the jaw. Dark steady eyes, both open and clear in every waking cell. No collar, no lead. The same coat and the same build in every cell. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.
+`,
+  "the-pale-courser": `
+IT IS A HOUND THAT HUNTS BY SIGHT, NOT A WOLF AND NOT A PET, AND A VERY BIG ONE. Tall and very narrow: a long fine muzzle, small folded ears, a long neck, a deep keel of a chest and a waist drawn up to almost nothing, a high arched back, very long thin legs and a long low whip of a tail. A rough short coat the colour of dry grass, all one pale straw. Long old scars, healed and hairless, across the front of the chest, THE SAME SCARS IN EVERY CELL. The eyes are very pale, almost white, with a small dark pupil: an ordinary eye, never lit, never glowing. No collar, no lead. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.
+`,
   "the-old-grey": `
 IT IS OLD, AND IT IS THE SAME OLD WOLF IN EVERY CELL. A very big grey wolf, grey all over with age rather than colour: the muzzle and the brows gone white, the ears notched and torn at the edges, pale old scars showing through the coat on the shoulders and the face. Lean, heavy-boned, long in the leg. The same size, the same scars, the same torn ears in every cell. No red eyes, no glow, no moon. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.
 `,
@@ -1581,6 +2415,8 @@ THE EYES ARE A MARKER COLOUR, NOT A DESIGN CHOICE. Draw the visible interior of 
 // Its entry is "whatever it was, it has hands and it knows what a purse is".
 // That is a degraded PERSON, and the picture has to start from a person.
 const MANSHAPED = {
+  "the-chalk-man": "HE IS THE PLAIN FIGURE OF A MAN CUT IN A CHALK HILL, UP AND WALKING. Two arms, two legs, a round head on a short neck, long simple limbs, big plain hands and feet with the fingers and toes cut in short strokes. HE IS SOLID CHALK, flat off-white all through, with fine etched cracks, a little grey in the shading, and ink only on the outline. NO FACE: the front of the head is smooth and blank, with no eyes, no holes, no mouth and no nose. HE IS A BARE OUTLINE, AS PLAIN AS A GINGERBREAD MAN: nothing at all is drawn on the body, which is smooth from neck to feet, with no clothes and no anatomy. A tall man's height. One solid body, the same shape in every cell. Nothing in his hands. No grass, no dust, no crumbs falling, no glow.",
+  "straw-man": "IT IS A COAT FULL OF STRAW IN THE SHAPE OF A MAN, WITH NOBODY IN IT. Two arms, two legs, a head: a big dark ragged farm coat with large black buttons done up in the WRONG holes so it hangs crooked, stuffed breeches tied at the ankle with twine, no feet and no hands, only bunches of straw at the cuffs and the ankles. The head is a tied sack, flat and lumpy, with a few black stitches where a mouth might go. NO EYES, no holes for eyes, nothing lit, no carved grin, no pumpkin, no hat, no bones, no flesh. The same coat, the same wrong buttons, in every cell.",
   "cutpurse": "Half the size of a man and twice as quick, but a MAN'S SHAPE: two arms, two legs, a head on a neck, upright or crouched on its heels the way a man crouches - never on all fours, never a muzzle, never a beak, never an animal's hind leg. Whatever it used to be, it has a man's hands and they are the whole point of it: long, knuckly, grabbing fingers. Ragged and filthy and starved down, not furred and not clawed.",
   // THE LIVING MEN (rome, 2026-10-20). The cutthroat was handed the cutpurse's
   // degraded half-man - "ragged and filthy and starved down" - and three living
@@ -1617,6 +2453,29 @@ const EYE_BLOCK = FACELESS[id] ? NO_EYES : HOLLOW_EYES;
 // lantern that gives no light. An armed creature drawn unarmed is wrong in the
 // one frame that matters most, the attack.
 const CARRIES = {
+  "beater": "HE HAS A LONG STAFF: peeled ash as tall as himself, pale, burred over at both ends, worn dark in one place where he grips it. It is in his hands in every cell and MOVES WITH THE POSE; it is held slanting so that it fits the cell. The same staff in every cell.",
+  "master-beater": "HE HAS A LONG STAFF: dark ash as tall as himself, one end shod in worn dull brass. It is in his hands in every cell and MOVES WITH THE POSE; it is held slanting so that it fits the cell. The same staff, the same brass end, in every cell.",
+  "netman": "HE HAS A ROPE NET, dark with tar, small lead weights along its edge, gathered up in thick folds over one arm. It is with him in every cell and STAYS SHORT AND CLOSE TO HIM: no end of it leaves his cell or runs off to anything. The same net in every cell. No sword, no club.",
+  "the-huntsman": "HE HAS A HORN AND A SHORT SWORD. The horn is black with a worn rim, on a strap across his body, in every cell. The sword is short, broad and very plain; it is in its sheath at his belt in the calm cells and in his right hand in the alert, swing and attack cells, and lies by him in death. The same horn and the same sword in every cell. No bow, no spear, no dog.",
+  "mound-keeper": "HE HAS NOTHING IN HIS HANDS, and they are always a little curved, as if round something that has gone. No sword, no shield, no crown. The one bronze pin at his shoulder is the same in every cell.",
+  "black-mound-keeper": "HE HAS NOTHING IN HIS HANDS. ROUND HIS NECK IS A THIN PLAITED CORD OF BLACK HIDE with one hard knot under his LEFT ear, drawn close, the short end hanging; the same cord and the same knot in every cell. No wound. No sword, no shield.",
+  "hauler": "A STOUT LEATHER HARNESS crosses his chest and both shoulders, with an iron ring at the back and one at the front. A SHORT END OF THICK ROPE hangs from each ring, cut or untied, no longer than his arm, and leads to NOBODY and NOTHING, whatever the description says: no other man is drawn, and no rope leaves the cell. The same harness in every cell.",
+  "head-hauler": "A STOUT LEATHER HARNESS crosses his chest and both shoulders, with an iron ring at the back and one at the front. A SHORT END OF THICK ROPE hangs from each ring, cut or untied, no longer than his arm, and leads to NOBODY and NOTHING, whatever the description says: no other man is drawn, and no rope leaves the cell. The same harness in every cell. A SMALL PLAIN KNIFE hangs on a string round his neck, the same knife in every cell.",
+  "bench-man": "HE HAS A ROUGH GREY STONE THE SIZE OF A LOAF in his hand in every cell but the two walking cells, where his hands are empty. The row of stones beside him is NOT drawn. No bar, no pick, no hammer.",
+  "the-quarry-master": "HE HAS A LONG IRON BAR AND A WOODEN RULE. The bar is as long as he is tall and as thick as a thumb, flat at one end; it is in his hands in every cell and MOVES WITH THE POSE, held slanting so that it fits. The rule is a plain folding wooden one, unmarked, in his other hand or through his belt. The same two things in every cell. No hammer, no sword.",
+  "under-rower": "HE HAS NOTHING IN HIS HANDS. No oar, no rope, no hook, no boat.",
+  "the-chalk-man": "HE HAS NOTHING IN HIS HANDS. No club, no staff.",
+  "straw-man": "IT HAS NOTHING IN ITS CUFFS BUT STRAW. No hands, no tool, no hay-fork. In the blow a few black thorn twigs stick out of the cuff with the straw.",
+  "the-old-drover": "HE HAS HIS STICK: a plain hazel stick to his waist, worn smooth at the grip, in his hand or in the crook of his arm in every cell. The harmonica is a small plain mouth-organ with pearwood sides, and is seen only in the two frames that name it.",
+  "hookman": "HE IS ARMED WITH A HOOKED POLE. A plain wooden boatman's pole with one iron hook at its end, about twice as long as he is tall. It is in his hands in every cell and MOVES WITH THE POSE. TO FIT IT IN, hold it slanting or level and coming forward toward the viewer so that it is foreshortened: the whole pole and its hook stay inside the cell, and the man stays a good size. One pole, one hook, the same in every cell. He never punches.",
+  "the-old-hookman": "HE IS ARMED WITH A HOOKED POLE. An old wooden boatman's pole, dark with handling, with one iron hook at its end worn bright along the inside of its curve, about twice as long as he is tall. It is in his hands in every cell and MOVES WITH THE POSE. TO FIT IT IN, hold it slanting or level and coming forward toward the viewer so that it is foreshortened: the whole pole and its hook stay inside the cell, and the man stays a good size. One pole, one hook, the same in every cell. He never punches.",
+  "the-bridge-holder": "HE IS ARMED WITH A POLE MADE OUT OF A BRIDGE TIMBER. A squared oak beam as thick as a man's calf and a little longer than he is tall, weathered grey, the old bolt-holes still in it, with a long iron hook bound to one end. It is in his hands in every cell and MOVES WITH THE POSE. HIS TOLL-BOX IS AT HIS SIDE IN EVERY CELL: a plain wooden box with a lid, no bigger than a loaf, hung against his left hip by its rope handle from a strap over the shoulder. It never stands on the ground. He never punches.",
+  "lodger": "HE HAS NOTHING IN HIS HANDS. He is not armed and never was: what he uses is his two bare hands.",
+  "the-landlord": "HE HAS NOTHING IN HIS HANDS. A short pencil is stuck behind one ear, the same ear in every cell. What he fights with is his fists.",
+  "door-tier": "HE IS WOUND ABOUT WITH CORD: thin pale hemp cord round and round his waist and over one shoulder, a hank of it in his hand. An iron spike as long as a hand hangs from a string at his neck, and is in his fist in the blow. All the cord stays SHORT AND CLOSE TO HIM: it is on his body or stretched between his own two hands, and no end of it leaves his cell or runs off to anything.",
+  "the-first-tier": "HE CARRIES A HEAVY COIL OF PALE HEMP CORD ON EACH ARM, one hung from each shoulder to the elbow, the same two coils in every cell. In the skin of his hands and wrists lie old turns of cord that the flesh has closed over. All the cord stays SHORT AND CLOSE TO HIM: it is on his body or stretched between his own two hands, and no end of it leaves his cell or runs off to anything.",
+  "the-bellman": "A SHORT THICK END OF BELL ROPE, no longer than his forearm, is tucked in his belt, and is in his hand only in the wind-up and the blow. One iron key hangs from his belt on a loop of ribbon, in every cell. He has no bell with him and none is drawn.",
+  "the-alderman": "HE IS ARMED WITH THE TOWN'S MACE. A ceremonial mace as long as his arm and heavy enough to kill with: a dark iron-bound shaft and a big crowned head of tarnished silver. It is in his hands in every cell and MOVES WITH THE POSE, and lies beside him in death. The same mace, the same size, in every cell. He never punches. NO CHAIR IS DRAWN IN ANY CELL, whatever the description says: the chair is part of the place, not of him.",
   "the-woodward": "HE IS ARMED WITH A FELLING AXE: a long ash haft and a broad, worn steel head. It is in his hands in every cell and MOVES WITH THE POSE - carried low at the trail at rest and on the move, taken up across the body when he has seen you, raised high overhead and brought down in the blow, swung flat at full reach in the sweep, and lying beside him in death.",
   "the-cook": "HE IS ARMED WITH HIS CLEAVER. A heavy kitchen cleaver, square-bladed, the edge pitted with rust, is in one hand in every cell and MOVES WITH THE POSE - held low at his side at rest and on the move, drawn down a sharpening steel when he hones it, wiped flat across his apron, raised above his head at the top of the swing, brought down in the blow, lying beside him in death. A long butcher's sharpening steel hangs from his apron strings in every cell except the one where he hones the blade on it. He never punches.",
   "the-sapper": "HE IS ARMED WITH HIS PICK. A short-hafted sapper's pick, heavy in the head, is in his hands in every cell and MOVES WITH THE POSE - working at nothing in front of him while he works the face, held still while he listens, swung down overhand in the blow, lying beside him in death. He never punches.",
@@ -1629,12 +2488,12 @@ const CARRIES = {
 };
 const HELD = CARRIES[id] ? "\n" + CARRIES[id] + "\n" : "";
 
-const WHAT_IT_IS = !inSet("HOLLOW") ? HELD : inSet("GRAVE_FLESH") ? `
+const WHAT_IT_IS = !inSet("HOLLOW") ? HELD : inSet("GRAVE_FLESH") || TOWN[id] ? `
 THIS IS NOT A LIVING PERSON, AND THE BODY ITSELF MUST SAY SO. The test: if you covered the head completely, this must still be unmistakably a dead thing. Do not put the deadness in the face or the skin tone alone. The wrongness is in the anatomy - in what is missing, and in mass that is wrong for a living body.
 
 WHAT IS LEFT OF THIS ONE:
-- THE HEAD READS AS A SKULL FIRST: jaw and one cheekbone bare to the bone, teeth showing where the lip is gone, eye sockets deep and hollowed, hair down to a few plastered strands.
-- THE TORSO HAS THE WRONG MASS: collapsed and narrow where a living man is thick, the clothing hanging off a frame with no bulk in it, ribs plain at the opening.
+${(LAND_DEAD[id] && LAND_DEAD[id].head) || "- THE HEAD READS AS A SKULL FIRST: jaw and one cheekbone bare to the bone, teeth showing where the lip is gone, eye sockets deep and hollowed, hair down to a few plastered strands."}
+${(LAND_DEAD[id] && LAND_DEAD[id].torso) || "- THE TORSO HAS THE WRONG MASS: collapsed and narrow where a living man is thick, the clothing hanging off a frame with no bulk in it, ribs plain at the opening."}
 ${(LAND_DEAD[id] && LAND_DEAD[id].decay) || DECAY[id] || "- [NO DECAY SIGNATURE FOR THIS ONE - write one before generating, or it comes back as the same grey man as the others]"}
 ${LAND_DEAD[id] ? LAND_DEAD[id].cloth : id === "the-salt-widow"
   ? "- THE COAT IS STIFF, PALE AND SALT-RIMED, standing away from the body in board-like folds rather than hanging wet."
@@ -1675,6 +2534,9 @@ const PEOPLE = new Set([
   "the-bellfounder",                                   // the bell pit, living (rome, 2026-10-20)
   "cutthroat", "road-carrier",                         // the road, living
   "the-herd", "the-milker", "the-butter-wife", "the-one-who-stayed",   // the mountain's shepherds
+  "the-reeve", "the-skinner", "the-bonesetter", "the-alewife", "the-old-drover", "the-wright",   // Unthank (2026-12-22)
+  "hookman", "the-old-hookman", "the-bridge-holder",   // the men on the bridge (2026-12-22)
+  "the-old-farmer", "the-weaver", "the-young-farmer", "the-widow", "the-smith", "the-baker", "the-lamplighter", "the-boat-keeper", "the-islander", "reiver",   // (2026-12-23)
 ]);
 // A carrier holds its thing in its hands, so it is drawn as a body at work, not an animal.
 const worked = () => inSet("HOLLOW") || PEOPLE.has(id) || !!CARRIES[id];
@@ -1694,14 +2556,34 @@ const LIVING_MEN = { has: (x) => PEOPLE.has(x) && !(x === id && inSet("HOLLOW"))
 // hung on them - never a different kind of clothing. A NEW living person goes
 // into PEOPLE (and WOMEN if she is one) with a LIVING_LOOK of their own; the tool
 // will not write one without it.
-const WOMEN = new Set(["the-milker", "the-butter-wife"]);
+const WOMEN = new Set(["the-reeve", "the-alewife", "the-wright", "the-milker", "the-butter-wife", "the-weaver", "the-widow", "the-baker", "the-boat-keeper"]);
 // whose description puts them in their own clothes, so the strand rags are left off
 // The carrier too (rome, 2026-10-29): his description puts him in a coat the
 // colour of the road, tall and walking upright, and the rags and the crouch
 // had drawn a different man.
-const OWN_CLOTHES = new Set(["the-wrecker", "road-carrier"]);
+const OWN_CLOTHES = new Set(["the-wrecker", "road-carrier", "the-reeve", "the-skinner", "the-bonesetter", "the-alewife", "the-old-drover", "the-wright", "hookman", "the-old-hookman", "the-bridge-holder", "the-old-farmer", "the-weaver", "the-young-farmer", "the-widow", "the-smith", "the-baker", "the-lamplighter", "the-boat-keeper", "the-islander", "reiver"]);
 const COMES_AT_YOU = new Set(["cutthroat", "strand-thief", "the-wrecker"]);
 const LIVING_LOOK = {
+  "the-old-farmer": "Old, thick and bow-legged. THREE WAISTCOATS one over another, brown, grey and dull green, the hems showing one below the next, a coarse shirt, breeches, old boots. A short grizzled beard shows under the hood with one pale bristle caught in it. MOST OF HIS LEFT EAR IS GONE, long healed; the edge of the hood is pushed back off it on that side.",
+  "the-weaver": "Narrow and upright. One long plain dress from the neck to the ankle and a short hooded cape of the same stuff, a very fine soft grey-green cloth that hangs in many small folds. Both hands stained dark green-brown to the wrist, the same in every cell. Bare forearms in the cutting frame.",
+  "the-young-farmer": "Long, thin and young. A loose brown work-shirt with the sleeves rolled, a sleeveless hooded jerkin over it, patched breeches, boots. Several days of beard. BOTH HANDS AND WRISTS ARE BURN-SCARRED, long healed, smooth and shiny and paler than the rest, the same in every cell; no wound and no bandage.",
+  "the-widow": "Small, elderly and upright. A black dress and a black hood, both gone greenish with age, the sleeves pinned back above the elbow. A HORN ON A CORD ROUND HER NECK and a BILLHOOK, a short broad hooked blade on a wooden handle, through her belt, both in every cell.",
+  "the-smith": "Big, slow and VERY CLEAN. A plain grey shirt with the sleeves cut off at the shoulder, a clean leather apron, breeches and boots, a small shoulder hood with a round leather cap over it. Huge forearms with the hair burnt off in patches.",
+  "the-baker": "Young, sturdy and round in the shoulder. A brown working dress with the sleeves pushed up, a long apron, everything down the front white with flour, a pale cloth tied over her hair under the hood. ONE THUMB, THE RIGHT, IS MUCH BROADER THAN THE OTHER, the same thumb in every cell.",
+  "the-lamplighter": "Tall, thin, old and neat. A long narrow dark coat buttoned to the neck, its tears sewn up with pale thick lamp wick in tidy zigzags, narrow breeches, polished old shoes. OVER THE HOOD HE WEARS A TALL-CROWNED OLD HAT WITH A LONG WHITE TAPER STUCK THROUGH ITS BAND LIKE A FEATHER, unlit, in every cell. Dark oil in the creases of his hands.",
+  "the-boat-keeper": "Short, wide and weather-brown. A huge thick knitted jersey, dark and stiff with old tar and salt, that stands off her like a bell, a hood on it pulled up, wide canvas breeches rolled to the shin, heavy boots. Black tar under every fingernail.",
+  "the-islander": "Old, spare and careful. A very clean patched pale linen shirt buttoned at the neck, a sleeveless hooded jerkin, worn dark breeches, bare feet in wooden clogs. A white beard CUT STRAIGHT ACROSS at the bottom, a little crooked, showing under the hood.",
+  "reiver": "Thin, hard and quick, all sinew. A dark quilted jack to the hip, dark hose, boots bound round and round with rags so that they make no sound. OVER THE HOOD, A PLAIN ROUND STEEL CAP WITH EAR-PIECES, blackened, with no shine on it anywhere. SIX FEET OF SOFT ROPE over one shoulder, a small loop ready in the end, always close to him and never leaving the cell. A short bent knife at his belt.",
+  // Townspeople: better fed and better mended than the road's, in the same dry etched browns.
+  "the-reeve": "Square-built and grey, sixty or so. A good heavy knee-length coat of brown wool with big plain patches at both elbows, the hood its own; a long dark skirt, sound boots. A ring of iron keys at her belt, dark ink on the side of one hand.",
+  "the-skinner": "Long, thin and stooped. A leather apron from chest to shin gone black and stiff, over a sleeveless jerkin with a hood; arms bare to the shoulder, both hands stained dark brown to the wrist; rough breeches, boots.",
+  "the-bonesetter": "Small, neat and very clean. A plain pale linen shirt with the sleeves rolled above the elbow, a buttoned dark waistcoat, a short hood on his shoulders pulled up; forearms thick as a smith's on a small man.",
+  "the-alewife": "Broad, strong and quick. A brown working dress with the sleeves pushed up, a big stained apron, a long wooden spoon stuck through the apron string. Her hair is tied up in a pale cloth, and the edge of the cloth shows at the brow under the hood. An old scald mark on one forearm, the same arm in every cell.",
+  "the-old-drover": "Very old, thin and bent. A long heavy coat to the ankles, grey-brown and shapeless from sixty years of rain. OVER THE HOOD HE WEARS A BROAD OLD DROVER'S HAT with a drooping brim, in every cell. A short white beard. A small square shape in his breast pocket.",
+  "the-wright": "Lean and strong. A short canvas work jacket with a hood and a leather apron of loops and pockets, breeches, boots, pale sawdust all over the shoulders and the edge of the hood. The end of a flat carpenter's pencil sticks forward out of the hood beside each cheek. On one hand two fingers stop at the first joint, long healed, THE SAME HAND IN EVERY CELL.",
+  "hookman": "Lean and long in the arm. A knee-length coat cut out of old sailcloth, pale grey-brown, patched, its seams stitched in tarred thread, belted with cord; wrapped shins, nailed boots.",
+  "the-old-hookman": "Old, grey and bent, a short grey beard showing under the hood. The same sort of sailcloth coat as his fellows wear, older, gone nearly white and darned all over; wrapped shins, nailed boots. The hand he holds the pole by has only its thumb and two fingers, the last two fingers long gone and healed, THE SAME HAND IN EVERY CELL.",
+  "the-bridge-holder": "A VERY BIG MAN, broad as a door and thick through the body, a big man and not a giant. Three heavy coats worn one over another, each a different brown, their three hems showing one below the next, belted with rope. A thick dark beard cut straight across at the bottom, SQUARE, showing under the hood. Very big boots.",
   "strand-thief": "A short ragged cape. A length of old fishing net slung over one shoulder and a bundle on his back; shells and beach-finds hung on the cords.",
   "cutthroat": "A strip of dark cloth wound over the mouth and nose under the hood. The rags bound in tight to a lean, narrow body, nothing loose to catch; a cord belt hung with small pouches and a knife sheath. A thin knife in one hand.",
   "road-carrier": "Tall and upright, straight-backed, a long steady stride. A long coat to the calf gone the dull grey-brown of road dust, worn but whole. A FLAT leather satchel worn crosswise on a strap from one shoulder to the opposite hip, buckled shut, its buckles bright and polished with use, the one well-kept thing on him. Both hands free.",
@@ -1762,7 +2644,7 @@ Every pose is the BODY making the shape of what it is doing, alone in empty mage
 // A two-legged walk: the contact frame has the legs apart, and
 // the passing frame has them together. The old "opposite leg phase" line came
 // back as two near-identical spread strides.
-const TWO_LEGS = worked() || ["cutthroat", "cutpurse", "footpad", "wayman", "road-carrier", "the-keeper-of-the-holding", "the-drowned", "drowned-hulk"].includes(id);
+const TWO_LEGS = worked() || ["cutthroat", "cutpurse", "footpad", "wayman", "road-carrier", "the-keeper-of-the-holding", "the-drowned", "drowned-hulk", "long-hare", "the-chalk-man"].includes(id);
 // EVERY ANIMAL WALKS ON THE TWO SHORT LINES (rome, 2026-11-26), the bear, the
 // sloth and the hedgehog included: hand-written leg wording came out worse every
 // time it was tried (mob-sprites.md, "Walking frames").
@@ -1823,7 +2705,7 @@ const clearBg = (s) => !CLEAR_BG.has(id) ? s : s
 // it: the magenta key is a hue test and takes the pink with the ground (the pale
 // salamander's gills). Not transparent, which was tried and looked wrong. The
 // cutter sees a green sheet by its border and keys green instead of magenta.
-const GREEN_BG = new Set(["pale-salamander"]);
+const GREEN_BG = new Set(["pale-salamander", "the-bellman", "farm-pig", "white-doe", "slough", "candle-eater"]); // the bellman: a red and white coat; the slough's tongue, the candle-eater's mouth and the pig are pink, and so are the rims of the white doe's ears
 const greenBg = (s) => !GREEN_BG.has(id) ? s : s
   .replace(/Pure solid #FF00FF MAGENTA everywhere outside the creature\./g, "Pure solid #00FF00 GREEN everywhere outside the creature.")
   .replace(/CLEAR EMPTY MAGENTA/g, "CLEAR EMPTY GREEN")
@@ -1852,16 +2734,16 @@ console.log(greenBg(clearBg(`# ${id} — ${poses.length} poses, ${COLS}x${ROWS} 
 ${"-".repeat(72)}
 Use case: stylized-concept. Asset: NOMAD ${region || "world"} mob animation sprite sheet.
 
-The attached sheet is STYLE REFERENCE ONLY: match its handmade dark ink contours, etched crosshatching, dry muted mineral browns/greys, bone highlights, subdued colour, old dungeon-crawler bestiary remastered as crisp illustrated cutout art. Not photographic, not smooth painted/3D, not cartoon, not voxel. ${LIVING_MEN.has(id) ? "Human anatomy must remain authentic: this is a living " + (WOMEN.has(id) ? "woman." : "man.") : "Species anatomy must remain authentic."}
+Style: handmade dark ink contours, etched crosshatching, dry muted mineral browns/greys, bone highlights, subdued colour, old dungeon-crawler bestiary remastered as crisp illustrated cutout art. Not photographic, not smooth painted/3D, not cartoon, not voxel. ${LIVING_MEN.has(id) ? "Human anatomy must remain authentic: this is a living " + (WOMEN.has(id) ? "woman." : "man.") : LAND_DEAD[id] ? "Human anatomy must remain authentic: this is a dead man." : "Species anatomy must remain authentic."}
 
 Subject: ${name}. Exact game description: ${desc || "[PASTE THE IN-GAME DESCRIPTION HERE]"}
 
-ONE ${MANSHAPED[id] || LIVING_MEN.has(id) ? "FIGURE" : "ANIMAL"} PER CELL, AND THE SAME ONE IN EVERY CELL. The description above is the creature's entry in the game, not a brief for the picture: it may say how the thing is met, how it behaves, or how many of them there usually are. None of that is an instruction to draw more than one. Draw a SINGLE individual, alone, in every cell - never a pair, never a group, never a second one behind or beside it, however the description phrases it.
+ONE ${MANSHAPED[id] || LIVING_MEN.has(id) || LAND_DEAD[id] ? "FIGURE" : "ANIMAL"} PER CELL, AND THE SAME ONE IN EVERY CELL. The description above is the creature's entry in the game, not a brief for the picture: it may say how the thing is met, how it behaves, or how many of them there usually are. None of that is an instruction to draw more than one. Draw a SINGLE individual, alone, in every cell - never a pair, never a group, never a second one behind or beside it, however the description phrases it.
 ${MAN || (LIVING_MEN.has(id) ? "\n" + livingLook() + "\n" : "")}
 ${CONSTANT[id] || ""}
-${WHAT_IT_IS}${worked() ? ALONE_WORKED : ALONE_ANIMAL}Create ${poses.length} full-body poses of this SAME individual in a strict ${COLS} COLUMNS by ${ROWS} ROWS sheet, ${COLS === ROWS ? "square" : "landscape"} ${W}x${H}. Each equal cell 512x512. Pure solid #FF00FF MAGENTA everywhere outside the creature. ${LIVING_MEN.has(id) ? CONTAIN.replace(/the animal/g, "the figure").replace(/THE ANIMAL/g, "THE FIGURE").replace(/Not a claw, not a flipper, not a wingtip, not a tail, not a bill, not a foot,/, "Not a hand, not a foot, not a blade,").replace(/, a wing fully open/, "") : CONTAIN} ${CONSTANT[id] ? "Use the camera named above for this animal, the same in every cell." : "Consistent eye-level three-quarter camera, facing slightly toward the viewer's right."} Consistent physical body scale across poses; size ALL poses to fit ${flyer ? "the widest wingspan" : "the widest pose on the sheet"}.${flyer ? WINGSPAN : ""} Stable body proportions and markings. Feet aligned near the lower edge in ground poses${flyer ? "; body centred in the flight poses" : ""}.
+${WHAT_IT_IS}${worked() ? ALONE_WORKED : ALONE_ANIMAL}Create ${poses.length} full-body poses of this SAME individual in a strict ${COLS} COLUMNS by ${ROWS} ROWS sheet, ${COLS === ROWS ? "square" : "landscape"} ${W}x${H}. Each equal cell 512x512. Pure solid #FF00FF MAGENTA everywhere outside the creature. ${LIVING_MEN.has(id) || LAND_DEAD[id] ? CONTAIN.replace(/the animal/g, "the figure").replace(/THE ANIMAL/g, "THE FIGURE").replace(/the whole animal/g, "the whole figure").replace(/Not a claw, not a flipper, not a wingtip, not a tail, not a bill, not a foot,/, "Not a hand, not a foot, not a blade,").replace(/, a wing fully open/, "") : CONTAIN} ${CONSTANT[id] ? "Use the camera named above for this animal, the same in every cell." : "Consistent eye-level three-quarter camera, facing slightly toward the viewer's right."} Consistent physical body scale across poses; size ALL poses to fit ${flyer ? "the widest wingspan" : "the widest pose on the sheet"}.${flyer ? WINGSPAN : ""} Stable body proportions and markings. Feet aligned near the lower edge in ground poses${flyer ? "; body centred in the flight poses" : ""}.
 
 Reading order left to right, top row then bottom row:
 ${poses.map((p, i) => `${i + 1}. ${WORDING[p] || (LINES[id] && LINES[id][p]) || SAY[p] || p.replace(/-/g, " ")}`).join("\n")}
 
-No invented magic, no armour on animals, no fire, smoke, dust, trails, glows, scenery, cast shadows, text, grid lines, labels, borders, humans except when the specified subject is human.${MANSHAPED[id] || LIVING_MEN.has(id) ? "" : " Do not make the animal a dragon hybrid."}`)));
+No invented magic, no armour on animals, no fire, smoke, dust, trails, glows, scenery, cast shadows, text, grid lines, labels, borders, humans except when the specified subject is human.${MANSHAPED[id] || LIVING_MEN.has(id) || LAND_DEAD[id] ? "" : " Do not make the animal a dragon hybrid."}`)));

@@ -15,7 +15,8 @@ import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
 import { chance, randInt, pick } from "./rng";
 import * as den from "./den";
-import { recordPvpKill, deedsBump, trait, hasTrait, setPvpAt } from "./world";
+import { restsAs } from "./north-places";
+import { recordPvpKill, deedsBump, trait, hasTrait, setPvpAt, type Region } from "./world";
 import {
   STANCE, RECKLESS_MISS, PLAYER_DMG_MIN, PLAYER_DMG_MAX, CRIT_CHANCE, FUMBLE_CHANCE,
   WOUNDED_FRACTION, WOUNDED_DMG_MULT, WOUNDED_FUMBLE_BONUS, WOUNDED_DROP_ODDS,
@@ -347,8 +348,8 @@ async function swingAt(
     // blow prints like any other hit — just with the floor at the end of it.
     z.send(defender, vkill
       ? `${attacker.name}'s ${weapon ? weapon.tmpl.name.replace(/^(a|an|the)\s+/i, "") : "fist"} finds the mark. ${vkill.taken
-          .replace("{ground}", groundWord(z.regionOf(defender.roomId), defender.roomId))
-          .replace("{drown}", drownGround(z.regionOf(defender.roomId)))}`
+          .replace("{ground}", groundWord(z.regionOf(defender.roomId), defender.roomId, true))
+          .replace("{drown}", drownGround(restsAs(defender.roomId, z.regionOf(defender.roomId)) as Region))}`
       : `${attacker.name} ${weapon ? `opens you with ${weapon.tmpl.name}` : "clouts you"} for ${dmg}${opts.ambush && !atLength ? " — you never saw it coming" : ""} — and the ground comes up to meet you.`, vkill ? "dmgin big vital" : "dmgin big");
     // The killer reads their killing blow too — the SAME hit line as any
     // other swing, with the number, just ending in the body. Without this the
