@@ -43,7 +43,8 @@ import * as chase from "./chase";
 //   out : { v:0, t:"status", ... }            client UI helper, not protocol
 //   out : { v:0, t:"ctx", suggest }           client UI helper, not protocol
 import type { Env } from "./env";
-import { loadContainer, perishes } from "./containers";
+import { perishes } from "./containers";
+import { loadHeld, kindRows, many } from "./stacks";
 import {
   loadWorld,
   getOrCreatePlayer,
@@ -2730,6 +2731,7 @@ export class ZoneDO implements DurableObject {
     if (frame.rows !== undefined && (!Array.isArray(frame.rows) || frame.rows.length > MAX_BATCH_ROWS
         || frame.rows.some((r: unknown) => typeof r !== "string" || r.length > 128))) return;
     if (frame.row !== undefined && (typeof frame.row !== "string" || frame.row.length > 128)) return;
+    if (frame.t === "bench" && frame.n !== undefined && (!Number.isInteger(frame.n) || frame.n < 1 || frame.n > MAX_BATCH_ROWS)) return;
     if (frame.action !== undefined && (typeof frame.action !== "string" || frame.action.length > 32)) return;
     const isTell = frame.t === "tell-key" || frame.t === "sealed-tell";
     const isBench = frame?.t === "bench";
@@ -2750,7 +2752,8 @@ export class ZoneDO implements DurableObject {
       session.tokens + ((now - session.tokensAt) / 1000) * RATE_REFILL_PER_SEC,
     );
     session.tokensAt = now;
-    const cost = isBench && Array.isArray(frame.rows) ? Math.max(1, Math.ceil(frame.rows.length / 4)) : 1;
+    // A stack is paid for by the pieces it moves: a keeping's stack names one row and a count.
+    const cost = isBench ? Math.max(1, Math.ceil(Math.max(frame.rows?.length ?? 1, frame.n ?? 0) / 4)) : 1;
     if (session.tokens < cost) {
       if (!isArena && !isInspect && !isBench && !isTrade && !isForge && !isBounty && !isSwap) this.send(session, "You're moving faster than the dungeon can watch. Slow down.");
       return;
@@ -3996,7 +3999,7 @@ export class ZoneDO implements DurableObject {
     const fungible = this.stackable(itemId, null);
     let n = 0;
     for (const pool of pools) {
-      for (const c of pool) if (c.itemId === itemId && (fungible || c.serial === null)) n++;
+      for (const c of pool) if (c.itemId === itemId && (fungible || c.serial === null)) n += many(c);
     }
     return n;
   }
@@ -4019,14 +4022,10 @@ export class ZoneDO implements DurableObject {
     }
     for (const key of ["lockbox", "vault"] as const) {
       if (left <= 0) break;
-      const held = await loadContainer(this, session.pubkey, key);
-      for (const c of held) {
-        if (left <= 0) break;
-        if (match(c)) {
-          if (c.serial !== null) await voidMint(this.env.DB, c.serial);
-          await removeItemRow(this.env.DB, c.rowId);
-          left--;
-        }
+      for (const c of await kindRows(this, session.pubkey, key, itemId, left)) {
+        if (c.serial !== null) await voidMint(this.env.DB, c.serial);
+        await removeItemRow(this.env.DB, c.rowId);
+        left--;
       }
     }
   }
@@ -4034,12 +4033,9 @@ export class ZoneDO implements DurableObject {
   // The three keepings within reach at a gate, loaded once (pack is live in
   // memory; lockbox and vault come from D1). Shared by forge affordability and
   // consumption so what the modal shows and what the bench spends never drift.
-  public async gatePools(session: Session): Promise<CarriedItem[][]> {
-    return [
-      session.items,
-      await loadContainer(this, session.pubkey, "lockbox"),
-      await loadContainer(this, session.pubkey, "vault"),
-    ];
+  // The keepings come by the STACK (stacks.ts): count with countLooseIn, not length.
+  public async gatePools(session: Session, only?: string[]): Promise<CarriedItem[][]> {
+    return [session.items, ...await loadHeld(this, session.pubkey, ["lockbox", "vault"], { only })];
   }
 
   // Snapshot whether the smelt/cure chips have anything to act on, counted the
@@ -4052,7 +4048,8 @@ export class ZoneDO implements DurableObject {
   // stays true between those seams.
   public async refreshGateStock(session: Session): Promise<void> {
     if (!this.outOfWorld(session)) { session.gateSmeltable = false; session.gateCureName = undefined; session.gateCookName = undefined; return; }
-    const pools = await this.gatePools(session);
+    // only what those three can use, not the whole keeping (this runs after every word in the gatehouse)
+    const pools = await this.gatePools(session, [SCRAP_ID, ...Object.keys(CURE_RECIPES), ...Object.keys(COOK_RECIPES)]);
     session.gateSmeltable = this.countLooseIn(pools, SCRAP_ID) >= SMELT_SCRAP_PER_IRON;
     // Name a curable raw (from ANY pool — the cure verb hangs it from pack,
     // lockbox or vault alike) so the chip can be 'cure <meat>' and actually hang
@@ -4429,7 +4426,7 @@ export class ZoneDO implements DurableObject {
         // STACK by kind (rome, 2026-07-20): a kind rides one slot up to
         // FOOD_LOCKBOX_STACK deep, then spills to a second slot — so several
         // stacks of food can share the box, not one slot per ration.
-        if (store === "lockbox") foodByKind.set(c.itemId, (foodByKind.get(c.itemId) ?? 0) + 1);
+        if (store === "lockbox") foodByKind.set(c.itemId, (foodByKind.get(c.itemId) ?? 0) + many(c));
         continue;
       }
       // TROPHIES RIDE FREE IN THE PACK (rome, 2026-11-14): what you cut off a kill is
@@ -4456,7 +4453,7 @@ export class ZoneDO implements DurableObject {
       // lockbox a ration joins its kind's open stack if that stack isn't full
       // (FOOD_LOCKBOX_STACK deep); only a fresh stack needs a free slot.
       if (store === "pack" || store === "vault") return true;
-      const have = items.filter((c) => !c.equipped && c.itemId === itemId).length;
+      const have = items.reduce((n, c) => n + (!c.equipped && c.itemId === itemId ? many(c) : 0), 0);
       if (have % FOOD_LOCKBOX_STACK !== 0) return true; // room in the current stack
       return this.slotsUsed(items, store) < cap;
     }
@@ -4801,9 +4798,8 @@ export class ZoneDO implements DurableObject {
   public async publishScores(session: Session): Promise<void> {
     if (!isGameKeyConfigured(this.env) || !this.world) return;
     const trophyValue = (items: CarriedItem[]): number =>
-      items.reduce((sum, c) => sum + (this.isTrophy(c.itemId) ? (this.world!.itemTemplates.get(c.itemId)?.barter ?? 0) : 0), 0);
-    const lockbox = await loadContainer(this, session.pubkey, "lockbox");
-    const vault = await loadContainer(this, session.pubkey, "vault");
+      items.reduce((sum, c) => sum + (this.isTrophy(c.itemId) ? many(c) * (this.world!.itemTemplates.get(c.itemId)?.barter ?? 0) : 0), 0);
+    const [lockbox, vault] = await loadHeld(this, session.pubkey, ["lockbox", "vault"]);
     const trophies = Math.round(trophyValue(session.items) + trophyValue(lockbox) + trophyValue(vault));
     const legend = session.bossKills * LB_BOSS_PTS + session.pvpKills * LB_PVP_PTS + session.kills + (session.accounts ?? 0) * LB_ACCOUNT_PTS + (session.charted ?? 0) * LB_CHART_PTS;
     if (trophies <= 0 && legend <= 0) {

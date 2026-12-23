@@ -33,6 +33,7 @@
 import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
 import { loadContainer } from "./containers";
+import { loadHeld } from "./stacks";
 import { type CarriedItem, type MobTemplate, insertLoot, removeItemRow, setContainer, voidMint, setItemJournalId } from "./world";
 import { randInt, pick, chance, uuid } from "./rng";
 import * as events from "./events";
@@ -1043,7 +1044,7 @@ async function payMap(z: ZoneDO, s: Session, id: string, region: string): Promis
   if (given || [...z.groundInstances.values()].some((here) => here.some((g) => g.journalId === journalId))) return `${drawn} and gives it you.`;
   if (await z.grantItem(s, DETAILED_MAP, { condition: 100, journalId, rowId })) return `${drawn} and gives it you. It is in your pack.`;
   // no room in the pack: it goes in the vault, ink and all
-  const vault = await loadContainer(z, s.pubkey, "vault");
+  const [vault] = await loadHeld(z, s.pubkey, ["vault"]);
   if (z.hasRoom(vault, DETAILED_MAP, VAULT_CAP, "vault")) {
     await insertLoot(z.env.DB, rowId, s.pubkey, DETAILED_MAP, null, 100);
     await setItemJournalId(z.env.DB, rowId, journalId);
@@ -1063,7 +1064,7 @@ async function give(z: ZoneDO, s: Session, itemId: string, n: number, verb: stri
   let packed = 0, banked = 0, spilled = 0;
   const ids = Array.from({ length: n }, (_, i) => `${id}:${first + i}`);
   const there = await rowsThere(z, ids);
-  const vault = await loadContainer(z, s.pubkey, "vault");
+  const [vault] = await loadHeld(z, s.pubkey, ["vault"]);
   for (let i = 0; i < n; i++) {
     const k = first + i, rowId = ids[i];
     if (st.done.includes(k) || there.has(rowId)) { packed++; continue; }

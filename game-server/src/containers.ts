@@ -1,5 +1,5 @@
 import type { ZoneDO } from "./zone";
-import { readContainer, removeItemRow, type CarriedItem } from "./world";
+import { readContainer, removeItemRows, type CarriedItem } from "./world";
 import { COLD_CONTAINER, DEEP_HEART, FOOD_KEEPS } from "./zone-data";
 import { foodGone } from "./zone-util";
 
@@ -19,15 +19,17 @@ export async function loadContainer(z: ZoneDO, pubkey: string, container: string
   const held = await readContainer(db, pubkey, container);
   // readContainer returns a fresh array. Only move rows after the first deletion.
   let kept = 0;
+  const gone: string[] = [];
   for (let i = 0; i < held.length; i++) {
     const c = held[i];
     if (rottedAway(z, c.itemId, c.acquiredAt, container)) {
-      await removeItemRow(db, c.rowId);
+      gone.push(c.rowId);
       continue;
     }
     if (kept !== i) held[kept] = c;
     kept++;
   }
   if (kept !== held.length) held.length = kept;
+  await removeItemRows(db, gone);
   return held;
 }

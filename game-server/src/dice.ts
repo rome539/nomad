@@ -42,7 +42,7 @@ import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
 import { randInt, chance, uuid } from "./rng";
 import { nameMatches } from "./zone-util";
-import { loadContainer } from "./containers";
+import { loadHeld } from "./stacks";
 import { removeItemRow, insertLoot, setContainer } from "./world";
 import { gatehouseFeed, gatehouseFolk } from "./gate";
 import { DICE_BUST, DICE_STAND, DICE_OPEN_BONES, DICE_BOWL_CAP, DICE_RULES, BENCH_OVERHEARD, VAULT_CAP, HARMONICA_ID, HARMONICA_BET_ODDS } from "./zone-data";
@@ -447,7 +447,7 @@ function scoreOf(game: DiceGame, pubkey: string): number {
 // the vault will not take it does it reach the stones. Returns where it went.
 async function winnings(z: ZoneDO, sess: Session, itemId: string): Promise<"pack" | "vault" | "floor"> {
   if (await z.grantItem(sess, itemId)) return "pack";
-  const vault = await loadContainer(z, sess.pubkey, "vault");
+  const [vault] = await loadHeld(z, sess.pubkey, ["vault"]);
   if (z.hasRoom(vault, itemId, VAULT_CAP, "vault")) {
     const rowId = uuid();
     await insertLoot(z.env.DB, rowId, sess.pubkey, itemId, null, 100);

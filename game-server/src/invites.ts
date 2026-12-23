@@ -4,6 +4,7 @@ import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
 import { only } from "./inspect";
 import { loadContainer } from "./containers";
+import { loadHeld } from "./stacks";
 import { type CarriedItem, equipCarried, insertLoot, loadInventory, setItemInviteCode, setContainer } from "./world";
 import { VAULT_CAP } from "./zone-data";
 
@@ -159,7 +160,7 @@ export async function returning(z: ZoneDO, session: Session, code: string): Prom
   let vault: Awaited<ReturnType<typeof loadContainer>> | undefined;
   for (const id of rollRoadSupplies()) {
     if (await z.grantItem(session, id)) { packed.push(id); continue; }
-    vault ??= await loadContainer(z, session.pubkey, "vault");
+    vault ??= (await loadHeld(z, session.pubkey, ["vault"]))[0];
     if (z.hasRoom(vault, id, VAULT_CAP, "vault")) {
       const rowId = crypto.randomUUID();
       await insertLoot(z.env.DB, rowId, session.pubkey, id, null, 100, now, "");

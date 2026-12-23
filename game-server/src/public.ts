@@ -7799,13 +7799,17 @@ document.getElementById("bgear").addEventListener("click", function () {
   this.textContent = expanded ? "Hide equipment & stats" : "Show equipment & stats";
 });
 
-function benchSend(action, row) {
+function benchSend(action, row, n) {
   // One frame carries the WHOLE selection: a stack sends all its rows at once, so
   // the server moves the pile in a single handler and renders one settled count —
   // no per-row fan racing at the server's DB awaits (the "weird amount" bug).
   var rows = Array.isArray(row) ? row : (row == null || row === "" ? [] : [row]);
-  if (rows.length > 20) print("Sort up to 20 items at a time; repeat for the rest.", "sys");
-  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ v: 0, t: "bench", action: action, rows: rows.slice(0, 20) }));
+  // A stack in a keeping has one row on it and a count: the server finds the rest.
+  var count = Math.max(rows.length, n || 0);
+  if (count > 20) print("Sort up to 20 items at a time; repeat for the rest.", "sys");
+  var sent = { v: 0, t: "bench", action: action, rows: rows.slice(0, 20) };
+  if (count > rows.length) sent.n = Math.min(count, 20);
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(sent));
   // If the wire is gone the frame goes nowhere \u2014 so a CLOSE still closes,
   // locally. Nothing traps a wanderer behind a panel that cannot answer.
   else if (action === "close") closeBench();
@@ -7871,7 +7875,8 @@ function benchItemNode(it, place) {
   // A stack action hits every row in the pile (box/seal/burn a whole stack of
   // trophies at once); a single item is just a one-element fan.
   var rows = it.rows && it.rows.length ? it.rows : [it.row];
-  function fire(action) { benchSend(action, rows); } // one frame, the whole stack — the server moves it atomically
+  var total = Math.max(rows.length, it.n || 1); // more than its rows, for a stack in a keeping
+  function fire(action) { benchSend(action, rows, total); } // one frame, the whole stack — the server moves it atomically
   // HOW MANY OF A STACK (rome, 2026-10-20: "we need a way to move quantity").
   // Out of a keeping (vault, lockbox, shelf) it was one at a time, so a stack
   // could not fan into pack slots you did not mean to spend; into one it was the
@@ -7880,8 +7885,8 @@ function benchItemNode(it, place) {
   // typed verbs take the same count ('unvault 6 leather', gate.ts).
   // A STEPPER, NOT A BOX (rome, 2026-10-20: a typed number box was hated): a
   // tap on the minus or plus picks the count, and the move takes that many.
-  var qtyIn = null, qtyMax = Math.min(rows.length, 20), qtyN = place === "pack" ? qtyMax : 1;
-  if (rows.length > 1) {
+  var qtyIn = null, qtyMax = Math.min(total, 20), qtyN = place === "pack" ? qtyMax : 1;
+  if (total > 1) {
     qtyIn = document.createElement("span"); qtyIn.className = "qty";
     var minus = document.createElement("button"), plus = document.createElement("button"), shown = document.createElement("span");
     minus.type = plus.type = "button"; minus.textContent = "\u2212"; plus.textContent = "+";
@@ -7892,12 +7897,12 @@ function benchItemNode(it, place) {
     plus.addEventListener("click", function (e) { e.stopPropagation(); if (qtyN < qtyMax) { qtyN++; paint(); } });
     qtyIn.append(minus, shown, plus); paint();
   }
-  function some() { return rows.slice(0, Math.max(1, Math.min(qtyN, qtyMax))); }
+  function some() { return Math.max(1, Math.min(qtyN, qtyMax)); }
   // a move that takes the count: the stack's number, or the one item
   function btnQ(label, action) {
     if (qtyIn && !qtyIn.parentNode) acts.appendChild(qtyIn);
     var b = document.createElement("button"); b.type = "button"; b.textContent = label;
-    b.addEventListener("click", function () { benchSend(action, some()); });
+    b.addEventListener("click", function () { benchSend(action, rows.slice(0, some()), some()); });
     acts.appendChild(b);
   }
   function btn(label, action) {

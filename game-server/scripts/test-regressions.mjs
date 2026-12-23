@@ -30,6 +30,8 @@ try {
         "export {eatingShown, mealWords} from './ai';",
         "export {caveCrossing as T_caveCrossing} from './ai';",
         "export * as T_ratnest from './ratnest';",
+        "export * as stacks from './stacks';",
+        "export * as T_inspect from './inspect';",
         "export * as T_worldwork from './worldwork';",
         "export * as T_cavework from './cavework';",
         "export { routeDist as T_routeDist, routeCacheBytes as T_routeCacheBytes } from './routes';",
@@ -272,7 +274,7 @@ try {
     assert.match(gate, /if \(!z\.gateServes\(session\)\) \{\n\s+return z\.send\(session, z\.gateRefusal\(session, "The dungeon seals claims only at a gate/, 'the seal');
     assert.match(gate, /const atGate = z\.gateServes\(session\); \/\/ a boarded gate serves only those already inside/, 'the pack window');
     assert.match(gate, /atGate: z\.gateServes\(session\),/, 'and the window shows no vault or seal there');
-    assert.match(gate, /if \(key === "vault" && !atGate\) return z\.gateRefusal\(session, "The vault's door opens only at a gate\."\);/, 'taking out of the vault');
+    assert.match(gate, /if \(held\.from === "vault" && !atGate\) return z\.gateRefusal\(session, "The vault's door opens only at a gate\."\);/, 'taking out of the vault');
   });
 
   check('the den is dark at night with no light of your own (2026-10-22)', () => {
@@ -493,6 +495,7 @@ try {
     const z = worthZone();
     z.glut = new Map();
     z.world.itemTemplates.set('iron', { id: 'iron', name: 'a bar of forge iron', slot: '', barter: 0 });
+    z.packRoom = () => true;
     z.isGear = () => false;
     z.fenceMats = new Map([['door:iron', { n: 0, at: Date.now() }]]); // the other cart squared first
     const tin = { rowId: 'r1', itemId: 'tin', condition: 100, serial: null, equipped: false };
@@ -1233,7 +1236,7 @@ try {
     const me = { pubkey: 'me', name: 'Irongate', roomId: 'gate', ws: { readyState: 1 }, items: [], hp: 100, maxHp: 100 };
     const luna = { pubkey: 'you', name: 'Lunapilot', roomId: 'gate', ws: { readyState: 1 }, items: [shield], hp: 100, maxHp: 100 };
     const tmpl = { id: 'gravestone-shield', name: 'a gravestone shield', slot: 'shield', description: 'A slab of headstone with a strap riveted on.' };
-    const z = { env: { DB: D1 }, sessions: new Map([['me', me], ['you', luna]]), outOfWorld: () => true, inGatehouse: new Set(['me', 'you']),
+    const z = { stackable: () => false, env: { DB: D1 }, sessions: new Map([['me', me], ['you', luna]]), outOfWorld: () => true, inGatehouse: new Set(['me', 'you']),
       send: (s, t) => { if (s === me) said.push(t); }, sendGateCtx: async () => {}, sendStatus() {}, markSimDirty() {},
       world: { itemTemplates: new Map([['gravestone-shield', tmpl]]), entryRooms: new Set(['gate']), forgeRecipes: [], rooms: new Map(), regions: new Map(), mobTemplates: new Map() },
       equippedItem: (s, slot) => { const c = s.items.find((i) => i.equipped && z.world.itemTemplates.get(i.itemId)?.slot === slot); return c ? { carried: c, tmpl: z.world.itemTemplates.get(c.itemId) } : null; },
@@ -1280,7 +1283,7 @@ try {
       crown: { name: 'the Marrow-Crown', slot: 'helm' }, boots: { name: "a pair of warden's sabatons", slot: 'feet' }, shroud: { name: "a drowned-diver's shroud", slot: 'cloak' } };
     const me = { pubkey: 'me', name: 'Irongate', roomId: 'moor', ws: { readyState: 1 }, hp: 100, maxHp: 100, flags: [],
       items: Object.keys(tm).map((id) => ({ rowId: id, itemId: id, serial: null, equipped: true, condition: 70 })) };
-    const z = { env: { DB: D1 }, sessions: new Map([['me', me]]), outOfWorld: () => true, inGatehouse: new Set(['me']), bloodOn: new Map([['me', [Date.now()]]]),
+    const z = { stackable: () => false, env: { DB: D1 }, sessions: new Map([['me', me]]), outOfWorld: () => true, inGatehouse: new Set(['me']), bloodOn: new Map([['me', [Date.now()]]]),
       send: (s, t) => { if (s === me) said.push(t); }, sendGateCtx: async () => {}, sendStatus() {}, markSimDirty() {},
       world: { itemTemplates: new Map(Object.entries(tm)), entryRooms: new Set(), forgeRecipes: [], rooms: new Map(), regions: new Map(), mobTemplates: new Map(), exits: new Map() },
       equippedItem: (s, slot) => { const c = s.items.find((i) => i.equipped && tm[i.itemId]?.slot === slot); return c ? { carried: c, tmpl: tm[c.itemId] } : null; },
@@ -3564,6 +3567,7 @@ try {
     db.exec(readFileSync(new URL('../migrations/435_gate_transfers.sql', import.meta.url), 'utf8'));
     db.exec("INSERT INTO gate_transfers(zone,token) VALUES('door','')");
   }
+  const { stacks, T_inspect } = await import(pathToFileURL(output));
   function gateLedger() {
     const { db, D1 } = sqliteD1();
     seedGate(db);
@@ -3594,7 +3598,7 @@ try {
     const exec = D1.batch;
     z.env = { DB: {
       prepare(q) {
-        if (/FROM player_items WHERE pubkey = \? AND container = \? ORDER BY/.test(q)) io.reads++;
+        if (/^SELECT id[^]*FROM player_items\s+WHERE (pubkey = \?|id IN)/.test(q)) io.reads++;
         if (q.includes('RETURNING token') && io.proofFailures > 0) {
           io.proofFailures--;
           return { bind: () => ({ first: async () => { throw Error('receipt unavailable'); } }) };
@@ -3889,7 +3893,7 @@ try {
       const cart = () => ({ wants: [{ itemId: 'tail', cost: 1 }], escrow: [], paid: 0 });
       me.buying = cart();
       await handleTrade(z, me, { action: 'offer', row: 'tin', src: 'vault' });
-      assert.equal(io.reads, 2, 'one lockbox and one vault read across selection, settlement and redraw');
+      assert.equal(io.reads, 4, 'the kind pressed, what is on the counter with the room in the vault, and the redraw: none of them a row to a piece');
       assert.equal(io.batches, 1);
       assert.deepEqual(rows().map(r => [r.item_id, r.container]), [['tail', 'vault']]);
       const goods = frames.filter(f => f.t === 'trade').at(-1).goods;
@@ -5458,17 +5462,12 @@ try {
   await checkAsync('the cold and the dead are a shelf in the menu their stow chip opens (2026-11-06)', async () => {
     // A fresh haunch. Ordinary storage now checks spoilage even in an isolated fixture.
     const acquired = Math.floor(Date.now() / 1000) - 5400;
-    const rows = new Map([['pk', { id: 'pk', item_id: 'haunch', container: '', condition: 100, acquired_at: acquired }], ['bx', { id: 'bx', item_id: 'haunch', container: 'lockbox', condition: 100, acquired_at: acquired }], ['ot', { id: 'ot', item_id: 'haunch', container: 'other', condition: 100, acquired_at: acquired }]]);
-    const DB = { prepare: (q) => ({ bind: (...a) => ({
-      raw: async () => rawRows(q, [...rows.values()].filter((r) => r.container === a[1])),
-      run: async () => {
-        if (/SET container = \?/.test(q)) { rows.get(a[2]).container = a[0]; rows.get(a[2]).container_at = a[1]; }
-        if (/SET acquired_at = \?/.test(q)) rows.get(a[1]).acquired_at = a[0];
-        return { meta: { changes: 1 } };
-      },
-    }) }) };
+    const { db, D1: DB } = sqliteD1();
+    for (const [id, box] of [['pk', ''], ['bx', 'lockbox'], ['ot', 'other']]) db.prepare("INSERT INTO player_items(id, item_id, pubkey, container, acquired_at) VALUES (?, 'haunch', 'p', ?, ?)").run(id, box, acquired);
+    const rows = { get: (id) => new Proxy({}, { get: (_, k) => db.prepare(`SELECT ${k} AS v FROM player_items WHERE id = ?`).get(id).v,
+      set: (_, k, v) => { db.prepare(`UPDATE player_items SET ${k} = ? WHERE id = ?`).run(v, id); return true; } }) };
     const itemTemplates = new Map([['haunch', { name: 'a haunch', edible: 1 }]]);
-    const z = { env: { DB }, world: { itemTemplates, rooms: new Map() }, isGear: () => false, slotsUsed: (l) => l.length, foodCapped: () => false, torchCapped: () => false, dressingCapped: () => false, packRoom: () => true, dens: new Map(), holdings: new Map(), den: new Map() };
+    const z = { env: { DB }, world: { itemTemplates, rooms: new Map() }, isGear: () => false, stackable: () => true, slotsUsed: (l) => l.length, foodCapped: () => false, torchCapped: () => false, dressingCapped: () => false, packRoom: () => true, dens: new Map(), holdings: new Map(), den: new Map() };
     const mk = (roomId) => ({ pubkey: 'p', roomId, items: [{ rowId: 'pk', itemId: 'haunch', equipped: false, condition: 100, acquiredAt: acquired }] });
     const s = mk('the-shieling');
     assert.equal((await den.keepHere(z, s)).name, 'The cold');
@@ -5478,16 +5477,16 @@ try {
     assert.equal(rows.get('bx').container, 'cold');
     assert.equal((await den.keepHere(z, s)).held.length, 2, 'the column reads them back');
     rows.get('pk').container_at -= 3_600_000; // an hour in the cold
-    assert.equal(await den.benchFetch(z, s, 'pk'), undefined, 'and back to the pack');
+    assert.equal(await den.benchFetch(z, s, ['pk']), undefined, 'and back to the pack');
     assert.equal(rows.get('pk').container, ''); assert.equal(s.items[0].rowId, 'pk');
     // 2026-11-30: as young as it went in, no younger (it used to come out brand new)
     assert.ok(Math.abs(rows.get('pk').acquired_at - (acquired + 3600)) <= 1, 'as young as it went in: the hour in the cold is handed back, no more');
-    assert.ok(await den.benchFetch(z, s, 'ot'), 'nothing of another keeping comes out of the cold');
+    assert.ok(await den.benchFetch(z, s, ['ot']), 'nothing of another keeping comes out of the cold');
     rows.get('pk').acquired_at = acquired; rows.get('pk').container = '';
     const o = mk('deep-ossuary');
     assert.equal((await den.keepHere(z, o)).name, 'The dead');
     await den.benchStow(z, o, 'pk'); assert.equal(rows.get('pk').container, 'ossuary', 'the dead keep their own');
-    await den.benchFetch(z, o, 'pk'); assert.equal(rows.get('pk').acquired_at, acquired, 'and give nothing back younger');
+    await den.benchFetch(z, o, ['pk']); assert.equal(rows.get('pk').acquired_at, acquired, 'and give nothing back younger');
     assert.equal(await den.keepHere(z, mk('the-road')), null, 'no such shelf elsewhere');
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const gate = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
@@ -8224,7 +8223,7 @@ try {
     const den = readFileSync(new URL('../src/den.ts', import.meta.url), 'utf8');
     const fn = den.slice(den.indexOf('export async function benchStow'));
     const body = fn.slice(0, fn.indexOf('\n}\n'));
-    assert.match(body, /carried = \(await loadContainer\(z, session\.pubkey, "lockbox"\)\)\.find\(\(c\) => c\.rowId === row\);/, 'the server finds the row in the box');
+    assert.match(body, /carried = \(await heldRows\(z, session\.pubkey, \["lockbox"\], \[row\]\)\)\.get\(row\)\?\.item;/, 'the server finds the row in the box');
     assert.match(body, /if \(!fromBox\) \{[\s\S]*session\.items\.splice\(idx, 1\);\n  \}/, 'and only splices the pack for a pack row');
   });
   check('the lockbox and vault tabs carry every store count, as the pack tab does (2026-10-31)', () => {
@@ -9272,6 +9271,102 @@ try {
     assert.ok(!legendary.coldSaved.has(z));
   });
 
+  await checkAsync('a stack in a keeping is read as one row and a count, and moves by the count, once a press (2026-12-23)', async () => {
+    const { db, z, me, put, rows, io } = gateLedger();
+    const asked = [], prepare = z.env.DB.prepare;
+    try {
+      const old = db.prepare('UPDATE player_items SET acquired_at = ? WHERE id = ?');
+      for (let i = 0; i < 300; i++) { put('t' + i, 'tin', 'vault'); old.run(1000 + i, 't' + i); }
+      put('odd', 'tin', 'vault'); db.prepare("UPDATE player_items SET lore_id = 'l', acquired_at = 5000 WHERE id = 'odd'").run();
+      put('blade', 'sword', 'vault'); put('blade2', 'sword', 'vault'); put('boxed', 'tin', 'lockbox');
+      const [vault, box] = await stacks.loadHeld(z, 'me', ['vault', 'lockbox'], { laid: ['t0', 't7'] });
+      const pile = vault.find((c) => c.itemId === 'tin' && !c.loreId);
+      assert.deepEqual([pile.rowId, pile.n, pile.laid], ['t0', 300, 2], 'the oldest piece speaks for the pile');
+      assert.equal(vault.length, 4, 'gear and the marked piece come as themselves');
+      assert.deepEqual(box.map((c) => [c.rowId, c.n]), [['boxed', undefined]]);
+      // a window's press: one row and a count
+      const where = (id) => db.prepare('SELECT container FROM player_items WHERE id = ?').get(id).container;
+      const held = (at) => db.prepare("SELECT COUNT(*) AS n FROM player_items WHERE container = ? AND item_id = 'tin'").get(at).n;
+      const press = (f) => { me.tokens = 1000; me.tokensAt = Date.now(); return z.onMessage(me, JSON.stringify({ t: 'bench', ...f })); };
+      await press({ action: 'stash', rows: ['t0'], n: 20 });
+      assert.equal(held('lockbox'), 21); assert.equal(held('vault'), 281);
+      assert.ok(where('t19') === 'lockbox' && where('t20') === 'vault', 'the oldest twenty');
+      await press({ action: 'stash', rows: ['t0'], n: 20 });
+      assert.equal(held('lockbox'), 21, 'a second press of the same button takes nothing more');
+      // the press is paid for by the pieces, not by the one row it names
+      me.tokens = 5; me.tokensAt = Date.now();
+      await z.onMessage(me, JSON.stringify({ t: 'bench', action: 'stash', rows: ['t20'], n: 20 }));
+      assert.ok(me.tokens < 1, 'twenty pieces cost what twenty rows did');
+      assert.equal(held('lockbox'), 41);
+      // ...and the old shape of the frame, one 'row' with a count, is no way round that
+      me.tokens = 5; me.tokensAt = Date.now();
+      await z.onMessage(me, JSON.stringify({ t: 'bench', action: 'take', row: 'no-such-row', n: 20 }));
+      assert.ok(me.tokens < 1, 'a count costs what it asks for in either shape');
+      for (const n of [0, -3, 2.5, 21, '5', null]) await press({ action: 'stash', rows: ['t40'], n });
+      assert.equal(held('lockbox'), 41, 'a count that is no count is not heard');
+      // cut off halfway: nothing has moved, nothing is lost
+      db.exec("CREATE TRIGGER stop_move BEFORE UPDATE ON player_items WHEN NEW.id = 't50' BEGIN SELECT RAISE(ABORT,'interrupted'); END");
+      await assert.rejects(press({ action: 'stash', rows: ['t40'], n: 20 }), /interrupted/);
+      assert.equal(held('lockbox'), 41); assert.equal(rows().length, 304);
+      db.exec('DROP TRIGGER stop_move');
+      // the window's own redraw never carries the pile
+      z.env.DB.prepare = (q) => { asked.push(q); return prepare(q); };
+      await press({ action: 'open' });
+      const boxes = asked.filter((q) => /FROM player_items/.test(q));
+      assert.ok(boxes.length === 1 && /GROUP BY container/.test(boxes[0]), 'one read, by the stack: ' + boxes.length);
+      const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+      assert.match(pub, /if \(count > rows\.length\) sent\.n = Math\.min\(count, 20\);/, 'and the page says how many');
+    } finally { db.close(); }
+  });
+
+  await checkAsync('a counted keeping keeps its order, throws out the rotten in one go, and is looked through by the stack (2026-12-23)', async () => {
+    const { db, z, me, put, io } = gateLedger();
+    const asked = [], prepare = z.env.DB.prepare;
+    const reads = async (fn) => { asked.length = 0; const out = await fn(); return [out, asked.filter((q) => /player_items/.test(q))]; };
+    try {
+      z.env.DB.prepare = (q) => { asked.push(q); return prepare(q); };
+      // picked up in the same second: the order they were picked up in, not the order of their names
+      for (const [id, kind] of [['z1', 'tin'], ['a1', 'sword'], ['z2', 'tin'], ['m1', 'tail'], ['b1', 'sword']]) put(id, kind, 'vault');
+      db.exec('UPDATE player_items SET acquired_at = 7000');
+      const [vault] = await stacks.loadHeld(z, 'me', ['vault']);
+      assert.deepEqual(vault.map((c) => [c.rowId, c.n]), [['z1', 2], ['a1', undefined], ['m1', undefined], ['b1', undefined]]);
+      // a hundred rotten meats are one delete
+      z.world.itemTemplates.set('meat', { id: 'meat', name: 'raw meat', slot: '', edible: 1 });
+      for (let i = 0; i < 100; i++) put('r' + i, 'meat', 'lockbox');
+      db.exec("UPDATE player_items SET acquired_at = 1 WHERE item_id = 'meat'");
+      const [[box], gone] = await reads(() => stacks.loadHeld(z, 'me', ['lockbox']));
+      assert.equal(box.length, 0); assert.equal(gone.length, 2, 'one read, one delete');
+      assert.equal(db.prepare("SELECT COUNT(*) AS n FROM player_items WHERE item_id = 'meat'").get().n, 0);
+      for (let i = 0; i < 100; i++) put('r' + i, 'meat', 'lockbox');
+      db.exec("UPDATE player_items SET acquired_at = 1 WHERE item_id = 'meat'");
+      const [plainBox, plain] = await reads(() => loadContainer(z, 'me', 'lockbox'));
+      assert.equal(plainBox.length, 0); assert.equal(plain.length, 2, 'the plain read too');
+      // looking for a thing by name reads both keepings at once, by the stack, and still counts every copy
+      for (let i = 0; i < 40; i++) put('t' + i, 'tin', 'vault');
+      const name = z.world.itemTemplates.get('tin').name;
+      const [found, looked] = await reads(() => T_inspect.find(z, me, name, ['lockbox', 'vault']));
+      assert.equal(looked.length, 1); assert.match(looked[0], /GROUP BY container/);
+      assert.equal(found.length, 1); assert.equal(found[0].rows.length + found[0].more, 42, 'forty and the two');
+      // a number off that list still finds the pile when the piece that spoke for it is spent
+      me.lookPick = { room: me.roomId, from: found, at: Date.now() };
+      db.exec("DELETE FROM player_items WHERE id = 'z1'");
+      const again = await T_inspect.choose(z, me, '1', 'offer', ['vault']);
+      assert.equal(again.item.rowId, 'z2');
+      // a shelf gives up twenty in one reading and one writing
+      z.world.rooms.set('the-icehouse', { id: 'the-icehouse', name: 'The Icehouse', region: 'mountain' });
+      me.roomId = 'the-icehouse'; z.packRoom = () => true; me.items = [];
+      for (let i = 0; i < 30; i++) put('c' + i, 'tin', 'cold');
+      io.batches = 0;
+      const [note, fetched] = await reads(() => den.benchFetch(z, me, ['c0'], 20));
+      assert.equal(note, undefined); assert.equal(me.items.length, 20); assert.equal(io.batches, 1);
+      assert.ok(fetched.filter((q) => /^SELECT/.test(q)).length <= 3, 'the shelf is read once, not once a piece');
+      assert.equal(await den.benchFetch(z, me, ['c0'], 20), 'Nothing of yours here by that name.', 'a second press takes nothing');
+      assert.equal(db.prepare("SELECT COUNT(*) AS n FROM player_items WHERE container = 'cold'").get().n, 10);
+      const lore = readFileSync(new URL('../src/lore.ts', import.meta.url), 'utf8');
+      assert.ok(!/loadContainer/.test(lore), 'the journal is asked for by kind, never the whole keeping');
+    } finally { db.close(); }
+  });
+
   await checkAsync('a box is read once a row, every field in its place, and a map or a book is only counted (2026-12-23)', async () => {
     const db = new DatabaseSync(':memory:');
     db.exec(`CREATE TABLE player_items(id TEXT, pubkey TEXT, item_id TEXT, signed_serial INTEGER, equipped INTEGER DEFAULT 0, condition INTEGER, journal_id TEXT DEFAULT '', invite_code TEXT DEFAULT '', lore_id TEXT DEFAULT '', acquired_at INTEGER, rolled_traits TEXT DEFAULT '', container TEXT, container_at INTEGER, fuel INTEGER);
@@ -9319,7 +9414,7 @@ try {
     const rows = { map(fn) { return loaded = ['keep', 'old', 'old', 'keep', 'old'].map((item_id, i) =>
       fn([String(i), item_id, null, 100, '', '', '', 1, '', null, null])); } };
     const DB = { prepare: () => ({ bind: id => ({
-      raw: async () => rows, run: async () => deleted.push(id),
+      raw: async () => rows, run: async () => deleted.push(JSON.parse(id)),
     }) }) };
     const z = { env: { DB }, world: { itemTemplates: new Map([['old', { edible: 1 }]]) } };
     const untouched = await loadContainer(z, 'p', 'cold');
@@ -9328,14 +9423,14 @@ try {
     const kept = await loadContainer(z, 'p', 'lockbox');
     assert.equal(kept, loaded);
     assert.deepEqual(kept.map(c => c.rowId), ['0', '3']);
-    assert.deepEqual(deleted, ['1', '2', '4']);
+    assert.deepEqual(deleted, [['1', '2', '4']], 'all of them in one delete');
   });
 
   await checkAsync('rotten food rots to nothing in the pack and in store, but not in the cold or forever-keeping food (2026-11-04)', async () => {
     const H = 3600, now = Math.floor(Date.now() / 1000);
     const tmpl = new Map([['raw-meat', { name: 'a hunk of raw meat', edible: 1 }], ['hardtack', { name: 'hardtack', edible: 1 }], ['knife', { name: 'a knife' }]]);
     const deleted = [];
-    const DB = { prepare: (q) => ({ bind: (...a) => ({ run: async () => { if (/DELETE/.test(q)) deleted.push(a[0]); }, raw: async () => rawRows(q, rows) }) }) };
+    const DB = { prepare: (q) => ({ bind: (...a) => ({ run: async () => { if (/DELETE/.test(q)) deleted.push(...(/json_each/.test(q) ? JSON.parse(a[0]) : [a[0]])); }, raw: async () => rawRows(q, rows) }) }) };
     let rows = [];
     const sent = [];
     const s = { items: [
@@ -9604,7 +9699,7 @@ try {
 
   check('the pack window cannot draw a vault piece into the lockbox away from a gate, and the guide says vault food goes off (2026-11-30)', () => {
     const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
-    assert.match(g, /export async function benchStore[^]*?const atGate = z\.gateServes\(session\);[^]*?if \(src === cfg\.container \|\| \(src === "vault" && !atGate\)\) continue;/, 'the vault is skipped in the field');
+    assert.match(g, /export async function benchStore[^]*?const atGate = z\.gateServes\(session\);[^]*?if \(held && src && !\(to && \(src === to \|\| \(src === "vault" && !atGate\)\)\)\)/, 'the vault is skipped in the field');
     const guide = readFileSync(new URL('../src/guide.ts', import.meta.url), 'utf8');
     assert.ok(!/nothing in it ages, rusts or\s+spoils/.test(guide), 'the guide no longer promises fresh food');
     assert.match(guide, /Food\s+still goes off there/, 'it says food goes off');

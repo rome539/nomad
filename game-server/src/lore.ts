@@ -9,7 +9,7 @@ import type { ZoneDO } from "./zone";
 import type { Region, World, Exit } from "./world";
 import type { Session } from "./zone-types";
 import type { CarriedItem, JournalRow } from "./world";
-import { loadContainer } from "./containers";
+import { loadHeld } from "./stacks";
 import { journalLoad, journalStudy, creditAccount, creditChart, journalTraitsLoad, deedsLoad, setItemJournalId, mapInkLoad, mapInkCount, mapInkAdd, copySizes, setKeeperTold } from "./world";
 import { cap, hashSeed, isNight, mulberry32, nameMatches } from "./zone-util";
 import { pick, chance } from "./rng";
@@ -709,6 +709,10 @@ export function accountFull(row: JournalRow | undefined, templateId: string, lev
   return !!row && journalTier(row.kills, study.parseSeen(row.seen), templateId, level) === 3;
 }
 
+/** The books in the lockbox, then the vault, without reading anything else in them. */
+const storedJournals = async (z: ZoneDO, session: Session): Promise<CarriedItem[]> =>
+  (await loadHeld(z, session.pubkey, ["lockbox", "vault"], { only: [JOURNAL_ITEM] })).flat();
+
 // A journal must be IN HAND to write in — its pages, not your memory, do the
 // remembering. It's safe to leave it in the lockbox between hunts; you just
 // can't log a thing while it's locked away. Returns where the nearest one is.
@@ -716,11 +720,7 @@ async function whereIsJournal(z: ZoneDO, session: Session): Promise<"hand" | "st
   // A surveyor-map carries a journalId (its ink-rail, 097) but is not a book —
   // a real journal is a journalId that isn't a map, or the base journal item.
   if (session.items.some((c) => (c.journalId && !NOT_A_BOOK.has(c.itemId)) || c.itemId === JOURNAL_ITEM)) return "hand";
-  for (const key of ["lockbox", "vault"] as const) {
-    const held = await loadContainer(z, session.pubkey, key);
-    if (held.some((c) => c.itemId === JOURNAL_ITEM)) return "stored";
-  }
-  return "none";
+  return (await storedJournals(z, session)).length ? "stored" : "none";
 }
 
 // Every journal IN HAND, ids guaranteed: a book that lost its name somewhere
@@ -877,11 +877,8 @@ export async function cmdJournal(z: ZoneDO, session: Session, arg = "", modal = 
   // sit and READ), so pull the pages straight out of storage if it's not in the
   // pack. Writing still wants it in hand — see cmdStudy; this is a read only.
   if (!ids.length && z.world!.entryRooms.has(session.roomId)) {
-    for (const key of ["lockbox", "vault"] as const) {
-      const held = await loadContainer(z, session.pubkey, key);
-      const stored = held.find((c) => c.itemId === JOURNAL_ITEM && c.journalId);
-      if (stored?.journalId) { ids.push(stored.journalId); break; }
-    }
+    const stored = (await storedJournals(z, session)).find((c) => c.journalId);
+    if (stored?.journalId) ids.push(stored.journalId);
   }
   if (!ids.length) {
     const where = await whereIsJournal(z, session);

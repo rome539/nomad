@@ -15,6 +15,7 @@ import type { Region } from "./world";
 import { playerFoodHeal } from "./world";
 import { provokeGrudges } from "./ai";
 import { loadContainer } from "./containers";
+import { handful, heldRows, loadHeld, many, stackRows, unlaid } from "./stacks";
 import { moveItems, settleItems, type Delivery, type Place, type Move } from "./gate-ledger";
 import { nowSec } from "./util";
 import { type ForgeRecipe, type CarriedItem, type ItemTemplate, parseTraits, insertLoot, voidMint, removeItemRow, setEquipped, setItemCondition, setContainer, withdrawContainer, mintClaim, setMintEvent, setItemLoreId, deedsCreate, deedsOwner, hasTrait, mapInkCount, journalLoad } from "./world";
@@ -761,14 +762,22 @@ export function bundleSize(t: { barter?: number } | undefined): number {
   return Math.max(1, Math.round(1 / b));
 }
 
-// These arrays belong to one queued command only, including its final redraw.
-type Boxes = { lockbox: CarriedItem[]; vault: CarriedItem[] };
+/** The real copies to lay down out of a keeping, never one already on the counter: a
+ *  stack gives a fistful of its rows, anything else is itself. */
+async function copiesOf(z: ZoneDO, session: Session, from: Place, pool: CarriedItem[]): Promise<CarriedItem[]> {
+  const laid = session.buying?.escrow.map((e) => e.row) ?? [], out: CarriedItem[] = [];
+  for (const c of pool) {
+    if (many(c) > 1) out.push(...await stackRows(z, session.pubkey, from, c, bundleSize(z.world!.itemTemplates.get(c.itemId)), laid));
+    else if (!laid.includes(c.rowId)) out.push(c);
+  }
+  return out;
+}
 
 // Lay a fistful on the counter. Stops early the moment the counter goes square —
 // you never overpay because your hand was full — and reports once, with the
 // running tally from the last one across, rather than ten near-identical lines.
 export async function offerFistful(
-  z: ZoneDO, session: Session, picks: CarriedItem[], from: Place, kept: Partial<Boxes> = {},
+  z: ZoneDO, session: Session, picks: CarriedItem[], from: Place,
 ): Promise<string> {
   const world = z.world!;
   const t = world.itemTemplates.get(picks[0].itemId);
@@ -777,7 +786,7 @@ export async function offerFistful(
   let laid = 0;
   for (let i = 0; i < want; i++) {
     if (i > 0 && !session.buying) break; // the trade closed on the last one
-    line = await offerCore(z, session, picks[i], from, kept);
+    line = await offerCore(z, session, picks[i], from);
     laid++;
     if (line.startsWith("The keeper waves") || line.startsWith("You'd have to")) break; // refused; don't shovel
   }
@@ -848,7 +857,7 @@ export async function keeperKnows(z: ZoneDO, pubkey: string): Promise<Set<string
   return new Set((res.results ?? []).map((r) => r.item_id));
 }
 
-export async function offerCore(z: ZoneDO, session: Session, carried: CarriedItem, from: Place, kept: Partial<Boxes> = {}): Promise<string> {
+export async function offerCore(z: ZoneDO, session: Session, carried: CarriedItem, from: Place): Promise<string> {
   const world = z.world!;
   const trade = session.buying;
   if (!trade || trade.settling || trade.escrow.some(e => e.row === carried.rowId)) {
@@ -905,7 +914,7 @@ export async function offerCore(z: ZoneDO, session: Session, carried: CarriedIte
   // out short, so a later offer can still square it properly.
   trade.settling = true;
   try {
-    return await settleCounter(z, session, trade, line, cost, kept);
+    return await settleCounter(z, session, trade, line, cost);
   } catch (error) {
     // Leave a failed offer retryable. No item on the counter has been
     // removed locally until the database accepts the entire exchange.
@@ -919,17 +928,19 @@ export async function offerCore(z: ZoneDO, session: Session, carried: CarriedIte
   }
 }
 
-async function settleCounter(z: ZoneDO, session: Session, trade: NonNullable<Session["buying"]>, line: string, cost: number, kept: Partial<Boxes>): Promise<string> {
+async function settleCounter(z: ZoneDO, session: Session, trade: NonNullable<Session["buying"]>, line: string, cost: number): Promise<string> {
   const world = z.world!;
-  const boxes = new Map<string, CarriedItem[]>([["", session.items]]);
-  for (const key of ["lockbox", "vault"] as const) {
-    if (trade.escrow.some((e) => e.from === key)) {
-      boxes.set(key, kept[key] ??= await loadContainer(z, session.pubkey, key));
-    }
-  }
+  // the very rows on the counter, wherever each still lies
+  const boxed = trade.escrow.filter((e) => e.from);
+  const readVault = async () => (await loadHeld(z, session.pubkey, ["vault"]))[0];
+  const [onIt, vaultHeld] = await Promise.all([
+    heldRows(z, session.pubkey, [...new Set(boxed.map((e) => e.from))], boxed.map((e) => e.row)),
+    trade.wants.some((w) => !z.packRoom(session, w.itemId)) ? readVault() : undefined, // likely wanted for the overflow below
+  ]);
   const onCounter: { entry: { row: string; from: string }; item: CarriedItem }[] = [];
   for (const e of trade.escrow) {
-    const item = (boxes.get(e.from) ?? []).find((c) => c.rowId === e.row);
+    const box = e.from ? onIt.get(e.row) : undefined;
+    const item = e.from ? (box?.from === e.from ? box.item : undefined) : session.items.find((c) => c.rowId === e.row);
     // a piece put on since it was laid down is on your back, not the counter (B30)
     if (item && !item.equipped) onCounter.push({ entry: e, item });
   }
@@ -994,8 +1005,8 @@ async function settleCounter(z: ZoneDO, session: Session, trade: NonNullable<Ses
     if (!z.packRoom(pack, bought.id)) {
       if (!jid) {
         // A vault payment frees its slots before the purchased goods arrive.
-        vaultRows ??= (kept.vault ??= await loadContainer(z, session.pubkey, "vault"))
-          .filter(c => !spent.has(c.rowId));
+        vaultRows ??= (vaultHeld ?? await readVault())
+          .filter(c => !spent.has(c.rowId)); // a stack is slot-free in the vault, spent or not
         if (z.hasRoom(vaultRows, bought.id, VAULT_CAP, "vault")) {
           got.condition = rollShopCondition(bought.slot);
           deliveries.push({ item: got, to: "vault" });
@@ -1018,8 +1029,6 @@ async function settleCounter(z: ZoneDO, session: Session, trade: NonNullable<Ses
   await settleItems(z, session.pubkey, payment, soldKinds, deliveries, () => {
     session.items = pack.items;
     session.buying = undefined;
-    if (kept.lockbox) kept.lockbox = kept.lockbox.filter(c => !spent.has(c.rowId));
-    if (kept.vault) kept.vault = vaultRows ?? kept.vault.filter(c => !spent.has(c.rowId));
     for (const [itemId, n] of soldKinds) if (!CIGARETTES.has(itemId)) z.glut.set(shopKey(shop, itemId), (z.glut.get(shopKey(shop, itemId)) ?? 0) + n);
     for (const w of trade.wants) {
       if (inStock(z, shop, w.itemId) && !fenceStaple(z, w.itemId) && !FENCE_MATS[w.itemId] && chance(FENCE_LAST_ONE_ODDS)) {
@@ -1157,20 +1166,18 @@ export async function cmdOffer(z: ZoneDO, session: Session, arg: string): Promis
     const known = await keeperKnows(z, session.pubkey);
     const shop = shopOf(z, session.roomId);
     const lines = [`You've laid ${trade.paid} of ${cartCost(trade)} on the counter so far. What you could offer:`];
-    const places: Array<[string, CarriedItem[]]> = [
-      ["pack", session.items],
-      ["lockbox", await loadContainer(z, session.pubkey, "lockbox")],
-      ["vault", await loadContainer(z, session.pubkey, "vault")],
-    ];
+    const laidRows = trade.escrow.map((e) => e.row);
+    const [lockbox, vault] = await loadHeld(z, session.pubkey, ["lockbox", "vault"], { laid: laidRows });
+    const places: Array<[string, CarriedItem[]]> = [["pack", session.items.filter((c) => !laidRows.includes(c.rowId))], ["lockbox", lockbox], ["vault", vault]];
     for (const [place, pool] of places) {
       const rows = new Map<string, { name: string; tag: string; n: number; w: number; id: string; usual: number }>();
       for (const c of pool) {
         const t = z.world!.itemTemplates.get(c.itemId);
-        if (!t || (t.barter ?? 0) <= 0 || c.equipped || trade.escrow.some((e) => e.row === c.rowId)) continue;
+        if (!t || (t.barter ?? 0) <= 0 || c.equipped || unlaid(c) < 1) continue;
         const w = goodsWorth(z, c, shop);
         const key = goodsKey(z, c, w);
         const r = rows.get(key) ?? { name: z.isGear(t.id) ? z.displayName(c) : t.name, tag: goodsTag(z, session, c), n: 0, w, id: t.id, usual: goodsWorth(z, c) };
-        r.n++; rows.set(key, r);
+        r.n += unlaid(c); rows.set(key, r);
       }
       if (!rows.size) continue;
       lines.push(`  ${place}:`);
@@ -1190,18 +1197,19 @@ export async function cmdOffer(z: ZoneDO, session: Session, arg: string): Promis
   // THE COPY MEANT (2026-12-08). It took the first that matched, so of two swords that
   // fetch the same the better one could go across. Copies that differ are asked about,
   // loose ones before what you have on. A stack still goes by the fistful.
-  const laid = (c: CarriedItem) => trade.escrow.some((e) => e.row === c.rowId);
+  // a stack in a keeping is on the counter only when every piece of it is (inspect counts them)
+  const laid = (c: CarriedItem) => c.n ? unlaid(c) < 1 : trade.escrow.some((e) => e.row === c.rowId);
   const hit = await inspect.choose(z, session, arg, "offer", ["pack", "lockbox", "vault", "equipped"],
     { prefer: (c) => c.kind === "owned" && c.place !== "equipped" && !laid(c.item) && (world.itemTemplates.get(c.item.itemId)?.barter ?? 0) > 0 });
   if (!hit) return;
   if (hit === "none" || hit.kind !== "owned") return z.send(session, "You carry nothing like that.");
   const from = hit.place === "lockbox" || hit.place === "vault" ? hit.place : "";
-  const pool = from ? await loadContainer(z, session.pubkey, from) : session.items;
-  if (session.buying !== trade) return; // the trade closed while the box was opened
+  const pool = from ? (await loadHeld(z, session.pubkey, [from]))[0] : session.items;
   const key = inspect.keyOf(z, "pack", hit.item);
-  const batch = pool.filter((c) => !laid(c) && !!c.equipped === !!hit.item.equipped && inspect.keyOf(z, "pack", c) === key);
+  const batch = await copiesOf(z, session, from, pool.filter((c) => !!c.equipped === !!hit.item.equipped && inspect.keyOf(z, "pack", c) === key));
+  if (session.buying !== trade) return; // the trade closed while the box was opened
   if (!batch.length) return z.send(session, "That's already on the counter.");
-  z.send(session, await offerFistful(z, session, batch, from, from ? { [from]: pool } : {}));
+  z.send(session, await offerFistful(z, session, batch, from));
   z.sendCtx(session);
 }
 
@@ -1228,7 +1236,6 @@ export async function handleTrade(z: ZoneDO, session: Session, frame: any): Prom
     return sendTrade(z, session);
   }
   if (!session.trading) return;
-  const kept: Partial<Boxes> = {};
   if (action === "close") return leaveTrade(z, session);
   let note: string | undefined;
   const shop = shopOf(z, session.roomId); // this region's keeper (5.1)
@@ -1245,15 +1252,17 @@ export async function handleTrade(z: ZoneDO, session: Session, frame: any): Prom
       // The modal deals from any tab: pack, lockbox, or vault. Prefer an
       // unsealed copy — no point cracking a seal the trade doesn't need.
       const src: Place = frame.src === "lockbox" || frame.src === "vault" ? frame.src : "";
-      const pool = src === "" ? session.items : (kept[src] = await loadContainer(z, session.pubkey, src));
+      const row = typeof frame.row === "string" ? frame.row : "", laid = session.buying.escrow.map((e) => e.row);
+      const pool = src === "" ? session.items // out of a keeping only the kind pressed is asked for
+        : await handful(z, session.pubkey, src, row, bundleSize(world.itemTemplates.get(row)), z.isGear(row) ? [] : laid);
       // The row names a worth as well as a kind (a worn copy and a sound one
       // are separate rows), so the button offers a copy of the row it is on.
       const rowWorth = typeof frame.w === "number" ? frame.w : undefined;
       // ...and for gear the very copy, or one nothing tells from it.
-      const copy = typeof frame.copy === "string" ? pool.find((c) => c.rowId === frame.copy) : undefined;
+      const copy = typeof frame.copy === "string" ? pool.find((c) => c.rowId === frame.copy) : undefined; // gear: never in a stack
       const key = copy && inspect.keyOf(z, "pack", copy);
       const candidates = typeof frame.copy === "string" && !copy ? [] : pool.filter(
-        (c) => c.itemId === frame.row && (!key || inspect.keyOf(z, "pack", c) === key) && !session.buying!.escrow.some((e) => e.row === c.rowId)
+        (c) => c.itemId === row && !laid.includes(c.rowId) && (!key || inspect.keyOf(z, "pack", c) === key)
           && (rowWorth === undefined || goodsWorth(z, c, shop) === rowWorth),
       );
       // Same preference as the typed path: the spare before the worn one.
@@ -1263,7 +1272,7 @@ export async function handleTrade(z: ZoneDO, session: Session, frame: any): Prom
       // clicks to spend a pocket of rat tails.
       const ordered = [...pickC.filter((c) => c.serial === null), ...pickC.filter((c) => c.serial !== null)];
       note = ordered.length && !key && z.isGear(ordered[0].itemId) && !inspect.alike(z, ordered) ? "Those are not all alike. Say which. (refresh the page to see each one, or 'offer' it by name)"
-        : ordered.length ? await offerFistful(z, session, ordered, src, kept) : "You've nothing more like that to offer.";
+        : ordered.length ? await offerFistful(z, session, ordered, src) : "You've nothing more like that to offer.";
     }
   } else if (action === "unbuy") {
     // Take one thing back off the cart (by its position). If that empties the
@@ -1286,7 +1295,7 @@ export async function handleTrade(z: ZoneDO, session: Session, frame: any): Prom
       note = "You wave the trade off. The keeper sweeps your goods back across the counter.";
     }
   } else return;
-  return sendTrade(z, session, note, kept);
+  return sendTrade(z, session, note);
 }
 
 export async function leaveTrade(z: ZoneDO, session: Session): Promise<void> {
@@ -1322,7 +1331,7 @@ export function shelfOf(z: ZoneDO, itemId: string): string {
   if (t?.edible) return "food";
   return "supplies";
 }
-export async function sendTrade(z: ZoneDO, session: Session, note?: string, kept: Partial<Boxes> = {}): Promise<void> {
+export async function sendTrade(z: ZoneDO, session: Session, note?: string): Promise<void> {
   const world = z.world!;
   const shop = shopOf(z, session.roomId); // this region's keeper (5.1)
   const kindOf = (t: { id: string }): string => shelfOf(z, t.id);
@@ -1357,12 +1366,11 @@ export async function sendTrade(z: ZoneDO, session: Session, note?: string, kept
   // four pips) until you have sold him enough of that kind to know its price,
   // and then the price itself (rome, 2026-10-23). Sealed goods trade too (he
   // cracks the seal when the deal closes), so the vault's wealth counts.
-  const [known, lockbox, vault] = await Promise.all([
-    keeperKnows(z, session.pubkey),
-    kept.lockbox ?? loadContainer(z, session.pubkey, "lockbox"),
-    kept.vault ?? loadContainer(z, session.pubkey, "vault"),
-  ]);
   const offered = new Set(session.buying?.escrow.map(e => e.row));
+  const [known, [lockbox, vault]] = await Promise.all([
+    keeperKnows(z, session.pubkey),
+    loadHeld(z, session.pubkey, ["lockbox", "vault"], { laid: [...offered] }),
+  ]);
   const tally = (pool: CarriedItem[], source: string) => {
     // Anchor each row at its FIRST appearance in the pool (Map insertion order),
     // then count only the copies not yet on the counter. Escrowed copies still
@@ -1388,8 +1396,9 @@ export async function sendTrade(z: ZoneDO, session: Session, note?: string, kept
         if (z.isGear(t.id)) { g.name = z.displayName(c); g.row = c.rowId; g.tag = goodsTag(z, session, c); }
         goods.set(key, g);
       }
-      if (!offered.has(c.rowId)) {
-        g.n++;
+      const free = source === "pack" ? (offered.has(c.rowId) ? 0 : 1) : unlaid(c);
+      if (free > 0) {
+        g.n += free;
         const group = copies.get(key);
         if (group) group.push(c);
         else copies.set(key, [c]);
@@ -1885,19 +1894,23 @@ export async function handleBench(z: ZoneDO, session: Session, frame: any): Prom
     const rows = Array.isArray(frame.rows)
       ? [...new Set<string>(frame.rows.filter((r: unknown): r is string => typeof r === "string" && r.length <= 128))]
       : (typeof frame.row === "string" && frame.row ? [frame.row] : []);
+    // A STACK IN A KEEPING NAMES ONE ROW AND A COUNT (stacks.ts): the row the window
+    // showed for it, and how many. If that row has gone since, nothing moves, so a
+    // second press of the same button is still spent on the same pieces.
+    const count = Math.min(frame.n ?? 0, MAX_BATCH_ROWS);
     const KNOWN = new Set(["stash", "vault", "seal", "take", "equip", "remove", "burn", "drop", "salvage", "repair", "stow", "fetch"]);
     if (!KNOWN.has(action) || !rows.length) return;
     const gateOnly = z.gateRefusal(session, "That's the gatehouse's work — reach a gate for the vault and the seal.");
     if (action === "stash" || action === "vault" || action === "take") {
       if (action === "vault" && !atGate) return sendBench(z, session, gateOnly);
-      const moved = await transferStack(z, session, rows, action);
-      return sendBench(z, session, moved.note, moved.changed ? "box" : "", moved.boxes);
+      const moved = await transferStack(z, session, rows, action, count);
+      return sendBench(z, session, moved.note, moved.changed ? "box" : "");
     }
+    if (count > rows.length && action !== "fetch") rows.push(...await restOfStack(z, session, rows, count));
     const one = async (row: string): Promise<string | undefined> => {
       if (action === "seal") return atGate ? benchSeal(z, session, row) : gateOnly;
       // The den's shelf, from the same box. den.ts owns the law; this only routes.
       if (action === "stow") return den.benchStow(z, session, row);
-      if (action === "fetch") return den.benchFetch(z, session, row);
       if (action === "equip") return benchEquip(z, session, row);
       if (action === "remove") return benchRemove(z, session, row);
       if (action === "burn") return benchBurn(z, session, row);
@@ -1910,8 +1923,8 @@ export async function handleBench(z: ZoneDO, session: Session, frame: any): Prom
     const carriedState = () => JSON.stringify(session.items.map(c => [c.rowId, !!c.equipped]));
     const beforeSound = carriedState();
     const condBefore = new Map(session.items.map((c) => [c.rowId, c.condition]));
-    let note: string | undefined;
-    for (const row of rows) {
+    let note = action === "fetch" ? await den.benchFetch(z, session, rows, count) : undefined; // a whole press at once
+    if (action !== "fetch") for (const row of rows) {
       const n = await one(row);
       if (n !== undefined && note === undefined) note = n;
     }
@@ -1973,7 +1986,7 @@ export async function benchEquip(z: ZoneDO, session: Session, row: string): Prom
     // Out of the lockbox: into the pack, and what it replaces back into the box.
     let putAway: CarriedItem | undefined;
     if (!session.items.some((c) => c.rowId === row)) {
-      const boxed = (await loadContainer(z, session.pubkey, "lockbox")).find((c) => c.rowId === row);
+      const boxed = (await heldRows(z, session.pubkey, ["lockbox"], [row])).get(row)?.item;
       if (boxed) {
         const got = await boxToHand(z, session, boxed);
         if (got.stop) return got.stop;
@@ -2018,10 +2031,8 @@ export async function benchSalvage(z: ZoneDO, session: Session, row: string): Pr
     // burn already did: a piece in the lockbox or the vault is broken down where
     // it rests, and its scrap goes back into that same box - the forge and the
     // brazier both reach it there.
-    for (const key of ["lockbox", "vault"] as const) {
-      const held = (await loadContainer(z, session.pubkey, key)).find((c) => c.rowId === row);
-      if (held) return salvageBoxed(z, session, held, key);
-    }
+    const held = (await heldRows(z, session.pubkey, ["lockbox", "vault"], [row])).get(row);
+    if (held) return salvageBoxed(z, session, held.item, held.from as "lockbox" | "vault");
     return "You aren't carrying that.";
   }
 async function salvageBoxed(z: ZoneDO, session: Session, carried: CarriedItem, key: "lockbox" | "vault"): Promise<string> {
@@ -2038,7 +2049,7 @@ async function salvageBoxed(z: ZoneDO, session: Session, carried: CarriedItem, k
   const wasSealed = carried.serial !== null;
   if (wasSealed) await voidMint(z.env.DB, carried.serial!);
   // a full lockbox sends what it can't take on to the vault (B29)
-  const boxNow = key === "lockbox" ? await loadContainer(z, session.pubkey, "lockbox") : [];
+  const boxNow = key === "lockbox" ? (await loadHeld(z, session.pubkey, ["lockbox"]))[0] : [];
   let spilled = false;
   for (const o of outs) {
     for (let i = 0; i < o.n; i++) {
@@ -2084,17 +2095,10 @@ export async function benchBurn(z: ZoneDO, session: Session, row: string): Promi
       if (idx !== -1) session.items.splice(idx, 1);
     }
     if (!carried) {
-      for (const key of ["lockbox", "vault"] as const) {
-        const held = await loadContainer(z, session.pubkey, key);
-        const found = held.find((c) => c.rowId === row);
-        if (found) { carried = found; break; }
-      }
       // And the den's shelf, now that it is a column of this modal — otherwise
       // the burn button sitting on every shelf row would refuse every time.
-      if (!carried) {
-        const shelf = (await den.shelfHere(z, session)) ?? (await den.keepHere(z, session));
-        carried = shelf?.held.find((c) => c.rowId === row);
-      }
+      const shelf = den.keepingHere(z, session);
+      carried = (await heldRows(z, session.pubkey, ["lockbox", "vault", ...(shelf ? [shelf] : [])], [row])).get(row)?.item;
     }
     if (!carried) return "There's nothing like that to burn.";
     const tmpl = z.world!.itemTemplates.get(carried.itemId)!;
@@ -2163,7 +2167,7 @@ export async function leaveBench(z: ZoneDO, session: Session): Promise<void> {
   }
 
 export async function benchStore(z: ZoneDO, session: Session, row: string, key: "lockbox" | "vault"): Promise<string | undefined> {
-  return (await transferStack(z, session, [row], key === "lockbox" ? "stash" : "vault", false)).note;
+  return (await transferStack(z, session, [row], key === "lockbox" ? "stash" : "vault")).note;
 }
 
 function takeRefusal(z: ZoneDO, session: Session, entry: CarriedItem): string | undefined {
@@ -2173,35 +2177,36 @@ function takeRefusal(z: ZoneDO, session: Session, entry: CarriedItem): string | 
   if (!z.packRoom(session, entry.itemId)) return `Your pack is full (${z.packCap(session)} slots).`;
 }
 
+/** The pieces behind the one a window named: more real rows of the same stack, from the same keeping. */
+async function restOfStack(z: ZoneDO, session: Session, rows: string[], count: number): Promise<string[]> {
+  if (rows.some((r) => session.items.some((c) => c.rowId === r))) return []; // a pack stack names every row it has
+  const shelf = den.keepingHere(z, session);
+  const held = await heldRows(z, session.pubkey, ["lockbox", "vault", ...(shelf ? [shelf] : [])], rows, count);
+  return [...held.keys()].filter((r) => !rows.includes(r));
+}
+
 // One command owns the zone queue. Plan in click order so later items see
 // earlier moves, keeping the first refusal and every item that fits.
-async function transferStack(z: ZoneDO, session: Session, rows: string[], action: "stash" | "vault" | "take", redraw = true) {
+async function transferStack(z: ZoneDO, session: Session, rows: string[], action: "stash" | "vault" | "take", count = 0) {
   const atGate = z.gateServes(session);
-  // A gear swap already knows the pack row. Only read the other store
-  // when it can supply an item or the caller needs both tabs for display.
-  const needSource = redraw || action === "take" || rows.some(row => !session.items.some(c => c.rowId === row));
-  const [lockbox, vault] = await Promise.all([
-    action === "stash" || needSource ? loadContainer(z, session.pubkey, "lockbox") : [],
-    action === "vault" || redraw || (atGate && needSource) ? loadContainer(z, session.pubkey, "vault") : [],
-  ]);
-  const boxes: Boxes = { lockbox, vault };
-  const pack = { ...session, items: session.items.slice() };
-  const pools = { "": pack.items, ...boxes };
-  const moves: Move[] = [];
   const to: Place = action === "take" ? "" : action === "vault" ? "vault" : "lockbox";
   const cfg = storeCfg(z, to || "lockbox");
+  // The rows to move, wherever they lie, and the keeping they are going into (by
+  // the stack: only its room is asked of it). What is in hand is already here.
+  const away = rows.filter((row) => !to || !session.items.some((c) => c.rowId === row));
+  const [stored, [into]] = await Promise.all([
+    heldRows(z, session.pubkey, ["lockbox", "vault"], away, away.length === rows.length ? count : 0),
+    to ? loadHeld(z, session.pubkey, [to]) : [[] as CarriedItem[]],
+  ]);
+  const pack = { ...session, items: session.items.slice() };
+  const moves: Move[] = [];
   let note: string | undefined;
-  for (const row of rows) {
+  for (const row of new Set([...rows, ...stored.keys()])) { // ...and the rest of the stack, if a count asked for it
     let from: Place = "";
     let item = to ? pack.items.find(c => c.rowId === row) : undefined;
     if (!item) {
-      for (const src of ["lockbox", "vault"] as const) {
-        if (to) {
-          if (src === cfg.container || (src === "vault" && !atGate)) continue;
-        }
-        item = boxes[src].find(c => c.rowId === row);
-        if (item) { from = src; break; }
-      }
+      const held = stored.get(row), src = held?.from as "lockbox" | "vault" | undefined;
+      if (held && src && !(to && (src === to || (src === "vault" && !atGate)))) { item = held.item; from = src; }
     }
     if (!item) {
       note ??= action === "take" ? "It isn't in the box or the vault." : "You aren't carrying that.";
@@ -2215,16 +2220,14 @@ async function transferStack(z: ZoneDO, session: Session, rows: string[], action
       if (pack.items.some(c => c.rowId === row)) { note ??= "That item has already moved."; continue; }
       const refusal = takeRefusal(z, pack, item);
       if (refusal) { note ??= refusal; continue; }
-    } else if (!z.hasRoom(boxes[to], item.itemId, cfg.cap, to)) {
+    } else if (!z.hasRoom(into, item.itemId, cfg.cap, to)) {
       note ??= cfg.full;
       continue;
     }
     const dest = { ...item, equipped: false };
     if (to && z.isGear(dest.itemId)) dest.condition = Math.max(0, Math.round(dest.condition));
-    const index = pools[from].indexOf(item);
-    if (index < 0) throw new Error("Inventory source changed");
-    pools[from].splice(index, 1);
-    pools[to].push(dest);
+    if (!from) pack.items.splice(pack.items.indexOf(item), 1);
+    (to ? into : pack.items).push(dest);
     moves.push({ item, from, dest, to });
   }
   if (moves.length) {
@@ -2232,30 +2235,20 @@ async function transferStack(z: ZoneDO, session: Session, rows: string[], action
       session.items = pack.items;
       if (action !== "take") noteKept(session);
     });
-    if (redraw && action !== "take") {
-      // Match the database redraw's acquisition order when moving old stock.
-      const destination = action === "vault" ? vault : lockbox;
-      destination.sort((a, b) => (a.acquiredAt ?? 0) - (b.acquiredAt ?? 0));
-    }
   }
-  return { boxes, note, changed: moves.length > 0 };
+  return { note, changed: moves.length > 0 };
 }
 
 export async function benchTake(z: ZoneDO, session: Session, row: string): Promise<string | undefined> {
     const atGate = z.gateServes(session);
-    for (const key of ["lockbox", "vault"] as const) {
-      const held = await loadContainer(z, session.pubkey, key);
-      const entry = held.find((c) => c.rowId === row);
-      if (entry) {
-        if (key === "vault" && !atGate) return z.gateRefusal(session, "The vault's door opens only at a gate.");
-        const refusal = takeRefusal(z, session, entry);
-        if (refusal) return refusal;
-        if (!await withdrawContainer(z.env.DB, entry.rowId, session.pubkey, key)) return "That item has already moved.";
-        session.items.push(entry);
-        return undefined;
-      }
-    }
-    return "It isn't in the box or the vault.";
+    const held = (await heldRows(z, session.pubkey, ["lockbox", "vault"], [row])).get(row);
+    if (!held) return "It isn't in the box or the vault.";
+    if (held.from === "vault" && !atGate) return z.gateRefusal(session, "The vault's door opens only at a gate.");
+    const refusal = takeRefusal(z, session, held.item);
+    if (refusal) return refusal;
+    if (!await withdrawContainer(z.env.DB, row, session.pubkey, held.from)) return "That item has already moved.";
+    session.items.push(held.item);
+    return undefined;
   }
 
 export async function benchSeal(z: ZoneDO, session: Session, row: string): Promise<string | undefined> {
@@ -2263,8 +2256,7 @@ export async function benchSeal(z: ZoneDO, session: Session, row: string): Promi
     // the gate's iron reaches into the box. (Vault gear is already sealed.)
     let carried = session.items.find((c) => c.rowId === row);
     if (!carried) {
-      const box = await loadContainer(z, session.pubkey, "lockbox");
-      carried = box.find((c) => c.rowId === row);
+      carried = (await heldRows(z, session.pubkey, ["lockbox"], [row])).get(row)?.item;
     }
     if (!carried) return "You aren't carrying that.";
     if (carried.serial !== null) return "The seal is already on it.";
@@ -2306,15 +2298,16 @@ export function dealSort<T extends { itemId: string; name: string }>(z: ZoneDO, 
   return arr.sort((a, b) => rankOf(a.itemId) - rankOf(b.itemId) || slotOf(a.itemId) - slotOf(b.itemId) || String(a.name).localeCompare(String(b.name)));
 }
 
-export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?: string, boxes?: Boxes): Promise<void> {
+export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?: string): Promise<void> {
     const world = z.world!;
-    const lockbox = boxes?.lockbox ?? await loadContainer(z, session.pubkey, "lockbox");
-    const vault = boxes?.vault ?? await loadContainer(z, session.pubkey, "vault");
     // THE DEN'S SHELF IS A COLUMN OF THIS MODAL when you are standing under a
     // roof you may keep things in (den.ts). Nothing else about the modal changes
     // — same box, same buttons — and it is gone the moment you step outside.
-    const shelf = await den.shelfHere(z, session);
-    const keep = await den.keepHere(z, session); // the cold or the dead: a shelf with no roof
+    const [[lockbox, vault], shelf, keep] = await Promise.all([
+      loadHeld(z, session.pubkey, ["lockbox", "vault"]), // by the stack
+      den.shelfHere(z, session),
+      den.keepHere(z, session), // the cold or the dead: a shelf with no roof
+    ]);
     const shelfHeld = shelf?.held ?? keep?.held ?? [];
     const counts = await lore.copyCounts(z, session, session.items, lockbox, vault, shelfHeld); // " (42 rooms)" after each map and journal, as the text list has it
     const ser = (c: CarriedItem) => {
@@ -2360,8 +2353,8 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
         ...(() => { const o = session.items.includes(c) ? light.lightOffer(z, session, c) : null; return o ? { lite: o.verb, lit: o.lit, well: o.well ?? "" } : isLantern(c.itemId) ? { well: light.wellCount(c.fuel ?? 0, c.itemId) } : {}; })(),
       };
     };
-    // Fungibles collapse to one entry with a count and the full list of rows —
-    // the client shows "×N" and fans a stack action out over every row. The
+    // Fungibles collapse to one entry with a count: every row of it from the pack,
+    // and from a keeping the oldest, which stands for the rest (restOfStack). The
     // grouped length IS the slot count (one per stack, one per loose item).
     const group = (items: CarriedItem[]) => {
       const out: any[] = [];
@@ -2369,9 +2362,9 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
       for (const c of items) {
         const key = inspect.stackKey(z, c); // fresh meat and rotten are two stacks
         if (z.stackable(c.itemId, c.serial, c.journalId) && at.has(key)) {
-          const e = out[at.get(key)!]; e.n++; e.rows.push(c.rowId); continue;
+          const e = out[at.get(key)!]; e.n += many(c); e.rows.push(c.rowId); continue;
         }
-        const e = ser(c) as any; e.n = 1; e.rows = [c.rowId];
+        const e = ser(c) as any; e.n = many(c); e.rows = [c.rowId];
         if (z.stackable(c.itemId, c.serial, c.journalId)) at.set(key, out.length);
         out.push(e);
       }
@@ -2453,7 +2446,7 @@ export async function cmdStore(z: ZoneDO, session: Session, arg: string, key: "l
     // The lockbox rides with you — reach it anywhere. The vault is the bank, bolted
     // into the gatehouse; you can only deposit there at a gate.
     if (key === "vault" && !z.gateServes(session)) return z.send(session, z.gateRefusal(session, cfg.absent));
-    const held = await loadContainer(z, session.pubkey, cfg.container);
+    const [held] = await loadHeld(z, session.pubkey, [cfg.container]);
     if (!arg) {
       if (held.length === 0) return z.send(session, cfg.empty);
       // Match the bench modal: fungibles collapse to one line with a count, and
@@ -2461,7 +2454,7 @@ export async function cmdStore(z: ZoneDO, session: Session, arg: string, key: "l
       const lines = [`${cfg.header} (${z.slotsUsed(held, cfg.container as "lockbox" | "vault")}/${cfg.cap}):`];
       const counts = new Map<string, number>();
       for (const c of held) {
-        if (z.stackable(c.itemId, c.serial, c.journalId)) counts.set(c.itemId, (counts.get(c.itemId) ?? 0) + 1);
+        if (z.stackable(c.itemId, c.serial, c.journalId)) counts.set(c.itemId, (counts.get(c.itemId) ?? 0) + many(c));
       }
       const stackLines: string[] = [];
       const trophyLines: string[] = [];
@@ -2499,7 +2492,7 @@ export async function cmdStore(z: ZoneDO, session: Session, arg: string, key: "l
     let carried = z.findCarried(session, arg);
     let fromContainer = false;
     if (!carried && key === "vault") {
-      const box = await loadContainer(z, session.pubkey, "lockbox");
+      const [box] = await loadHeld(z, session.pubkey, ["lockbox"]);
       const found = box.find((c) => {
         const t = world.itemTemplates.get(c.itemId);
         return t ? nameMatches(t.name, arg) : false;
@@ -2593,14 +2586,14 @@ export async function deathStash(z: ZoneDO, victim: Session): Promise<string[]> 
     if (w > bookBest) { bookBest = w; book = c; }
   }
 
-  const held = await loadContainer(z, victim.pubkey, "lockbox");
+  const [held] = await loadHeld(z, victim.pubkey, ["lockbox"]);
   const saved: string[] = [];
   // THE WHY, WRITTEN DOWN (2026-11-07): a map and a book went onto a stiff body
   // with the box showing room, and nothing on record said why. Every dying hand
   // that carries one logs what it found and what it did with it.
   const why: string[] = [`charts=${charts.length}(${charts.map((c) => c.itemId).join("|")}) best=${chart?.itemId ?? "none"}:${chartBest}`,
     `books=${books.length}(${books.map((c) => c.itemId).join("|")}) best=${book?.itemId ?? "none"}:${bookBest}`,
-    `box=${held.length} rows/${z.slotsUsed(held, "lockbox")} slots of ${LOCKBOX_CAP}`];
+    `box=${held.reduce((n, c) => n + many(c), 0)} rows/${z.slotsUsed(held, "lockbox")} slots of ${LOCKBOX_CAP}`];
   // The chart goes in first when only one slot is left. A book fills wherever
   // you fight; a chart only fills where you WALK, and walking somewhere new is
   // the slower half of this world to redo.
@@ -2673,7 +2666,7 @@ export async function cmdRetrieve(z: ZoneDO, session: Session, arg: string, key:
     const world = z.world!;
     const cfg = storeCfg(z, key);
     if (key === "vault" && !z.gateServes(session)) return z.send(session, z.gateRefusal(session, cfg.absent));
-    const held = await loadContainer(z, session.pubkey, cfg.container);
+    const [held] = await loadHeld(z, session.pubkey, [cfg.container]);
     if (held.length === 0) return z.send(session, cfg.empty);
     if (!arg) return z.send(session, cfg.takeEmpty);
     const entry = held.find((c) => {
@@ -2687,6 +2680,7 @@ export async function cmdRetrieve(z: ZoneDO, session: Session, arg: string, key:
     if (z.dressingCapped(session, entry.itemId)) return z.send(session, z.dressingFullNote());
     if (!z.packRoom(session, entry.itemId)) return z.send(session, `Your pack is full (${z.packCap(session)} slots). Make room first.`);
     if (!await withdrawContainer(z.env.DB, entry.rowId, session.pubkey, cfg.container)) return z.send(session, "That item has already moved.");
+    delete entry.n; // one of the stack, in hand
     session.items.push(entry);
     z.send(session, cfg.take(tmpl.name), "gain sfx-box");
     z.sendCtx(session);

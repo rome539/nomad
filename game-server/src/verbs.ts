@@ -22,6 +22,7 @@ import * as invites from "./invites";
 import * as inspect from "./inspect";
 import { wearClause } from "./inspect";
 import { loadContainer } from "./containers";
+import { loadHeld, many } from "./stacks";
 import {
   equipCarried, setItemInviteCode, setEquipped, setStance, removeItemRow, insertLoot, setItemJournalId,
   journalCount, mapInkCount, renamePlayer, itemAcquiredAt, savePlayer, voidMint,
@@ -429,7 +430,7 @@ async function cookAtGate(z: ZoneDO, session: Session, arg: string): Promise<voi
   const cookable = flat.filter((c) => COOK_RECIPES[c.itemId] && c.serial === null);
   if (!arg) {
     return z.send(session, cookable.length
-      ? `The brazier is burning at your elbow. ${cookable.map((c) => cap(world.itemTemplates.get(c.itemId)!.name)).join(", ")} — any of it would be better off it than on it. ('cook <catch>'; it heals more and it will not keep, so eat it this side of the door or soon after.)`
+      ? `The brazier is burning at your elbow. ${cookable.flatMap((c) => Array<string>(many(c)).fill(cap(world.itemTemplates.get(c.itemId)!.name))).join(", ")} — any of it would be better off it than on it. ('cook <catch>'; it heals more and it will not keep, so eat it this side of the door or soon after.)`
       : "The brazier is burning at your elbow, and you have nothing raw out of water to put over it. ('cook <catch>' — a fish, an eel, a crab, an egg.)", "evt");
   }
   const named = (c: CarriedItem) => nameMatches(world.itemTemplates.get(c.itemId)!.name, arg);
@@ -2845,7 +2846,7 @@ export function keepingLines(z: ZoneDO, items: CarriedItem[], header: string, ho
     for (const c of group) {
       if (!z.stackable(c.itemId, c.serial, c.journalId) || c.equipped) continue;
       const key = inspect.stackKey(z, c), at = counts.get(key);
-      if (at) at.n++; else counts.set(key, { one: c, n: 1 });
+      if (at) at.n += many(c); else counts.set(key, { one: c, n: many(c) });
     }
     // single pieces (the gear) before the stacks, as the windows sort them (kitRank)
     for (const c of group) {
@@ -2958,7 +2959,7 @@ export async function cmdInventory(z: ZoneDO, session: Session): Promise<void> {
   if (!atGate || boarded) {
     // The lockbox rides with you, so the crouch shows it too, as the bench
     // modal's Lockbox column does anywhere; the deep keep stays at the gates.
-    const lockbox = await loadContainer(z, session.pubkey, "lockbox");
+    const [lockbox] = await loadHeld(z, session.pubkey, ["lockbox"]);
     for (const [row, n] of await lore.copyCounts(z, session, lockbox)) counts.set(row, n);
     z.roomFeed(session.roomId, `${session.name} crouches to dig through a lockbox.`, session.pubkey, false);
     return z.send(session, [
@@ -2970,8 +2971,7 @@ export async function cmdInventory(z: ZoneDO, session: Session): Promise<void> {
       "('burn <item>' to destroy it, 'drop <item>' to shed it, 'equip'/'remove' to swap gear.)",
     ].join("\n"));
   }
-  const lockbox = await loadContainer(z, session.pubkey, "lockbox");
-  const vault = await loadContainer(z, session.pubkey, "vault");
+  const [lockbox, vault] = await loadHeld(z, session.pubkey, ["lockbox", "vault"]);
   for (const [row, n] of await lore.copyCounts(z, session, lockbox, vault)) counts.set(row, n);
   const out: string[] = [];
   out.push(...keepingLines(z, session.items, carry, session, "pack", counts));

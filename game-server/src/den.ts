@@ -45,7 +45,8 @@ import * as chronicle from "./chronicle";
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
 import { loadContainer, perishes } from "./containers";
-import { type CarriedItem, hasTrait, setContainer, setItemCondition, setItemAcquiredAt, removeItemRow, insertLoot, itemAcquiredAt, savePlayer } from "./world";
+import { heldRows, isLoose, loadHeld } from "./stacks";
+import { type CarriedItem, hasTrait, setContainer, setItemCondition, setItemAcquiredAt, removeItemRow, removeItemRows, insertLoot, itemAcquiredAt, savePlayer } from "./world";
 import * as events from "./events";
 import * as body from "./body";
 import { SIG } from "./legendary";
@@ -968,6 +969,7 @@ export function container(roomId: string): string { return `den:${roomId}`; }
 export async function rustShelf(z: ZoneDO, held: CarriedItem[], den?: Den): Promise<CarriedItem[]> {
   const now = Date.now();
   for (const c of held) {
+    if (c.n) continue; // a counted stack (stacks.ts) is never food that turns: no clock to slow
     // THE LARDER (DEN_BUILDS): food keeps its own clock, at half speed in a
     // larder. Same lazy arithmetic as the rust: half the time it sat here is
     // handed back to it by moving its cut-time forward, and the shelf stamp
@@ -986,11 +988,12 @@ export async function rustShelf(z: ZoneDO, held: CarriedItem[], den?: Den): Prom
   }
   // ...and food past rotten is gone from the shelf, read after the larder has
   // slowed its clock (rome, 2026-11-04; events.tickFoodRot for the pack).
-  const kept: CarriedItem[] = [];
+  const kept: CarriedItem[] = [], gone: string[] = [];
   for (const c of held) {
-    if (perishes(z, c.itemId) && foodGone(c.acquiredAt, c.itemId)) await removeItemRow(z.env.DB, c.rowId);
+    if (perishes(z, c.itemId) && foodGone(c.acquiredAt, c.itemId)) gone.push(c.rowId);
     else kept.push(c);
   }
+  await removeItemRows(z.env.DB, gone);
   return kept;
 }
 
@@ -1233,18 +1236,23 @@ function keepAt(roomId: string): { container: string; name: string; label: strin
 export async function keepHere(z: ZoneDO, session: Session): Promise<{ name: string; held: CarriedItem[] } | null> {
   const keep = keepAt(session.roomId);
   if (!keep) return null;
-  return { name: keep.name, held: await loadContainer(z, session.pubkey, keep.container) };
+  return { name: keep.name, held: (await loadHeld(z, session.pubkey, [keep.container]))[0] };
+}
+/** The shelf the bench shows where you stand, by the name its rows are kept under. */
+export function keepingHere(z: ZoneDO, session: Session): string | undefined {
+  const keep = keepAt(session.roomId), den = keep ? undefined : keepingDen(z, session);
+  return keep?.container ?? (den ? container(den.roomId) : undefined);
 }
 
 /** What you keep where you stand, for a look: the rows as they are, the larder's slow
  *  clock worked out but not written down, and nothing thrown out. */
 export async function shelfRows(z: ZoneDO, session: Session): Promise<{ held: CarriedItem[] } | null> {
-  const keep = await keepHere(z, session);
-  if (keep) return { held: keep.held };
+  const keep = keepAt(session.roomId);
+  if (keep) return { held: (await loadHeld(z, session.pubkey, [keep.container]))[0] };
   const d = keepingDen(z, session);
   if (!d) return null;
   const now = Date.now();
-  const held = await loadContainer(z, session.pubkey, container(d.roomId));
+  const [held] = await loadHeld(z, session.pubkey, [container(d.roomId)]);
   if (d.larder) for (const c of held) {
     if (c.acquiredAt === undefined || !z.world!.itemTemplates.get(c.itemId)?.edible) continue;
     c.acquiredAt += Math.max(0, Math.floor((now - (c.containerAt ?? now)) / 1000 * (1 - (d.cellar ? DEN_CELLAR_AGE_MULT : DEN_LARDER_AGE_MULT))));
@@ -1256,7 +1264,7 @@ export const shelfLabel = (z: ZoneDO, session: Session): string => keepAt(sessio
 export async function shelfHere(z: ZoneDO, session: Session): Promise<{ den: Den; held: CarriedItem[] } | null> {
   const den = keepingDen(z, session);
   if (!den) return null;
-  return { den, held: await rustShelf(z, await loadContainer(z, session.pubkey, container(den.roomId)), den) };
+  return { den, held: await rustShelf(z, (await loadHeld(z, session.pubkey, [container(den.roomId)]))[0], den) };
 }
 
 // Pack -> shelf, one row, from the modal. Same law as cmdStow: gear is
@@ -1271,13 +1279,12 @@ export async function benchStow(z: ZoneDO, session: Session, row: string): Promi
   let carried = session.items.find((c) => c.rowId === row);
   let fromBox = false;
   if (!carried) {
-    carried = (await loadContainer(z, session.pubkey, "lockbox")).find((c) => c.rowId === row);
+    carried = (await heldRows(z, session.pubkey, ["lockbox"], [row])).get(row)?.item;
     fromBox = !!carried;
   }
   if (!carried) return "You aren't carrying that.";
-  const held = keep
-    ? await loadContainer(z, session.pubkey, keep.container)
-    : await rustShelf(z, await loadContainer(z, session.pubkey, container(den!.roomId)), den!);
+  const [shelf] = await loadHeld(z, session.pubkey, [keep ? keep.container : container(den!.roomId)]);
+  const held = keep ? shelf : await rustShelf(z, shelf, den!);
   if (!z.isGear(carried.itemId) && z.slotsUsed(held.filter((c) => !z.isGear(c.itemId)), "lockbox") >= denCap(den)) {
     return keep
       ? `${keep.label} ${denCap(den)} of that sort of thing for you and no more.`
@@ -1297,29 +1304,41 @@ export async function benchStow(z: ZoneDO, session: Session, row: string): Promi
   return undefined;
 }
 
-// Shelf -> pack, one row. Every pack ceiling the typed 'fetch' respects is
-// respected here too — a modal must never be a way around a cap.
-export async function benchFetch(z: ZoneDO, session: Session, row: string): Promise<string | undefined> {
+// Shelf -> pack, a whole press at once: the shelf is read once and the moves are
+// written together, however many pieces the press asks for (`count`, as in
+// stacks.heldRows). Every pack ceiling the typed 'fetch' respects is respected here
+// too — a modal must never be a way around a cap. The first refusal is the one said.
+export async function benchFetch(z: ZoneDO, session: Session, rows: string[], count = 0): Promise<string | undefined> {
   const keep = keepAt(session.roomId);
   const den = keep ? undefined : keepingDen(z, session);
   if (!keep && !den) return "There is no shelf of yours here.";
-  const held = keep
-    ? await loadContainer(z, session.pubkey, keep.container)
-    : await rustShelf(z, await loadContainer(z, session.pubkey, container(den!.roomId)), den!);
-  const entry = held.find((c) => c.rowId === row);
-  if (!entry) return "Nothing of yours here by that name.";
-  if (z.foodCapped(session, entry.itemId)) return z.foodFullNote();
-  if (z.torchCapped(session, entry.itemId)) return z.torchFullNote();
-  if (z.dressingCapped(session, entry.itemId)) return z.dressingFullNote();
-  if (!z.packRoom(session, entry.itemId)) return `Your pack is full (${z.packCap(session)} slots). Make room first.`;
-  await setContainer(z.env.DB, entry.rowId, "");
-  // The cold's promise, as in the typed fetch: as young as it went in.
-  if (keep?.container === COLD_CONTAINER && z.world!.itemTemplates.get(entry.itemId)?.edible && entry.acquiredAt !== undefined) {
-    entry.acquiredAt = coldAge(entry);
-    await setItemAcquiredAt(z.env.DB, entry.rowId, entry.acquiredAt);
+  const from = keep ? keep.container : container(den!.roomId);
+  const [[shelf], named] = await Promise.all([loadHeld(z, session.pubkey, [from]), heldRows(z, session.pubkey, [from], rows, count)]);
+  const held = keep ? shelf : await rustShelf(z, shelf, den!);
+  const single = new Map(held.filter((c) => !c.n).map((c) => [c.rowId, c]));
+  const pack = { ...session, items: session.items.slice() };
+  const refusal = (id: string): string | undefined => z.foodCapped(pack, id) ? z.foodFullNote()
+    : z.torchCapped(pack, id) ? z.torchFullNote()
+    : z.dressingCapped(pack, id) ? z.dressingFullNote()
+    : z.packRoom(pack, id) ? undefined : `Your pack is full (${z.packCap(session)} slots). Make room first.`;
+  const now = Date.now(), DB = z.env.DB, moves: D1PreparedStatement[] = [];
+  let note: string | undefined;
+  for (const row of new Set([...rows, ...named.keys()])) {
+    // one of a kind, off the shelf as it was just read; one of a stack, by its own row
+    const one = named.get(row)?.item, entry = single.get(row) ?? (one && isLoose(z, one) ? one : undefined);
+    const no = entry ? refusal(entry.itemId) : "Nothing of yours here by that name.";
+    if (!entry || no) { note ??= no; continue; }
+    // The cold's promise, as in the typed fetch: as young as it went in.
+    if (keep?.container === COLD_CONTAINER && z.world!.itemTemplates.get(entry.itemId)?.edible && entry.acquiredAt !== undefined) entry.acquiredAt = coldAge(entry);
+    moves.push(DB.prepare("UPDATE player_items SET container = '', equipped = 0, container_at = ?, acquired_at = COALESCE(?, acquired_at) WHERE id = ? AND pubkey = ? AND container = ?")
+      .bind(now, entry.acquiredAt ?? null, row, session.pubkey, from));
+    pack.items.push(entry);
   }
-  session.items.push(entry);
-  return undefined;
+  if (moves.length) {
+    await DB.batch(moves);
+    session.items = pack.items;
+  }
+  return note;
 }
 
 function shelfList(z: ZoneDO, den: Den | undefined, held: CarriedItem[]): string {

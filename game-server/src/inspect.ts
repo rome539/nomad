@@ -12,7 +12,7 @@
 // before they act, and a throw takes the copy least worth keeping.
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
-import { loadContainer } from "./containers";
+import { heldRows, isLoose, loadHeld, many } from "./stacks";
 import { type CarriedItem, type ForgeRecipe, parseTraits } from "./world";
 import { nameMatches, heartProse, heartWord, foodProse, foodState, foodWord } from "./zone-util";
 import { DEEP_HEART, FOOD_KEEPS, JOB_NOTE, SLOT_WORD, isLantern, groundWord, traitAdj } from "./zone-data";
@@ -27,7 +27,7 @@ import * as gate from "./gate";
 export type OwnedPlace = "equipped" | "pack" | "lockbox" | "vault" | "shelf";
 export type Place = OwnedPlace | "ground" | "recipe" | "stock"; // stock: the keeper's shelf
 export type Candidate =
-  | { kind: "owned"; place: OwnedPlace; item: CarriedItem; rows: string[] }  // rows: every copy a stack stands for
+  | { kind: "owned"; place: OwnedPlace; item: CarriedItem; rows: string[]; more?: number }  // rows: the copies a stack stands for, and how many more it was only counted for (stacks.ts)
   | { kind: "floor"; itemId: string; inst: boolean; sig: string; n: number }  // sig: the state it lies in, so another copy is another thing
   | { kind: "recipe"; recipe: ForgeRecipe }
   | { kind: "stock"; itemId: string; cost: number };
@@ -63,12 +63,24 @@ const floorSig = (z: ZoneDO, itemId: string, roomId: string): string => {
     isLantern(itemId) ? z.groundCond.get(light.fuelKey(roomId)) ?? 0 : null]);
 };
 
+/** All of these places, the lockbox and the vault in one trip and by the stack. */
+async function reachAll(z: ZoneDO, s: Session, places: Place[]): Promise<Candidate[]> {
+  const boxes = places.filter((p) => (p === "lockbox" || p === "vault") && !barred(z, s, p));
+  const held = boxes.length ? await loadHeld(z, s.pubkey, boxes, { laid: s.buying?.escrow.map((e) => e.row) }) : [];
+  const all: Candidate[] = [];
+  for (const p of places) {
+    const box = held[boxes.indexOf(p)];
+    all.push(...box ? box.map((item): Candidate => ({ kind: "owned", place: p as OwnedPlace, item, rows: [item.rowId], more: many(item) - 1 })) : await reach(z, s, p));
+  }
+  return all;
+}
+
+/** One place that is not a keeping at the gate; those are read together, above. */
 async function reach(z: ZoneDO, s: Session, place: Place): Promise<Candidate[]> {
   if (barred(z, s, place)) return [];
-  const own = (p: OwnedPlace, items: CarriedItem[]): Candidate[] => items.map((item) => ({ kind: "owned", place: p, item, rows: [item.rowId] }));
+  const own = (p: OwnedPlace, items: CarriedItem[]): Candidate[] => items.map((item) => ({ kind: "owned", place: p, item, rows: [item.rowId], more: many(item) - 1 }));
   if (place === "pack") return own("pack", s.items.filter((c) => !c.equipped));
   if (place === "equipped") return own("equipped", s.items.filter((c) => c.equipped));
-  if (place === "lockbox" || place === "vault") return own(place, await loadContainer(z, s.pubkey, place));
   if (place === "shelf") return own("shelf", (await den.shelfRows(z, s))?.held ?? []);
   if (place === "recipe") return (z.world!.forgeRecipes ?? []).map((recipe) => ({ kind: "recipe", recipe }));
   if (place === "stock") { const shop = gate.shopOf(z, s.roomId); return (z.world!.fenceStock ?? []).filter((x) => gate.inStock(z, shop, x.itemId)).map((x) => ({ kind: "stock", itemId: x.itemId, cost: x.cost })); }
@@ -118,7 +130,7 @@ function collapse(z: ZoneDO, found: Candidate[]): Candidate[] {
   for (const c of order) {
     const key = sameAs(z, c), first = out.get(key);
     if (!first) out.set(key, c.kind === "owned" ? { ...c, rows: [...c.rows] } : c);
-    else if (first.kind === "owned" && c.kind === "owned" && first.place === c.place) first.rows.push(...c.rows);
+    else if (first.kind === "owned" && c.kind === "owned" && first.place === c.place) { first.rows.push(...c.rows); first.more = (first.more ?? 0) + (c.more ?? 0); }
   }
   return [...out.values()];
 }
@@ -128,8 +140,7 @@ const placeOf = (c: Candidate): Place => c.kind === "owned" ? c.place : c.kind =
 export async function find(z: ZoneDO, s: Session, arg: string, places: Place[], prefer?: (c: Candidate) => boolean): Promise<Candidate[]> {
   const want = plain(arg);
   if (!want) return [];
-  const all: Candidate[] = [];
-  for (const p of places) all.push(...await reach(z, s, p));
+  const all = await reachAll(z, s, places);
   const names = (c: Candidate): string[] => [nameOf(z, s, c), z.world!.itemTemplates.get(idOf(c))?.name ?? ""];
   const known = all.filter((c) => z.world!.itemTemplates.has(idOf(c)));
   // the whole name, then whole words of it, then part of a word: a tin in the box is
@@ -275,7 +286,7 @@ async function choices(z: ZoneDO, s: Session, found: Candidate[], verb: string):
       ? { condition: z.groundCond.get(at) ?? 100, serial: null, loreId: z.groundLore.get(at), rolledMap: parseTraits(z.groundRolled.get(at)) } : null;
     const tags = state ? tagsOf(z, id, state) : [];
     const cond = state && z.isGear(id) ? state.condition : null;
-    const n = c.kind === "owned" ? c.rows.length : c.kind === "floor" ? c.n : 1;
+    const n = c.kind === "owned" ? c.rows.length + (c.more ?? 0) : c.kind === "floor" ? c.n : 1;
     const name = z.gearName(id, nameOf(z, s, c)) + (c.kind === "owned" ? counts.get(c.item.rowId) ?? "" : "");
     return { text: `${where}: ${name}${kindWord(t.slot)}${n > 1 ? ` (x${n})` : ""}${tags.length ? ` — ${tags.join(", ")}` : ""}`, cond };
   });
@@ -303,8 +314,10 @@ async function again(z: ZoneDO, s: Session, c: Candidate, room: string): Promise
   if (c.kind === "floor" && room !== s.roomId) return null;
   // worn or put in the pack since, it is still on you and still that row
   const onBody = c.kind === "owned" && (c.place === "pack" || c.place === "equipped");
-  const here = [...await reach(z, s, placeOf(c)), ...(onBody ? await reach(z, s, c.place === "pack" ? "equipped" : "pack") : [])];
-  return here.find((h) => h.kind === "owned" && c.kind === "owned" ? c.rows.includes(h.item.rowId)
+  const here = await reachAll(z, s, onBody ? [c.place, c.place === "pack" ? "equipped" : "pack"] : [placeOf(c)]);
+  // a counted stack is still that stack when the piece that spoke for it has been used
+  const pile = c.kind === "owned" && !!c.more && isLoose(z, c.item);
+  return here.find((h) => h.kind === "owned" && c.kind === "owned" ? c.rows.includes(h.item.rowId) || (pile && h.item.itemId === c.item.itemId && isLoose(z, h.item))
     : h.kind === "floor" && c.kind === "floor" ? h.itemId === c.itemId && h.inst === c.inst && h.sig === c.sig
     : h.kind === c.kind && h.kind !== "owned" && h.kind !== "floor" && idOf(h) === idOf(c)) ?? null;
 }
@@ -334,8 +347,7 @@ export async function choose(z: ZoneDO, s: Session, arg: string, verb: string, p
   const at = /^(pack|equipped|lockbox|vault|recipe)\s+(.+)$/.exec(a);
   let found: Candidate[];
   if (mint) {
-    const all: Candidate[] = [];
-    for (const p of places) all.push(...await reach(z, s, p));
+    const all = await reachAll(z, s, places);
     found = all.filter((c) => c.kind === "owned" && c.item.serial === Number(mint[1]));
   } else if (at && places.includes(at[1] as Place)) found = await find(z, s, at[2], [at[1] as Place], how.prefer);
   else found = await find(z, s, a, places, how.prefer);
@@ -373,8 +385,7 @@ export async function directed(z: ZoneDO, s: Session, arg: string, as?: string):
   }
   const mint = /^mint\s*#?\s*(\d+)$/.exec(a);
   if (mint) {
-    const all: Candidate[] = [];
-    for (const p of ["equipped", "pack", "lockbox", "vault"] as const) all.push(...await reach(z, s, p));
+    const all = await reachAll(z, s, ["equipped", "pack", "lockbox", "vault"]);
     const found = all.filter((c) => c.kind === "owned" && c.item.serial === Number(mint[1]) && z.world!.itemTemplates.has(c.item.itemId));
     if (found.length) await answer(z, s, collapse(z, found), as);
     else z.send(s, `Nothing of yours in reach is mint #${mint[1]}.`, as);
@@ -403,7 +414,9 @@ export async function handleInspect(z: ZoneDO, s: Session, frame: { source?: unk
   const reply = (ok: boolean, text: string, stale = false) => { try { s.ws.send(JSON.stringify({ v: 0, t: "inspect", req, source, row, ok, stale, text })); } catch {} };
   const shut = barred(z, s, place);
   if (shut) return reply(false, shut);
-  const all = [...await reach(z, s, place), ...(place === "pack" ? await reach(z, s, "equipped") : [])];
+  const box = place === "lockbox" || place === "vault" ? (await heldRows(z, s.pubkey, [place], [row])).get(row) : undefined; // just the row pressed
+  const all: Candidate[] = box ? [{ kind: "owned", place: place as OwnedPlace, item: box.item, rows: [row] }]
+    : place === "lockbox" || place === "vault" ? [] : await reachAll(z, s, place === "pack" ? ["pack", "equipped"] : [place]);
   const c = all.find((h) => z.world!.itemTemplates.has(idOf(h)) && (h.kind === "owned" ? h.item.rowId : idOf(h)) === row);
   if (c) return reply(true, await read(z, s, c, true));
   reply(false, MOVED, true);

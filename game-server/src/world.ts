@@ -504,6 +504,10 @@ export interface CarriedItem {
   rolledTraits?: string;
   rolledMap?: Map<string, number>;
   fuel?: number; // the hooded lantern only (mig 301): ms of fat in its well
+  // Only ever on a keeping read by the stack (stacks.ts), never in a pack: this
+  // row speaks for n alike, `laid` of them on the keeper's counter.
+  n?: number;
+  laid?: number;
 }
 
 // Carried = on the body (container ''). What sits in the lockbox or the vault
@@ -551,15 +555,17 @@ export async function setEquipped(db: D1Database, rowId: string, equipped: boole
 
 // Raw rows for containers.ts, which applies the reading zone’s food rules.
 // raw() hands the columns back in SELECT order, so a row is built once and not
-// twice. KEEP the tuple below in the same order as the SELECT.
-type BoxRow = [id: string, item_id: string, signed_serial: number | null, condition: number, journal_id: string, invite_code: string, lore_id: string, acquired_at: number, rolled_traits: string, container_at: number | null, fuel: number | null];
+// twice. KEEP the tuple below in the same order as BOX_COLS.
+export const BOX_COLS = "id, item_id, signed_serial, condition, journal_id, invite_code, lore_id, acquired_at, rolled_traits, container_at, fuel";
+export type BoxRow = [id: string, item_id: string, signed_serial: number | null, condition: number, journal_id: string, invite_code: string, lore_id: string, acquired_at: number, rolled_traits: string, container_at: number | null, fuel: number | null];
 export async function readContainer(db: D1Database, pubkey: string, container: string): Promise<CarriedItem[]> {
   const rows = await db
-    .prepare("SELECT id, item_id, signed_serial, condition, journal_id, invite_code, lore_id, acquired_at, rolled_traits, container_at, fuel FROM player_items WHERE pubkey = ? AND container = ? ORDER BY acquired_at")
+    .prepare(`SELECT ${BOX_COLS} FROM player_items WHERE pubkey = ? AND container = ? ORDER BY acquired_at`)
     .bind(pubkey, container)
     .raw<BoxRow>();
-  return rows.map((r) => ({ rowId: r[0], itemId: r[1], serial: r[2], equipped: false, condition: r[3] ?? 100, journalId: r[4] || undefined, inviteCode: r[5] || undefined, loreId: r[6] || undefined, acquiredAt: r[7], containerAt: r[9] ?? undefined, rolledTraits: r[8] || undefined, rolledMap: rolledOf(r[8]), fuel: r[10] || undefined }));
+  return rows.map(boxItem);
 }
+export const boxItem = (r: BoxRow): CarriedItem => ({ rowId: r[0], itemId: r[1], serial: r[2], equipped: false, condition: r[3] ?? 100, journalId: r[4] || undefined, inviteCode: r[5] || undefined, loreId: r[6] || undefined, acquiredAt: r[7], containerAt: r[9] ?? undefined, rolledTraits: r[8] || undefined, rolledMap: rolledOf(r[8]), fuel: r[10] || undefined });
 
 // Move a pack instance into a gate container, or back onto the body (''). The
 // equipped flag is always cleared — nothing stays wielded in a box.
@@ -803,6 +809,10 @@ export async function clearCarriedInventory(db: D1Database, pubkey: string, excl
 // Removes one specific pack row (drop, eat, a fumbled weapon).
 export async function removeItemRow(db: D1Database, rowId: string): Promise<void> {
   await db.prepare("DELETE FROM player_items WHERE id = ?").bind(rowId).run();
+}
+/** Several at once, in one trip: a box of food that has all turned. */
+export async function removeItemRows(db: D1Database, rowIds: string[]): Promise<void> {
+  if (rowIds.length) await db.prepare("DELETE FROM player_items WHERE id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(rowIds)).run();
 }
 
 // A struck deal, settled: every row that changed hands reassigned in ONE
