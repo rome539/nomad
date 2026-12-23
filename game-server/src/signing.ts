@@ -143,7 +143,7 @@ export function signSheetEvent(
         ["v", "0"],
       ],
       // The braggart's ledger: dungeon-attested tallies, published only on
-      // the player's say-so. pvp_kills names no victim — the count is the
+      // the player's say-so. pvp_kills names no victim - the count is the
       // killer's own mouth, never the world's.
       content: JSON.stringify({
         name: p.name,

@@ -23,6 +23,7 @@ import { isGameKeyConfigured, signLootEvent } from "./signing";
 import { uuid, randInt, chance, pick, rand } from "./rng";
 import * as events from "./events";
 import * as works from "./works";
+import * as supply from "./supply";
 import * as jobs from "./jobs";
 import * as trades from "./trades";
 import * as farmWork from "./farm-work";
@@ -302,7 +303,7 @@ function benchSheet(z: ZoneDO, c: CarriedItem, where: string, have: (id: string)
       ? "It burns fat from its well; the wear is in the tin and the horn pane, and the bench mends that with forge iron."
       : MATERIAL_READ[materialOf(t.id)] ?? "",
     // ...spoken as the player would ever see them. These are internal tag
-    // names — padded, wardhide, staunched — and the game has always shown the
+    // names - padded, wardhide, staunched - and the game has always shown the
     // ADJECTIVE instead (quilted, boiled, packed), material-aware since the
     // prose fix. Printing the tags would be leaking the schema into the panel.
     tell: z.rolledTell(c.itemId, c.rolledMap).trim(),
@@ -519,7 +520,7 @@ export const shopKey = (shop: string, itemId: string): string => `${shop}:${item
 /** Whether a shop's country makes or needs this (6.1): it leaves his shelf less, and he keeps more of it. */
 export const leans = (shop: string, itemId: string): boolean => !!SHOP_LEANS[shop]?.has(itemId);
 /** How many of a material a shop's shelf holds. */
-function matCap(shop: string, itemId: string): number {
+export function matCap(shop: string, itemId: string): number {
   const cap = FENCE_MATS[itemId]!.cap;
   return leans(shop, itemId) ? Math.round(cap * SHOP_LEAN_MAT_MULT) : cap;
 }
@@ -563,10 +564,10 @@ export function takeMat(z: ZoneDO, shop: string, itemId: string): void {
 }
 
 /** A material set aside and never paid out goes back on the shelf (jobs.ts). */
-export function putMat(z: ZoneDO, shop: string, itemId: string): void {
+export function putMat(z: ZoneDO, shop: string, itemId: string, n = 1): void {
   const left = matLeft(z, shop, itemId);
   if (left === null) return;
-  z.fenceMats.get(shopKey(shop, itemId))!.n = Math.min(matCap(shop, itemId), left + 1);
+  z.fenceMats.get(shopKey(shop, itemId))!.n = Math.min(matCap(shop, itemId), left + n);
   z.markSimDirty();
 }
 
@@ -1040,6 +1041,7 @@ async function settleCounter(z: ZoneDO, session: Session, trade: NonNullable<Ses
     session.items = pack.items;
     session.buying = undefined;
     for (const [itemId, n] of soldKinds) if (!CIGARETTES.has(itemId)) z.glut.set(shopKey(shop, itemId), (z.glut.get(shopKey(shop, itemId)) ?? 0) + n);
+    for (const [itemId, n] of soldKinds) supply.takeIn(z, shop, itemId, n); // and what it is made of goes on his shelf (5.2)
     for (const w of trade.wants) {
       if (inStock(z, shop, w.itemId) && !fenceStaple(z, w.itemId) && !FENCE_MATS[w.itemId] && chance(FENCE_LAST_ONE_ODDS)) {
         z.fenceOut.set(shopKey(shop, w.itemId), Date.now() + randInt(FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS)); // off THIS region's shelf (5.1)
@@ -2340,14 +2342,14 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
         sealed: c.serial !== null,
         serial: c.serial,
         stack: z.stackable(c.itemId, c.serial, c.journalId),
-        trophy: z.isTrophy(c.itemId), // cut off a body — not food, not a key, not tender
+        trophy: z.isTrophy(c.itemId), // cut off a body - not food, not a key, not tender
         key: z.isKey(c.itemId),       // opens something: a cache's key, or the heart
-        food: !!t?.edible,            // something you can eat — its own vault shelf, apart from the banked wealth
-        dressing: (t?.staunch ?? 0) > 0 && !t?.edible, // binds a wound — sorts with the healing kit
+        food: !!t?.edible,            // something you can eat - its own vault shelf, apart from the banked wealth
+        dressing: (t?.staunch ?? 0) > 0 && !t?.edible, // binds a wound - sorts with the healing kit
         slotRank: SLOT_RANK[t?.slot ?? ""] ?? 9,       // body-slot order for gear, so worn kit reads head-to-foot
         gear,
         // What the bench can actually mend: the stone wears like gear but
-        // nothing refills it (rome) — no repair button to bait a refusal.
+        // nothing refills it (rome) - no repair button to bait a refusal.
         fix: gear && !THROW_TOUGH.has(c.itemId),
         // ...and whether the vice gives anything for it: stone gives nothing
         // (salvageYield), so no scrap button to bait that refusal either.
@@ -2355,14 +2357,14 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
         equipped: !!c.equipped,
         cond: gear ? c.condition : null,
         condWord: gear ? (z.conditionWord(c.condition) || "sound") : "",
-        // The heart rots on the shelf like it rots in your hand — the vault is
+        // The heart rots on the shelf like it rots in your hand - the vault is
         // cold storage for steel, not for meat. A banked heart reads as the
         // slime it is, instead of pretending to still be a key (rome, 2026-07-13).
         heart: c.itemId === DEEP_HEART ? heartWord(c.acquiredAt) : "",
         fresh: (t?.edible && !FOOD_KEEPS.has(c.itemId)) ? foodWord(c.acquiredAt, c.itemId) : "", // perishable food's age, "" while fresh (flavor)
         stat: z.itemStat(t).replace(/^ \(|\)$/g, ""),
         // What this COPY rolled (099). The name folds only the FIRST tag in, as
-        // an adjective — which asks a player to notice a word that was not there
+        // an adjective - which asks a player to notice a word that was not there
         // before, and hides a second tag entirely. The modal names them plainly.
         traits: [...(c.rolledMap?.keys() ?? [])],
         // A light in the pack can be lit or put out from the window, the same
@@ -2412,7 +2414,7 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
       vault: sortKit(group(vault)),
       packCap: z.packCap(session), lockboxCap: LOCKBOX_CAP, vaultCap: VAULT_CAP,
       // Slot accounting is the SERVER's now, for every column: food rides free in
-      // the pack, stacks 8-to-a-slot in the lockbox, and rides free in the vault —
+      // the pack, stacks 8-to-a-slot in the lockbox, and rides free in the vault -
       // none of which the client can get by counting rows. It just shows these.
       packUsed: z.slotsUsed(session.items, "pack"),
       lockboxUsed: z.slotsUsed(lockbox, "lockbox"),
@@ -3638,7 +3640,7 @@ export function wallStudy(z: ZoneDO, session: Session, arg = ""): void {
     den: { key: "den", label: "Assart End", rooms: [] }, // the old village (rome, 2026-11-04: renamed from the Dens)
     mountain: { key: "mountain", label: "The Mountain", rooms: [] },
     // The wall chart needs the Crossing for the same reason the surveyor's map
-    // does — and here it matters twice over, because the ferry house IS a gate,
+    // does - and here it matters twice over, because the ferry house IS a gate,
     // so the shallow ring around it is nothing BUT crossing rooms.
     crossing: { key: "crossing", label: "The Crossing", rooms: [] },
     cave: { key: "cave", label: "The Cave", rooms: [] }, // the cave under the wood (2026-11-22)
@@ -3659,7 +3661,7 @@ export function wallStudy(z: ZoneDO, session: Session, arg = ""): void {
       gate: world.entryRooms.has(id) ? 1 : 0, // a door draws as a door on the wall too
       safe: world.safeRooms.has(id) && !world.entryRooms.has(id) ? 1 : 0, // ...and a bolthole as a bolthole
       band: MAP_BAND_OF[mapRegionOf(z, id)] ?? 1,
-      q: HAMLET_CAPTIONS[id] ?? MAP_QUARTERS[id], // the room's quarter — see the same field in lore.sendMap
+      q: HAMLET_CAPTIONS[id] ?? MAP_QUARTERS[id], // the room's quarter - see the same field in lore.sendMap
       hamlet: HAMLET_ROOMS.has(id) ? 1 : 0, // ...and a hamlet in the village's green, as on a carried map
       // (was WOOD_QUARTERS, which is a subset: the wall never captioned the east
       // road's four, the Crossing's seven or the open ground's four.)

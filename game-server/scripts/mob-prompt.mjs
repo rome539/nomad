@@ -475,6 +475,24 @@ const LINES = {
   "sell-the-loaves": "Standing with a round loaf held out to the viewer in one hand and two more in the crook of the other arm. The trestle and the cloth are NOT drawn",
   "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
 },
+"the-tanner": {
+  "idle": "Standing tall and stooped with her brown arms folded, her weight on one leg",
+  "talk": "Facing the viewer, one brown hand held out flat with the palm up, her head a little turned away",
+  "turn-the-pit": "Side-on, leaning hard with both hands on a long pole that slants down in front of her, drawn short so that it fits. The pit and the hides are NOT drawn",
+  "scrape-her-arms": "Sitting low, one arm held out straight across her knees, drawing the back of a short knife down it with the other hand. The step is NOT drawn",
+  "show-the-leather": "Standing with a thick roll of leather over one shoulder, holding the loose corner of it out to the viewer with the other hand",
+  "sit-with-a-mug": "Sitting with her elbows on her knees and a mug held between both hands. The bench is NOT drawn",
+  "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
+},
+"the-carter": {
+  "idle": "Standing round and easy with his thumbs in his belt, leaning to look past the viewer",
+  "talk": "Facing the viewer, laughing, one hand jerked back over his shoulder with the thumb out",
+  "mend-the-axle": "Lying on his back with his knees up, both arms raised, turning something above his chest with a big wooden mallet in one hand. The cart is NOT drawn",
+  "punch-the-strap": "Sitting low with a wide leather strap across his knees, one hand holding an awl upright on it and the other raised with a small mallet. The doorstep is NOT drawn",
+  "ask-the-trestles": "Leaning forward with both hands out in front of him, as wide apart as a box, asking how big it is",
+  "lay-out-the-road": "Sitting bent forward, setting a crust of bread down in front of him at waist height with finger and thumb, more crusts in the other hand. The table is NOT drawn",
+  "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
+},
 "the-lamplighter": {
   "idle": "Standing tall and tidy with his hands clasped behind him, gazing at a point a little above the viewer's head",
   "talk": "Facing the viewer, one long hand up with the fingers spread, counting something off, his eyes still a little too high",
@@ -1605,6 +1623,8 @@ const REDRAW = {
   "the-widow": ["idle", "talk", "move-a", "move-b", "pick-the-grubs", "set-the-pans", "grind-the-billhook", "turn-the-back"],
   "the-smith": ["idle", "talk", "move-a", "move-b", "turn-a-shoe", "oil-the-tongs", "stand-cap-in-hand", "hold-the-tray", "turn-the-back"],
   "the-baker": ["idle", "talk", "move-a", "move-b", "work-the-peel", "sit-shoes-off", "sell-the-loaves", "turn-the-back"],
+  "the-tanner": ["idle", "talk", "move-a", "move-b", "turn-the-pit", "scrape-her-arms", "show-the-leather", "sit-with-a-mug", "turn-the-back"],
+  "the-carter": ["idle", "talk", "move-a", "move-b", "mend-the-axle", "punch-the-strap", "ask-the-trestles", "lay-out-the-road", "turn-the-back"],
   "the-lamplighter": ["idle", "talk", "move-a", "move-b", "trim-the-wick", "up-the-ladder", "prop-the-flower", "ask-after-lamps", "turn-the-back"],
   "the-boat-keeper": ["idle", "talk", "move-a", "move-b", "splice-a-rope", "scrape-an-oar", "look-out-over-it", "turn-the-back"],
   "the-islander": ["idle", "talk", "move-a", "move-b", "weed-one-row", "scrub-the-step", "sit-with-room", "sit-at-supper", "turn-the-back"],
@@ -1856,7 +1876,7 @@ try { cache = JSON.parse(fs.readFileSync(CACHE, "utf8")); } catch {}
 // So an entry here wins over D1 until its migration ships. DELETE THE ENTRY the
 // moment it does, or this quietly becomes the thing that overrides live prose.
 const NOT_ON_PROD = new Set(["the-reeve", "the-skinner", "the-bonesetter", "the-alewife", "the-old-drover", "the-wright", "the-grey-dog", "the-black-dog", "gaze-hound", "the-pale-courser", "hookman", "the-old-hookman", "the-bridge-holder", "lodger", "the-landlord", "door-tier", "the-first-tier", "the-bellman", "the-alderman",
-  "fallow-doe", "white-doe", "red-squirrel", "thornback", "long-hare", "the-chalk-man", "slough", "heaper", "under-rower", "candle-eater", "badger", "old-badger", "the-tall-stag", "down-pony", "rabbit", "buzzard", "the-grey-dam", "farm-pig", "lake-duck", "wet-pony", "beater", "master-beater", "netman", "the-huntsman", "mound-keeper", "black-mound-keeper", "hauler", "head-hauler", "bench-man", "the-quarry-master", "the-old-farmer", "the-weaver", "the-young-farmer", "the-widow", "the-smith", "the-baker", "the-lamplighter", "the-boat-keeper", "the-islander", "the-ginger-cat", "the-tabby", "the-white-cat", "reiver", "straw-man"]); // until migration 437
+  "fallow-doe", "white-doe", "red-squirrel", "thornback", "long-hare", "the-chalk-man", "slough", "heaper", "under-rower", "candle-eater", "badger", "old-badger", "the-tall-stag", "down-pony", "rabbit", "buzzard", "the-grey-dam", "farm-pig", "lake-duck", "wet-pony", "beater", "master-beater", "netman", "the-huntsman", "mound-keeper", "black-mound-keeper", "hauler", "head-hauler", "bench-man", "the-quarry-master", "the-old-farmer", "the-weaver", "the-young-farmer", "the-widow", "the-smith", "the-baker", "the-lamplighter", "the-tanner", "the-carter", "the-boat-keeper", "the-islander", "the-ginger-cat", "the-tabby", "the-white-cat", "reiver", "straw-man"]); // until migration 437
 const PENDING_DESC = {
   // THE SIX PLACES OFF THE NORTH ROAD (2026-12-23), until migration 437
   "fallow-doe": "A small neat deer, red-brown and spotted white along the back, with a black line down the tail that never stops moving. She has her head up more than she has it down.",
@@ -1895,6 +1915,8 @@ const PENDING_DESC = {
   "the-widow": "A small upright woman in black gone green, with her sleeves pinned back and a horn on a cord round her neck. There is a billhook through her belt where somebody else would have a purse. She has already moved so as to have the wall behind her.",
   "the-smith": "A big, slow, very clean man with his sleeves cut off, and forearms with the hair burnt away in patches. He came up the road with an anvil on a handcart. He speaks as though something in the next room were asleep.",
   "the-baker": "A round-shouldered young woman, white all down the front and red in the face, with eyes that have been open since before anybody else's. One thumb is broader than the other. She sees you see it, and holds it up, and grins.",
+  "the-tanner": "A tall, stooping woman, brown to the shoulder, brown as a boot, and pale above that as if she had been dipped. She has a very soft leather apron and very hard hands. She stands downwind of you without appearing to think about it.",
+  "the-carter": "A round, cheerful, dusty man with a whip through his belt that has never been unrolled. The knees of his breeches are leather, and so are the elbows of his coat. He looks past you to see what you are pulling, and is sorry for you.",
   "the-lamplighter": "A tall, thin, tidy old man with oil in the creases of his hands, and a taper stuck through the band of his hat like a feather. His coat has been mended with lamp wick. He is always looking a little above your head.",
   "the-boat-keeper": "A short, wide woman, brown as an oar, in a jersey that would stand up without her. She has tar under every nail. While you are talking to her she looks at the lake, and while you are not she looks at you.",
   "the-islander": "A spare old man with a white beard cut straight across, by himself, with garden shears. His shirt is clean. He opens his mouth when he sees you, and closes it, and has another try, like somebody with a door that sticks.",
@@ -2008,6 +2030,8 @@ const PENDING_NAME = {
   "the-smith": ["the smith", "unthank"],
   "the-baker": ["the baker", "unthank"],
   "the-lamplighter": ["the lamplighter", "unthank"],
+  "the-tanner": ["the tanner", "unthank"],
+  "the-carter": ["the carter", "unthank"],
   "the-boat-keeper": ["the boat-keeper", "lake"],
   "the-islander": ["the islander", "lake"],
   "the-ginger-cat": ["the ginger cat", "unthank"],
@@ -2536,7 +2560,7 @@ const PEOPLE = new Set([
   "the-herd", "the-milker", "the-butter-wife", "the-one-who-stayed",   // the mountain's shepherds
   "the-reeve", "the-skinner", "the-bonesetter", "the-alewife", "the-old-drover", "the-wright",   // Unthank (2026-12-22)
   "hookman", "the-old-hookman", "the-bridge-holder",   // the men on the bridge (2026-12-22)
-  "the-old-farmer", "the-weaver", "the-young-farmer", "the-widow", "the-smith", "the-baker", "the-lamplighter", "the-boat-keeper", "the-islander", "reiver",   // (2026-12-23)
+  "the-old-farmer", "the-weaver", "the-young-farmer", "the-widow", "the-smith", "the-baker", "the-lamplighter", "the-tanner", "the-carter", "the-boat-keeper", "the-islander", "reiver",   // (2026-12-23)
 ]);
 // A carrier holds its thing in its hands, so it is drawn as a body at work, not an animal.
 const worked = () => inSet("HOLLOW") || PEOPLE.has(id) || !!CARRIES[id];
@@ -2556,12 +2580,12 @@ const LIVING_MEN = { has: (x) => PEOPLE.has(x) && !(x === id && inSet("HOLLOW"))
 // hung on them - never a different kind of clothing. A NEW living person goes
 // into PEOPLE (and WOMEN if she is one) with a LIVING_LOOK of their own; the tool
 // will not write one without it.
-const WOMEN = new Set(["the-reeve", "the-alewife", "the-wright", "the-milker", "the-butter-wife", "the-weaver", "the-widow", "the-baker", "the-boat-keeper"]);
+const WOMEN = new Set(["the-reeve", "the-alewife", "the-wright", "the-milker", "the-butter-wife", "the-weaver", "the-widow", "the-baker", "the-tanner", "the-boat-keeper"]);
 // whose description puts them in their own clothes, so the strand rags are left off
 // The carrier too (rome, 2026-10-29): his description puts him in a coat the
 // colour of the road, tall and walking upright, and the rags and the crouch
 // had drawn a different man.
-const OWN_CLOTHES = new Set(["the-wrecker", "road-carrier", "the-reeve", "the-skinner", "the-bonesetter", "the-alewife", "the-old-drover", "the-wright", "hookman", "the-old-hookman", "the-bridge-holder", "the-old-farmer", "the-weaver", "the-young-farmer", "the-widow", "the-smith", "the-baker", "the-lamplighter", "the-boat-keeper", "the-islander", "reiver"]);
+const OWN_CLOTHES = new Set(["the-wrecker", "road-carrier", "the-reeve", "the-skinner", "the-bonesetter", "the-alewife", "the-old-drover", "the-wright", "hookman", "the-old-hookman", "the-bridge-holder", "the-old-farmer", "the-weaver", "the-young-farmer", "the-widow", "the-smith", "the-baker", "the-lamplighter", "the-tanner", "the-carter", "the-boat-keeper", "the-islander", "reiver"]);
 const COMES_AT_YOU = new Set(["cutthroat", "strand-thief", "the-wrecker"]);
 const LIVING_LOOK = {
   "the-old-farmer": "Old, thick and bow-legged. THREE WAISTCOATS one over another, brown, grey and dull green, the hems showing one below the next, a coarse shirt, breeches, old boots. A short grizzled beard shows under the hood with one pale bristle caught in it. MOST OF HIS LEFT EAR IS GONE, long healed; the edge of the hood is pushed back off it on that side.",
@@ -2570,6 +2594,8 @@ const LIVING_LOOK = {
   "the-widow": "Small, elderly and upright. A black dress and a black hood, both gone greenish with age, the sleeves pinned back above the elbow. A HORN ON A CORD ROUND HER NECK and a BILLHOOK, a short broad hooked blade on a wooden handle, through her belt, both in every cell.",
   "the-smith": "Big, slow and VERY CLEAN. A plain grey shirt with the sleeves cut off at the shoulder, a clean leather apron, breeches and boots, a small shoulder hood with a round leather cap over it. Huge forearms with the hair burnt off in patches.",
   "the-baker": "Young, sturdy and round in the shoulder. A brown working dress with the sleeves pushed up, a long apron, everything down the front white with flour, a pale cloth tied over her hair under the hood. ONE THUMB, THE RIGHT, IS MUCH BROADER THAN THE OTHER, the same thumb in every cell.",
+  "the-tanner": "Tall, lean and stooping, about forty. A sleeveless undyed working dress with the hem pinned up, a long, soft, dark leather apron, bare feet in wooden clogs, a small shoulder hood pushed back off cropped hair. HER ARMS ARE STAINED DARK BROWN FROM THE FINGERTIPS TO THE SHOULDER AND THE REST OF HER SKIN IS PALE, with a clean edge between the two, in every cell.",
+  "the-carter": "Short, round and cheerful, about fifty, grey with road dust. A long loose carter's coat with LEATHER PATCHES ON THE ELBOWS, breeches with LEATHER KNEES, heavy boots, a shoulder hood and a flat wide hat over it. A COILED WHIP IS PUSHED THROUGH HIS BELT, never in his hand, in every cell.",
   "the-lamplighter": "Tall, thin, old and neat. A long narrow dark coat buttoned to the neck, its tears sewn up with pale thick lamp wick in tidy zigzags, narrow breeches, polished old shoes. OVER THE HOOD HE WEARS A TALL-CROWNED OLD HAT WITH A LONG WHITE TAPER STUCK THROUGH ITS BAND LIKE A FEATHER, unlit, in every cell. Dark oil in the creases of his hands.",
   "the-boat-keeper": "Short, wide and weather-brown. A huge thick knitted jersey, dark and stiff with old tar and salt, that stands off her like a bell, a hood on it pulled up, wide canvas breeches rolled to the shin, heavy boots. Black tar under every fingernail.",
   "the-islander": "Old, spare and careful. A very clean patched pale linen shirt buttoned at the neck, a sleeveless hooded jerkin, worn dark breeches, bare feet in wooden clogs. A white beard CUT STRAIGHT ACROSS at the bottom, a little crooked, showing under the hood.",

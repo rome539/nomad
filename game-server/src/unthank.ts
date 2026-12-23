@@ -31,6 +31,8 @@ import * as drover from "./drover";
 import * as farmWork from "./farm-work";
 import { FARMERS, FARMER_IDS, YOUNG_FARMER } from "./farm-folk";
 import * as stonework from "./stonework";
+import * as steading from "./steading";
+import * as town_ from "./town";
 import { FARM_ROOMS } from "./works-life";
 import { NEW_FOLK, BAKER, LAMPLIGHTER, BOATWOMAN, CATS, CAT_DOING, CAT_COMES, RAW_FISH, LAMP_COURT, BAKEHOUSE, LAMP_LIT, OVEN_LIT } from "./new-folk";
 import type { Cat, CatFrame } from "./new-folk";
@@ -177,6 +179,11 @@ const GOES_ON = new Set(["the-old-drover", "the-wright"]);
 // The town, the four farms and the lake: one walk, one door, one long memory for a blow.
 let folk: Person[] | undefined;
 const everyone = (): Person[] => folk ??= [...PEOPLE, ...FARMERS, ...NEW_FOLK];
+/** ...and those of them who are here to be met: some come only when the town has grown, and some go (town.ts). */
+const about = (z: ZoneDO): Person[] => everyone().filter((p) => town_.lives(z, p.id));
+export const nameOf = (id: string): string => BY_ID.get(id)?.name ?? "somebody";
+/** Whose farm is lost sleeps at the alehouse (steading.ts). */
+const homeOf = (z: ZoneDO, p: Person): string => steading.burnt(z, p.id) ? "the-alehouse" : p.home;
 const onFarm = (id: string): boolean => FARMER_IDS.has(id);
 const BY_ID = { get: (id: string): Person | undefined => everyone().find((p) => p.id === id), has: (id: string): boolean => everyone().some((p) => p.id === id) };
 
@@ -235,10 +242,12 @@ export const shut = (z: ZoneDO, now: number): boolean => now < town(z).shutUntil
 
 /** Where a person ought to be at this hour, in this weather. Null: gone in. */
 export function placeOf(z: ZoneDO, p: Person, now: number): string | null {
-  if (now < town(z).shutUntil) return null;
+  if (now < town(z).shutUntil || !town_.lives(z, p.id)) return null;
+  if (steading.burnt(z, p.id)) return isNight(now) ? null : "the-alehouse";
   if (isNight(now)) return p.night && fullMoonTonight(now) !== "blood" ? p.night : null;
   const out = p.id === "the-wright" ? bridge.calls(z) : null; // she has gone out to the bridge (bridge.ts)
   if (out) return out;
+  if (isDusk(now) && p.id === LAMPLIGHTER && town_.lampsOut(z)) return p.home; // there is nobody to light it for
   if (isDusk(now)) return p.dusk !== undefined ? p.dusk : "the-alehouse";
   if (!p.stays && z.events?.get("market")?.phase === "active") return events.raining(z, GREEN) ? p.dry : GREEN;
   const slot = Math.floor(now / SLOT_MS) + everyone().indexOf(p);
@@ -274,7 +283,7 @@ function stepToward(z: ZoneDO, a: string, b: string): Exit | undefined {
   return from.get(b) ?? undefined;
 }
 // Whoever has no room of their own in the game lives through a door off this one.
-const doorOf = (p: Person): string => p.home || "the-skinners-lane";
+const doorOf = (z: ZoneDO, p: Person): string => homeOf(z, p) || "the-skinners-lane";
 
 function walk(z: ZoneDO, id: string, name: string, want: string | null, door: string, now: number): void {
   const t = town(z);
@@ -316,7 +325,8 @@ export function tick(z: ZoneDO, now: number): void {
     t.alert = null;
     dogsChanged(z, now);
   }
-  for (const p of everyone()) walk(z, p.id, p.name, placeOf(z, p, now), doorOf(p), now);
+  for (const p of everyone()) if (town_.lives(z, p.id)) walk(z, p.id, p.name, placeOf(z, p, now), doorOf(z, p), now); else t.at.delete(p.id);
+  town_.tick(z);
   for (const d of DOGS) walk(z, d.id, d.name, dogPlace(d, now), d.day, now);
   for (const c of CATS) if (z.world!.rooms.has(c.day)) walk(z, c.id, c.name, catPlace(z, c, now), c.day, now);
   fishy(z, now);
@@ -328,6 +338,7 @@ export function tick(z: ZoneDO, now: number): void {
 /** Where one of them is now. Asked before the first beat after a restart, it is where the
  *  hour puts them, so the town is never empty for a moment to somebody standing in it. */
 export function whereIs(z: ZoneDO, id: string, now = Date.now()): string | null {
+  if (!town_.lives(z, id)) return null;
   const at = town(z).at.get(id);
   if (at !== undefined) return at;
   const p = BY_ID.get(id);
@@ -343,7 +354,7 @@ const dogsIn = (z: ZoneDO, room: string, now = Date.now()): Dog[] => DOGS.filter
 const catsIn = (z: ZoneDO, room: string, now = Date.now()): Cat[] => CATS.filter((c) => whereIs(z, c.id, now) === room);
 /** The one iron lamp, from when it is lit at dusk until the light comes. Nobody goes up the ladder for a blood moon. */
 export function lampLit(z: ZoneDO, room: string, now = Date.now()): boolean {
-  if (room !== LAMP_COURT || !stands(z)) return false;
+  if (room !== LAMP_COURT || !stands(z) || town_.lampsOut(z)) return false;
   return isNight(now) ? fullMoonTonight(now) !== "blood" : isDusk(now) && whereIs(z, LAMPLIGHTER, now) === LAMP_COURT;
 }
 /** ...and the baker's oven, while she is at it. */
@@ -405,7 +416,7 @@ const sayings = (z: ZoneDO, p: { id: string; says: string[] }): string[] => p.id
 const COUNT = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 /** What one of them has to say that is only true now. */
 export function news(z: ZoneDO, id: string, now = Date.now()): string | null {
-  if (id === "the-wright") return bridge.says(z, now);
+  if (id === "the-wright") return bridge.calls(z) ? bridge.says(z, now) : town_.news(z, id) ?? bridge.says(z, now);
   if (onFarm(id)) return farmWork.news(z, id, now);
   if (id === BOATWOMAN) return boat.news(z);
   if (id === BAKER && farms.ricks(z).left < farms.RICKS) return "\"They've burnt a rick at the farms,\" says the baker. \"That's bread, that was. It'll be a smaller loaf, and the same thumb.\"";
@@ -413,6 +424,8 @@ export function news(z: ZoneDO, id: string, now = Date.now()): string | null {
     if (z.events.get("tollwalk")?.phase === "active") return "\"He's on the road,\" the reeve says. \"The one from the bridge. There'll be something left out on the bench for him, and I shall have to write down what it was.\"";
     const hunt = bigHunt.news(z);
     if (hunt) return hunt;
+    const lost = steading.reeveSays(z) ?? town_.news(z, id);
+    if (lost) return lost;
     if (z.events.get("townwakes")?.phase === "active") return "The reeve has her back to the hill. \"I don't hear it,\" she says. \"Nor do you.\"";
     let n = 0;
     for (const c of z.creatures.values()) if (c.hp > 0 && GAZE_HOUNDS.includes(c.templateId)) n++;
@@ -420,9 +433,11 @@ export function news(z: ZoneDO, id: string, now = Date.now()): string | null {
   }
   if (id === "the-alewife") {
     const pool = z.fishStock?.get("the-drove-pool");
+    const short = town_.news(z, id);
+    if (short) return short;
     return pool && pool.left <= 0 && now < pool.at && pool.by ? `"${pool.by}'s had every fish out of the Drove Pool," says the alewife. "Every one. There'll be nothing in it till it's had a rest."` : null;
   }
-  return null;
+  return town_.news(z, id);
 }
 
 // ---- the dogs -------------------------------------------------------------------
@@ -555,9 +570,11 @@ export function roomLines(z: ZoneDO, room: string, now = Date.now()): string[] {
   for (const c of catsIn(z, room, now)) out.push(`${cap(c.name)} is here, ${CAT_DOING[catDoing(z, c, room, now)]}.`);
   if (lampLit(z, room, now)) out.unshift(LAMP_LIT);
   if (room === BAKEHOUSE && lit(z, room, now)) out.unshift(OVEN_LIT);
-  if (isNight(now) && everyone().some((p) => p.home === room && whereIs(z, p.id, now) === null)) {
+  if (isNight(now) && roofed(room) && about(z).some((p) => homeOf(z, p) === room && whereIs(z, p.id, now) === null)) {
     out.push(fullMoonTonight(now) === "blood" ? MOON_NIGHT : BARRED_NIGHT);
   }
+  const bar = isNight(now) ? town_.barLine(z, room) : null;
+  if (bar) out.push(bar);
   return out;
 }
 
@@ -639,7 +656,7 @@ export function wildWays<E extends { to_room: string }>(z: ZoneDO, c: Creature, 
   const climbs = ways.filter((e) => z.regionOf(e.to_room) !== "goodleave");
   if (climbs.length) ways = climbs; // never strands
   if (UNTHANK_ROOMS.has(c.roomId) || !ways.some((e) => UNTHANK_ROOMS.has(e.to_room))) return ways;
-  if (STARVE_HUNTERS.has(c.templateId) && (c.hunger ?? 0) >= STARVING_AT) return ways;
+  if (STARVE_HUNTERS.has(c.templateId) && (c.hunger ?? 0) >= STARVING_AT && !town_.watched(z)) return ways; // a full town has a watch on it
   const here = pieces(z).get(c.roomId), home = c.home ? pieces(z).get(c.home) : undefined;
   if (home !== undefined && home !== here && !THIEVES.has(c.templateId)) return ways;
   const open = ways.filter((e) => !UNTHANK_ROOMS.has(e.to_room));

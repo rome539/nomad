@@ -256,6 +256,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
   if (tollmen.owes(z, session)) suggest.push("pay the toll"); // tollmen.ts
   if (bridge.wantsBracing(z, session)) suggest.push("build"); // bridge.ts
   if (bridge.wantsStone(z, session)) suggest.push("lay stone");
+  if (!fighting) suggest.push(...works.chips(z, session)); // timber, at a boarded gate (works.ts)
   if (!fighting) suggest.push(...trades.chips(z, session)); // the people of Unthank (trades.ts)
   suggest.push(...wildPlaces.chips(z, session)); // the boat, a burning rick, chalk in your eyes (wild-places.ts)
   if (!fighting) suggest.push(...drover.chips(z, session)); // the old drover's tune (drover.ts)

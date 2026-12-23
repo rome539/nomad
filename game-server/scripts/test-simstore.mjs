@@ -165,6 +165,19 @@ try {
   checkGroup();
   group.push(last);
   checkGroup();
+  // What players have made of the places (country.ts) keeps a row of its own, and only that row moves.
+  loaded.country = { ran: 300000, places: { 'works:gate': { step: 0, hands: [['k', 'Name']] } } };
+  save(loaded, hot);
+  const others = () => rows().filter((r) => r.k !== 'b:country');
+  const still = others();
+  assert.deepEqual(read().country, loaded.country, 'read back whole');
+  loaded.country.places.farm = { step: 2 };
+  save(loaded, hot);
+  assert.deepEqual(others(), still, 'nothing else is rewritten for it');
+  assert.equal(read().country.places.farm.step, 2);
+  db.prepare("UPDATE sim_kv SET v='{oops' WHERE k='b:country'").run();
+  assert.equal(read().country, undefined, 'a torn row is an untouched country, not a world that will not load');
+  assert.equal(read().creatures.length, loaded.creatures.length);
   console.log('PASS world serialization, in-place changes, atomic loot transfer, retry and full flush');
 } finally {
   db.close();

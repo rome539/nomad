@@ -19,7 +19,7 @@ export const PAGE = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>NOMAD — Multiplayer Text Dungeon on Nostr</title>
+<title>NOMAD &#8212; Multiplayer Text Dungeon on Nostr</title>
 <link rel="canonical" href="https://nomadmud.com/">
 <meta name="description" content="NOMAD is a free multiplayer text dungeon, a MUD, played in the browser over Nostr. A living world where creatures hunt and remember you, wounds do not heal on their own, and the dead stay dead.">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"NOMAD","url":"https://nomadmud.com/","description":"A free multiplayer text dungeon (MUD) played in the browser over Nostr: a living world where creatures hunt and remember you, wounds do not heal on their own, and the dead stay dead.","genre":["MUD","Text adventure","Roguelike","Extraction"],"playMode":"MultiPlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://nomadmud.com/og.jpg?v=4"}</script>
@@ -61,11 +61,11 @@ export const PAGE = `<!doctype html>
     /* THE FIRST BLUE IN THIS PALETTE (rome, 2026-08-11: the Crossing "is
        drew yellow, the same colour as the warrens). It was:
        'crossing' had no case in mapRegionColor at all and fell through to the
-       default, which is gold — the HALLS' colour — and gold sits at hue 40deg
+       default, which is gold - the HALLS' colour - and gold sits at hue 40deg
        against the warrens' dim at 43deg, so the newest region on the map drew
        as the oldest one and as a second dungeon besides.
        Measured against every colour in use: 216deg, and its nearest neighbour
-       is steel (the gates) 32deg away — and steel is a pale desaturated grey
+       is steel (the gates) 32deg away - and steel is a pale desaturated grey
        (18% sat, 70% light) against this at 45%/61%, so the two gates standing
        inside the Crossing still read as gates. Nothing else is within 90deg.
        There was no blue in this palette. There is a mile of water in the world
@@ -161,7 +161,7 @@ export const PAGE = `<!doctype html>
   }
   #bar {
     /* THE CHROME DOES NOT GIVE. Every one of these is a flex item in the body
-       column, and a flex item's default is 0 1 auto — it may SHRINK. So when
+       column, and a flex item's default is 0 1 auto - it may SHRINK. So when
        the opened log asked for the whole column, the bar was squeezed shorter
        and, having overflow:hidden, quietly clipped its own text: the room name
        cut in half across the middle, the hp with its top sliced off. It read
@@ -266,11 +266,11 @@ export const PAGE = `<!doctype html>
   #bar .vital-warn { color: var(--wear); }
   #bar .vital-danger { color: var(--blood); }
   /* The bar must never lose its two doors: NOMAD (settings) and the name
-     (keys). The room label is the one that gives — it shrinks and ellipsizes
+     (keys). The room label is the one that gives - it shrinks and ellipsizes
      first (the log already says where you are); a marathon name ellipsizes
      last. Without these, a phone clips one end of the bar or the other. */
   #room { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: center; white-space: nowrap; }
-  /* The bar names the room, then the country it stands in \u2014 dimmer and
+  /* The bar names the room, then the country it stands in - dimmer and
      second, so a glance still lands on the room first. On a narrow screen the
      region is the half that goes: the room name is the one you need. */
   #room .rrg { color: var(--dim); }
@@ -284,7 +284,7 @@ export const PAGE = `<!doctype html>
   /* glanceable status: active effects as compact tags beside the hp button */
   #rightbar { display: flex; align-items: center; gap: 0.55em; min-width: 0; }
   /* Wound tags never shrink: under a tight bar the name (#idbtn) yields to
-     ellipsis before a pill is clipped — combat state is urgent, identity you
+     ellipsis before a pill is clipped - combat state is urgent, identity you
      already know. Realistic max is 3 pills; a rare 4th runs off the edge
      rather than crushing the others. */
   #fx { display: flex; gap: 5px; overflow: hidden; flex-shrink: 0; }
@@ -293,7 +293,7 @@ export const PAGE = `<!doctype html>
   .fx-warn { color: var(--gold); }
   .fx-heal { color: var(--heal); }
   /* The first step of wear: gold, from the theme's own wear amber rather than
-     its accent — see --wear. */
+     its accent - see --wear. */
   .fx-wear { color: var(--wear); }
   .fx-cold { color: #8fb0c2; }
   #idpanel {
@@ -362,7 +362,7 @@ export const PAGE = `<!doctype html>
   #sectname.saved #nstate { order: -1; color: var(--cream); }
   #ownbody { margin-top: 8px; }
   #idpanel button.soon:hover { color: var(--cream); border-color: var(--border); }
-  /* The vault's PIN dialog: in-world, masked — a PIN never sits on screen in
+  /* The vault's PIN dialog: in-world, masked - a PIN never sits on screen in
      plaintext, and never goes through a browser prompt. */
   #vmodal {
     display: none; position: fixed; inset: 0; z-index: 10000;
@@ -388,14 +388,14 @@ export const PAGE = `<!doctype html>
   }
   #vmodal button:hover { color: var(--gold); border-color: var(--gold); }
   /* The gatehouse bench: a safe keeping modal, capped to the viewport with a
-     fixed header and columns that scroll on their own — never the whole page. */
+     fixed header and columns that scroll on their own - never the whole page. */
   #bench {
     display: none; position: fixed; inset: 0; z-index: 10000;
     background: rgba(0, 0, 0, 0.82);
     align-items: center; justify-content: center; padding: 16px 12px;
   }
   /* The conversation follows you into your kit. A modal is a full scrim, so
-     chat arriving while you sort would land invisibly behind it — this strip
+     chat arriving while you sort would land invisibly behind it - this strip
      floats it ABOVE the modal (z 10001), so a talk in progress never drops
      just because you opened your pack. Only people-lines ride it; the world's
      noise stays in the log. Empty and hidden until a modal is open and someone
@@ -417,7 +417,7 @@ export const PAGE = `<!doctype html>
   #mchat .mline.tell { color: var(--voice); font-style: italic; }
   #mchat .mline.who  { color: var(--voice); }
   @keyframes mfade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-  /* The deal ASK: a small top-right card, never the trading floor itself —
+  /* The deal ASK: a small top-right card, never the trading floor itself -
      the other side has to answer before either of you sees that. Sits above
      everything (z 10002) since it can land while a modal's already open. */
   #dealreq {
@@ -482,7 +482,7 @@ export const PAGE = `<!doctype html>
   #bdoll .dslot .it.none { color: var(--dim); font-style: italic; }
   #bdoll .dslot .cd { color: var(--dim); }
   /* ...and louder as the piece goes: gold, then the wound colour. The gold is
-     --wear, NOT --gold — the accent is green on moss and blue on abyss, which
+     --wear, NOT --gold - the accent is green on moss and blue on abyss, which
      made a battered piece read as good news. These need the same ID-led
      specificity as the rule above, or the dim grey wins the cascade and no
      colour ever lands. */
@@ -591,8 +591,8 @@ export const PAGE = `<!doctype html>
     #dstats { flex: 1 1 100%; min-width: 0; }
     #bdoll .dline { overflow-wrap: anywhere; }
   }
-  /* The keeper's hatch: the trade modal. Same shell as the bench — you step
-     out of the world to deal — with his stock and your goods side by side. */
+  /* The keeper's hatch: the trade modal. Same shell as the bench - you step
+     out of the world to deal - with his stock and your goods side by side. */
   #trade {
     display: none; position: fixed; inset: 0; z-index: 10000;
     background: rgba(0, 0, 0, 0.82);
@@ -702,7 +702,7 @@ export const PAGE = `<!doctype html>
   #trade .trow:last-child { border-bottom: none; }
   #trade .trow .nm { color: var(--cream); font-size: 13px; flex: 1 1 auto; min-width: 11ch; overflow-wrap: anywhere; }
   #trade .trow .tags { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11px; justify-content: flex-end; }
-  /* Full-strength theme colours (no cream-mixing — that washed out on light
+  /* Full-strength theme colours (no cream-mixing - that washed out on light
      themes) with a touch of weight so the tags read on any ground. */
   #trade .st-atk,  #bench .st-atk  { color: var(--blood); font-weight: 600; }
   #trade .st-def,  #bench .st-def  { color: var(--steel); font-weight: 600; }
@@ -724,7 +724,7 @@ export const PAGE = `<!doctype html>
     #trade .bbox { max-height: 92vh; }
     /* grid-auto-rows is LOAD-BEARING, not tidying. Stacked columns are
        min-height: 0 so they can't hold the grid open, which also drops each
-       row's base size to nothing — and a grid with a definite height then
+       row's base size to nothing - and a grid with a definite height then
        shares that height out evenly between the rows instead of sizing them to
        what's in them. His stock got 237px to show 898px of shelves, and since
        these columns are overflow: visible on a phone the surplus wasn't
@@ -745,7 +745,7 @@ export const PAGE = `<!doctype html>
     #trade .bitem button { padding: 8px 14px; font-size: 13px; }
     #trade .trow button { padding: 8px 14px; font-size: 13px; }
   }
-  /* The keeper's bounty board: same shell as the hatch, one column — the
+  /* The keeper's bounty board: same shell as the hatch, one column - the
      trophies he's paying for, each offering a named meal. */
   #bounty {
     display: none; position: fixed; inset: 0; z-index: 10000;
@@ -795,7 +795,7 @@ export const PAGE = `<!doctype html>
   }
   /* The wanderer-to-wanderer deal: same shell and item-row look as the hatch,
      but three columns (your pack to draw from, what's on your side, what's on
-     theirs) since there's no keeper here — just the two of you. Works
+     theirs) since there's no keeper here - just the two of you. Works
      anywhere, not only at a gate, so it never claims the gatehouse's shell
      styling (no bdoll, no away framing). */
   #swap {
@@ -872,7 +872,7 @@ export const PAGE = `<!doctype html>
   #swap .trow button:disabled { color: var(--dim); border-color: var(--line); cursor: default; }
   @media (max-width: 680px) {
     #swap .bbox { max-height: 92vh; }
-    /* Rows sized to their lists, never to the leftover height — see the note in
+    /* Rows sized to their lists, never to the leftover height - see the note in
        the hatch's phone block. Three stacked sides put your offer on top of
        theirs, which is the last table you want to misread. */
     #swap .bcols {
@@ -884,7 +884,7 @@ export const PAGE = `<!doctype html>
     #swap .trow button { padding: 8px 14px; font-size: 13px; }
   }
   /* The gatehouse forge: same shell as the hatch, single column. Reads your
-     pack and shows what the bench can make — cost in gold when you can afford
+     pack and shows what the bench can make - cost in gold when you can afford
      it, in blood when you can't. */
   #forge {
     display: none; position: fixed; inset: 0; z-index: 10000;
@@ -988,7 +988,7 @@ export const PAGE = `<!doctype html>
   #mapclose:hover, #jclose:hover { color: var(--gold); border-color: var(--gold); }
   #mapbody, #jbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 14px; }
   /* map: a live schematic the client draws from the room graph the Worker
-     sends (rooms as tiles, exits as lines, your room aglow) — Achaea-style. */
+     sends (rooms as tiles, exits as lines, your room aglow) - Achaea-style. */
   #mapbody { overflow: hidden; padding-bottom: 0; }
   #mapwrap { position: relative; width: 100%; height: min(64vh, 560px); border: 1px solid var(--line); border-radius: 8px; background: var(--bg); overflow: hidden; touch-action: none; }
   #mapcv { display: block; width: 100%; height: 100%; cursor: grab; }
@@ -1062,7 +1062,7 @@ export const PAGE = `<!doctype html>
 
   /* ------------------------------------------------------------------ *
    * THE SCENE. Two ways to be in this world: READ it, or LOOK at it.
-   * Text is the default and is untouched — the log keeps the whole
+   * Text is the default and is untouched - the log keeps the whole
    * column, exactly as it always has, and #scene is not in the layout at
    * all. Ask for pictures and the two swap weight: the plate takes the
    * room and the prose keeps a footing under it, because the prose is
@@ -1072,7 +1072,7 @@ export const PAGE = `<!doctype html>
   #scene { display: none; }
   #scene-fade { display: none; pointer-events: none; }
   body[data-view="image"] #scene-fade { display: block; }
-  /* FULL BLEED. The picture is not a panel with the text under it — it is the
+  /* FULL BLEED. The picture is not a panel with the text under it - it is the
      room, edge to edge, and everything else floats on top of it. Fixed rather
      than flexed so it fills the window whatever the log is doing, and z-indexed
      under the chrome, which is already opaque and needs no help. */
@@ -1157,7 +1157,7 @@ export const PAGE = `<!doctype html>
   /* THE SKY IS ITS OWN LAYER, and it has to be, for one reason: the hour's tint
      must reach the GROUND without touching the sky. When both lived on one
      element the tint was an overlay across the whole thing, so a dawn wash over
-     a painted dawn sky tinted it twice — and worse, it painted colour over the
+     a painted dawn sky tinted it twice - and worse, it painted colour over the
      cut-out holes where the sky shows through a sign or a fence. Two elements
      and the tint becomes a FILTER on the scene alone, which respects its alpha:
      the holes stay holes, the sky stays as painted, and only the stone changes. */
@@ -1171,7 +1171,7 @@ export const PAGE = `<!doctype html>
     left: 0; right: 0; top: 0;
     bottom: var(--botth);
     /* NOT -1. A fixed element at a negative z-index paints BEHIND the body's
-       background, and this body has an opaque one — so the sky was drawn, and
+       background, and this body has an opaque one - so the sky was drawn, and
        covered, and every layered room showed its scene over flat brown with no
        sky at all. Zero puts it in the positioned layer with the scene, and DOM
        order (sky first) is what keeps the scene on top of it. */
@@ -1205,12 +1205,12 @@ export const PAGE = `<!doctype html>
   #sky-life { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: none; pointer-events: none; z-index: 1; }
   /* AGREEING THE GROUND WITH THE SKY. A borrowed scene is the right place under
      the wrong light: the day stone under a dusk sky is still lit for noon, and
-     the eye reads the mismatch instantly. These bring it into line — dim and
-     warm for the low hours, red for the blood moon — and they are only ever
+     the eye reads the mismatch instantly. These bring it into line - dim and
+     warm for the low hours, red for the blood moon - and they are only ever
      applied when the scene is NOT the one painted for the condition. */
   /* THERE ARE NO t-dawn OR t-dusk RULES FOR THE GROUND, and their absence is the
      decision (rome, 2026-09-08). Both hours stand on the night plate now, which
-     is the right dark ground for a dark hour — so there is nothing to correct,
+     is the right dark ground for a dark hour - so there is nothing to correct,
      and a warm wash over it would be inventing light that is not reaching the
      stone. The sky behind carries the evening; the ground is simply dark.
      The three below stay because each is a real change to what falls on the
@@ -1226,23 +1226,23 @@ export const PAGE = `<!doctype html>
   body[data-view="image"] #scene.t-eclipse { filter: brightness(.70) saturate(.55) contrast(1.06); }
   body[data-view="image"] #scene.t-moon    { filter: brightness(1.10) saturate(.92); }
   /* THE BLOOD MOON IS THE ONE TINT A FILTER CANNOT DO. Every CSS filter treats
-     every pixel the same, so reddening the cold stone also reddens the torch —
+     every pixel the same, so reddening the cold stone also reddens the torch -
      sepia(1) took the lamp from amber to a washed pink and put the flame out.
      Backing the sepia off saves the torch and stops reddening the stone. There
      is no setting that does both, because the two things want opposite
      treatment: the grey must gain a hue and the amber must keep the one it has.
      MULTIPLY makes that distinction for nothing. Scaling by a red leaves what is
-     already red alone and pulls everything else toward it — stone #969696 goes
+     already red alone and pulls everything else toward it - stone #969696 goes
      to #7d483f while the lamp at #e1aa5a goes to #bc5226, which is still a
      flame. The mask is what keeps it honest: it is the scene's own image, so
      the red lands only where the scene is opaque and never on the sky showing
      through a doorway or a gap in the turf. */
   /* A GROUND STANDING IN FOR WEATHER IT WAS NOT SHOT FOR. Only ever reached
-     when that scene has not been made yet — dry stone in the rain is still
+     when that scene has not been made yet - dry stone in the rain is still
      wrong, but wrong and dimmed reads better than wrong and bright. */
   /* A DAY GROUND STANDING IN AFTER DARK. Only reached where a night scene has
-     not been made yet. Dimming is all this can honestly do — the shadows still
-     fall the way noon threw them — so it is deliberately plain, and it should
+     not been made yet. Dimming is all this can honestly do - the shadows still
+     fall the way noon threw them - so it is deliberately plain, and it should
      look like something waiting to be replaced. */
   body[data-view="image"] #scene.t-night { filter: brightness(.42) saturate(.85); }
   body[data-view="image"] #scene.t-after-rain { filter: brightness(.94) saturate(.80) contrast(.96); }
@@ -1310,7 +1310,7 @@ export const PAGE = `<!doctype html>
   body[data-view="image"] #chips,
   body[data-view="image"] #inputline { position: relative; z-index: 1; }
   /* The weather is a WASH over the plate, not a second plate. One picture
-   * per band, nine skies over it — so the hour and the storm cost nothing
+   * per band, nine skies over it - so the hour and the storm cost nothing
    * in art and change the moment the world does. When there are real
    * per-condition plates these scrims go quiet and stay as the polish. */
   body[data-view="image"] #scene::after {
@@ -1322,14 +1322,14 @@ export const PAGE = `<!doctype html>
     pointer-events: none;
   }
   /* THE WASHES ARE TINTS, NOT SHUTTERS. The first cut of these was set by eye
-     against nothing, and it put a 64% black scrim over the torch plate — a
+     against nothing, and it put a 64% black scrim over the torch plate - a
      painting whose own mean luma is FOUR. Black on black: the picture loaded,
      was painted, and could not be seen, and it looked for all the world like a
      broken feature. Halved across the board, and each now leans on hue rather
      than on simply subtracting light. Any of them can go darker once it has
      been judged on a real plate; none may take a picture below being one. */
   /* WHAT IS STANDING IN THE ROOM WITH YOU. A row of cut-out sprites resting on
-     the near ground of whatever plate is showing — which is the whole reason
+     the near ground of whatever plate is showing - which is the whole reason
      the stage lock reserved the bottom third of every picture. Sized by kind so
      a hare and an eagle owl stay a hare and an eagle owl, and laid out with the
      biggest nearest the middle so nothing important hides behind anything else.
@@ -1402,7 +1402,7 @@ export const PAGE = `<!doctype html>
        shorter it is the further it sinks toward the prose, and the fixed tuck
        that costs a 22vh man a tenth of his legs takes a third of a 7vh adder.
        An adder ended up hiding behind the text while a hind stood clear of it,
-       which is exactly backwards — the small ones are the ones that need the
+       which is exactly backwards - the small ones are the ones that need the
        room. So each sprite is centred on one line instead of stood on one, and
        the line is the camera's own: the lock puts the horizon at 55% of the
        frame, which is where an eye-level view looks. Everything meets the eye
@@ -1424,22 +1424,22 @@ export const PAGE = `<!doctype html>
   }
   /* The creatures take the hour the same way the ground does. The blood moon is
      a filter here rather than the scene's masked multiply: a mask needs the
-     picture it is masking, and each sprite is its own picture — and nothing on
+     picture it is masking, and each sprite is its own picture - and nothing on
      four legs is carrying a lamp that has to survive. */
   /* A CREATURE IS DARKER THAN THE GROUND IT STANDS ON, and these numbers are
      its own rather than the scene's. Reusing the scene's was measurably wrong:
      the night plates run about .66 of their own day plate, and the eagle-owl
      sprite comes out of the sheet at luminance 57.7 against a snow-night ground
-     of 57.0 — the same value, which is precisely why an owl on a moonless
+     of 57.0 - the same value, which is precisely why an owl on a moonless
      glacier read as a sticker laid on the photograph.
      The reason is physical and it is why one shared number could never serve
      both: open ground faces the sky and catches what light there is, and snow
      throws most of it back. A creature is a vertical thing with the sky edge-on
      to it, lit only by what the ground bounces up. So each hour here goes a
-     step past the scene's — the drop-shadow is re-appended every time because a
+     step past the scene's - the drop-shadow is re-appended every time because a
      filter list replaces, it does not add. */
   /* DAWN CAME DOWN WITH ITS GROUND. This was .55 against a ground standing at
-     .74 of day — and when dawn moved onto the night plate the ground fell to
+     .74 of day - and when dawn moved onto the night plate the ground fell to
      .59 while the creature stayed put, which left it at 93% of the stone it is
      standing on. That is the sticker-on-a-photograph failure this whole block
      was written to stop. .44 holds the same creature-to-ground ratio the hour
@@ -1457,7 +1457,7 @@ export const PAGE = `<!doctype html>
      a creature stands edge-on to it. A torch is the opposite kind of light: it
      is low, near, and it falls on the upright thing in front of you before it
      reaches anything else. So this is the only tint in the table that goes
-     BRIGHTER than its own scene — the near ground on these plates lifts about
+     BRIGHTER than its own scene - the near ground on these plates lifts about
      double and the creature standing on it lifts further, which is what puts it
      in the light rather than on it. Warm, and short of daylight: the flame is
      orange and it does not reach far. */
@@ -1470,18 +1470,18 @@ export const PAGE = `<!doctype html>
   body[data-view="image"] #mobs.t-cave-stone img, body[data-view="image"] #mobs.t-cave-stone .mob { filter: brightness(.30) saturate(.35) sepia(.35) hue-rotate(180deg) saturate(1.3) drop-shadow(0 3px 6px rgba(0,0,0,.75)) var(--mobfog, ); }
   body[data-view="image"] #mobs.t-night-torch img, body[data-view="image"] #mobs.t-night-torch .mob { filter: brightness(.80) saturate(1.04) sepia(.22) hue-rotate(-14deg) drop-shadow(0 3px 6px rgba(0,0,0,.8)) var(--mobfog, ); }
   body[data-view="image"] #mobs.t-eclipse img, body[data-view="image"] #mobs.t-eclipse .mob { filter: brightness(.48) saturate(.45) contrast(1.06) drop-shadow(0 3px 6px rgba(0,0,0,.75)) var(--mobfog, ); }
-  /* The full moon LIGHTS the ground — the scene brightens to 1.10 — and a
+  /* The full moon LIGHTS the ground - the scene brightens to 1.10 - and a
      creature standing on lit ground is the thing between you and it. It stays
      dark; the difference from an ordinary night is that you can see its shape. */
   body[data-view="image"] #mobs.t-moon img, body[data-view="image"] #mobs.t-moon .mob { filter: brightness(.52) saturate(.80) drop-shadow(0 3px 6px rgba(0,0,0,.75)) var(--mobfog, ); }
   /* A TRACE OF RED, NOT A SHEET OF IT (rome, 2026-09-09). This was
-     brightness(.52) sepia(1) saturate(1.5) hue-rotate(-38deg) — a solid red
+     brightness(.52) sepia(1) saturate(1.5) hue-rotate(-38deg) - a solid red
      figure, calibrated against a ground that was itself being washed red. That
      wash is gone (NO_GROUND_TINT), so the animal was standing bright crimson on
      the plain night plate, which is the sticker-on-a-photograph failure these
      tints exist to prevent, in its most obvious form.
      DAWN IS THE SHAPE TO COPY, having been through exactly this: it stands on
-     the same untinted night plate and carries sepia(.16) — a hint that says
+     the same untinted night plate and carries sepia(.16) - a hint that says
      which hour it is, not a colour laid over the animal. Blood gets twice that
      hint because its cast really is stronger, and its brightness sits just above
      night's .26 rather than at dawn's .44, because its sky is the darkest in the
@@ -1501,13 +1501,13 @@ export const PAGE = `<!doctype html>
     image-rendering: pixelated;
     filter: drop-shadow(0 3px 6px rgba(0,0,0,.75)) var(--mobfog, );
     /* THE ROW HAS TO FIT THE WINDOW IT IS IN. A sprite is sized in vh, so its
-       WIDTH in vw depends on the shape of the viewport — and a phone held
+       WIDTH in vw depends on the shape of the viewport - and a phone held
        upright is the case that breaks it: the same four creatures that take
        64vw on a desktop take 245vw on a 390x844 screen, and a row that
        overflows a centred flex line is simply clipped at both ends, so the
        outermost creatures lose their heads and tails with nothing to say they
-       were ever there. Images will not shrink on their own — min-width resolves
-       to their intrinsic width — so the two properties below are what let the
+       were ever there. Images will not shrink on their own - min-width resolves
+       to their intrinsic width - so the two properties below are what let the
        line give: min-width lets flex take the width, and object-fit keeps the
        animal's proportions while it does instead of squashing it. A crowded
        row on a narrow screen now scales itself down to fit, which is the right
@@ -1517,7 +1517,7 @@ export const PAGE = `<!doctype html>
     object-fit: contain;
   }
   /* AN ANIMATED CREATURE IS A WINDOW ONTO A STRIP. Six frames live side by side
-     in one file, and this element shows one of them at a time — background-size
+     in one file, and this element shows one of them at a time - background-size
      is n*100% wide so each frame lands exactly on the element, and stepping
      background-position-x walks along them. One file, one request, and the
      frames compress almost to nothing because they are nearly identical.
@@ -1530,13 +1530,13 @@ export const PAGE = `<!doctype html>
   #mobs .mob.dead { --mobfog: var(--deadfog, ); }
   /* A BODY IS NOT TRANSPARENT (rome, 2026-09-08). This carried opacity .68, on
      the reasoning that a corpse should read differently from a living thing and
-     that opacity was the only property which composes with the hour tints —
+     that opacity was the only property which composes with the hour tints -
      those are filters, and a filter here would have cancelled the night wash and
      left a daylit corpse on a dark hill.
      The reasoning about the cascade was right and the premise was wrong: a body
      is a solid object, and you could see the ground through it. The thing that
-     says it is dead is the DEATH FRAME — the animal is down, held on its last
-     pose, not moving — and that says it without making it a ghost. So there is
+     says it is dead is the DEATH FRAME - the animal is down, held on its last
+     pose, not moving - and that says it without making it a ghost. So there is
      no rule here at all now, and the absence is the decision. */
   #mobs .mob {
     position: relative;
@@ -1581,7 +1581,7 @@ export const PAGE = `<!doctype html>
   #scene.sky-rain  { --scrim: linear-gradient(rgba(30,40,50,.28), rgba(24,32,44,.22)); }
   #scene.sky-snow  { --scrim: linear-gradient(rgba(202,212,226,.22), rgba(168,184,204,.16)); }
   /* Under a roof the light is one you are carrying, so this warms and vignettes
-     rather than dims — the plate is already the darkest thing in the game. */
+     rather than dims - the plate is already the darkest thing in the game. */
   #scene.sky-in    { --scrim: radial-gradient(ellipse at 50% 62%, rgba(60,40,18,.10) 0%, rgba(10,8,6,.30) 55%, rgba(6,5,4,.52) 100%); }
   /* THE PROSE LIES ON THE PICTURE. No hard edge, no border, no panel: the log
      falls to the floor of the column and fades up out of the image, darkest
@@ -1617,7 +1617,7 @@ export const PAGE = `<!doctype html>
   /* PULLED OPEN IS THE WHOLE COLUMN (rome, 2026-09-06). It was half the window,
      which is the worst of both: not enough to read a long fight back through,
      and still enough to bury the picture. So the grip is a switch between two
-     whole things rather than a nudge between two partial ones — closed you are
+     whole things rather than a nudge between two partial ones - closed you are
      LOOKING at the room, open you are READING it, and open is the text client
      exactly as it stands with no strip and no ceiling.
      The picture is not thrown away, it is behind the words: the fade at the top
@@ -1743,21 +1743,21 @@ export const PAGE = `<!doctype html>
   #log .rm-mob, #log .arrive { color: var(--cream, inherit); font-weight: 700; }
   .bitem .kind, .trow .kind, .trow .gtag { color: var(--dim); font-size: .85em; }
   #log .amb    { color: var(--dim); }   /* the walls and the weather talking: there, not shouting (rome, 2026-10-18) */
-  /* Gear wearing down — an amber caution so a fraying blade or thinning plate is
+  /* Gear wearing down - an amber caution so a fraying blade or thinning plate is
      a warning you SEE coming, never a silent break. Italic: an aside, not combat. */
   #log .wear   { color: var(--gold); font-style: italic; }
-  /* A locked chest in the room is loot-in-waiting — it must not read as white
+  /* A locked chest in the room is loot-in-waiting - it must not read as white
      scenery you walk past. Gold and bold so it catches the eye on the way in. */
   #log .loot   { color: var(--gold); font-weight: 700; }
   /* RARITY COLOURS. The five tiers ride the SAME adaptive brightness system as
      names (--name-s / --name-l: saturation/lightness reset per theme from its
-     own ground in applyThemeColors), so the hues survive any ground — dark
+     own ground in applyThemeColors), so the hues survive any ground - dark
      Door, light Bone, or a worn Nostr theme. Each tier is a fixed hue nothing
      else in the palette wears, so a legendary reads as itself on any screen.
      Hue choices, stated: common = the floor's own grey (bone); uncommon = the
      mending-green's hue but a tier up the ladder; rare = the tide's blue;
      epic = the omen's violet; legendary = the gold. Never pure white or the
-     theme's cream — an item name must never masquerade as a headline. */
+     theme's cream - an item name must never masquerade as a headline. */
   #log .r-common    { color: var(--dim); }
   #log .r-uncommon  { color: hsl(95, var(--rar-s, 58%), var(--rar-l, 68%)); }
   #log .r-rare      { color: hsl(214, var(--rar-s, 58%), var(--rar-l, 68%)); }
@@ -1778,7 +1778,7 @@ export const PAGE = `<!doctype html>
   .bitem .r-rare      { color: hsl(214, var(--rar-s, 58%), var(--rar-l, 68%)); }
   .bitem .r-epic      { color: hsl(275, var(--rar-s, 58%), var(--rar-l, 68%)); }
   .bitem .r-legendary { color: hsl(42, var(--rar-s, 58%), var(--rar-l, 68%)); }
-  /* And the same five again on a counter row (.trow) — the keeper's shelves and
+  /* And the same five again on a counter row (.trow) - the keeper's shelves and
      both sides of a deal. The colours were only ever scoped to .bitem, so a
      shop row could carry the class and still draw grey. */
   .trow .r-common    { color: var(--dim); }
@@ -1786,37 +1786,37 @@ export const PAGE = `<!doctype html>
   .trow .r-rare      { color: hsl(214, var(--rar-s, 58%), var(--rar-l, 68%)); }
   .trow .r-epic      { color: hsl(275, var(--rar-s, 58%), var(--rar-l, 68%)); }
   .trow .r-legendary { color: hsl(42, var(--rar-s, 58%), var(--rar-l, 68%)); }
-  /* The world's own voice — event beats (the bell, the tide of rats, the dark
+  /* The world's own voice - event beats (the bell, the tide of rats, the dark
      going wrong). A hue nothing else wears, so an omen never reads as scenery. */
   #log .evt    { color: var(--omen); font-style: italic; }
   /* A PERSON SPOKE. The highest-signal line in a shared world, and it was
-     rendering in the same grey as "dry bones clatter from below" — a human read
+     rendering in the same grey as "dry bones clatter from below" - a human read
      as weather. Speech gets the one hue nothing else in the palette wears, and
      it gets full weight: in a room full of the dungeon's noise, the living voice
      is the thing your eye must land on first. Quiet words (tell) lean italic. */
   #log .say    { color: var(--voice); font-weight: 700; }
   #log .tell   { color: var(--voice); font-style: italic; opacity: 0.92; }
-  /* PRESENCE — another person arriving, leaving, blinking in, fading out. Same
+  /* PRESENCE - another person arriving, leaving, blinking in, fading out. Same
      rose as speech (rose means people), but unbolded: a body moving is quieter
      than a body speaking, yet it must never sink into the world's grey. In a
      world where the other names are real people who can rob and kill you,
      someone stepping into your room is the most actionable line on the screen. */
   #log .who    { color: var(--voice); }
   /* A TELLING. The keeper's stories, his word on the weather on his own ground,
-     and the asides about his doors — the only lines in the game that are one
+     and the asides about his doors - the only lines in the game that are one
      man handing you knowledge, at a place you had to walk to. They were printing
      in the log's ordinary grey, indistinguishable from "dry bones clatter from
      below", which for the single highest-value text in the world is the wrong
      way round (rome, 2026-08-31).
      Bone rather than a new hue: this is old knowledge, not an omen and not a
      living voice, and it should not compete with either. The rule down the left
-     is what actually does the work — nothing else in the log carries one, so a
+     is what actually does the work - nothing else in the log carries one, so a
      telling is recognisable before a word of it is read, and a long one holds
      together as a block instead of dissolving into the scroll. */
   #log .lore   { color: var(--bone); border-left: 2px solid var(--border);
                  padding-left: 0.6em; margin: 0.15em 0; font-style: italic; }
   #log .big    { animation: tremor 0.35s linear; }
-  /* The vitals kill — the rarest strike, on both sides of it (you land one, or
+  /* The vitals kill - the rarest strike, on both sides of it (you land one, or
      one lands on you). It keeps its side's colour (gold kill / steel out /
      blood in) and its tremor; this just makes it a touch larger, so the once-
      in-a-hundred blow never reads at the same size as a 4-damage poke. */
@@ -1832,7 +1832,7 @@ export const PAGE = `<!doctype html>
     #log .big { animation: none; }
   }
   #chips {
-    flex: 0 0 auto;   /* chrome does not give — see #bar */
+    flex: 0 0 auto;   /* chrome does not give - see #bar */
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -1854,7 +1854,7 @@ export const PAGE = `<!doctype html>
   }
   #chips button:hover, #chips button:active { color: var(--gold); border-color: var(--gold); }
   /* A chip that just took this slot refuses the click it caught on the way in
-     (CHIP_ARM_MS). The refusal has to be visible or it reads as a dead button —
+     (CHIP_ARM_MS). The refusal has to be visible or it reads as a dead button -
      one short shake, no colour change, so it never looks like an error. */
   #chips button.c-block { animation: chipnope 0.2s ease-out; }
   @keyframes chipnope {
@@ -1867,7 +1867,7 @@ export const PAGE = `<!doctype html>
   }
   /* chips carry their meaning in colour (soft wash): a faint tint of the
      category hue under its full-strength outline, with the theme's OWN text
-     colour on top — so it stays legible on any ground: the dark Door, the light
+     colour on top - so it stays legible on any ground: the dark Door, the light
      Bone, or a worn Nostr theme. Violence red · mending green · gain gold · the
      guarded stance steel; movement and the quiet verbs stay dim, so the
      coloured ones read at a glance. */
@@ -1877,7 +1877,7 @@ export const PAGE = `<!doctype html>
   #chips button.c-def  { background: color-mix(in srgb, var(--steel) 20%, transparent); border-color: var(--steel); color: var(--cream); }
   /* The door: the way into the only warm room in the world, and the way back out
      of it. It wears the voice-rose, alone among the chips, because that is where
-     the people are — and it carries a little more weight than its neighbours,
+     the people are - and it carries a little more weight than its neighbours,
      because at a gate it is the thing you are most likely to want. */
   #chips button.c-door { background: color-mix(in srgb, var(--voice) 18%, transparent); border-color: var(--voice); color: var(--cream); font-weight: 700; letter-spacing: 0.02em; }
   #chips button.c-door:hover, #chips button.c-door:active { background: color-mix(in srgb, var(--voice) 32%, transparent); border-color: var(--voice); color: var(--cream); }
@@ -1887,7 +1887,7 @@ export const PAGE = `<!doctype html>
   #chips button.c-gain:hover, #chips button.c-gain:active { background: color-mix(in srgb, var(--gold) 32%, transparent);  border-color: var(--gold);  color: var(--cream); }
   #chips button.c-def:hover,  #chips button.c-def:active  { background: color-mix(in srgb, var(--steel) 32%, transparent); border-color: var(--steel); color: var(--cream); }
   #inputline {
-    flex: 0 0 auto;   /* chrome does not give — see #bar. The one thing you must
+    flex: 0 0 auto;   /* chrome does not give - see #bar. The one thing you must
                          never lose is the line you type into. */
     display: flex;
     gap: 8px;
@@ -1945,12 +1945,12 @@ export const PAGE = `<!doctype html>
   }
   #thr-enter:hover, #thr-enter:focus-visible { background: var(--cream); outline: none; }
   /* There is no "bring your keys" line any more (rome, 2026-08-08). It pressed
-     enter for you and opened the identity panel — a panel that is already one
+     enter for you and opened the identity panel - a panel that is already one
      tap away in the top-right of the bar, and that crossing the door already
      points you at in so many words. A door with one button on it should have
      one button on it. */
   /* THE FOOTER LINE. Pinned to the bottom of the door and taken out of flow
-     entirely, so the centred stack above it — title, line, button, keys — sits
+     entirely, so the centred stack above it - title, line, button, keys - sits
      exactly where it has always sat and does not move by a pixel whether this
      is here or not (rome, 2026-08-08: "you shifted everything up"). It used to
      be a plaque in the top-right corner, which nobody was ever going to look
@@ -1975,7 +1975,7 @@ export const PAGE = `<!doctype html>
      a pixel whether the fetch lands, fails, or never returns. Hidden until
      there is actually a board to show. */
   /* A PLAQUE, NOT A LINK (rome, 2026-08-07: "it looks exactly like bring your
-     keys"). It did — dim text under a bone underline is the door's inline-link
+     keys"). It did - dim text under a bone underline is the door's inline-link
      style, so the boards read as a second footnote to the same sentence. This
      is a different KIND of thing: a notice posted on the wall. Uppercase and
      letter-spaced (the same treatment the boards' own column heads get), no
@@ -2003,7 +2003,7 @@ export const PAGE = `<!doctype html>
   #reckbody h3 { color: var(--dim); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; font-weight: 400; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
   #reckbody .rrow { display: grid; grid-template-columns: 1.8em 1fr auto; gap: 10px; align-items: baseline; padding: 7px 0; font-size: 13.5px; border-bottom: 1px solid var(--line); }
   /* THE PODIUM. Gold is the palette's own; the other two are mixed for THIS
-     ground rather than borrowed from the tokens — --steel is a cold blue that
+     ground rather than borrowed from the tokens - --steel is a cold blue that
      reads as UI here, and --blood is the death colour and cannot mean "second
      best". So: a warm-neutral silver that still reads as metal against a brown
      ground, and a bronze pitched well under the gold so first and third are
@@ -2014,7 +2014,7 @@ export const PAGE = `<!doctype html>
   #reckbody .rrk2 { color: #bcbdb4; font-weight: 700; }
   #reckbody .rrk3 { color: #b07a4a; font-weight: 700; }
   /* The name carries the rank too, or the medal is a detail nobody's eye lands
-     on — the name is what people actually read down. */
+     on - the name is what people actually read down. */
   #reckbody .rnm1 { color: var(--cream); }
   #reckbody .crown { width: 11px; height: 9px; margin-left: 7px; vertical-align: baseline; fill: var(--gold); flex: 0 0 auto; }
   #reckbody .rnm { display: flex; align-items: center; min-width: 0; }
@@ -2617,7 +2617,7 @@ body[data-modal-layout="classic"] :is(#bclose,#tclose,#fclose,#byclose,#bgear):h
       <div class="bhead">
         <div>
           <div id="btitle">The gatehouse bench</div>
-          <div id="bsub">You've stepped out of the world. Nothing can reach you here — sort your kit.</div>
+          <div id="bsub">You've stepped out of the world. Nothing can reach you here &#8212; sort your kit.</div>
         </div>
         <button id="bclose">step back out</button>
       </div>
@@ -2740,7 +2740,7 @@ body[data-modal-layout="classic"] :is(#bclose,#tclose,#fclose,#byclose,#bgear):h
           </div>
           <div id="mapctl">
             <button id="mapzin" title="zoom in" aria-label="zoom in">+</button>
-            <button id="mapzout" title="zoom out" aria-label="zoom out">−</button>
+            <button id="mapzout" title="zoom out" aria-label="zoom out">&#8722;</button>
             <button id="mapzhere" title="center on you" aria-label="center on you">You</button>
             <button id="mapzfit" title="show the whole chart">Fit chart</button>
           </div>
@@ -2771,12 +2771,12 @@ body[data-modal-layout="classic"] :is(#bclose,#tclose,#fclose,#byclose,#bgear):h
   <div id="mobs" aria-hidden="true"></div>
   <canvas id="scene-mist" aria-hidden="true"></canvas>
   <canvas id="weather-particles" aria-hidden="true"></canvas>
-  <button id="loggrip" type="button" aria-expanded="false" title="more of the log">▲</button>
+  <button id="loggrip" type="button" aria-expanded="false" title="more of the log">&#9650;</button>
   <div id="logbox"><div id="log"></div></div>
   <div id="chips"></div>
   <div id="inputline">
     <span class="prompt">&#9656;</span>
-    <input id="cmd" type="search" name="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-label="Game command" placeholder="Type a command…">
+    <input id="cmd" type="search" name="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-label="Game command" placeholder="Type a command&#8230;">
     <button id="phone-send" type="button">Send</button>
     <button id="phone-done" type="button" aria-label="Dismiss keyboard">Done</button>
   </div>
@@ -2813,12 +2813,12 @@ function dropInvite() {
   try { localStorage.removeItem("nomad_invite"); } catch (e) {}
 }
 
-// Our own copy, served by this same worker (/nostr.js) — never a public CDN.
+// Our own copy, served by this same worker (/nostr.js) - never a public CDN.
 // generateSecretKey mints the key that IS the player's account; code that does
 // that cannot come from a third party's server. See src/nostr-entry.mjs.
 import { generateSecretKey, getPublicKey, finalizeEvent, verifyEvent, nip19 } from "/nostr.js";
 
-// "Continue with Google" — the dungeon keeps your key backed up to your Google
+// "Continue with Google" - the dungeon keeps your key backed up to your Google
 // account (server-side, sealed). Injected at serve time; public by design.
 var GOOGLE_CLIENT_ID = "__GOOGLE_CLIENT_ID__";
 // Picker API key for the Drive vault (public, referrer-restricted).
@@ -2906,7 +2906,7 @@ var knownRooms = {};
 
 // One glance should tell you what kind of line this is: wounds bleed red,
 // kills and gains glow gold, furniture (exits, traces) recedes into dim.
-// The big beats — deaths, savage blows — tremble.
+// The big beats - deaths, savage blows - tremble.
 // Combat, death, eat, and fumbles now arrive pre-tagged from the server (the
 // cls field), so their color never drifts when the prose changes. This
 // fallback only styles what still comes untagged: known room names, the loot/
@@ -2917,7 +2917,7 @@ function classify(s) {
   if (/^Exits: /.test(s)) return "dim";
   // A locked chest pops gold (loot waiting); a sprung, empty one recedes (spent husk).
   // Doubled backslashes (2026-08-20): a lone \\. inside the PAGE template is
-  // consumed by the template parser, so the served regex was /…locked./ and the
+  // consumed by the template parser, so the served regex was /...locked./ and the
   // dot matched any character ("locked up" classed as loot, "sprung and empty!"
   // classed as dim).
   if (/ sits here, locked\\./.test(s)) return "loot";
@@ -3060,7 +3060,7 @@ var SND = {
     this.crack(t + 0.02);
     this._tone(t, { f0: 80, f1: 30, dur: 0.5, gain: 0.5 });
   },
-  // The vitals kill — the rarest, most decisive blow in the game. A sharp point
+  // The vitals kill - the rarest, most decisive blow in the game. A sharp point
   // finding the gap, a heavy final drop under it, and a clean ringing signature
   // (an octave + a fifth) that decays slow: the one strike that announces itself.
   vital: function (t) {
@@ -3170,7 +3170,7 @@ function fadeGain(ctx, param, to, secs) {
     var t = ctx.currentTime;
     param.cancelScheduledValues(t);
     // Anchor at the CURRENT value first, or the ramp starts from whatever was
-    // last scheduled and jumps — a pop cure that causes a pop.
+    // last scheduled and jumps - a pop cure that causes a pop.
     param.setValueAtTime(param.value, t);
     // Linear, not exponential: exponential can never reach zero, and "almost
     // silent" is still a step when the node stops.
@@ -4002,7 +4002,7 @@ function sndInit() {
 function sndWatch() {
   if (actx && soundOn && actx.state !== "running") SND_WAKE.forEach(function (k) { document.addEventListener(k, wakeSnd); });
 }
-// One event, one voice — same casting as the trailer.
+// One event, one voice - same casting as the trailer.
 // CREATURE VOICES. One voice per kind of animal, not per creature: every sprite
 // id is filed under a family below, and the family carries three calls - 0 as
 // it comes into the room, 1 as it attacks, 2 as it dies. Everything is made
@@ -5299,7 +5299,7 @@ var SND_RANK = {
   clang: 4, latch: 4, chime: 3, echo: 3, thud: 3, page: 3, unfurl: 3, clink: 3,
   step: 2, whiff: 2, scratch: 2, tick: 1, platewalk: 2, mailwalk: 2,
 };
-// Fire a single named voice now (for client-driven moments — opening a modal —
+// Fire a single named voice now (for client-driven moments - opening a modal -
 // that don't ride the print() path).
 function sndOne(name) {
   if (!soundOn || !actx) return;
@@ -5308,7 +5308,7 @@ function sndOne(name) {
 function playSounds(names) {
   if (!soundOn || !actx || names.length === 0) return;
   // One message, one voice each: sealing seven items is ONE chime, not a
-  // bell choir. (Combat stays lively — each swing arrives as its own message.)
+  // bell choir. (Combat stays lively - each swing arrives as its own message.)
   var seen = {};
   names = names.filter(function (n) { if (seen[n]) return false; seen[n] = 1; return true; });
   names.sort(function (a, b) { return (SND_RANK[b] || 0) - (SND_RANK[a] || 0); });
@@ -5337,12 +5337,12 @@ function hideModalChat() {
   mchat.classList.remove("on");
 }
 // bitchat-style voices: a wanderer's NAME takes a colour so two people talking
-// in a crowded gate read apart at a glance. Name only — the words stay in the
+// in a crowded gate read apart at a glance. Name only - the words stay in the
 // voice tone. The colour is HSL: the HUE is hashed from their key (colour ==
 // identity, and it persists), while SATURATION and LIGHTNESS ride --name-s /
 // --name-l, which every theme sets from its OWN background brightness (see
 // applyThemeColors). So the same person keeps their hue on the dark Door, the
-// light Bone, AND any worn Nostr theme (light ones included) — only how bright
+// light Bone, AND any worn Nostr theme (light ones included) - only how bright
 // the name rides flips with the ground, so contrast always holds.
 function nameColor(pk) {
   var h = 0, s = String(pk || "");
@@ -5350,9 +5350,9 @@ function nameColor(pk) {
   return "hsl(" + (h % 360) + ", var(--name-s, 55%), var(--name-l, 70%))";
 }
 // Paint a speech line into el: if it opens with the speaker's name, that name
-// wears their colour and the rest stays neutral. All textContent — never
-// innerHTML — so a crafted name or message can never inject markup.
-// Drop every rarity marker from a line, leaving the bare prose — for anything
+// wears their colour and the rest stays neutral. All textContent - never
+// innerHTML - so a crafted name or message can never inject markup.
+// Drop every rarity marker from a line, leaving the bare prose - for anything
 // that READS a line rather than paints it (classify, the sound picker, a
 // clipboard copy). Painting is the only place the marker means anything.
 function stripRarity(s) {
@@ -5399,11 +5399,11 @@ function paintRarity(el, text) {
   return true;
 }
 // THE WEAR IN THE TYPED LIST, COLOURED AS THE PACK WINDOW COLOURS IT (rome, 2026-12-01).
-// Only in the tags after a gear name ("— armor, worn, battered"), and only the three
+// Only in the tags after a gear name ("- armor, worn, battered"), and only the three
 // words COND_CLS colours there: battered in the wear colour, failing and nearly broken
 // in blood. "sound" and "worn" stay plain, as they are in the window.
 function paintWear(el, t) {
-  var re = /(, |— )(battered|failing|nearly broken)(?=,|[)]|$)/g;
+  var re = /(, |\\u2014 )(battered|failing|nearly broken)(?=,|[)]|$)/g;
   var at = 0, m;
   while ((m = re.exec(t)) !== null) {
     var start = m.index + m[1].length;
@@ -5449,7 +5449,7 @@ function paintVoice(el, text, cls, who, pk) {
 }
 
 function modalChatPush(text, cls, who, pk) {
-  if (!mchat || !anyModalOpen()) return; // log's visible otherwise — no need
+  if (!mchat || !anyModalOpen()) return; // log's visible otherwise - no need
   var line = document.createElement("div");
   line.className = "mline " + (cls || "");
   paintVoice(line, text, cls, who, pk);
@@ -5479,7 +5479,7 @@ function print(text, cls, who, pk, voiced) {
   // creature here (see the rm- styles). Nothing is reordered or reworded.
   var roomBlock = !cls && lines.length > 1 && knownRooms[lines[0]];
   var rmKind = "head", rmPast = false;
-  // Scrolling only follows when the reader is already at the bottom — an old
+  // Scrolling only follows when the reader is already at the bottom - an old
   // log being read must not yank itself down for every feed line that lands.
   var stick = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
   for (var i = 0; i < lines.length; i++) {
@@ -5554,7 +5554,7 @@ else { sk = generateSecretKey(); localStorage.setItem("nomad_sk", toHex(sk)); lo
 var method = localStorage.getItem("nomad_login") || "guest"; // "guest" | "ext" | "bunker"
 
 // NIP-46 remote signer: your keys stay in your signer app; the game only
-// ever sends it things to sign. All protocol work lives in /nip46-bunker.js —
+// ever sends it things to sign. All protocol work lives in /nip46-bunker.js -
 // the battle-tested client from nostr-district.
 var BUNKER_RELAYS = ["wss://relay.powr.build", "wss://relay.primal.net", "wss://nos.lol", "wss://nostr.mom"]; // relay.nsec.app dropped 2026-12-03: dead
 // THE QR NAMES ONLY RELAYS THAT ANSWER (2026-12-03). A signer scanning the
@@ -5621,7 +5621,7 @@ var hostDownTold = false;
 function hostDownNotice() {
   if (hostDownTold) return;
   hostDownTold = true;
-  print("— NOMAD is down right now: the database it runs on is not answering. Nothing you carry is lost. The door keeps trying and lets you in the moment it answers. —", "sys");
+  print("\\u2014 NOMAD is down right now: the database it runs on is not answering. Nothing you carry is lost. The door keeps trying and lets you in the moment it answers. \\u2014", "sys");
 }
 async function fetchJson(url, opts, ms) {
   var res = await Promise.race([
@@ -5971,11 +5971,11 @@ async function publishFeed(region, text, fx) {
 // ---- THE BRAG: your wanderer, your key, in your own feed ----
 // 'publish kind 1' hands back the one thing NOMAD publishes that a normal Nostr
 // timeline actually renders: a plain kind-1 note, signed by YOUR key, posted to
-// YOUR relays, in front of YOUR followers. Permanent (not ephemeral) — a brag is
+// YOUR relays, in front of YOUR followers. Permanent (not ephemeral) - a brag is
 // meant to stick. It carries an "a" tag pointing at the dungeon-signed 31573 so
 // anyone can verify the numbers against the dungeon's signature, and a "t":nomad
 // tag so the posts are findable. Deliberate and rare: only 'publish kind 1' does
-// this — publishing your sheet never touches your feed.
+// this - publishing your sheet never touches your feed.
 // ---- THE CARD: the brag as a picture -------------------------------------
 //
 // A wall of text in a Nostr timeline is invisible. So the brag draws itself
@@ -5983,7 +5983,7 @@ async function publishFeed(region, text, fx) {
 //
 // WHY THIS IS AN UPLOAD AND NOT AN ATTACHMENT. A kind-1 note is a text field;
 // there is no such thing as image bytes inside an event. Every photo you have
-// ever seen on Nostr is a URL that the client fetched — Damus and Primal just
+// ever seen on Nostr is a URL that the client fetched - Damus and Primal just
 // hide the upload step. So we do exactly what they do: draw it here, put it on
 // a Blossom server under the WANDERER'S OWN key, and carry the address. The
 // reader never sees a link; their client fetches it and renders the picture.
@@ -5991,7 +5991,7 @@ async function publishFeed(region, text, fx) {
 // DRAWN IN THE BROWSER, on a canvas, which is the whole reason this needs no
 // image library on the server. The scenes are served from our own origin, so
 // the canvas never tucks tainted pixels and toBlob works.
-// The card set is its OWN art (2026-08-07) — creature plates painted for this,
+// The card set is its OWN art (2026-08-07) - creature plates painted for this,
 // not the door's wide backdrops, which keep their middle empty for a title.
 var CARD_SCENES = ["whiteroe", "gaunt", "wolves", "nomad", "cavelion", "bear", "hyena", "crows", "broodrat", "king"];
 var CARD_PX = 1080;
@@ -6021,7 +6021,7 @@ function drawCover(ctx, im, w, h) {
 // layout with a fixed-width slot is a layout with a breaking point in it. Under
 // six digits the number is printed whole, the way it reads in game; above that
 // it compacts, so the longest string this can ever return is five characters
-// (9007T at the top of what a JS integer holds) — a bound, not a bet.
+// (9007T at the top of what a JS integer holds) - a bound, not a bet.
 function cardNum(n) {
   n = Math.max(0, Math.floor(Number(n) || 0));
   if (n < 100000) return String(n);
@@ -6040,7 +6040,7 @@ async function drawCardTo(ctx, card, W) {
   try { drawCover(ctx, await loadImg("/card-bg/" + cardScene() + ".jpg?v=" + CARD_V), W, W); } catch (e) {}
 
   // THE PAINTINGS DECIDE THE LAYOUT, not the other way round. Every one of the
-  // card scenes is composed the same way — a dark top third, the subject low
+  // card scenes is composed the same way - a dark top third, the subject low
   // and centre, a busy floor. So all the type lives in the top band where the
   // canvas is already black, and the bottom two-thirds are left to the picture.
   // The first cut ran the ledger down the middle of the card and put the
@@ -6070,7 +6070,7 @@ async function drawCardTo(ctx, card, W) {
   ctx.letterSpacing = "0px";
 
   // Shrink to fit rather than clip: names run to sixteen characters. The floor
-  // is 36px so the name never shrinks into the furniture — and below that floor
+  // is 36px so the name never shrinks into the furniture - and below that floor
   // it gets cut with an ellipsis, because a claimed kind-0 name is whatever its
   // owner typed and the shrink alone would happily draw it off both edges.
   ctx.fillStyle = "#ede3cc";
@@ -6078,7 +6078,7 @@ async function drawCardTo(ctx, card, W) {
   var size = 84;
   do { ctx.font = "700 " + size + "px " + MONO; size -= 4; }
   while (size > 36 && ctx.measureText(nm).width > W - M * 2);
-  while (nm.length > 1 && ctx.measureText(nm).width > W - M * 2) nm = nm.slice(0, -2) + "…";
+  while (nm.length > 1 && ctx.measureText(nm).width > W - M * 2) nm = nm.slice(0, -2) + "\\u2026";
   ctx.fillText(nm, M, 204);
 
   ctx.fillStyle = "#9a8b66";
@@ -6098,7 +6098,7 @@ async function drawCardTo(ctx, card, W) {
   ];
   var span = (W - M * 2) / cells.length;
   // Belt and braces: one size shared by all four figures, fitted to the widest.
-  // Compaction alone keeps them short, but the strip is measured, not assumed —
+  // Compaction alone keeps them short, but the strip is measured, not assumed -
   // and it must be ONE size, since four figures at four sizes would read worse
   // than a collision. Nothing under six digits moves off 54px.
   ctx.font = "700 54px " + MONO;
@@ -6136,11 +6136,11 @@ async function buildCard(card) {
 }
 
 // Blossom (BUD-02): PUT the bytes, authorised by a kind-24242 event signed with
-// the wanderer's own key. Content-addressed — the server hands back a URL whose
+// the wanderer's own key. Content-addressed - the server hands back a URL whose
 // name is the SHA-256 of what we sent, so the picture cannot be swapped later.
 // YOUR OWN SERVERS FIRST (BUD-03). A wanderer who uses Nostr already has a
-// Blossom list configured in their client — kind 10063, a replaceable event of
-// "server" tags — and their card belongs on THEIR hosts, not on whichever ones
+// Blossom list configured in their client - kind 10063, a replaceable event of
+// "server" tags - and their card belongs on THEIR hosts, not on whichever ones
 // we happened to hardcode. So we look that up and put it in front; the list
 // below is only what a brand-new key with no configuration falls back to.
 //
@@ -6230,7 +6230,7 @@ async function publishNote(text, atag, card, short, alt) {
     if (atag) tags.push(["a", atag]);
     // THE PICTURE IS BEST-EFFORT AND THE BRAG IS NOT. If the canvas, the
     // signer or every Blossom host fails, the note still goes out as the text
-    // it has always been — a failed upload must never eat somebody's post.
+    // it has always been - a failed upload must never eat somebody's post.
     if (card) {
       try {
         var up = await blossomUpload(await buildCard(card));
@@ -6273,11 +6273,11 @@ async function publishNote(text, atag, card, short, alt) {
 // neither overrides a name the player deliberately set (lastNamed).
 function claimName(nm) {
   if (nameClaimed || !nm) return;
-  if (!ws || ws.readyState !== 1) return; // not in yet — the status frame will try again
+  if (!ws || ws.readyState !== 1) return; // not in yet - the status frame will try again
   if (lastNamed) return;                  // they chose their current name; leave it
   if (!lastName || nm.toLowerCase() === lastName.toLowerCase()) return;
   nameClaimed = true;
-  print("— the dungeon recognizes the name on your keys —", "sys");
+  print("\\u2014 the dungeon recognizes the name on your keys \\u2014", "sys");
   sendCmd("name " + nm);
 }
 
@@ -6298,24 +6298,24 @@ function maybeAdoptProfileName(f) {
   profileTried = true;
   // Guests get a silent lookup: a fresh-minted key has no kind-0, so nothing
   // happens and nothing prints. But a restored key (vault, pasted nsec) is a
-  // real identity — if the relays know its name, the dungeon adopts it.
+  // real identity - if the relays know its name, the dungeon adopts it.
   var quiet = method !== "ext" && method !== "bunker";
   currentIdentityPubkey().then(function (pk) {
     if (epoch !== identityEpoch) return;
     console.log("[profile-name] method:", method, "pk:", pk, "server name:", f.name);
     if (!pk) {
-      if (!quiet) print("— your signer would not say who you are; pick a name: name <yourname> —", "sys");
+      if (!quiet) print("\\u2014 your signer would not say who you are; pick a name: name <yourname> \\u2014", "sys");
       return;
     }
-    if (f.named) return; // they chose that name — leave it be
-    // Fast path: a name already pulled at restore time — claim it now.
+    if (f.named) return; // they chose that name - leave it be
+    // Fast path: a name already pulled at restore time - claim it now.
     if (nameHint) { claimName(nameHint); return; }
-    if (!quiet) print("— asking the relays what your keys are called\\u2026 —", "sys");
+    if (!quiet) print("\\u2014 asking the relays what your keys are called\\u2026 \\u2014", "sys");
     fetchProfileName(pk).then(function (nm) {
       if (epoch !== identityEpoch) return;
       console.log("[profile-name] relay lookup result:", nm);
       if (!nm) {
-        if (!quiet) print("— the relays hold no name for these keys; the dungeon calls you " + f.name + " ('name <yourname>' to overrule) —", "sys");
+        if (!quiet) print("\\u2014 the relays hold no name for these keys; the dungeon calls you " + f.name + " ('name <yourname>' to overrule) \\u2014", "sys");
         return;
       }
       nameHint = nm;
@@ -6332,11 +6332,11 @@ var probeWire = null;
 var pendingLookAt = 0; // coalesce unsent look requests; never replay movement or combat
 var lastDialAt = 0; // ms of the last dial attempt; wake events must not storm the gate
 var hbTimer = null; // keepalive: a bare "ping" every 25s the server auto-answers
-                    // "pong" without waking the Durable Object — stops NAT/proxy
+                    // "pong" without waking the Durable Object - stops NAT/proxy
                     // idle-timeouts from reaping a quiet socket.
 var sessionToken = null; // the gate token, kept between reweaves. It's good for a
                          // week, so a dropped wire reconnects on the token we
-                         // already hold: no /auth round-trip, and — the real win —
+                         // already hold: no /auth round-trip, and - the real win -
                          // no signer popup on every blip (login() signs an event).
 var frayTold = false;    // did we already show the "frays" line for this outage?
 var frayTimer = null;    // holds that line back until an outage actually lasts
@@ -6358,7 +6358,7 @@ var connectingSince = 0; // when the in-flight handshake started, so a wedged
 // ONE DIAL AT A TIME (2026-08-20): true from connect()'s first line until a
 // socket opens (onopen) or a retry is scheduled (scheduleRetry). During the
 // login/ticket prologue the 'ws' var is still null, so a focus/online event could
-// re-enter connect() and dial a SECOND socket — and a stall-abandoned zombie
+// re-enter connect() and dial a SECOND socket - and a stall-abandoned zombie
 // whose handshake later completed server-side could displace the healthy wire
 // (the server's one-body-per-soul close lands as 1000 "reconnected" on the
 // LIVE socket, and this tab used to go still forever). The flag closes the
@@ -6371,12 +6371,12 @@ var CONNECT_STALL_MS = 20000;
 // WHO IS DIALLING, AND WHICH DIAL THIS IS. Minted once per page load and counted
 // up per dial, sent to the server on every handshake. The server needs both to
 // tell a real second window from THIS page's own abandoned handshake arriving
-// late — a stalled dial is closed here, but the upgrade request it already sent
+// late - a stalled dial is closed here, but the upgrade request it already sent
 // cannot be recalled, and when it lands the server used to read it as another
 // client and close the live wire out from under us. See the guard in zone's /ws.
 var pageId = (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
 var dialAttempt = 0;
-var freshLoad = true;    // this page just loaded with an EMPTY scroll — the first connect must ask the server to repaint the room (fresh=1), or a fast refresh lands on a blank pane. A websocket reweave keeps its scroll and never sets this.
+var freshLoad = true;    // this page just loaded with an EMPTY scroll - the first connect must ask the server to repaint the room (fresh=1), or a fast refresh lands on a blank pane. A websocket reweave keeps its scroll and never sets this.
 
 async function connect() {
   if (typeof guideActive === "function" && guideActive()) return;
@@ -6390,13 +6390,13 @@ async function connect() {
   if (stilled || dozed || !crossed) return;
   // A HANDSHAKE CAN HANG, AND THE OLD GUARD LET IT KILL THE LOOP. This used to
   // return flat when a connect was in flight, and scheduleRetry is only ever
-  // called from onclose — so a socket stuck in CONNECTING (what a laptop that
+  // called from onclose - so a socket stuck in CONNECTING (what a laptop that
   // slept with a half-open wire wakes up holding) meant onclose never fired,
   // every scheduled retry hit this line and scheduled nothing, and the reweave
   // chain was dead for good. The scroll then answered every command with 'not
   // connected' forever, with no way back but a reload.
   if (connecting) return;                    // one dial at a time (see the flag's note)
-  if (ws && ws.readyState === 1) return;     // a live wire is already up — nothing to dial
+  if (ws && ws.readyState === 1) return;     // a live wire is already up - nothing to dial
   connecting = true;
   var epoch = identityEpoch;
   lastDialAt = Date.now();
@@ -6413,7 +6413,7 @@ async function connect() {
   // twice in a few minutes on the extension, 2026-10-27. One lookup per
   // identity: reconnect() re-arms it when the keys actually change.)
   if (method === "ext" && !window.nostr) {
-    print("— your key extension is not answering; entering with the pocket keys —", "sys");
+    print("\\u2014 your key extension is not answering; entering with the pocket keys \\u2014", "sys");
     method = "guest";
   }
   if (method === "bunker" && !localStorage.getItem("nomad_bunker_session")) {
@@ -6433,20 +6433,20 @@ async function connect() {
       if (epoch !== identityEpoch) return;
       // AN EXPIRED SIGNER SESSION IS NOT A NETWORK BLIP (2026-08-20). The old
       // catch retried everything forever: a dead bunker session threw "signer
-      // session expired — use 'connect signer app' again", the retry loop
-      // backed off to 15s and tried the same failing login for good — the
+      // session expired - use 'connect signer app' again", the retry loop
+      // backed off to 15s and tried the same failing login for good - the
       // wanderer sat locked out of their own keys with no way in but a manual
       // pocket-key command. Expiry demotes to the pocket keys once, says so in
       // the signer's own words, and forgets the dead session.
       if (method === "bunker" && /signer session expired/i.test(String(e && e.message))) {
-        print("— " + e.message + " —", "sys");
+        print("\\u2014 " + e.message + " \\u2014", "sys");
         try { localStorage.removeItem("nomad_bunker_session"); } catch (err) {}
         method = "guest";
         bunkerClient = null;
         return scheduleRetry();
       }
       if (String(e && e.message) === "host down") { hostDownNotice(); return scheduleRetry(); }
-      print("— the gate does not answer (" + e.message + "); retrying —", "sys");
+      print("\\u2014 the gate does not answer (" + e.message + "); retrying \\u2014", "sys");
       return scheduleRetry();
     }
   }
@@ -6473,9 +6473,9 @@ async function connect() {
   var opened = false;
   connectingSince = Date.now();
   // THIS socket, held locally, so its handlers can tell whether they are still
-  // the live one. A close event can arrive LATE \u2014 a backgrounded tab on a
+  // the live one. A close event can arrive LATE - a backgrounded tab on a
   // phone delivers it on resume, after wakeReconnect has already dialled again
-  // \u2014 and every handler below mutates page-wide state. Without this, a dead
+  // - and every handler below mutates page-wide state. Without this, a dead
   // socket's late event speaks for the living one.
   var stallWatch = null;
   dialAttempt++;
@@ -6485,7 +6485,7 @@ async function connect() {
   ws = sock;
   var mine = function () { return ws === sock && epoch === identityEpoch; };
   // A FIRST dial can hang in CONNECTING with no close event and nothing left
-  // to re-enter connect() — the stall-abandon above only runs when the retry
+  // to re-enter connect() - the stall-abandon above only runs when the retry
   // chain is already armed. This watchdog is the first dial's own chain.
   stallWatch = setTimeout(function () {
     if (ws !== sock || sock.readyState !== 0) return;
@@ -6498,14 +6498,14 @@ async function connect() {
   ws.onopen = function () {
     if (!mine()) return;
     opened = true;
-    connecting = false; // the wire is up — a wake event may dial again freely (the readyState===1 guard also holds)
-    freshLoad = false; // the scroll is (being) painted now — any later reweave is a true seamless one
+    connecting = false; // the wire is up - a wake event may dial again freely (the readyState===1 guard also holds)
+    freshLoad = false; // the scroll is (being) painted now - any later reweave is a true seamless one
     failedOpens = 0;
     openedAt = Date.now(); // the backoff reset happens in scheduleRetry, once this wire has PROVED it can hold
     if (stallWatch) { clearTimeout(stallWatch); stallWatch = null; }
     if (frayTimer) { clearTimeout(frayTimer); frayTimer = null; }
-    if (frayTold) { print("— the thread holds; you are back —", "sys"); frayTold = false; }
-    if (hostDownTold) { print("— The database answers again. NOMAD is back. —", "sys"); hostDownTold = false; }
+    if (frayTold) { print("\\u2014 the thread holds; you are back \\u2014", "sys"); frayTold = false; }
+    if (hostDownTold) { print("\\u2014 The database answers again. NOMAD is back. \\u2014", "sys"); hostDownTold = false; }
     clearInterval(hbTimer);
     clearTimeout(pongTimer); pongTimer = null;
     probeWire = function () {
@@ -6542,9 +6542,9 @@ async function connect() {
     else if (f.t === "status") {
       // A real room change is the only thing that should re-fold the chips
       // (rome, 2026-07-26): keyed on the suggest LIST before, so a mob simply
-      // walking into your room — adding one chip — changed the key and
+      // walking into your room - adding one chip - changed the key and
       // collapsed an expanded "+more" right when a fight might be starting.
-      // Keyed on the room NAME, not on what the element reads \u2014 the bar now
+      // Keyed on the room NAME, not on what the element reads - the bar now
       // carries the region too, and folding the chips every time that changed
       // would collapse a "+more" for a step that never left the room.
       if (f.room && f.room !== lastRoomName) chipsExpanded = false;
@@ -6659,13 +6659,13 @@ async function connect() {
         if (f.t === "tell-sent" && pending.event) publishSealedTell(pending.event);
       }
     } else if (f.t === "fpub") {
-      publishFeed(f.region, f.text, f.fx);  // your deed, your key — the arena broadcast
+      publishFeed(f.region, f.text, f.fx);  // your deed, your key - the arena broadcast
     } else if (f.t === "ppub-offer") {
       profileOffer(f);
     } else if (f.t === "ppub") {
       publishProfile(f);
     } else if (f.t === "npost") {
-      publishNote(f.text, f.atag, f.card, f.short, f.alt);  // your brag, your key — a kind 1 in your own feed
+      publishNote(f.text, f.atag, f.card, f.short, f.alt);  // your brag, your key - a kind 1 in your own feed
     }
   };
   // The fray line names its cause: the close code (and reason, when the server
@@ -6679,7 +6679,7 @@ async function connect() {
     // wakeReconnect opens a new socket, the server closes the OLD one with
     // 1000 "reconnected" because a new connection arrived for that wanderer,
     // and the old socket's close then lands in this same page and sets stilled
-    // \u2014 while the new socket is live and well. The tab looks fine until the
+    // - while the new socket is live and well. The tab looks fine until the
     // next drop, at which point connect() refuses and it is dead until reload.
     // Every branch below (stilled, the retry chain, the fray line, closing the
     // panels) belongs to the CURRENT wire only.
@@ -6693,9 +6693,9 @@ async function connect() {
     closeBench(); closeTrade(); closeMap(); closeJournal(); closeForge(); closeBounty(); closeSwap();
     // You opened this wanderer in another tab or on another device: the server
     // hands the body over and closes THIS socket on purpose (1000 "reconnected").
-    // Don't fight it — reconnecting here would yank the body back and forth.
+    // Don't fight it - reconnecting here would yank the body back and forth.
     if (e && e.code === 1000 && e.reason === "reconnected") {
-      print("— your spirit is called to another window; this one goes still. (type anything to call it back) —", "sys");
+      print("\\u2014 your spirit is called to another window; this one goes still. (type anything to call it back) \\u2014", "sys");
       ws = null;
       // AND IT STAYS STILL. Setting ws = null used to be enough, because the
       // only way back was the retry chain and this branch skips it. Then
@@ -6722,7 +6722,7 @@ async function connect() {
     }
     if (!opened) failedOpens++;
     // The token is good for a week, so a failure to open is almost always a dead
-    // wire, not a bad token — keep the token (and skip the signer prompt) through
+    // wire, not a bad token - keep the token (and skip the signer prompt) through
     // any normal outage. Only a LONG run of failures (~9s of retries) suggests a
     // genuinely stale token; then drop it so the next try logs in clean. A real
     // outage that trips this just pays one login when the wire finally returns.
@@ -6733,7 +6733,7 @@ async function connect() {
       frayTimer = setTimeout(function () {
         frayTimer = null; frayTold = true;
         var why = e && e.code ? " (" + e.code + (e.reason ? ": " + e.reason : "") + ")" : "";
-        print("— the connection frays" + why + "; reweaving —", "sys");
+        print("\\u2014 the connection frays" + why + "; reweaving \\u2014", "sys");
       }, FRAY_QUIET_MS);
     }
     scheduleRetry();
@@ -6746,7 +6746,7 @@ function scheduleRetry() {
   // dies in a crash loop must NOT redial every few hundred ms forever.
   // The lifetime is SPENT here, once. Left standing, a single good wire's
   // openedAt keeps aging and every later retry reads "lived long, retry fast"
-  // — which pins a real outage at 300ms forever: the exact storm this guards
+  // - which pins a real outage at 300ms forever: the exact storm this guards
   // against, inverted. One wire, one earned fast retry, then honest backoff.
   var lived = openedAt ? Date.now() - openedAt : 0;
   openedAt = 0;
@@ -6759,11 +6759,11 @@ function scheduleRetry() {
 // 15-second backoff to notice the world is reachable again. The browser tells
 // us: coming back online, the tab being looked at again, the window taking
 // focus. Any of those, with no live socket, tries immediately and resets the
-// backoff — so a lid opening reconnects in the time it takes to draw the page.
+// backoff - so a lid opening reconnects in the time it takes to draw the page.
 function wakeReconnect() {
   // NOBODY IS HERE YET. These listeners are bound at script load, and focus,
   // visibilitychange and online all fire perfectly well while the threshold
-  // screen is still up \u2014 so clicking the window before you had come in
+  // screen is still up - so clicking the window before you had come in
   // dialled the socket, built a session, and told the arena you had blinked
   // into being while you were still looking at the login art. crossThreshold
   // sets crossed before it calls connect, so its own call still gets through.
@@ -6817,13 +6817,13 @@ var GATEHOUSE_CMDS = {
   // from this table, so a typed 'roll'/'stand'/'dice' read as speech and got no
   // echo even though the server ran them as commands. 'keys'/'theme'/'login'
   // were LISTED here, which made the client echo them AND the server speak
-  // them back — every such line printed twice. They are not server verbs:
+  // them back - every such line printed twice. They are not server verbs:
   // 'keys' is handled locally below (localCmd), and the other two are just
   // words by the fire.
   // Exactly the three the server answers (dice/roll/stand). A word listed here
   // that the server does NOT know is worse than one missing: the client echoes
   // it as a command, the server reads it as speech and says it back, and the
-  // line prints twice — which is the same fault as the keys/theme/login entries
+  // line prints twice - which is the same fault as the keys/theme/login entries
   // above. 'bones', 'gamble', 'wager' and 'bet' are not verbs, and the last
   // three are things a person actually says at a fire.
   dice: 1, roll: 1, stand: 1,
@@ -6846,7 +6846,7 @@ var GATEHOUSE_CMDS = {
 // they command, but with words after them they were a sentence. Kept in sync so
 // the client's echo matches what the server treats as speech.
 // Truly no-arg gatehouse verbs: bare = command, with trailing words = speech.
-// look / forge / publish are DELIBERATELY absent — they take arguments, so an
+// look / forge / publish are DELIBERATELY absent - they take arguments, so an
 // explicit 'look <thing>' / 'forge <thing>' / 'publish sheet' must go through as
 // a command, not be eaten as chat (rome, 2026-07-15). They stay in GATEHOUSE_CMDS.
 var GATEHOUSE_NOARG_CMDS = {
@@ -6859,13 +6859,13 @@ var GATEHOUSE_NOARG_CMDS = {
   board: 1, noticeboard: 1, notices: 1, slate: 1,
   // The bones, matching the server's GATEHOUSE_NOARG (2026-08-20): bare they
   // command, "stand up"/"roll with it" stay sentences at the fire. 'dice' is
-  // deliberately NOT here — it carries a stake or a name.
+  // deliberately NOT here - it carries a stake or a name.
   roll: 1, stand: 1,
 };
 var inGatehouseNow = false;
 // Whether the 'in'/'out' the server is offering here is a den door rather than a
 // gate. Set from the ctx frame before the chips render; old servers send no
-// field, which reads false — the gatehouse wording, exactly as it was.
+// field, which reads false - the gatehouse wording, exactly as it was.
 var doorIsDen = false;
 function isSpeech(t) {
   if (!t) return false;
@@ -6882,7 +6882,7 @@ function isSpeech(t) {
 }
 
 function sendCmd(text) {
-  // A secret never enters the log, the history, or the wire — whether typed
+  // A secret never enters the log, the history, or the wire - whether typed
   // behind 'login' or pasted bare. A bare paste means what it obviously
   // means: these are my keys, let me in.
   var t = text.trim();
@@ -6924,30 +6924,30 @@ function sendCmd(text) {
   if (localCmd(text)) return;
   if (queuePrivateTell(t)) return;
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ v: 0, t: "cmd", text: text }));
-  // A STILLED TAB IS NOT A DEAD ONE. The stilled flag outranks every AUTOMATIC wake —
-  // focus, visibility, online — and must keep doing so: two windows trading the
+  // A STILLED TAB IS NOT A DEAD ONE. The stilled flag outranks every AUTOMATIC wake -
+  // focus, visibility, online - and must keep doing so: two windows trading the
   // body several times a second is the storm it was written to stop. A keystroke
   // is not a wake. It is the wanderer saying, deliberately, that they want the
   // body in this window, which is the one thing that was always allowed to move
   // it. Without this the flag is a one-way door: a single displacement costs a
-  // reload, and the scroll with it — and a displacement can be spurious, which
+  // reload, and the scroll with it - and a displacement can be spurious, which
   // is the whole reason the /ws staleness guard exists.
   else if (stilled) {
     stilled = false;
     if (/^(look|l)$/i.test(t)) pendingLookAt = Date.now();
-    print("— you take the thread up again —", "sys");
+    print("\\u2014 you take the thread up again \\u2014", "sys");
     connect();
   }
   else {
     if (/^(look|l)$/i.test(t)) {
-      if (!pendingLookAt) print("— reconnecting; looking when the thread holds —", "sys");
+      if (!pendingLookAt) print("\\u2014 reconnecting; looking when the thread holds \\u2014", "sys");
       pendingLookAt = Date.now();
-    } else print("— reconnecting; command not sent —", "sys");
+    } else print("\\u2014 reconnecting; command not sent \\u2014", "sys");
     wakeReconnect();
   }
 }
 
-// Identity commands never leave this page — the server has no business
+// Identity commands never leave this page - the server has no business
 // seeing a secret key.
 function localCmd(text) {
   var t = text.trim(), lower = t.toLowerCase();
@@ -6967,26 +6967,26 @@ function localCmd(text) {
   if (lower === "logout") { logout(); return true; }
   // 'keys' shows the identity panel; 'keys reveal' shows the secret itself.
   // Both the server's welcome line and the panel's own help advertise these,
-  // and until 2026-08-20 neither side had a handler — the server answered
+  // and until 2026-08-20 neither side had a handler - the server answered
   // "the dungeon doesn't understand" (or spoke the word back in the
   // gatehouse). The keys never leave this page: showKeys prints from the
   // in-memory key only.
   if (lower === "keys" || lower === "keys reveal") { showKeys(lower === "keys reveal"); return true; }
-  // Quit: back out through the door to the threshold. A clean reload — keys
+  // Quit: back out through the door to the threshold. A clean reload - keys
   // stay in the pocket, the world handles the vanishing (linkdead linger).
   // Bare words only: the server owns "leave <thing>" (it's a drop).
   //
-  // INSIDE THE GATEHOUSE, 'leave' is NOT quit — the server owns it there. But
+  // INSIDE THE GATEHOUSE, 'leave' is NOT quit - the server owns it there. But
   // 'exit' IS quit everywhere now (rome, 2026-10-03): it logs you out from the
   // gatehouse exactly as it does in the world, and 'out' is the word for the
   // door back into the world (parser: out/outside -> leaveGatehouse).
   if (lower === "quit" || lower === "exit" || (lower === "leave" && !inGatehouseNow)) {
-    print("— you step back through the door —", "sys");
+    print("\\u2014 you step back through the door \\u2014", "sys");
     setTimeout(function () { location.reload(); }, 400);
     return true;
   }
   if (lower === "tutorial off" || lower === "tutorial stop") { guideOff(); return true; }
-  if (lower === "tutorial") { guideStart(); return true; } // the first walk, on demand — for anyone, any time
+  if (lower === "tutorial") { guideStart(); return true; } // the first walk, on demand - for anyone, any time
   if (lower === "fullscreen") { setFullscreen(!fsIs()); return true; }
   if (lower === "fullscreen on" || lower === "fullscreen off") { setFullscreen(lower === "fullscreen on"); return true; }
   return false;
@@ -6999,7 +6999,7 @@ function reconnect() {
   pendingTells.clear();
   // Identity is changing: forget the old session's face immediately so the
   // bar and panel never mix the previous name with the next keys.
-  // Drop the cached gate token too — it's minted for the OLD keys; reusing it
+  // Drop the cached gate token too - it's minted for the OLD keys; reusing it
   // would reconnect as the wanderer we're leaving. Force a fresh login.
   sessionToken = null;
   frayTold = false;
@@ -7070,10 +7070,10 @@ function importKey(arg) {
   sk = fromHex(hex);
   method = "guest";
   // At the door's menu there are no old keys worth returning to (doorMenuEnd drops them).
-  print(typeof doorMenu !== "undefined" && doorMenu ? "— you knock with those keys —" : "— you pocket different keys ('logout' returns the old ones) —", "sys");
+  print(typeof doorMenu !== "undefined" && doorMenu ? "\\u2014 you knock with those keys \\u2014" : "\\u2014 you pocket different keys ('logout' returns the old ones) \\u2014", "sys");
   reconnect();
   // A restored key is a real identity: pull its name from the relays NOW, in
-  // parallel with reconnecting, so we can claim it the instant we're in —
+  // parallel with reconnecting, so we can claim it the instant we're in -
   // instead of showing a throwaway wanderer name while a lookup catches up.
   prefetchAdoptName(getPublicKey(sk));
   return true;
@@ -7173,7 +7173,7 @@ async function connectSignerApp() {
     burnPocketIfGraduated(userPk);
     localStorage.setItem("nomad_login", "bunker");
     method = "bunker";
-    print("— your signer answers: you are " + nip19.npubEncode(userPk) + " —", "sys");
+    print("\\u2014 your signer answers: you are " + nip19.npubEncode(userPk) + " \\u2014", "sys");
     reconnect();
   } catch (e) {
     var superseded = choice !== identityChoice || (client && pendingBunker !== client);
@@ -7181,7 +7181,7 @@ async function connectSignerApp() {
     if (pendingBunker === client) pendingBunker = null;
     if (client) { try { client.cancel(); } catch (e2) {} }
     if (!superseded) {
-      print("— no signer answered (" + (e && e.message ? e.message : "timeout") + ") —", "sys");
+      print("\\u2014 no signer answered (" + (e && e.message ? e.message : "timeout") + ") \\u2014", "sys");
     }
   } finally { if (timeout) clearTimeout(timeout); }
 }
@@ -7200,7 +7200,7 @@ window.addEventListener("pageshow", resumeSignerConnection);
 function startBunker(url) {
   var choice = identityChoice;
   (async function () {
-    print("— you send word to the bunker\\u2026 —", "sys");
+    print("\\u2014 you send word to the bunker\\u2026 \\u2014", "sys");
     try {
       var client = await makeBunkerClient();
       if (choice !== identityChoice) { client.cancel(); return; }
@@ -7215,24 +7215,24 @@ function startBunker(url) {
       burnPocketIfGraduated(userPk);
       localStorage.setItem("nomad_login", "bunker");
       method = "bunker";
-      print("— the bunker answers: you are " + nip19.npubEncode(userPk) + " —", "sys");
+      print("\\u2014 the bunker answers: you are " + nip19.npubEncode(userPk) + " \\u2014", "sys");
       reconnect();
     } catch (e) {
       if (pendingBunker === client) pendingBunker = null;
       if (client) client.cancel();
       if (choice !== identityChoice) return;
-      print("— the bunker did not answer (" + (e && e.message ? e.message : e) + ") —", "sys");
+      print("\\u2014 the bunker did not answer (" + (e && e.message ? e.message : e) + ") \\u2014", "sys");
     }
   })();
   return true;
 }
 
 // A guest who moves their key into a real signer shouldn't leave the plaintext
-// copy behind in localStorage — that voids the whole point of graduating. When
+// copy behind in localStorage - that voids the whole point of graduating. When
 // the connected identity IS the pocket key, burn the pocket: promote the
 // previous key if one waits, else mint a pristine nobody (the boot path
 // auto-mints anyway; this keeps sk never-null with zero guards). A different
-// identity leaves the pocket alone — their guest character waits behind 'logout'.
+// identity leaves the pocket alone - their guest character waits behind 'logout'.
 function burnPocketIfGraduated(connectedPk) {
   if (!sk || getPublicKey(sk) !== connectedPk) return;
   var burned = toHex(sk);
@@ -7263,13 +7263,13 @@ async function loginExtension() {
   burnPocketIfGraduated(extPk);
   method = "ext";
   localStorage.setItem("nomad_login", "ext");
-  print("— you knock with your own keys —", "sys");
+  print("\\u2014 you knock with your own keys \\u2014", "sys");
   reconnect();
 }
 
 
 // Sign out of a vault-restored wanderer. The keys stay sealed in the Drive
-// vault — the PIN brings them back on any device; here we just set them down.
+// vault - the PIN brings them back on any device; here we just set them down.
 function vaultSignOut() {
   cancelPendingBunker();
   localStorage.removeItem("nomad_vault_pk");
@@ -7301,21 +7301,21 @@ function logout() {
     }
     method = "guest";
     localStorage.setItem("nomad_login", "guest");
-    print("— you set the borrowed keys down —", "sys");
+    print("\\u2014 you set the borrowed keys down \\u2014", "sys");
   } else {
     var prev = localStorage.getItem("nomad_sk_prev");
     if (!prev) { print("These are the only keys you have.", "sys"); return; }
     localStorage.setItem("nomad_sk", prev);
     localStorage.removeItem("nomad_sk_prev");
     sk = fromHex(prev);
-    print("— your old keys, back in the pocket —", "sys");
+    print("\\u2014 your old keys, back in the pocket \\u2014", "sys");
   }
   reconnect();
 }
 
 // Chips: the server tells us everything doable right here; tapping one sends
 // the real command (and shows it, so the vocabulary rubs off). A chip ending
-// in "…" only starts the command and leaves the rest to you.
+// in "..." only starts the command and leaves the rest to you.
 var chipsOn = localStorage.getItem("nomad_chips") !== "0"; // default on
 // Whether your deeds go out on the arena feed (rome, 2026-10-31). Default on.
 // A function, not a value: the socket can dial before this line has run.
@@ -7353,7 +7353,7 @@ function checkBuild() {
   if (!latestBuild || latestBuild === BUILD || worldBuild !== latestBuild) return;
   if (latestBuild === seenBuild) return;
   seenBuild = latestBuild;
-  print("\u2014 the world reweaves: a new build has landed. Refresh the page to see it \u2014", "sys");
+  print("\\u2014 the world reweaves: a new build has landed. Refresh the page to see it \\u2014", "sys");
 }
 // ...AND THE PAGE ASKS, once a minute and whenever it comes back into view
 // (rome, 2026-10-13). Waiting for the world's room frame was not enough: that
@@ -7375,7 +7375,7 @@ document.addEventListener("visibilitychange", function () { if (!document.hidden
 var prevChipCmds = [];
 // The one chip that isn't a command: tapping 'inventory' opens the keeping
 // modal (pack + lockbox, plus the vault & seal at a gate) instead of sending
-// text — typing 'inventory' still prints the plain list. Must match BENCH_CHIP
+// text - typing 'inventory' still prints the plain list. Must match BENCH_CHIP
 // / TRADE_CHIP in zone.ts.
 var BENCH_CHIP = "inventory";
 // The journal chip opens the book as its modal; typed 'journal' reads it as text.
@@ -7394,7 +7394,7 @@ var FORGE_CHIP = "forge";
 // still reads it as text. Must match BOUNTY_CHIP in zone-data.ts.
 var BOUNTY_CHIP = "job";
 // The chip's face is shorter than the command it fires. The two self-evident
-// groups — the compass and the stances — shed their verb: a fixed row of
+// groups - the compass and the stances - shed their verb: a fixed row of
 // north·south·east·west reads as movement without "go" on each, and a cluster
 // of steady·guarded·reckless reads as a stance toggle. The button still SENDS
 // the full command ("go north", "stance steady"), so the parser is untouched.
@@ -7410,7 +7410,7 @@ function chipLabel(s) {
   // bites (attack), a gold one gains (get). The button still sends the full
   // command, and the echo in the log is where the vocabulary rubs off.
   // The door. A bare "in" / "out" reads as nothing at all sitting next to "barter
-  // with the keeper" — and it is the most important thing at a gate: the way to
+  // with the keeper" - and it is the most important thing at a gate: the way to
   // the only warm room in the world, and the way back into the dark.
   // ...but only where that IS the door. On den ground the same two verbs are a
   // house and the ground outside it, and dressing them as the gatehouse told a
@@ -7425,7 +7425,7 @@ function chipLabel(s) {
 }
 // A chip's colour tells you what tapping it DOES: red bites, green mends, gold
 // gains, steel guards. The guarded stance and reckless stance split off from
-// their siblings; everything unlisted (movement, look, map, say…) stays dim.
+// their siblings; everything unlisted (movement, look, map, say...) stays dim.
 function chipKind(s) {
   if (/^(attack|throw|kill|strike) /.test(s) || s === "stance reckless") return "c-atk";
   if (/^(eat|bandage) /.test(s) || s === "bandage" || s === "rest") return "c-heal";
@@ -7442,7 +7442,7 @@ function chipKind(s) {
 // different command").
 //
 // The row is rebuilt whole on every ctx frame, so when a creature leaves, its
-// chip goes and every chip to its right slides one slot left — arriving under a
+// chip goes and every chip to its right slides one slot left - arriving under a
 // cursor that was already coming down. A roe deer bolts on sight, which makes
 // this constant in the wood: you aim at "attack a roe deer" and you eat, or
 // walk, or rest instead.
@@ -7462,7 +7462,7 @@ function chipButton(s, fresh) {
   b.addEventListener("click", function (e) {
     e.stopPropagation();
     if (b._armAt && Date.now() < b._armAt) {
-      // Not yours to click yet — say so, and let them aim again.
+      // Not yours to click yet - say so, and let them aim again.
       b.classList.add("c-block");
       setTimeout(function () { b.classList.remove("c-block"); }, 220);
       return;
@@ -7487,13 +7487,13 @@ function chipButton(s, fresh) {
   return b;
 }
 // The movement chips ride at the front in a fixed compass order (the server
-// sends them n·s·e·w·u·d), so directions never scramble room to room — only
+// sends them n·s·e·w·u·d), so directions never scramble room to room - only
 // the ones that actually exist are shown, nothing dead. Everything else keeps
 // its order behind them.
 // A crowded room folds its tail: past CHIP_FOLD chips, the rest hide behind a
 // dim "+N more". The server orders by relevance (foes first, housekeeping
 // last), so what folds is never a fight. Expansion sticks while the chip set
-// is unchanged and collapses on a real room change (status frame, above) —
+// is unchanged and collapses on a real room change (status frame, above) -
 // a mob merely walking in and adding a chip no longer folds it back up.
 var CHIP_FOLD = 12;
 var chipsExpanded = false;
@@ -7509,7 +7509,7 @@ function renderChips(suggest, combat) {
   chipsEl.textContent = "";
   // The quiet terminal (chips off) still lays the tray out, measures it and
   // empties it again below: its height goes to the log (--chipfill).
-  // The identity lives behind the name button top right — no keys chip, no
+  // The identity lives behind the name button top right - no keys chip, no
   // nostr words in a stranger's face (rome, 2026-07-11).
   var all = suggest;
   var dirs = [];
@@ -7542,7 +7542,7 @@ function renderChips(suggest, combat) {
   // Fresh = this SLOT now holds a different command than it did a moment ago.
   // That is the exact condition under which a click lands on the wrong thing.
   // A slot whose command changed is a slot that may have moved under the
-  // cursor, and it arms — INCLUDING the first one, which is exactly where a
+  // cursor, and it arms - INCLUDING the first one, which is exactly where a
   // new arrival's attack chip gets inserted and shoves everything right.
   // The one exception is the renumber: "attack rat" becoming "attack rat 2"
   // is the same chip for the same thing, wearing a count because a second one
@@ -7813,7 +7813,7 @@ document.getElementById("bgear").addEventListener("click", function () {
 
 function benchSend(action, row, n) {
   // One frame carries the WHOLE selection: a stack sends all its rows at once, so
-  // the server moves the pile in a single handler and renders one settled count —
+  // the server moves the pile in a single handler and renders one settled count -
   // no per-row fan racing at the server's DB awaits (the "weird amount" bug).
   var rows = Array.isArray(row) ? row : (row == null || row === "" ? [] : [row]);
   // A stack in a keeping has one row on it and a count: the server finds the rest.
@@ -7822,7 +7822,7 @@ function benchSend(action, row, n) {
   var sent = { v: 0, t: "bench", action: action, rows: rows.slice(0, 20) };
   if (count > rows.length) sent.n = Math.min(count, 20);
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(sent));
-  // If the wire is gone the frame goes nowhere \u2014 so a CLOSE still closes,
+  // If the wire is gone the frame goes nowhere - so a CLOSE still closes,
   // locally. Nothing traps a wanderer behind a panel that cannot answer.
   else if (action === "close") closeBench();
 }
@@ -7839,7 +7839,7 @@ function benchItemNode(it, place) {
   wrap.className = "bitem";
   var nm = document.createElement("div");
   nm.className = "nm";
-  // The item's name wears its rarity colour (gear only — food, keys, trophies
+  // The item's name wears its rarity colour (gear only - food, keys, trophies
   // and the free rock stay plain, same law as the floor lines).
   var nmsp = document.createElement("span");
   nmsp.textContent = it.name;
@@ -7864,18 +7864,18 @@ function benchItemNode(it, place) {
       nm.appendChild(s);
     });
   }
-  // "in hand" / "on you", never "worn" — that word belongs to condition, and
-  // "a leather cap — worn — worn" was telling the player nothing twice.
+  // "in hand" / "on you", never "worn" - that word belongs to condition, and
+  // "a leather cap - worn - worn" was telling the player nothing twice.
   if (it.equipped) { var eq = document.createElement("span"); eq.className = "worn"; eq.textContent = " \\u2014 " + (it.slot === "weapon" || it.slot === "shield" ? "in hand" : "on you"); nm.appendChild(eq); }
   if (it.sealed) { var sp = document.createElement("span"); sp.className = "seal"; sp.textContent = " \\u2014 sealed #" + it.serial; nm.appendChild(sp); }
-  // Gear shows its wear whether sealed or not (sealed just wears slower) — comma after the seal, em-dash on its own.
+  // Gear shows its wear whether sealed or not (sealed just wears slower) - comma after the seal, em-dash on its own.
   if (it.condWord) { var cw = document.createElement("span"); cw.className = "cond"; cw.textContent = (it.sealed ? ", " : " \\u2014 ") + it.condWord; nm.appendChild(cw); }
-  // The heart rots on the shelf too — a banked one must never read as a key.
+  // The heart rots on the shelf too - a banked one must never read as a key.
   // What the piece rolled, NAMED rather than merely implied: the adjective in
   // the name is easy to miss and only ever carries the first tag.
   if (it.traits && it.traits.length) { var tw = document.createElement("span"); tw.className = "cond"; tw.textContent = " \\u2014 " + it.traits.join(", "); nm.appendChild(tw); }
   if (it.heart) { var hw = document.createElement("span"); hw.className = "cond"; hw.textContent = " \\u2014 " + it.heart; nm.appendChild(hw); }
-  // Perishable food shows its age once it's past fresh (flavor — it still feeds you).
+  // Perishable food shows its age once it's past fresh (flavor - it still feeds you).
   if (it.fresh) { var fw = document.createElement("span"); fw.className = "cond"; fw.textContent = " \\u2014 " + it.fresh; nm.appendChild(fw); }
   // A light says when it is burning, as the typed list does (light.lightWords).
   // A lantern counts the fat in its well, as the typed list does (light.wellCount).
@@ -7888,7 +7888,7 @@ function benchItemNode(it, place) {
   // trophies at once); a single item is just a one-element fan.
   var rows = it.rows && it.rows.length ? it.rows : [it.row];
   var total = Math.max(rows.length, it.n || 1); // more than its rows, for a stack in a keeping
-  function fire(action) { benchSend(action, rows, total); } // one frame, the whole stack — the server moves it atomically
+  function fire(action) { benchSend(action, rows, total); } // one frame, the whole stack - the server moves it atomically
   // HOW MANY OF A STACK (rome, 2026-10-20: "we need a way to move quantity").
   // Out of a keeping (vault, lockbox, shelf) it was one at a time, so a stack
   // could not fan into pack slots you did not mean to spend; into one it was the
@@ -7901,7 +7901,7 @@ function benchItemNode(it, place) {
   if (total > 1) {
     qtyIn = document.createElement("span"); qtyIn.className = "qty";
     var minus = document.createElement("button"), plus = document.createElement("button"), shown = document.createElement("span");
-    minus.type = plus.type = "button"; minus.textContent = "\u2212"; plus.textContent = "+";
+    minus.type = plus.type = "button"; minus.textContent = "\\u2212"; plus.textContent = "+";
     minus.setAttribute("aria-label", "One fewer"); plus.setAttribute("aria-label", "One more");
     shown.className = "qtyn"; shown.setAttribute("aria-live", "polite");
     var paint = function () { shown.textContent = String(qtyN); minus.disabled = qtyN <= 1; plus.disabled = qtyN >= qtyMax; };
@@ -7923,7 +7923,7 @@ function benchItemNode(it, place) {
     acts.appendChild(b);
   }
   // A single-row action: hits ONE of a stack, not the whole pile. Drop is the
-  // one thing you never want fanned — 'drop' on two studded mauls sheds one.
+  // one thing you never want fanned - 'drop' on two studded mauls sheds one.
   function btn1(label, action) {
     var b = document.createElement("button"); b.type = "button"; b.textContent = label;
     b.addEventListener("click", function () { benchSend(action, rows[0]); });
@@ -7961,14 +7961,14 @@ function benchItemNode(it, place) {
     else if (it.lite === "douse") btn("douse", "douse");
     btnQ("\\u2192 box", "stash");
     // The shelf, when you're standing under your own roof. Sits next to the box
-    // because it is the same act — putting a thing down somewhere it keeps.
+    // because it is the same act - putting a thing down somewhere it keeps.
     if (benchHasShelf) btnQ("\\u2192 shelf", "stow");
-    // The vault is the gate's business — only offered at a gate. Everything can
+    // The vault is the gate's business - only offered at a gate. Everything can
     // go to it, and unsealed gear is sealed on the way in (rome, 2026-10-14), so
     // the window has no seal button of its own (rome, 2026-10-20): vaulting
     // already does it. Typed 'seal' still works for what you keep carrying.
     if (benchAtGate) btnQ("\\u2192 vault", "vault");
-    // So are the vice and the hammer: mend the wear, or break gear to scrap —
+    // So are the vice and the hammer: mend the wear, or break gear to scrap -
     // sealed or not (the vice cracks the seal itself now, so sealed steel has
     // the same options as bare). The repair gate is 'fix' not 'slot' so the
     // slotless lantern gets its oil refill while the hammerstone (wears, but
@@ -7982,7 +7982,7 @@ function benchItemNode(it, place) {
     // into the pack spends slots you didn't mean to spend.
     btnQ("\\u2192 pack", "fetch");
   } else {
-    // Take ONE of a stack back to the pack, not the pile — banking in bulk is
+    // Take ONE of a stack back to the pack, not the pile - banking in bulk is
     // fine (the vault is bottomless for fungibles), but withdrawing fans out a
     // whole stack into pack slots you didn't mean to spend (rome, 2026-07-16).
     btnQ("\\u2192 pack", "take");
@@ -8003,7 +8003,7 @@ function benchItemNode(it, place) {
     if (benchAtGate && it.fix && it.slot && it.salv && (place === "lockbox" || place === "vault")) armBtn("scrap", "salvage", "scrap");
   }
   armBtn("burn", "burn");
-  // Confirm before dropping THIS one to the floor — a single row, never the "dropped both" ambiguity
+  // Confirm before dropping THIS one to the floor - a single row, never the "dropped both" ambiguity
   // of a name. Placed LAST, off on its own past burn, so a stray click among the
   // box/vault banking buttons can't shed gear by mistake (rome, 2026-07-17). Not
   // offered for what you're wearing (remove it first).
@@ -8027,7 +8027,7 @@ function fillBenchCol(el, title, items, cap, place, usedOverride, foodUsed, food
   // Counts group on the right so the header stays title | counts, not spread three
   // ways. Slot counts come from the server for every column now: food costs no
   // slot in the pack (a count cap governs it) or the vault, but one slot each in
-  // the box — none of which the client can get by counting rows.
+  // the box - none of which the client can get by counting rows.
   var right = document.createElement("span"); right.className = "cnts";
   var c = document.createElement("span"); c.className = "cnt";
   var used = (typeof usedOverride === "number")
@@ -8035,7 +8035,7 @@ function fillBenchCol(el, title, items, cap, place, usedOverride, foodUsed, food
     : items.filter(function (it) { return !it.equipped; }).length;
   c.textContent = cap ? (used + "/" + cap) : String(used);
   right.appendChild(c);
-  // The pack's food ceiling rides alongside the slot count — food eats no slot,
+  // The pack's food ceiling rides alongside the slot count - food eats no slot,
   // so its own "N/8" is the only thing that tells you when the next ration bounces.
   if (typeof foodCap === "number" && foodCap > 0) {
     var f = document.createElement("span"); f.className = "cnt food";
@@ -8078,7 +8078,7 @@ function fillBenchCol(el, title, items, cap, place, usedOverride, foodUsed, food
             ["TROPHIES", items.filter(function (it) { return it.trophy; })]];
   }
   // Only bother sectioning when more than one section actually has anything in
-  // it — a vault holding nothing but rat tails wants no headers over it.
+  // it - a vault holding nothing but rat tails wants no headers over it.
   // ...except that what you have on always gets its own folding heading.
   var worn = place === "pack" && secs[0][1].length > 0;
   if (secs && (worn || secs.filter(function (s) { return s[1].length; }).length > 1)) {
@@ -8088,7 +8088,7 @@ function fillBenchCol(el, title, items, cap, place, usedOverride, foodUsed, food
       var hd;
       if (fold) {
         hd = document.createElement("button"); hd.type = "button"; hd.className = "tsech fold";
-        var label = function () { hd.textContent = (open ? "\u25be " : "\u25b8 ") + "EQUIPPED (" + s[1].length + ")"; hd.setAttribute("aria-expanded", String(open)); };
+        var label = function () { hd.textContent = (open ? "\\u25be " : "\\u25b8 ") + "EQUIPPED (" + s[1].length + ")"; hd.setAttribute("aria-expanded", String(open)); };
         label();
         hd.addEventListener("click", function () {
           open = !open; setEqOpen(open); label();
@@ -8117,7 +8117,7 @@ var DOLL_SLOTS = { weapon: "hand", shield: "off-hand", helm: "head", armor: "bod
 var dollSheet = null; // last sheet, so live status frames can re-dress the hp line
 var dollHpVal = null; // the stance/hp value span, patched in place on every status
 
-// The crouched-over-your-lockbox inventory keeps you IN the world — bleed ticks
+// The crouched-over-your-lockbox inventory keeps you IN the world - bleed ticks
 // and blows land while the modal is open. Every status frame re-paints the
 // doll's hp line so the figure never lies about your blood.
 function dollPulse(hp, maxHp) {
@@ -8140,13 +8140,13 @@ function dollLine(label, value) {
 }
 
 // THE DURABILITY WORD, COLOURED (rome, 2026-08-22). The figure has always shown
-// the condition beside each piece, in the same dim grey as the slot labels — so
+// the condition beside each piece, in the same dim grey as the slot labels - so
 // "(failing)" and "(worn)" carried the same weight as the word "head", and a
 // mace came apart mid-fight with nothing having stood out to say it was going.
 // The word is the signal; it just needed to look like one.
 //
 // The ladder is conditionWord() on the server: pristine (no tag), worn,
-// battered, failing, nearly broken. Worn stays grey — most gear in this world
+// battered, failing, nearly broken. Worn stays grey - most gear in this world
 // is worn and a colour that is always on is wallpaper. Battered goes gold and
 // the last two go blood (the gold is --wear, never the theme accent).
 var COND_CLS = {
@@ -8163,7 +8163,7 @@ function renderDoll(sheet) {
     var l = document.createElement("span"); l.className = "lb"; l.textContent = DOLL_SLOTS[s.slot] || s.slot; d.appendChild(l);
     var v = document.createElement("span"); v.className = "it" + (s.name ? "" : " none");
     v.textContent = s.name ? s.name : "\\u2014";
-    // Everything on the figure is gear by definition — colour it all.
+    // Everything on the figure is gear by definition - colour it all.
     if (s.name && s.rarity) v.classList.add(rarityClass(s.rarity));
     d.appendChild(v);
     if (s.name && s.cond && s.cond !== "sound") {
@@ -8192,7 +8192,7 @@ function renderDoll(sheet) {
   var stanceLine = dollLine("stance", dollStanceText());
   dollHpVal = stanceLine.querySelector(".vl");
   dstats.appendChild(stanceLine);
-  // No RECORD on the doll (rome, 2026-07-10) — the figure is about the kit you
+  // No RECORD on the doll (rome, 2026-07-10) - the figure is about the kit you
   // stand in, not your history. The tallies live in the typed 'sheet' command.
   bdoll.classList.add("on");
 }
@@ -8210,7 +8210,7 @@ function renderBench(state) {
   benchHasShelf = benchAtDen || !!state.keep;
   if (state.sfx) sndOne(state.sfx);
   // At a gate you truly step out of the world; in the dungeon you only crouch to
-  // dig through your lockbox — still in the open, still in reach. Say so plainly.
+  // dig through your lockbox - still in the open, still in reach. Say so plainly.
   document.getElementById("btitle").textContent = benchAtGate ? "The gatehouse bench" : benchAtDen ? "Under your own roof" : state.keep ? state.denName : "Your lockbox";
   document.getElementById("bsub").textContent = benchAtGate
     ? "You've stepped out of the world. Nothing can reach you here \\u2014 sort your kit."
@@ -8234,7 +8234,7 @@ function renderBench(state) {
   if (state.torchInHand) packRows.unshift({ row: "", name: "a torch, burning in your hand", torchHand: true, lit: true, lite: "douse", slot: "", n: 1, rarity: "common", description: "" });
   fillBenchCol(bpack, "Your pack", packRows, state.packCap || 0, "pack", state.packUsed, state.packFood, state.packFoodCap, others);
   // What you weigh, on the pack's line (2026-12-04): the whole load, with the
-  // worn part and the pack's share on hover — the same numbers 'inv' prints.
+  // worn part and the pack's share on hover - the same numbers 'inv' prints.
   if (typeof state.loadKg === "number") {
     var kgCnts = bpack.querySelector(".cnts");
     if (kgCnts) {
@@ -8291,7 +8291,7 @@ function tradeSend(action, row, src, n, w, copy) {
   if (typeof w === "number") frame.w = w; // which goods row: a worn copy and a sound one are two
   if (copy) frame.copy = copy; // and for gear, which copy
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(frame));
-  // If the wire is gone the frame goes nowhere \u2014 so a CLOSE still closes,
+  // If the wire is gone the frame goes nowhere - so a CLOSE still closes,
   // locally. Nothing traps a wanderer behind a panel that cannot answer.
   else if (action === "close") closeTrade();
 }
@@ -8306,7 +8306,7 @@ document.getElementById("byclose").addEventListener("click", function () { bount
 
 function bountySend(action, row) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ v: 0, t: "bounty", action: action, row: row || "" }));
-  // If the wire is gone the frame goes nowhere \u2014 so a CLOSE still closes,
+  // If the wire is gone the frame goes nowhere - so a CLOSE still closes,
   // locally. Nothing traps a wanderer behind a panel that cannot answer.
   else if (action === "close") closeBounty();
 }
@@ -8400,7 +8400,7 @@ function statTokenClass(tok) {
 function goodsWorthText(it) {
   if (!it.mark) return "no use";
   if (typeof it.price === "number") return typeof it.usual === "number" && it.usual > it.price ? it.price + " (usually " + it.usual + ")" : String(it.price);
-  return "\u25cf\u25cf\u25cf\u25cf".slice(0, it.mark) + "\u25cb\u25cb\u25cb\u25cb".slice(0, 4 - it.mark);
+  return "\\u25cf\\u25cf\\u25cf\\u25cf".slice(0, it.mark) + "\\u25cb\\u25cb\\u25cb\\u25cb".slice(0, 4 - it.mark);
 }
 function tradeItemNode(it, place) {
   var wrap = document.createElement("div");
@@ -8412,7 +8412,7 @@ function tradeItemNode(it, place) {
   // the name span: the compact row clones that span and nothing beside it.
   if (it.slot && SLOT_WORD[it.slot]) { var kd = document.createElement("span"); kd.className = "kind"; kd.textContent = " \u00b7 " + SLOT_WORD[it.slot]; tnm.appendChild(kd); }
   // what tells this copy from its twin: its wear, its seal, what else it rolled
-  if (place === "goods" && it.tag) { var gt = document.createElement("span"); gt.className = "gtag"; gt.textContent = " \u2014 " + it.tag; tnm.appendChild(gt); }
+  if (place === "goods" && it.tag) { var gt = document.createElement("span"); gt.className = "gtag"; gt.textContent = " \\u2014 " + it.tag; tnm.appendChild(gt); }
   nm.appendChild(tnm);
   rarityLabel(nm, it);
   if (it.n > 1) nm.appendChild(document.createTextNode(" (x" + it.n + ")"));
@@ -8450,7 +8450,7 @@ function tradeItemNode(it, place) {
     var buyN = 1, BUY_MAX = 20;
     var qty = document.createElement("span"); qty.className = "qty";
     var minus = document.createElement("button"), plus = document.createElement("button"), shown = document.createElement("span");
-    minus.type = plus.type = "button"; minus.textContent = "\u2212"; plus.textContent = "+";
+    minus.type = plus.type = "button"; minus.textContent = "\\u2212"; plus.textContent = "+";
     minus.setAttribute("aria-label", "One fewer"); plus.setAttribute("aria-label", "One more");
     shown.className = "qtyn"; shown.setAttribute("aria-live", "polite");
     var paintN = function () {
@@ -8489,7 +8489,7 @@ function tradeItemNode(it, place) {
 }
 
 // Both sides of the counter read as shelves, not a ledger: steel, kit,
-// physic, sundries — cheapest first within each on his side; on yours, gear
+// physic, sundries - cheapest first within each on his side; on yours, gear
 // stays apart from trophies/oddments instead of interleaved by pack order.
 // Older servers send no kind; everything falls to one unlabelled shelf and
 // the modal still works.
@@ -8553,7 +8553,7 @@ function fillTradeCol(el, title, items, place, gone) {
 }
 
 // The goods column: tabs across your three keepings, so the lockbox and the
-// vault trade as readily as your pockets. (Vault wealth is sealed — the
+// vault trade as readily as your pockets. (Vault wealth is sealed - the
 // keeper cracks seals when a deal closes.)
 var TRADE_TABS = [["pack", "pockets"], ["lockbox", "lockbox"], ["vault", "vault"]];
 function renderGoods() {
@@ -8654,7 +8654,7 @@ document.getElementById("swclose").addEventListener("click", function () { swapS
 
 function swapSend(action, row, pool) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ v: 0, t: "swap", action: action, row: row || "", pool: pool || "" }));
-  // If the wire is gone the frame goes nowhere \u2014 so a CLOSE still closes,
+  // If the wire is gone the frame goes nowhere - so a CLOSE still closes,
   // locally. Nothing traps a wanderer behind a panel that cannot answer.
   else if (action === "cancel" || action === "decline") closeSwap();
 }
@@ -8662,7 +8662,7 @@ function closeSwap() { swapEl.classList.remove("open"); dealreqEl.classList.remo
 
 // The ask itself, before either side sees the modal: a small top-right card,
 // not a full screen. Incoming gets accept/decline; outgoing gets a cancel
-// while it waits. Deliberately separate from renderSwap's DOM — nobody sees
+// while it waits. Deliberately separate from renderSwap's DOM - nobody sees
 // the trading floor until the ask is answered.
 var dealreqEl = document.getElementById("dealreq");
 var drtext = document.getElementById("drtext");
@@ -8690,7 +8690,7 @@ function renderDealReq(f) {
 }
 
 // A row on either side of a deal. Takes the item itself so the name can wear
-// its tier — the same law as the keeper's shelves, since both sides of a deal
+// its tier - the same law as the keeper's shelves, since both sides of a deal
 // are looking at gear and judging it.
 function swapRow(it, action, pool) {
   var wrap = document.createElement("div");
@@ -8733,7 +8733,7 @@ function fillSwapCol(el, title, rows) {
 var SWAP_POOL_LABEL = { "": "Pack", lockbox: "Lockbox", vault: "Vault" };
 
 // "Your goods" is grouped into sub-headed clusters by where the item actually
-// lives (pack/lockbox/vault) — same itemId can sit in more than one pool at
+// lives (pack/lockbox/vault) - same itemId can sit in more than one pool at
 // once, and the offer action needs to know which one it's pulling from.
 function fillSwapGoods(el, title, items) {
   el.textContent = "";
@@ -8810,7 +8810,7 @@ document.getElementById("fclose").addEventListener("click", function () { forgeS
 
 function forgeSend(action, row) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ v: 0, t: "forge", action: action, row: row || "" }));
-  // If the wire is gone the frame goes nowhere \u2014 so a CLOSE still closes,
+  // If the wire is gone the frame goes nowhere - so a CLOSE still closes,
   // locally. Nothing traps a wanderer behind a panel that cannot answer.
   else if (action === "close") closeForge();
 }
@@ -8857,9 +8857,9 @@ function forgeItemNode(it) {
 
 // ---- WHAT A PIECE TELLS YOU AT THE BENCH ----
 // One row per piece of gear the vice can reach; click it and the reading
-// unfolds underneath. Nobody is speaking — there is no smith at the gate, only
+// unfolds underneath. Nobody is speaking - there is no smith at the gate, only
 // the keeper at his hatch. This is the piece under a good light. The whole sheet ships inside the forge payload, so
-// opening one costs no round trip and nothing can desync from the panel — and
+// opening one costs no round trip and nothing can desync from the panel - and
 // the open row survives a re-render (a craft, a repair) by rowId, because
 // losing your place every time you touch a button is its own small hell.
 var freadEl = document.getElementById("fread");
@@ -8946,7 +8946,7 @@ function forgeSheetNode(it) {
   mend.textContent = it.mend ? "The mend wants " + it.mend + " at the vice." : "Sound.";
   wrap.appendChild(mend);
   // The vice is right there. A piece the bench can read is a piece it can mend,
-  // including one sitting in the lockbox or the vault \u2014 the server looks in
+  // including one sitting in the lockbox or the vault - the server looks in
   // the same three places this list came from. Disabled rather than hidden when
   // the scrap is short, so the cost above still explains the refusal.
   if (it.mend) {
@@ -9080,7 +9080,7 @@ function lookToggle(it,place,cls){
  look.addEventListener('click',function(){description.hidden=!description.hidden;look.setAttribute('aria-expanded',String(!description.hidden));look.textContent=description.hidden?'Look':'Hide description';
   if(description.hidden)return;
   var asked=inspectAsk(it,place,description);
-  if(asked&&!description.dataset.read){description.textContent='\u2026';description.setAttribute('aria-busy','true');setTimeout(function(){if(!description.dataset.read){description.textContent=it.description;description.removeAttribute('aria-busy')}},INSPECT_WAIT_MS)}
+  if(asked&&!description.dataset.read){description.textContent='\\u2026';description.setAttribute('aria-busy','true');setTimeout(function(){if(!description.dataset.read){description.textContent=it.description;description.removeAttribute('aria-busy')}},INSPECT_WAIT_MS)}
   else if(!asked&&!description.dataset.read)description.textContent=it.description});
  return {look:look,description:description};
 }
@@ -9216,16 +9216,16 @@ var mapEl = document.getElementById("mapm");
 var mapBody = document.getElementById("mapbody");
 document.getElementById("mapclose").addEventListener("click", closeMap);
 // Closing DROPS the camera. It is kept only for as long as the sheet is open,
-// so a redraw while you are reading it does not throw away your panning — but
+// so a redraw while you are reading it does not throw away your panning - but
 // the NEXT map you open is a new sheet and gets centred on you like the first
 // one did. Without this the flag was set once per page load and never cleared,
 // so every chart after your first opened with the view still parked over
 // wherever you had last looked: carve at one gatehouse, walk to another, study,
 // and the canvas showed empty plaster with all your halls off-screen. Nothing
-// was ever lost from the wall — you were looking at the wrong part of it.
+// was ever lost from the wall - you were looking at the wrong part of it.
 function closeMap() { mapEl.classList.remove("open"); mapCamKept = false; hideModalChat(); }
 // The map is drawn live from the room graph the Worker sends (rooms + exits +
-// which one you stand in) — not a fixed poster. Rooms have no coordinates, only
+// which one you stand in) - not a fixed poster. Rooms have no coordinates, only
 // directional exits, so we walk the graph onto a grid (north = up a cell, east =
 // right, up/down = a vertical link) the way a MUD auto-mapper does. A crude map
 // arrives already lied-to (rooms dropped, exits bent) and simply renders wrong.
@@ -9271,7 +9271,7 @@ function mapRegionColor(region, isGate, isHamlet) {
   // A GATE IS A GATE WHEREVER IT STANDS. Colour used to ride the region alone,
   // which was fine while every gate was in the fortress: since the doors spread
   // onto the road and into the wood their region is road/wood, and they were
-  // drawing as ordinary ground — the map hid five banks (rome, 2026-08-02).
+  // drawing as ordinary ground - the map hid five banks (rome, 2026-08-02).
   if (isGate) return mapCssVar("--steel");
   // The two hamlets are copies of the old village in the Crossing and on the
   // mountain (rome, 2026-11-04): drawn in its green, not their region's colour.
@@ -9284,26 +9284,26 @@ function mapRegionColor(region, isGate, isHamlet) {
   if (region === "crossing") return mapCssVar("--tide"); // the crossing: a mile of water, and the only blue on the chart
   // THE SURFACE BANDS NEED THEIR OWN COLOURS (rome, 2026-08-02: "the road is
   // the same exact colour as the halls"). road/wood/mountain fell through to
-  // the default and drew gold — the buried keep's colour — so the open road
+  // the default and drew gold - the buried keep's colour - so the open road
   // read as more dungeon. Bone for the road: pale dust and old paving, the
   // one thing out there that people made. Omen for the wood, because it is
   // the band that lies to you about which way you are facing.
   // MEASURED, NOT EYEBALLED. Four of the palette's colours sit on the SAME hue
-  // — cream 42deg, dim 43deg, gold 40deg, bone 41deg — so they differ only in
+  // - cream 42deg, dim 43deg, gold 40deg, bone 41deg - so they differ only in
   // lightness, and a pale one among them reads as the overworks or the halls.
   // I picked bone for the road on looks and it was 1deg off both (rome: "the
   // overworks is bone already"). Only two hue families are actually free:
   //   voice  338deg  61-66deg clear of every warm colour   -> THE ROAD
   //   omen   272deg  66deg clear of voice, 90+ of the rest -> THE WOOD
   // Voice is also the real cartographic convention: roads are drawn red. Its
-  // nearest neighbour is blood at 33deg, and blood is the DEEP — four strata
+  // nearest neighbour is blood at 33deg, and blood is the DEEP - four strata
   // down, never on screen beside a road.
   if (region === "road") return mapCssVar("--voice");
   if (region === "wood") return mapCssVar("--omen");
   // THE DENS. They sit physically between the road and the wood on the chart, so
   // they have to read as a third thing at a glance against BOTH of those and
   // against the halls' gold, which is the default everything else falls back to.
-  // Heal is 85deg — 45 clear of gold, 100+ clear of voice and omen — and it is
+  // Heal is 85deg - 45 clear of gold, 100+ clear of voice and omen - and it is
   // the only green in the palette, which is what the dens are: grass, fields, a
   // common. Narrower clearance than the road and the wood got, but green against
   // amber is a hue difference the eye names, not just measures.
@@ -9317,7 +9317,7 @@ function mapRegionColor(region, isGate, isHamlet) {
   if (region === "cave") return mapCssVar("--clay");
   if (region === "north") return mapCssVar("--downs");
   if (region === "goodleave") return mapCssVar("--leave");
-  // No colour for the mountain until the mountain exists — the cream I first
+  // No colour for the mountain until the mountain exists - the cream I first
   // gave it was the overworks exactly.
   return mapCssVar("--gold"); // the halls / default
 }
@@ -9353,14 +9353,14 @@ function mapRoundRect(ctx, x, y, w, h, r) {
 // the map opens centered on you. Cells that collide (the graph has cycles) get
 // nudged to the nearest free cell and their link is drawn bent.
 // The world stacks like a cutaway: sky-road, the open surface (grounds and
-// gates), then the HALLS — the buried keep. Every way from the surface into
+// gates), then the HALLS - the buried keep. Every way from the surface into
 // the halls is a stair (all three gates go DOWN; the sewer climbs UP out), so
 // the gold dungeon draws a level beneath the green, as it truly lies (rome
 // caught the flattened version, 2026-07-13). Then the warrens gnawed beneath,
 // the deep at the bottom. Each stratum lays out on its own; no exit line ever
-// crosses between strata — the tiles' \\u25b2\\u25bc badges carry the vertical ways.
+// crosses between strata - the tiles' \\u25b2\\u25bc badges carry the vertical ways.
 // The strata themselves. WHICH band a room is in is the server's call now and
-// ships on the frame (zone-data.MAP_BAND_OF) — this is only their order and
+// ships on the frame (zone-data.MAP_BAND_OF) - this is only their order and
 // their names, which are a drawing concern.
 var MAP_BANDS = [
   { band: 0, label: "THE OVERWORKS" },
@@ -9370,7 +9370,7 @@ var MAP_BANDS = [
   { band: 4, label: "THE DEEP" },
 ];
 // EVERY REGION IS NAMED ON A TRUE MAP (rome, 2026-08-06). The strata above are
-// still what a CRUDE copy stacks by — it is a shattered pack of lies laid out
+// still what a CRUDE copy stacks by - it is a shattered pack of lies laid out
 // locally, and bands are the only shape it has. A true sheet captions PLACES:
 // the five strata got names while the surface, 311 of 408 rooms, got one word
 // covering the keep's ground, the road, the wood and the hamlet together. The
@@ -9398,7 +9398,7 @@ var MAP_REGION_LABELS = {
   cave: "THE CAVE",
   north: "THE NORTH ROAD",
   goodleave: "GOODLEAVE",
-  // THE WOOD'S SEVEN QUARTERS. It is 170 rooms — 42% of the world — and it
+  // THE WOOD'S SEVEN QUARTERS. It is 170 rooms - 42% of the world - and it
   // carried one caption while the fortress's 110 carried five, so the biggest
   // region on the paper was the one that told you least about where you were.
   // These are caption-only: the wood stays one colour and one region, and every
@@ -9459,7 +9459,7 @@ function buildMapGraph(f) {
     for (var i = 0; i < rooms.length; i++) {
       var rm = rooms[i];
       if (nodes[rm.id]) continue;
-      // The band is the SERVER's now (zone-data.MAP_BAND_OF) — it ships on the
+      // The band is the SERVER's now (zone-data.MAP_BAND_OF) - it ships on the
       // frame, so there is one copy of the strata and not two to drift apart.
       var band = (rm.band !== undefined && rm.band !== null) ? rm.band : 1;
       nodes[rm.id] = { id: rm.id, name: rm.name || rm.id, region: key, band: band, exits: rm.exits || [], here: !!rm.here, gate: !!rm.gate, home: rm.home || 0, safe: !!rm.safe, hold: !!rm.hold, hamlet: !!rm.hamlet,
@@ -9470,7 +9470,7 @@ function buildMapGraph(f) {
   var DELTA = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], up: [-1, -1], down: [1, 1], northwest: [-1, -1], northeast: [1, -1], southwest: [-1, 1], southeast: [1, 1] };
   // A crude map drops rooms and severs exits, so its graph shatters into pieces.
   // Lay out each connected piece on its own, then pack the pieces as compact
-  // clusters — never one endless row. The detailed map is one whole piece and
+  // clusters - never one endless row. The detailed map is one whole piece and
   // falls through this unchanged.
   var adj = {};
   for (var ai = 0; ai < order.length; ai++) adj[order[ai]] = [];
@@ -9521,7 +9521,7 @@ function buildMapGraph(f) {
         if (d && nodes[to] && compOf[to] === compOf[anchor] && lp[to] === undefined) { claim(to, at.x + d[0], at.y + d[1]); queue.push(to); }
       }
     }
-    // members the walk couldn't reach by direction (bent-only links) — tuck near origin
+    // members the walk couldn't reach by direction (bent-only links) - tuck near origin
     for (var li = 0; li < list.length; li++) if (lp[list[li]] === undefined) claim(list[li], 0, 0);
     var mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9;
     for (var pid in lp) { var p = lp[pid]; if (p.x < mnx) mnx = p.x; if (p.y < mny) mny = p.y; if (p.x > mxx) mxx = p.x; if (p.y > mxy) mxy = p.y; }
@@ -9533,8 +9533,8 @@ function buildMapGraph(f) {
   // the map laid out flat, with the rooms filled in as they are explored; let
   // the rooms map the
   // WORLD". I baked the coordinates into the rooms (mig 166/167) and then left
-  // ALL OF THIS still here — a walker, a packer, a per-band row-filler and a
-  // centring pass — so the moment anything was missing the client threw the
+  // ALL OF THIS still here - a walker, a packer, a per-band row-filler and a
+  // centring pass - so the moment anything was missing the client threw the
   // baked sheet away and re-laid the whole stratum around x = 0. That is why a
   // band kept appearing shoved off to one side no matter what the server said.
   //
@@ -9558,18 +9558,18 @@ function buildMapGraph(f) {
       placed[gid] = { x: gnn.gx, y: gnn.gy, displaced: false };
     }
     // The stratum labels ride on the server's own measure of where each band
-    // hangs — against the WHOLE world, not against your corner of it, so a label
+    // hangs - against the WHOLE world, not against your corner of it, so a label
     // never slides when you find a new room.
     var anchors = f.bands || [];
     for (var bl = 0; bl < anchors.length; bl++) {
       var ba = anchors[bl];
       var text = MAP_REGION_LABELS[ba.region];
       if (!text) continue;
-      // Only caption ground you have actually walked some of — an unvisited
+      // Only caption ground you have actually walked some of - an unvisited
       // region is a gap in the paper, and a name floating over a gap would be
       // telling you a place exists that your copy has never charted.
       // A wood quarter's caption is satisfied by having walked a room OF THAT
-      // QUARTER, not by having walked the wood — otherwise one step past the
+      // QUARTER, not by having walked the wood - otherwise one step past the
       // Eaves would print all seven names across ground you have never seen.
       var anyHere = false, sumX = 0, sumY = 0, own = 0, bareX = 0, bareY = 0, bare = 0, bz = ba.z || 0;
       for (var ah = 0; ah < order.length; ah++) {
@@ -9592,7 +9592,7 @@ function buildMapGraph(f) {
         cx: bare ? bareX / bare : own ? sumX / own : ba.x, cy: bare ? bareY / bare : own ? sumY / own : ba.y, n: own });
     }
   } else {
-    // A CRUDE COPY ONLY. Pieces packed into rows and each stratum centred — the
+    // A CRUDE COPY ONLY. Pieces packed into rows and each stratum centred - the
     // right shape for a map that is lying to you, and reached by nothing else.
     // It stacks its own strata on one sheet, so it has no floors to page.
     for (var nz in nodes) nodes[nz].fz = 0;
@@ -9639,7 +9639,7 @@ function buildMapGraph(f) {
       if (tp) {
         var ek = fid < ex.to ? fid + "|" + ex.to : ex.to + "|" + fid;
         if (seen[ek]) continue; seen[ek] = 1;
-        // A way between strata draws as a faint gold thread across the gap —
+        // A way between strata draws as a faint gold thread across the gap -
         // the strata never lay out through each other, so these read clean.
         var cross = nodes[ex.to] && nodes[ex.to].band !== nodes[fid].band;
         // A stair between two floors has no line to draw: the rooms are on
@@ -9733,13 +9733,13 @@ function mapPaint() {
     // TWO CAPTIONS ON THE SAME GROUND (rome, 2026-08-31: THE OPEN GROUND and
     // THE EAST ROAD printed through each other). The anchors are the server's
     // measure of where a band hangs against the whole world, which is what keeps
-    // a caption from sliding when you chart a new room — but nothing ever
+    // a caption from sliding when you chart a new room - but nothing ever
     // checked whether two of them landed in the same place, and where two bands
     // meet they do. Letter-spaced text at fourteen characters is wide, so the
     // overlap is not subtle: it reads as one ruined word.
     //
     // Measured in SCREEN space, after the zoom, because that is where the
-    // collision actually is — two anchors a comfortable distance apart on the
+    // collision actually is - two anchors a comfortable distance apart on the
     // paper are on top of each other at low magnification. A caption that lands
     // on one already placed steps down a line and tries again. First come keeps
     // its place, so the label that has always been there does not move when a
@@ -9763,7 +9763,7 @@ function mapPaint() {
     }
     ctx.globalAlpha = 1;
   }
-  // rooms — wide, low label-plates so a name has somewhere to sit
+  // rooms - wide, low label-plates so a name has somewhere to sit
   var tw = MAP_CELL * s * 0.80, th = MAP_CELL * s * 0.33;
   for (var o = 0; o < g.order.length; o++) {
     var id = g.order[o], p = g.placed[id]; if (!p) continue;
@@ -9773,7 +9773,7 @@ function mapPaint() {
     var col = mapRegionColor(nd.region, nd.gate, nd.hamlet);
     mapRoundRect(ctx, cx - tw / 2, cy - th / 2, tw, th, 6 * s);
     // A DOOR LOOKS LIKE A DOOR (rome, 2026-08-02: "you made a gate not blue").
-    // Steel at a 15% wash and a hairline stroke reads as grey — which was fine
+    // Steel at a 15% wash and a hairline stroke reads as grey - which was fine
     // when every gate sat in a crowd of fortress rooms to contrast against, and
     // is not fine now that one can stand alone in an otherwise empty band. A
     // gate gets a solid steel plate and a heavy stroke: it is the single most
@@ -9781,26 +9781,26 @@ function mapPaint() {
     // AND YOUR OWN ROOF LOOKS LIKE ONE (rome, 2026-08-04: "on the map your den
     // should be easily noticed"). Same argument as the gate, for the same
     // reason: it is a fixed point you steer for from anywhere on the paper, and
-    // it was a plate among four hundred plates. It takes the gate's weight — a
-    // solid wash, a heavy stroke and a glow — in GOLD, which is the colour this
+    // it was a plate among four hundred plates. It takes the gate's weight - a
+    // solid wash, a heavy stroke and a glow - in GOLD, which is the colour this
     // client has always used for what is yours. A bunk you hold a key to gets
     // the stroke without the glow: somewhere you can sleep, not somewhere you
     // live. Nobody else's house is marked at all.
     var mine = nd.home === 2, bunked = nd.home === 1;
     // A BOLTHOLE READS AS ONE, AND NOT AS A GATE (rome, 2026-08-06: "lets color
-    // the hidding spots", then "it kind of looks like the gate" — and he is
+    // the hidding spots", then "it kind of looks like the gate" - and he is
     // right, that one was mine). I gave it STEEL, which is the one colour that
     // was already spoken for: mapRegionColor returns steel for every gate,
     // wherever it stands. So a bolthole was drawn in the bank's own colour.
     //
     // AND NO OTHER HUE IS FREE. blood is the deep, cream the overworks, dim the
     // warrens, bone the road, omen the wood, heal the open ground and where you
-    // stand, gold your own roof — and voice-rose is spoken for hardest of all,
+    // stand, gold your own roof - and voice-rose is spoken for hardest of all,
     // because in this client rose means PEOPLE, which is the opposite of what a
     // hole in the ground is for.
     //
     // So it is not a colour, it is a TREATMENT: the ground's own colour, drawn
-    // as a broken outline. Which is also the truer statement — a bolthole is not
+    // as a broken outline. Which is also the truer statement - a bolthole is not
     // another kind of place, it is a gap in the place you are already in. A gate
     // is solid, heavy and lit; a hideaway is the same ground with a way into it.
     var hide = nd.safe && !mine && !bunked;
@@ -9808,7 +9808,7 @@ function mapPaint() {
     // new colour (rose means PEOPLE here, gold means YOURS), but a treatment.
     // An empty site is drawn a shade heavier than open ground and carries an
     // OUTLINE roof, so the paper says "somebody could live here" without
-    // saying "somebody does" — which stays the room prose's business.
+    // saying "somebody does" - which stays the room prose's business.
     var site = nd.hold && !mine && !bunked;
     ctx.globalAlpha = nd.here ? 0.30 : (nd.gate || mine ? 0.42 : hide ? 0.24 : bunked ? 0.26 : site ? 0.22 : 0.15);
     ctx.fillStyle = mine || bunked ? gold : col; ctx.fill(); ctx.globalAlpha = 1;
@@ -9855,7 +9855,7 @@ function mapPaint() {
       }
       ctx.restore();
     }
-    // The roof, top-LEFT, where nothing else sits — the stair badges own the
+    // The roof, top-LEFT, where nothing else sits - the stair badges own the
     // right corner. Full weight for your own door, half for a bunk.
     if (mine || bunked || hide || site) {
       ctx.globalAlpha = mine ? 1 : bunked ? 0.55 : site ? 0.7 : 0.9;
@@ -10010,7 +10010,7 @@ function mapCenterHere() {
   else if (mapGraph) {
     // YOU ARE NOT ON THIS SHEET. The wall chart holds only what you carved, so
     // standing in a gatehouse whose gate you have not set down leaves 'here'
-    // off the drawing entirely — and this used to do nothing at all, which
+    // off the drawing entirely - and this used to do nothing at all, which
     // meant the one button that recovers a lost view was dead in exactly the
     // case you need it. Fall back to the middle of what IS drawn.
     var minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity, any = false;
@@ -10168,7 +10168,7 @@ function renderMap(f) {
   }
   closeJournal();
   mapEl.classList.add("open");
-  // The canvas has no size until the modal is laid out — size and draw next frame.
+  // The canvas has no size until the modal is laid out - size and draw next frame.
   requestAnimationFrame(mapResize);
   // 'map find <place>' typed: the paper opens on it
   if (f.find && mapGraph.placed[f.find]) requestAnimationFrame(function () { mapGoTo(f.find); });
@@ -10241,7 +10241,7 @@ function renderJournal(f) {
     jline("", e.forms);
     // The field note: what a FULL account is worth, and the only part of the
     // page that is knowledge rather than description or behaviour. Server-gated
-    // to tier 3 (lore.ts) — this is the reward for having filled the page.
+    // to tier 3 (lore.ts) - this is the reward for having filled the page.
     if (e.lore) { var lo = document.createElement("div"); lo.className = "jlore"; lo.textContent = e.lore; card.appendChild(lo); }
     if (e.tier >= 3) {
       var st = document.createElement("div");
@@ -10291,7 +10291,7 @@ function renderJournal(f) {
   }
   // THE MARKS YOU HAVE MET, at the foot of the book. Grouped by the kind of
   // thing that wears them, because knowing what a mark DOES is only half of it
-  // — the other half is where to go looking. The server sends only marks this
+  // - the other half is where to go looking. The server sends only marks this
   // book has actually seen on a body, so this section is earned, not a
   // catalogue, and it simply is not there until you have met one.
   var marks = f.marks || [];
@@ -10447,7 +10447,7 @@ document.body.addEventListener("click", function (e) {
   if (!onBtn && panel) panel.classList.remove("open");
   if (onBtn || t.tagName === "BUTTON" || t.tagName === "INPUT") return; // no keyboard steal
   var sel = window.getSelection();
-  if (sel && sel.toString()) return; // selecting text from the log — don't wipe it
+  if (sel && sel.toString()) return; // selecting text from the log - don't wipe it
   if (!phoneControls()) cmd.focus();
 });
 
@@ -10506,10 +10506,10 @@ idconn.addEventListener("click", function () {
 });
 
 // The Drive vault: self-custody backup. One encrypted file in YOUR Drive,
-// sealed by a PIN only you know — the dungeon never sees the key or the PIN.
+// sealed by a PIN only you know - the dungeon never sees the key or the PIN.
 // Cross-app by design: a vault written by another Nostr app restores here
 // (picked once via Google's file picker, remembered forever after).
-// Masked PIN dialog — a PIN never appears on screen or in a browser prompt.
+// Masked PIN dialog - a PIN never appears on screen or in a browser prompt.
 var vmodal = document.getElementById("vmodal");
 var vmtitle = document.getElementById("vmtitle");
 var vminput = document.getElementById("vminput");
@@ -10554,7 +10554,7 @@ function vmDone(ok) {
 vmok.addEventListener("click", function () { vmDone(true); });
 vmcancel.addEventListener("click", function () { vmDone(false); });
 // Deliberately NO backdrop-click dismissal: a stray click on the dark area used
-// to silently cancel — and on the PIN prompt that jumps to Face ID. Use a button.
+// to silently cancel - and on the PIN prompt that jumps to Face ID. Use a button.
 vminput.addEventListener("keydown", function (e) {
   if (e.key === "Enter") vmDone(true);
   if (e.key === "Escape") vmDone(false);
@@ -10579,7 +10579,7 @@ function verr(e) { return e && e.message ? e.message : String(e); }
 // Offer Face ID / Touch ID as a BACKUP way into the vault, for when the PIN is
 // forgotten. It adds a second wrap over the same DEK and writes the vault back;
 // the PIN keeps working unchanged. The passkey is bound to nomadmud.com, so it
-// can't ride along from another app — it's enrolled fresh here.
+// can't ride along from another app - it's enrolled fresh here.
 async function offerPasskeyRecovery(m, tok, found, dek) {
   var epoch = identityEpoch, choice = identityChoice;
   try { if (!(await m.isPasskeySupported())) return; } catch (e) { return; }
@@ -10622,7 +10622,7 @@ async function recoverWithPasskey(m, found) {
 }
 
 // After a Face ID recovery (the PIN was forgotten) you're ALREADY signed in;
-// this just offers a fresh PIN — the portable key that opens the vault on your
+// this just offers a fresh PIN - the portable key that opens the vault on your
 // other devices. Skipping it leaves you logged in with Face ID on this device.
 async function offerNewPin(m, tok, found, dek) {
   var epoch = identityEpoch, choice = identityChoice;
@@ -10644,16 +10644,16 @@ async function offerNewPin(m, tok, found, dek) {
 // { secret, dek, mode, found, hasBio } or null. mode is "pin" | "recovered" |
 // "fresh". Every dead end has an exit: forget the PIN and you get Face ID;
 // forget BOTH and you can start over with a new vault. (Starting over erases
-// the old key for good — that's the price of a keeper-less, self-custody vault.)
+// the old key for good - that's the price of a keeper-less, self-custody vault.)
 async function openVault(m, tok, found, identity) {
   var hasBio = false;
   try { hasBio = m.hasPasskeyWrap(found.backup); } catch (e) {}
   // Primary door: the PIN. A wrong PIN is almost always a typo, so it just
-  // RE-PROMPTS — it never cascades toward creating or replacing a key. Only a
+  // RE-PROMPTS - it never cascades toward creating or replacing a key. Only a
   // deliberate Cancel opens the "other ways in" menu below.
   while (true) {
     var pin = await askSecret("Vault passphrase (or your old PIN) \\u2014 the one you chose when you made it. (Wrong vault, or lost the PIN? Cancel for other ways in.)");
-    if (!pin) break; // cancelled → escape menu
+    if (!pin) break; // cancelled -> escape menu
     try {
       var dek = await m.unlockDekWithPin(found.backup, pin);
       var secret = await m.decryptNsecFromDek(found.backup, dek);
@@ -10662,13 +10662,13 @@ async function openVault(m, tok, found, identity) {
       print("\\u2014 that PIN doesn't turn \\u2014 try again, or Cancel for other ways in \\u2014", "sys");
     }
   }
-  // Only reached by a deliberate Cancel — never by a wrong PIN. Each option is
+  // Only reached by a deliberate Cancel - never by a wrong PIN. Each option is
   // its own explicit choice; the destructive one is last and clearly labelled.
   if (hasBio && await askConfirm("Unlock with Face ID / Touch ID instead?", "use Face ID")) {
     var r = await recoverWithPasskey(m, found);
     if (r) return { secret: r.secret, dek: r.dek, mode: "recovered", found: found, hasBio: hasBio };
   }
-  // Point Google at a DIFFERENT file in your Drive — e.g. this isn't the vault
+  // Point Google at a DIFFERENT file in your Drive - e.g. this isn't the vault
   // it auto-opened, or it's a vault another app wrote. Picking grants per-file
   // access, so we can then unlock it like any other.
   if (await askConfirm("Pick a different vault file from your Google Drive?", "pick from Drive")) {
@@ -10710,7 +10710,7 @@ async function replaceVault(m, tok, found, identity) {
   return { secret: secret, dek: made.dek, mode: "fresh", found: { fileId: fid, backup: made.backup }, hasBio: false };
 }
 
-// The one Google door: sign in, then open your Drive vault — or, if there
+// The one Google door: sign in, then open your Drive vault - or, if there
 // isn't one yet, seal THIS wanderer into a new one. Login and backup are the
 // same act, because the vault IS the identity. Self-custody: the dungeon never
 // holds the key or the PIN.
@@ -10750,7 +10750,7 @@ async function continueWithGoogle() {
     }
 
     if (found) {
-      // Unlock first, sign in, THEN offer any follow-ups — so cancelling an
+      // Unlock first, sign in, THEN offer any follow-ups - so cancelling an
       // offer never feels like being thrown back to the start.
       var opened = await openVault(m, tok, found, { epoch: epoch, choice: choice, secret: secret });
       if (!opened) { print("\\u2014 the vault stays shut \\u2014", "sys"); return; }
@@ -10772,7 +10772,7 @@ async function continueWithGoogle() {
       return;
     }
 
-    // CREATE: no vault — seal the current wanderer into a new one.
+    // CREATE: no vault - seal the current wanderer into a new one.
     var pin1 = await askNewPassphrase(m, "Choose a passphrase to seal this wanderer into a new Drive vault. It is the ONLY thing that opens it \\u2014 nobody can reset it.", "seal");
     if (!pin1) { print("\\u2014 nothing written \\u2014", "sys"); return; }
     var pin2b = await askSecret("The same passphrase, once more.", "seal");
@@ -11232,14 +11232,14 @@ fsbtn.addEventListener("click", function () { setFullscreen(!fsIs()); });
 var THEME_VARS = ["bg", "panel", "cream", "dim", "gold", "wear", "blood", "bone", "steel", "heal", "omen", "voice", "stone", "border", "border2", "line"];
 var THEME_ORDER = ["door", "bone", "moss", "abyss", "ember", "charcoal"];
 // 'heal' is the mending-green (eat/bandage/rest chips): a distinct hue that must
-// stay legible on each ground, so — like blood/steel — it's tuned per theme
+// stay legible on each ground, so - like blood/steel - it's tuned per theme
 // (bright on the dark grounds, dark on the light 'bone', kept off the acid gold
 // on 'moss'). 'omen' is the world-event violet (#log .evt) under the same law:
 // bright on the dark grounds, a dark plum on 'bone'. Foreign themes derive
 // both in dittoToVars.
 // 'voice' is the living-speech hue (#log .say) under the same law as heal/omen:
 // a color nothing else wears, tuned per ground so a person never reads as
-// weather. It is a ROSE — firelit flesh — because in a world of bone, rust and
+// weather. It is a ROSE - firelit flesh - because in a world of bone, rust and
 // stone the one living thing should read like a face, not like a signal lamp.
 // It is deliberately held ~33° of hue off 'blood' on every theme, and much
 // lighter, so a voice can never be mistaken for a wound. On the light 'bone'
@@ -11256,7 +11256,7 @@ var thbtn = document.getElementById("thbtn");
 var thbrowse = document.getElementById("thbrowse");
 var thlist = document.getElementById("thlist");
 var themeName = localStorage.getItem("nomad_theme") || "door";
-// Anything reaching our CSS vars must be strict hex — presets, or a vetted
+// Anything reaching our CSS vars must be strict hex - presets, or a vetted
 // derivation of a foreign 36767. Never raw relay strings.
 function okColor(v) { return typeof v === "string" && /^#[0-9a-fA-F]{3,8}$/.test(v); }
 // Perceptual brightness of a hex colour, 0 (black) .. 1 (white).
@@ -11273,7 +11273,7 @@ function applyThemeColors(c) {
   }
   // Set how bright a key-coloured name should ride from THIS theme's ground,
   // whatever theme it is (built-in or a worn Nostr one). On a dark ground names
-  // ride bright; on a light ground they go deep — so a name holds contrast on
+  // ride bright; on a light ground they go deep - so a name holds contrast on
   // any world the wearer has chosen. hsl() re-resolves these live, so names
   // recolour the instant the theme changes, with no re-render.
   var lightGround = hexLum(c && c.bg) > 0.5;
@@ -11295,7 +11295,7 @@ function applyThemeColors(c) {
   applyThemeFont(c && c._font);
 }
 // A worn theme may bring its own face. We honor the family and, if Ditto gave
-// a font URL, load it — but the SIZE stays locked: --theme-fadjust pins the
+// a font URL, load it - but the SIZE stays locked: --theme-fadjust pins the
 // swapped face to the monospace x-height so a big display font can't blow up
 // the layout. Built-in themes carry no _font, so this clears back to mono.
 function clearThemeFont() {
@@ -11325,7 +11325,7 @@ function applyThemeFont(f) {
       return;
     } catch (e) {}
   }
-  // No usable URL — still honor the name in case the viewer has it installed.
+  // No usable URL - still honor the name in case the viewer has it installed.
   wear();
 }
 var doorAtmosphere = (localStorage.getItem("nomad_theme_design") || localStorage.getItem("nomad_door_atmosphere")) === "on";
@@ -11409,7 +11409,7 @@ thbtn.addEventListener("click", function () {
   var idx = THEME_ORDER.indexOf(THEMES[themeName] ? themeName : "door");
   setTheme(THEME_ORDER[(idx + 1) % THEME_ORDER.length]);
 });
-// Kind 36767: the EXISTING Nostr theming kind (Ditto's) — a public catalog
+// Kind 36767: the EXISTING Nostr theming kind (Ditto's) - a public catalog
 // already out on the relays. NOMAD only READS it, exactly like nostr-district:
 // colors ride c-tags ["c","#hex","background|text|primary"], a "title" names
 // it, and the client derives its whole palette from those three roles with
@@ -11494,7 +11494,7 @@ function ensureContrast(color, bg, minRatio) {
   for (var i = 0; i < 30 && contrastRatio(c, bg) < minRatio; i++) c = mixHex(c, target, 0.25);
   return c;
 }
-// Three roles in, our ten vars out — same derivation idea as ND's --nd-* set.
+// Three roles in, our ten vars out - same derivation idea as ND's --nd-* set.
 function dittoToVars(t) {
   var bg = t.background;
   var text = ensureContrast(t.text, bg, 7.0);
@@ -11507,13 +11507,13 @@ function dittoToVars(t) {
     gold: primary,
     blood: ensureContrast("#c96f5a", bg, 3.0),
     bone: mixHex(text, bg, 0.2),
-    // The 'you deal damage' cool tone — nudged to stay legible on any ground.
+    // The 'you deal damage' cool tone - nudged to stay legible on any ground.
     steel: ensureContrast("#6f9aa4", bg, 3.0),
-    // The mending-green (eat/bandage/rest) — same nudge, so it reads on any bg.
+    // The mending-green (eat/bandage/rest) - same nudge, so it reads on any bg.
     heal: ensureContrast("#7faa63", bg, 3.0),
-    // The omen-violet (world-event lines) — same nudge; a hue no other var wears.
+    // The omen-violet (world-event lines) - same nudge; a hue no other var wears.
     omen: ensureContrast("#a98cc8", bg, 3.0),
-    // The living voice (another person spoke) — the rose, nudged to read on any ground.
+    // The living voice (another person spoke) - the rose, nudged to read on any ground.
     voice: ensureContrast("#e08cad", bg, 4.0),
     border: mixHex(bg, primary, 0.3),
     border2: mixHex(bg, primary, 0.5),
@@ -11586,7 +11586,7 @@ function themeButton(card) {
     dt.style.background = dots[q];
     b.appendChild(dt);
   }
-  var short = card.pk ? nip19.npubEncode(card.pk).slice(0, 11) + "\u2026" : "";
+  var short = card.pk ? nip19.npubEncode(card.pk).slice(0, 11) + "\\u2026" : "";
   var nm = document.createElement("span");
   nm.className = "nm";
   nm.textContent = t.title || ("by " + (short || "unknown"));
@@ -11609,7 +11609,7 @@ function renderThemePage() {
   if (thCards.length === 0) {
     var empty = document.createElement("div");
     empty.className = "thempty";
-    empty.textContent = thLoaded ? "the relays hold no themes right now" : "asking the relays\u2026";
+    empty.textContent = thLoaded ? "the relays hold no themes right now" : "asking the relays\\u2026";
     thlist.appendChild(empty);
     return;
   }
@@ -11620,13 +11620,13 @@ function renderThemePage() {
     var pager = document.createElement("div");
     pager.className = "thpager";
     var prev = document.createElement("button");
-    prev.textContent = "\u2190";
+    prev.textContent = "\\u2190";
     prev.disabled = thPage === 0;
     prev.addEventListener("click", function () { thPage--; renderThemePage(); });
     var lbl = document.createElement("span");
     lbl.textContent = (thPage + 1) + " / " + pages;
     var next = document.createElement("button");
-    next.textContent = "\u2192";
+    next.textContent = "\\u2192";
     next.disabled = thPage >= pages - 1;
     next.addEventListener("click", function () { thPage++; renderThemePage(); });
     pager.appendChild(prev);
@@ -11639,7 +11639,7 @@ function browseThemes() {
   if (thlist.classList.contains("open")) { thlist.classList.remove("open"); return; }
   thlist.classList.add("open");
   if (thLoaded) { renderThemePage(); return; }
-  thbrowse.textContent = "\u2026";
+  thbrowse.textContent = "\\u2026";
   thCards = [];
   thPage = 0;
   renderThemePage();
@@ -11658,7 +11658,7 @@ var aboutbtn = document.getElementById("aboutbtn");
 aboutbtn.addEventListener("click", function () {
   setpanel.classList.remove("open");
   print([
-    "NOMAD \u2014 Nostr Open Multi-user Adventure Dungeon \u2014 is a live",
+    "NOMAD \\u2014 Nostr Open Multi-user Adventure Dungeon \\u2014 is a live",
     "extraction MUD.",
     "",
     "A MUD (Multi-User Dungeon) is the oldest kind of online world: one",
@@ -11753,7 +11753,7 @@ idpaste.addEventListener("keydown", function (e) {
   if (importKey(v)) idpanel.classList.remove("open");
 });
 
-// THE THRESHOLD: one click between a stranger and the world — never more.
+// THE THRESHOLD: one click between a stranger and the world - never more.
 // Nothing connects until it's crossed, so the wake-up text lands on an
 // attentive reader instead of piling up behind a curtain. The click is also
 // the browser's audio-unlock gesture, so sound can default ON at first
@@ -11771,14 +11771,14 @@ var thrKnown = localStorage.getItem("nomad_name");
 // bumping the number tells every browser it has never seen any of it before.
 //
 // Measured on the 2026-09-14 ship: twenty-two mob strips changed and the bump
-// re-downloaded 111MB — 251 room plates and 9 skies that were byte-for-byte
+// re-downloaded 111MB - 251 room plates and 9 skies that were byte-for-byte
 // what the player already had. A plate is ~400KB and takes several seconds on
 // an ordinary line, so every room walked into after an art deploy paid for a
 // picture it already owned. That is what "everything feels slightly delayed"
 // was, and it would have happened on every art ship from here on.
 //
 // So the stamp is split by what it protects. Change a mob and mobs re-download;
-// the plates and the skies are untouched. BUMP THE ONE YOU REPLACED — and only
+// the plates and the skies are untouched. BUMP THE ONE YOU REPLACED - and only
 // when a filename that already exists gets new content, since a new filename
 // needs no bust at all.
 var MOB_V  = "148";      // /mob/      strips and their eye layers
@@ -11795,16 +11795,16 @@ var BUILD = "__BUILD__";        // stamped at serve time; compared against the w
 //
 // EIGHT PLATES, ELEVEN BANDS: the pictures here are the threshold's own scenes,
 // already painted, already in the right world, already cached by every player
-// who has ever seen the door. So picture mode works TODAY, coarse — one plate a
-// region rather than one a terrain — and when real per-terrain plates exist they
+// who has ever seen the door. So picture mode works TODAY, coarse - one plate a
+// region rather than one a terrain - and when real per-terrain plates exist they
 // drop in behind this same table and nothing else moves.
 //
 // THE LOOKUP IS THE SECURITY. The band and sky values arrive from the server as bare
 // strings and are used ONLY as keys into these two tables. Nothing from the wire
 // is ever concatenated into a URL, so the worst a bad value can do is miss and
-// paint nothing. The log stays textContent-only either way — the scene is its
+// paint nothing. The log stays textContent-only either way - the scene is its
 // sibling, never its content.
-// (Kept for the threshold only — these are the LOGIN backdrops and no longer
+// (Kept for the threshold only - these are the LOGIN backdrops and no longer
 // paint any room. See paintScene: room art comes from /room-bg alone.)
 var BAND_PLATE = {
   // ONLY PLATES THAT ARE A PLACE. The threshold's scene set was painted to sit
@@ -11815,8 +11815,8 @@ var BAND_PLATE = {
   // worse than no backdrop, so those three are not here, and a band with no
   // honest plate paints the bare ground instead of lying.
   //
-  // Which leaves the mountain — the single biggest region in the world, 399
-  // rooms — with nothing. That is not a gap to paper over with the nearest
+  // Which leaves the mountain - the single biggest region in the world, 399
+  // rooms - with nothing. That is not a gap to paper over with the nearest
   // wrong picture. It is the argument for the real per-terrain set.
   deep: "torch",         // no sky down here; the light is one you carry
   cave: "torch",         // nor in the cave under the wood (2026-11-22)
@@ -11833,7 +11833,7 @@ var BAND_PLATE = {
 // mountain alone is scree and snow and glazed rock and a beck, and painting one
 // picture across all 398 of its rooms was never going to read as a place. A
 // terrain with no plate yet falls back to its band, and a band with no plate
-// paints bare ground — so the set can land one picture at a time and the game
+// paints bare ground - so the set can land one picture at a time and the game
 // is never wrong in the meantime, only sparse.
 // EACH TERRAIN IS A LIST, not one picture. Seven plates over 398 mountain rooms
 // put a hundred and thirty-two of them under the SAME image, and a world where
@@ -11841,19 +11841,19 @@ var BAND_PLATE = {
 // terrain owns as many plates as have been painted for it, and a room picks one
 // by hashing its own name: stable, so a place always looks like itself; spread,
 // so its neighbours do not. Adding "scree-2" here is the entire cost of killing
-// the repetition — no server change, no migration, nothing else moves.
+// the repetition - no server change, no migration, nothing else moves.
 var TERRAIN_PLATE = {
   scree: ["scree"], gully: ["gully"], snow: ["snow"], cairn: ["cairn"],
   alder: ["alder"], "corrie-rim": ["corrie-rim"], "corrie-floor": ["corrie-floor"],
   gatehouse: ["gatehouse"],
   // THIS TABLE IS WHAT DECIDES A TERRAIN EXISTS AT ALL, and four grounds were
   // painted, cut, installed and declared in TERRAIN_SCENES without ever being
-  // named here — so every boulder field, tilted slab, glazed rock and stone pen
+  // named here - so every boulder field, tilted slab, glazed rock and stone pen
   // in the world went on falling through TERRAIN_NEAR onto scree and cairn. All
   // that art was sitting on disk unreachable. Add a ground to BOTH tables or it
   // may as well not have been drawn.
   boulder: ["boulder"], slab: ["slab"], glass: ["glass"], fold: ["fold"],
-  // THE ORDINARY HILL (rome, 2026-09-10). Not a ground anything matches — it is
+  // THE ORDINARY HILL (rome, 2026-09-10). Not a ground anything matches - it is
   // what you get when nothing does, and it is deliberately nothing
   // in particular: a broad open shoulder of frost-shattered rock and wind-burnt
   // turf, no path, no cairn, no built thing. Thirty-nine mountain rooms whose
@@ -11879,12 +11879,12 @@ var TERRAIN_PLATE = {
   // a real terrain the rules already named and the art never answered, so each
   // has been wearing a stand-in out of TERRAIN_NEAR below: 52 rooms of face and
   // buttress drawn as a drain, 18 rooms of running water drawn as the same
-  // drain, and the whole geothermal ground — the one genuinely strange terrain
-  // the mountain has — drawn as a scree slope.
+  // drain, and the whole geothermal ground - the one genuinely strange terrain
+  // the mountain has - drawn as a scree slope.
   crag: ["crag"], beck: ["beck"], vent: ["vent"],
   // THE FIRST GROUND OUTSIDE THE MOUNTAIN (2026-09-11). It reaches nothing in
-  // the game yet — the crossing is not in BANDS_WITH_PLATES, so no room in that
-  // region asks for a picture at all — but naming it here is what puts it in
+  // the game yet - the crossing is not in BANDS_WITH_PLATES, so no room in that
+  // region asks for a picture at all - but naming it here is what puts it in
   // front of the preview, which is where a plate is judged before it is trusted.
   causeway: ["causeway"], ford: ["ford"],
   // AND THE DEEP WATER AND THE WORKING SHORE (2026-09-12), which takes the
@@ -11985,7 +11985,7 @@ function plateHash(str) {
 }
 // AND WHAT A BAND FALLS BACK TO when the room's own ground has no picture yet.
 // The mountain is 398 rooms across a dozen kinds of ground and has seven plates,
-// so without this two rooms in three paint NOTHING — and a blank window reads as
+// so without this two rooms in three paint NOTHING - and a blank window reads as
 // a broken feature, not as an honest gap. The open bare shoulder is the closest
 // thing the set has to "generic mountain", so it holds the line until the real
 // default exists. Approximate beats absent; only WRONG loses to absent.
@@ -11999,19 +11999,19 @@ function plateHash(str) {
 // THREE ENTRIES RETIRED, 2026-09-10: beck -> gully, crag -> gully and
 // vent -> scree are gone, because all three now have plates of their own and the
 // note above always said a stand-in retires the moment its own ground lands.
-// Nothing depended on them being here — TERRAIN_PLATE is consulted first, so the
-// new plates would have won anyway — but a stand-in left in this table is a
+// Nothing depended on them being here - TERRAIN_PLATE is consulted first, so the
+// new plates would have won anyway - but a stand-in left in this table is a
 // claim that the ground has no picture, and that claim is now false.
 var TERRAIN_NEAR = {
   boulder: "scree",
   // Warm flags, glazed rock and steaming ground are all BARE STONE, and the
-  // cairn plate is a grassy shoulder — it was the worst possible stand-in for
+  // cairn plate is a grassy shoulder - it was the worst possible stand-in for
   // the hottest, barest ground on the hill. Scree at least agrees about what
   // the ground is made of.
   slab: "scree", glass: "scree", fold: "cairn",
 };
 // And an unclassified mountain room is bare rock before it is pasture.
-// ...AND WHAT AN UNNAMED ROOM IN THAT BAND STANDS ON. It was "scree" — the
+// ...AND WHAT AN UNNAMED ROOM IN THAT BAND STANDS ON. It was "scree" - the
 // nearest thing the set owned to generic hill, and still a specific ground: a
 // slope of loose broken stone, given to thirty-nine rooms that never said they
 // were on one. The mountainside plate exists for exactly this slot.
@@ -12020,7 +12020,7 @@ var TERRAIN_NEAR = {
 // road gate whose plate has not been cut yet.
 var BAND_FALLBACK = { mountain: "mountainside", crossing: "shell", road: "the-kept-road", wood: "wood", den: "the-dens", cave: "cave-rough" };
 // WHICH BANDS OWN PICTURES AT ALL. Add a band here only once plates exist for
-// it — this is the one line that stops a region wearing another region's face.
+// it - this is the one line that stops a region wearing another region's face.
 // AND THE CROSSING JOINS IT (2026-09-12). This one line is what the region's
 // eighty-four plates were waiting on, and without it every one of them was dead
 // weight on the edge: terrain resolves to "" for any band not named here, so a
@@ -12043,7 +12043,7 @@ var BANDS_WITH_PLATES = { mountain: 1, crossing: 1, road: 1, wood: 1, den: 1, ca
 // THE FOURTEEN DOORS. A gate is the one room in its region that is not its
 // region: a specific built thing, with a keeper's shuttered hatch in the wall of
 // it, standing on whatever ground happens to be there. No terrain rule can see
-// that — the stell classified as a fold and the ferry house as a beck, and both
+// that - the stell classified as a fold and the ferry house as a beck, and both
 // were handed a hillside. So the server names a gate by its own id and this is
 // the mapping; a gate whose plate is not cut yet is simply absent here and falls
 // back to its terrain like any other room. Band never enters into it: a door
@@ -12052,13 +12052,13 @@ var BANDS_WITH_PLATES = { mountain: 1, crossing: 1, road: 1, wood: 1, den: 1, ca
 // waiting keeps the fallback it has today instead of painting a hole.
 //
 // A SCENE HAS NO SKY IN IT. That is the whole architecture and it is what makes
-// the art finite. The scene is cut out — building, ground, hills, everything
-// solid — and saved as a PNG with nothing where the sky was; the sky is a
+// the art finite. The scene is cut out - building, ground, hills, everything
+// solid - and saved as a PNG with nothing where the sky was; the sky is a
 // SEPARATE picture drawn behind it. So the hours are painted ONCE for the whole
 // world, not once per room: nine skies total, and they sit behind all 1,186
 // rooms. A room costs one picture, not nine, and adding a room costs one more.
 //
-// Weather that is only in the air — the hour, the moon, fog — is the sky
+// Weather that is only in the air - the hour, the moon, fog - is the sky
 // changing behind an unchanged scene. Weather that is on the GROUND is not:
 // rain darkens and wets the stone and snow lies on it, and no sky behind a dry
 // scene will ever look wet. Those get their own scene photo, and the value here
@@ -12073,7 +12073,7 @@ var BANDS_WITH_PLATES = { mountain: 1, crossing: 1, road: 1, wood: 1, den: 1, ca
 // AND THE ROOMS THAT ARE ONE OF ONE. Same law as the gate table and the terrain
 // table: a name goes in here when its plate has been cut, and not before. Until
 // then the server names the room, this table misses, and the ground rules answer
-// exactly as they did — so the three below can land one at a time.
+// exactly as they did - so the three below can land one at a time.
 //
 // The value is the file stem, so a plate is public/room-bg/<stem>-<condition>.webp
 // and the conditions listed are the ones that were actually shot.
@@ -12082,7 +12082,7 @@ var ROOM_PLATE = {
   // THE WEEPER'S ARCH (mig 366), a gate no longer: its gate picture, as a room.
   "weeper-arch":      "day night night-torch fog rain snow",
   // The top of the mountain, and the two rooms of the approach to it. All three
-  // were being answered by the ground rules and answered wrongly — the Summit
+  // were being answered by the ground rules and answered wrongly - the Summit
   // was painted as a snowfield by a room whose own text says there is no snow
   // in it, and the other two matched "vent" on their warm air and were handed a
   // bare scree slope.
@@ -12092,7 +12092,7 @@ var ROOM_PLATE = {
   // third was a lie: this is a hole under a fallen block with one slot in it,
   // and there is no hour at which the inside of it is a daylit room. The slot
   // gets bright, the room does not. So the interior is always the dark plate and
-  // what changes with the hour is the SKY BEHIND THE SLOT — at noon that is the
+  // what changes with the hour is the SKY BEHIND THE SLOT - at noon that is the
   // day sky in a dark hole, which is what standing in there actually looks like.
   //
   // The other three conditions stay unshot for the older reason: under a roof
@@ -12112,7 +12112,7 @@ var ROOM_PLATE = {
   // in the game with NO SKY IN IT: you are at the foot of seven hundred feet of
   // wall that leans over you, so the rock runs off the top of the frame and the
   // shared sky is drawn behind an opaque picture and never seen. That costs
-  // nothing and is the honest composition — the room says there is no way up.
+  // nothing and is the honest composition - the room says there is no way up.
   "the-back-wall":    "day night night-torch fog rain snow",
   // AND WHAT IS BEHIND IT. The room reports sky "in", SKY_BASE maps that to the
   // day slot, and with no day plate listed the first condition, night, stands
@@ -12121,7 +12121,7 @@ var ROOM_PLATE = {
   // one. (It was a single torch-lit "day" plate until rome, 2026-10-22, had it
   // shot as night and night-torch like the other dark rooms.)
   "the-kept-room":    "night night-torch",
-  // TWO ROOMS THAT BORROW. Same conditions as the plate they point at — see
+  // TWO ROOMS THAT BORROW. Same conditions as the plate they point at - see
   // PLATE_OF below for why they are not simply copies of the files.
   "the-bone-ground":  "day night night-torch fog rain snow",
   "the-oxide-flat":   "day night night-torch fog rain snow",
@@ -12474,18 +12474,18 @@ var ROOM_PLATE = {
 };
 // A PLATE MAY BE SHARED (rome, 2026-09-09). A room plate's file stem has always
 // been the room id, so two rooms that look the same meant two copies of six
-// photographs — twelve files and four megabytes to say a thing twice. This says
+// photographs - twelve files and four megabytes to say a thing twice. This says
 // it once instead: the room is still named in its own right, and the picture it
 // reaches for is somebody else's.
 //
 // ONLY WHERE IT IS HONEST, which is a narrower test than "nearby". Of the eleven
 // rooms around the Ochre Shelf, ten are slopes, gullies, slots or a view out
-// over country, and its picture is flat open ground — it would be wrong in all
+// over country, and its picture is flat open ground - it would be wrong in all
 // of them. The Oxide Flat is a flat pavement of red rock and it is right.
 // The Bone Ground is the stronger of the two, and it reads better in the
 // borrowed plate than the plate's own room does: the Dry Bones is bone gone
 // chalky and crumbling to powder, while the picture is full of solid ribs, a
-// horn and a skull — which is the Bone Ground's own sentence, word for word.
+// horn and a skull - which is the Bone Ground's own sentence, word for word.
 var PLATE_OF = {
   "weeper-arch": "gate-weeper-arch",
   // THE TWO HAMLETS COPIED FROM THE DENS (2026-11-04) wear its roofs' pictures.
@@ -12764,8 +12764,8 @@ var PLATE_OF = {
 };
 // AND WHICH OF THEM THE WEATHER DOES NOT REACH (rome, 2026-09-08).
 //
-// The gatehouse has had this rule since the day it was painted — whatever is
-// happening outside stops at the door — but it lives in the old single-plate
+// The gatehouse has had this rule since the day it was painted - whatever is
+// happening outside stops at the door - but it lives in the old single-plate
 // branch and a room plate goes through the layered one, so a sheltered room
 // would have been washed with rain it cannot feel.
 //
@@ -12778,7 +12778,7 @@ var PLATE_OF = {
 //
 // So a sheltered plate takes no hour or weather correction at all, and the
 // creatures standing in it read the plate's own condition rather than the sky
-// outside. The sky layer is still drawn — that is the whole point of the slot.
+// outside. The sky layer is still drawn - that is the whole point of the slot.
 var SHELTERED = {
   "the-last-shelter": 1,
   // The wood's two roofs (2026-09-29).
@@ -12998,12 +12998,12 @@ var SHELTERED = {
 // Rain, fog and snow are dark grey days. Seen from inside a hole they do two
 // things and neither of them is a wash over the picture: the room goes DARK, so
 // it takes its night plate, and the slot goes GREY, so the after-rain sky is
-// drawn behind it — the one bright overcast sky the game owns, and the closest
+// drawn behind it - the one bright overcast sky the game owns, and the closest
 // thing to weather-seen-from-indoors without shooting three more plates for a
 // sixth of a frame. A dark hole with grey light in the gap.
 //
 // AND THE AFTERMATH IS ONE OF THEM (rome, 2026-09-08). It is the odd entry here
-// because it is not weather at all — it is the phase after the rain, and out on
+// because it is not weather at all - it is the phase after the rain, and out on
 // the hill it is a bright churned grey day that keeps the DAY ground. Under a
 // roof that distinction stops mattering: overcast is overcast, and a hole with
 // a slot in it is dim under any of the four. It is also the only one whose slot
@@ -13049,8 +13049,8 @@ var GATE_PLATE = {
 // has not been painted yet leaves the scene on the flat ground colour and takes
 // the old wash instead, so this fills in one file at a time.
 // THE SAME TABLE FOR GROUND AS FOR DOORS. A terrain plate is shared by every
-// room of that ground — which is the only reason 1,185 rooms do not cost 1,185
-// pictures — so it earns its scenes exactly the way a gate does: name the ones
+// room of that ground - which is the only reason 1,185 rooms do not cost 1,185
+// pictures - so it earns its scenes exactly the way a gate does: name the ones
 // that were painted, and the four hours that reuse a scene come free. A terrain
 // listed here is layered; one that is not keeps the old single JPEG with a wash
 // over it, so the eight already shipped go on working untouched.
@@ -13094,7 +13094,7 @@ var TERRAIN_SCENES = {
   "cave-foxfire-props": "night night-torch", "cave-foxfire-hall": "night night-torch", "cave-props": "night night-torch",
   "cave-cut-way": "night night-torch", "cave-ladders": "night night-torch", "stone-doors": "night night-torch",
   "stone-frost": "night night-torch", "stone-cells": "night night-torch", "stone-niches": "night night-torch",
-  // Eleven mountain grounds, 256 rooms between them — and since 2026-09-08 all
+  // Eleven mountain grounds, 256 rooms between them - and since 2026-09-08 all
   // eleven carry a torch-lit night. The gully was the last one waiting; there is
   // no ground left on the mountain that goes dark under a flame.
   snow:  "day night night-torch fog rain snow",
@@ -13227,8 +13227,8 @@ var TERRAIN_SCENES = {
 // drawn over every flooded room would have cost three images for seventy-five
 // rooms instead of six per ground, and it failed on the thing a shared layer
 // cannot know: WHERE THE GROUND STOPS. A sheet has one waterline and every
-// plate puts its horizon somewhere different — the causeway measures 46 against
-// the lock's 55 — so the water either began below the skyline and drew a band
+// plate puts its horizon somewhere different - the causeway measures 46 against
+// the lock's 55 - so the water either began below the skyline and drew a band
 // across the road, or it climbed the frame with the tide and drew wet ground in
 // FRONT of dry ground behind it, which is the one thing a level sea cannot do.
 // Both were models of water. A photograph is not a model.
@@ -13242,9 +13242,9 @@ var FLOOD_SCENES = {
 };
 var SKY_PAINTED = {
   day: 1, night: 1, dawn: 1, dusk: 1, moon: 1, blood: 1, eclipse: 1,
-  // THE HOUR AFTER THE RAIN. The world already knew about it — the rain's
+  // THE HOUR AFTER THE RAIN. The world already knew about it - the rain's
   // aftermath is a real phase, the ground is churned to mud and the prose says
-  // so — and the picture went straight back to a blue midday. This is the one
+  // so - and the picture went straight back to a blue midday. This is the one
   // sky that exists for a phase rather than an hour.
   "after-rain": 1,
   // ...AND THE SAME GREY AT THE OTHER HOURS (rome, 2026-10-15): the after-rain
@@ -13262,7 +13262,7 @@ var SKY_PAINTED = {
 // DUSK AND DAWN STAND ON THE NIGHT GROUND (rome, 2026-09-08). They used to take
 // the day one and get dimmed, and that was the wrong photograph twice over: the
 // shadows in it fall the way noon threw them, and the ground itself is lit for
-// noon — so the evening was a bright hillside turned down rather than a dark
+// noon - so the evening was a bright hillside turned down rather than a dark
 // one. The ground goes before the sky does. By the time the sky is still
 // burning overhead the stone underfoot has already gone, which is exactly why
 // anyone reaches for a torch at that hour, and the night plate is the one that
@@ -13283,12 +13283,12 @@ var SKY_BASE = {
   night: "night", moon: "night", blood: "night",
   fog: "fog", rain: "rain", snow: "snow",
 };
-// EVERY PICTURE IN THIS GAME IS WEBP, and it is not a passing preference — it
+// EVERY PICTURE IN THIS GAME IS WEBP, and it is not a passing preference - it
 // is the only format that does both jobs at once. The keyed grounds need a real
 // alpha channel (the sky is cut out of them), which rules JPEG out, and PNG
 // stores a photograph about seven times larger than it needs to be: the art was
 // 244MB and is 38MB. That is not a hosting bill, it is the thing the player
-// feels — a room was a 3MB download and is now under half a megabyte, which is
+// feels - a room was a 3MB download and is now under half a megabyte, which is
 // the difference between a held frame you notice and one you do not.
 //
 // Encoded at q92 with alphaQuality 100. THE CUT IS THE PART THAT MUST NOT MOVE,
@@ -13298,8 +13298,8 @@ var SKY_BASE = {
 // to the same picture on purpose.
 // KEYED IS THE ONLY THING THAT DECIDES WHETHER A SKY IS DRAWN. It used to also
 // ask whether the server said "in", and that was a hole waiting to happen: a
-// room is "in" when it has a ROOF — a hollow under a boulder, a lean, a gate
-// hut — and those rooms still stand on ground whose plate is an exterior with
+// room is "in" when it has a ROOF - a hollow under a boulder, a lean, a gate
+// hut - and those rooms still stand on ground whose plate is an exterior with
 // the sky cut out of it. Twenty-two of them on the mountain alone were painting
 // a cut scene with nothing behind the cut. The vignette is for a plate that was
 // painted as an interior, and such a plate is not keyed, so it never reaches
@@ -13309,16 +13309,16 @@ var SKY_BASE = {
 // photographs that carry their own and must not have a second sky put under.
 // The torch plates are cut on the same skyline as their night siblings (checked
 // plate by plate: the two profiles agree to within 0.14%), so they need a sky
-// drawn behind them exactly as night does — and it is the SAME sky. Lighting the
+// drawn behind them exactly as night does - and it is the SAME sky. Lighting the
 // ground does nothing to what is over it.
 var KEYED = { day: 1, night: 1, "night-torch": 1 };
 // WHICH HOURS A CARRIED FLAME SHOWS IN. Its own table, because it is a judgement
-// and not a consequence — and the first version got the judgement wrong by
+// and not a consequence - and the first version got the judgement wrong by
 // deriving it: it asked whether the ground being used was the NIGHT ground, so a
 // torch lit at dusk did nothing at all until the clock rolled over to night.
 //
 // Dusk is when a light gets struck. Nobody waits for full dark to reach for a
-// torch — you light it because you can see the dark coming, and the game's own
+// torch - you light it because you can see the dark coming, and the game's own
 // hour switch (night or not night, nothing in between) is not a reason for the
 // picture to ignore you for the last of the evening. Dawn is the same moment
 // running the other way, with the flame going out instead of on.
@@ -13328,11 +13328,11 @@ var KEYED = { day: 1, night: 1, "night-torch": 1 };
 // their own light and were never shot with a flame in them.
 var TORCH_HOURS = { night: 1, moon: 1, blood: 1, eclipse: 1, dusk: 1, dawn: 1, "wet-night": 1, "wet-dusk": 1, "wet-dawn": 1 };
 // AND WHICH BORROWED GROUNDS WANT NO CORRECTION AT ALL (rome, 2026-09-08).
-// The hour tint exists for a ground lit for the WRONG light — a noon hillside
+// The hour tint exists for a ground lit for the WRONG light - a noon hillside
 // standing in after dark. Dusk and dawn are not that any more: since they moved
 // onto the night plate they stand on the RIGHT dark ground, and the sky behind
 // it is the thing carrying the hour. Tinting it warm was inventing light that
-// is not reaching the stone — at dusk the sun is already down, and what is left
+// is not reaching the stone - at dusk the sun is already down, and what is left
 // on the ground is the sky's, which the picture behind it is already showing.
 // So these two take the plate raw.
 // Deliberately not the whole family: the full moon genuinely LIGHTS the ground
@@ -13345,12 +13345,12 @@ var TORCH_HOURS = { night: 1, moon: 1, blood: 1, eclipse: 1, dusk: 1, dawn: 1, "
 // country and the near stone by the same amount, and a coloured sheet laid over
 // a photograph is the one thing this table exists to stop. Its ground is the
 // night plate, which is already the right dark ground, and the sky behind it is
-// doing the work — same argument that moved dusk and dawn.
+// doing the work - same argument that moved dusk and dawn.
 // The wet low hours and the wet night stand on the night plate, which is the
 // right ground for them as it is; the grey is all in the sky.
 var NO_GROUND_TINT = { dusk: 1, "wet-night": 1, "wet-dusk": 1 };
 // MORE THAN ONE SKY FOR AN HOUR. An hour listed here owns a POOL, and which one
-// is up is decided by the world-day count the server sends — so the sky changes
+// is up is decided by the world-day count the server sends - so the sky changes
 // from one day to the next and never from one room to the next. A sky picked per
 // room would be the end of the whole two-layer idea: walk three steps, get a
 // different evening, and the world stops being a place. An hour not listed here,
@@ -13359,35 +13359,35 @@ var NO_GROUND_TINT = { dusk: 1, "wet-night": 1, "wet-dusk": 1 };
 // SWAPPING AND TURNING ARE DIFFERENT PERMISSIONS, and conflating them locked a
 // sky out of something that could never have harmed it.
 //
-// SWAPPING — showing one hour's picture for another's — is the one that can
+// SWAPPING - showing one hour's picture for another's - is the one that can
 // lie, and the full moon, the blood moon and totality may never do it: a full
 // moon lights the ground and shuts a door, so its sky is a statement about the
 // world and not a mood. Day, night, dawn and dusk assert nothing but the hour
 // and may do it; none of them currently does. Dawn and dusk borrowed each other
-// until 2026-09-08 and no longer do — see the note on the pools. What those four
+// until 2026-09-08 and no longer do - see the note on the pools. What those four
 // are free to hold instead is SEVERAL PICTURES OF THEIR OWN HOUR, which is not a
 // swap at all and is what the pools are really for: prompts for four more are
 // waiting in output/imagegen.
 //
 // TURNING cannot lie at all. It is the same photograph, the same colour, the
-// same claim, with the cloud somewhere else — so "after-rain" takes its four
+// same claim, with the cloud somewhere else - so "after-rain" takes its four
 // turns (rome, 2026-09-08) while still being the only sky that means the rain
 // has just stopped. The three calendar skies are left out of even this, and
 // only because nobody has asked for them; there is no argument against it.
 //
 // DAWN AND DUSK SHARE, and can because of a rule the sky recipe already keeps:
-// no sun, no moon, no comet, no focal object of any kind in any sky, ever — it
+// no sun, no moon, no comet, no focal object of any kind in any sky, ever - it
 // is there so an arbitrary skyline can crop one without cutting a subject in
 // half. What that leaves is a field of coloured cloud at low light, which
 // asserts no direction and no side of the day. The deep red one reads as a hard
 // sunrise as readily as a hard sunset, and the violet one as either.
 //
 // AND A POOL ENTRY MAY BE A TURN OF ONE (rome, 2026-09-08). "night/x" is the
-// night sky mirrored, "night/y" flipped, "night/xy" turned through 180 — the
+// night sky mirrored, "night/y" flipped, "night/xy" turned through 180 - the
 // four turns a rectangle has, and all four are here because they are four
 // different arrangements of cloud: /y is not /xy, it is /xy mirrored. It costs
-// NOTHING —
-// no second file, no second download, no cache entry — because it is a CSS
+// NOTHING -
+// no second file, no second download, no cache entry - because it is a CSS
 // transform on the sky layer, and the ground in front is untouched by it, so
 // the same country stands under a sky whose cloud has moved. A field of cloud
 // with no sun, moon or focal object in it (the recipe forbids all three) is
@@ -13396,7 +13396,7 @@ var NO_GROUND_TINT = { dusk: 1, "wet-night": 1, "wet-dusk": 1 };
 // TWO OF THE FOUR INVERT THE LIGHT, and that is a real cost worth stating
 // rather than hiding. Every sky in the set is painted dark at the top and pale
 // toward the bottom, because the bottom is thickening air near a horizon below
-// the frame — measured, they run 85->190 by day and 25->93 at night. /x leaves
+// the frame - measured, they run 85->190 by day and 25->93 at night. /x leaves
 // that alone and only moves the cloud, so it is free. /y and /xy turn it over,
 // and a pale zenith above a dark roof may read as a lid lit from above rather
 // than as a sky. Both are in the pools to be looked at, and they are the first
@@ -13410,7 +13410,7 @@ var SKY_POOL = {
   night: ["night", "night/x"],
   // THE DUSK SKY WAS REPLACED, NOT ADDED TO (rome, 2026-09-08). The one it
   // replaced ran 24 31 40 49 86 from the top of the frame down; this one runs
-  // 21 26 28 28 25 — flat, and half as bright overall. That is a departure from
+  // 21 26 28 28 25 - flat, and half as bright overall. That is a departure from
   // the recipe's rule about the lower edge (thickening pale air toward a horizon
   // below the frame, never a flat wall) and it was judged better on the picture
   // rather than on the rule, which is the right way round.
@@ -13420,7 +13420,7 @@ var SKY_POOL = {
   // down. Dawn still has one, so dawn/y and dawn/xy still invert it.
   //
   // AND THE TWO NO LONGER BORROW EACH OTHER (rome, 2026-09-08). They did, on the
-  // argument that a sky with no sun in it asserts no side of the day — which is
+  // argument that a sky with no sun in it asserts no side of the day - which is
   // still true, and stopped being the point once the new dusk landed. Dawn
   // measures 85 and dusk 25, so half of dawn's pool would have been a sky less
   // than a third as bright as the other half: not variety, a flicker between two
@@ -13445,7 +13445,7 @@ var SKY_POOL = {
   // variety rather than a mirror: same hour, different evening.
   dusk:  ["dusk", "dusk/x", "dusk-2", "dusk-2/x"],
   // One file, right side up and mirrored, and never turned over (rome,
-  // 2026-11-04), the wet hours with it. It never borrows and is never borrowed —
+  // 2026-11-04), the wet hours with it. It never borrows and is never borrowed -
   // an aftermath sky over a midday is the one swap that would still be a lie.
   "after-rain": ["after-rain", "after-rain/x"],
   "wet-night": ["after-rain", "after-rain/x"],
@@ -13455,7 +13455,7 @@ var SKY_POOL = {
   // They were left out of turning entirely, and only because nobody had asked.
   //
   // MIRRORING IS WORTH MORE HERE THAN ANYWHERE ELSE, because unlike the other
-  // five these three have a SUBJECT — a full moon, a blood moon, a corona — and
+  // five these three have a SUBJECT - a full moon, a blood moon, a corona - and
   // /x carries it right across the sky. Every other pool's turns only move cloud
   // about; this one moves the thing you are looking at, and does it without
   // touching the colour, the light or the claim the sky makes about the world.
@@ -13465,7 +13465,7 @@ var SKY_POOL = {
   // top-to-bottom, moon runs 47->95 and eclipse 30->116, so both would hang a
   // pale zenith over a dark horizon and read as a lid. True, and the smaller
   // problem. The bigger one is that flipping drops the SUBJECT to the bottom of
-  // the frame, where the first ridgeline eats it — a moon half-buried in a hill,
+  // the frame, where the first ridgeline eats it - a moon half-buried in a hill,
   // and on the eclipse the sunset band laid across the top of the sky with the
   // corona down in the rocks. Blood is flat enough (8->24) that the light
   // argument does not touch it, and it is still out, because its moon goes down
@@ -13478,7 +13478,7 @@ var SKY_TURN = { x: "scaleX(-1)", y: "scaleY(-1)", xy: "scale(-1, -1)" };
 // WHERE THE GROUND IS IN THIS PARTICULAR PICTURE (rome, 2026-09-08: the mobs in
 // the Dry Corrie were standing on the lake).
 //
-// Creatures are centred on 55% of the frame, and that number is not arbitrary —
+// Creatures are centred on 55% of the frame, and that number is not arbitrary -
 // it is the CAMERA LOCK every plate was generated under, horizon at 55% of the
 // frame height, paired with the STAGE LOCK that reserves the bottom third for
 // ground you can stand a large animal on. Hold both and 55% is right for every
@@ -13487,13 +13487,13 @@ var SKY_TURN = { x: "scaleX(-1)", y: "scaleY(-1)", xy: "scale(-1, -1)" };
 // The two corries hold neither, and they were always going to: a corrie IS a
 // bowl seen from its edge, so the plate looks DOWN across water and the nearest
 // standing ground begins around 72% of the frame. At 55% a big animal's feet
-// land at 76% and just catch the near terrace, which is why this survived — but
+// land at 76% and just catch the near terrace, which is why this survived - but
 // a creature is centred, not stood, so a hill adder's feet land at 58% and it
 // floats over the tarn. The small ones gave it away.
 //
 // So the line is per plate, and only named where the locks were broken. The
 // number is the CENTRE, and feet land at roughly centre + half the creature's
-// height — 21% for the largest thing in the game, which is what caps this at 72
+// height - 21% for the largest thing in the game, which is what caps this at 72
 // rather than 80: at 80 a stag's feet go off the bottom of the frame.
 var MOB_LINE_DEFAULT = 55;
 // EVERY GATE STANDS ITS NOMADS ON THE PAVING (rome, 2026-10-25: a nomad at the
@@ -13513,7 +13513,7 @@ var MOB_FLOOR = { "keep-passage": [14, 86] };
 // ground, as one that fell in a crowd already does (forward * .9).
 var BODIES_AHEAD = { "fort-overworks": 1 };
 // The Back Wall's scree begins at 62% and the Kept Room's floor at 65%, both
-// well below the 55% camera lock — at the default a small creature stands with
+// well below the 55% camera lock - at the default a small creature stands with
 // its feet in the rock face or in the far wall. Same fault the corries had.
 // FOUR MORE READ OFF THE PLATES (rome, 2026-09-09). Every one of these puts
 // its nearest standing ground well under the 55% lock, so a creature centred
@@ -13593,7 +13593,7 @@ var MOB_LINE = {
                  // the biggest thing on the plate reached peat: a creature is
                  // CENTRED on this line, not stood on it, so half its height is
                  // the whole argument. A hill fox is 23vh and put its feet at
-                 // 67%, a gill adder is 19vh and put them at 64% — both of them
+                 // 67%, a gill adder is 19vh and put them at 64% - both of them
                  // standing on open water, which the small ones always give away
                  // first. At 62 the adder lands at 72% and the goat at 78%, and
                  // everything on this ground is on the bank.
@@ -13612,7 +13612,7 @@ var MOB_LINE = {
                  // THE GULLY IS A FLOOR WITH WALLS OVER IT (rome, 2026-09-10).
                  // Its near floor starts around 67% and the walls stand behind
                  // it, so at the default 55 the smallest thing on the plate put
-                 // its feet at 64% — above the floor's near edge, on wall. Four
+                 // its feet at 64% - above the floor's near edge, on wall. Four
                  // points down and the adder lands at 68%, the fox at 71% and
                  // the wolf at 76%, all three on gravel, and nothing has sunk
                  // behind the prose. 62 was tried and is too far: it puts the
@@ -13623,7 +13623,7 @@ var MOB_LINE = {
                  // starts around 67%, so at 55 the wolf reached it and the adder
                  // stood in the water. Five down and all three are on gravel.
                  beck: 60,
-                 // AND THE CRAG IS A WALL WITH A LEDGE AT THE FOOT OF IT — the
+                 // AND THE CRAG IS A WALL WITH A LEDGE AT THE FOOT OF IT - the
                  // one ground in the game whose subject is the thing you CANNOT
                  // stand on. Its floor is the bone-strewn shelf at about 88% and
                  // everything above that is vertical rock, so at 55 all three
@@ -13634,7 +13634,7 @@ var MOB_LINE = {
                  //
                  // IT IS AT THE CAP, WHICH IS THE THING TO KNOW. If this still
                  // reads wrong the answer is not a bigger number, it is a plate
-                 // whose shelf sits higher in frame — there is no line left to
+                 // whose shelf sits higher in frame - there is no line left to
                  // give.
                  crag: 72,
                  // THE FERRY IS A DECK, AND THE DECK IS HALF THE PICTURE. The
@@ -13816,17 +13816,17 @@ var SEAT_ON = {
 // entry of every pool until the world says otherwise.
 var skyRoll = 0;
 // WHICH PICTURE THIS HOUR IS WEARING. The one place the pool is read, so a sky
-// can never be chosen from anywhere else — and it falls through to the hour's
+// can never be chosen from anywhere else - and it falls through to the hour's
 // own name whenever no pool is declared, which is what the other four want.
 // NOT IN ORDER (rome, 2026-09-08). This indexed the pool with the day count
 // directly, so a four-entry hour marched plain, mirrored, flipped, turned, plain
-// — and came back to the same sky every fourth day, which is a pattern a player
+// - and came back to the same sky every fourth day, which is a pattern a player
 // learns without meaning to.
 //
 // It cannot become a real random, though: the one sky over the world is the
 // claim the whole two-layer scheme rests on, and Math.random() in here would
 // give two people standing in the same room two different evenings. So the day
-// count is HASHED instead — the same cheap FNV-1a the plates are picked with.
+// count is HASHED instead - the same cheap FNV-1a the plates are picked with.
 // Every client computes the same answer from the same day, and the sequence has
 // no period short enough to notice. Salted with the hour as well, so day, night,
 // dawn and dusk stop moving in lockstep with each other, and a sky may repeat
@@ -13834,8 +13834,8 @@ var skyRoll = 0;
 // AND FNV-1a ALONE IS NOT ENOUGH TO SHUFFLE WITH. Its low bits track the last
 // characters of the string, so hashing "night:7" and taking it modulo four read
 // the day's last digit almost directly: the first attempt at this produced a
-// permuted cycle rather than a scatter, and day and night — differing only at
-// the START of the string — came out with identical sequences. The murmurhash3
+// permuted cycle rather than a scatter, and day and night - differing only at
+// the START of the string - came out with identical sequences. The murmurhash3
 // finalizer is the standard fix and is four lines: it pushes the high bits down
 // into the low ones so a modulo can see the whole hash.
 function mix32(h) {
@@ -14884,10 +14884,10 @@ var stillness = false;
 try { stillness = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
 // THE SERVER DECIDES WHETHER THERE ARE PICTURES. Until a status frame arrives
 // carrying the grant, this client is a text client and has no view control at
-// all — an unlisted wanderer is not shown a door they cannot open. The grant is
+// all - an unlisted wanderer is not shown a door they cannot open. The grant is
 // mirrored to storage only so the next load can skip the text-mode flash.
 var artAllowed = false;
-// NOT HIDDEN — ABSENT. A hidden row still ships in the HTML of every page the
+// NOT HIDDEN - ABSENT. A hidden row still ships in the HTML of every page the
 // world is served, so anyone who opened the source found a control they were
 // never meant to know about. The row does not exist until the server says it
 // does, and for everybody else there is nothing in the document to find.
@@ -14923,7 +14923,7 @@ function buildViewRow() {
 // real choice a half-second before the server said they were allowed pictures.
 // The setting could never survive a reload because loading destroyed it.
 //
-// So storage is now written in exactly one place — a deliberate click — and
+// So storage is now written in exactly one place - a deliberate click - and
 // nothing the page does on its own can touch it.
 // A NEW WANDERER STARTS IN PICTURES (rome, 2026-10-21). New means no key on
 // this device yet; a wanderer who has played keeps whatever they had, saved
@@ -14941,7 +14941,7 @@ function grantArt() {
   buildViewRow();
   try { localStorage.setItem("nomad_art", "1"); } catch (e) {}
   // No announcement: since pictures opened to everyone (2026-10-01) there is
-  // nothing to unlock, and the toggle simply sits in settings \u203a view.
+  // nothing to unlock, and the toggle simply sits in settings > view.
   applyView();   // and if pictures are what they wanted, they get them now
 }
 
@@ -14968,7 +14968,7 @@ var lastSea = 0;
 // IS THIS ROOM UNDER, AND HAS THE GROUND BEEN SHOT THAT WAY. Returns the "-flood"
 // a plate name takes when both are true and nothing at all when either is not,
 // so a ground with no flood twin goes on painting dry and a dry room goes on
-// painting dry — which is every room outside the crossing.
+// painting dry - which is every room outside the crossing.
 //
 // THE CONDITION HAS TO MATCH TOO. The sea does not care what the weather is
 // doing, but the pictures do: a flood plate exists for the day, the night, the
@@ -15465,7 +15465,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // Weather stays with the visible room until put() commits its replacement.
   // Terrain first, band second: the room's own ground beats its region's.
   // ROOM ART ONLY. The threshold's paintings were never room art: they are oil,
-  // painterly, and each one is a specific somewhere — so a beam walk over open
+  // painterly, and each one is a specific somewhere - so a beam walk over open
   // water was being handed a dusk village in a different MEDIUM entirely. A
   // region with no plates of its own paints bare ground and waits its turn.
   // A PLATE BELONGS TO THE COUNTRY IT WAS PAINTED FOR. The terrain rules were
@@ -15474,14 +15474,14 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // mountain's drain. Scree, gully, snow, cairn, corrie: every one of those is
   // a MOUNTAIN picture, and nowhere else may borrow them however well the words
   // happen to line up. Other bands paint bare ground until they own plates.
-  // The gatehouse belongs to no band — it is the same small warm room at every
-  // door — so it paints wherever it is found rather than waiting for the
+  // The gatehouse belongs to no band - it is the same small warm room at every
+  // door - so it paints wherever it is found rather than waiting for the
   // country outside to have pictures of its own.
   // A gate is asked for by name before anything else, and if it has no plate
-  // yet the terrain it is standing on answers instead — hence the fallthrough
+  // yet the terrain it is standing on answers instead - hence the fallthrough
   // rather than an early return.
   // A SINGULAR ROOM IS ASKED FOR FIRST, before the door it might be and before
-  // the ground it stands on — it is the most specific thing anything can know
+  // the ground it stands on - it is the most specific thing anything can know
   // about where you are. It falls through to both when it has no plate yet.
   var place = (lastPlace && ROOM_PLATE[lastPlace] !== undefined) ? lastPlace : "";
   var gate = lastTerrain.slice(0, 5) === "gate:" ? lastTerrain.slice(5) : "";
@@ -15533,7 +15533,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
     var shut = !!SHELTERED[place];
     var pbase = SKY_BASE[hour] || "day";
     // What the slot shows, which is only ever different from the hour under a
-    // roof in bad weather — there is no rain sky in the game, and a dark room
+    // roof in bad weather - there is no rain sky in the game, and a dark room
     // under a bright noon sky would be the wrong half of the picture.
     var slot = hour;
     // A SEALED ROOM'S SKY NAME IS "in" AT EVERY HOUR (rome, 2026-10-23: the
@@ -15561,7 +15561,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
     // with "day", so this changes nothing anywhere else.
     if (phave.indexOf(" " + pbase + " ") < 0) pbase = ROOM_PLATE[place].split(" ")[0];
     // A TORCH SHOWS WHEREVER THE ROOM IS DARK, which under a roof is not the same
-    // question as which hour it is. TORCH_HOURS answers it outdoors — rain and
+    // question as which hour it is. TORCH_HOURS answers it outdoors - rain and
     // snow are daylit there, whole photographs with their own light in them. But
     // a sheltered room in rain has just resolved to its NIGHT plate, and a room
     // dark enough to be drawn at night is a room a flame belongs in. Outdoors
@@ -15594,7 +15594,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
       scene = "/room-bg/" + stem + "-night.webp";
     }
     tint = (lit || shut || NO_GROUND_TINT[hour] || pbase === hour) ? "" : hour;
-    // A ROOF IS OVER THEM TOO — AND SO IS A HILL. SHELTERED names the rooms with
+    // A ROOF IS OVER THEM TOO - AND SO IS A HILL. SHELTERED names the rooms with
     // a slot in them; it does not name the ones with no opening at all, because
     // until the coast there were none. The salt pool is at the back of a sea
     // cave and the light in there is whatever you carried in, so a creature
@@ -15604,7 +15604,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
     // plates drift: a plate list with no DAY in it IS a place daylight never
     // reaches. That is the same sentence, and the terrain branch below already
     // reasons this way. pbase has resolved to the plate's own first condition by
-    // here, which for a cave is night — so the creature takes t-night and stands
+    // here, which for a cave is night - so the creature takes t-night and stands
     // at brightness .26, a shape in the dark, until a torch says otherwise.
     //
     // AND A ROOM CAN BE DARK OF DAYLIGHT AND STILL BE A LIT ROOM (2026-09-23).
@@ -15612,7 +15612,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
     // the only such places were holes. The fortress is not: its halls are lit by
     // the torches burning in them, the picture shows them burning, and a
     // creature standing in that light was being painted as a shape in the dark.
-    // The plate's own list still answers it and still needs no table — a room
+    // The plate's own list still answers it and still needs no table - a room
     // you must light YOURSELF is the one that has a night-torch plate to do it
     // with. No day and no night-torch is a room that lights itself, and nothing
     // standing in it takes an hour tint.
@@ -15625,24 +15625,24 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   }
   if (!scene && gate && GATE_PLATE[gate] !== undefined) {
     // GROUND WEATHER IS A DIFFERENT PHOTOGRAPH. Night is not the day gone dim,
-    // fog is not a grey wash, rain wets the stone and snow lies on it — none of
+    // fog is not a grey wash, rain wets the stone and snow lies on it - none of
     // those is anything a sky behind a dry daylit scene can do. Five scenes.
     var have = " " + GATE_PLATE[gate] + " ";
-    // The scene this sky wants, or the day scene if it has not been shot yet —
+    // The scene this sky wants, or the day scene if it has not been shot yet -
     // so a gate can land with one photograph and gain the other four later
     // without anything breaking in between.
     var base = SKY_BASE[hour] || "day";
     if (have.indexOf(" " + base + " ") < 0) base = "day";
     // AND A FLAME OF YOUR OWN IS A SIXTH. Only over the night ground, because
-    // that is the only condition it was shot under — and the check is against
+    // that is the only condition it was shot under - and the check is against
     // this door's own list, so one gate can have the torch plate and its
     // neighbour go without.
     var want = (lastTorch && TORCH_HOURS[hour] && have.indexOf(" night-torch ") >= 0) ? "night-torch" : base;
     scene = "/room-bg/gate-" + gate + "-" + want + ".webp";
     // AND A KEYED SCENE MUST ALWAYS GET A SKY. This said so and then did not do
     // it: it asked for the sky of the CONDITION, so a gate with no rain scene
-    // fell back to its day ground — which is cut, and transparent where the sky
-    // was — and then drew nothing behind it, because no rain sky exists. A hole
+    // fell back to its day ground - which is cut, and transparent where the sky
+    // was - and then drew nothing behind it, because no rain sky exists. A hole
     // in the world, every time it rained anywhere a scene was missing. The sky
     // to draw is the condition's when there is one, and otherwise the sky that
     // belongs to the GROUND actually being used.
@@ -15655,7 +15655,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
     }
     // BORROWED GROUND NEEDS BRINGING INTO LINE. The tint used to switch off the
     // moment a real sky was drawn, on the reasoning that the picture already WAS
-    // the weather — true when the scene was painted for this hour, and false
+    // the weather - true when the scene was painted for this hour, and false
     // whenever it was borrowed. Day stone under a dusk sky is still lit for
     // noon, and the eye catches that before it catches anything else.
     lit = want === "night-torch";
@@ -15669,7 +15669,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
     }
     line = MOB_LINE["gate-" + gate] || MOB_LINE_GATE;
     // A TORCH PLATE TAKES NO HOUR CORRECTION, EVER. The correction exists to
-    // relight a ground that was shot under the wrong sky — and a torch plate's
+    // relight a ground that was shot under the wrong sky - and a torch plate's
     // light does not come from the sky. It comes from the flame, and it is the
     // same flame at every hour it is carried, so there is nothing for the hour
     // to put right. Dusk is the case that makes it obvious: t-dusk was written
@@ -15776,7 +15776,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // ...AND A PLATE BORROWED THROUGH PLATE_OF IS THE SAME CASE (rome, 2026-10-25:
   // the Marshal's Lodging black over the siege lines). The Lodging, the Mine
   // Mouth, the Village Smithy and the Cider House are in ROOM_PLATE, so they
-  // read as having a picture of their own — but the picture is the open ground
+  // read as having a picture of their own - but the picture is the open ground
   // outside, cut for a sky, and taking the sky away left the hole black.
   if (lastCovered && place && !SHELTERED[place] && !PLATE_OF[place]) { sky = ""; turn = ""; }
   var precipitation = !singleLayer && scene && !lastCovered && !SHELTERED[place] ? mobHour : "";
@@ -15890,7 +15890,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
       if (typeof skyDrift !== "undefined") skyDrift.show(sky, skyPlan);
       if (typeof skyLife !== "undefined") skyLife.show(sky, lastSky, lastBand, typeof lastBow !== "undefined" ? lastBow : 0);
     }
-    // No overlay on a layered room — the sky is real. The only thing that
+    // No overlay on a layered room - the sky is real. The only thing that
     // changes is how the ground is lit, and that is a filter that respects the cut.
     // A NEW PICTURE TAKES ITS GRADE AT ONCE (rome, 2026-11-05: the blood moon's
     // red faded on as you left the gatehouse and off as you went in). The
@@ -15902,12 +15902,12 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
       void sceneEl.offsetWidth;
       sceneEl.style.transition = "";
     } else sceneEl.className = singleLayer ? singleClass : tint ? "t-" + tint : "";
-    // WHAT IS STANDING THERE IS STANDING IN THE SAME LIGHT — but it does not
+    // WHAT IS STANDING THERE IS STANDING IN THE SAME LIGHT - but it does not
     // take the same class, and sharing one was the bug. The scene's tint is a
     // CORRECTION: it is only set when the ground is borrowed, because a plate
     // photographed for this hour needs nothing done to it. A sprite is never in
     // that position. There is exactly one picture of each creature, lit for day,
-    // and it is borrowed EVERY hour that is not day — so on the night plate,
+    // and it is borrowed EVERY hour that is not day - so on the night plate,
     // where the scene rightly asked for no correction, an owl stood in full
     // daylight on a moonless glacier.
     //
@@ -16909,7 +16909,7 @@ function applyView(stepping) {
   // floor of the picture is a different number either side of this line. After
   // a frame, because none of it has been laid out yet.
   requestAnimationFrame(fitPicture);
-  // The button reads the CHOICE, not the compromise — otherwise it would say
+  // The button reads the CHOICE, not the compromise - otherwise it would say
   // "text" back to someone who had just asked for pictures and was waiting.
   if (viewBtn) {
     viewBtn.textContent = viewWant === "image" && artAllowed && roomBare ? "text (no picture here)" : viewWant;
@@ -16921,7 +16921,7 @@ function applyView(stepping) {
   else paintMobs(null);
   runAnims();   // a hidden strip must not keep a timer alive
   // The strip changes height under the text, so put the newest line back on
-  // the floor of it — switching view must never lose your place in a fight.
+  // the floor of it - switching view must never lose your place in a fight.
   if (typeof log !== "undefined" && log) log.scrollTop = log.scrollHeight;
 }
 // The ONLY thing that writes the preference: somebody clicking the control.
@@ -16942,16 +16942,16 @@ applyView();
 // are a fraction of the viewport and they are the ONLY thing keeping a stoat
 // from arriving the size of a wolf.
 // ONE DIAL FOR THE WHOLE MENAGERIE (rome, 2026-09-06: most of them are too
-// small). The table below is a set of RELATIONSHIPS, not a set of sizes — a man
+// small). The table below is a set of RELATIONSHIPS, not a set of sizes - a man
 // stands at 22, so the hind above him is genuinely taller at the shoulder and
-// the stoat below comes to your shin — and re-typing thirty numbers to make
+// the stoat below comes to your shin - and re-typing thirty numbers to make
 // them all bigger would throw every one of those away. So the numbers stay as
 // written and this multiplies them at paint time. Change this line, not the
 // table; the table is the drawing, this is how close you are standing.
 //
 // WHAT SETS THE CEILING: a room paints everything in it (chips.ts, ROOM_DRAWN), and
 // the row gives way rather than clipping now (see #mobs img), so this is chosen for
-// the COMMON case — one or two creatures — instead of the worst one. A crowd on a
+// the COMMON case - one or two creatures - instead of the worst one. A crowd on a
 // narrow screen scales itself down from here.
 // HOW BIG A CREATURE IS ON SCREEN.
 //
@@ -16976,14 +16976,14 @@ applyView();
 // THAT USED TO BE THE TEXT LINE EXACTLY. The closed prose strip was a quarter of
 // the column, so it began at 75% and he stood on it with the whole picture above
 // him his. The strip is a third now (rome, 2026-09-09) and begins at 67%, so the
-// bottom 9vh of a standing man — about a fifth of him, feet and shins — is behind
+// bottom 9vh of a standing man - about a fifth of him, feet and shins - is behind
 // the prose. Written down because 42 was CHOSEN for the old coincidence and the
 // note claiming it still held would otherwise be a lie in the one place someone
 // would go looking before re-tuning the curve.
 //
 // It is not a defect: the gradient is near-clear at its top edge, and a figure
 // whose feet run under the words reads as standing IN the room rather than in
-// front of it. Restoring the old exactness is possible and neither way is free —
+// front of it. Restoring the old exactness is possible and neither way is free -
 // the horizon would have to come up from 55% to 46%, which desyncs the creatures
 // from the horizon the plates are actually photographed to, or MAN_VH would have
 // to drop from 42 to 24, which shrinks the whole roster back past where the two
@@ -16992,7 +16992,7 @@ applyView();
 // stood on a line" works for the other forty.
 // (The unit is vh: a share of the WINDOW, which is what the picture fills. It
 // spent a day as cqh, measured against a box the picture had to itself, and the
-// box is gone — it cost more of the plate than it was worth.)
+// box is gone - it cost more of the plate than it was worth.)
 var MAN_VH = 42;
 // 0.85 -> 0.65 -> 0.45 (rome, 2026-09-09: twice, the small ones are too small). P is the amount
 // of squeeze and it works from the anchor outwards, so lowering it moves the two
@@ -17009,7 +17009,7 @@ var MAN_VH = 42;
 // wolf at 34.9 and a hind at 39.2, and the ladder between a small animal, a
 // middling one and a big one stops being readable. 0.45 still has that ladder. Worth knowing that it is the SAME number doing both: the curve has
 // one dial and you cannot raise the small end without lowering the big one.
-// Everything here is further from life-size than it was, and deliberately so —
+// Everything here is further from life-size than it was, and deliberately so -
 // see the note above. A stoat you cannot see is not more realistic, it is absent.
 var MOB_P = 0.45;
 var MOB_K = 42 / Math.pow(22, MOB_P);
@@ -17050,7 +17050,7 @@ var MOB_SPRITE = {
   // was 24 against the man's 22, which said a deer stands taller than a person,
   // and on screen it plainly did. A hind is about 1.2m at the shoulder and 1.45m
   // with its head up. It is 18. Twenty of the twenty-six were wrong the same
-  // way — everything four-legged and everything with feathers was drifting up
+  // way - everything four-legged and everything with feathers was drifting up
   // toward human size, because eyeballing a sprite in isolation always does
   // that. Derive, do not adjust: if one of these looks wrong, change the METRES
   // in the comment and recompute, so the animals stay right relative to each
@@ -17061,14 +17061,14 @@ var MOB_SPRITE = {
   // THE ONE DELIBERATE EXCEPTION TO THE METRE RULE, corrected once (rome,
   // 2026-09-08: the milker was much larger than the herd). She is crouched at
   // her pail, and a crouched adult is ~1.3m to the crown, which converts to 16.
-  // This was set to 20 instead — sized as the person rather than the posture —
+  // This was set to 20 instead - sized as the person rather than the posture -
   // on the argument that A VIEWER READS THE HEAD FIRST, there being no shared
   // ground line in this row to read a posture against (the sprites are centred
   // on the horizon, not stood on a line).
   //
   // The principle was right and the correction was its opposite. Sizing her by
   // the height a STANDING woman would have, while the art shows her folded into
-  // about 0.6 of that, inflates everything about her by the same factor — and
+  // about 0.6 of that, inflates everything about her by the same factor - and
   // the first thing it inflates is the head. Measured: at 20 her head came out
   // 1.88x the herdsman's. She did not read as a woman crouching, she read as a
   // giant crouching, which is a worse failure than the one being avoided.
@@ -17076,7 +17076,7 @@ var MOB_SPRITE = {
   // So she is head-matched, and to the BUTTER WIFE rather than to the herdsman:
   // he is drawn long and lanky with a notably small head, and she is the second
   // standing human here and the ordinary build of the two. At 13 their heads
-  // measure 7.32 and 7.66 — the same woman, one of them kneeling. That lands her
+  // measure 7.32 and 7.66 - the same woman, one of them kneeling. That lands her
   // at 0.64 of a standing man, which is a person on her haunches with her back
   // straight, and it is still well clear of reading as a child.
   //
@@ -17091,7 +17091,7 @@ var MOB_SPRITE = {
   //                                able to see that without being told.
   // ---- the big animals -------------------------------------------------------
   "cave-lion": 19,         // 1.50  the size of a pony, and it is head-up here
-  "red-hind": 18,          // 1.45  1.2m at the shoulder — SHORTER than the man
+  "red-hind": 18,          // 1.45  1.2m at the shoulder - SHORTER than the man
   "bone-breaker": 14,      // 1.15  a lammergeier stood on the ground
   "brooding-vulture": 19,  // 1.10
   "hill-wolf": 13,         // 1.05  a wolf is chest-high on a man, not eye-high
@@ -17129,11 +17129,11 @@ var MOB_SPRITE = {
   "the-blue-fox": 6,          // 0.50
   "the-bone-dropper": 14,     // 1.15
   // 20 IS RIGHT, THE NOTE THAT WAS HERE WAS NOT. It read "sized to read like the
-  // milker, seated at her churn" — the exception that was corrected on
+  // milker, seated at her churn" - the exception that was corrected on
   // 2026-09-08. It does not apply to her: the DESCRIPTION has her sitting at the
   // churn and the ART has her standing with a pail, so she needs no exception at
   // all. 20 is the plain metre rule for a woman on her feet, and her head
-  // measures 7.66vh against the crouched milker's 7.32 — the same build.
+  // measures 7.66vh against the crouched milker's 7.32 - the same build.
   "the-butter-wife": 28,      // 1.60  a woman standing. Sized like anything else.
   "the-dancer": 5,            // 0.25
   "the-last-dog": 12,         // a lymer's size (rome, 2026-10-24: the dogs read small); its sheet draws it small in the cell
@@ -17214,7 +17214,7 @@ var MOB_SPRITE = {
   // The eyrie holder's own line is that it stands as tall as a man, so it does:
   // the same 22, and what makes it enormous is that it is a BIRD at that height.
   "eyrie-holder": 22,      // 1.75
-  // And the one thing on the hill that is one of one — twice the height of a
+  // And the one thing on the hill that is one of one - twice the height of a
   // standing man and half again as wide, which on any window is most of what
   // you can see. There is no version of meeting this that fits beside a hare.
   "the-drake": 44,         // 3.50
@@ -17418,7 +17418,7 @@ var MOB_SPRITE = {
 // of behaviour rather than a loop: an animal mostly holds still, and now and then
 // it does something. So the frames are named in two groups. IDLE is what it does
 // almost all of the time and cycles slowly. ACT is the thing it occasionally
-// breaks into — for an adder, tightening and striking and drawing back — played
+// breaks into - for an adder, tightening and striking and drawing back - played
 // once, start to finish, and then it settles again.
 //
 // Cycling all six would have every snake in the world striking every three
@@ -17644,7 +17644,7 @@ var MOB_ANIM = {
 };
 // Straight from the studies' viewer, and worth keeping as the numbers they are.
 // Which of the drawn poses read as an animal at rest rather than an animal
-// doing something — the one it cuts to between breaths.
+// doing something - the one it cuts to between breaths.
 // "alert" IS NOT IN HERE, AND THAT IS THE WHOLE POINT (2026-09-13). It used to
 // be, and it sits at the head of WATCH_POSES, so any creature whose only spare
 // frame was an alert used the SAME picture for idling and for having decided
@@ -17685,8 +17685,8 @@ var CALM_POSES = ["bask","listen","watch","hold-ground",
   "reach-up", // the sloth (mig 321), sitting up and pulling a branch down to eat: the sloth at rest
   "stand-ground","hold-warm-ground","keep-the-line","inspect-upright",
   // THE VARIANTS' OWN POSES, which were drawn and shipped and never named here
-  // (2026-09-09). Every rare form on the hill is six frames — idle, its own
-  // pose, two of gait, a blow and a death — and the second slot is the one this
+  // (2026-09-09). Every rare form on the hill is six frames - idle, its own
+  // pose, two of gait, a blow and a death - and the second slot is the one this
   // list reads. The common forms all have theirs in it: a fold dog rests, an
   // ermine goes up on its hind legs, a herdsman keeps the line, the butter wife
   // listens. The variants were drawn with something better in that same slot and
@@ -17698,14 +17698,14 @@ var CALM_POSES = ["bask","listen","watch","hold-ground",
   "call-uphill",    // the last dog, still calling for people who are not coming
   // AND THE CROSSING'S DEAD, WHICH IS THE SAME LESSON AT NINE TIMES THE SIZE
   // (2026-09-13). The region's whole idea is that these people drowned and the
-  // shift did not end, so the pose in slot two IS the creature — a warden who
+  // shift did not end, so the pose in slot two IS the creature - a warden who
   // never cuts his tally is just a wet man standing in the road. Every one of
   // them was drawn, shipped in the strip, and unreachable, because a name this
   // list does not know can only ever be selected on the ROOTED path and eight of
   // the nine have a walk.
   //
   // They are all CALM rather than WATCH: this is work, not a decision about you.
-  // The one that is a decision — the fowler coming up out of the turf — is in
+  // The one that is a decision - the fowler coming up out of the turf - is in
   // WATCH_POSES below with the one who stayed, for exactly that reason.
   "cut-the-stick",      // the tide warden, notching the tally at every milestone
   "read-the-water",     // the pilot, sighting a channel that stopped existing
@@ -17993,7 +17993,7 @@ function paintMobs(ids, doing, dead) {
   var list = [];
   if (viewMode === "image" && ids && ids.length) {
     // EACH SPRITE CARRIES WHERE IT CAME FROM. The server sends one state per
-    // creature in this list, so a sprite has to remember its own slot in it —
+    // creature in this list, so a sprite has to remember its own slot in it -
     // the row is about to be sorted by size and dealt out from the middle, and
     // after that position in the row says nothing about position on the wire.
     for (var i = 0; i < ids.length; i++) if (MOB_SPRITE[ids[i]] && MOB_ANIM[ids[i]]) list.push({ id: ids[i], idx: i });
@@ -18142,7 +18142,7 @@ function paintMobs(ids, doing, dead) {
     // man and then stops being: at 75.7vh the drake's feet land at 93% with
     // eighteen points of it behind the text, and a bigger sprite only buries
     // more. So anything TALLER than a man grows upward out of his line instead
-    // of downward past it — its feet stay where his are and its head goes up,
+    // of downward past it - its feet stay where his are and its head goes up,
     // which is also how you would actually meet the thing. Everything at or
     // under 42vh gets zero and is untouched.
     // Expressed as a fraction of the element's OWN height, because that is what
@@ -18168,8 +18168,8 @@ function paintMobs(ids, doing, dead) {
     if (lift) el.style.transform = "translateY(" + (-lift * 100).toFixed(1) + "%)";
     // WIDTH IS STATED, NOT DERIVED. A strip window only shows one clean frame
     // while its box is exactly one frame's shape: background-size is n*100% wide,
-    // so if anything moves the width — flex shrinking it, an aspect-ratio the
-    // layout declines to honour — every frame is squeezed or pulled and the whole
+    // so if anything moves the width - flex shrinking it, an aspect-ratio the
+    // layout declines to honour - every frame is squeezed or pulled and the whole
     // row stretches. So the width is computed here from the same height the table
     // gave, and the element is told not to flex at all.
     el.style.width = boxPct(vh * spec.aspect);
@@ -18193,7 +18193,7 @@ function paintMobs(ids, doing, dead) {
     el.style.backgroundPositionX = "0%";
     mobsEl.appendChild(el);
     // What this creature can do while you stand there: the calm pose it cuts to
-    // between breaths, and — for one with neither a gait nor wings — the poses it
+    // between breaths, and - for one with neither a gait nor wings - the poses it
     // works through in place.
     // EVERY CALM POSE IT WAS DRAWN WITH, not the first one found - the same fix
     // the strikes list below already carries, and the same bug (2026-09-21).
@@ -18216,7 +18216,7 @@ function paintMobs(ids, doing, dead) {
     // EVERY BLOW IT WAS DRAWN WITH, not the first one found. This broke on the
     // first match and kept a single frame, which is right for forty-one of the
     // forty-three: they have "attack" and nothing else. The two drakes have
-    // three — bite, sweep and breath — so the break made the other two
+    // three - bite, sweep and breath - so the break made the other two
     // unreachable by construction, sitting unused in the most expensive sheet
     // in the game since the day it shipped.
     var strikes = [];
@@ -18234,7 +18234,7 @@ function paintMobs(ids, doing, dead) {
     if (typeof WATCH_AS !== "undefined" && WATCH_AS[id] && spec.f[WATCH_AS[id]] !== undefined) watch = WATCH_AS[id];
     // THE POSE IT EATS IN, which is not always called "feed". The fed beat used
     // to name that frame literally, so an animal drawn with its head down in the
-    // ground could be sent the signal and had nothing to answer it with — and
+    // ground could be sent the signal and had nothing to answer it with - and
     // every grazer in the game is exactly that animal. Read like every other
     // pose: a preference list, so the art's own word for eating is enough.
     // BOTH OF THEM, because the two are different acts. This took the first and
@@ -18525,7 +18525,7 @@ function applyState(doing) {
 // sprites are ever on screen, and a single interval that walks them costs
 // nothing and keeps them from drifting into lockstep with each other.
 // It runs only while there is something animated to run, and stops dead in text
-// mode — a hidden strip must not keep a timer alive.
+// mode - a hidden strip must not keep a timer alive.
 // THE DRIVER, ported from the pose studies' viewer. A creature holds its idle
 // pose and breathes; every so often it travels - walkers alternate their two
 // gait poses and sway, birds beat up and down and rise - and then it settles.
@@ -18644,8 +18644,8 @@ function poseAt(a, now) {
       var woundUp = f.swing !== undefined && blow === "attack";
       var gatherTo = woundUp ? 0.45 : 0.20, blowTo = woundUp ? 0.75 : 0.58;
       // A BREATH IS NOT A BITE AND MUST NOT BE TIMED LIKE ONE. The windup is the
-      // whole of what makes it frightening — the chest drawing up and swelling
-      // before anything comes out — and the drakes were drawn a frame for
+      // whole of what makes it frightening - the chest drawing up and swelling
+      // before anything comes out - and the drakes were drawn a frame for
       // exactly that. So the gather runs twice as long and is spent on "inhale"
       // rather than on the watch pose, the release runs longer than a lunge, and
       // the body swells into it and empties instead of driving forward. Nothing
@@ -18687,7 +18687,7 @@ function poseAt(a, now) {
         // pose in the set whose name says which instant it is for: the adder
         // gathering itself back into the coil after the strike. The brooding
         // vulture already showed it, because with no alert and no watch drawn
-        // it wins WATCH_POSES by default — and that accident was the only
+        // it wins WATCH_POSES by default - and that accident was the only
         // reason the frame was ever on screen. The three adders each have an
         // alert or a watch that beats it in that list, so all three struck and
         // then snapped straight back to a head-up pose they were not drawn
@@ -18762,7 +18762,7 @@ function poseAt(a, now) {
     // Going, and going away: the gait at speed, shrinking as it leaves.
     // AND ONE OF THEM LEAVES WITH SOMETHING IN ITS MOUTH (2026-09-09). The
     // raiding fox was drawn going off with what it came for, which is the whole
-    // of the difference between it and the hill fox it is a variant of — and no
+    // of the difference between it and the hill fox it is a variant of - and no
     // state the wire can report ever reached the frame. It holds for the first
     // stride only and then the gait takes over, because a held picture stops
     // reading as flight about half a second in. Nothing else owns the frame, so
@@ -18842,7 +18842,7 @@ function poseAt(a, now) {
         name = "glide"; air = lift; x = Math.sin(t * 1.2) * SWAY * 0.6;
       } else if (f.dive !== undefined && uf < 0.84) {
         // AND IT DOES NOT DRIFT DOWN. A thing that hunts from the air comes off
-        // the glide in a stoop — wings back, head down, and fast — and puts them
+        // the glide in a stoop - wings back, head down, and fast - and puts them
         // out to land only at the end of it. Two frames the drakes carried and
         // never used, and between them they turn a flat circuit into a flight.
         name = "dive";
@@ -18946,7 +18946,7 @@ function runAnims() {
 }
 // ONE-SHOT COMBAT POSES. attack holds for the first two thirds of its beat and
 // lunges through a half-sine; hit keeps the idle pose and shudders, a decaying
-// wobble in both position and rotation — both taken from the studies' viewer,
+// wobble in both position and rotation - both taken from the studies' viewer,
 // which is where they were designed. A creature with no attack frame drawn just
 // keeps doing what it was doing.
 var ATTACK_S = 1.7, HIT_S = 0.9, DEATH_S = 1.1, FEED_S = 2.4;
@@ -18982,7 +18982,7 @@ var HIT_AS = { "hill-wolf": "alert" };
 // shows only when it calls (the server's alarm pose).
 var WATCH_AS = { "capercaillie": "idle", "grey-heron": "idle" }; // the heron's first match was its call too
 // WHAT EATING LOOKS LIKE. Separate from CALM_POSES on purpose: this one answers
-// an EVENT — the world says this animal just ate — so nothing shadows it. A
+// an EVENT - the world says this animal just ate - so nothing shadows it. A
 // grazer that also sleeps still shows the sleep as its idle alternate and the
 // graze at the moment it feeds, which are two different questions and were
 // being answered by one list.
@@ -18995,7 +18995,7 @@ var EAT_POSES = ["feed", "graze"];
 // something, which is this list's whole subject. He has no other pose in here,
 // so before now his every hunt, fight and windup was drawn on the bare idle.
 // AND THE FOWLER IS THE SAME CASE, ARRIVING FROM THE COAST. He is drawn flat on
-// his face in the turf under a hood of sacking, and that IS his idle — the whole
+// his face in the turf under a hood of sacking, and that IS his idle - the whole
 // creature is that you did not see him. So the second thing he was drawn doing
 // is him coming up off the ground onto one knee with both hands going to the
 // pole beside him, which is not a breath he fills, it is the moment he has
@@ -19275,7 +19275,7 @@ function setLogBig(on) {
   // (interrupted by a second click, or a reduced-motion setting that skips it).
   setTimeout(fitPicture, 420);
   if (logGrip) {
-    logGrip.textContent = logBig ? "\u25bc" : "\u25b2";
+    logGrip.textContent = logBig ? "\\u25bc" : "\\u25b2";
     logGrip.setAttribute("aria-expanded", logBig ? "true" : "false");
     logGrip.title = logBig ? "less of the log" : "more of the log";
   }
@@ -19311,13 +19311,13 @@ if (typeof log !== "undefined" && log && log.addEventListener) {
 }
 
 // HOW HARD THE SCRIM PRESSES, per painting. The gradient below is weakest at
-// 45% height \u2014 which is exactly where the title and the line sit \u2014 and one
+// 45% height - which is exactly where the title and the line sit - and one
 // setting cannot serve eight pictures that range from a torchlit corridor to
 // an open dusk sky. Measured mean luma of the band the copy lands in: torch 4,
 // hound 9, rain 11, warrens 13, wood 20, gatehouse 21, bellcote 30, and the
 // holdings ONE HUNDRED AND TEN. On the dark ones a heavier scrim would be
 // invisible; on that one, .15 left the line unreadable. Anything absent takes
-// the default. Darkening the painting itself was the wrong lever \u2014 it took
+// the default. Darkening the painting itself was the wrong lever - it took
 // the village down to silhouette to fix the sky.
 var THR_DIM = { holdings: ".55", bellcote: ".28", drake: ".25" };
 var THR_SCENES = { torch: "center 65%", warrens: "40% 60%", hound: "center 55%", rain: "center 45%", bellcote: "35% 45%", wood: "center 45%", holdings: "20% 60%", drake: "35% 65%" };
@@ -19334,25 +19334,25 @@ thrImg.onload = function () {
 };
 // THE VERSION STAMP BUSTS THE CACHE, and it is not optional. Both image routes answer with
 // "immutable", which promises the browser the bytes at that URL will never
-// change \u2014 so a browser that has seen a scene once keeps it for a YEAR and
+// change - so a browser that has seen a scene once keeps it for a YEAR and
 // will not revalidate, hard reload included. Repaint a scene in place and only
 // brand-new visitors ever see it. Bump CARD_V whenever a door or card plate
 // is replaced (the manifest icons have done this with ?v= since they shipped).
 thrImg.src = "/door-bg/" + thrPick + ".jpg?v=" + CARD_V;
 if (thrKnown && stored) thrEnter.textContent = "enter as " + thrKnown;
 
-// THE DOOR'S MUSIC — grim and hollow, played live by oscillators (no file,
-// no loop point). A constant low pedal on A; over it, bare open fifths — no
-// thirds, no hope — walk a Phrygian line: A, B-flat, A, G. The half-step
+// THE DOOR'S MUSIC - grim and hollow, played live by oscillators (no file,
+// no loop point). A constant low pedal on A; over it, bare open fifths - no
+// thirds, no hope - walk a Phrygian line: A, B-flat, A, G. The half-step
 // grinding against the pedal is the dread. No melody: only a dead bell,
 // tolling now and then on the root or its fifth. Browsers refuse audio
 // before a gesture, so it starts at the page's first touch; the enter click
 // hands it a long fade through the door. A saved sound-off is silence here.
-// thrOut is the LAST node before the speakers and NOTHING modulates it — see
+// thrOut is the LAST node before the speakers and NOTHING modulates it - see
 // thrMusicStart for why that matters. thrMaster carries the LFO; thrOut is the
 // only handle that can actually reach silence.
 var thrCtx = null, thrMaster = null, thrOut = null, thrTimers = [], thrFading = [];
-var THR_STEPS = [110, 116.54, 110, 98]; // A, B-flat (the rub), A, G — and around again
+var THR_STEPS = [110, 116.54, 110, 98]; // A, B-flat (the rub), A, G - and around again
 function thrMusicStart() {
   if (thrCtx || crossed) return;
   if (localStorage.getItem("nomad_sound") === "0") return;
@@ -19362,7 +19362,7 @@ function thrMusicStart() {
   var t0 = c.currentTime;
   // A CLEAN LAST NODE. The tremor below connects an oscillator INTO
   // thrMaster.gain, and an audio-rate connection to an AudioParam is SUMMED
-  // with the param's own value — so ramping thrMaster.gain to zero still leaves
+  // with the param's own value - so ramping thrMaster.gain to zero still leaves
   // the LFO swinging +/-0.02 through it. That is why the fade-outs did not
   // silence anything and the refresh still popped (rome, 2026-08-07). thrOut
   // hangs below the master with nothing modulating it, so it is the one handle
@@ -19391,7 +19391,7 @@ function thrMusicStart() {
     pg.gain.exponentialRampToValueAtTime(i ? 0.032 : 0.07, t0 + 2);
     po.connect(pg); pg.connect(lp); po.start();
   }
-  // A slow tremor under it all — the ground is not quite still.
+  // A slow tremor under it all - the ground is not quite still.
   var lfo = c.createOscillator(); lfo.frequency.value = 0.06;
   var lg = c.createGain(); lg.gain.value = 0.02;
   lfo.connect(lg); lg.connect(thrMaster.gain); lfo.start();
@@ -19421,7 +19421,7 @@ function thrMusicStart() {
     }
     thrTimers.push(setTimeout(playStep, 12000));
   };
-  // The toll: a dead bell, inharmonic and long to die — a funeral sound,
+  // The toll: a dead bell, inharmonic and long to die - a funeral sound,
   // never a melody.
   var playToll = function () {
     if (!thrCtx) return;
@@ -19474,7 +19474,7 @@ function thrMusicStop(immediate) {
     if (t < 1.5) m.gain.exponentialRampToValueAtTime(0.07, t + 1.2);
     m.gain.exponentialRampToValueAtTime(0.0001, t + 7);
     // The master's exponential can only ever approach zero, and the LFO summed
-    // into it keeps swinging regardless — so the last half second is taken on
+    // into it keeps swinging regardless - so the last half second is taken on
     // the CLEAN node, linearly, all the way to true silence. Without this the
     // close() below cut a live waveform and popped on the way through the door.
     if (out) {
@@ -19490,14 +19490,14 @@ document.addEventListener("keydown", thrMusicStart, true);
 
 // THE REFRESH POP (rome, 2026-08-07: "I refresh the page and then the speakers
 // pop"). Nothing here ever handled the page going away, so a reload tore the
-// audio graph down mid-waveform — the drone and the heartbeat were both still
-// sounding — and the device got a step change straight to zero.
+// audio graph down mid-waveform - the drone and the heartbeat were both still
+// sounding - and the device got a step change straight to zero.
 //
 // A very fast ramp fixes it. The audio thread renders in 128-sample quanta
 // (under 3ms), so a 40ms ramp is silent long before the page is destroyed, and
 // unlike close() it never cuts a cycle in half. We deliberately do NOT close
 // the contexts: close() is itself an abrupt stop, and a context on a dying page
-// is collected anyway — silent.
+// is collected anyway - silent.
 //
 // pagehide, not beforeunload: it fires for the bfcache and for tab-close on
 // mobile Safari, which beforeunload does not.
@@ -19546,7 +19546,7 @@ function thrCrown() {
   return svg;
 }
 // Ten to a page, and the page index is per board so the two columns move
-// independently. RANK IS ABSOLUTE, never the row's position on the page — the
+// independently. RANK IS ABSOLUTE, never the row's position on the page - the
 // crown and the medals belong to the top of the BOARD, and page two must not
 // grow a second first place.
 var RECK_PAGE = 10;
@@ -19649,7 +19649,7 @@ document.addEventListener("keydown", function (e) {
   if (e.key === "Escape" && reckm.classList.contains("open")) { e.stopPropagation(); reckClose(); }
 }, true);
 // The guide is plain markup in the stack now, visible from the first paint. It
-// waits on no fetch and no boards — the door being empty is precisely when
+// waits on no fetch and no boards - the door being empty is precisely when
 // somebody wants to know how any of this works.
 thrWorld();
 
@@ -19685,7 +19685,7 @@ function bootReadout(done, waitForWorld) {
     var lines = [];
     var add = function (cls, text, ms, ticks) { lines.push({ cls: cls, text: text, ms: ms, ticks: ticks || 0 }); };
     add("dim", "NOMAD/0 \u00b7 door controller \u00b7 rev " + (BUILD.indexOf("__") === 0 ? "local" : BUILD), 380);
-    add("dim", "booting \u2026", 380);
+    add("dim", "booting \\u2026", 380);
     add("gap", "", 120);
     add("", row("world", "RUNNING", "(it does not boot. it was never off.)"), 430, 5);
     if (w) {
@@ -19715,11 +19715,11 @@ function bootReadout(done, waitForWorld) {
       add("", "> no key in this browser.", 480, 6);
       return lines;
     } else if (thrKnown) {
-      add("", "> key detected \u2026 " + thrKnown + ".", 480, 7);
-      add("", "> account lookup \u2026 none needed. the key is the account.", 520, 8);
+      add("", "> key detected \\u2026 " + thrKnown + ".", 480, 7);
+      add("", "> account lookup \\u2026 none needed. the key is the account.", 520, 8);
     } else {
       add("", "> new key detected.", 480, 6);
-      add("", "> minting visitor \u2026 done. it is you.", 520, 7);
+      add("", "> minting visitor \\u2026 done. it is you.", 520, 7);
       // a new key gets the rules, as the promo gave them (rome, 2026-11-15)
       add("gap", "", 120);
       add("dim", "rules.txt (complete):", 420);
@@ -19809,7 +19809,7 @@ function crossThreshold() {
   // walk is practice, and it opens the door itself when it ends.
   bootReadout(function () {
     if (doorMenu) { doorMenuStart(); return; }
-    print("— you feel keys in your pocket. tap your name, top right, to see them —", "sys");
+    print("\\u2014 you feel keys in your pocket. tap your name, top right, to see them \\u2014", "sys");
     if (guideFresh) guideStart();
   }, !guideFresh && !doorMenu);
   if (!phoneControls()) cmd.focus();
@@ -20082,11 +20082,11 @@ async function doorSaveNow() {
   }
 }
 
-// THE FIRST WALK: five lessons with readable scrollback in the log — where this game's
-// teaching belongs — each one explaining a real system, each advancing only
+// THE FIRST WALK: five lessons with readable scrollback in the log - where this game's
+// teaching belongs - each one explaining a real system, each advancing only
 // when you DO the thing it asked. Auto-runs once for a freshly minted key;
 // 'tutorial' replays it for anyone; 'tutorial off' ends it. The lessons
-// teach the typed language — chips send the same words, so a tap counts,
+// teach the typed language - chips send the same words, so a tap counts,
 // but nothing here depends on chips existing at all.
 var guideFresh = newcomer && !localStorage.getItem("nomad_guided");
 var GUIDE_LESSONS = [
@@ -20223,7 +20223,7 @@ function guideCommand(text) {
   }
   var expected = guideAt < GUIDE_LESSONS.length && GUIDE_LESSONS[guideAt].re;
   if (expected && expected.test(lower) && (guideAt !== 2 || lower === "go north")) {
-    print("Practice: " + text + " — nothing sent to the live dungeon.", "sys guide-step");
+    print("Practice: " + text + " \\u2014 nothing sent to the live dungeon.", "sys guide-step");
     guideNotice(text);
   } else {
     print("Follow the current lesson above, or type 'tutorial off' to enter the live dungeon.", "sys guide-step");

@@ -94,6 +94,7 @@ import {
   HARMONICA_ID, HARMONICA_TUNES, HARMONICA_WAKE, DROVER_HARMONICA_ID, DROVER_TUNES,
   STEEL_FIGHTERS, materialOf,
 } from "./zone-data";
+import * as gateWorks from "./works";
 import { gatehouseFeed, inStock, throughTheDoor, worksBar, boxToHand, benchStore } from "./gate";
 
 // The old word. Nothing happens — but the dungeon heard you ask.
@@ -978,7 +979,7 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   // bedrock). Only the head word of the room's own close look, and only where the
   // room's words name it; every other word still finds the floor first.
   if (!blind && !house) {
-    const works = bridge.look(z, session.roomId, arg); // the bridge, and the yard its timber is stacked in, as they stand now
+    const works = bridge.look(z, session.roomId, arg) ?? gateWorks.look(z, session.roomId, arg); // the bridge, and the yard its timber is stacked in, as they stand now; and a boarded gate
     if (works) return z.send(session, works, "lore");
     const want = arg.trim().toLowerCase().replace(/^(the|a|an)\s+/, "");
     const own = detail.ROOM_FEATURES[session.roomId] ?? {};
@@ -4203,7 +4204,7 @@ export async function cmdFeed(z: ZoneDO, session: Session, arg: string): Promise
     z.ground.set(session.roomId, floor);
     z.stampFresh(session.roomId, id);
     const rolled = z.rollTraits(world.itemTemplates.get(id)!);
-    floorstamp.lay(z, id, session.roomId, { // a nest piece is a carried piece — scavenged (its own stamp, B26)
+    floorstamp.lay(z, id, session.roomId, { // a nest piece is a carried piece - scavenged (its own stamp, B26)
       c: world.itemTemplates.get(id)?.slot !== "" ? rollGearCondition("weapon", false) : undefined, r: rolled || undefined,
     });
     const shown = cap(z.floorLootName(id, session.roomId));

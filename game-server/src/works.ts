@@ -59,8 +59,10 @@
 // last one open. Both are computed against the graph as it is, not as it was.
 import * as chronicle from "./chronicle";
 import type { ZoneDO } from "./zone";
+import type { Session } from "./zone-types";
 import type { World } from "./world";
 import {
+  IRON_ID, WOOD_ID, WORKS_WOOD_MS, WORKS_IRON_MS,
   WORKS_GAP_MIN_MS, WORKS_GAP_MAX_MS, WORKS_LEN_MIN_MS, WORKS_LEN_MAX_MS,
   WORKS_MAX_SHUT, WORKS_SECOND_ODDS, SURFACE_BANDS,
   WORKS_WEAR_MS, WORKS_WEAR_WEIGHT, WORKS_WATER_REACH, WORKS_WEAR_WATCH_MS, WORKS_WEAR_RESTAMP_MS, WORKS_WEAR_WORDS, SEA_ROOMS, HARD_FROST,
@@ -68,6 +70,9 @@ import {
 } from "./zone-data";
 import * as events from "./events";
 import { randInt, chance } from "./rng";
+import * as bridge from "./bridge";
+import * as country from "./country";
+import * as settle from "./settle";
 
 // ── Measuring the map ────────────────────────────────────────────────────────
 
@@ -251,8 +256,59 @@ export function worksRefusal(): string {
 }
 
 /** The line a shut gate room carries in its description. */
-export function worksBlurb(): string {
-  return "The gatehouse door is planked over and boarded, and there is a board nailed to it: WORKS. Nothing behind it is open to you.";
+export function worksBlurb(z: ZoneDO, gate: string): string {
+  const brought = country.hands(z, handsAt(gate)).length;
+  return "The gatehouse door is planked over and boarded, and there is a board nailed to it: WORKS. Nothing behind it is open to you."
+    + (brought ? " A trestle stands beside it with cut timber on it, and names chalked along the edge." : " A trestle stands beside it with nothing on it but sawdust, and a man sitting on the end, waiting for timber.");
+}
+
+// ── What people bring to it ──────────────────────────────────────────────────
+//
+// TIMBER AND IRON TAKE HOURS OFF IT (audit 7.2, 2026-12-23). The crew works as fast as it has
+// something to work with, so what is put on the trestle comes off the end of the closure: ten
+// minutes a bundle of wood, half an hour a bar. Enough of it and the door is open. Anybody can,
+// it pays nothing, and the word that goes round says whose it was.
+const handsAt = (gate: string): string => "works:" + gate; // country.ts, for as long as the boards are up
+const left = (z: ZoneDO, gate: string, now: number): number => Math.max(0, (z.works.get(gate) ?? 0) - now);
+
+/** `give wood`, `give 4 wood`, `give iron`, outside a boarded gate. True: it was the crew's to answer. */
+export async function haul(z: ZoneDO, s: Session, arg: string, now = Date.now()): Promise<boolean> {
+  const gate = s.roomId, wait = left(z, gate, now);
+  if (!wait || z.outOfWorld(s) || !z.world!.entryRooms.has(gate)) return false;
+  const m = /^(\d+|all)?\s*(.*)$/.exec(arg.trim().toLowerCase())!;
+  const kind = bridge.takes(z, m[2]!.replace(/\s+to (the )?(crew|men|man|works|carpenters?|trestle)$/, "").trim());
+  if (!kind) return false;
+  if (z.inCombat(s)) { z.send(s, "Not while something is trying to kill you."); return true; }
+  const id = kind === "wood" ? WOOD_ID : IRON_ID, mine = s.items.filter((c) => c.itemId === id && c.serial === null);
+  if (!mine.length) { z.send(s, `You have no ${kind === "wood" ? "split wood" : "forge iron"} on you.`); return true; }
+  const each = kind === "wood" ? WORKS_WOOD_MS : WORKS_IRON_MS;
+  const rows = mine.slice(0, Math.min(Math.ceil(wait / each), /^\d+$/.test(m[1] ?? "") ? Math.max(1, Number(m[1])) : mine.length));
+  // out of the hand and onto the trestle in one step, then the pack's rows go (settle.ts)
+  const gone = new Set(rows.map((r) => r.rowId));
+  s.items = s.items.filter((c) => !gone.has(c.rowId));
+  z.works.set(gate, Math.max(now, z.works.get(gate)! - rows.length * each));
+  country.hand(z, handsAt(gate), s);
+  z.markSimDirty();
+  const what = kind === "wood" ? bridge.stackWords(rows.length, 0) : bridge.stackWords(0, rows.length), done = !left(z, gate, now);
+  z.send(s, `You put ${what} on the trestle. The man on the end of it gets up, chalks your name along the edge, and carries ${rows.length === 1 ? "it" : "them"} in.${done ? " A minute after, the hammering stops." : " The hammering starts again, quicker."}`, "gain");
+  z.roomFeed(gate, `${s.name} puts ${what} on the crew's trestle.`, s.pubkey, false);
+  z.sendStatus(s);
+  z.sendCtx(s);
+  z.refreshRoomCtx(gate);
+  await settle.thefts(z, s.pubkey, [...gone]);
+  return true;
+}
+/** The boards, the trestle and the names on it, close to. */
+export function look(z: ZoneDO, room: string, arg: string, now = Date.now()): string | null {
+  if (!left(z, room, now) || !z.world!.entryRooms.has(room) || !/^(the )?(works|boards?|planks?|trestle|names?|timber|sawdust|man|crew)$/.test(arg.trim().toLowerCase())) return null;
+  const names = country.roll(z, handsAt(room)), hours = left(z, room, now) / 3_600_000;
+  const much = hours > 3 ? "There is a good deal of the wall still open to the weather behind it." : hours > 1 ? "Behind it the frame is up, and half of it is boarded." : "Behind it they are hanging the hatch.";
+  return `The boards are nailed from the inside. ${much} ${names ? `Along the edge of the trestle, in chalk: ${names}.` : "The trestle has nothing on it but sawdust. The man on the end looks at what you are carrying before he looks at you."}`;
+}
+export function chips(z: ZoneDO, s: Session, now = Date.now()): string[] {
+  if (!left(z, s.roomId, now) || !z.world!.entryRooms.has(s.roomId) || z.outOfWorld(s)) return [];
+  const has = (id: string) => s.items.some((c) => c.itemId === id && c.serial === null);
+  return [...(has(WOOD_ID) ? ["give wood"] : []), ...(has(IRON_ID) ? ["give iron"] : [])];
 }
 
 // ── The clock ────────────────────────────────────────────────────────────────
@@ -294,11 +350,13 @@ export function tickWorks(z: ZoneDO, now: number): void {
   for (const [gate, until] of [...z.works.entries()]) {
     if (until > now) continue;
     z.works.delete(gate);
-    chronicle.opened(z, gate);
+    const by = country.named(z, handsAt(gate)); // whose timber it was
+    country.forget(z, handsAt(gate));
+    chronicle.opened(z, gate, by);
     const name = world.rooms.get(gate)?.name ?? "the gatehouse";
     z.roomFeedBands(
       SURFACE_BANDS,
-      `Word goes round that the works at ${name} are finished — the boards are off the door, and the fire is lit.`,
+      `Word goes round that the works at ${name} are finished${by ? `, and sooner for what ${by} brought` : ""} — the boards are off the door, and the fire is lit.`,
       "evt", true, // WORD: a door reopening is exactly the news a gatehouse wants
     );
   }

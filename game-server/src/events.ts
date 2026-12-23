@@ -7,6 +7,7 @@ import * as caveShift from "./cave-shift";
 import * as bridge from "./bridge";
 import * as lake from "./lake";
 import * as northEvents from "./north-events";
+import * as town from "./town";
 import { LOW_LEVELS } from "./north-life";
 import { hpLabel } from "./util";
 // Room events — the world's weather. The law, for every event this file will
@@ -136,32 +137,32 @@ const POOL: [string, number, string][] = [
   // The escape is not drawn for either (rome, 2026-10-27): at one ticket in 39
   // it came about once in sixty hours of somebody being on, so nobody met it.
   // It keeps its own clock now, about once a day (tickEscape).
-  // THE CROSSING — 203 rooms whose whole design is a water that moves.
+  // THE CROSSING - 203 rooms whose whole design is a water that moves.
   ["sea", 3, "crossing"],
   // THE CRAB MIGRATION takes the Crossing AND the roads up from it, so it
   // claims both grounds ("+" joins them) and waits for both to be free.
   ["crabs", 2, "crossing+road"],
-  // THE WOOD (mig-less, 2026-08-06) — 170 rooms that had no weather of their own
+  // THE WOOD (mig-less, 2026-08-06) - 170 rooms that had no weather of their own
   ["rut", 2, "wood"], ["walk", 1, "wood"], ["quiet", 2, "wood"], ["mast", 2, "wood"],
-  // THE DEN GROUND — 60 rooms, likewise. THE PACK IS RETIRED (rome, 2026-11-01):
+  // THE DEN GROUND - 60 rooms, likewise. THE PACK IS RETIRED (rome, 2026-11-01):
   // it was a raid on people's doors, and the dens moved off this ground, so it
   // threatened nobody's home and only landed a second pack on the hamlet's own
   // dogs. It is no longer drawn; tickPack still runs, so one already going when
   // this shipped plays out and ends as it always did.
   // THE FEVER IS NOT DRAWN FOR (rome, 2026-11-04): each of its three graves
   // keeps its own clock now (tickFever), so the three can be up together.
-  // THE MOUNTAIN — the shadow is not drawn for (see below); its two WEATHER
+  // THE MOUNTAIN - the shadow is not drawn for (see below); its two WEATHER
   // arcs are the cloud that comes down the hill (8a) and the slope that lets
   // go (8d).
   ["clouddown", 2, "mountain"], ["scree", 2, "mountain"],
-  // THE MOUNTAIN — its one arc is a presence, not a weather, and it is NOT DRAWN
+  // THE MOUNTAIN - its one arc is a presence, not a weather, and it is NOT DRAWN
   // FOR (rome, 2026-08-26). The shadow used to sit here at weight 2 of 45, which
   // put a passage over the mountain about once every thirty-four hours, on a die
-  // that knew nothing about the animal casting it — an apex predator hunting
+  // that knew nothing about the animal casting it - an apex predator hunting
   // because the sky rolled a two, and never because it was hungry.
   //
   // The animal owns it now. It gets hungry, it decides to fly, and it opens this
-  // arc itself (beginShadow, called from ai.drakePassage) — so the shadow is the
+  // arc itself (beginShadow, called from ai.drakePassage) - so the shadow is the
   // world's WORD for the drake leaving rather than the reason it left. Nothing
   // else claims the mountain band, so taking it out of the draw costs the pool
   // nothing and frees the roll to spend every ticket on ground that has weather.
@@ -171,7 +172,7 @@ const POOL: [string, number, string][] = [
   // ...and three of its places' (2026-12-23): the hunt across the forest, reivers over both
   // walls of the farms, and the mounds open. The lake's ice is the snow's, and is not drawn.
   ["bighunt", 2, "north"], ["bigraid", 2, "north"], ["moundsopen", 2, "north"],
-  // ["breach", 1, "upper"], — PARKED (rome, 2026-07-11: "park the breech"). The
+  // ["breach", 1, "upper"], - PARKED (rome, 2026-07-11: "park the breech"). The
   // whole arc (tickBreach, BREACH_PAIRS, the wall prose) stays built and idle;
   // restoring it is uncommenting this ticket.
 ];
@@ -2964,11 +2965,12 @@ function tickRoll(z: ZoneDO, now: number): void {
   }
   const open = POOL.filter(([, , band]) => band === ANY ? (!busy.any && !busy.bands.size) : (!busy.any && !band.split("+").some((b) => busy.bands.has(b))));
   if (!open.length) return;
-  const total = open.reduce((sum, [, w]) => sum + w, 0);
+  const odds = (id: string, w: number): number => id === "market" ? w * town.marketOdds(z) : w; // a busy town has them oftener (town.ts)
+  const total = open.reduce((sum, [id, w]) => sum + odds(id, w), 0);
   let n = randInt(1, total);
   let picked = open[0][0];
   for (const [id, w] of open) {
-    n -= w;
+    n -= odds(id, w);
     if (n <= 0) { picked = id; break; }
   }
   const ev = z.events.get(picked) ?? { phase: "idle" as const, until: 0 };

@@ -48,7 +48,9 @@ import {
   type JobKind, type JobPay, type JobWants,
 } from "./zone-data";
 import { only } from "./inspect";
-import { inStock, matLeft, takeMat, putMat, sendBench, shopOf } from "./gate";
+import { inStock, matLeft, takeMat, putMat, sendBench, shopKey, shopOf } from "./gate";
+import * as supply from "./supply";
+import * as town from "./town";
 import * as rising from "./rising";
 import * as herds from "./herds";
 import * as unthank from "./unthank";
@@ -70,6 +72,7 @@ export interface Job {
   n?: number;            // cull / gather: how many
   from?: string;         // carry: the gate the parcel is taken up at
   to?: string;           // carry: the gate it goes to
+  load?: [string, number]; // carry: what is in the parcel, off one shelf and for another (supply.ts)
   bonusTo?: string;      // fetch wager: the farther gate that pays more
   cond?: JobCond;        // witness: when (none in the cave: no sky down there)
   lair?: boolean;        // fetch: it lies on something's own ground
@@ -107,6 +110,8 @@ export interface TakenJob {
   tally?: number[];      // several: how many of each part so far
   held?: [string, number][]; // shelf: what is put by for this note, until it is paid or given back
   shop?: string;         // shelf: whose shelf it was put by from (one shop per region, 5.1); none = the Door's
+  load?: [string, number]; // carry: what came off that shelf and is in the parcel, till it is delivered or given back
+  loadShop?: string;     // carry: ...and whose shelf
   settling?: Settling;   // handed in: what is owed, fixed before anything is taken or paid
 }
 
@@ -283,6 +288,7 @@ function closeNote(z: ZoneDO, id: string): void {
   if (!t) return;
   z.jobsTaken.delete(id);
   giveBack(z, t);
+  if (t.load) supply.stock(z, t.loadShop ?? "door", ...t.load); // the parcel never got there
   clearCargo(z, id);
   // ...and the parcel or find in a pack, the lockbox or the vault goes too, not
   // only one on a floor (B59): in hand at once, and every saved row of it.
@@ -459,8 +465,11 @@ const MAKERS: Record<JobKind, Maker> = {
     if (!from) return null;
     const to = gates(z).filter((g) => g !== from && Number.isFinite(gateDist(z, from, g)) && gateDist(z, from, g) >= 10 && gateDist(z, from, g) <= 70);
     if (!to.length) return null;
-    const dest = pick(to);
-    return { id: newId(z), by: w.id, kind: "carry", region, from, to: dest, pay: w.pays.carry, diff: walkDiff(distTier(gateDist(z, from, dest)) - 1 + (JOB_REGION_DANGER[region] ?? 0)) };
+    // a gate whose shelf is short of something this one can spare is likelier, and the note says so (7.1, 7.2)
+    const load = (g: string) => supply.wanted(z, shopOf(z, from), shopOf(z, g));
+    const dest = weighed(to, (g) => !!load(g)), full = load(dest);
+    return { id: newId(z), by: w.id, kind: "carry", region, from, to: dest, pay: w.pays.carry, diff: walkDiff(distTier(gateDist(z, from, dest)) - 1 + (JOB_REGION_DANGER[region] ?? 0)),
+      load: full ?? undefined, why: full ? `They are short of ${supply.word(full[0])} there.` : undefined };
   },
   witness(z, w, region, now) {
     const rooms = kept("far4:" + region, () => openRooms(z, region).filter((r) => (nearestGate(z, r)?.d ?? 0) >= 4));
@@ -481,6 +490,12 @@ const MAKERS: Record<JobKind, Maker> = {
   },
   gather(z, w, region) {
     const world = z.world!;
+    const town_ = w.id === "the-reeve" ? town.asks(z).filter((a) => world.itemTemplates.has(a.item) && !building.some((j) => j.target === a.item)) : null;
+    if (town_) { // the town's own wants, and nothing when it has none
+      if (!town_.length) return null;
+      const a = pick(town_);
+      return { id: newId(z), by: w.id, kind: "gather", region, target: a.item, n: a.n, say: a.say, goods: a.pays, pay: w.pays.gather, diff: walkDiff(a.diff), why: a.why };
+    }
     if (w.asks) { // they want what they want, wherever it comes from; never the same thing twice at once
       const open = w.asks.filter((a) => world.itemTemplates.has(a.item) && !building.some((j) => j.target === a.item));
       if (!open.length) return null;
@@ -617,6 +632,7 @@ function writeBoard(z: ZoneDO, key: string, now: number): Job[] {
 }
 /** A country's board, written fresh when it has none or its time is up. */
 export function boardOf(z: ZoneDO, key: string, now = Date.now()): Job[] {
+  if (key.startsWith(AT) && !town.posts(z, key.slice(AT.length))) return []; // the town is shut up, and has no work to give
   const b = z.jobBoards.get(key);
   const jobs = b && now < b.next ? b.jobs : postBoard(z, key, now);
   return manHunts(z, key) ?? jobs;
@@ -884,7 +900,10 @@ async function takeOne(z: ZoneDO, s: Session, job: Job): Promise<string> {
   const mine = offered(z, shop, job); // what he can put by for this note, asked and done in one step
   const held = mine.pay === "shelf" ? mine.goods : undefined;
   for (const [id, n] of held ?? []) for (let i = 0; i < n; i++) takeMat(z, shop, id);
-  z.jobsTaken.set(noteId, { job: { ...mine }, held, shop: held ? shop : undefined, at: Date.now(), by: s.pubkey, count: job.kind === "cull" ? 0 : undefined, tally: job.parts?.map(() => 0) });
+  // the parcel is packed off his shelf now, if he still has it to pack
+  const load = job.load && (matLeft(z, shop, job.load[0]) ?? 0) >= job.load[1] ? job.load : undefined;
+  if (load) for (let i = 0; i < load[1]; i++) takeMat(z, shop, load[0]);
+  z.jobsTaken.set(noteId, { job: { ...mine }, held, shop: held ? shop : undefined, load, loadShop: load ? shop : undefined, at: Date.now(), by: s.pubkey, count: job.kind === "cull" ? 0 : undefined, tally: job.parts?.map(() => 0) });
   const tb = boardsHere(z, s).find((b) => b.jobs.some((j) => j.id === job.id));
   if (tb) tb.done[s.pubkey] = [...(tb.done[s.pubkey] ?? []), job.id]; // one taking of a posting each
   z.markSimDirty();
@@ -977,6 +996,12 @@ export async function handIn(z: ZoneDO, s: Session, noteId?: string): Promise<st
     // here, so two hand-ins race to one payment and a broken one resumes as promised
     if (z.jobsTaken.get(id) !== t || t.settling) continue;
     t.settling = owe(z, s, t, [row, ...cargo].map((r) => ({ rowId: r.item.rowId, serial: r.item.serial })));
+    // WORK DONE IS WORK THAT WAS WANTED (7.2): what it brought goes on the shelf here, in the same step
+    if (t.load) { supply.stock(z, shopOf(z, s.roomId), ...t.load); t.load = undefined; }
+    if (j.kind === "gather" && !town.brought(z, j, s, cargo.filter((r) => !town.rotten(r.item)).length)) { // ...or in the town's own store, if it was for that (town.ts)
+      supply.takeIn(z, shopOf(z, s.roomId), j.target!, j.n ?? 1);
+      z.fenceOut.delete(shopKey(shopOf(z, s.roomId), j.target!)); // a thing he sells and had none of
+    }
     if (t.settling.pay.some((p) => p.shelf)) t.held = undefined; else giveBack(z, t); // gone to whoever is paid it, or back on the shelf
     z.markSimDirty();
     await z.persist(true);
@@ -997,7 +1022,7 @@ function owe(z: ZoneDO, s: Session, t: TakenJob, take: Settling["take"]): Settli
   const said = lost ? `${The} hears you out and nods. Not all of them were yours, and ${w.he} pays a little less for it.`
     : j.kind === "witness" ? `You tell ${w.the} what you saw. ${He} listens to all of it.`
     : j.kind === "hunt" || j.kind === "cull" || j.kind === "several" ? `${The} hears you out and nods.`
-    : j.kind === "carry" ? "The keeper here takes the parcel, looks at the seal and puts it away."
+    : j.kind === "carry" ? t.load ? `The keeper here cuts the string on the parcel, and puts ${supply.word(t.load[0])} on a shelf that had next to none.` : "The keeper here takes the parcel, looks at the seal and puts it away."
     : j.kind === "gather" ? `${The} takes what you gathered and counts it.`
     : `${The} cuts the cord, opens the oilskin and takes ${w.his} part.`;
   const pay: Settling["pay"] = [];

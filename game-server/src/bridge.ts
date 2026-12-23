@@ -36,6 +36,7 @@ import * as chronicle from "./chronicle";
 import * as settle from "./settle";
 import * as tollmen from "./tollmen";
 import * as unthank from "./unthank";
+import * as town from "./town";
 import { closeWay, openWay } from "./cave-shift";
 
 export const SITE = "the-fallen-bridge";
@@ -128,7 +129,7 @@ export function gapLine(z: ZoneDO, room: string, dir: string): string | null {
   if (passable(z)) return null;
   return (room === SITE && dir === "east") || (room === FAR && dir === "west") ? "The middle of the bridge is gone. There is nothing to cross on." : null;
 }
-const stackWords = (wood: number, iron: number): string => [
+export const stackWords = (wood: number, iron: number): string => [
   ...(wood ? [`${wood} ${wood === 1 ? "bundle" : "bundles"} of split wood`] : []), ...(iron ? [`${iron} ${iron === 1 ? "bar" : "bars"} of forge iron`] : []),
 ].join(" and ");
 /** The stack as it lies in the yard: what she has out with her is not in it. */
@@ -199,37 +200,48 @@ function cutName(s: Works, who: Session): void {
 export function wants(z: ZoneDO): string {
   const s = state(z), w = wanted(s), more = stackWords(w.wood, w.iron);
   const stone = PIER_STONE - (s.stone ?? 0), piers = stone ? ` And cut stone round the feet of the piers: ${COUNT[stone]} ${stone === 1 ? "block" : "blocks"} yet, laid there by whoever brings it. The river takes longer to shift stone. ('lay stone', at the bridge)` : "";
-  if (s.stage >= WHOLE) return more || piers ? `The bridge is up. The wright lays wood by against the day the river takes the top off it${more ? `: ${more} more. ('give wood', 'give iron'. It pays nothing.)` : ", and has all of that she wants."}${piers}` : "The bridge is up, and the wright has all she wants laid by.";
+  if (s.stage >= WHOLE) return more || piers ? `The bridge is up. The wright lays wood by against the day the river takes the top off it${more ? `: ${more} more. ('give wood for the bridge', 'give iron for the bridge'. It pays nothing.)` : ", and has all of that she wants."}${piers}` : "The bridge is up, and the wright has all she wants laid by.";
   const c = STAGES[s.stage];
   const now = ready(s) ? `She has all she needs for ${c.name}.` : `Next is ${c.name}: ${stackWords(c.wood, c.iron)}, and she has ${stackWords(Math.min(s.wood, c.wood), Math.min(s.iron, c.iron)) || "none of it"}.`;
-  return `The wright wants timber and iron for the bridge. ${now}${more ? ` To finish it, ${more} more.` : " There is enough here to finish it."} ('give wood', 'give iron'. It pays nothing: the bridge is for everyone.)${piers}`;
+  return `The wright wants timber and iron for the bridge. ${now}${more ? ` To finish it, ${more} more.` : " There is enough here to finish it."} ('give wood for the bridge', 'give iron for the bridge'. It pays nothing: the bridge is for everyone.)${piers}`;
 }
-const takes = (z: ZoneDO, word: string): "wood" | "iron" | null => {
+export const takes = (z: ZoneDO, word: string): "wood" | "iron" | null => {
   const name = (id: string) => z.world!.itemTemplates.get(id)?.name ?? id;
   return !word ? null : /^(timber|wood|bundles?|bundles? of split wood)$/.test(word) || nameMatches(name(WOOD_ID), word) ? "wood" : /^(iron|bars?|bars? of iron)$/.test(word) || nameMatches(name(IRON_ID), word) ? "iron" : null;
 };
+/** What was held out to her, how much of it, and what it was said to be for. Unsaid, it is for the town (town.ts). */
+export function meant(z: ZoneDO, arg: string): { many?: string; kind: "wood" | "iron" | "stone"; to?: "bridge" | "town" } | null {
+  const m = /^(\d+|all)?\s*(.*)$/.exec(arg.trim().toLowerCase())!;
+  const f = /\s+(?:for|to|towards?) (?:the )?(bridge|town|houses?|store)\b/.exec(m[2]!);
+  const word = m[2]!.replace(/\s+(?:for|to|towards?) (?:the )?(?:bridge|town|houses?|store)\b/, "").replace(/\s+to (the )?wright$/, "").trim();
+  const kind = /^((cut )?stones?|blocks?( of (cut )?stone)?)$/.test(word) ? "stone" : takes(z, word);
+  return kind && { many: m[1], kind, to: f ? f[1] === "bridge" ? "bridge" : "town" : undefined };
+}
 /** Timber held out in her yard or her shop, and she is not there to count it. */
 export function leftWithNobody(z: ZoneDO, who: Session, arg: string): boolean {
-  if ((who.roomId !== YARD && who.roomId !== SHOP) || !takes(z, arg.trim().toLowerCase().replace(/^(\d+|all)\s+/, "").replace(/\s+to (the )?wright$/, ""))) return false;
+  if ((who.roomId !== YARD && who.roomId !== SHOP) || !meant(z, arg)) return false;
   const near = [YARD, SHOP].includes(unthank.whereIs(z, WRIGHT) ?? "");
   z.send(who, near ? `The wright is not in ${who.roomId === YARD ? "the yard. You can hear her in the shop" : "the shop. You can hear her out in the yard"}.` : "The wright is not here, and she counts every piece in herself.");
   return true;
 }
-/** `give wood`, `give 10 wood`, `give iron`, with the wright there. True: it was hers to answer. */
+/** `give wood`, `give 10 wood for the bridge`, `give stone`, with the wright there. True: it was hers to answer. */
 export async function give(z: ZoneDO, who: Session, arg: string): Promise<boolean> {
-  const m = /^(\d+|all)?\s*(.*)$/.exec(arg.trim().toLowerCase())!;
-  const kind = takes(z, m[2].replace(/\s+to (the )?wright$/, "").trim());
-  if (!kind) return false;
+  const held = meant(z, arg);
+  if (!held) return false;
   if (who.roomId !== YARD && who.roomId !== SHOP) {
     z.send(who, `"What would I do with it here?" says the wright. "The yard. Put it with the rest."`);
     unthank.speak(z, WRIGHT, who);
     return true;
   }
+  const { kind, many, to } = held;
+  if (kind === "stone" && to === "bridge") { z.send(who, "\"That wants laying where it's to lie,\" says the wright. \"Down at the river. ('lay stone', at the bridge)\""); unthank.speak(z, WRIGHT, who); return true; }
+  // said to be for the town, or not said, while the town has room for it and the bridge was not meant
+  if (kind === "stone" || to === "town" || (!to && town.room(z, kind) >= 1)) { await town.give(z, who, kind, many); return true; }
   const s = state(z), room = wanted(s)[kind], id = kind === "wood" ? WOOD_ID : IRON_ID;
   const mine = who.items.filter((c) => c.itemId === id && c.serial === null);
   if (!mine.length) { z.send(who, `You have no ${kind === "wood" ? "split wood" : "forge iron"} on you.`); return true; }
   if (!room) { z.send(who, `"I've all the ${kind} I want," says the wright. "Keep it dry."`); unthank.speak(z, WRIGHT, who); return true; }
-  const rows = mine.slice(0, Math.min(room, /^\d+$/.test(m[1] ?? "") ? Math.max(1, Number(m[1])) : mine.length));
+  const rows = mine.slice(0, Math.min(room, /^\d+$/.test(many ?? "") ? Math.max(1, Number(many)) : mine.length));
   // out of the hand and onto the stack in one step, then the pack's rows go (settle.ts)
   const was = ready(s), gone = new Set(rows.map((r) => r.rowId));
   who.items = who.items.filter((c) => !gone.has(c.rowId));
@@ -458,7 +470,7 @@ export const wantsStone = (z: ZoneDO, who: Session): boolean => laying(z, who) &
 export function chips(z: ZoneDO, who: Session): string[] {
   if (who.roomId !== YARD && who.roomId !== SHOP) return [];
   const w = wanted(state(z)), has = (id: string) => who.items.some((c) => c.itemId === id && c.serial === null);
-  return [...(w.wood && has(WOOD_ID) ? ["give wood"] : []), ...(w.iron && has(IRON_ID) ? ["give iron"] : [])];
+  return [...town.goodsChips(z, who), ...(w.wood && has(WOOD_ID) ? ["give wood for the bridge"] : []), ...(w.iron && has(IRON_ID) ? ["give iron for the bridge"] : [])];
 }
 
 export function tick(z: ZoneDO, now: number): void {

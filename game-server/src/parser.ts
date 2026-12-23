@@ -163,8 +163,8 @@ export const VERB_ALIASES: Record<string, Verb> = {
   step: "unlock", tread: "unlock", stamp: "unlock", press: "unlock", push: "unlock", lift: "unlock", heave: "unlock",
   cut: "unlock", unbind: "unlock", snip: "unlock", mine: "unlock", hew: "unlock", quarry: "unlock", // a face of stone (stonework.ts)
   // ...and `pour` for the same reason at the bell-pit: its own refusal says the
-  // mould "wants bell-metal — a lump of it, and the pour", and until now the
-  // only sentence that worked was `unlock mould`. (`cast` is NOT added here —
+  // mould "wants bell-metal - a lump of it, and the pour", and until now the
+  // only sentence that worked was `unlock mould`. (`cast` is NOT added here -
   // it belongs to fishing, and casting a line is the older claim on the word.)
   pour: "unlock",
   salvage: "salvage", scrap: "salvage", dismantle: "salvage", break: "salvage",
@@ -196,19 +196,19 @@ export const VERB_ALIASES: Record<string, Verb> = {
   // deliberately carry none. The reason is the gatehouse: in there the input
   // line is a MOUTH, and anything the parser recognises stops being speech. An
   // alias list for the gestures would have quietly eaten the commonest words a
-  // person types at a fire — `hi`, `hello`, `greet`, `come`, `cap`, `tip`,
-  // `duck` — and turned each of them into a silent gesture instead of the thing
+  // person types at a fire - `hi`, `hello`, `greet`, `come`, `cap`, `tip`,
+  // `duck` - and turned each of them into a silent gesture instead of the thing
   // the player was plainly saying. So the gesture fires on its own name and on
   // nothing else, everywhere, and every other word a player might reach for
   // stays available to say out loud.
   //
   // (`watch` was never here either, for a different reason: it has belonged to
-  // `study` — the bestiary — since long before this, and that claim is older.)
+  // `study` - the bestiary - since long before this, and that claim is older.)
   guard: "guard",
   lean: "lean",
   crouch: "crouch",
   point: "point",
-  // `wave` is the GREETING, not the summons — a raised hand means hello before
+  // `wave` is the GREETING, not the summons - a raised hand means hello before
   // it means come here, and it is the word a player reaches for first.
   beckon: "beckon",
   // One word each, like the gestures, and for the same gatehouse reason.
@@ -221,12 +221,12 @@ export const VERB_ALIASES: Record<string, Verb> = {
   // The keeper's harmonica: "play", "play harmonica", or just the word.
   play: "play",
   harmonica: "play",
-  // The three the world has an answer for — see COURTESIES' note in zone-data.
+  // The three the world has an answer for - see COURTESIES' note in zone-data.
   dance: "dance",
   keen: "keen",
   sing: "sing",
   eat: "eat", consume: "eat", chew: "eat", devour: "eat",
-  feed: "feed", // feed <thing> <food> — a raven for a barter
+  feed: "feed", // feed <thing> <food> - a raven for a barter
   bandage: "bandage", bind: "bandage", dress: "bandage", bandages: "bandage",
   light: "light", kindle: "light", ignite: "light", torch: "light", lantern: "light",
   // THE LANTERN'S WELL (2026-10-16): fat goes in, and the shutter comes down.
@@ -280,10 +280,10 @@ export const VERB_ALIASES: Record<string, Verb> = {
   drive: "drive", shoo: "drive", herd: "drive", // a farm's pigs, at dusk (farm-work.ts)
   touch: "touch", pat: "touch", stroke: "touch", pet: "touch", ride: "touch",
   row: "go", paddle: "go", // the boat goes the way you say (boat.ts)
-  // The door in the wall. At a gate, 'in' is the gatehouse — the sanctuary, and
+  // The door in the wall. At a gate, 'in' is the gatehouse - the sanctuary, and
   // the only room in the world where other people can hear you and nothing else can.
   enter: "enter", in: "enter", inside: "enter", gatehouse: "enter",
-  // NOT 'leave' — that's already 'drop' — and not 'exit' either: bare 'exit'
+  // NOT 'leave' - that's already 'drop' - and not 'exit' either: bare 'exit'
   // is quit everywhere, the gatehouse included, and the client takes it first.
   out: "exit", outside: "exit",
   // A quiet word, one to one, in the gatehouse. Nobody else in the room hears it.

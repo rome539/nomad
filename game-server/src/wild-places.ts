@@ -21,6 +21,8 @@ import * as lakeWords from "./lake-words";
 import * as boat from "./boat";
 import * as quarry from "./quarry";
 import * as stonework from "./stonework";
+import * as steading from "./steading";
+import * as town from "./town";
 import * as bridge from "./bridge";
 import { QUARRY_MINE, voiceOf } from "./north-places";
 import { CANDLE_EATER, DAM_DROWNS, DUCK, FARM_ROOMS, HEAPER, LAKE_COUNTRY, LAKE_ROOMS, PIG, QUARRYMEN, QUARRY_ROOMS, REIVER, SLOUGH, STRAW_MAN, SWIMS, UNDER_ROWER, WET_PONY, WORKS_ALL } from "./works-life";
@@ -144,10 +146,10 @@ export function fell(z: ZoneDO, c: Creature, killer: Session): void {
   quarry.fell(z, c, killer, Date.now());
 }
 export const lookLines = (z: ZoneDO, room: string): string[] => [...stag.lookLines(z, room), ...forest.lookLines(z, room), ...downs.lookLines(z, room),
-  ...farms.lookLines(z, room), ...boat.lookLines(z, room), ...lakeIce.lookLines(z, room), ...lake.lookLines(z, room), ...quarry.lookLines(z, room), ...stonework.lookLines(z, room)];
-export const look = (z: ZoneDO, s: Session, arg: string): string | null => stag.look(z, s, arg) ?? forest.look(z, s, arg) ?? boat.look(z, s, arg) ?? stonework.look(z, s, arg);
+  ...farms.lookLines(z, room), ...boat.lookLines(z, room), ...lakeIce.lookLines(z, room), ...lake.lookLines(z, room), ...quarry.lookLines(z, room), ...stonework.lookLines(z, room), ...town.lookLines(z, room)];
+export const look = (z: ZoneDO, s: Session, arg: string): string | null => stag.look(z, s, arg) ?? forest.look(z, s, arg) ?? boat.look(z, s, arg) ?? stonework.look(z, s, arg) ?? steading.look(z, s.roomId, arg) ?? town.look(z, s.roomId, arg);
 /** The room's own words, while something they speak of is not as they say. */
-export const roomText = (z: ZoneDO, room: string, text: string): string => quarry.roomText(z, room, lakeIce.roomText(z, room, lake.roomText(z, room, farms.roomText(z, room, downs.roomText(z, room, stonework.roomText(z, room, text))))));
+export const roomText = (z: ZoneDO, room: string, text: string): string => town.roomText(z, room, quarry.roomText(z, room, lakeIce.roomText(z, room, lake.roomText(z, room, farms.roomText(z, room, downs.roomText(z, room, stonework.roomText(z, room, text)))))));
 export const alight = farms.alight;
 
 // ---- the water ---------------------------------------------------------------------------------

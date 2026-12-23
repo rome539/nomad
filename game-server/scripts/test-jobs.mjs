@@ -668,6 +668,26 @@ try {
       assert.deepEqual([bars(me), gateMod.matLeft(back, shop, 'iron')], [2, 1], 'two paid, two off the shelf'); }
     z.sessions.delete('pal'); z.sessions.delete('third'); z.creatures.set(added[0].id, added[0]);
 
+    // WORK DONE CHANGES THE SHELF (audit 7.2, 2026-12-23): a parcel comes off one shelf and goes on the other
+    { const far = [...z.world.entryRooms].find((g) => gateMod.shopOf(z, g) !== shop), there = gateMod.shopOf(z, far);
+      const wood = (sh) => gateMod.matLeft(z, sh, 'split-wood'), set = (sh, n) => z.fenceMats.set(gateMod.shopKey(sh, 'split-wood'), { n, at: Date.now() });
+      const parcel = () => up({ kind: 'carry', target: undefined, n: undefined, from: gate, to: far, pay: 'food', goods: undefined, load: ['split-wood', 3] });
+      wipe(); at(gate); set(shop, 10); set(there, 1);
+      await jobs.take(z, me, parcel()); assert.deepEqual([wood(shop), wood(there)], [7, 1], 'packed off this shelf');
+      await jobs.drop(z, me); assert.deepEqual([wood(shop), wood(there)], [10, 1], 'torn up: back where it was, once');
+      wipe(); await jobs.take(z, me, parcel()); at(far);
+      assert.match(await jobs.handIn(z, me), /puts split wood on a shelf that had next to none/);
+      assert.deepEqual([wood(shop), wood(there)], [7, 4], 'delivered: on the far shelf');
+      wipe(); at(gate); set(shop, 2);
+      await jobs.take(z, me, parcel()); assert.equal(wood(shop), 2, 'nothing to pack: only a sealed parcel'); at(far);
+      assert.match(await jobs.handIn(z, me), /looks at the seal/); assert.equal(wood(there), 4);
+      // ...and what was gathered goes on the shelf of whoever asked for it
+      wipe(); at(gate); set(shop, 2);
+      await jobs.take(z, me, up({ kind: 'gather', target: 'split-wood', n: 2, pay: 'food', goods: undefined }));
+      for (let i = 0; i < 2; i++) await z.grantItem(me, 'split-wood', { condition: 100 });
+      assert.match(await jobs.handIn(z, me), /takes what you gathered/); assert.equal(wood(shop), 4, 'on the shelf, once');
+      wipe(); at(gate); }
+
     // a board saved under the old ratings does not come back
     { const k = jobs.boardKeyAt(z, gate); jobs.postBoard(z, k, Date.now()); delete z.jobBoards.get(k).v; await z.persist(true);
       const back = new ZoneDO(state, env); await back.init('door'); assert.ok(!back.jobBoards.has(k), 'the old board is down'); }

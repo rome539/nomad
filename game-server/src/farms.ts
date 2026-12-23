@@ -11,10 +11,13 @@ import { hasTrait } from "./world";
 import { chance, pick, randInt } from "./rng";
 import { isDusk, isNight } from "./zone-util";
 import * as farmWork from "./farm-work";
+import * as steading from "./steading";
 import * as stonework from "./stonework";
 import * as bigRaid from "./big-raid";
 import { DAY_CYCLE_MS } from "./zone-data";
 import { carriesFire } from "./ai";
+import { YOUNG_FARMER } from "./farm-folk";
+import { NORTH_GROUND } from "./north-ground";
 import { FARM_DOORS, FARM_ROOMS, PIG, REIVER, RICK_YARD, STIES, STRAW_MAN } from "./works-life";
 import { free, kin, letGo, mind, OFF_MAP, offMap, people, stepNear, tellRoom, turnOn, rush, waysOut, Name } from "./wild-step";
 
@@ -39,7 +42,7 @@ const PIG_STEP_MS = 9_000;
 async function pigTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   const m = mind(c);
   if (m.gone) {
-    if (now < (m.until ?? 0)) return;
+    if (now < (m.until ?? 0) || !steading.keeps(z, c)) return;
     c.wild = undefined;
     back(z, c, c.home ?? c.roomId, now);
     return;
@@ -59,6 +62,7 @@ function ricksBeat(z: ZoneDO, now: number): void {
   const r = ricks(z);
   if (r.fire && now >= r.fire) {
     keep(z, "ricks", { left: r.left - 1, back: now + RICK_BACK_MS });
+    if (r.left <= 1) steading.lost(z, YOUNG_FARMER); // that was the last of them
     z.roomFeed(RICK_YARD, "The rick falls in on itself with a sigh, and a tower of sparks goes up, and then there is only a red heap.", undefined, false);
     z.refreshRoomCtx(RICK_YARD);
   } else if (!r.fire && r.left < RICKS && now >= (r.back ?? 0)) keep(z, "ricks", { left: r.left + 1, back: now + RICK_BACK_MS });
@@ -88,8 +92,8 @@ export function putOut(z: ZoneDO, s: Session, now = Date.now()): boolean {
 // ---- the reivers ------------------------------------------------------------------------------------
 export const RAID_ODDS = 0.35;                      // of a night
 const STEP_MS: [number, number] = [8_000, 12_000], NOTICE_MS = 1_500, AT_IT_MS = 9_000;
-/** big: one band of the two that come together (big-raid.ts). more: the sties it goes to next. had: pigs from the ones before. lost: pigs over the wall. */
-type Raid = { night: number; on: boolean; at?: number; door?: string; sty?: string; pig?: string; done?: boolean; lit?: boolean; workAt?: number; big?: boolean; more?: string[]; all?: string[]; had?: string[]; lost?: number };
+/** road: there was nothing to be had on the farms, and they are out on the road (steading.safe). big: one band of the two that come together (big-raid.ts). more: the sties it goes to next. had: pigs from the ones before. lost: pigs over the wall. */
+type Raid = { night: number; on: boolean; at?: number; door?: string; sty?: string; pig?: string; done?: boolean; lit?: boolean; workAt?: number; road?: boolean; big?: boolean; more?: string[]; all?: string[]; had?: string[]; lost?: number };
 const keyOf = (band: number): string => band ? "reivers2" : "reivers";
 const raid = (z: ZoneDO, band = 0): Raid => read(z, keyOf(band), { night: 0, on: false });
 export const sends = (z: ZoneDO, band: number, r: Raid): void => keep(z, keyOf(band), r);
@@ -100,20 +104,22 @@ export const carriedOff = (z: ZoneDO, band: number): number => raid(z, band).los
 /** One number to a night: night is the second half of the world's day (zone-util isNight). */
 export const nightOf = (now: number): number => Math.floor(now / DAY_CYCLE_MS);
 const dawnOf = (now: number): number => (nightOf(now) + 1) * DAY_CYCLE_MS;
-export const men = (z: ZoneDO, band = 0): Creature[] => kin(z, REIVER).filter((c) => bandOf(c) === band).sort((a, b) => (a.id < b.id ? -1 : 1));
+export const men = (z: ZoneDO, band = 0): Creature[] => kin(z, REIVER).filter((c) => bandOf(c) === band && !steading.lodged(c)).sort((a, b) => (a.id < b.id ? -1 : 1));
 const out = (c: Creature): boolean => c.aloft === undefined;
 const pigIn = (z: ZoneDO, room: string): Creature | undefined => z.creaturesInRoom(room).find((c) => c.templateId === PIG && c.hp > 0 && !c.target);
 
 /** Over the wall, and that is him for the night. */
 function leaves(z: ZoneDO, c: Creature): void { c.wild = { gone: true, band: c.wild?.band, extra: c.wild?.extra }; away(z, c); }
 async function reiverTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
+  if (steading.lodged(c)) return lodgerTick(z, c, now);
   const b = bandOf(c), r = raid(z, b), m = mind(c), all = men(z, b);
   // New in the world, in the place of one who was killed: he has not come over any wall yet, and nobody has seen him.
   if (out(c) && !m.up) { if (!c.target) return leaves(z, c); m.up = true; }
   if (!r.on || r.night !== nightOf(now) || !isNight(now)) {
     if (!out(c)) return;
     if (c.target) return; // he finishes what he is at
-    tellRoom(z, c.roomId, `${Name(z, c)} looks at the sky, and goes over the wall.`, "Somebody goes over a wall, quickly, and drops down on the far side of it.");
+    if (r.road) tellRoom(z, c.roomId, `${Name(z, c)} looks at the sky, and goes down off the road into the ditch, and along it.`, "Somebody goes down off the road, quickly, and away along the ditch.");
+    else tellRoom(z, c.roomId, `${Name(z, c)} looks at the sky, and goes over the wall.`, "Somebody goes over a wall, quickly, and drops down on the far side of it.");
     drops(z, r, c, now);
     leaves(z, c);
     return;
@@ -123,12 +129,14 @@ async function reiverTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
     c.hp = z.world!.mobTemplates.get(REIVER)?.max_hp ?? c.hp;
     m.up = true;
     back(z, c, r.door, now);
-    tellRoom(z, r.door, `${Name(z, c)} comes in over the top, and crouches down against the wall.`, "Somebody drops down off a wall close by, and keeps still.");
+    if (r.road) tellRoom(z, r.door, `${Name(z, c)} comes up out of the ditch, looks both ways along the road, and gets down again beside it.`, "Somebody comes up out of a ditch close by, and keeps still.");
+    else tellRoom(z, r.door, `${Name(z, c)} comes in over the top, and crouches down against the wall.`, "Somebody drops down off a wall close by, and keeps still.");
     return;
   }
   if (!free(c)) return;
   const s = people(z, c.roomId).find((p) => now - (p.movedAt ?? 0) >= NOTICE_MS);
   if (s) return turnOn(z, c, s, `${Name(z, c)} sees you, and comes straight at you, without a word, so as not to wake anybody.`, `${Name(z, c)} goes for ${s.name}.`, "Feet come straight at you, fast, and nobody says a word.");
+  if (r.road) return; // they wait for whoever comes along it
   if (c !== all.find(out)) return; // the first of them moves them all
   const band = all.filter(out);
   if (band.some((b) => !free(b)) || now < (m.stepAt ?? 0)) return;
@@ -149,6 +157,7 @@ async function reiverTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
     if (p) {
       p.wild = { gone: true, until: now + PIG_BACK_MS };
       away(z, p);
+      steading.lostFrom(z, to);
       tellRoom(z, to, "One of the reivers comes out of the sty with a pig across his shoulders and its feet tied. It is complaining to everybody.", "A pig screams, and then goes on screaming from higher up.");
       z.roomSound(to, "A pig is screaming {dir}.", undefined, undefined, true);
       z.creatureNoise(to);
@@ -165,6 +174,16 @@ async function reiverTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
     z.refreshRoomCtx(to);
   }
   sends(z, b, { ...raid(z, b), lit: true, workAt: undefined });
+}
+/** One who lives here now, by day as well as by night. He gets up for nobody but you. */
+async function lodgerTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
+  if (!free(c)) return;
+  const s = people(z, c.roomId).find((p) => now - (p.movedAt ?? 0) >= NOTICE_MS);
+  if (s) return turnOn(z, c, s, `${Name(z, c)} looks up from somebody else's blanket, and sees you, and gets up with the knife already in his hand.`, `${Name(z, c)} gets up and goes for ${s.name}.`, "Somebody gets up out of straw, close by, and comes at you.");
+  const m = mind(c);
+  if (c.roomId === c.home || now < (m.stepAt ?? 0)) return;
+  m.stepAt = now + randInt(...STEP_MS);
+  await stepNear(z, c, c.home!, now);
 }
 /** The pigs they have with them. */
 const real = (r: Raid): string[] => [...(r.had ?? []), ...(r.pig && r.pig !== "none" ? [r.pig] : [])];
@@ -183,15 +202,20 @@ function drops(z: ZoneDO, r: Raid, c: Creature, now: number): void {
   }
   if (down) tellRoom(z, c.roomId, down > 1 ? "The pigs land on their feet, shake their heads until their ears slap, and are not at all grateful." : "The pig lands on its feet, shakes its head until its ears slap, and is not at all grateful.", down > 1 ? "Pigs land on their feet, close by, one after another, and are not at all grateful." : "A pig lands on its feet, close by, and is not at all grateful.");
 }
+/** Where they lie up beside the road, when it is the road they are out for. */
+export const LYING_UP = ["the-headland", "the-common-road", "the-burnt-thorn", "the-long-dip", "the-valley-turn", "the-beckside-road", "the-pasture-end"].filter((r) => NORTH_GROUND.road!.includes(r));
 function raidBeat(z: ZoneDO, now: number): void {
   const r = raid(z), night = nightOf(now);
   if (r.night === night || !isNight(now) || bigRaid.on(z)) return; // the big one is its own (big-raid.ts)
-  const on = chance(RAID_ODDS * stonework.raidMult(z)); // a wall keeps some of them at home
-  keep(z, "reivers", on ? { night, on, at: now + Math.round((dawnOf(now) - now) * randInt(5, 40) / 100), door: pick(FARM_DOORS), sty: pick(STIES) } : { night, on });
+  const road = steading.safe(z), sties = steading.worthRobbing(z, STIES); // all four well and walled: nothing to be had there
+  const on = (road || !!sties.length) && chance(RAID_ODDS * (road ? 1 : stonework.raidMult(z))); // a wall keeps some of them at home
+  const at = now + Math.round((dawnOf(now) - now) * randInt(5, 40) / 100);
+  keep(z, "reivers", !on ? { night, on } : road ? { night, on, at, road, door: pick(LYING_UP) } : { night, on, at, door: pick(FARM_DOORS), sty: pick(sties) });
   for (const c of men(z)) c.wild = undefined;
 }
 /** One is down. If there are two more by, the nearer puts him over his shoulder and goes. */
 function reiverFell(z: ZoneDO, c: Creature, killer: Session | undefined, now: number): void {
+  if (steading.lodged(c)) return steading.squatterFell(z, c, killer);
   const b = bandOf(c), r = raid(z, b);
   const near = men(z, b).filter((m) => m !== c && out(m) && m.roomId === c.roomId);
   if (near.length >= 2) {
@@ -252,11 +276,11 @@ const COUNT = ["none of them left", "one of them left", "two of them left", "thr
 export function roomText(z: ZoneDO, room: string, text: string): string {
   const s = STANDS[room];
   if (s) return kin(z, STRAW_MAN).some((c) => c.home === room && (c.wild?.gone || c.roomId === room)) ? text : text.replace(s[0], s[1]);
-  if (room !== RICK_YARD) return text;
+  if (room !== RICK_YARD) return steading.roomText(z, room, text);
   const left = ricks(z).left;
   return left >= RICKS ? text : text.replace("thatched and roped, four of them, and a black circle on the ground where there was a fifth. The circle is still soft.", `thatched and roped, ${COUNT[left] ?? COUNT[0]}, and black circles on the ground where the others were. The newest is still warm.`);
 }
-export const lookLines = (z: ZoneDO, room: string): string[] => alight(z, room) ? ["One of the ricks is burning, from the ground to the top, and the whole yard is red with it. The buckets are standing in their line."] : [];
+export const lookLines = (z: ZoneDO, room: string): string[] => !alight(z, room) ? steading.lookLines(z, room) : ["One of the ricks is burning, from the ground to the top, and the whole yard is red with it. The buckets are standing in their line."];
 
 // ---- all of them ---------------------------------------------------------------------------------------------
 export const holds = (c: Creature): boolean => c.templateId === REIVER || c.templateId === STRAW_MAN || (c.templateId === PIG && (isNight() || (isDusk() && c.roomId === c.home)));
@@ -272,8 +296,9 @@ export function beat(z: ZoneDO, now: number): void {
   raidBeat(z, now);
   ricksBeat(z, now);
   farmWork.beat(z, now);
+  steading.beat(z, now);
 }
-export function fell(z: ZoneDO, c: Creature, killer: Session | undefined, now: number): void { if (c.templateId === REIVER) reiverFell(z, c, killer, now); }
+export function fell(z: ZoneDO, c: Creature, killer: Session | undefined, now: number): void { if (c.templateId === REIVER) reiverFell(z, c, killer, now); else if (steading.lodged(c)) steading.squatterFell(z, c, killer); }
 /** Nobody's to hurt. */
 export const spared = (c: Creature): string | null => c.templateId === PIG ? "The pig looks up at you with its whole face. You find you have put your hand down again. It belongs to somebody, and there is not a door in Unthank that would open to you after." : null;
 export const beforeAttack = (z: ZoneDO, c: Creature): boolean => c.templateId === STRAW_MAN && seenByLight(z, c.roomId); // it stands, the way it was told to
@@ -285,6 +310,8 @@ export function mult(s: Session, c: Creature, weapon: ItemTemplate | undefined):
 }
 export function tell(z: ZoneDO, c: Creature): string | null {
   if (c.templateId === STRAW_MAN) return c.target ? null : seenByLight(z, c.roomId) ? "standing with its arms up, quite still" : "standing closer than a scarecrow has any reason to";
+  if (steading.lodged(c) && c.templateId === REIVER) return steading.lodgerTell(c);
+  if (c.templateId === REIVER && !c.target && raid(z, bandOf(c)).road) return "down beside the road, watching it";
   if (c.templateId === REIVER && !c.target) return real(raid(z, bandOf(c))).length ? "bent low, with a pig between him and the next man" : "crouched against the wall, with a finger to his lips";
   return null;
 }

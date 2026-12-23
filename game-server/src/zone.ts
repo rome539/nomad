@@ -122,11 +122,13 @@ import * as rising from "./rising";
 import * as cough from "./cough";
 import * as dice from "./dice";
 import * as works from "./works";
+import * as country from "./country";
 import * as jobs from "./jobs";
 import * as wanderer from "./wanderer";
 import * as unthank from "./unthank";
 import * as trades from "./trades";
 import * as bridge from "./bridge";
+import * as town from "./town";
 import * as tollmen from "./tollmen";
 import * as goodleave from "./goodleave";
 import * as wildPlaces from "./wild-places";
@@ -576,7 +578,7 @@ export class ZoneDO implements DurableObject {
   public world: World | null = null;
   public sessions = new Map<string, Session>(); // pubkey -> session
   // WHO LIVES WHERE (mig 162). Room id -> the hold on it. Loaded whole at world
-  // load and written through to D1 on every change — six rows today, a few
+  // load and written through to D1 on every change - six rows today, a few
   // hundred at the arc's full size, and every read of it is a room lookup.
   public dens = new Map<string, den.Den>();
   public carvings = new Map<string, carving.PlacedCarving[]>(); // set down, by room (carving.ts, mig 358)
@@ -590,23 +592,23 @@ export class ZoneDO implements DurableObject {
   // (mig 172). Persisted, so a dropped socket does not put you out in the open.
   public inDen = new Map<string, string>();
   // Per-room throttle on the rut's roaring, so a ride with three stags in it
-  // does not shout three times a beat. Ephemeral — a restart just starts quiet.
+  // does not shout three times a beat. Ephemeral - a restart just starts quiet.
   public rutRoarAt = new Map<string, number>();
   // The last time the keeper acknowledged the door. One room, one gesture at a
-  // time — ephemeral, so a restart just means the next arrival gets his eye.
+  // time - ephemeral, so a restart just means the next arrival gets his eye.
   public keeperNodAt = 0;
-  // Open player-to-player trades (trade.ts) — dealId -> Deal. In-memory only,
+  // Open player-to-player trades (trade.ts) - dealId -> Deal. In-memory only,
   // same as `buying`: a DO wake never restores one, and it needs no D1 row of
   // its own (settlement is the only part that touches D1, and it's atomic).
   public deals = new Map<string, trade.Deal>();
   // player_items rowIds a settlement (trade.ts) currently has mid-flight to a
-  // new owner — the DEATH cleanup below (clearCarriedInventory) must not
+  // new owner - the DEATH cleanup below (clearCarriedInventory) must not
   // sweep these out from under the pending UPDATE. Set right before that
   // await, cleared right after, always in trade.ts's settleDeal.
   public tradeLocked = new Set<string>();
   // cacheId -> ms an unlock on it is mid-flight (cmdUnlock's double-frame
   // guard, 2026-08-20): two fast `unlock` frames could otherwise both roll
-  // the box's loot — one key AND a rock spent, two payouts from one chest.
+  // the box's loot - one key AND a rock spent, two payouts from one chest.
   // Timestamps rather than a bare set so a frame killed mid-flight by a
   // thrown error can never leave the latch blocked forever.
   private cacheOpening = new Map<string, number>();
@@ -626,34 +628,34 @@ export class ZoneDO implements DurableObject {
   public regrow: Regrow[] = [];
   // WHERE THE WANDERING ROCKS ARE RIGHT NOW. The fortress's non-gate rocks have
   // no fixed home any more (rome, 2026-08-09: the fortress rocks all sat at the
-  // gates, and should turn up at random instead) — each one turns up somewhere else in the ruin every
+  // gates, and should turn up at random instead) - each one turns up somewhere else in the ruin every
   // time it renews, so its whereabouts is live state rather than a spawn row.
   // WHERE A WANDERED THING IS LYING RIGHT NOW, as "itemId@roomId". It has no
   // spawn row where it lies, so without this the stray-decay sweep would take it
-  // for litter somebody dropped and crumble it away — the world would hand you a
+  // for litter somebody dropped and crumble it away - the world would hand you a
   // torch and then rot its own copy. Was `roamRocks`, a bare room list, when the
   // rock was the only thing in the game that moved.
   // THE WANDERED FLOOR, as a Set. It is read inside the per-tick stray sweep and
   // inside pickGroundHome's walk of every room in the world, so an array with
-  // .includes was an O(n) scan in both hot paths — ~280k string compares per
+  // .includes was an O(n) scan in both hot paths - ~280k string compares per
   // wander pick alone once the whole floor roams. Persisted as an array (see
   // save/load); a Set is only the in-memory shape.
   public roamed = new Set<string>();
   public finds = new Set<string>(); // which of those are rare or epic finds (finds.ts)
   public nextFindAt = 0;
-  // The shrine's kept hearts — pubkeys with a still-cold heart on the stone,
+  // The shrine's kept hearts - pubkeys with a still-cold heart on the stone,
   // one promise per wanderer, cold until they come for it. Persisted with the
   // sim; a sleeping world still keeps what was laid on its altars.
   public altarHearts = new Set<string>();
   // The gibbet's rope, once cut, stays cut. PERSISTED, and it has to be: left
-  // to the wake, the world re-hung its dead every time it went quiet — which is
-  // nightly — and the same man paid out another cord, another roll at a
+  // to the wake, the world re-hung its dead every time it went quiet - which is
+  // nightly - and the same man paid out another cord, another roll at a
   // toll-token and another roll at a tin of cigarettes. Cigarettes are the hard
   // currency; a currency on a nightly timer is a mint.
   public gibbetCut = false;
   private lastCombatRound = 0; // ms of the last tick blows actually landed (see COMBAT_ROUND_MS)
   // WHAT THE PICTURE NEEDS TO KNOW ABOUT A FIGHT. The creatures were drawn with
-  // an attack pose and a recoil, and the client cannot use either from prose —
+  // an attack pose and a recoil, and the client cannot use either from prose -
   // it would have to read the log, which is a parser waiting to break. So the
   // two moments are recorded as they happen and flushed once per combat round:
   // who swung at you, and who you landed on. Ids only, no damage, no names; the
@@ -678,7 +680,7 @@ export class ZoneDO implements DurableObject {
   public doorCloseAt = new Map<string, number>(); // "roomId:dir" -> ms epoch the iron remembers its shape (the deep door's timer)
   // "itemId@roomId" -> ms it hit the floor. Fresh-fallen gear is safe from
   // scavengers a while (ai.scavengerScoops reads this): the kill site is hot,
-  // and whoever dropped it is likely coming back. Transient by design — a
+  // and whoever dropped it is likely coming back. Transient by design - a
   // deploy forgetting a 90s grace costs nothing.
   public groundFreshAt = new Map<string, number>();
   // itemId -> ms the keeper restocks it. A bare shelf is a bare shelf for
@@ -686,29 +688,30 @@ export class ZoneDO implements DurableObject {
   public fenceOut = new Map<string, number>();
   public glut = new Map<string, number>(); // the keeper's stack of each kind he has bought (gate.glutMult)
   public nextGlutAt = 0;
+  public country = country.fresh(); // what players have made of the places they can change (country.ts)
   public fenceMats = new Map<string, { n: number; at: number }>(); // the keeper's materials (gate.matLeft)
   // THE WORK ON THE BOARD (jobs.ts): what is posted, and who is doing what
   public jobBoards = new Map<string, jobs.Board>(); // country -> the board its gates share (jobs.boardKeyAt, 2026-12-07)
   public jobsTaken = new Map<string, jobs.TakenJob>(); // keyed by the keeper's note (its journalId): the note is the job
   // The hatch's shelf-rotation clock (gate.tickFence). Lived at module scope
-  // until 2026-08-20, which reset it on every isolate/eviction — the shelf
+  // until 2026-08-20, which reset it on every isolate/eviction - the shelf
   // could sit unrotated forever. Persisted with the rest of the sim meta now.
   public nextFenceChurnAt = 0;
-  // THE BONES (dice.ts). Games in flight are EPHEMERAL — nothing leaves a pack
+  // THE BONES (dice.ts). Games in flight are EPHEMERAL - nothing leaves a pack
   // until the last bone is down, so a wake mid-game costs nobody a trophy. The
   // keeper's bowl is not: it is the house's winnings and it belongs to the world.
   public diceGames = new Map<string, dice.DiceGame>();
   public keeperBowl: string[] = [];
   public bloodOn = new Map<string, number[]>(); // pubkey -> pvp-kill times; the evidence walks around on the murderer (pvp.ts)
   // ms the world next mints a hammerstone into a random haunt (corpse-key
-  // pattern — no farmable spot). 0 = schedule on first tick.
+  // pattern - no farmable spot). 0 = schedule on first tick.
   private nextStoneAt = 0;
   private nextBrandAt = 0;
-  private nextSmokeTorchAt = 0; // the world next rolls a plain torch into the smokehouse (dice, capped — a find, not a refill)
-  private nextCarrionAt = 0; // the world next rolls a carcass into a random deep room (dice — feeds the pale hunters, one body at a time)
+  private nextSmokeTorchAt = 0; // the world next rolls a plain torch into the smokehouse (dice, capped - a find, not a refill)
+  private nextCarrionAt = 0; // the world next rolls a carcass into a random deep room (dice - feeds the pale hunters, one body at a time)
   // THE GATEHOUSE CLOSES FOR WORKS (works.ts). `works` is gate roomId -> ms its
   // door reopens; the gate ROOM stays open and walkable throughout. The plan is
-  // measured off the live map at init and deliberately NOT persisted — a map
+  // measured off the live map at init and deliberately NOT persisted - a map
   // that grew must be re-read, never remembered.
   public works = new Map<string, number>();
   public nextWorksAt = 0;
@@ -718,7 +721,7 @@ export class ZoneDO implements DurableObject {
   public traces = new Map<string, Trace[]>();
   public rot: RotEntry[] = [];
   private placedSpawns = new Set<string>(); // ground spawns already laid once
-  private seededDens = new Set<string>(); // mob_spawn ids already populated once — new dens fill on the load that adds them, not on the migration clock
+  private seededDens = new Set<string>(); // mob_spawn ids already populated once - new dens fill on the load that adds them, not on the migration clock
   public groundCond = new Map<string, number>(); // "itemId@roomId" -> condition of gear on the floor, so wear survives a drop/pickup
   public campfires = new Map<string, number>(); // roomId -> ms epoch a campfire burns until (campfire.ts)
   public groundTorch = new Map<string, number>(); // roomId -> ms epoch a torch dropped/fallen onto the floor keeps burning until; while now < it the room is lit for EVERYONE in it, and it's an open flame (fire-fear flees, lurkers can't spring). Burns its remaining life down, then guts out.
@@ -727,38 +730,38 @@ export class ZoneDO implements DurableObject {
   public groundStack = new Map<string, Stamp[]>(); // "itemId@roomId" -> the stamps of the copies lying under the top one (floorstamp.ts, B26)
   public groundHeart = new Map<string, number>(); // "itemId@roomId" -> a dropped heart's cut-time: the stones don't make it fresh again
   // Who is INSIDE. A session is rebuilt from nothing on every connect, so without
-  // this a dropped socket threw you out the gatehouse door and into the dungeon —
+  // this a dropped socket threw you out the gatehouse door and into the dungeon -
   // the one place the room is supposed to protect you from. You left the world by
   // walking through a door; only walking back through it puts you outside again.
   public inGatehouse = new Set<string>();
   // The wall chart: the players' own map of the shallow ring, carved one walk at
-  // a time. Server-verified testimony, never freehand — a room goes on the wall
+  // a time. Server-verified testimony, never freehand - a room goes on the wall
   // only when someone who actually stood in it sets it down (see gate.wallCarve),
   // so the wall cannot lie. It also cannot reach the deep: that stays the paid
   // map's territory, forever. That fence is gone (2026-08-11): the wall takes
-  // any room somebody walked and came back from — gate.wallGround.
+  // any room somebody walked and came back from - gate.wallGround.
   // ONE WALL, MANY HANDS, AND NOBODY READS ANOTHER'S (rome, 2026-08-11: tie it
   // to the npub so everyone draws their own instead of getting it free).
   // Keyed by pubkey: your chalk, your chart. The plaster is communal furniture;
   // what is written on it is not.
   public wallMarks = new Map<string, Set<string>>();
-  public snowUntil = 0; // ms the mountain's snow lasts to — the season, persisted like the walk
+  public snowUntil = 0; // ms the mountain's snow lasts to - the season, persisted like the walk
   public snowLow: Record<string, number> = {}; // the same, for every other ground the snow weather has fallen on (events.snowFalls)
-  public riddleWrong = new Map<string, number>(); // the riddle door's patience, keyed "room:dir|pubkey" — PER WANDERER, so one person's wrong guesses never hand the hint to everybody (not persisted; the door forgets when the world sleeps)
+  public riddleWrong = new Map<string, number>(); // the riddle door's patience, keyed "room:dir|pubkey" - PER WANDERER, so one person's wrong guesses never hand the hint to everybody (not persisted; the door forgets when the world sleeps)
   // THE TIDE DOOR'S SILL. The door's own state, witnessed by everyone: courses
   // of silt left, the beat between pries (per wanderer, so a crew digs faster
-  // than a lone hand — the door is one door, but the work is the work), and
+  // than a lone hand - the door is one door, but the work is the work), and
   // who has already been told a pick digs two courses where hands dig one.
   // Not persisted: a sleeping world wakes with the sea's latest burial.
   public tideSilt = TIDE_SILT_COURSES;
   public tidePryAt = new Map<string, number>();
   public tideToolHint = new Set<string>();
   // RINGING (the depth audit, 2026-08-29): the bells share one cooldown, the
-  // world's ear settling between rings. Not persisted — silence is the
+  // world's ear settling between rings. Not persisted - silence is the
   // default a sleeping world wakes to.
   public ringAt = 0;
   public trail = new Map<string, Set<string>>();    // rooms each player has stood in since their last gatehouse (trail.ts)
-  public walked = new Map<string, Set<string>>();   // rooms each player has crossed — the wall's evidence (walkedOf)
+  public walked = new Map<string, Set<string>>();   // rooms each player has crossed - the wall's evidence (walkedOf)
   private wallLoaded = new Set<string>();          // pubkeys whose marks have been read up out of D1 this wake
   public knownPaths = new Map<string, Set<string>>(); // the animal paths each wanderer has seen used (paths.ts)
   public pathsLoaded = new Set<string>();              // ...read up out of D1 this wake
@@ -772,7 +775,7 @@ export class ZoneDO implements DurableObject {
   private cacheSpent = new Map<string, number>(); // cacheId -> ms it re-locks/refills
   private sim = simstore.newCache(); // what the sim rows last held, so persist() only writes the dirt (simstore.ts)
   private lastTickFlushAt = 0; // Last timer or combat world flush. Explicit dirty flags still take priority.
-  private lastTickAt = 0; // ms of the previous tick — per-tick appetite/heal increments scale by the REAL gap (the beat runs slow when idle), not the nominal TICK_MS
+  private lastTickAt = 0; // ms of the previous tick - per-tick appetite/heal increments scale by the REAL gap (the beat runs slow when idle), not the nominal TICK_MS
   // When this object started. A world that has only just started is already on
   // the newest code, so a build that disagrees with it is the OLD Worker still
   // draining, never a newer one (see fetch's build check).
@@ -784,13 +787,13 @@ export class ZoneDO implements DurableObject {
     runtimeAt: firstZoneAt ??= this.bornAt, instance: ++zoneSequence, wake: 0, seq: 0,
     nextMinute: 0, nextEmpty: 0, ticks: 0, fastTicks: 0, frames: 0, saves: 0, maxTickMs: 0, maxWaitMs: 0,
   };
-  private lastNightPhase: boolean | undefined; // the day/night world-clock's phase as of the last tick — undefined until first observed, so a cold wake never fires a false transition line
-  private lastCommandAt = 0; // ms of the last player frame or connect — the world beats at TICK_MS while it's fresh (HOT_WINDOW_MS), stretches to IDLE_TICK_MS when quiet (see worldIsHot)
+  private lastNightPhase: boolean | undefined; // the day/night world-clock's phase as of the last tick - undefined until first observed, so a cold wake never fires a false transition line
+  private lastCommandAt = 0; // ms of the last player frame or connect - the world beats at TICK_MS while it's fresh (HOT_WINDOW_MS), stretches to IDLE_TICK_MS when quiet (see worldIsHot)
   private cacheRoom = new Map<string, string>(); // cacheId -> its CURRENT room; roaming chests relocate on refill
   private nextSurfaceAt = 0; // ms epoch the deep next coughs a dweller up (only while the deep door is sealed)
   public events = new Map<string, EventState>(); // room events mid-arc (events.ts owns the arcs; the spine just keeps the clock)
   public fishStock = new Map<string, { left: number; at: number; by?: string }>(); // per-water catch budget (verbs.cmdFish spends it; rain refreshes the surface)
-  public nests = new Map<string, string[]>(); // corvid nests: nest roomId -> gear the raven carried home (ABSTRACT, off the floor — the only way in is feeding the bird)
+  public nests = new Map<string, string[]>(); // corvid nests: nest roomId -> gear the raven carried home (ABSTRACT, off the floor - the only way in is feeding the bird)
   private savedAt = 0;
   public replaying = false; // events.replayWeather is walking a gap: nothing it says goes to the relays
   private lastFlushAt = 0; // last time live sessions' hp/room were flushed to D1 (restart-durability)
@@ -869,7 +872,7 @@ export class ZoneDO implements DurableObject {
   private replayWalks: { version: number; rooms: number; byDepth: Map<number, Map<string, ReadonlyMap<string, number>>> } | null = null;
 
   // Every room within maxDepth steps, and no further. For the "is this near?"
-  // questions — the sim bubble, crowding — where walking the whole map to throw
+  // questions - the sim bubble, crowding - where walking the whole map to throw
   // away all but a dozen rooms is pure waste.
   public nearby(src: string, maxDepth: number): ReadonlyMap<string, number> {
     const world = this.world!;
@@ -900,7 +903,7 @@ export class ZoneDO implements DurableObject {
     return dist;
   }
 
-  // "Is b within max steps of a?" — the shape of most distance questions here,
+  // "Is b within max steps of a?" - the shape of most distance questions here,
   // and the ONLY shape of the hottest one (every wandering creature checking its
   // territory, every beat). Answering these through full-map distances is what
   // made the cache thrash: hundreds of dens, each wanting its own map, none of
@@ -914,12 +917,12 @@ export class ZoneDO implements DurableObject {
     return this.roomDists.distance(this.world!.exits, a, b);
   }
 
-  // THE BUBBLE: the set of rooms within SIM_RADIUS of anyone's boots — the only
+  // THE BUBBLE: the set of rooms within SIM_RADIUS of anyone's boots - the only
   // rooms where the full per-beat simulation runs. Every session projects one
   // (gatehouse-sitters keep the gate's surroundings warm for the moment they
   // step out; a linkdead body is still a body, and what's chewing it must keep
   // chewing). Rebuilt each tick from the precomputed all-pairs distances, so
-  // it's a handful of map reads. Returns null when SIM_RADIUS is Infinity —
+  // it's a handful of map reads. Returns null when SIM_RADIUS is Infinity -
   // the old whole-world tick, and the rollback switch.
   // ms of the last slow-world advance (not persisted: a restart skips one slow beat, harmless)
   private lastEcologyAt = 0;
@@ -1191,6 +1194,7 @@ export class ZoneDO implements DurableObject {
       const shopKeyed = <T,>(o: Record<string, T> | undefined) => new Map(Object.entries(o ?? {}).filter(([k]) => k.includes(":")));
       const oldShelf = Object.keys(saved.fenceOut ?? {}).some((k) => !k.includes(":"));
       this.fenceOut = shopKeyed(saved.fenceOut);
+      this.country = country.read(saved.country);
       this.fenceMats = shopKeyed(saved.fenceMats);
       this.glut = shopKeyed(saved.glut);
       this.nextGlutAt = saved.nextGlutAt ?? 0;
@@ -1450,7 +1454,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // While nobody watched, time still passed: fast-forward the world from
-  // savedAt to now in coarse steps. No players were here, so no combat —
+  // savedAt to now in coarse steps. No players were here, so no combat -
   // creatures healed, got hungry, wandered, ate what was lying around,
   // and the dungeon slowly refilled.
   // ONE REPLAY, WHOLE OR NOT AT ALL (2026-12-04). The replay awaits each move now,
@@ -1615,13 +1619,13 @@ export class ZoneDO implements DurableObject {
   }
 
   // THE SLOW CLOCK: everything outside the bubbles, advanced by real elapsed
-  // time on a coarse beat. Same quiet-life arithmetic as catchUp — heal, hunger,
-  // grudges fading, eating, a due wander step — plus the population beats the
+  // time on a coarse beat. Same quiet-life arithmetic as catchUp - heal, hunger,
+  // grudges fading, eating, a due wander step - plus the population beats the
   // live loop runs (brood births, predation, survival feeding), so the far
   // world genuinely breeds, culls and starves while nobody watches; only the
   // choreography coarsens, never the outcomes. Every send here is silent or
   // lands in rooms that by definition hold no one: frozen rooms sit beyond
-  // SIM_RADIUS, and sound carries one room — the ring in between is empty.
+  // SIM_RADIUS, and sound carries one room - the ring in between is empty.
   private async slowEcology(now: number, elapsedMs: number, liveRooms: Set<string>): Promise<void> {
     const world = this.world!;
     for (const c of this.creatures.values()) {
@@ -1637,7 +1641,7 @@ export class ZoneDO implements DurableObject {
   // serialize + SQLite write on the shared thread; it used to run on 34 call
   // sites, including every `go`, drop and death. Now the hot paths only mark
   // the sim dirty, and the tick's own flush (TICK_SIM_FLUSH_MS, honoring this
-  // flag) is the one writer — the same 6-second bound the ambient churn has
+  // flag) is the one writer - the same 6-second bound the ambient churn has
   // always accepted. The rare high-stakes sites (cache opens, init, the board)
   // still persist immediately, and onLeave keeps its own write.
   private simDirty = false;
@@ -1673,6 +1677,7 @@ export class ZoneDO implements DurableObject {
       openDoors: [...this.openDoors],
       doorCloseAt: Object.fromEntries(this.doorCloseAt),
       fenceOut: Object.fromEntries(this.fenceOut),
+      country: country.written(this.country),
       fenceMats: Object.fromEntries(this.fenceMats),
       glut: Object.fromEntries(this.glut),
       nextGlutAt: this.nextGlutAt,
@@ -1759,7 +1764,7 @@ export class ZoneDO implements DurableObject {
   // Blow away the whole world sim and rebuild it from first light. Drops the
   // saved "sim" blob and every in-memory shard of it, reloads the world book
   // from D1, and re-seeds creatures/ground fresh off the (migrated) spawn tables.
-  // D1 is untouched — players, packs, lockboxes, vaults, sealed loot all survive.
+  // D1 is untouched - players, packs, lockboxes, vaults, sealed loot all survive.
   // The deep re-seals (openDoors cleared), so the corpse-key is needed again.
   private async reseed(zone: string): Promise<number> {
     simstore.clearSim(this.state.storage, this.sim); // the rows go the way the blob went
@@ -2117,7 +2122,7 @@ export class ZoneDO implements DurableObject {
             // gate", which randomGate makes false two times in five: the
             // Waystation is a spawn and not a gate, and the road slot resolves
             // to a random road room that is never a gate on purpose (rome,
-            // 2026-08-02 — the road hatches you out ON the road). The keys are
+            // 2026-08-02 - the road hatches you out ON the road). The keys are
             // the part that is true wherever you woke, so the line keeps those.
             "You wake with keys in your pocket and no memory of the road.",
             "This dungeon is shared and it is alive: the other names are real people,",
@@ -2126,7 +2131,7 @@ export class ZoneDO implements DurableObject {
             "",
             // THE GATES, SAID AT THE START. The first walk did not name one
             // until its fifth lesson, and even then only as somewhere to claim
-            // and stash — never as a door you step THROUGH, never that nothing
+            // and stash - never as a door you step THROUGH, never that nothing
             // follows you in. Written so it holds for a wanderer who woke a
             // day's walk from the nearest one.
             "Ten gates stand in the world, and they are doors: 'in' steps through one.",
@@ -2204,21 +2209,21 @@ export class ZoneDO implements DurableObject {
   }
 
   // A wrapped savePlayer: D1 briefly overloads under real concurrent load
-  // ("D1_ERROR: D1 DB is overloaded. Requests queued for too long.") — a real
+  // ("D1_ERROR: D1 DB is overloaded. Requests queued for too long.") - a real
   // Cloudflare-side thing, not something code alone prevents. The danger was
   // never the failed write itself (this row gets saved again on the next
   // flush/event); it was that tick() is one long sequential function, and an
-  // uncaught throw ANYWHERE in it aborts everything still queued after it —
+  // uncaught throw ANYWHERE in it aborts everything still queued after it -
   // one player's save hiccup was silently killing that whole tick's work for
   // every OTHER connected player and creature too (rome, 2026-07-22/23,
   // traced live via Workers Logs: "tick threw Error: D1_ERROR..." at
   // savePlayer). Swallow and log; the state is provisional in memory either
   // way and the next successful save catches it up.
   // Pubkeys whose last save did not land. A lost save used to be invisible and
-  // self-correcting-in-theory ("retry next flush") — but that only holds while
+  // self-correcting-in-theory ("retry next flush") - but that only holds while
   // the session lives. Lose the DEATH save and the next rebuild reads a stale
   // D1 row: the player is standing at a gate in memory while D1 still says the
-  // deep, and hydrateSessions believes D1 (rome, 2026-07-30 — died in the
+  // deep, and hydrateSessions believes D1 (rome, 2026-07-30 - died in the
   // Drowned Court, respawned at the Sally Port, and was put back in the Cold
   // Hearth, the dead-end one room from his corpse, at full hp: exactly the
   // room of his last good flush). The tick drains this, so a failure can never
@@ -2337,7 +2342,7 @@ export class ZoneDO implements DurableObject {
     await this.trySavePlayer(s.pubkey, s.roomId, s.hp);
   }
 
-  // Retry whatever didn't land, from the session's CURRENT state — never a
+  // Retry whatever didn't land, from the session's CURRENT state - never a
   // stale snapshot, so this can only ever move D1 toward the truth.
   private async drainDirtySaves(): Promise<void> {
     if (!this.dirtySaves.size) return;
@@ -2450,7 +2455,7 @@ export class ZoneDO implements DurableObject {
   // ---- hibernation: sockets that outlive the DO ----
   // The DO can be evicted (a deploy, or Cloudflare reclaiming memory) while its
   // WebSockets stay parked. On wake, this.sessions is empty but the sockets live
-  // on, each carrying its owner's pubkey — so a session is rebuilt from durable
+  // on, each carrying its owner's pubkey - so a session is rebuilt from durable
   // state (D1 + the sim), and a player never sees a disconnect.
 
   // Build a Session from a player row, their D1 inventory, and a live socket.
@@ -2499,14 +2504,14 @@ export class ZoneDO implements DurableObject {
       keeperTold: lore.keeperTold(row.keeper_told),
       aliases: aliases.unpack(row.aliases),
       lastAmbientAt: Date.now(),
-      habitAt: Date.now(), // the body does not perform the moment you arrive — the cooldown starts with you
+      habitAt: Date.now(), // the body does not perform the moment you arrive - the cooldown starts with you
       quirkAt: Date.now(),
       lastActiveAt: Date.now(), // a fresh body is present; hydrateSessions overwrites this from the socket's `la` for a rebuilt one
     };
   }
 
   // The socket's attachment: the owner's key, stashed at accept-time, plus
-  // `la` — the idle stamp (see Session.lastActiveAt).
+  // `la` - the idle stamp (see Session.lastActiveAt).
   private wsAttachment(ws: WebSocket): { pubkey?: string; la?: number; pid?: string | null; att?: number | null; cid?: string; sealedTell?: boolean; arenaOff?: boolean } | null {
     try {
       return ws.deserializeAttachment() as { pubkey?: string; la?: number; pid?: string | null; att?: number | null; cid?: string; sealedTell?: boolean; arenaOff?: boolean } | null;
@@ -2922,9 +2927,9 @@ export class ZoneDO implements DurableObject {
     this.syncCombatCtx();
   }
 
-  // Ceremony needs calm. While something wants your blood, the careful acts —
+  // Ceremony needs calm. While something wants your blood, the careful acts -
   // chiseling stone, the gate's sealing rite, the lockbox, speaking to the
-  // relays, choosing a name — are beyond you. (Also the future anti-PvP-cheat:
+  // relays, choosing a name - are beyond you. (Also the future anti-PvP-cheat:
   // you can't insta-seal your pack the moment someone jumps you.)
   private static readonly NEEDS_CALM = new Set<Command["verb"]>([
     "carve", "claim", "stash", "unstash", "vault", "unvault", "publish", "name", "unlock",
@@ -2969,7 +2974,7 @@ export class ZoneDO implements DurableObject {
       case "roll": return dice.cmdRoll(this, session);
       case "stand": if (cmd.arg && cave.pryRing(this, session, cmd.arg, Date.now())) return; return dice.cmdStand(this, session); // stand on a ring stone (cave.ts)
       case "buy": return gate.cmdBuy(this, session, cmd.arg);
-      case "offer": if (await tollmen.pay(this, session) || await trades.offer(this, session, cmd.arg)) return; return gate.cmdOffer(this, session, cmd.arg);
+      case "offer": if (await tollmen.pay(this, session) || await works.haul(this, session, cmd.arg) || await trades.offer(this, session, cmd.arg)) return; return gate.cmdOffer(this, session, cmd.arg);
       case "inventory": return verbs.cmdInventory(this, session);
       case "who": return verbs.cmdWho(this, session);
       case "census": return verbs.cmdCensus(this, session);
@@ -3000,7 +3005,7 @@ export class ZoneDO implements DurableObject {
       case "place": return carving.cmdPlace(this, session, cmd.arg);
       case "pvp": return pvp.cmdPvp(this, session, cmd.arg);
       // The board hangs in the gatehouse and nowhere else. Out here these three
-      // point at the door rather than failing silently — a player who learned
+      // point at the door rather than failing silently - a player who learned
       // 'post' inside will try it outside exactly once.
       case "slate":
         return this.send(session, this.world!.entryRooms.has(session.roomId)
@@ -3036,7 +3041,7 @@ export class ZoneDO implements DurableObject {
         return this.leaveGatehouse(session);
       case "tell": return gate.cmdTell(this, session, cmd.arg);
       case "deal": return trade.cmdDeal(this, session, cmd.arg);
-      // THE DENS (mig 162) — living somewhere, which is its own module.
+      // THE DENS (mig 162) - living somewhere, which is its own module.
       case "settle": return den.cmdSettle(this, session, cmd.arg);
       case "abandon": return den.cmdAbandon(this, session);
       case "bar": return den.cmdBar(this, session);
@@ -3071,7 +3076,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // Is this room dark RIGHT NOW? The one choke-point every blind rule reads:
-  // the born-dark rooms (DARK_ROOMS) plus wherever the gloam is standing —
+  // the born-dark rooms (DARK_ROOMS) plus wherever the gloam is standing -
   // so the dark that walks obeys every law the dark that stays already has.
   public isDark(roomId: string): boolean {
     // ...and a handful of places out there are still burning after dark
@@ -3110,8 +3115,8 @@ export class ZoneDO implements DurableObject {
   }
 
   // A torch burning on the FLOOR (dropped by a hand, or fallen from a dead one):
-  // while it lasts it lights the room for EVERYONE standing in it — light on the
-  // stone is shared, unlike the torch you carry — and it's an open flame like any
+  // while it lasts it lights the room for EVERYONE standing in it - light on the
+  // stone is shared, unlike the torch you carry - and it's an open flame like any
   // other (fire-fear breaks from it, a lurker can't spring in its glow). It burns
   // its remaining life down and guts out (tickLights), and the dark returns.
   public roomLit(roomId: string): boolean {
@@ -3155,7 +3160,7 @@ export class ZoneDO implements DurableObject {
   // holding fire, and the other saw "you can see nothing under open sky".
   //
   // Three ways a room is lit for you, and they all end here now: your own hand,
-  // the floor, or somebody else's hand. A lantern counts the same as a torch —
+  // the floor, or somebody else's hand. A lantern counts the same as a torch -
   // this is about SIGHT. (Fire is a different question with a different answer:
   // carriesFire/roomLit still decide what a beast will not walk up to, and the
   // hooded lantern is not fire for that purpose.)
@@ -3225,7 +3230,7 @@ export class ZoneDO implements DurableObject {
 
   // Pack animals: strike one hyena and the rest of the pack in the room turns on
   // you as one. (The dire already hunts on sight, so this mostly gives the
-  // grave-hyenas their teeth — the lesson is never fight just one.)
+  // grave-hyenas their teeth - the lesson is never fight just one.)
   private rousePack(session: Session, struck: Creature): void {
     // A scavenger's pack, both ends (2026-12-05): strike a spider that eats the dead
     // and the hyenas in the room are not its pack, nor it theirs.
@@ -3249,7 +3254,7 @@ export class ZoneDO implements DurableObject {
   // one step at a time on the normal curious-walk. Same room = immediate (they
   // turn like the hyena pack); next room = the call draws them in (they come
   // looking). The struck bird's kin all hate the same hand, so a murder is one
-  // thing with many wings — kill fast, or answer the whole sky.
+  // thing with many wings - kill fast, or answer the whole sky.
   private rouseCrows(session: Session, struck: Creature): void {
     if (!CROWS.has(struck.templateId)) return;
     let roused = 0;
@@ -3426,7 +3431,7 @@ export class ZoneDO implements DurableObject {
     this.sendStatus(session);
   }
 
-  // A thrown thing: its own bite plus the arm behind it — resolved on the spot,
+  // A thrown thing: its own bite plus the arm behind it - resolved on the spot,
   // not on the tick. Then it lies where the fight is, anyone's to take back.
   private async cmdThrow(session: Session, arg: string): Promise<void> {
     const barred = this.behindTheDoor(session);
@@ -3601,7 +3606,7 @@ export class ZoneDO implements DurableObject {
 
   // A throw with no foe to hit: hurl something hard to make NOISE. It clatters
   // off the stone, lies where it falls (yours to take back), and the sound
-  // carries — heard next door and drawing the idle curious your way. It can also
+  // carries - heard next door and drawing the idle curious your way. It can also
   // rouse a lurker lying in wait right here, so it's a lure that can bite back.
   private async throwForNoise(session: Session, carried: CarriedItem, itmpl: ItemTemplate): Promise<void> {
     if (itmpl.edible) {
@@ -3648,7 +3653,7 @@ export class ZoneDO implements DurableObject {
       : "The hatch overhead will not move. It has no lock to force and no latch to turn, and it does not answer to any hand.", "dmgin");
   }
 
-  // never wasted — a spent lock always gives up at least one thing.
+  // never wasted - a spent lock always gives up at least one thing.
   private async cmdUnlock(session: Session, arg: string): Promise<void> {
     const world = this.world!;
     if (cave.pryRing(this, session, arg, Date.now())) return; // the breathing stone (cave.ts)
@@ -3970,7 +3975,7 @@ export class ZoneDO implements DurableObject {
   // THE TIDE DOOR'S SILL (2026-08-28). Pry it clear while the water is out.
   // The sea buries the sill every tide; the door takes a beat between courses;
   // a pick takes two courses where bare hands take one; and the water's turn
-  // is the clock you are racing. No failure state but time — the bite is the
+  // is the clock you are racing. No failure state but time - the bite is the
   // tide, never the door.
   private async cmdTideDoorPry(session: Session): Promise<void> {
     const world = this.world!;
@@ -4054,7 +4059,7 @@ export class ZoneDO implements DurableObject {
     return n;
   }
 
-  // Consume n copies from the pack first, then the lockbox, then the vault — the
+  // Consume n copies from the pack first, then the lockbox, then the vault - the
   // deep keep spent last. Fungibles spend seal-agnostically (a sealed one's mint
   // is voided as it's used up, keeping supply honest). Pack rows leave
   // session.items; container rows are deleted. (Single-threaded DO: consistent.)
@@ -4089,7 +4094,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // Snapshot whether the smelt/cure chips have anything to act on, counted the
-  // way the verbs actually spend — ACROSS pack + lockbox + vault (smelt melts
+  // way the verbs actually spend - ACROSS pack + lockbox + vault (smelt melts
   // scrap from any of them; cure hangs raw meat from any of them). The chip
   // builder (sendCtx) is sync and runs hot, so it can't load the containers
   // itself; this async refresh writes two booleans it reads. Called at every
@@ -4112,7 +4117,7 @@ export class ZoneDO implements DurableObject {
     session.gateCookName = catch_ ? shortName(this.world!.itemTemplates.get(catch_.itemId)!.name) : undefined;
   }
 
-  // Refresh the gate-stock cache, then push chips — the one call a gate flow makes
+  // Refresh the gate-stock cache, then push chips - the one call a gate flow makes
   // when it wants the smelt/cure chips to reflect what the player now holds.
   public async sendGateCtx(session: Session): Promise<void> {
     await this.refreshGateStock(session);
@@ -4125,8 +4130,8 @@ export class ZoneDO implements DurableObject {
     return null;
   }
 
-  // Typed barter/forge steps you out of the world just like opening the modal —
-  // untouchable at the counter/brazier — but keeps you in text. Idempotent, so
+  // Typed barter/forge steps you out of the world just like opening the modal -
+  // untouchable at the counter/brazier - but keeps you in text. Idempotent, so
   // a run of typed sub-commands (buy, offer, forge) doesn't re-announce it.
   public enterStep(session: Session, mode: "trading" | "forging" | "bountying" | "sorting" | "gatehouse"): void {
     const atGate = this.world!.entryRooms.has(session.roomId);
@@ -4313,18 +4318,18 @@ export class ZoneDO implements DurableObject {
   // The lantern is slotless (it lights like a torch, it doesn't equip) but it
   // IS gear: it wears with every lighting and has its own well, so each lists alone.
   // The hammerstone is the same shape: its condition meters the latches left
-  // in it (STONE_WEAR per smash) — and unlike the lantern, NOTHING refills it.
+  // in it (STONE_WEAR per smash) - and unlike the lantern, NOTHING refills it.
   public isGear(itemId: string): boolean {
     if (isLantern(itemId) || THROW_TOUGH.has(itemId)) return true;
     const t = this.world!.itemTemplates.get(itemId);
     return !!t && t.slot !== "";
   }
 
-  // A fungible pack item — trophies, food, scrap, keys, cigarettes. Many share
+  // A fungible pack item - trophies, food, scrap, keys, cigarettes. Many share
   // one slot. Gear (has a slot), sealed items (own serial), journals (own pages),
   // and maps (own reading) are each their own slot and never stack.
   // The pickup tag must not promise what the gate refuses (cmdClaim turns
-  // trophies away — no title on fungibles), so a stackable's tag talks trade.
+  // trophies away - no title on fungibles), so a stackable's tag talks trade.
   // The rarity bracket on a loot line, and ONLY where the word means what the
   // player will read into it (rome, 2026-08-21, on an eyrie talon announcing
   // itself as epic). Every template carries a rarity, but it does two different
@@ -4332,7 +4337,7 @@ export class ZoneDO implements DurableObject {
   // the keeper pays against (talon epic/10, summit scale legendary/40, goat horn
   // common/5). Printing it on a trophy borrows gear's word for a thing you
   // cannot wear, and hands over the keeper's own price ladder on the floor of a
-  // dungeon — the gate is where a thing's worth is supposed to be learned.
+  // dungeon - the gate is where a thing's worth is supposed to be learned.
   //
   // The keeper's counter keeps its brackets (gate.ts): that IS the institution,
   // and everything on it is gear.
@@ -4352,11 +4357,11 @@ export class ZoneDO implements DurableObject {
   }
 
   // A TROPHY is a thing cut off a body: some creature's loot_item, and not food.
-  // Not a key, not a map, not a ration, not scrap, not a tin of cigarettes —
+  // Not a key, not a map, not a ration, not scrap, not a tin of cigarettes -
   // those are tools and tender. The world's own drop table defines the set, so
   // it stays true as the bestiary changes.
   private trophyIds: Set<string> | null = null;
-  // Everything the threshold needs, in one object. Facts only — the door's own
+  // Everything the threshold needs, in one object. Facts only - the door's own
   // wording lives in public.ts with the rest of the client copy, except the arc
   // phrase, which is world prose and belongs with world prose (detail.ts).
   public async worldSnapshot(): Promise<{
@@ -4404,7 +4409,7 @@ export class ZoneDO implements DurableObject {
 
   // The last boss to go down, for the door. In memory on purpose: it is worth a
   // line while the world is warm, and a cold DO simply has nothing to say about
-  // it rather than carrying a stale one — "the woodward fell" is only news if it
+  // it rather than carrying a stale one - "the woodward fell" is only news if it
   // is news.
   public lastBossFall: { name: string; at: number } | null = null;
   public lastDeath: { name: string; cause: string; at: number } | null = null; // the door controller's ledger (worldSnapshot)
@@ -4452,16 +4457,16 @@ export class ZoneDO implements DurableObject {
     return this.keyIds.has(itemId);
   }
 
-  // How many slots a set of carried items fills, by STORE — each store charges
+  // How many slots a set of carried items fills, by STORE - each store charges
   // differently and the `store` arg says which. Common to all: what you WEAR
   // rides on your body, so equipped gear costs no slot (arming up never eats your
   // carrying room, stripping down never strands you). Then:
-  //   pack   — non-food stacks one slot per KIND; FOOD is free (a count cap of
+  //   pack   - non-food stacks one slot per KIND; FOOD is free (a count cap of
   //            its own governs it, PACK_FOOD_CAP); TROPHIES are free; loose gear one each.
-  //   lockbox— non-food stacks one slot per KIND; FOOD is one slot EACH (no
+  //   lockbox- non-food stacks one slot per KIND; FOOD is one slot EACH (no
   //            fungible stacking), so the small box holds at most its cap in
   //            rations; loose gear one each.
-  //   vault  — the bank is deep: it charges NOTHING for fungibles (trophies,
+  //   vault  - the bank is deep: it charges NOTHING for fungibles (trophies,
   //            food, scrap, keys, cigs, any kind, any depth). Its 50 slots are
   //            for SEALED GEAR alone (rome, 2026-07-13 / food rule 2026-07-14).
   public slotsUsed(items: CarriedItem[], store: "pack" | "lockbox" | "vault" = "pack"): number {
@@ -4493,7 +4498,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // Room for one more of itemId in a given store (default the pack)? A stacking
-  // kind you already hold always fits — it joins the pile; otherwise you need a
+  // kind you already hold always fits - it joins the pile; otherwise you need a
   // free slot under the cap. Where stacks are free (the vault), any fungible
   // always fits.
   public hasRoom(items: CarriedItem[], itemId: string, cap: number, store: "pack" | "lockbox" | "vault" = "pack"): boolean {
@@ -4583,9 +4588,9 @@ export class ZoneDO implements DurableObject {
     return `You're carrying all the torches you can (${PACK_TORCH_CAP}). Light one, or bank the rest at a gate.`;
   }
 
-  // How many dressings ride in the pack right now — anything that binds a wound
+  // How many dressings ride in the pack right now - anything that binds a wound
   // (staunch > 0) that ISN'T also food. A dressing that doubles as a ration
-  // (grave-moss) rides the FOOD cap instead, so it's excluded here — one thing,
+  // (grave-moss) rides the FOOD cap instead, so it's excluded here - one thing,
   // one ceiling.
   public packDressings(session: Session): number {
     let n = 0;
@@ -4610,7 +4615,7 @@ export class ZoneDO implements DurableObject {
 
   // Mint one item into the pack, if there's room. Returns the row, or null when
   // the pack is full (the caller decides: refuse, or spill to the ground). The
-  // single doorway for loot onto the body — cap enforcement lives here.
+  // single doorway for loot onto the body - cap enforcement lives here.
   public async grantItem(session: Session, itemId: string, opts?: { condition?: number; kept?: boolean; journalId?: string; rolledTraits?: string; fuel?: number; rowId?: string }): Promise<CarriedItem | null> {
     const carried = this.reserveItem(session, itemId, opts);
     if (!carried) return null;
@@ -4702,7 +4707,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // Leg-goers can hamstring you on a hit: a per-hit chance (HOBBLE_ODDS, tiered
-  // by threat) that leaves you limping — you can still flee, but only after
+  // by threat) that leaves you limping - you can still flee, but only after
   // dragging clear (see cmdGo), and rest mends it. One affliction instance,
   // sibling of openWound; the HUD's "hobbled" tag reads it. No-op once hobbled.
   private maybeHobble(victim: Session, tmpl: MobTemplate): void {
@@ -4748,7 +4753,7 @@ export class ZoneDO implements DurableObject {
   // THE SWEEPER'S SECOND ARC. A mallet swinging for the stone at the end of a
   // bridge does not stop at the first body it finds: a landed primary blow also
   // drags through every OTHER wanderer standing in the room, at half weight and
-  // with no afflictions beyond the raw hit (no new stun/bleed/hobble/mark —
+  // with no afflictions beyond the raw hit (no new stun/bleed/hobble/mark -
   // the arc is a side-effect, not a fresh attack). Rolled per extra body so a
   // crowded bridge is where you bleed. A body already at 0 hp is skipped; the
   // arc can never be the killing blow: it leaves at least 1.
@@ -4775,9 +4780,9 @@ export class ZoneDO implements DurableObject {
     }
   }
 
-  // The vitals lottery — the Tarkov headshot. A rare, RANDOM killing hit that
+  // The vitals lottery - the Tarkov headshot. A rare, RANDOM killing hit that
   // ignores hp and gear: on any landed hit it may find the throat/heart. Armor
-  // over the vitals only buys the odds DOWN toward `base` (never to zero) — naked
+  // over the vitals only buys the odds DOWN toward `base` (never to zero) - naked
   // doubles it, VITALS_ARMOR_FULL armor reaches the floor. Deliberately random:
   // the randomness is the equalizer that lets a fresh player kill a geared one.
   // Shared by PvE (VITALS_PVE) and, when PvP is built, PvP (VITALS_PVP).
@@ -4790,9 +4795,9 @@ export class ZoneDO implements DurableObject {
   // blow (rome, 2026-08-17). This used to be written out inline in the combat
   // round and NOWHERE else, so two of the three attacks in the game could not
   // find a throat: the ambush opener and the thrown weapon rolled nothing.
-  // Both read backwards — falling on a sleeping animal is the one moment you
+  // Both read backwards - falling on a sleeping animal is the one moment you
   // would expect to cut a throat, and a point through the heart is what a
-  // thrown spear IS — and neither was a decision: the opener's comment rules
+  // thrown spear IS - and neither was a decision: the opener's comment rules
   // out the CRIT ("the surprise is the crit") and never mentions vitals at all.
   //
   // The exclusions below are the real ones. The bosses, the bears and the
@@ -4800,10 +4805,10 @@ export class ZoneDO implements DurableObject {
   // is the designed wall. The three-hound falls only to a point driven
   // through its throat, and rarely. A HOLLOW thing has no throat to open and
   // no heart to pierce, so only a blunt weapon that shatters the skull ends it
-  // outright — except the wights, whose dry flesh is still a BODY (GRAVE_FLESH).
+  // outright - except the wights, whose dry flesh is still a BODY (GRAVE_FLESH).
   //
   // `weapon` is whatever did the hitting: the equipped weapon in melee, and the
-  // THROWN item on a throw — which is the honest read, and gives the rule teeth
+  // THROWN item on a throw - which is the honest read, and gives the rule teeth
   // in both directions. A hurled rock is blunt and can shatter a skeleton's
   // skull; a hurled knife is not and cannot.
   public playerVitals(creature: Creature, tmpl: MobTemplate, weapon: { tmpl: ItemTemplate } | null | undefined): boolean {
@@ -4832,19 +4837,19 @@ export class ZoneDO implements DurableObject {
     this.groundInstances.set(roomId, here);
   }
 
-  // Mark a floor item freshly fallen (player-relevant drops only — seeded
+  // Mark a floor item freshly fallen (player-relevant drops only - seeded
   // world stock is fair game for the scavengers from the start).
   public stampFresh(roomId: string, itemId: string): void {
     this.groundFreshAt.set(`${itemId}@${roomId}`, Date.now());
   }
 
   // Speak this wanderer's standing to the Gamestr leaderboards (kind 30762, signed
-  // by the DUNGEON's key so it shows as VERIFIED). ONLY on the player's say-so —
+  // by the DUNGEON's key so it shows as VERIFIED). ONLY on the player's say-so -
   // `publish score`, the same opt-in law as the sheet ("the world doesn't snitch";
   // nothing about a wanderer reaches a public directory unless they ask). Two
   // boards: `trophies` = the barter value of every trophy they hold (pack + the
-  // gate's lockbox + vault), `legend` = lifetime combat prestige. Addressable —
-  // one current score per (player, board) — so a re-publish just overwrites.
+  // gate's lockbox + vault), `legend` = lifetime combat prestige. Addressable -
+  // one current score per (player, board) - so a re-publish just overwrites.
   public async publishScores(session: Session): Promise<void> {
     if (!isGameKeyConfigured(this.env) || !this.world) return;
     const trophyValue = (items: CarriedItem[]): number =>
@@ -4871,10 +4876,10 @@ export class ZoneDO implements DurableObject {
 
   // Maps + the journal live in lore.ts; the region read stays here (chest
   // tiers and ambience lean on it too).
-  // A gate reads as a gate wherever it stands — the waystation sits out in the
+  // A gate reads as a gate wherever it stands - the waystation sits out in the
   // open ground, but you bank there, so its band is "gate" and the map draws it
   // gold. Under that, a room's OWN declared region wins (mig 126); rooms that
-  // declare nothing — the original 110 — fall back to the derivation this
+  // declare nothing - the original 110 - fall back to the derivation this
   // function was born as.
   public regionOf(roomId: string): Region {
     if (this.world!.entryRooms.has(roomId)) return "gate";
@@ -4883,7 +4888,7 @@ export class ZoneDO implements DurableObject {
     return DEEP_ROOMS.has(roomId) ? "deep" : "upper";
   }
 
-  // Truly out of the world — untouchable, unseen, beyond reach — only at a gate
+  // Truly out of the world - untouchable, unseen, beyond reach - only at a gate
   // with a modal open. A wanderer sorting a lockbox mid-dungeon has a modal open
   // (`away`, so the bench actions work) but is still crouched in the room, in
   // reach of everything standing there. `away` means "a modal is up"; THIS means
@@ -4915,7 +4920,7 @@ export class ZoneDO implements DurableObject {
     return this.world!.entryRooms.has(s.roomId) ? works.worksRefusal() : absent;
   }
 
-  // BEHIND A BARRED DOOR (mig 172). Not the same as outOfWorld — you are still
+  // BEHIND A BARRED DOOR (mig 172). Not the same as outOfWorld - you are still
   // in the room, you can still be shouted at, and the chip row is the den's, not
   // the gatehouse's. What it means is that nothing out on the ground can put a
   // hand on you: creatures do not see you, steel cannot find you, and you are not
@@ -4927,7 +4932,7 @@ export class ZoneDO implements DurableObject {
 
   /**
    * ...AND THE DOOR WORKS BOTH WAYS. The rule above was written entirely from
-   * the outside in — nothing on the ground can put a hand on you — and never
+   * the outside in - nothing on the ground can put a hand on you - and never
    * said the obvious other half, so it was not enforced: from behind a barred
    * door you could still swing at, throw at and pick up things out in the
    * street, while the street could not answer. A free shot through a wall.
@@ -4935,7 +4940,7 @@ export class ZoneDO implements DurableObject {
    * Found alongside the deer (rome, 2026-08-10): the same missing law let the
    * ground's business into his house and his hands out of it.
    *
-   * SIGHT IS NOT REACH. Looking and studying still work — a house has windows
+   * SIGHT IS NOT REACH. Looking and studying still work - a house has windows
    * (den.windowLine), and watching something out of one is the whole charm of
    * it. What you cannot do is touch.
    */
@@ -4961,7 +4966,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // HOW MANY ALREADY HAVE THEIR TEETH IN YOU. The blow budget above counts
-  // BLOWS IN A TICK, which is not the same question as HOW MANY ARE ON YOU —
+  // BLOWS IN A TICK, which is not the same question as HOW MANY ARE ON YOU -
   // and the difference is a hole you can be killed through (rome, 2026-08-11).
   // The budget is cleared every tick (2s) while a combat round is 4s, so on the
   // in-between tick it is empty; three things can be locked on you, none of
@@ -4971,7 +4976,7 @@ export class ZoneDO implements DurableObject {
   //
   // So the press is counted by BODIES as well: a creature arriving on a player
   // who already has DOGPILE_CAP things engaged marks them and takes its place,
-  // and swings when a slot opens — the same queue the regular round uses.
+  // and swings when a slot opens - the same queue the regular round uses.
   public engagedOn(pubkey: string, roomId: string, except?: string): number {
     let n = 0;
     for (const c of this.creatures.values()) {
@@ -5088,10 +5093,10 @@ export class ZoneDO implements DurableObject {
 
   // ---- the tick (only while someone is watching) ----
 
-  // The alarm is the world's heartbeat — and it was UNARMORED: any throw
+  // The alarm is the world's heartbeat - and it was UNARMORED: any throw
   // anywhere in the tick (a rare world-state bug, or a transient D1/storage
   // error, which prod throws now and then no matter how correct the code is)
-  // became an uncaught exception, and an uncaught exception ABORTS the DO —
+  // became an uncaught exception, and an uncaught exception ABORTS the DO -
   // dropping every connected socket at once. That was rome's "the connection
   // frays at the most random of times": one bad tick taking the whole room's
   // wire down, self-healing seconds later, nothing visible anywhere. Now the
@@ -6372,6 +6377,7 @@ export class ZoneDO implements DurableObject {
 
     // A gatehouse shuts for works now and then, and opens again when they're
     // done. The gate ROOM is never touched — only what's behind the door.
+    country.tick(this, now); // the places' own clock: only while somebody is on
     works.tickWorks(this, now);
 
     // ---- THE CHAINMAN COMES, AND THE CHAINMAN GOES ----
@@ -7086,7 +7092,7 @@ export class ZoneDO implements DurableObject {
 
   // One atmosphere line for where you stand: a signature room's own pool if it
   // has one, else the region it belongs to (the gates, the flooded deep, or the
-  // ring between). Meant to grow — add lines to AMBIENCE / ROOM_AMBIENCE freely.
+  // ring between). Meant to grow - add lines to AMBIENCE / ROOM_AMBIENCE freely.
   private ambientLine(roomId: string, avoid?: string, lit?: boolean): string | null {
     // Never the same breath twice running. Every pool holds at least two lines,
     // so dropping the last one always leaves something to say; the fallback is
@@ -7145,7 +7151,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // THE WANDERER'S OWN HABITS (2026-08-29). The body's tells, drawn from
-  // where the wanderer stands — the same conditional pools the mob habits
+  // where the wanderer stands - the same conditional pools the mob habits
   // use, pointed at the player. Avoids repeating the last line, so the same
   // tell never lands twice in a row.
   private drawHabit(session: Session): { line: string; room?: string } | null {
@@ -7162,7 +7168,7 @@ export class ZoneDO implements DurableObject {
     return pick(fresh.length ? fresh : pool);
   }
 
-  // Where a treasure's quirk may perform — the item's own nature meeting the
+  // Where a treasure's quirk may perform - the item's own nature meeting the
   // world that made it. Every one of these is a place the item's text already
   // claims; the code only lets it happen.
   private quirkWhere(session: Session, where: string): boolean {
@@ -7263,7 +7269,7 @@ export class ZoneDO implements DurableObject {
     }
   }
 
-  // Evidence, rendered fuzzily by age — the reader does the detective work.
+  // Evidence, rendered fuzzily by age - the reader does the detective work.
   private traceLines(roomId: string, now: number): string[] {
     const list = this.traces.get(roomId);
     if (!list || list.length === 0) return [];
@@ -7433,7 +7439,7 @@ export class ZoneDO implements DurableObject {
 
   // The one stray-decay sweep for EVERY growing consumable (rome, 2026-07-17,
   // generalizing the rock/torch laws): call it wherever a renewable thing can
-  // pile onto a floor the world didn't grow it on — a drop, a throw, a body's
+  // pile onto a floor the world didn't grow it on - a drop, a throw, a body's
   // spill, a thief's spill. For each consumable in STRAY_DECAY it skips the
   // floors where that thing is the world's OWN regrowing spawn (the reliable
   // supply is left alone) and, anywhere else, arms enough spoil-timers to
@@ -7595,10 +7601,10 @@ export class ZoneDO implements DurableObject {
   }
 
   // A heart left on the stones keeps its cut-hour (groundHeart), so it spoils on
-  // the same clock it would in a hand — and a while past spoiling, the slime
+  // the same clock it would in a hand - and a while past spoiling, the slime
   // seeps away rather than littering the floor forever (rome, 2026-07-15). Runs
   // off groundHeart itself, so it also clears any spoiled heart already lying
-  // around when this ships — no drop-hook needed.
+  // around when this ships - no drop-hook needed.
   private sweepSpoiledHearts(now: number, silent: boolean): void {
     const nowSec = now / 1000;
     for (const [key, cutAt] of [...this.groundHeart]) {
@@ -7639,6 +7645,7 @@ export class ZoneDO implements DurableObject {
   private applyRegrow(now: number, silent: boolean): void {
     this.regrow = this.regrow.filter((g) => {
       if (g.at > now) return true;
+      if (!town.regrows(this, g.itemId, g.roomId)) return true; // nobody there to put it out
       // THE RUBBLE SHIFTS. A wandering fortress rock does not come back where it
       // was taken from — the ruin coughs one up somewhere else entirely, and
       // that room becomes its home until somebody takes it again. Resolved here,
@@ -7720,7 +7727,7 @@ export class ZoneDO implements DurableObject {
   /**
    * IS THIS ROCK ONE OF THE WANDERING ONES? Every rock in the fortress is
    * (rome, 2026-08-09: no rock at the gates, and none of them fixed). No door
-   * hands you a weapon on your way out — you walk into the ruin with what you
+   * hands you a weapon on your way out - you walk into the ruin with what you
    * brought, and the first stone is a thing you find.
    *
    * Rocks out on the road, in the wood and at the dens are untouched: this is
@@ -7730,7 +7737,7 @@ export class ZoneDO implements DurableObject {
   // `rockWanders` and it answered for exactly one item. The question is not
   // about rocks: it is whether the thing GREW there. What has roots in that
   // floor comes back to that floor. What somebody made or carried in has no
-  // reason to reappear in the same room, and every reason not to — a floor you
+  // reason to reappear in the same room, and every reason not to - a floor you
   // can memorise is a list of addresses, not a world.
   private groundWanders(itemId: string): boolean {
     return !GROUND_ROOTED.has(itemId);
@@ -7738,7 +7745,7 @@ export class ZoneDO implements DurableObject {
 
   /**
    * WHERE THE NEXT ONE TURNS UP. Anywhere in its own band that isn't a door,
-   * isn't one of the boltholes people hide in, and hasn't got one already — so
+   * isn't one of the boltholes people hide in, and hasn't got one already - so
    * the copies spread rather than stacking, and no room is ever worth returning
    * to for one. Returns null if the band is somehow full, in which case the
    * caller renews it where it lay.
@@ -7762,10 +7769,10 @@ export class ZoneDO implements DurableObject {
     return pool.length ? pool[randInt(0, pool.length - 1)] : null;
   }
 
-  // A swing gone wide. A provisional weapon leaves your hand — it is on the
+  // A swing gone wide. A provisional weapon leaves your hand - it is on the
   // stones now, mid-fight, anyone's to take. A sealed weapon is held to your
   // grip by its mark; bare hands just stumble. Fumbling is loud either way.
-  // One-time tell the moment your swings go soft — crossing under a third of
+  // One-time tell the moment your swings go soft - crossing under a third of
   // your HP drops your damage to WOUNDED_DMG_MULT, and nothing used to say so.
   // Fires once per wounding; the tick clears the flag when you're whole enough
   // again, so a later wounding warns you afresh. (rome, 2026-07-12.)
@@ -7814,7 +7821,7 @@ export class ZoneDO implements DurableObject {
 
   // BOSS BLOOD: note every hand that wounds a king (bosses only, so the sim
   // blob never fattens on rat brawls). When it falls, everyone on the list
-  // shares the horror on their sheet — see the assist pass in onCreatureDeath.
+  // shares the horror on their sheet - see the assist pass in onCreatureDeath.
   public fxDied(roomId: string, templateId: string): void { this.fxOne(roomId, templateId, "died"); }
   public fxFed(roomId: string, templateId: string): void { this.fxOne(roomId, templateId, "fed"); }
   // ...AND EATING THE GROUND IS NOT EATING A KILL (2026-09-21). Both were sent
@@ -7825,7 +7832,7 @@ export class ZoneDO implements DurableObject {
   // server is the only thing that knows which of the two this is, so it says.
   public fxGrazed(roomId: string, templateId: string): void { this.fxOne(roomId, templateId, "grazed"); }
   // A BLOW LANDED OUTSIDE THE ROUND. The combat round buffers its blows and
-  // flushes them together, which is right for a dogpile — but the opener, the
+  // flushes them together, which is right for a dogpile - but the opener, the
   // throw and the spikes all resolve the instant they happen, and buffering
   // those meant the first blow of a fight was drawn up to four seconds late or,
   // if it ended the fight, never at all. Walking in and striking first showed
@@ -8221,7 +8228,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // The mirror of a player's ambush: something that remembers you doesn't wait
-  // its turn. The instant you're in reach it's on you — one heavy blow at
+  // its turn. The instant you're in reach it's on you - one heavy blow at
   // AMBUSH_MULT, before the round begins, before you can set your feet. No miss,
   // no crit; the surprise IS the punch. Armor and stance still turn what they
   // can, and a wounded attacker still hits softer.
@@ -8313,8 +8320,8 @@ export class ZoneDO implements DurableObject {
     }
   }
 
-  // ONE fall per death. Two triggers can co-fire in a single beat — a bleed tick
-  // and a fresh room's ambush as you step across a threshold — and the inner
+  // ONE fall per death. Two triggers can co-fire in a single beat - a bleed tick
+  // and a fresh room's ambush as you step across a threshold - and the inner
   // handler used to run twice: the pack is only emptied AFTER the scatter's D1
   // awaits (which don't hold the DO's input gate), so the second call still saw a
   // full pack and scattered the set onto a SECOND floor. Picking both spills up
@@ -8548,8 +8555,8 @@ export class ZoneDO implements DurableObject {
   }
 
   // Live, or holding its breath? The tick's speed rides on this (ensureAlarm).
-  // Live means: a fight anywhere — either direction, steel drawn on another
-  // wanderer, or a drowner's grip; someone RESTING (heals land per beat — a
+  // Live means: a fight anywhere - either direction, steel drawn on another
+  // wanderer, or a drowner's grip; someone RESTING (heals land per beat - a
   // slow beat makes rest crawl); an event arc mid-motion; or any frame inside
   // HOT_WINDOW_MS, because fresh footsteps deserve a quick world. Creature
   // clocks are timestamps and the sim fast-forwards, so a quiet world loses
@@ -8610,8 +8617,8 @@ export class ZoneDO implements DurableObject {
 
   // THE SOUND INDEX (2026-08-22). Reverse adjacency: roomId -> every room with
   // an exit INTO it. roomSound used to scan all of world.exits per noise event;
-  // this is built once on first sound, and the breach arc — the only thing that
-  // mutates exits after load — clears it through noteExitsChanged.
+  // this is built once on first sound, and the breach arc - the only thing that
+  // mutates exits after load - clears it through noteExitsChanged.
   private soundAdj: Map<string, string[]> | null = null;
   public exitsVersion = 0; // bumped on every change to the ways (routes.ts keys its creature routes on it)
   public noteExitsChanged(): void {
@@ -8637,14 +8644,14 @@ export class ZoneDO implements DurableObject {
   public roomsAdjacentTo(roomId: string): string[] { return this.adjacentTo(roomId); }
 
   // THE ROOM INDEX (2026-08-22). The combat and ctx paths used to scan ALL
-  // creatures per room-scoped question — 4-6 full scans per live creature per
+  // creatures per room-scoped question - 4-6 full scans per live creature per
   // combat round. A step updates the two rooms and bulk changes reconcile
   // lazily on the next read.
   //
   // INVALIDATION IS THE WHOLE CORRECTNESS STORY. A beat is not the unit: the
   // world moves DURING a tick (wander, flee, migration, the dark stepping) and
   // bodies are born and eaten mid-tick, and the index is then read straight
-  // off the message path — chips, packGaps, creaturesIn — for the whole 2-15s
+  // off the message path - chips, packGaps, creaturesIn - for the whole 2-15s
   // to the next beat. So every mutation of a creature's ROOM, and every add or
   // delete, calls noteCreaturesChanged: creatureMoves, the lurker's step,
   // surfaceDeepKin, the culls, predation's kill, brood/summon/arrival births,
@@ -8704,7 +8711,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // The room, entered: full prose the first time you see it (and on `look`),
-  // brief on every re-entry after — just the name, the ways out, and whatever
+  // brief on every re-entry after - just the name, the ways out, and whatever
   // is actually THERE now. Marks the room known. The whole reason you don't
   // re-read the same paragraph every time you cross a room you've crossed all day.
   // A wanderer's own chalk on the wall. Created on first carve; empty for
@@ -8717,7 +8724,7 @@ export class ZoneDO implements DurableObject {
 
   // THE WALL LIVES IN D1 NOW (mig 210). The map above is a read cache so every
   // sync caller is unchanged; this fills it from the truth, once per session.
-  // Marks are APPEND-ONLY down there — one row per hall, nothing deletes one —
+  // Marks are APPEND-ONLY down there - one row per hall, nothing deletes one -
   // so the worst a failed write can do is cost a re-carve, where a bad blob
   // used to cost the whole chart.
   public async loadWall(pubkey: string): Promise<void> {
@@ -8764,7 +8771,7 @@ export class ZoneDO implements DurableObject {
   // WHAT YOU HAVE WALKED, AND STILL REMEMBER (rome, 2026-08-12: hundreds of
   // halls walked, and the wall would take TWO).
   //
-  // `carve` sets down what the server saw you stand in — testimony, not
+  // `carve` sets down what the server saw you stand in - testimony, not
   // hearsay, and that law is right. It read session.visited, which is built
   // fresh in buildSession... and buildSession runs on every reconnect AND on
   // every DO rebuild. A Durable Object hibernating is not an event a player
@@ -8774,20 +8781,20 @@ export class ZoneDO implements DurableObject {
   // sleep, and you carried two halls to the wall having earned three hundred.
   //
   // The walk is a fact about the PLAYER, so it is kept where the other facts
-  // about a player are kept — beside their chalk, in the world's own state,
+  // about a player are kept - beside their chalk, in the world's own state,
   // riding the same save. session.visited stays exactly as it was and still
   // governs the prose (full scene once, brief after), because that one really
   // is per-connection: a reconnect earning you the long description of the
   // room you woke in is not a bug.
   //
-  // NOTHING CLEARS IT. A first pass had death spend the record — and that was
+  // NOTHING CLEARS IT. A first pass had death spend the record - and that was
   // an invention: the old session.visited survived dying perfectly well (the
   // session is not rebuilt by a death), so "you lose your walk when you fall"
   // would have been a NEW penalty smuggled in under a bug fix, and a worse
   // version of the very complaint this fixes. The record is every room the
   // server has seen you stand in, and it keeps until the world itself is
-  // reseeded. Carving is idempotent — rooms already on your wall are filtered
-  // out — so it can only ever be re-read, never double-spent.
+  // reseeded. Carving is idempotent - rooms already on your wall are filtered
+  // out - so it can only ever be re-read, never double-spent.
   public walkedOf(pubkey: string): Set<string> {
     let mine = this.walked.get(pubkey);
     if (!mine) { mine = new Set(); this.walked.set(pubkey, mine); }
@@ -8810,7 +8817,7 @@ export class ZoneDO implements DurableObject {
   // How many floor copies of each itemId in a room are CURING (hanging in the
   // smokehouse racks), not loose loot. Cure entries only ever exist in the
   // smokehouse, so this is empty everywhere else. Used to render a curing haunch
-  // as "hangs in the racks" and to withhold its 'get' chip — a hung haunch read
+  // as "hangs in the racks" and to withhold its 'get' chip - a hung haunch read
   // as a dropped one and tempted you into cancelling your own cure (rome, 2026-07-17).
   public curingCount(roomId: string): Record<string, number> {
     const m: Record<string, number> = {};
@@ -9054,7 +9061,7 @@ export class ZoneDO implements DurableObject {
     // fact about a gate room, and you must not have to walk into the door to
     // learn it.
     if (world.entryRooms.has(room.id) && works.shutForWorks(this, room.id)) {
-      lines.push(works.worksBlurb());
+      lines.push(works.worksBlurb(this, room.id));
     } else if (full && world.entryRooms.has(room.id) && world.fenceStock.length > 0) {
       // Every gate keeps a keeper: a fence at a shuttered hatch, dealing in kind.
       // (Static, so it's part of the full look only — you know he's there.)
@@ -9265,7 +9272,7 @@ export class ZoneDO implements DurableObject {
     return "near death";
   }
 
-  // "You hack at a scabby rat" — the verb varies by the weapon in your hand,
+  // "You hack at a scabby rat" - the verb varies by the weapon in your hand,
   // then the caller tacks on " for N" and the rest. A cutting edge cuts, a
   // maul cracks, a spear drives, a bare fist clouts, a plain blade just hits.
   public playerHit(weapon: { tmpl: ItemTemplate } | null | undefined, name: string): string {
@@ -9283,10 +9290,10 @@ export class ZoneDO implements DurableObject {
     return "You " + pick(pool).replace(/\{n\}/g, name);
   }
 
-  // "A scabby rat sinks its teeth into you" — the register follows the kind of
+  // "A scabby rat sinks its teeth into you" - the register follows the kind of
   // thing swinging: teeth for the living beasts, cold weight for the drowned,
   // a thin knife for the cutpurses, dead bone for the hollow, a plain blow else.
-  // A named boss outranks every register — the six of them are hand-written.
+  // A named boss outranks every register - the six of them are hand-written.
   // Inside BITERS the pool splits by anatomy: a beak stabs, a coiled thing
   // fastens and rolls, small vermin nip, and everything left keeps its jaws.
   private creatureHit(templateId: string): string {
@@ -9310,7 +9317,7 @@ export class ZoneDO implements DurableObject {
     return pick(pool);
   }
 
-  // The vitals-lottery killing blow, in the same register as creatureHit — so the
+  // The vitals-lottery killing blow, in the same register as creatureHit - so the
   // headshot reads like the thing that landed it (jaws to the throat, iron to the
   // heart), not one generic line.
   private creatureVitals(templateId: string): string {
@@ -9329,9 +9336,9 @@ export class ZoneDO implements DurableObject {
     return pick(pool);
   }
 
-  // The vitals-lottery killing blow, PLAYER side — the weapon type finds the vital
-  // it's made for (pierce → the throat/skull driven through, edge → the throat
-  // opened, blunt → the skull, thrust → the heart). Pierce is checked before the
+  // The vitals-lottery killing blow, PLAYER side - the weapon type finds the vital
+  // it's made for (pierce -> the throat/skull driven through, edge -> the throat
+  // opened, blunt -> the skull, thrust -> the heart). Pierce is checked before the
   // stat registers so a pick reads as a point, not a "plain" blow.
   // How much armor a weapon's blow ignores: a pick's narrow point (per
   // weapon) or a blunt weapon's crushing weight (BLUNT_ARMOR_IGNORE, any stun>0),
@@ -9348,7 +9355,7 @@ export class ZoneDO implements DurableObject {
     return Math.max(pierce, blunt);
   }
 
-  // Pick ONE killing wound for this weapon — the pair (killer's account and the
+  // Pick ONE killing wound for this weapon - the pair (killer's account and the
   // victim's) travels together, so the two never contradict each other about
   // where the blow landed. Every caller of a vitals kill picks here, once.
   public pickVitals(weapon: { tmpl: ItemTemplate } | null | undefined): { hit: string; taken: string } {
@@ -9374,7 +9381,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // Carried loot lives ON the holder. An elite spawns bearing its gear (or not)
-  // by a roll — so the prize is visible before the fight, and killing an armed
+  // by a roll - so the prize is visible before the fight, and killing an armed
   // one always spills it. Fodder and pups bear nothing.
   public rollCarry(tmpl: MobTemplate): string[] | undefined {
     if (tmpl.gear_item && chance(tmpl.gear_drop)) return [tmpl.gear_item];
@@ -9391,10 +9398,10 @@ export class ZoneDO implements DurableObject {
   // Roaming chests (rome, 2026-07-10): a chest is no longer nailed to one room.
   // Its config room in the `caches` table now only fixes its TIER (gate/upper/
   // deep via regionOf); on each refill it relocates to a random room of that
-  // tier — never a safe hideaway or a gate, so all chest loot carries risk (this
+  // tier - never a safe hideaway or a gate, so all chest loot carries risk (this
   // is what pulled box-bone/box-crack out of the safe rooms). The King's Hoard
   // is the one exception: the boss's treasure stays put. The secret doors'
-  // prize boxes are the same exception, for a sharper reason — the DOOR is the
+  // prize boxes are the same exception, for a sharper reason - the DOOR is the
   // lock, and a box that roamed away would leave the door guarding nothing.
   // Finding a chest becomes exploration + luck; the supply (chest COUNT) is
   // unchanged, so scarcity holds.
@@ -9421,7 +9428,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // Drop the chest into a fresh eligible room (or hold at its config room if a
-  // fixed chest, or if — impossibly — its tier has no risky rooms).
+  // fixed chest, or if - impossibly - its tier has no risky rooms).
   private placeCache(cache: Cache): void {
     if (!this.cacheRoams(cache)) { this.cacheRoom.set(cache.id, cache.roomId); return; }
     let pool = this.cacheEligibleRooms(cache);
@@ -9432,7 +9439,7 @@ export class ZoneDO implements DurableObject {
     this.cacheRoom.set(cache.id, pool.length ? pool[randInt(0, pool.length - 1)] : cache.roomId);
   }
 
-  // Where the chest is right now — placed on first ask (so a warm world scatters
+  // Where the chest is right now - placed on first ask (so a warm world scatters
   // its chests the moment this ships, no reseed).
   public cacheRoomId(cache: Cache): string {
     // A door box is where its row says, always: a saved spot would outlive a
@@ -9528,11 +9535,11 @@ export class ZoneDO implements DurableObject {
     return null;
   }
 
-  // A lurker lying in wait ISN'T THERE until it springs — the room glance says
+  // A lurker lying in wait ISN'T THERE until it springs - the room glance says
   // so, and every lookup that addresses a creature by name has to agree, or the
   // ambush is a fiction. Naming it (look/attack/throw) used to find it and hand
   // back its description, so a player who knew the roster could sweep every room
-  // and never be jumped again — the whole archetype, defeated by typing a word
+  // and never be jumped again - the whole archetype, defeated by typing a word
   // (rome, 2026-07-12). Torchlight is the honest counter: carry a flame and the
   // room shows it pressed into its crevice, so it becomes addressable.
   // WHAT THE PICTURE SHOWS STANDING IN THE DARK, said quietly (rome, 2026-11-15): the
@@ -9593,7 +9600,7 @@ export class ZoneDO implements DurableObject {
     return null;
   }
 
-  // The sharpest thing in the pack does the biting — no wield verb needed.
+  // The sharpest thing in the pack does the biting - no wield verb needed.
   // The item worn/wielded in a given slot, or null. At most one per slot.
   public equippedItem(session: Session, slot: string): { carried: CarriedItem; tmpl: ItemTemplate } | null {
     for (const c of session.items) {
@@ -9623,7 +9630,7 @@ export class ZoneDO implements DurableObject {
     }
   }
 
-  // Total damage the worn kit turns away from each hit that lands — the SUM of
+  // Total damage the worn kit turns away from each hit that lands - the SUM of
   // every armor-bearing slot (body, helm, feet, cloak), each scaled by its wear.
   public equippedArmor(session: Session): number {
     let total = 0;
@@ -9633,7 +9640,7 @@ export class ZoneDO implements DurableObject {
     return total;
   }
 
-  // The burden you carry: the SUM of every equipped piece's weight — armor,
+  // The burden you carry: the SUM of every equipped piece's weight - armor,
   // shield, AND the weapon in your hand. 0 total = quick on your feet (dodge,
   // clean flight); a heavy blade costs you your footwork same as heavy plate.
   public wornWeight(session: Session): number {
@@ -9649,10 +9656,10 @@ export class ZoneDO implements DurableObject {
     return Math.max(0, g.tmpl.weight - swing);
   }
 
-  // Just the ARMOR the body wears (helm/body/cloak/feet) — NOT the weapon and
+  // Just the ARMOR the body wears (helm/body/cloak/feet) - NOT the weapon and
   // shield in your hands. wornWeight lumps all of it for the load math; this
   // splits out real armor so the noise flavor can tell "plate rings" from "the
-  // rock and shield in your hands knock" — the sound has to match what's heavy.
+  // rock and shield in your hands knock" - the sound has to match what's heavy.
   public wornArmorWeight(session: Session): number {
     let total = 0;
     for (const g of this.equippedAll(session)) if (ARMOR_SLOTS.has(g.tmpl.slot)) total += this.effectiveWeight(g);
@@ -9669,7 +9676,7 @@ export class ZoneDO implements DurableObject {
   // Fighting from behind a shield drags every blow you deal, in PROPORTION to how
   // much it guards: a buckler's-worth of block is free, everything above it costs
   // offense on a smooth slope (SHIELD_DRAG_FREE / SHIELD_DRAG_PER_BLOCK). Off the
-  // shield's own block — the guarded stance pays its own offense through STANCE.
+  // shield's own block - the guarded stance pays its own offense through STANCE.
   public wallDrag(session: Session): number {
     const block = this.shieldRaised(session)?.tmpl.block ?? 0;
     return 1 - Math.max(0, block - SHIELD_DRAG_FREE) * SHIELD_DRAG_PER_BLOCK;
@@ -9701,12 +9708,12 @@ export class ZoneDO implements DurableObject {
     }
     return gear >= rest;
   }
-  // A pack loading you past PACK_QUIET_KG rides heavy and loud — the mule's tax.
+  // A pack loading you past PACK_QUIET_KG rides heavy and loud - the mule's tax.
   public burdened(session: Session): boolean {
     return this.packWeight(session) > PACK_QUIET_KG;
   }
   // THE LOAD LAW, one number (2026-07-19): worn armor/weapon/shield weight + the
-  // pack at half its kilos. Dodge, noise, and the parting-cut all read this —
+  // pack at half its kilos. Dodge, noise, and the parting-cut all read this -
   // light is quick/quiet/free-to-leave, heavy is none of those.
   public loadOf(session: Session): number {
     return this.wornWeight(session) + this.packWeight(session);
@@ -9734,7 +9741,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // The verdigris-thing's touch is rust: a landed blow blooms green on ONE
-  // random worn piece — armor slots and shield, never the weapon in your moving
+  // random worn piece - armor slots and shield, never the weapon in your moving
   // hand. Soft and steady (CORRODE_WEAR), aimed at your equity, not your blood;
   // the seal's slower wear applies inside wear(), so sealed kit resists.
   // Nothing worn = nothing to eat; the naked player shrugs.
@@ -9750,7 +9757,7 @@ export class ZoneDO implements DurableObject {
     }
   }
 
-  // Does THIS carried instance carry the tag — its template's OR its own roll
+  // Does THIS carried instance carry the tag - its template's OR its own roll
   // (099)? Unlike wearsTrait (whole-kit, boolean-only fold), keen/balanced/honed
   // are properties of the specific weapon in hand, not the whole body, so they
   // read off one item, not every equipped slot.
@@ -9759,18 +9766,18 @@ export class ZoneDO implements DurableObject {
     return hasTrait(g.tmpl, tag) || (g.carried.rolledMap?.get(tag) ?? 0) > 0;
   }
 
-  // Does any EQUIPPED piece carry this trait? (Gear traits — reach, padded,
-  // quiet, slick, strapped — are worn, not carried: a spear in the pack blunts
+  // Does any EQUIPPED piece carry this trait? (Gear traits - reach, padded,
+  // quiet, slick, strapped - are worn, not carried: a spear in the pack blunts
   // nothing.) Worn or not is asked here; how MANY is wornCount/ward, below.
   // Does anything equipped carry this trait tag? (The trait ledger, 098: tags
-  // live on the item row — "padded", "quiet", "slick" — not in code sets.)
+  // live on the item row - "padded", "quiet", "slick" - not in code sets.)
   // STAUNCHED (2026-08-03, the wood's answer to its own worst habit): moss-packed
-  // linings and boiled hide don't stop a wound opening — wardhide and mailward
-  // already do that — they stop it running. One tick less, every wound, from any
+  // linings and boiled hide don't stop a wound opening - wardhide and mailward
+  // already do that - they stop it running. One tick less, every wound, from any
   // source. It is the FIRST thing in the game that touches bleed damage after
   // the fact: armour cannot, because a bleed is subtracted raw (see mig 151),
   // which is exactly why the two surface bosses hurt so much more than their
-  // damage column said. A floor of one tick — nothing makes a cut free.
+  // damage column said. A floor of one tick - nothing makes a cut free.
   public bleedTicksFor(session: Session): number {
     if (this.wearsTrait(session, SIG.clotting)) return SIG_BLEED_TICKS; // SIGNATURE: hulk's iron
     return Math.max(1, BLEED_TICKS - (this.wearsTrait(session, "staunched") ? 1 : 0));
@@ -9803,7 +9810,7 @@ export class ZoneDO implements DurableObject {
 
   // The COUNTED form of wearsTrait: the highest value of `tag` across equipped
   // pieces (template + rolled). 0 = absent. For traits whose number is the
-  // point — thorns' cousin spiked:1, spiked:2 (2026-08-20).
+  // point - thorns' cousin spiked:1, spiked:2 (2026-08-20).
   public wornTrait(session: Session, tag: string): number {
     let best = 0;
     for (const c of session.items) {
@@ -9814,7 +9821,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // The pack's ceiling for THIS wanderer: PACK_CAP, plus what any worn
-  // POCKETED piece lends (POCKETED_BONUS per tag — pocketed:1). The cap lives
+  // POCKETED piece lends (POCKETED_BONUS per tag - pocketed:1). The cap lives
   // in one place so every check, message and modal reads the same number
   // (2026-08-20).
   public packCap(session: Session): number {
@@ -9822,10 +9829,10 @@ export class ZoneDO implements DurableObject {
   }
 
   // THE TRAIT LOTTERY (099). A fresh piece of world-loot may enter carrying one
-  // rolled trait from its slot's pool — most roll nothing, and the roll never
+  // rolled trait from its slot's pool - most roll nothing, and the roll never
   // duplicates what the template already grants (no double-quiet, no god-roll).
   // Returns a comma list (one tag, or ""). Keeper stock and already-owned gear
-  // never call this — only fresh mints do.
+  // never call this - only fresh mints do.
   public rollTraits(tmpl: ItemTemplate | undefined): string {
     if (!tmpl || tmpl.slot === "") return "";
     const pool = TRAIT_POOL[tmpl.slot];
@@ -9876,7 +9883,7 @@ export class ZoneDO implements DurableObject {
     return this.rolledName(c.itemId, base, c.rolledMap);
   }
 
-  // What `look` appends for a rolled piece — the flavor + mechanic of whatever it
+  // What `look` appends for a rolled piece - the flavor + mechanic of whatever it
   // rolled (099). itemStat reads the TEMPLATE, so it never sees an instance roll;
   // this fills that in. Empty for plain gear. Leading space, sentence per trait.
   // The itemId is not decoration: the same trait says a different true thing
@@ -9931,7 +9938,7 @@ export class ZoneDO implements DurableObject {
   // The client strips it before it ever reaches textContent, so it is as safe
   // as the rest of the prose (no markup ever becomes HTML). The marker is
   // dropped wherever the client doesn't know it (a foreign renderer just sees
-  // the bare name — the first char is a control char it will ignore or the
+  // the bare name - the first char is a control char it will ignore or the
   // name is still readable between the controls). Gear and weapons carry their
   // rarity; food, keys, trophies and the free rock read plain.
   public rarityName(itemId: string, rarity: string): string {
@@ -9944,8 +9951,8 @@ export class ZoneDO implements DurableObject {
   // purpose: whoever changes the marker's shape has to walk past the one thing
   // that undoes it.
   //
-  // The claim in the note above — that a foreign renderer "just sees the bare
-  // name" — is FALSE and was found false in the arena (rome, 2026-08-15): the
+  // The claim in the note above - that a foreign renderer "just sees the bare
+  // name" - is FALSE and was found false in the arena (rome, 2026-08-15): the
   // Colosseum drew three .notdef boxes through the middle of every gear name,
   // because a browser renders U+0001 and U+0002 as tofu rather than skipping
   // them. Anything crossing out of this server to a reader we do not control
@@ -9957,12 +9964,12 @@ export class ZoneDO implements DurableObject {
   }
 
   // THE ONE WAY TO NAME A PIECE OF GEAR IN PROSE. Wrap any already-built name
-  // string in its rarity marker — for the many lines that have a name in hand
+  // string in its rarity marker - for the many lines that have a name in hand
   // (a displayName with its rolled adjective, a template name, a floor read)
   // and want it coloured wherever it happens to sit in the sentence. The
   // client's painter scans, so the name does NOT have to lead the line.
   // Non-gear passes straight through: food, keys, trophies, journals, maps and
-  // the free rock are never coloured, which is the whole signal — a colour on
+  // the free rock are never coloured, which is the whole signal - a colour on
   // the floor means a piece worth stooping for.
   public gearName(itemId: string, shown?: string): string {
     const t = this.world!.itemTemplates.get(itemId);
@@ -9988,7 +9995,7 @@ export class ZoneDO implements DurableObject {
   // The wanderer, taken in at a glance: everything the combat math derives from
   // what you wear and hold, served as one structure for the bench modal's
   // paperdoll (rome's Achaea-style visualizer). Numbers here mirror the real
-  // formulas — mitigation is the curved ARMOR_K share, block includes parry and
+  // formulas - mitigation is the curved ARMOR_K share, block includes parry and
   // the guarded-behind-a-shield bonus, damage reads through condition.
   public sheetFor(session: Session): object {
     const slots = ["weapon", "shield", "helm", "armor", "cloak", "feet"].map((slot) => {
@@ -9997,7 +10004,7 @@ export class ZoneDO implements DurableObject {
         slot,
         name: g?.tmpl.name ?? null,
         // Every slot on the figure is gear by definition, so the doll can
-        // colour every name it shows — it just needs the tier to do it with.
+        // colour every name it shows - it just needs the tier to do it with.
         rarity: g?.tmpl.rarity ?? "",
         cond: g ? (this.conditionWord(g.carried.condition) || "sound") : "",
       };
@@ -10049,7 +10056,7 @@ export class ZoneDO implements DurableObject {
       },
       traits,
       lit: this.carriesLight(session),
-      // The braggart's ledger rides the doll too — the figure knows its history.
+      // The braggart's ledger rides the doll too - the figure knows its history.
       tally: { kills: session.kills, deaths: session.deaths, boss: session.bossKills, pvp: session.pvpKills, born: session.born },
     };
   }
@@ -10063,7 +10070,7 @@ export class ZoneDO implements DurableObject {
     return hasTrait(t, "piercing") ? "pierce" : t.stun > 0 ? "blunt" : "edge";
   }
 
-  // The shield on your arm gives its block chance (scaled by wear) — and a
+  // The shield on your arm gives its block chance (scaled by wear) - and a
   // parrying blade (a weapon with a block stat: sword-breaker, king's-guard)
   // adds its own catch on top. The turtle's weapon is part of the wall.
   public equippedBlock(session: Session): number {
@@ -10082,7 +10089,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // One roll at the summed odds, then the catch goes to whichever piece did
-  // it, in proportion to its share — so the total never changes, but a parry
+  // it, in proportion to its share - so the total never changes, but a parry
   // blade's catch wears the blade and never fires the shield's spikes.
   public rollCatch(session: Session) {
     const p = this.blockParts(session);
@@ -10129,9 +10136,9 @@ export class ZoneDO implements DurableObject {
     return "nearly broken";
   }
 
-  // Grind a piece down. Sealed gear wears SLOWER, not never (SEALED_WEAR_MULT —
+  // Grind a piece down. Sealed gear wears SLOWER, not never (SEALED_WEAR_MULT -
   // the mark holds the dungeon off, it doesn't stop time), and it can be mended
-  // at the bench like anything else. At 0 a piece is gone — worn through, mid-life.
+  // at the bench like anything else. At 0 a piece is gone - worn through, mid-life.
   public async wear(session: Session, carried: CarriedItem, tmpl: ItemTemplate, amount: number): Promise<void> {
     if (hasTrait(tmpl, SIG.unwearing)) return; // SIGNATURE: the filed edge
     if (carried.serial !== null) amount *= SEALED_WEAR_MULT; // sealed: protected, not immortal — the mark slows the wear
@@ -10182,7 +10189,7 @@ export class ZoneDO implements DurableObject {
 
 
   // A line to one wanderer. `cls` is an optional semantic tag (dmgin, dmgout,
-  // kill, fumble, death, gain — with "big" for the loud ones) so the client
+  // kill, fumble, death, gain - with "big" for the loud ones) so the client
   // colors combat by MEANING, not by matching prose. This is what lets the
   // dialogue vary freely without the coloring ever falling out of step.
   public send(session: Session, text: string, cls?: string, speaker?: { name: string; pk: string }, sounds?: { mob?: string; act: string; dir: string }[]): void {
@@ -10253,7 +10260,7 @@ export class ZoneDO implements DurableObject {
           fatigue: Math.floor((session.exhaustion?.units ?? 0) / 2) / 10,
           fatigue_penalty: exhaustion.playerPenalty(session.exhaustion),
           recovery: this.recoveryMode(session),
-          // Inside, the HUD must say INSIDE. You are not at the Broken Gate —
+          // Inside, the HUD must say INSIDE. You are not at the Broken Gate -
           // you are behind its door, and the bar saying otherwise was the visible
           // face of a deeper lie: the world still had you standing in the gate room.
           room: this.inGatehouse.has(session.pubkey) ? "The Gatehouse" : den.roomTitle(this, session, room?.name ?? session.roomId),
@@ -10268,7 +10275,7 @@ export class ZoneDO implements DurableObject {
           // reading it. `band` is the region SLUG (the line above is a display
           // label and cannot be looked up); `sky` is the one condition that
           // most decides the light. Both are strings the client matches against
-          // its own fixed tables and drops on a miss — never a path, never
+          // its own fixed tables and drops on a miss - never a path, never
           // anything concatenated into a URL.
           //
           // Ordered by what your eye would settle on first: a roof beats all
@@ -10282,8 +10289,8 @@ export class ZoneDO implements DurableObject {
           art: seesArt(session.pubkey) ? 1 : undefined,
           band: seesArt(session.pubkey) ? lore.mapRegionOf(this, session.roomId) : undefined,
           // BEHIND A DOOR IS ITS OWN GROUND. The gatehouse is not the room whose
-          // id the session still carries — you are out of the world, in a small
-          // warm room with the hatch shut — so it names itself rather than being
+          // id the session still carries - you are out of the world, in a small
+          // warm room with the hatch shut - so it names itself rather than being
           // classified from a hillside it is no longer standing on.
           // A GATE IS NOT ITS GROUND EITHER. Every one of the fourteen is a
           // specific built thing with a specific keeper's hatch in it, and no
@@ -10297,12 +10304,12 @@ export class ZoneDO implements DurableObject {
           // AND A ROOM THAT IS ONE OF ONE, beside its terrain rather than
           // instead of it. A client with no picture for this id falls through to
           // the ground rules and paints what it always painted, so naming a room
-          // here is free and reversible — unlike the gate prefix, which replaces
+          // here is free and reversible - unlike the gate prefix, which replaces
           // the terrain outright and can only be used once the plate is cut.
           //
           // EMPTY RATHER THAN ABSENT, the same law as `torch` below and for the
           // same reason (2026-09-14). JSON.stringify DROPS an undefined field,
-          // so a frame for ordinary ground carried no `place` key at all — and
+          // so a frame for ordinary ground carried no `place` key at all - and
           // the client only clears on `place !== undefined`. The last singular
           // room you stood in therefore followed you: walk out of the Deep Mark
           // into the sea cave and the depth post was still painted on every room
@@ -10320,7 +10327,7 @@ export class ZoneDO implements DurableObject {
           // thing on the crossing that changes a room without changing the
           // room: the prose already says the causeway is under from the middle
           // out, and the picture went on showing a dry road. This is the whole
-          // of what the client needs to draw the sheet — the ranked depth, not
+          // of what the client needs to draw the sheet - the ranked depth, not
           // the tide's phase, because a room three ranks under is not the same
           // picture as one just awash. Absent (and so nothing drawn) for any
           // room the sea does not reach, which is most of the world.
@@ -10367,9 +10374,9 @@ export class ZoneDO implements DurableObject {
           // A FLAME IN YOUR HAND IS GROUND WEATHER. The whole architecture
           // rests on one split: what happens in the AIR is the sky changing
           // behind an unchanged scene, and what happens on the GROUND is a
-          // different photograph. A torch is as on-the-ground as it gets — the
+          // different photograph. A torch is as on-the-ground as it gets - the
           // night sky over you does not move, and the stone at your feet is
-          // suddenly orange — so this rides beside `sky` rather than in it, and
+          // suddenly orange - so this rides beside `sky` rather than in it, and
           // the client swaps the plate while leaving the sky alone.
           // Only your OWN carried flame. A lit socket or another wanderer's
           // torch lights the room for the rules; this is the picture, and the
@@ -10387,7 +10394,7 @@ export class ZoneDO implements DurableObject {
           // WHICH SKY, WHEN AN HOUR OWNS MORE THAN ONE. Not a choice made here:
           // just the day count, handed over so the client can index its own
           // table with it. The server stays out of the art the way it does with
-          // band and terrain — it reports the world, never a filename.
+          // band and terrain - it reports the world, never a filename.
           //
           // The day count and not a random number, because every player must
           // get the SAME sky. One sky over the world is the claim the two-layer
@@ -10405,7 +10412,7 @@ export class ZoneDO implements DurableObject {
   // sat in a room, the hour turned to dawn, and the sky did not).
   //
   // The picture learns the hour from a status frame and nothing sends one on a
-  // clock — they go out behind commands. So a player standing still watched the
+  // clock - they go out behind commands. So a player standing still watched the
   // world announce daybreak in the prose while the night sky stayed over them
   // until they happened to type. The tick compares this against what it last
   // sent and pushes a frame when it differs, which covers every reason the sky
@@ -10652,7 +10659,7 @@ export class ZoneDO implements DurableObject {
   }
 
   // Creatures have ears too. Player-made noise makes everything idle in
-  // earshot curious — it comes to look, soon. Creature-made sounds never
+  // earshot curious - it comes to look, soon. Creature-made sounds never
   // attract (no feedback loops); quiet players attract nothing.
   public creatureNoise(sourceRoomId: string, loud = false): void {
     const world = this.world;
@@ -10713,14 +10720,14 @@ export class ZoneDO implements DurableObject {
     }
   }
 
-  // The spectator feed, kind 24913: to everyone standing in the room, and —
-  // when the relay door is open — to anyone anywhere watching t=mudregion-<region> (the region, never the room).
+  // The spectator feed, kind 24913: to everyone standing in the room, and -
+  // when the relay door is open - to anyone anywhere watching t=mudregion-<region> (the region, never the room).
   //
   // THE ARENA LAW (rome, 2026-07-15): the public feed is moves, fights, kills,
-  // deaths — and those ride out under the ACTOR's own key (actorFeed), 15s
+  // deaths - and those ride out under the ACTOR's own key (actorFeed), 15s
   // behind. The world key relays only impersonal world lines; it never speaks
   // a player's name. Any line that names a wanderer and isn't one of those four
-  // beats passes toRelay=false and stays in the room — banking, trading,
+  // beats passes toRelay=false and stays in the room - banking, trading,
   // claims, loot, respawns, a body gone slack: witnesses see it, the network
   // doesn't. If you add a line naming a player, route it or ground it.
   // `except2` is the second person a line must skip: a gesture aimed at someone
@@ -10769,8 +10776,8 @@ export class ZoneDO implements DurableObject {
   // A WORLD-WIDE LINE THAT IS NOT ACTUALLY WORLD-WIDE (rome, 2026-08-02: "I'm
   // hearing the deep close but the gatehouse I'm in is from the Timber Stack").
   //
-  // Every roomFeedAll in the game speaks fortress — "deep below", "through the
-  // stone", "far under the keep" — because the fortress WAS the world when they
+  // Every roomFeedAll in the game speaks fortress - "deep below", "through the
+  // stone", "far under the keep" - because the fortress WAS the world when they
   // were written. They now reach two hundred rooms of open road and wood, and
   // every gatehouse whichever door it belongs to. A man sitting behind a hut in
   // the wood should not hear the black door grind shut forty rooms away.
@@ -10778,14 +10785,14 @@ export class ZoneDO implements DurableObject {
   // So a line can name the bands it carries to. A gatehouse sitter keeps their
   // GATE as roomId while they are behind the door (outOfWorld leaves it alone),
   // so this puts them with the band they actually came in from, which is the
-  // whole point. The relay copy still goes out whole — the arena watches the
+  // whole point. The relay copy still goes out whole - the arena watches the
   // world, not one band of it.
   /**
    * WHICH BAND'S NEWS A ROOM HEARS. Not regionOf, and the difference is the
    * whole point: regionOf checks entryRooms FIRST and collapses every gate to
    * "gate", which was right while all three doors were in the fortress. Since
    * the gates spread, the wood's Timber Stack and Withy Hut and Gate Arch and
-   * the road's First Milestone have all been sitting in the FORTRESS's band —
+   * the road's First Milestone have all been sitting in the FORTRESS's band -
    * so the last watchman calling the hour off a battlement ten rooms and a
    * whole region away was heard by anyone standing at a gatehouse in the wood
    * (rome, 2026-08-10).
@@ -10793,7 +10800,7 @@ export class ZoneDO implements DurableObject {
    * lore.mapRegionOf was written to fix exactly this for the MAP, and this is
    * the same fix for the FEED, by the same rule: a room that carries its own
    * region is in that region, gate or not. Only the original 110, which carry
-   * no region column at all, still collapse to "gate" — and those three doors
+   * no region column at all, still collapse to "gate" - and those three doors
    * genuinely are the fortress.
    */
   public bandOf(roomId: string): string {
@@ -10816,15 +10823,15 @@ export class ZoneDO implements DurableObject {
    * in a room of it.
    */
   // A BAND LINE IS HEARD EVERYWHERE IN THE BAND, GATEHOUSES INCLUDED (rome,
-  // 2026-08-31). This channel exists to say a thing to a whole region at once —
+  // 2026-08-31). This channel exists to say a thing to a whole region at once -
   // the bell over the fortress, the beck up along the east road, the cloud
   // coming down the hill, the tide turning on the crossing. Every one of those
   // is heard a map away by definition, and every one of them was being withheld
   // from the one room in the band with a roof and a fire and people sitting in
   // it waiting to hear exactly that.
   //
-  // `carries` was written the other way round — default deaf, with a flag for
-  // the rare line that got through — and in the whole game exactly ONE caller
+  // `carries` was written the other way round - default deaf, with a flag for
+  // the rare line that got through - and in the whole game exactly ONE caller
   // ever set it. That default was right for roomFeed, which is a room's own
   // local noise and genuinely stops at the door (a rat below, a bench closing),
   // and wrong for this one, which is regional news. The flag stays, inverted,
@@ -10850,13 +10857,13 @@ export class ZoneDO implements DurableObject {
   }
 
   /**
-   * A line for the WATCHERS only — no socket sends, just the relay copy.
+   * A line for the WATCHERS only - no socket sends, just the relay copy.
    *
    * The sky's arcs (rain, fog, cold, crows) reach everyone standing outdoors,
    * which is a condition no band can express: "outdoors" cuts across every
    * region there is. So they went out per-room and stopped there, and a
    * spectator never once saw it rain. That was already inconsistent with
-   * itself — the moon's nightfall lines DO reach the feed — and a watcher is
+   * itself - the moon's nightfall lines DO reach the feed - and a watcher is
    * watching the world rather than standing in a room of it, so the weather is
    * exactly the kind of thing they should have (rome, 2026-08-10).
    */
@@ -10872,22 +10879,22 @@ export class ZoneDO implements DurableObject {
     this.relayFeed("mudzone-" + (this.world?.zone ?? "door"), text);
   }
 
-  // A line that is one wanderer's OWN deed — a step taken, a swing thrown, a kill
+  // A line that is one wanderer's OWN deed - a step taken, a swing thrown, a kill
   // earned, their own death. The room hears it live over the socket (minus the
   // actor, who already read their first-person view). But the RELAY copy is not
   // signed by the dungeon: it is handed back to the actor's own client (frame
   // "fpub"), which signs kind 24913 under THEIR key, tags it for the arena feed,
   // and puts it on the relays after a short hold. So the gladiator feed authors
-  // itself, spread across every player's connection — no single npub firehoses
+  // itself, spread across every player's connection - no single npub firehoses
   // the relays (rome, 2026-07-15). If the actor's client is gone, the beat simply
-  // doesn't reach the relay: the room already heard it, and the books in D1 — not
-  // this feed — are the truth of who did what.
-  // toRelay=false keeps a deed LOCAL — the room still sees it live, but the actor's
+  // doesn't reach the relay: the room already heard it, and the books in D1 - not
+  // this feed - are the truth of who did what.
+  // toRelay=false keeps a deed LOCAL - the room still sees it live, but the actor's
   // client is NOT handed the fpub, so it never rides the wire to the colosseum. Used
   // for the redundant "arrives" (the "leaves <dir>" line already tells the move, with
-  // a direction) — halves movement traffic without dimming in-room awareness.
+  // a direction) - halves movement traffic without dimming in-room awareness.
   // alsoSkip drops a SECOND person from the in-room echo (never the relay): a PvP
-  // narration line ("X catches Y square") is a spectator's third-person account —
+  // narration line ("X catches Y square") is a spectator's third-person account -
   // both fighters already read the blow in their own first/second-person combat, so
   // echoing it back to the DEFENDER just doubles their log. Bystanders still see it.
   public actorFeed(actor: Session, roomId: string, text: string, cls?: string, toRelay = true, alsoSkip?: string): void {
@@ -10905,7 +10912,7 @@ export class ZoneDO implements DurableObject {
     if (toRelay && !hidden) try { actor.ws.send(JSON.stringify({ v: 0, t: "fpub", region: this.regionOf(roomId), text, fx: cls })); } catch {}
   }
 
-  // The arena feed's third-person voice — a kill or a status proc retold for the
+  // The arena feed's third-person voice - a kill or a status proc retold for the
   // crowd, capitalized to open a line. feedKill picks by HOW the thing goes down
   // (hollow shatter / drowned sink / plain fall), or a vitals line when it earned
   // one. feedProc points a status pool either way: {a} does it, {t} takes it.
@@ -10923,9 +10930,9 @@ export class ZoneDO implements DurableObject {
     return cap(pick(vital ? FEED_PVP_VITAL : FEED_PVP_KILL).replaceAll("{k}", killer).replaceAll("{v}", victim));
   }
 
-  // Outbound relay door: fire-and-forget, only when something happened —
+  // Outbound relay door: fire-and-forget, only when something happened -
   // an idle dungeon publishes nothing and costs nothing.
-  // The dungeon's own key still signs the WORLD's lines — ambient beats, boss
+  // The dungeon's own key still signs the WORLD's lines - ambient beats, boss
   // falls, creature deaths, the linkdead body going slack. These are rare and
   // impersonal, so one npub carrying them never looks like a firehose. A
   // wanderer's OWN deeds go out under the wanderer's key instead (actorFeed).
@@ -10942,9 +10949,9 @@ export class ZoneDO implements DurableObject {
 
   // THE GATE'S KEY DOES NOT SPEAK FOR PLAYERS (rome, 2026-07-13).
   //
-  // The dungeon's key signs what the DUNGEON says — drops, deaths, arrivals, the
+  // The dungeon's key signs what the DUNGEON says - drops, deaths, arrivals, the
   // room feed. It has no business signing a person's words. So no line a wanderer
-  // speaks — in the tavern or in the dark — is published by this server at all.
+  // speaks - in the tavern or in the dark - is published by this server at all.
   // We hand it back to the speaker's own client (frame "gpub"); THAT signs it with
   // THAT player's key, obfuscates it, and puts it on the relays itself. Kind 24914,
   // ephemeral: no relay keeps a word of it.
@@ -10961,7 +10968,7 @@ export class ZoneDO implements DurableObject {
 
   // (The relay feed once scrubbed every player name to "a wanderer" to foil a
   // stream-sniper. That wall came down on 2026-07-15: names now ride out in the
-  // clear so the world can be watched from outside — a wanderer's own deeds under
+  // clear so the world can be watched from outside - a wanderer's own deeds under
   // their own key (actorFeed), the world's lines under the dungeon's. The trade
   // is deliberate; see the arena-broadcast notes in actorFeed and public.ts.)
 }

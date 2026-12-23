@@ -18,19 +18,17 @@ import { free, mind, Name, people, rush, tellRoom, turnOn, waysOut } from "./wil
 const DOE = new Set(DOES), BADGER = new Set(BADGERS);
 
 // ---- the does -----------------------------------------------------------------------------
-const wasIn = new WeakMap<ZoneDO, Map<string, string>>();
+const wasIn = new WeakMap<Creature, string>(); // by the animal itself, so a dead one's goes with it
 function doeTick(z: ZoneDO, c: Creature, now: number): void {
-  let last = wasIn.get(z);
-  if (!last) { last = new Map(); wasIn.set(z, last); }
-  const from = last.get(c.id), to = c.roomId;
-  last.set(c.id, to);
+  const from = wasIn.get(c), to = c.roomId;
+  wasIn.set(c, to);
   if (!from || from === to || !waysOut(z, from).includes(to)) return;
   if (!people(z, from).length && now - (c.fledAt ?? 0) > 5_000) return; // she only walked
   const rest = z.creaturesInRoom(from).filter((d) => DOE.has(d.templateId) && free(d));
   if (!rest.length) return;
   const dir = z.world!.exits.get(from)?.find((e) => e.to_room === to)?.dir;
   tellRoom(z, from, `One goes, and then they have all gone, ${dir ?? "the same way"}, with their tails up.`, `Light feet go off at a run, ${dir ?? "all the same way"}, one and then a whole lot of them.`);
-  for (const d of rest) { rush(z, d, to, now); last.set(d.id, to); }
+  for (const d of rest) { rush(z, d, to, now); wasIn.set(d, to); }
   tellRoom(z, to, "The rest of them come in after her in a bunch.", "A lot of light feet come in, all in a bunch.");
 }
 

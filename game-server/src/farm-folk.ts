@@ -1,7 +1,8 @@
 // THE FOUR FARMERS (2026-12-23; new-countries-plan.md, "New living people"). They are
 // people of Unthank who live out in the fields, and unthank.ts walks them about as it
 // does the town: by day at one of their places, at dusk in their own kitchen, at night
-// behind the bar. Nothing can kill them. What they want done, and pay for, is farm-work.ts.
+// behind the bar. If the farm is lost (steading.ts) they are at the alehouse till it is got
+// back. Nothing can kill them. What they want done, and pay for, is farm-work.ts.
 import type { Person } from "./unthank";
 
 export const OLD_FARMER = "the-old-farmer", WEAVER = "the-weaver", YOUNG_FARMER = "the-young-farmer", WIDOW = "the-widow";
@@ -14,8 +15,9 @@ export const FARMERS: Person[] = [
       "northfold-gate": "counting the jaws on the top bar with one finger, and trying the hinge",
       "northfold-barn": "shaking out the blanket on the bed in the straw",
       "northfold-house": "at the head of his table with eight chairs round it, and seven of them empty",
+      "the-alehouse": "standing with his back to the fire in all three waistcoats, and not sitting down",
     },
-    pose: { "the-north-sty": "brush-a-pig", "northfold-gate": "count-the-jaws", "northfold-barn": "shake-the-blanket", "northfold-house": "sit-at-the-table" },
+    pose: { "the-north-sty": "brush-a-pig", "northfold-gate": "count-the-jaws", "northfold-barn": "shake-the-blanket", "northfold-house": "sit-at-the-table", "the-alehouse": "idle" },
     look: "A thick old man in three waistcoats, bow-legged, with a pink bristle caught in his beard. One ear is mostly gone. He does not look round until he has finished what he is doing, and then he gives you the whole of his attention, like a dog.",
     says: [
       "\"You name them, that's your trouble started,\" says the old farmer. He chalks something on the lintel, and rubs it out with his sleeve.",
@@ -31,8 +33,9 @@ export const FARMERS: Person[] = [
       "nettle-yard": "up to her shoulders in nettles with a sickle, bare-armed, not minding them",
       "nettle-house": "at the loom, with her back to you and her feet going",
       "nettle-sty": "putting acorns into a hollow in a stone, one at a time",
+      "the-alehouse": "standing by the door with nothing in her hands, and looking at them",
     },
-    pose: { "nettle-yard": "cut-the-nettles", "nettle-house": "work-the-loom", "nettle-sty": "set-out-acorns" },
+    pose: { "nettle-yard": "cut-the-nettles", "nettle-house": "work-the-loom", "nettle-sty": "set-out-acorns", "the-alehouse": "idle" },
     look: "A narrow woman dressed from neck to ankle in her own cloth, grey-green, so fine that it moves when nothing else does. Her hands are stained to the wrist. She has a way of taking the edge of your sleeve between finger and thumb, and letting it go.",
     says: [
       "\"Who made that?\" says the weaver, of what you have on. You begin to answer, and she shakes her head.",
@@ -49,8 +52,9 @@ export const FARMERS: Person[] = [
       "the-pear-trees": "up a ladder that leans on nothing much, with a basket on his arm",
       "southfold-sty": "changing the water in a trough with flowers in it",
       "southfold-house": "at the big window with the lamp out, watching the ricks",
+      "the-alehouse": "standing where he can see the pot, as if it might get out",
     },
-    pose: { "the-rick-yard": "fill-the-bucket", "the-pear-trees": "up-the-ladder", "southfold-sty": "change-the-flowers", "southfold-house": "watch-the-window" },
+    pose: { "the-rick-yard": "fill-the-bucket", "the-pear-trees": "up-the-ladder", "southfold-sty": "change-the-flowers", "southfold-house": "watch-the-window", "the-alehouse": "idle" },
     look: "A long young man with burnt hands, healed shiny, who carries things as if they might be hot. He has not shaved because he has not thought of it. He looks past you every little while, toward the rick yard.",
     says: [
       "\"There were five,\" the young farmer says. \"I'd gone in for my supper.\"",
@@ -66,8 +70,9 @@ export const FARMERS: Person[] = [
       "the-cabbage-rows": "going along the row picking grubs, and dropping them in a jar",
       "endacre-house": "emptying the pans from under the windows, and putting each one back exactly",
       "the-whetstone": "treading the wheel with a billhook held flat to it, and stopping to try the edge",
+      "the-alehouse": "standing up very straight with the wall behind her and the horn in her hand",
     },
-    pose: { "the-cabbage-rows": "pick-the-grubs", "endacre-house": "set-the-pans", "the-whetstone": "grind-the-billhook" },
+    pose: { "the-cabbage-rows": "pick-the-grubs", "endacre-house": "set-the-pans", "the-whetstone": "grind-the-billhook", "the-alehouse": "idle" },
     look: "A small upright woman in black gone green, with her sleeves pinned back and a horn on a cord round her neck. There is a billhook through her belt where somebody else would have a purse. She has already moved so as to have the wall behind her.",
     says: [
       "\"First pan to ring, that's the window they're at,\" says the widow. \"Water carries it. My husband thought of that. He was right, too.\"",

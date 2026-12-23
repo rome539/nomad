@@ -98,7 +98,7 @@ const nameOf = (z: ZoneDO, s: Session, c: Candidate): string => c.kind === "owne
 // The words the parser drops from what is typed are dropped from the name too, or
 // "the horn of the deep" could never be typed in full.
 const SMALL = new Set(["the", "a", "an", "some", "my", "that", "this", "please"]);
-const plain = (s: string): string => s.toLowerCase().replace(/[’]/g, "'").replace(/-/g, " ").split(/\s+/).filter((w) => w && !SMALL.has(w)).join(" ");
+const plain = (s: string): string => s.toLowerCase().replace(/[\u2019]/g, "'").replace(/-/g, " ").split(/\s+/).filter((w) => w && !SMALL.has(w)).join(" ");
 
 const perishes = (z: ZoneDO, itemId: string): boolean => !!z.world!.itemTemplates.get(itemId)?.edible && !FOOD_KEEPS.has(itemId);
 /** One stack on a list: a kind, and for what goes off, how far gone (the pack window, the typed lists). */

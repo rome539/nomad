@@ -12,14 +12,19 @@ import { cap, nameMatches } from "./zone-util";
 import { pick, randInt, uuid } from "./rng";
 import { SKINNER_BOARD, SKINNER_CHURN_MAX_MS, SKINNER_CHURN_MIN_MS, SKINNER_RATE } from "./zone-data";
 import * as jobs from "./jobs";
+import * as supply from "./supply";
+import { shopOf } from "./gate";
 import * as unthank from "./unthank";
 import { NEW_IDS } from "./new-folk";
 import * as bridge from "./bridge";
+import * as town from "./town";
 
-const SKINNER = "the-skinner", WRIGHT = "the-wright";
+const ALEWIFE = "the-alewife", SKINNER = "the-skinner", WRIGHT = "the-wright";
 const SELL_CHIPS = 6; // on a market day a full pack is a long row
 const DEALS = new Set(["the-reeve", "the-bonesetter", "the-alewife", SKINNER, WRIGHT, ...NEW_IDS]);
-const dealers = (z: ZoneDO, s: Session): string[] => unthank.idsAt(z, s.roomId).filter((id) => DEALS.has(id));
+const dealers = (z: ZoneDO, s: Session): string[] => unthank.idsAt(z, s.roomId).filter((id) => DEALS.has(id) && town.deals(z, id));
+/** One who would deal, if the town were not shut up (town.ts). */
+const idle = (z: ZoneDO, s: Session): string | undefined => unthank.idsAt(z, s.roomId).find((id) => DEALS.has(id) && !town.deals(z, id));
 
 // ---- the skinner -------------------------------------------------------------------
 interface Skins { up: string[]; next: number; paid: Record<string, string[]>; fair?: { id: string; paid: Record<string, string[]> } }
@@ -107,6 +112,7 @@ async function sell(z: ZoneDO, s: Session, word: string, now: number): Promise<s
     b.fair = { id, paid: { ...(b.fair?.id === id ? b.fair.paid : {}), [s.pubkey]: [...fair, item.itemId] } };
   }
   putSkins(z, b);
+  supply.takeIn(z, shopOf(z, s.roomId), item.itemId); // the hide is the town's leather after (5.2)
   const id = "skin-" + uuid();
   z.jobsTaken.set(id, {
     job: { id, by: SKINNER, kind: "gather", region: "north", target: item.itemId, n: 1, pay: "goods", diff: 1 }, at: now, by: s.pubkey,
@@ -137,7 +143,8 @@ function bar(z: ZoneDO, s: Session, now: number): string | null {
 }
 /** `job`, beside one of them. True: it was theirs to answer. */
 export async function job(z: ZoneDO, s: Session, arg: string, now = Date.now()): Promise<boolean> {
-  const here = dealers(z, s);
+  const here = dealers(z, s), none = here.length ? undefined : idle(z, s);
+  if (none && !/^(drop|abandon|quit|give up)\b/i.test(arg.trim())) { z.send(s, town.nothingDoing(none)); return true; }
   if (!here.length || /^(drop|abandon|quit|give up)\b/i.test(arg.trim())) return false;
   const no = bar(z, s, now);
   if (no) { z.send(s, no); if (!z.inCombat(s)) unthank.turnAway(z, here[0], s, now); return true; }
@@ -152,7 +159,7 @@ export async function job(z: ZoneDO, s: Session, arg: string, now = Date.now()):
   if (boards && arg.trim() && !/^(list|here|all)$/i.test(arg.trim())) { z.send(s, await jobs.cmdJob(z, s, arg, true)); unthank.speak(z, here.find((id) => id !== SKINNER && id !== WRIGHT)!, s, now); return true; }
   const lines: string[] = [];
   if (here.includes(SKINNER)) lines.push(...skinLines(z, s, now));
-  if (here.includes(WRIGHT)) lines.push(bridge.wants(z));
+  if (here.includes(WRIGHT)) lines.push(bridge.wants(z), town.wants(z));
   if (boards) lines.push(await jobs.cmdJob(z, s, "", true));
   z.send(s, lines.join("\n"));
   unthank.speak(z, here[0], s, now); // ...and the buttons with it
@@ -165,8 +172,9 @@ export async function offer(z: ZoneDO, s: Session, arg: string, now = Date.now()
   if (!here.length) return false;
   const no = bar(z, s, now);
   if (no) { z.send(s, no); if (!z.inCombat(s)) unthank.turnAway(z, here[0], s, now); return true; }
+  if (here.includes(WRIGHT) && bridge.meant(z, arg) && await bridge.give(z, s, arg)) return true; // before what it is for is cut off the end
   const word = arg.trim().toLowerCase().replace(/\s+to (the )?\w+$/, "");
-  if (here.includes(WRIGHT) && await bridge.give(z, s, word)) return true;
+  if (here.includes(ALEWIFE) && await town.feed(z, s, word)) return true;
   if (here.includes(SKINNER)) {
     const late = await owed(z, s);
     if (late) { z.send(s, late); unthank.speak(z, SKINNER, s); return true; }
@@ -177,7 +185,7 @@ export async function offer(z: ZoneDO, s: Session, arg: string, now = Date.now()
   }
   if (word && !s.items.some((c) => nameMatches(nameOf(z, c.itemId), word))) { z.send(s, "You have nothing like that to hold out."); return true; }
   if (word) unthank.speak(z, here.includes(SKINNER) ? SKINNER : here.includes(WRIGHT) ? WRIGHT : here[0], s, now);
-  z.send(s, !word ? "Hold out what?" : here.includes(SKINNER) ? "The skinner looks at what you are holding out. \"That's no use to me,\" he says." : here.includes(WRIGHT) ? "\"Timber,\" says the wright. \"Or iron. That's all I've a use for.\"" : "They would sooner you did the work that is asked for. ('job' says what.)");
+  z.send(s, !word ? "Hold out what?" : here.includes(SKINNER) ? "The skinner looks at what you are holding out. \"That's no use to me,\" he says." : here.includes(WRIGHT) ? "\"Timber,\" says the wright. \"Or iron, or cut stone. That's all I've a use for.\"" : "They would sooner you did the work that is asked for. ('job' says what.)");
   return true;
 }
 /** What to press, beside them. */
@@ -192,6 +200,7 @@ export function chips(z: ZoneDO, s: Session, now = Date.now()): string[] {
     for (const id of mine.slice(0, SELL_CHIPS)) out.push(`sell ${nameOf(z, id).replace(/^(a|an|the) /i, "")}`);
   }
   if (here.includes(WRIGHT)) out.push(...bridge.chips(z, s));
+  if (here.includes(ALEWIFE)) out.push(...town.foodChips(z, s));
   return out;
 }
 export const _test = { trophies, skins };

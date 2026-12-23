@@ -413,6 +413,7 @@ export function reconcilePopulation(z: ZoneDO, world: World): number {
     }
     const byLine = new Map<string, Creature[]>();
     for (const c of z.creatures.values()) {
+      if (c.wild?.squat) continue; // counted by the farm he is in (steading.ts)
       // Same own-row rule as scheduleArrivals: a variant with its own dens is
       // its own line here, so a warren that piled up seeded mothers sheds them
       // on the next load instead of hiding them inside the rat count.
@@ -853,7 +854,7 @@ export function creatureTell(z: ZoneDO, creature: Creature, viewer: string): str
       const line = z.variantBase.get(creature.templateId) ?? creature.templateId;
       let alsoDown = 0;
       for (const c of z.creatures.values()) {
-        if (c.id === creature.id || c.roomId !== creature.roomId || !c.asleep) continue;
+        if (c.id === creature.id || c.roomId !== creature.roomId || !c.asleep || c.wild?.gone) continue;
         if ((z.variantBase.get(c.templateId) ?? c.templateId) === line) alsoDown++;
       }
       if (alsoDown > 0) {
@@ -4902,6 +4903,7 @@ export function scheduleArrivals(z: ZoneDO, now: number): void {
       // to her own cap — the warren minted mothers forever.
       // A crab on the march is the sea's, not the shore's: the shore's own
       // crabs keep their count and their refill while the march is out.
+      if (c.wild?.squat) continue; // nor is a man living in a lost farm one of those who come over the wall (steading.ts)
       if (c.marching) continue;
       const line = caps.has(c.templateId) ? c.templateId : (z.variantBase.get(c.templateId) ?? c.templateId);
       alive.set(line, (alive.get(line) ?? 0) + 1);
@@ -5160,6 +5162,7 @@ export function applyArrivals(z: ZoneDO, now: number, silent: boolean): void {
       for (const s of world.mobSpawns) capOf.set(s.template_id, (capOf.get(s.template_id) ?? 0) + 1);
       standing = new Map();
       for (const c of z.creatures.values()) {
+        if (c.wild?.squat) continue; // over and above the count (steading.ts)
         const line = capOf.has(c.templateId) ? c.templateId : (z.variantBase.get(c.templateId) ?? c.templateId);
         standing.set(line, (standing.get(line) ?? 0) + 1);
         // ...and WHERE that line's bodies are homed, for the per-room ceiling

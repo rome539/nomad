@@ -9,6 +9,8 @@
 import type { Person } from "./unthank";
 
 export const SMITH = "the-smith", BAKER = "the-baker", LAMPLIGHTER = "the-lamplighter", BOATWOMAN = "the-boat-keeper", ISLANDER = "the-islander";
+/** ...and two who only come when the town has grown enough to want them (town.ts). */
+export const TANNER = "the-tanner", CARTER = "the-carter";
 export const BAKEHOUSE = "the-bakehouse", LAMP_COURT = "the-lamp-court";
 export const NEW_FOLK: Person[] = [
   {
@@ -97,6 +99,42 @@ export const NEW_FOLK: Person[] = [
       "\"I do hers when mine's done,\" the islander says, of the garden. \"There's never the time.\"",
       "\"You'll have come in the boat,\" says the islander. \"Did she say anything? No. No, she wouldn't.\"",
       "\"There was a house under this one,\" the islander says. \"You can see the steps to it, off the back, when it's still. I don't look when it's still.\"",
+    ],
+  },
+  {
+    id: TANNER, name: "the tanner", home: "the-strangers-row", dry: "the-alehouse",
+    day: ["the-skin-yard", "the-strangers-row"],
+    doing: {
+      "the-skin-yard": "leaning on a long pole in the farthest of the pits, turning hides over",
+      "the-strangers-row": "on the step of the last house, scraping the brown off her arms with the back of a knife",
+      "the-town-green": "with a roll of leather over her shoulder, letting people bend the corner of it",
+      "the-alehouse": "on the bench by the window, with room left on both sides of her",
+    },
+    pose: { "the-skin-yard": "turn-the-pit", "the-strangers-row": "scrape-her-arms", "the-town-green": "show-the-leather", "the-alehouse": "sit-with-a-mug" },
+    look: "A tall, stooping woman, brown to the shoulder, brown as a boot, and pale above that as if she had been dipped. She has a very soft leather apron and very hard hands. She stands downwind of you without appearing to think about it.",
+    says: [
+      "\"I'd a yard on the strip,\" says the tanner. \"You'll not have seen it. You'll have smelt it, if you came by. I walked up here behind the smell of this one.\"",
+      "\"He does it slower than me,\" the tanner says of the skinner, \"and he does it better. I've told him the first part.\"",
+      "\"They gave me a key,\" says the tanner. \"Then they all stood there. I think I was meant to say something. I went in and shut the door, and then I had to come out again and thank them.\"",
+      "\"Hare's no good for boots,\" says the tanner. \"It's no good for anything. Bring me it anyway. There's a use for thin.\"",
+    ],
+  },
+  {
+    id: CARTER, name: "the carter", home: "the-newcomers-street", dry: "the-alehouse",
+    day: ["the-carters-halt", "the-newcomers-street"],
+    doing: {
+      "the-carters-halt": "under his cart, on his back, talking to the axle",
+      "the-newcomers-street": "sitting on his own new doorstep with a strap across his knees, punching a hole in it",
+      "the-town-green": "asking everybody with a trestle what they would send, if there were somebody to send it by",
+      "the-alehouse": "laying out the road on the table in crusts, and moving the bridge",
+    },
+    pose: { "the-carters-halt": "mend-the-axle", "the-newcomers-street": "punch-the-strap", "the-town-green": "ask-the-trestles", "the-alehouse": "lay-out-the-road" },
+    look: "A round, cheerful, dusty man with a whip through his belt that has never been unrolled. The knees of his breeches are leather, and so are the elbows of his coat. He looks past you to see what you are pulling, and is sorry for you.",
+    says: [
+      "\"Came up from the strip with that cart empty,\" says the carter. \"Empty! First time in my life. I kept looking round at it.\"",
+      "\"A road's only a road if something goes both ways on it,\" the carter says. \"Else it's a drain.\"",
+      "\"There's two hands painted on that wall at the Halt,\" says the carter. \"I've asked. They're neither of them wrong.\"",
+      "\"I don't carry people,\" the carter says. \"I did once. They talk to you.\"",
     ],
   },
 ];

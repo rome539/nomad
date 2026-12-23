@@ -157,7 +157,9 @@ function jobBlobs(state: SimState): Map<string, string> {
   for (const key of Object.keys(boards).sort()) out.set(B_JOBS_PREFIX + key, JSON.stringify(boards[key]));
   return out;
 }
-const isOurs = (k: string) => k === B_META || k === B_SEEDED || isWalkShard(k) || isCreatureShard(k) || isGroundShard(k) || isJobShard(k);
+/** What players have made of the places they can change (country.ts), a row to itself. */
+const B_COUNTRY = "b:country";
+const isOurs = (k: string) => k === B_COUNTRY || k === B_META || k === B_SEEDED || isWalkShard(k) || isCreatureShard(k) || isGroundShard(k) || isJobShard(k);
 // Where a creature with no shard goes. Only reachable if a caller passes no
 // sharder at all (tests, or a future caller that does not care) — the world
 // then behaves exactly as it did before the split, in one blob.
@@ -178,7 +180,7 @@ const SHARD_FALLBACK = "world";
 // haunting.
 type PerBlobField = "creatures" | "ground" | "groundInstances" | "groundCond"
   | "groundLore" | "groundRolled" | "groundHeart" | "groundStack" | "groundTorch" | "traces"
-  | "walked" | "wallMarks" | "trail" | "placedSpawns" | "seededDens" | "jobBoards";
+  | "walked" | "wallMarks" | "trail" | "placedSpawns" | "seededDens" | "jobBoards" | "country";
 type MetaField = Exclude<keyof SimState, PerBlobField>;
 const META_FIELDS = [
   "gateDelivery", "deathsOwed", "theftsOwed",
@@ -649,6 +651,8 @@ function unshardBlobs(rows: Map<string, string>, cache: SimCache): SimState {
   const boards: Record<string, unknown> = {};
   for (const [k, v] of rows) if (isJobShard(k)) boards[k.slice(B_JOBS_PREFIX.length)] = JSON.parse(v);
   state.jobBoards = boards;
+  // a row that cannot be read is an untouched country, never a world that will not load
+  if (rows.has(B_COUNTRY)) try { state.country = JSON.parse(rows.get(B_COUNTRY)!); } catch { console.warn(`simstore: ${B_COUNTRY} is malformed; the places start untouched`); }
   return state as unknown as SimState;
 }
 
@@ -692,6 +696,7 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
     // The loader seeded creature and floor shards while parsing them.
     // Legacy single blobs stay unseeded for the atomic migration.
     for (const [k, v] of rows) if (isJobShard(k)) cache.vals.set(k, v); // each board as it lies on disk
+    if (rows.has(B_COUNTRY)) cache.vals.set(B_COUNTRY, rows.get(B_COUNTRY)!);
     // The seed ledgers seed from their own row when it is whole; a world saved
     // before the split, or a malformed row, leaves it dirty ("" never matches), so
     // the first save writes it whole - or, preparing a rollback, deletes it.
@@ -863,6 +868,9 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   const jobs = jobBlobs(state);
   for (const [k, v] of jobs) if (cache.vals.get(k) !== v) { puts.push([k, v]); cacheAs.push([k, v]); }
   for (const k of cache.vals.keys()) if (isJobShard(k) && !jobs.has(k)) walkDels.push(k);
+
+  const country = state.country && JSON.stringify(state.country);
+  if (country && cache.vals.get(B_COUNTRY) !== country) { puts.push([B_COUNTRY, country]); cacheAs.push([B_COUNTRY, country]); }
 
   // Anything cached that isn't one of the four blobs is a stale row from an
   // older shape (the per-row keys after a legacy load) — sweep it with the

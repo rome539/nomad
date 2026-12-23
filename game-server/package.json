@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy --define \"SERVER_REV:'$(git rev-parse HEAD:./src)'\"",
-    "predeploy": "npm run check:privacy && npm run check:assets",
+    "predeploy": "npm run check:privacy && npm run check:assets && npm run check:plain",
     "check:privacy": "node scripts/check-privacy.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test-all.mjs",
     "check:served": "node scripts/check-served.mjs",
+    "check:plain": "node scripts/check-plain.mjs",
     "bundle:vault": "esbuild src/vault-entry.mjs --bundle --format=esm --minify --alias:nostr-tools=./node_modules/nostr-tools --outfile=src/vault-bundle.js",
     "bundle:nostr": "esbuild src/nostr-entry.mjs --bundle --format=esm --minify --outfile=src/nostr-bundle.js",
     "bundle:qrcode": "esbuild src/qrcode-entry.mjs --bundle --platform=browser --format=esm --minify --outfile=src/qrcode-bundle.js",

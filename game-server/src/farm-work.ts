@@ -21,6 +21,7 @@ import * as farms from "./farms";
 import * as bigRaid from "./big-raid";
 import * as jobs from "./jobs";
 import * as stonework from "./stonework";
+import * as steading from "./steading";
 import * as unthank from "./unthank";
 
 export type Chore = "crop" | "pigs" | "barn" | "reivers" | "fire" | "wall";
@@ -63,10 +64,11 @@ function keep(z: ZoneDO, w: Work): void {
   z.markSimDirty();
 }
 /** A farmer has seen it, and will pay for it. Once for each thing in a day, but every gap in a wall. */
-function owes(w: Work, pubkey: string, farm: string, chore: Chore, now: number): void {
+function owes(z: ZoneDO, w: Work, pubkey: string, farm: string, chore: Chore, now: number): void {
   const mine = (w.owed[pubkey] ?? []).filter((o) => now - o.at < OWED_MS);
   if (chore !== "wall" && mine.some((o) => o.farm === farm && o.chore === chore && farms.nightOf(o.at) === w.day)) return;
   w.owed[pubkey] = [...mine, { farm, chore, at: now }];
+  steading.helped(z, farm, pubkey); // and it goes toward how the farm stands
 }
 const pigsOf = (z: ZoneDO, f: Farm): Creature[] => kin(z, PIG).filter((c) => c.home === f.sty);
 const astray = (z: ZoneDO, f: Farm): Creature[] => pigsOf(z, f).filter((c) => c.aloft === undefined && c.roomId !== f.sty);
@@ -77,7 +79,7 @@ const burnt = (z: ZoneDO): boolean => farms.ricks(z).left < farms.RICKS;
 const loads = new WeakMap<Session, { farm: string; at: number }>();
 /** What was in your arms stays where you fell. */
 export const died = (s: Session): void => { loads.delete(s); };
-const cropOpen = (z: ZoneDO, w: Work, f: Farm, now: number): boolean => !isNight(now) && !w.shut[`${f.by}:crop`] && !events.raining(z, f.crop.from);
+const cropOpen = (z: ZoneDO, w: Work, f: Farm, now: number): boolean => !isNight(now) && !steading.burnt(z, f.by) && !w.shut[`${f.by}:crop`] && !events.raining(z, f.crop.from);
 const bare = (arg: string): string => arg.trim().toLowerCase().replace(/^(the|a|an) /, "");
 /** `get bundle`. True when it was the farm's crop you meant. */
 export function lifts(z: ZoneDO, s: Session, arg: string, now = Date.now()): boolean {
@@ -110,7 +112,8 @@ export function sets(z: ZoneDO, s: Session, arg: string, now = Date.now()): bool
     if (n < LOADS) z.send(s, `You put down ${f.crop.one} where it is dry. ${cap(LEFT[LOADS - n] ?? "More")} to come.`);
     else {
       w.shut[`${f.by}:crop`] = "done";
-      for (const [who, k] of Object.entries(hands)) if (k >= 2) owes(w, who, f.by, "crop", now);
+      steading.gained(z, f.by);
+      for (const [who, k] of Object.entries(hands)) if (k >= 2) owes(z, w, who, f.by, "crop", now);
       z.send(s, `You put down ${f.crop.one}, and that is the last of it. ${cap(f.crop.all)} are in. ${cap(f.the)} will have seen.`, "gain");
     }
     keep(z, w);
@@ -147,7 +150,8 @@ export async function drives(z: ZoneDO, s: Session, arg: string, now = Date.now(
   w.hands[key] = hands;
   if (!astray(z, f).length && !w.shut[key]) {
     w.shut[key] = "done";
-    for (const who of Object.keys(hands)) owes(w, who, f.by, "pigs", now);
+    steading.gained(z, f.by);
+    for (const who of Object.keys(hands)) owes(z, w, who, f.by, "pigs", now);
     z.send(s, `That is the last of ${f.the}'s pigs in for the night.`, "gain");
   }
   keep(z, w);
@@ -169,6 +173,7 @@ export function beat(z: ZoneDO, now: number): void {
   for (const f of FARMS) { // rain on a crop with some of it carried
     if (!(w.in[f.by] ?? 0) || w.shut[`${f.by}:crop`] || !events.raining(z, f.crop.from)) continue;
     w.shut[`${f.by}:crop`] = "wet";
+    steading.lost(z, f.by);
     changed = true;
     for (const s of z.sessions.values()) if (w.hands[`${f.by}:crop`]?.[s.pubkey] && !z.outOfWorld(s)) z.send(s, `The rain has got to ${f.crop.all} before you did. What is still out will rot now.`, "evt");
   }
@@ -197,7 +202,7 @@ export function beat(z: ZoneDO, now: number): void {
     if (m.ms >= WATCH_MS && !m.rang) {
       v.ok = changed = true;
       all.delete(s.pubkey);
-      owes(w, s.pubkey, f.by, "barn", now);
+      owes(z, w, s.pubkey, f.by, "barn", now);
       z.send(s, `You have sat up long enough. Whoever it was has thought better of it. ${cap(f.the)} will want to know. (ask at the house)`, "gain");
     }
   }
@@ -209,18 +214,19 @@ export function drovenOff(z: ZoneDO, killer: Session | undefined, sty: string | 
   const f = FARMS.find((x) => x.sty === sty);
   if (!killer || !f) return;
   const w = work(z, now);
-  owes(w, killer.pubkey, f.by, "reivers", now);
+  owes(z, w, killer.pubkey, f.by, "reivers", now);
+  steading.gained(z, f.by);
   keep(z, w);
 }
 export function savedRick(z: ZoneDO, who: string[], now: number): void {
   const w = work(z, now);
-  for (const pubkey of who) owes(w, pubkey, YOUNG_FARMER, "fire", now);
+  for (const pubkey of who) owes(z, w, pubkey, YOUNG_FARMER, "fire", now);
   keep(z, w);
 }
 /** A gap in the wall is closed, and these laid the stone. */
 export function mended(z: ZoneDO, who: string[], now: number): void {
   const w = work(z, now);
-  for (const pubkey of who) owes(w, pubkey, YOUNG_FARMER, "wall", now);
+  for (const pubkey of who) owes(z, w, pubkey, YOUNG_FARMER, "wall", now);
   keep(z, w);
 }
 
@@ -232,7 +238,9 @@ export function payFor(f: Farm, chore: Chore, trouble: number, more = false): [s
   if (more) food[1]++;
   return trouble && !more ? [food] : [food, f.own];
 }
-export const trouble = (z: ZoneDO, f: Farm): number => stolen(z, f) + (burnt(z) ? 1 : 0);
+export const trouble = (z: ZoneDO, f: Farm): number => stolen(z, f) + (burnt(z) ? 1 : 0) + (steading.stepOf(z, f.by) < steading.WORKING ? 1 : 0); // a bare farm has less to give
+/** It can pay more than it need: they were all kept off, or the farm is doing well. */
+const flush = (z: ZoneDO, f: Farm, now: number): boolean => bigRaid.grateful(z, now) || steading.stepOf(z, f.by) === steading.WELL;
 const nameOf = (z: ZoneDO, id: string): string => z.world!.itemTemplates.get(id)?.name ?? "something";
 const THANKS: Record<Chore, string> = {
   wall: "has been down to look at the wall, and pushed it",
@@ -248,13 +256,13 @@ async function settle(z: ZoneDO, s: Session, f: Farm, now: number): Promise<stri
   if (left.length) w.owed[s.pubkey] = left; else delete w.owed[s.pubkey];
   keep(z, w);
   const bad = trouble(z, f), pay = new Map<string, number>();
-  for (const o of due) for (const [item, n] of payFor(f, o.chore, bad, bigRaid.grateful(z, now))) pay.set(item, (pay.get(item) ?? 0) + n);
+  for (const o of due) for (const [item, n] of payFor(f, o.chore, bad, flush(z, f, now))) pay.set(item, (pay.get(item) ?? 0) + n);
   const id = "farm-" + uuid();
   z.jobsTaken.set(id, {
     job: { id, by: f.by, kind: "gather", region: "north", target: due[0]!.chore, n: 1, pay: "goods", diff: 1 }, at: now, by: s.pubkey,
     settling: {
       to: s.pubkey, bare: true, done: [], take: [],
-      said: `${cap(f.the)} ${THANKS[due.at(-1)!.chore]}.${bad && !bigRaid.grateful(z, now) ? ` "It's not what it should be," comes the answer, with a look at ${f.his} own boots. "It's what there is."` : ""}`,
+      said: `${cap(f.the)} ${THANKS[due.at(-1)!.chore]}.${bad && !flush(z, f, now) ? ` "It's not what it should be," comes the answer, with a look at ${f.his} own boots. "It's what there is."` : ""}`,
       pay: [...pay].map(([itemId, n], i) => ({ itemId, n, verb: i ? "And there is" : "You are given" })),
     },
   });
@@ -268,7 +276,7 @@ function wants(z: ZoneDO, s: Session, f: Farm, now: number): string[] {
   const w = work(z, now), out: string[] = [], night = isNight(now), bad = trouble(z, f);
   const pays = (c: Chore): string => {
     const all = new Map<string, number>();
-    for (const [id, n] of payFor(f, c, bad, bigRaid.grateful(z, now))) all.set(id, (all.get(id) ?? 0) + n);
+    for (const [id, n] of payFor(f, c, bad, flush(z, f, now))) all.set(id, (all.get(id) ?? 0) + n);
     return ` Pays: ${[...all].map(([id, n]) => n > 1 ? `${nameOf(z, id)} ×${n}` : nameOf(z, id)).join(" and ")}.`;
   };
   if (cropOpen(z, w, f, now)) out.push(`  Get ${f.crop.all} in before it rains, ${f.crop.at}: ${LEFT[LOADS - (w.in[f.by] ?? 0)]?.replace(" more", "") ?? "six"} to carry.${pays("crop")}`);
@@ -284,11 +292,11 @@ function wants(z: ZoneDO, s: Session, f: Farm, now: number): string[] {
   return out;
 }
 const farmerAt = (z: ZoneDO, s: Session, now: number): { f: Farm; door: boolean } | null => {
-  const id = unthank.idsAt(z, s.roomId, now).find((x) => FARMER_IDS.has(x));
+  const id = unthank.idsAt(z, s.roomId, now).find((x) => FARMER_IDS.has(x) && !steading.burnt(z, x)); // one with no farm has no work to give, only something to say
   if (id) return { f: byId.get(id)!, door: false };
   if (!isNight(now)) return null;
   const p = FARMERS.find((x) => x.home === s.roomId);
-  return p && unthank.stands(z) && !unthank.shut(z, now) ? { f: byId.get(p.id)!, door: true } : null;
+  return p && !steading.burnt(z, p.id) && unthank.stands(z) && !unthank.shut(z, now) ? { f: byId.get(p.id)!, door: true } : null;
 };
 /** `job`, beside a farmer or at their door by night. True: it was theirs to answer. */
 export async function job(z: ZoneDO, s: Session, arg: string, now = Date.now()): Promise<boolean> {
@@ -325,12 +333,16 @@ export async function job(z: ZoneDO, s: Session, arg: string, now = Date.now()):
 export function news(z: ZoneDO, id: string, now = Date.now()): string | null {
   const f = byId.get(id);
   if (!f) return null;
+  if (steading.burnt(z, id)) return steading.news(z, id);
   const gone = stolen(z, f), w = work(z, now);
   if (farms.ricks(z).fire) return `"The rick's alight," says ${f.the}. "Get a bucket. Don't stand there, get a bucket."`;
+  if (steading.stepOf(z, id) === steading.BARE) return steading.news(z, id); // before the pig: a bare farm is always one short
   if (!gone && bigRaid.grateful(z, now)) return `"They went home with nothing," says ${f.the}. "The whole pack of them. I've been in to look at the pigs four times."`;
   if (gone) return gone > 1 ? `"They had both the pigs," says ${f.the}. "I still put the water out. I don't know why I do that."` : `"They had one of the pigs," says ${f.the}. "The other one won't eat. It'll be a while before I can buy again."`;
   if (burnt(z)) return `"That was a winter's feed, that rick," says ${f.the}. "We'll all be short till it's built again."`;
   if (w.shut[`${id}:crop`] === "wet") return `"Rain got to ${f.crop.all}," says ${f.the}. "Well. The pigs aren't proud."`;
+  const stands = steading.news(z, id);
+  if (stands) return stands;
   return id === YOUNG_FARMER && w.shut[`${id}:crop`] !== "done" ? stonework.news(z) : w.shut[`${id}:crop`] === "done" ? `"${cap(f.crop.all)} are in," says ${f.the}. "Now it can do what it likes."` : null;
 }
 export function chips(z: ZoneDO, s: Session, now = Date.now()): string[] {

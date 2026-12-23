@@ -59,7 +59,7 @@ export type FeatureTable = Record<string, string>;
 export const COMMON_FEATURES: FeatureTable = {
   "ground|floor|earth|soil|dirt":
     "Ground, and it holds a print for a while. Whatever else this place is, people and animals have been putting their weight on it for a long time.",
-  // Reached only where skyLook returns null — under a roof, or below one. Out
+  // Reached only where skyLook returns null - under a roof, or below one. Out
   // in the open the sky answers for itself, hour and weather both.
   // THE SKY, AND ONLY FROM UNDER AN OPEN ONE (rome, 2026-08-31). Every sky word
   // now routes through the probe in verbs.ts, which knows what is over the room:
@@ -77,7 +77,7 @@ export const COMMON_FEATURES: FeatureTable = {
   // runs a six-night month that opens a door and pulls the spring tides, and
   // MOON_SKY's own dark-of-the-month line says the sky "has its stars and
   // nothing else in it". `look moon` one command later said the moon was doing
-  // something on the other side of the lid — which is the exact opposite of
+  // something on the other side of the lid - which is the exact opposite of
   // never having broken for it.
   //
   // All three are the HOUR, not the weather, so they belong to skyLook with the
@@ -213,7 +213,7 @@ export const REGION_FEATURES: Record<string, FeatureTable> = {
       "The ridge-and-furrow is still readable under the grass, which means the plough stopped mid-cycle and nothing has broken this ground since.",
   },
   // ---- the mountain ------------------------------------------------------
-  // WHAT IS TRUE ANYWHERE ON THE HILL, and only that — the same rule the
+  // WHAT IS TRUE ANYWHERE ON THE HILL, and only that - the same rule the
   // ambience pool already obeys. Altitude-specific truth (thin air, the country
   // laid out below, the grey lichen) belongs to the high quarter, not here.
   mountain: {
@@ -240,7 +240,7 @@ export const REGION_FEATURES: Record<string, FeatureTable> = {
   },
   // ---- the crossing ------------------------------------------------------
   // WHAT IS TRUE ANYWHERE ON THE WATER, and only that. The causeway, the ford,
-  // the bridge and the ferry are specific routes — their own rooms and posts
+  // the bridge and the ferry are specific routes - their own rooms and posts
   // answer for them (SIGNPOSTS, WAYSTONES, SEA_INSTRUMENTS), not this table.
   crossing: {
     "water|tide|sea|flood|channel|channels":
@@ -942,7 +942,7 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
       "A bottle-shaped hole with the only opening at the top. The name is the design brief — there is no door, no ledge, no drain and nothing to reach. You are not being held here pending anything.",
   },
   // THE STRIPPED ARMORY. The room line gives you the wear and the bones; this is
-  // the closer read, and it is still only EVIDENCE — what the hatch is for, and
+  // the closer read, and it is still only EVIDENCE - what the hatch is for, and
   // what it costs to notice that nobody came down it the last time. It names no
   // rule, no hour and no bell. A wanderer who puts the racks, the bones and the
   // worn stone together has earned the conclusion; the game does not hand it over.
@@ -1424,7 +1424,7 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
     "water|midden|floor|leavings|chamber":
       "Everything the tide carries comes to rest here in rings around the middle, sorted by weight: bone and iron at the bottom, cloth and wood at the top. The middle of the chamber is clear. Nothing that comes in ever settles there.",
   },
-  // THE BACK WALL — the riddle door's ground. The room says there is no way up
+  // THE BACK WALL - the riddle door's ground. The room says there is no way up
   // this; the close read says the one thing on the whole face that the water has
   // not touched. Evidence, not a rule: it names no riddle and no answer.
   "the-back-wall": {
@@ -1434,7 +1434,7 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
       "Wet black rock, streaked white where the water comes down and green-black where it does not, and it leans over you by a degree or two the whole way up. There is no line on it — no ledge, no crack that carries, no weakness a hand would want. Whoever put a door at the foot of it was not expecting anybody to arrive from above.",
   },
 
-  // THE BIRDLESS ACRE — the moon door's ground. Its own line says everything
+  // THE BIRDLESS ACRE - the moon door's ground. Its own line says everything
   // about the acre is right except that nothing lives in it. This is why.
   "the-birdless-acre": {
     "door|iron|moon|carving":
@@ -1490,7 +1490,7 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
 
   // ======================= THE MOUNTAIN ==================================
   // Only the rooms whose own description names a DISTINCT thing, not the
-  // terrain — rock, snow, wind and shadow are the region table's job (above).
+  // terrain - rock, snow, wind and shadow are the region table's job (above).
   "the-shieling": {
     "hut|shieling|fire|turf":
       "Stone and turf built into the slope, low enough that you duck, and dry inside — more than the mountain offers anywhere else. People came up with the animals every summer and went down before the weather turned, every year for a very long time, and then one year did not. Somebody is here now. The fire is lit, and he does not say who or why. The stone larder at the back still holds its cold. Food set into it keeps — that is what the cold was for.",
@@ -1674,7 +1674,7 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
 
   // ======================= THE CROSSING ==================================
   // The water people's working infrastructure and the crossing's own
-  // structures — the causeway, the stages, the salt and fish gear, the marsh
+  // structures - the causeway, the stages, the salt and fish gear, the marsh
   // works. Tide, shingle, salt and sky are the region table's job (above).
   "the-ferry-house": {
     "ferry house|house|rope drum|drum":
@@ -7941,7 +7941,7 @@ const QUARTER_ROOMS: Record<string, string[]> = {
     "the-turning-bay", "the-tilt-yard", "the-horse-pond", "the-boundary-cross",
   ],
   sunken: [
-    // The Wolf Earth (mig 180) — a hole under a root plate, west off the
+    // The Wolf Earth (mig 180) - a hole under a root plate, west off the
     // Under-Eaves. The sunken wood is COVER, which is why an animal dens here.
     "the-wolf-earth",
     "the-old-course", "the-lower-ditch", "the-under-roots", "the-last-light", "the-buried-lane",
@@ -7989,7 +7989,7 @@ const QUARTER_ROOMS: Record<string, string[]> = {
     "the-badger-ground", "the-wet-hollow", "the-nettle-glade", "the-bramble-margin", "the-charcoal-hut",
     "the-drinking-pool",
   ],
-  // THE HEART — the woodward's core, and its own quarter as of mig 184 (rome,
+  // THE HEART - the woodward's core, and its own quarter as of mig 184 (rome,
   // 2026-08-09: the woodward should not be near any gate, and the fix is to move
   // his rooms).
   //
@@ -8081,7 +8081,7 @@ const EAST_QUARTER_ROOMS: Record<string, string[]> = {
     "the-far-shore-stone",
   ],
   // THE HOLDINGS (mig 221). The sixteen rooms of the east's own den country sat
-  // in no quarter at all, so the map captioned them as more east road — which is
+  // in no quarter at all, so the map captioned them as more east road - which is
   // what the sim calls them and is exactly the wrong thing to tell a player, who
   // is looking at that map to find somewhere to LIVE. Same caption-only trick as
   // every quarter above it: mapRegionOf still says road, the arcs and the weather
@@ -8252,7 +8252,7 @@ export const MOUNTAIN_QUARTER_ROOMS: Record<string, string[]> = {
   // it is the only creature in the world with per-beat state of its own and it
   // has no business sharing a blob with 96 vultures.
   summit: ["the-summit"],
-  // TIER FIVE — THE TERRITORY (mig 234). The ground the summit owns: warm rock
+  // TIER FIVE - THE TERRITORY (mig 234). The ground the summit owns: warm rock
   // with adders on it, the terraces where kills carried up from four tiers below
   // are opened, an eyrie built to a scale nothing on the roster fits, and past
   // all of it nine rooms of swept ground with nothing standing in any of them.
@@ -8279,7 +8279,7 @@ export const MOUNTAIN_QUARTER_ROOMS: Record<string, string[]> = {
     "the-crest-gap", "the-under-step", "the-shelf-walk", "the-warm-under",
     "the-heat-under", "the-lower-warm",
   ],
-  // TIER FOUR — THE HIGH GROUND (mig 232). Above the cloud, where the mountain
+  // TIER FOUR - THE HIGH GROUND (mig 232). Above the cloud, where the mountain
   // stops producing anything and everything that lives is living on what is
   // DELIVERED: the snowfield, the fan the whole face empties onto, the glacier
   // that hands back what it swallowed, the red bowl with iron in it, and the
@@ -8308,15 +8308,15 @@ export const MOUNTAIN_QUARTER_ROOMS: Record<string, string[]> = {
     // ...and the fifth way up off the cloud line, added with tier five.
     "the-fan-head",
   ],
-  // TIER ONE — THE FOOT (mig 226). Sea level to the first crag: the last
+  // TIER ONE - THE FOOT (mig 226). Sea level to the first crag: the last
   // grazing anybody bothered with, the burn that comes down through it, the
   // moraine the ice left, and the scree where walking stops being walking.
   // One tier, one shard.
-  // TIER TWO — THE MIDDLE (mig 228). The corrie and its lochan, the wind-scoured
+  // TIER TWO - THE MIDDLE (mig 228). The corrie and its lochan, the wind-scoured
   // north shoulder and the plateau on top of it, the snow that never goes, the
   // sun flank where the deer are, and the burn that runs between them and spends
   // half its length underground.
-  // TIER THREE — THE CLOUD LINE (mig 230). The height at which the mountain
+  // TIER THREE - THE CLOUD LINE (mig 230). The height at which the mountain
   // makes its own weather and stops letting you look at it: the ribs and the
   // arete, a valley hanging above another valley, the permanent ice, the bare
   // north spur, and the sun shelves that carry the last grass on the hill.
@@ -8366,7 +8366,7 @@ export const MOUNTAIN_QUARTER_ROOMS: Record<string, string[]> = {
     "the-pothole", "the-sink", "the-dry-gorge", "the-resurgence",
     "the-upper-force", "the-boulder-gate", "the-water-notch", "the-mid-shelf",
     // The two ways up added with tier four (mig 228, rebuilt): a ramp under the
-    // pass wall and a block wedged in the foot's fissure. Both are MIDDLE — they
+    // pass wall and a block wedged in the foot's fissure. Both are MIDDLE - they
     // are ways INTO this tier, and a room with no tier is a body in the wrong
     // shard.
     "the-slant", "the-wedge",
@@ -8496,8 +8496,8 @@ export const QUARTER_AMBIENCE: Record<string, string[]> = {
   ],
   // ---- THE CROSSING'S SEVEN (mig 190). This is the region the quarter layer
   // was really for. The five middle quarters are not moods, they are five
-  // genuinely different PLACES — made road, stone piers, open gravel, deep
-  // channel, reed — and a player who cannot tell which one they are standing in
+  // genuinely different PLACES - made road, stone piers, open gravel, deep
+  // channel, reed - and a player who cannot tell which one they are standing in
   // has lost the only skill the region asks for. So each quarter sounds like
   // its own physics: the causeway is a road with the sea under it, the bridge
   // is height and wind, the ford is width and birds, the ferry is depth and
@@ -8657,7 +8657,7 @@ export const QUARTER_AMBIENCE: Record<string, string[]> = {
   ],
   // THE HEART. The deepwood's pool is a wood that is hard to read; this one is a
   // wood that is being kept. Every line is somebody's work, or the absence of a
-  // person who has just finished some — because that is the whole of the
+  // person who has just finished some - because that is the whole of the
   // woodward, and these seven rooms are the only place in the world he walks.
   heart: [
     "Every tree in reach has been looked at. You could not say how you know that, and you know it.",
@@ -8672,7 +8672,7 @@ export const QUARTER_AMBIENCE: Record<string, string[]> = {
 
   // ---- THE MOUNTAIN'S SIX (rome, 2026-08-22). The region declared its quarters
   // when it shipped and never wrote a voice for any of them, so all 398 rooms
-  // fell through to one ten-line band pool — and four of those ten are only true
+  // fell through to one ten-line band pool - and four of those ten are only true
   // above the snow. Standing in the summer pasture at the foot, in grass, beside
   // a turf wall, the hill would tell you that nothing grows at this height. The
   // altitude-specific lines have moved out of AMBIENCE.mountain and into the
@@ -8890,7 +8890,7 @@ export const CROSSING_ROOM_AMBIENCE: Record<string, string[]> = {
 
 export const WOOD_ROOM_AMBIENCE: Record<string, string[]> = {
   // The one building on his ground. It is not haunted; it is IN USE, which is
-  // worse — everything here is the sound of somebody keeping up with the work.
+  // worse - everything here is the sound of somebody keeping up with the work.
   "the-bounds-house": [
     "A rod slips out of a bundle on the shelf and rolls to the edge and stops. Nothing pushed it. The stack has been settling for a hundred years and has not finished.",
     "The shingles tick overhead as the sun crosses them, the way a roof does when somebody is still keeping it whole.",
@@ -9152,7 +9152,7 @@ export const MOB_LORE: Record<string, string> = {
   "gibbet-crow": "There is nothing on the post. There has been nothing on the post for longer than anything alive remembers, and it is sitting on the post anyway, with its head turned to put one eye on you. Crows live thirty years and teach their young where the food was. Work out how many generations of that it takes to get from a body on a gibbet to a bird that still checks, and then consider that it is still checking.",
   // ---- THE CROSSING (mig 191). The east road's dead were doing a JOB that had
   // outlasted its reason. These are doing a job that outlasted the WATER'S
-  // permission — every one of them died at work, in a place that is only a
+  // permission - every one of them died at work, in a place that is only a
   // place for part of the day, and none of them was told when the part ended.
   "the-drowned-ferryman": "Look at the hands and nothing else. They are the only part of him above the water and they are the part that still works: white, swollen to twice a hand's proper size, and absolutely steady on wet hemp, which is a thing a living hand cannot do for long. He is not coming for you. He is coming along the rope, because coming along the rope is the entire content of him, and you are standing at the end that he arrives at. Everybody who ever used this ferry stood exactly where you are and waited for exactly this.",
   "the-pilot": "He is reading. That is the thing to understand: the brass plate in his hand is a diagram of one safe line across one mile of water, and he is checking the water against it, and the water stopped matching two hundred years ago and he has not stopped checking. A pilot's whole worth was knowing a channel better than the channel knew itself. He still does. The channel simply is not the channel any more, and nobody has been able to tell him.",
@@ -9193,7 +9193,7 @@ export const MOB_LORE: Record<string, string> = {
 
   // ---- THE EAST ROAD (mig 188). Every one of these is the same sentence said
   // ten ways: the work outlasted the reason for it. The clerk collects, the
-  // warden walks, the dogs herd, the miller keeps grinding at nothing — and the
+  // warden walks, the dogs herd, the miller keeps grinding at nothing - and the
   // animals out there are the only things on the road with a current reason to
   // be doing what they are doing.
   "the-toll-clerk": "The satchel is the thing to look at. It has weight in it, it is worn on the same shoulder every day of a long career, and the strap has gone through the coat and into what is under the coat. He is not asking for a toll because he is owed one. He is asking because asking is the shape his day has, and the day has not ended, and you are standing in the part of it where somebody pays.",

@@ -1,0 +1,329 @@
+// HOW UNTHANK STANDS (2026-12-23; new-countries-plan.md, "Unthank grows or shrinks"). Five
+// steps, saved with the other places (country.ts). It starts at the second:
+//
+//   0  shut up    the lamp unlit, the baker and the smith gone, half the doors boarded, and
+//                 nobody dealing but the alewife and the wright
+//   1  as it was
+//   2  filling    somebody has the last door in the Strangers' Row: a tanner, and hides go
+//                 twice as far on the shelf (supply.ts)
+//   3  busy       a new front on the Newcomers' Street, a carter, and market twice as often
+//   4  full       the Shared House's table made longer again, and two men at each bar all
+//                 night, so that no hunter comes in however hungry it is
+//
+// ITS STORE is one stock of food, timber, iron and stone. The wright keeps the last three in
+// her yard and the alewife the first, and anybody can give to it. The farms send what they can
+// spare (steading.SENDS) and the town eats and burns by the hour, more for every step.
+//
+//   up     food for three days and enough laid by to build with, and the place quiet, for
+//          three days: no big raid that got what it came for, no big hunter living in the fields
+//   down   short of food or timber for two days, or two such raids inside a week
+//
+// Days here are days the world is running with somebody on it. Left alone from the start, the
+// store lasts about twelve of them; shut up, it needs little enough to come back by itself.
+import type { ZoneDO } from "./zone";
+import type { Creature, Session } from "./zone-types";
+import { cap, foodState, nameMatches } from "./zone-util";
+import { CUT_STONE_ID, FOOD_KEEPS, HOLLOW, IRON_ID, SMALL_HUNTERS, STARVE_HUNTERS, WOOD_ID, type JobAsk } from "./zone-data";
+import { UNTHANK_ROOMS } from "./north-life";
+import { NORTH_GROUND } from "./north-ground";
+import { FARM_ROOMS } from "./works-life";
+import { BAKER, CARTER, SMITH, TANNER } from "./new-folk";
+import { ROOM_FEATURES } from "./detail";
+import * as chronicle from "./chronicle";
+import * as country from "./country";
+import * as settle from "./settle";
+import * as steading from "./steading";
+import * as unthank from "./unthank";
+import type { Job } from "./jobs";
+
+const ID = "unthank", NOW = "unthank:now", FED = "unthank:fed", START = 1;
+export const SHUT = 0, FILLING = 2, BUSY = 3, FULL = 4;
+type Kind = "food" | "wood" | "iron" | "stone";
+export const KEEPS: Record<Kind, number> = { food: 160, wood: 120, iron: 24, stone: 24 };
+const FIRST: Record<Kind, number> = { food: 48, wood: 24, iron: 0, stone: 0 };
+/** What it gets through in a day, by step: meals, and bundles of timber. */
+export const EATS = [6, 12, 18, 27, 40], BURNS = [2, 6, 9, 13, 20];
+/** Timber that comes in by itself, off the drove and the shore. */
+export const DRIFTS_IN = 4;
+/** What each step up is built out of. The food is not used, only there. */
+export const RISE: Record<Kind, number>[] = [
+  { food: 0, wood: 0, iron: 0, stone: 0 }, { food: 24, wood: 12, iron: 0, stone: 0 }, { food: 54, wood: 30, iron: 2, stone: 0 },
+  { food: 81, wood: 40, iron: 4, stone: 6 }, { food: 120, wood: 50, iron: 6, stone: 6 },
+];
+export const MEAL = 8;                                  // of healing
+const HOUR = 3_600_000;
+export const HELD_H = 72, SHORT_H = 48, QUIET_MS = 72 * HOUR, WEEK_MS = 168 * HOUR;
+
+export const stepOf = (z: ZoneDO): number => country.step(z, ID, START);
+function store(z: ZoneDO): Record<string, number> {
+  const c = country.counts(z, ID, START);
+  if (c.food === undefined) { Object.assign(c, FIRST); c.at = z.country.ran; }
+  return c;
+}
+const has = (z: ZoneDO, k: Kind): number => z.country.places[ID]?.n?.[k] ?? FIRST[k];
+const put = (z: ZoneDO, k: Kind, n: number): void => { const c = store(z); c[k] = Math.round(Math.max(0, Math.min(KEEPS[k], c[k]! + n)) * 1000) / 1000; z.markSimDirty(); };
+/** How much more of it there is a place for. */
+export const room = (z: ZoneDO, k: Kind): number => Math.max(0, KEEPS[k] - has(z, k));
+const daysOf = (z: ZoneDO, k: "food" | "wood"): number => has(z, k) / (k === "food" ? EATS : BURNS)[stepOf(z)]!;
+
+// ---- who is here ---------------------------------------------------------------------------------
+const FROM: Record<string, number> = { [BAKER]: 1, [SMITH]: 1, [TANNER]: FILLING, [CARTER]: BUSY };
+/** Everybody with work out on a note. Asked for every one of them on every beat, so one count
+ *  a second does for all, and a new one as soon as a note is taken or handed in. */
+const owing = new WeakMap<ZoneDO, { of: unknown; size: number; at: number; by: Set<string> }>();
+function owesWork(z: ZoneDO, id: string): boolean {
+  if (!z.jobsTaken?.size) return false;
+  const now = Date.now();
+  let o = owing.get(z);
+  if (!o || o.of !== z.jobsTaken || o.size !== z.jobsTaken.size || now - o.at >= 1_000 || now < o.at) owing.set(z, o = { of: z.jobsTaken, size: z.jobsTaken.size, at: now, by: new Set([...z.jobsTaken.values()].map((t) => t.job.by)) });
+  return o.by.has(id);
+}
+/** They live here now. Nobody leaves with work of theirs still out on a note. */
+export const lives = (z: ZoneDO, id: string): boolean => FROM[id] === undefined || stepOf(z) >= FROM[id]! || owesWork(z, id);
+/** The heel of bread on the baker's step is hers, and goes with her. */
+export const regrows = (z: ZoneDO, item: string, at: string): boolean => at !== "the-bakers-step" || item !== "heel-of-bread" || lives(z, BAKER);
+const SHUTS = new Set(["the-reeve", "the-bonesetter", "the-skinner", "the-lamplighter", BAKER, SMITH, TANNER, CARTER]);
+/** In a town shut up, two of them deal; the rest only settle what is owed. */
+export const deals = (z: ZoneDO, id: string): boolean => stepOf(z) > SHUT || !SHUTS.has(id) || owesWork(z, id);
+export const posts = (z: ZoneDO, id: string): boolean => stepOf(z) > SHUT || !SHUTS.has(id);
+export const lampsOut = (z: ZoneDO): boolean => stepOf(z) === SHUT;
+/** A watch at both bars, all night. */
+export const watched = (z: ZoneDO): boolean => stepOf(z) >= FULL;
+export const tans = (z: ZoneDO): boolean => stepOf(z) >= FILLING;
+export const marketOdds = (z: ZoneDO): number => stepOf(z) >= BUSY ? 2 : 1;
+
+// ---- the hours -------------------------------------------------------------------------------------
+const FIELDS = new Set([...FARM_ROOMS, ...NORTH_GROUND.field!, ...UNTHANK_ROOMS]);
+/** A big hunter with its den inside the fields. */
+export function denned(z: ZoneDO): Creature | undefined {
+  for (const c of z.creatures.values()) if (c.hp > 0 && c.home && FIELDS.has(c.home) && STARVE_HUNTERS.has(c.templateId) && !SMALL_HUNTERS.has(c.templateId) && !HOLLOW.has(c.templateId)) return c;
+  return undefined;
+}
+const quiet = (z: ZoneDO): boolean => { const hit = store(z).hit; return (hit === undefined || z.country.ran - hit >= QUIET_MS) && !denned(z); };
+const enough = (z: ZoneDO): boolean => { const r = RISE[stepOf(z) + 1]; return !!r && (Object.keys(r) as Kind[]).every((k) => has(z, k) >= r[k]); };
+export function tick(z: ZoneDO): void {
+  if (!z.sessions.size || !unthank.stands(z)) return;
+  const c = store(z);
+  if (z.country.ran - (c.at ?? 0) < HOUR) return;
+  c.at = z.country.ran;
+  const step = stepOf(z);
+  put(z, "food", (steading.STEADS.reduce((n, s) => n + steading.SENDS[steading.stepOf(z, s.by)]!, 0) - EATS[step]!) / 24);
+  put(z, "wood", (DRIFTS_IN - BURNS[step]!) / 24);
+  c.short = !c.food || !c.wood ? (c.short ?? 0) + 1 : Math.max(0, (c.short ?? 0) - 1);
+  if (step > SHUT && c.short >= SHORT_H) return falls(z, c.food ? "for want of timber" : "for want of anything to eat");
+  c.held = !quiet(z) ? 0 : enough(z) ? (c.held ?? 0) + 1 : c.held ?? 0;
+  if (c.held >= HELD_H && enough(z)) rises(z);
+}
+/** The big raid got what it came for (big-raid.ts). */
+export function raided(z: ZoneDO): void {
+  if (!z.sessions.size) return;
+  const c = store(z), was = c.hit;
+  c.hit = z.country.ran;
+  c.held = 0;
+  z.markSimDirty();
+  if (was !== undefined && z.country.ran - was < WEEK_MS) falls(z, "after two raids in a week");
+}
+function rises(z: ZoneDO): void {
+  const to = stepOf(z) + 1, c = store(z);
+  if (!country.up(z, ID, FULL, START)) return;
+  for (const k of ["wood", "iron", "stone"] as const) put(z, k, -RISE[to]![k]);
+  c.held = c.short = 0;
+  chronicle.placeUp(z, "the-town-green", UP[to]![0], country.credit(z, NOW, `${ID}:${to}`, 1));
+  tell(z, UP[to]![1]);
+}
+function falls(z: ZoneDO, why: string): void {
+  if (!country.down(z, ID, START)) return;
+  const c = store(z);
+  c.held = c.short = 0;
+  if (stepOf(z) === SHUT) { // and what the baker had put out for anybody goes too
+    const step = z.ground.get("the-bakers-step") ?? [], heel = step.indexOf("heel-of-bread");
+    if (heel >= 0) z.ground.set("the-bakers-step", step.filter((_, i) => i !== heel));
+  }
+  chronicle.placeDown(z, "the-town-green", `Unthank, a smaller town, ${why}`);
+  tell(z, DOWN[stepOf(z)]!);
+}
+function tell(z: ZoneDO, line: string): void { for (const r of UNTHANK_ROOMS) { z.roomFeed(r, line, undefined, false, "evt"); z.refreshRoomCtx(r); } }
+const UP: [string, string][] = [["", ""],
+  ["Unthank, with its doors open again", "All along the street boards are being pulled off doors. Somebody has come up the road with an anvil's worth of tongs on their back, and there is flour being carried in."],
+  ["Unthank, and somebody behind the last door in the Strangers' Row", "Somebody is being shown to the last door in the Strangers' Row, with most of the town behind, helping. There is a moment while the key is found."],
+  ["Unthank, and another front on the Newcomers' Street", "A roof tree goes up over the Newcomers' Street, and there is a cheer. Somebody who came up the road with a cart has asked where the carts go."],
+  ["Unthank, and not a bed to spare in it", "They have taken the end wall out of the Shared House kitchen to get the table to go in longer. Two men with staves are being walked out to each of the bars, and told what to shout."]];
+const DOWN = [
+  "Nails are going in, all along the street, one door and then the next. The baker goes by with a bundle, and the smith after, with what he can carry, and they go out by the West Bar and down the road.",
+  "The tanner locks the last door in the Strangers' Row, and tries it, and goes off down the road with the key.",
+  "The carter goes by with everything roped on, going west. One of the fronts on the Newcomers' Street has its shutters up.",
+  "The men have been called in from the bars. The Shared House table is being sawn shorter, and nobody is saying much over it."];
+
+// ---- giving to it --------------------------------------------------------------------------------------
+const ITEM: Record<Exclude<Kind, "food">, string> = { wood: WOOD_ID, iron: IRON_ID, stone: CUT_STONE_ID };
+const WHAT: Record<Exclude<Kind, "food">, [string, string]> = { wood: ["a bundle of split wood", "bundles of split wood"], iron: ["a bar of forge iron", "bars of forge iron"], stone: ["a block of cut stone", "blocks of cut stone"] };
+const loose = (s: Session, id: string) => s.items.filter((c) => c.itemId === id && c.serial === null && !c.equipped);
+/** Whose doing it was, and, if it was food, who the alewife speaks of. */
+function gave(z: ZoneDO, s: Session, k: Kind): void {
+  country.hand(z, NOW, s);
+  if (k !== "food") return;
+  country.forget(z, FED); // she has the one name in her head
+  country.hand(z, FED, s);
+}
+/** Out of the hand and into the store in one step, then the pack's rows go (settle.ts). */
+async function hands(z: ZoneDO, s: Session, rows: { rowId: string }[], k: Kind, n: number): Promise<void> {
+  const gone = new Set(rows.map((r) => r.rowId));
+  s.items = s.items.filter((c) => !gone.has(c.rowId));
+  put(z, k, n);
+  gave(z, s, k);
+  z.sendStatus(s);
+  await settle.thefts(z, s.pubkey, [...gone]);
+}
+/** Timber, iron or stone put by for the town, with the wright there to count it (bridge.give). */
+export async function give(z: ZoneDO, s: Session, k: Exclude<Kind, "food">, many: string | undefined): Promise<void> {
+  const mine = loose(s, ITEM[k]), left = Math.floor(room(z, k));
+  if (!mine.length) return z.send(s, `You have no ${k === "stone" ? "cut stone" : k === "wood" ? "split wood" : "forge iron"} on you.`);
+  if (!left) { z.send(s, `"The town has all the ${k} it can keep," says the wright. "Come back when it's burnt some."`); return unthank.speak(z, "the-wright", s); }
+  const rows = mine.slice(0, Math.min(left, many && /^\d+$/.test(many) ? Math.max(1, Number(many)) : mine.length));
+  const what = rows.length === 1 ? WHAT[k][0] : `${rows.length} ${WHAT[k][1]}`;
+  await hands(z, s, rows, k, rows.length);
+  z.send(s, `You put ${what} along the wall, with the town's. The wright knocks on ${rows.length === 1 ? "it" : "the nearest of them"}, and listens, and nods.`, "gain");
+  z.roomFeed(s.roomId, `${s.name} puts ${what} along the wall for the town.`, s.pubkey, false);
+  unthank.speak(z, "the-wright", s);
+  z.refreshRoomCtx("the-timber-yard");
+}
+const WATER = new Set(["well-water", "melt-water"]);
+const mealsIn = (z: ZoneDO, itemId: string): number => { const t = z.world!.itemTemplates.get(itemId); return t?.edible && !WATER.has(itemId) && t.heal >= MEAL / 2 ? t.heal / MEAL : 0; };
+/** Gone off. She will not put it in front of anybody. */
+export const rotten = (c: { itemId: string; acquiredAt?: number }): boolean => !FOOD_KEEPS.has(c.itemId) && foodState(c.acquiredAt, c.itemId) === "spoiled";
+/** `give hardtack`, `give 3 hardtack`, to the alewife. True: it was food you meant. */
+export async function feed(z: ZoneDO, s: Session, word: string): Promise<boolean> {
+  const m = /^(\d+|all)?\s*(.*)$/.exec(word.trim().toLowerCase())!, name = (id: string) => z.world!.itemTemplates.get(id)?.name ?? "";
+  const meant = m[2] ? s.items.filter((c) => c.serial === null && z.world!.itemTemplates.get(c.itemId)?.edible && nameMatches(name(c.itemId), m[2]!)) : [];
+  if (!meant.length) return false;
+  const first = meant.find((c) => !rotten(c));
+  if (!first) { z.send(s, `The alewife smells ${name(meant[0]!.itemId)} before you have it all the way out. "No," she says. "Not even in the pot."`); unthank.speak(z, "the-alewife", s); return true; }
+  const each = mealsIn(z, first.itemId);
+  if (!each) { z.send(s, `The alewife looks at ${name(first.itemId)}, and then at you. "That's not a dinner," she says. "You have it."`); unthank.speak(z, "the-alewife", s); return true; }
+  const left = Math.floor(room(z, "food") / each);
+  if (!left) { z.send(s, "\"I've nowhere to put it,\" says the alewife. \"I never thought I'd say that. Eat it yourself, you look as if you should.\""); unthank.speak(z, "the-alewife", s); return true; }
+  const all = loose(s, first.itemId).filter((c) => !rotten(c)), rows = all.slice(0, Math.min(left, m[1] === "all" ? all.length : Math.max(1, Number(m[1] ?? 1))));
+  if (!rows.length) return false;
+  await hands(z, s, rows, "food", rows.length * each);
+  const what = name(first.itemId) + (rows.length === 1 ? "" : rows.length === 2 ? ", and another," : `, and ${rows.length - 1} more like it,`);
+  z.send(s, `The alewife takes ${what} and goes and puts ${rows.length === 1 ? "it" : "them"} on the larder shelf, and comes back, and has a good look at you, so as to know you again.`, "gain");
+  z.roomFeed(s.roomId, `${s.name} gives the alewife something for the larder.`, s.pubkey, false);
+  unthank.speak(z, "the-alewife", s);
+  return true;
+}
+/** What to press: beside the alewife, and beside the wright. */
+export function foodChips(z: ZoneDO, s: Session): string[] {
+  if (room(z, "food") < 1) return [];
+  const kinds = [...new Set(s.items.filter((c) => c.serial === null && mealsIn(z, c.itemId) && !rotten(c)).map((c) => c.itemId))];
+  return kinds.slice(0, 3).map((id) => `give ${z.world!.itemTemplates.get(id)!.name.replace(/^(a|an|the) /i, "")}`);
+}
+export const goodsChips = (z: ZoneDO, s: Session): string[] => (["wood", "iron", "stone"] as const).filter((k) => room(z, k) >= 1 && loose(s, ITEM[k]).length).map((k) => `give ${k}`);
+/** Work done for one of them that was for the town. True: it is in the store, and not on the shelf.
+ *  `good`: how many of what was brought had not gone off. */
+export function brought(z: ZoneDO, j: Job, s: Session, good = j.n ?? 1): boolean {
+  if (j.by !== "the-reeve" && j.by !== "the-alewife" && j.by !== BAKER) return false;
+  const k = (["wood", "iron", "stone"] as const).find((x) => ITEM[x] === j.target), n = j.n ?? 1, meals = mealsIn(z, j.target ?? "");
+  if (j.by === "the-reeve" ? !k : !meals) return false;
+  put(z, k ?? "food", k ? n : good * meals);
+  if (k || good) gave(z, s, k ?? "food");
+  return true;
+}
+/** What the reeve would have brought, just now: whatever the town is nearest to being without. */
+export function asks(z: ZoneDO): (JobAsk & { why: string })[] {
+  const next = RISE[Math.min(FULL, stepOf(z) + 1)]!, out: (JobAsk & { why: string })[] = [];
+  if (daysOf(z, "wood") < 4) out.push({ item: WOOD_ID, n: 4, say: "four bundles of split wood", diff: 2, pays: [["smoked-haunch", 3]], why: "There is not timber enough in the yard to see the town through." });
+  if (has(z, "iron") < next.iron) out.push({ item: IRON_ID, n: 2, say: "two bars of forge iron", diff: 2, pays: [["salt-fish", 3], ["torch", 2]], why: "There is a house wants straps, and none to put on it." });
+  if (has(z, "stone") < next.stone) out.push({ item: CUT_STONE_ID, n: 2, say: "two blocks of cut stone", diff: 3, pays: [["smoked-haunch", 5]], why: "There is a house wants a doorstep, and something under it." });
+  return out;
+}
+
+// ---- what there is to see of it ----------------------------------------------------------------------------
+const swap = (text: string, a: string, b: string): string => text.replace(a, b);
+/** Rooms that read another way with nobody in them, and what is in them then. */
+const EMPTY: Record<string, { text: string; look: [RegExp, string] }> = {
+  "the-bakehouse": { text: "An oven like a cave takes up one whole wall, and it is cold to the back. The table has been scrubbed white and left. One loaf is on the shelf, as hard as a brick, marked with a thumb and put where it can be seen.",
+    look: [/^(loaf|thumb|oven|table|shelf)$/, "It is the same thumb. There is a note under the loaf, and it says BACK SOON, and it has been there long enough to curl."] },
+  "the-bakers-step": { text: "The step outside the bakehouse, wide, cold underfoot, with a dip worn in the middle where people used to stand and pretend to be passing. The sparrows have had the crumbs out of the cracks. The board on the sill has been turned on its face.",
+    look: [/^(step|cracks?|board|sill|dip)$/, "On the underneath of the board somebody small has drawn a loaf, with rays coming off it, as you would draw the sun."] },
+  "the-smiths-house": { text: "A front room with a bedstead and nothing on it, and through a leather curtain a back one with a dead hearth and a stump. There are pegs along the wall for tongs, in order of size, and no tongs. A sword is over the door, rusted into its nails.",
+    look: [/^(pegs?|tongs|sword|stump|hearth|bedstead|curtain)$/, "He has drawn round each of the tongs with a burnt stick, so that they could be hung up right again by anybody."] },
+};
+const BOARDED: Record<string, string> = {
+  "the-strangers-row": "Three of the five doors have a board nailed across.", "the-newcomers-street": "About half of the fronts have been boarded, and the step in front of each has moss on it.",
+  "the-newer-houses": "Three of the six have boards on the windows.", "the-lamp-court": "There is a cobweb over the little glass door of the lamp, and it has not been broken for some time.",
+  "the-anvil-yard": "The anvil has gone the same brown all over, and nobody has struck it lately.",
+};
+const LAST = "By each is a nail with a key on it, and by the last, two nails, and no key.";
+export function roomText(z: ZoneDO, at: string, text: string): string {
+  if (!UNTHANK_ROOMS.has(at)) return text;
+  const step = stepOf(z);
+  if (step === SHUT && EMPTY[at]) return EMPTY[at]!.text;
+  switch (at) {
+    case "the-west-bar": return step === SHUT ? swap(text, "between painted doors, and there is a smell of bread.", "between painted doors, and a good many of them have a board across.") : text;
+    case "the-strangers-row": return step >= FILLING ? swap(text, LAST, "By each is a nail with a key on it. By the last there are two nails, and the key is on the second, on a new piece of string.") : text;
+    case "the-newcomers-street": return step >= BUSY ? `${text} The newest front has its shutters painted already, and its doorstep is in, with the clay still yellow round it.` : text;
+    case "the-shared-house": return step >= FULL ? swap(text, "The kitchen table has been made longer three times.", "The kitchen table has been made longer four times, and goes out through a gap in the wall into what was a shed.") : text;
+    case "the-skin-yard": return step >= FILLING ? `${text} The far half of it has been let to a tanner, and there are twice the frames there were.` : text;
+    default: return text;
+  }
+}
+const NAMED: Record<string, [number, string]> = { "the-strangers-row": [2, "over the last door"], "the-newcomers-street": [3, "over the newest of the doors"], "the-shared-house": [4, "along the edge of the table, on the new part"] };
+const named = (z: ZoneDO, at: string): string => { const h = NAMED[at]; return h && stepOf(z) >= h[0] ? country.roll(z, `${ID}:${h[0]}`) : ""; };
+const LARDER = ["The larder door is standing open, and there is nothing on the shelves in there but the paper they were lined with.", "Through the larder door there are a few things on the lowest shelf, set well apart, to look like more.",
+  "Through the larder door the shelves are about half full, and somebody has written on the edge of each what day it is for.", "The larder door will not shut, for what is in there."];
+const STACK = ["The place along the wall where the town's own timber goes is bare, down to the laths.", "There are a few bundles along the wall, where the town's own timber goes.",
+  "The town's own timber is stacked along the wall, as high as a waist.", "The town's own timber is stacked along the wall to the top of the fence, and has been roped."];
+const heap = (days: number): number => days <= 0.2 ? 0 : days < 3 ? 1 : days < 8 ? 2 : 3;
+export function lookLines(z: ZoneDO, at: string): string[] {
+  if (!UNTHANK_ROOMS.has(at) || !unthank.stands(z)) return [];
+  const out: string[] = [], step = stepOf(z);
+  if (step === SHUT && BOARDED[at]) out.push(BOARDED[at]!);
+  if (at === "the-alehouse") out.push(LARDER[heap(daysOf(z, "food"))]!);
+  if (at === "the-timber-yard") {
+    const by = [has(z, "iron") >= 1 ? "iron in the rack" : "", has(z, "stone") >= 1 ? "cut stone laid on sleepers" : ""].filter(Boolean);
+    out.push(STACK[heap(daysOf(z, "wood"))]! + (by.length ? ` There is ${by.join(", and ")} beside it.` : ""));
+  }
+  if (step >= FULL && at === "the-town-green") out.push("There is smoke from every chimney in the town. You could count them, and people do.");
+  if (named(z, at)) out.push(`There are names cut ${NAMED[at]![1]}.`);
+  return out;
+}
+/** The watch, by night: they have no light, so as to see further. */
+export const barLine = (z: ZoneDO, at: string): string | null => watched(z) && (at === "the-west-bar" || at === "the-east-bar") ? "Two men with staves are sitting up by the bar, back to back, without a light." : null;
+/** A close look at what is not as it was written. Null: the room's own look answers. */
+export function look(z: ZoneDO, at: string, arg: string): string | null {
+  if (!UNTHANK_ROOMS.has(at)) return null;
+  const a = arg.trim().toLowerCase().replace(/^(the|a|an) /, ""), step = stepOf(z), empty = step === SHUT ? EMPTY[at] : undefined;
+  if (empty) return empty.look[0].test(a) ? empty.look[1] : Object.keys(ROOM_FEATURES[at] ?? {}).some((k) => k.split("|").includes(a)) ? "That is not here now." : null;
+  if (/^(names?|lintel)$/.test(a) && named(z, at)) return `They are not chalk. They have been cut, and cut deep: ${named(z, at)}.`;
+  if (at === "the-strangers-row" && step >= FILLING && /^(nails?|doors?|keys?|string)$/.test(a)) return "The key was made for that lock by somebody who had only the lock to go by. It has been filed, and tried, and filed. The other nail has been left where it is. Nobody seems to know what it was for, and nobody has liked to pull it out.";
+  if (at === "the-newcomers-street" && step >= BUSY && /^(stones?|doorsteps?|shutters?|clay)$/.test(a)) return "Next after the square of brick there is a piece of hearthstone, with the black still on one side of it. It has been carried a long way in somebody's arms. You can tell, because the corners are not chipped.";
+  if (at === "the-alehouse" && /^(larder|shelves|shelf)$/.test(a)) return LARDER[heap(daysOf(z, "food"))]!;
+  return null;
+}
+
+// ---- what is said of it ----------------------------------------------------------------------------------------
+const last = (z: ZoneDO): string | undefined => country.hands(z, FED).at(-1); // the last to bring food
+/** What the wright adds, when she is asked what she wants. */
+export function wants(z: ZoneDO): string {
+  const n = RISE[Math.min(FULL, stepOf(z) + 1)]!, more = (["iron", "stone"] as const).filter((k) => has(z, k) < n[k]).map((k) => k === "stone" ? "cut stone" : k);
+  const wood = ["The town has no timber left at all.", "The town has timber for a day or two.", "The town has timber enough for now, and would build with more.", "The town has all the timber it could ask for."][heap(daysOf(z, "wood"))]!;
+  return `She keeps the town's store as well. ${wood}${more.length ? ` There is a house waiting on ${more.join(" and ")}.` : ""} ('give wood', 'give iron' and 'give stone' are for the town. 'give wood for the bridge' is for the bridge.)`;
+}
+/** One of them, when there is something to say of the town. */
+export function news(z: ZoneDO, id: string): string | null {
+  const step = stepOf(z), food = heap(daysOf(z, "food")), wood = heap(daysOf(z, "wood")), who = last(z);
+  if (id === "the-alewife") return food === 0 ? "\"There's the pot,\" says the alewife. \"That's what there is. I've put more water in it than I'd like my mother to know. If you've anything on you that a person could eat, I'll take it.\""
+    : food === 1 ? "\"I've two days on those shelves,\" says the alewife. \"I keep moving it about. I'd be glad of anything. I'm not proud.\""
+    : who ? `"${who}'s fed people here that never saw ${who}'s face," says the alewife. "I tell them the name."` : null;
+  if (id === "the-wright") return wood === 0 ? "\"They've started on the fences,\" says the wright. \"I've had a man in here looking at my bench. The town wants wood, never mind the bridge.\"" : null;
+  if (id === "the-reeve") {
+    const c = z.country.places[ID]?.n, near = denned(z), beast = near && z.world!.mobTemplates.get(near.templateId)?.name;
+    if (step === SHUT) return "\"Half of them went back down the road,\" says the reeve. \"I've kept the pages. Wood, and something to eat, and a quiet week. I don't think it's a great deal to ask for.\"";
+    if ((c?.short ?? 0) >= SHORT_H / 2) return `"People are packing," the reeve says. "They haven't said. You hear them being quiet about it. We want ${food === 0 ? "food" : "wood"}, and we want it now."`;
+    if (beast) return `"There's ${beast} laid up in the fields," says the reeve. "Living there. Nobody'll build at that end while it does."`;
+    if (c?.hit !== undefined && z.country.ran - c.hit < WEEK_MS) return "\"They had what they came for, that time,\" the reeve says of the reivers. \"If they do it again this week, there's people here won't stop to see the third.\"";
+    return (c?.held ?? 0) > 0 && step < FULL ? "\"There's been somebody asking on the road if we've room,\" says the reeve. \"I said, give us a few days. Keep it like this and I'll say yes.\"" : null;
+  }
+  return step === SHUT && SHUTS.has(id) ? `"There's nothing doing," says ${unthank.nameOf(id)}. "There's nobody to do it for. Ask at the alehouse, if you've something to eat, or the wright, if you've wood."` : null;
+}
+export const nothingDoing = (id: string): string => `${cap(unthank.nameOf(id))} shakes ${id === "the-reeve" || id === BAKER || id === TANNER ? "her" : "his"} head. There is no work here just now, and nothing to pay for it with.`;

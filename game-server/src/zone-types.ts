@@ -458,6 +458,7 @@ export interface SimState {
   snowLow?: Record<string, number>; // each lower ground's snow, as snowUntil is the mountain's
   snowUntil?: number; // ms the mountain's snow lasts to (the season outlasts the cold that made it; 0 = no snow)
   nests?: Record<string, string[]>; // corvid nests: nest roomId -> gear the raven carried home (ABSTRACT — off the floor, visible only through feeding/raiding the nest itself)
+  country?: import("./country").Country; // what players have made of the places they can change (country.ts)
   jobBoards?: Record<string, import("./jobs").Board>; // pubkey -> that wanderer's own board and when it turns over (jobs.ts)
   jobsTaken?: Record<string, import("./jobs").TakenJob>; // the keeper's note (its journalId) -> the job written on it
   nextFenceChurnAt?: number; // ms the hatch's shelf next churns (persisted since 2026-08-20 — a module-level clock reset on every eviction, so a busy market's rotation could be deferred forever)

@@ -27,6 +27,7 @@ export interface Wild {
   bare?: number;      // a thornback with its thorns burnt off, until they have grown
   band?: number;      // a reiver of the second band, on the night there are two (big-raid.ts)
   extra?: boolean;    // ...and one who is only there for that night
+  squat?: boolean;    // a reiver or a straw man living in a farm that is lost (steading.ts): no row of the world's spawns is his
   gone?: boolean;     // a pig carried off; a reiver away for the night; a straw man on his pole by day; the Chalk Man lying on his hill
 }
 

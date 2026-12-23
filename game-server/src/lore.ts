@@ -537,7 +537,7 @@ function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detai
     // until it is in here (rome, 2026-08-11: the Crossing still drew gold). The
     // `?? regions.upper` below is a guard against a room with no band, and it
     // silently swallowed a whole region: mapRegionOf returned "crossing", no key
-    // matched, and all 203 rooms were filed under the Halls — so they carried
+    // matched, and all 203 rooms were filed under the Halls - so they carried
     // the halls' key to the client, drew the halls' gold, and captioned THE
     // HALLS. The colour, the label and the palette entry were all correct at the
     // far end and never saw a crossing room. Whoever adds the mountain: here.
@@ -574,15 +574,15 @@ function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detai
       safe: world.safeRooms.has(id) && !world.entryRooms.has(id) ? 1 : 0,
       // YOUR ROOF IS FINDABLE ON THE PAPER (rome, 2026-08-04: "on the map your
       // den should be easily noticed"). A den is a fixed point you have to be
-      // able to steer for from anywhere — that is most of what makes the walk
-      // home a thing you plan — and it was drawn as one more plate among four
+      // able to steer for from anywhere - that is most of what makes the walk
+      // home a thing you plan - and it was drawn as one more plate among four
       // hundred. It gets a gate's weight now, in gold, with a roof on it.
       // Somebody ELSE's house is never marked: the map would become the
       // directory of who sleeps where that the room prose refuses to be.
       home: den.homeMark(z, id, session.pubkey),
       // GROUND YOU COULD BUILD ON, which the paper has never once said (rome,
       // 2026-08-15: the new den country reads as more road). Somebody else's
-      // house stays unmarked and always will — the map is not the directory of
+      // house stays unmarked and always will - the map is not the directory of
       // who sleeps where. But the SITE is not a secret: it is a standing ruin
       // with room for a door, and the whole point of the holdings is choosing
       // between them, which you cannot do from a map that draws them as verge.
@@ -594,7 +594,7 @@ function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detai
       hamlet: HAMLET_ROOMS.has(id) ? 1 : 0,
       band: MAP_BAND_OF[mapRegionOf(z, id)] ?? 1,
       // Which quarter of the wood this square belongs to, so the client can hold
-      // a quarter's caption back until you have walked some of it — same law the
+      // a quarter's caption back until you have walked some of it - same law the
       // region captions already keep: a name floating over ground your copy has
       // never charted would be telling you a place exists.
       q: HAMLET_CAPTIONS[id] ?? MAP_QUARTERS[id],
