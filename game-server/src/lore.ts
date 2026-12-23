@@ -10,7 +10,7 @@ import type { Region, World, Exit } from "./world";
 import type { Session } from "./zone-types";
 import type { CarriedItem, JournalRow } from "./world";
 import { loadContainer } from "./containers";
-import { journalLoad, journalStudy, creditAccount, creditChart, journalTraitsLoad, deedsLoad, setItemJournalId, mapInkLoad, mapInkAdd, setKeeperTold } from "./world";
+import { journalLoad, journalStudy, creditAccount, creditChart, journalTraitsLoad, deedsLoad, setItemJournalId, mapInkLoad, mapInkCount, mapInkAdd, copySizes, setKeeperTold } from "./world";
 import { cap, hashSeed, isNight, mulberry32, nameMatches } from "./zone-util";
 import { pick, chance } from "./rng";
 import { uuid } from "./rng";
@@ -145,9 +145,9 @@ export async function chartRooms(z: ZoneDO, session: Session | undefined, carrie
   const world = z.world!;
   if (carried.itemId === FULL_MAP) return world.rooms.size;
   const id = carried.journalId;
-  const ink = !id ? new Set<string>()
-    : session?.mapInk?.get(id) ?? new Set(await mapInkLoad(z.env.DB, id));
-  if (carried.itemId === DETAILED_MAP) return ink.size;
+  const held = id ? session?.mapInk?.get(id) : undefined;
+  if (carried.itemId === DETAILED_MAP) return held ? held.size : id ? mapInkCount(z.env.DB, id) : 0;
+  const ink = held ?? new Set(id ? await mapInkLoad(z.env.DB, id) : []); // a crude copy's count needs the rooms themselves
   const copy = id ?? carried.rowId;
   const fill = CRUDE_FILL_MIN + crudeHand(copy) * (CRUDE_FILL_MAX - CRUDE_FILL_MIN);
   let n = 0;
@@ -158,12 +158,19 @@ export async function chartRooms(z: ZoneDO, session: Session | undefined, carrie
 /** " (42 rooms)" / " (9 creatures)" after each map and journal in these lists, by row. */
 export async function copyCounts(z: ZoneDO, session: Session | undefined, ...lists: CarriedItem[][]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
+  const maps = new Set<string>(), books = new Set<string>();
+  for (const list of lists) for (const c of list) {
+    if (!c.journalId) continue;
+    if (c.itemId === JOURNAL_ITEM) books.add(c.journalId);
+    else if (c.itemId === DETAILED_MAP && !session?.mapInk?.has(c.journalId)) maps.add(c.journalId);
+  }
+  const sizes = await copySizes(z.env.DB, [...maps], [...books]); // every count in one trip
   for (const list of lists) for (const c of list) {
     if (MAP_ITEMS.has(c.itemId)) {
-      const n = await chartRooms(z, session, c);
+      const n = c.itemId === DETAILED_MAP && c.journalId && maps.has(c.journalId) ? sizes.maps.get(c.journalId) ?? 0 : await chartRooms(z, session, c);
       out.set(c.rowId, ` (${n} room${n === 1 ? "" : "s"})`);
     } else if (c.itemId === JOURNAL_ITEM) {
-      const n = c.journalId ? (await journalLoad(z.env.DB, c.journalId)).length : 0;
+      const n = sizes.books.get(c.journalId ?? "") ?? 0;
       out.set(c.rowId, ` (${n} creature${n === 1 ? "" : "s"})`);
     }
   }

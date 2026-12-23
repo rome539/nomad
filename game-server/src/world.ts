@@ -107,6 +107,10 @@ export function parseTraits(raw: string | null | undefined): Map<string, number>
   return m;
 }
 
+// What one copy rolled, or nothing at all: most rows rolled nothing, and a full
+// vault does not need thousands of empty Maps. Every reader takes undefined.
+export const rolledOf = (raw: string | null | undefined): Map<string, number> | undefined => raw ? parseTraits(raw) : undefined;
+
 // The one read every trait check goes through: 0 when absent (or no template),
 // the tag's value when present (plain tags are 1).
 export function trait(t: ItemTemplate | null | undefined, name: string): number {
@@ -509,7 +513,7 @@ export async function loadInventory(db: D1Database, pubkey: string): Promise<Car
     .prepare("SELECT id, item_id, signed_serial, equipped, condition, journal_id, invite_code, lore_id, acquired_at, rolled_traits, fuel FROM player_items WHERE pubkey = ? AND container = '' ORDER BY acquired_at")
     .bind(pubkey)
     .all<{ id: string; item_id: string; signed_serial: number | null; equipped: number; condition: number; journal_id: string; invite_code: string; lore_id: string; acquired_at: number; rolled_traits: string; fuel: number | null }>();
-  return (res.results ?? []).map((r) => ({ rowId: r.id, itemId: r.item_id, serial: r.signed_serial, equipped: !!r.equipped, condition: r.condition ?? 100, journalId: r.journal_id || undefined, inviteCode: r.invite_code || undefined, loreId: r.lore_id || undefined, acquiredAt: r.acquired_at, rolledTraits: r.rolled_traits || undefined, rolledMap: parseTraits(r.rolled_traits), fuel: r.fuel || undefined }));
+  return (res.results ?? []).map((r) => ({ rowId: r.id, itemId: r.item_id, serial: r.signed_serial, equipped: !!r.equipped, condition: r.condition ?? 100, journalId: r.journal_id || undefined, inviteCode: r.invite_code || undefined, loreId: r.lore_id || undefined, acquiredAt: r.acquired_at, rolledTraits: r.rolled_traits || undefined, rolledMap: rolledOf(r.rolled_traits), fuel: r.fuel || undefined }));
 }
 
 // Persist a gear instance's worn-down condition (rounded to the D1 integer).
@@ -546,12 +550,15 @@ export async function setEquipped(db: D1Database, rowId: string, equipped: boole
 }
 
 // Raw rows for containers.ts, which applies the reading zone’s food rules.
+// raw() hands the columns back in SELECT order, so a row is built once and not
+// twice. KEEP the tuple below in the same order as the SELECT.
+type BoxRow = [id: string, item_id: string, signed_serial: number | null, condition: number, journal_id: string, invite_code: string, lore_id: string, acquired_at: number, rolled_traits: string, container_at: number | null, fuel: number | null];
 export async function readContainer(db: D1Database, pubkey: string, container: string): Promise<CarriedItem[]> {
-  const res = await db
+  const rows = await db
     .prepare("SELECT id, item_id, signed_serial, condition, journal_id, invite_code, lore_id, acquired_at, rolled_traits, container_at, fuel FROM player_items WHERE pubkey = ? AND container = ? ORDER BY acquired_at")
     .bind(pubkey, container)
-    .all<{ id: string; item_id: string; signed_serial: number | null; condition: number; journal_id: string; invite_code: string; lore_id: string; acquired_at: number; rolled_traits: string; container_at: number | null; fuel: number | null }>();
-  return (res.results ?? []).map((r) => ({ rowId: r.id, itemId: r.item_id, serial: r.signed_serial, equipped: false, condition: r.condition ?? 100, journalId: r.journal_id || undefined, inviteCode: r.invite_code || undefined, loreId: r.lore_id || undefined, acquiredAt: r.acquired_at, containerAt: r.container_at ?? undefined, rolledTraits: r.rolled_traits || undefined, rolledMap: parseTraits(r.rolled_traits), fuel: r.fuel || undefined }));
+    .raw<BoxRow>();
+  return rows.map((r) => ({ rowId: r[0], itemId: r[1], serial: r[2], equipped: false, condition: r[3] ?? 100, journalId: r[4] || undefined, inviteCode: r[5] || undefined, loreId: r[6] || undefined, acquiredAt: r[7], containerAt: r[9] ?? undefined, rolledTraits: r[8] || undefined, rolledMap: rolledOf(r[8]), fuel: r[10] || undefined }));
 }
 
 // Move a pack instance into a gate container, or back onto the body (''). The
@@ -842,6 +849,11 @@ export async function mapInkLoad(db: D1Database, mapId: string): Promise<string[
   return (res.results ?? []).map((r) => r.room_id);
 }
 
+// Only how many, for a list that shows the number and not the rooms.
+export async function mapInkCount(db: D1Database, mapId: string): Promise<number> {
+  return (await db.prepare("SELECT COUNT(*) AS n FROM map_ink WHERE map_id = ?").bind(mapId).first<{ n: number }>())?.n ?? 0;
+}
+
 // The map walked whole: on the legend board once, and only the first time.
 export async function creditChart(db: D1Database, pubkey: string): Promise<boolean> {
   const r = await db.prepare("UPDATE players SET charted = 1 WHERE pubkey = ? AND charted = 0").bind(pubkey).run();
@@ -920,6 +932,30 @@ export async function journalLoad(db: D1Database, journalId: string): Promise<Jo
     .bind(journalId)
     .all<{ template_id: string; kills: number; studied: number; seen: string | null; met: string | null }>();
   return (res.results ?? []).map((r) => ({ templateId: r.template_id, kills: r.kills, studied: !!r.studied, seen: r.seen ?? "", met: r.met ?? "" }));
+}
+
+// Only how many creatures are in it (mapInkCount's twin).
+export async function journalCount(db: D1Database, journalId: string): Promise<number> {
+  return (await db.prepare("SELECT COUNT(*) AS n FROM journal_logs WHERE journal_id = ?").bind(journalId).first<{ n: number }>())?.n ?? 0;
+}
+
+// The same two counts for a whole list of copies, in one trip however many maps
+// and books a wanderer keeps. Ids with nothing written in them are left out.
+export async function copySizes(db: D1Database, mapIds: string[], bookIds: string[]): Promise<{ maps: Map<string, number>; books: Map<string, number> }> {
+  const maps = new Map<string, number>(), books = new Map<string, number>();
+  const asks: D1PreparedStatement[] = [], into: Map<string, number>[] = [];
+  for (const [ids, sql, out] of [
+    [mapIds, "SELECT map_id AS id, COUNT(*) AS n FROM map_ink WHERE map_id IN (?) GROUP BY map_id", maps],
+    [bookIds, "SELECT journal_id AS id, COUNT(*) AS n FROM journal_logs WHERE journal_id IN (?) GROUP BY journal_id", books],
+  ] as const) {
+    for (let i = 0; i < ids.length; i += 100) { // D1 binds a hundred at most
+      const some = ids.slice(i, i + 100);
+      asks.push(db.prepare(sql.replace("?", some.map(() => "?").join(","))).bind(...some));
+      into.push(out);
+    }
+  }
+  if (asks.length) (await db.batch<{ id: string; n: number }>(asks)).forEach((res, i) => { for (const r of res.results ?? []) into[i].set(r.id, r.n); });
+  return { maps, books };
 }
 
 // Add the region just written (excluded.met) to a row's `met` list, once: left

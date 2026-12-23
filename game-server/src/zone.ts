@@ -69,6 +69,7 @@ import {
   trait,
   hasTrait,
   parseTraits,
+  rolledOf,
   loadLeaderboard,
 } from "./world";
 import * as invites from "./invites";
@@ -4585,7 +4586,7 @@ export class ZoneDO implements DurableObject {
     // the floor hands its stored roll back). grantItem never rolls on its own —
     // that keeps quest/gift grants and keeper stock plain unless told otherwise.
     const rolledTraits = opts?.rolledTraits ?? "";
-    const carried: CarriedItem = { rowId, itemId, serial: null, equipped: false, condition, journalId: opts?.journalId, acquiredAt: Math.floor(Date.now() / 1000), rolledTraits: rolledTraits || undefined, rolledMap: parseTraits(rolledTraits) };
+    const carried: CarriedItem = { rowId, itemId, serial: null, equipped: false, condition, journalId: opts?.journalId, acquiredAt: Math.floor(Date.now() / 1000), rolledTraits: rolledTraits || undefined, rolledMap: rolledOf(rolledTraits) };
     // A lantern that comes from a box, a body or the keeper has a lump of fat in
     // its well - enough to find out what it is for.
     if (isLantern(itemId)) carried.fuel = opts?.fuel ?? lumpMs(itemId);

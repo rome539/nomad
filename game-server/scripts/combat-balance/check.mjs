@@ -9,6 +9,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
+import {rawRows} from '../d1-raw.mjs';
 
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -49,6 +50,7 @@ try {
   const db=new DatabaseSync(path), saved=new DatabaseSync(':memory:');
   const statement=(query,args=[])=>({bind:(...values)=>statement(query,values),
    all:async()=>({results:db.prepare(query).all(...args)}),
+   raw:async()=>rawRows(query,db.prepare(query).all(...args)),
    first:async column=>{const row=db.prepare(query).get(...args);return column?row?.[column]??null:row??null;},
    run:async()=>({success:true,meta:db.prepare(query).run(...args)}),
   });

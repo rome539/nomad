@@ -1,6 +1,7 @@
 // Security regressions. Synthetic keys only; no network, accounts, or production data.
 // Run with Node >=22.13 after rebuilding the browser bundles.
 import assert from 'node:assert/strict';
+import { rawRows } from './d1-raw.mjs';
 import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -259,7 +260,7 @@ try {
   for(const m of readFileSync(join(migDir,f),'utf8').matchAll(/ALTER TABLE player_items ADD COLUMN (\w+)([^;]*);/g))
    if(!cols.has(m[1])){cols.add(m[1]);sql.exec('ALTER TABLE player_items ADD COLUMN '+m[1]+m[2]);}
  let reads=0;
- const sqliteDB={prepare(query){return {bind(...args){return {async all(){reads++;return {results:sql.prepare(query).all(...args)};},async run(){return {meta:{changes:Number(sql.prepare(query).run(...args).changes)}};}};}};}};
+ const sqliteDB={prepare(query){return {bind(...args){return {async all(){reads++;return {results:sql.prepare(query).all(...args)};},async raw(){reads++;return rawRows(query,sql.prepare(query).all(...args));},async run(){return {meta:{changes:Number(sql.prepare(query).run(...args).changes)}};}};}};}};
  const item=id=>({rowId:id,itemId:id,serial:null,equipped:false,condition:100});
  const gs=(pk,items=[])=>({pubkey:pk,name:pk,items,roomId:'gate',away:true,ws:{send(){}}});
  const gz=db=>({env:{DB:db},gateServes(s){return this.world.entryRooms.has(s.roomId);},gateRefusal:(_s,m)=>m,world:{entryRooms:new Set(['gate']),itemTemplates:new Map(['gem','sword'].map(id=>[id,{id,name:id}]))},foodCapped:()=>false,torchCapped:()=>false,dressingCapped:()=>false,packRoom:()=>true,packCap:()=>12,hasRoom:()=>true,inCombat:()=>false,outOfWorld:()=>false,send(){},sendCtx(){},roomFeed(){},tradeLocked:new Set()});
@@ -272,7 +273,7 @@ try {
  sql.prepare("UPDATE player_items SET pubkey='victim' WHERE id='gem'").run();
  sql.prepare("INSERT INTO player_items(id,item_id,pubkey,container) VALUES ('sword','sword','attacker','')").run();
  let release;const wait=new Promise(r=>release=r);let first=true;
- const delayDB={prepare(query){return {bind(...args){const stmt=sqliteDB.prepare(query).bind(...args);return {...stmt,async all(){if(first){first=false;await wait;}return stmt.all();}};}};}};
+ const delayDB={prepare(query){return {bind(...args){const stmt=sqliteDB.prepare(query).bind(...args);return {...stmt,async all(){if(first){first=false;await wait;}return stmt.all();},async raw(){if(first){first=false;await wait;}return stmt.raw();}};}};}};
  const a=gs('victim',[item('gem')]),b=gs('attacker',[item('sword')]);
  const tz=gz(delayDB);tz.sessions=new Map([['victim',a],['attacker',b]]);
  const deal={id:'deal',aPk:a.pubkey,bPk:b.pubkey,accepted:true,roomId:'gate',gatehouse:false,offerA:[{rowId:'gem',itemId:'gem'}],offerB:[{rowId:'sword',itemId:'sword'}],confirmA:true,confirmB:false};

@@ -1,5 +1,6 @@
 // Isolated SQLite and mocked relays: no local player keys or public posts.
 import assert from 'node:assert/strict';
+import { rawRows } from './d1-raw.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,7 +17,7 @@ try {
   const {ZoneDO,invites,loadContainer,world,verbs,parse,PAGE}=await import(pathToFileURL(join(dir,'test.mjs')));
   db.exec(readFileSync(join(root,'schema.sql'),'utf8'));
   for(const f of readdirSync(join(root,'migrations')).filter(f=>f.endsWith('.sql')).sort())db.exec(readFileSync(join(root,'migrations',f),'utf8'));
-  const statement=(q,args=[])=>({bind:(...a)=>statement(q,a),all:async()=>({results:db.prepare(q).all(...args)}),first:async()=>db.prepare(q).get(...args)??null,run:async()=>({meta:db.prepare(q).run(...args)})});
+  const statement=(q,args=[])=>({bind:(...a)=>statement(q,a),all:async()=>({results:db.prepare(q).all(...args)}),raw:async()=>rawRows(q,db.prepare(q).all(...args)),first:async()=>db.prepare(q).get(...args)??null,run:async()=>({meta:db.prepare(q).run(...args)})});
   const storage={sql:{exec(q,...a){const rows=saved.prepare(q).all(...a);rows.toArray=()=>rows;return rows;}},get:async()=>undefined,delete:async()=>{},transactionSync:f=>f(),getAlarm:async()=>null,setAlarm:async()=>{}};
   const env={DB:{prepare:statement,batch:async rows=>Promise.all(rows.map(r=>r.all()))},RELAYS:''};
   const z=new ZoneDO({storage,getWebSockets:()=>[],waitUntil:()=>{}},env);

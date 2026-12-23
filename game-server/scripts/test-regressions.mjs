@@ -7,6 +7,7 @@
 //
 // A new fix gets a new block here, in the same change.
 import assert from 'node:assert/strict';
+import { rawRows } from './d1-raw.mjs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -400,7 +401,7 @@ try {
   const recorder = () => {
     const sent = [];
     const DB = { prepare(q) { const st = { bind: (...a) => { sent.push([q, a]); return st; },
-      run: async () => ({ meta: { changes: 1 } }), all: async () => ({ results: [] }), first: async () => null };
+      run: async () => ({ meta: { changes: 1 } }), all: async () => ({ results: [] }), raw: async () => [], first: async () => null };
       return st; } };
     return { DB, voided: () => sent.filter(([q]) => /UPDATE mints SET voided_at/.test(q)).map(([, a]) => a.at(-1)) };
   };
@@ -665,6 +666,7 @@ try {
     z.isGear = () => false;
     z.world.itemTemplates.set('tin', { ...z.world.itemTemplates.get('tin'), rarity: 'common', description: 'A tin.' });
     const knows = { prepare(q) { const st = { bind: () => st, run: async () => ({ meta: { changes: 1 } }), first: async () => null,
+      raw: async () => [],
       all: async () => ({ results: /keeper_known/.test(q) ? [{ item_id: 'tin' }] : [] }) }; return st; } };
     z.env = { DB: knows };
     me.items.push({ rowId: 't1', itemId: 'tin', condition: 100, serial: null, equipped: false });
@@ -987,6 +989,7 @@ try {
     const stmt = (q, args) => ({ q, bind: (...a) => { if (a.length > 100) throw new Error('D1: too many SQL variables (' + a.length + ')'); return stmt(q, a); },
       run: async () => go(() => ({ meta: { changes: db.prepare(q).run(...args).changes } }), { meta: { changes: 0 } }),
       all: async () => go(() => ({ results: db.prepare(q).all(...args) }), { results: [] }),
+      raw: async () => go(() => rawRows(q, db.prepare(q).all(...args)), []),
       first: async () => go(() => db.prepare(q).get(...args) ?? null, null) });
     // ...and, like D1, a read in a batch hands back its rows.
     const D1 = { prepare: (q) => stmt(q, []), batch: async (sts) => { const out = []; for (const st of sts) out.push(/^\s*SELECT/i.test(st.q ?? '') ? { ...(await st.all()), meta: { changes: 0 } } : await st.run()); return out; } };
@@ -1650,7 +1653,7 @@ try {
     const now = Date.now();
     const z = {
       world: { entryRooms: new Set(['g']), rooms: new Map([['g', { name: 'Gate', region: 'wood' }], ['far', { name: 'Far', region: 'wood' }]]), mobTemplates: new Map(), itemTemplates: new Map(), fenceStock: [] },
-      env: { DB: { prepare: () => ({ bind: () => ({ run: async () => ({ meta: {} }), all: async () => ({ results: [] }) }) }) } }, // an empty lockbox (B58 reads it)
+      env: { DB: { prepare: () => ({ bind: () => ({ run: async () => ({ meta: {} }), all: async () => ({ results: [] }), raw: async () => [] }) }) } }, // an empty lockbox (B58 reads it)
       works: new Map(), jobBoards: new Map(), jobsTaken: new Map(), groundInstances: new Map(), creatures: new Map(), sessions: new Map(), refreshed: [],
       markSimDirty() {}, refreshRoomCtx(r) { this.refreshed.push(r); }, packRoom: () => true, outOfWorld: () => false, send() {},
       // writing a note waits on the database: a second press lands in that wait
@@ -5457,7 +5460,7 @@ try {
     const acquired = Math.floor(Date.now() / 1000) - 5400;
     const rows = new Map([['pk', { id: 'pk', item_id: 'haunch', container: '', condition: 100, acquired_at: acquired }], ['bx', { id: 'bx', item_id: 'haunch', container: 'lockbox', condition: 100, acquired_at: acquired }], ['ot', { id: 'ot', item_id: 'haunch', container: 'other', condition: 100, acquired_at: acquired }]]);
     const DB = { prepare: (q) => ({ bind: (...a) => ({
-      all: async () => ({ results: [...rows.values()].filter((r) => r.container === a[1]) }),
+      raw: async () => rawRows(q, [...rows.values()].filter((r) => r.container === a[1])),
       run: async () => {
         if (/SET container = \?/.test(q)) { rows.get(a[2]).container = a[0]; rows.get(a[2]).container_at = a[1]; }
         if (/SET acquired_at = \?/.test(q)) rows.get(a[1]).acquired_at = a[0];
@@ -9269,13 +9272,54 @@ try {
     assert.ok(!legendary.coldSaved.has(z));
   });
 
+  await checkAsync('a box is read once a row, every field in its place, and a map or a book is only counted (2026-12-23)', async () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec(`CREATE TABLE player_items(id TEXT, pubkey TEXT, item_id TEXT, signed_serial INTEGER, equipped INTEGER DEFAULT 0, condition INTEGER, journal_id TEXT DEFAULT '', invite_code TEXT DEFAULT '', lore_id TEXT DEFAULT '', acquired_at INTEGER, rolled_traits TEXT DEFAULT '', container TEXT, container_at INTEGER, fuel INTEGER);
+      CREATE TABLE map_ink(map_id TEXT, room_id TEXT, PRIMARY KEY(map_id, room_id));
+      CREATE TABLE journal_logs(journal_id TEXT, template_id TEXT, kills INTEGER, studied INTEGER, seen TEXT, met TEXT);
+      INSERT INTO player_items VALUES ('full', 'pk', 'blade', 7, 1, 41, 'j', 'inv', 'lore', 20, 'wall,thorns:2', 'cold', 555, 900);
+      INSERT INTO player_items VALUES ('bare', 'pk', 'scrap', NULL, 0, NULL, '', '', '', 10, '', 'cold', NULL, NULL);
+      INSERT INTO player_items VALUES ('else', 'pk', 'scrap', NULL, 0, 100, '', '', '', 5, '', 'vault', NULL, NULL);
+      INSERT INTO map_ink VALUES ('m', 'r1'), ('m', 'r2'), ('m', 'gone'), ('other', 'r1');
+      INSERT INTO journal_logs VALUES ('j', 'wolf', 1, 0, '', ''), ('j', 'rat', 2, 1, '', ''), ('k', 'rat', 1, 0, '', '')`);
+    const asked = [];
+    const stmt = (q, a = []) => ({ bind: (...v) => stmt(q, v),
+      all: async () => { asked.push(q); return { results: db.prepare(q).all(...a) }; },
+      raw: async () => { asked.push(q); return rawRows(q, db.prepare(q).all(...a)); },
+      first: async () => { asked.push(q); return db.prepare(q).get(...a) ?? null; } });
+    let trips = 0;
+    const DB = { prepare: (q) => stmt(q), batch: async (sts) => { trips++; return Promise.all(sts.map((s) => s.all())); } };
+    const z = { env: { DB }, world: { itemTemplates: new Map(), rooms: new Map([['r1', {}], ['r2', {}], ['r3', {}]]) } };
+    const [bare, full] = await loadContainer(z, 'pk', 'cold');
+    assert.deepEqual(full, { rowId: 'full', itemId: 'blade', serial: 7, equipped: false, condition: 41, journalId: 'j', inviteCode: 'inv', loreId: 'lore', acquiredAt: 20, containerAt: 555, rolledTraits: 'wall,thorns:2', rolledMap: new Map([['wall', 1], ['thorns', 2]]), fuel: 900 });
+    assert.deepEqual(bare, { rowId: 'bare', itemId: 'scrap', serial: null, equipped: false, condition: 100, journalId: undefined, inviteCode: undefined, loreId: undefined, acquiredAt: 10, containerAt: undefined, rolledTraits: undefined, rolledMap: undefined, fuel: undefined }, 'a plain row carries no empty Map');
+    asked.length = 0;
+    const item = (rowId, itemId, journalId) => ({ rowId, itemId, journalId });
+    const counts = await copyCounts(z, {}, [item('a', 'surveyor-map', 'm'), item('b', 'surveyor-map'), item('c', 'hunters-journal', 'j'), item('d', 'hunters-journal')]);
+    assert.deepEqual([...counts], [['a', ' (3 rooms)'], ['b', ' (0 rooms)'], ['c', ' (2 creatures)'], ['d', ' (0 creatures)']]);
+    assert.ok(asked.length === 2 && asked.every((q) => /COUNT\(\*\)/.test(q)), 'counted, not loaded');
+    assert.equal(trips, 1, 'maps and books together, in one trip');
+    const many = Array.from({ length: 130 }, (_, i) => item('x' + i, 'surveyor-map', i === 129 ? 'm' : 'none' + i));
+    asked.length = 0;
+    const lots = await copyCounts(z, {}, many);
+    assert.equal(lots.get('x129'), ' (3 rooms)', 'past the hundred D1 will bind'); assert.equal(lots.get('x0'), ' (0 rooms)');
+    assert.equal(asked.length, 2); assert.equal(trips, 2);
+    asked.length = 0;
+    const own = { mapInk: new Map([['m', new Set(['r1'])]]) };
+    assert.equal((await copyCounts(z, own, [item('a', 'surveyor-map', 'm')])).get('a'), ' (1 room)');
+    assert.equal(asked.length, 0, 'ink already in hand is not asked for');
+    assert.equal(trips, 2, 'and nothing to ask is no trip');
+    await copyCounts(z, {}, [item('e', 'crude-map', 'm')]);
+    assert.match(asked[0], /SELECT room_id/, 'a crude copy still reads its rooms');
+  });
+
   await checkAsync('container reads reuse the row array and preserve order across holes (2026-12-16)', async () => {
     let loaded;
     const deleted = [];
     const rows = { map(fn) { return loaded = ['keep', 'old', 'old', 'keep', 'old'].map((item_id, i) =>
-      fn({ id: String(i), item_id, acquired_at: 1 })); } };
+      fn([String(i), item_id, null, 100, '', '', '', 1, '', null, null])); } };
     const DB = { prepare: () => ({ bind: id => ({
-      all: async () => ({ results: rows }), run: async () => deleted.push(id),
+      raw: async () => rows, run: async () => deleted.push(id),
     }) }) };
     const z = { env: { DB }, world: { itemTemplates: new Map([['old', { edible: 1 }]]) } };
     const untouched = await loadContainer(z, 'p', 'cold');
@@ -9291,7 +9335,7 @@ try {
     const H = 3600, now = Math.floor(Date.now() / 1000);
     const tmpl = new Map([['raw-meat', { name: 'a hunk of raw meat', edible: 1 }], ['hardtack', { name: 'hardtack', edible: 1 }], ['knife', { name: 'a knife' }]]);
     const deleted = [];
-    const DB = { prepare: (q) => ({ bind: (...a) => ({ run: async () => { if (/DELETE/.test(q)) deleted.push(a[0]); }, all: async () => ({ results: rows }) }) }) };
+    const DB = { prepare: (q) => ({ bind: (...a) => ({ run: async () => { if (/DELETE/.test(q)) deleted.push(a[0]); }, raw: async () => rawRows(q, rows) }) }) };
     let rows = [];
     const sent = [];
     const s = { items: [
@@ -13465,7 +13509,7 @@ try {
       { id: 'b2', item_id: 'shirt', container: 'lockbox', condition: 100, acquired_at: 2 },
       { id: 'v1', item_id: 'maul', container: 'vault', condition: 10, acquired_at: 3 },
     ];
-    const DB = { prepare: () => ({ bind: (...a) => ({ all: async () => ({ results: rows.filter((r) => r.container === a[1]) }), run: async () => ({}) }) }) };
+    const DB = { prepare: (q) => ({ bind: (...a) => ({ raw: async () => rawRows(q, rows.filter((r) => r.container === a[1])), run: async () => ({}) }) }) };
     const tm = new Map([['sword', { id: 'sword', name: 'a short sword', slot: 'weapon' }], ['helm', { id: 'helm', name: 'an iron cap', slot: 'head' }], ['shirt', { id: 'shirt', name: 'a mail shirt', slot: 'body' }], ['maul', { id: 'maul', name: 'a maul', slot: 'weapon' }], ['bread', { id: 'bread', name: 'a heel of bread', slot: '' }]]);
     const z = { env: { DB }, world: { itemTemplates: tm }, gearName: (id) => tm.get(id).name, conditionWord: ZoneDO.prototype.conditionWord };
     const s = { pubkey: 'pk', items: [{ rowId: 's1', itemId: 'sword', condition: 59.6 }, { rowId: 'f1', itemId: 'bread', condition: 50 }, { rowId: 's2', itemId: 'sword', condition: 99.6 }] };
@@ -13485,7 +13529,7 @@ try {
       { id: 'b2', item_id: 'bread', container: 'lockbox', condition: 100, acquired_at: 2 },
       { id: 'v1', item_id: 'maul', container: 'vault', condition: 100, acquired_at: 3 },
     ];
-    const DB = { prepare: () => ({ bind: (...a) => ({ all: async () => ({ results: rows.filter((r) => r.container === a[1]) }), run: async () => ({}) }) }) };
+    const DB = { prepare: (q) => ({ bind: (...a) => ({ raw: async () => rawRows(q, rows.filter((r) => r.container === a[1])), run: async () => ({}) }) }) };
     const tm = new Map([['short-sword', { id: 'short-sword', name: 'a short sword', slot: 'weapon', rarity: 'common' }], ['helm', { id: 'helm', name: 'an iron cap', slot: 'head', rarity: 'common' }], ['mail', { id: 'mail', name: 'a mail shirt', slot: 'body', rarity: 'common' }], ['maul', { id: 'maul', name: 'a maul', slot: 'weapon', rarity: 'common' }], ['bread', { id: 'bread', name: 'a heel of bread', slot: '', rarity: 'common' }], ['loose-rock', { id: 'loose-rock', name: 'a loose rock', slot: 'weapon', rarity: 'common' }]]);
     const z = { env: { DB }, world: { itemTemplates: tm }, gearName: (id) => tm.get(id).name };
     const s = { pubkey: 'pk', items: [{ rowId: 's1', itemId: 'short-sword', equipped: true, condition: 100 }, { rowId: 'm1', itemId: 'mail', equipped: false, condition: 100 }, { rowId: 'f1', itemId: 'bread', equipped: false, condition: 100 }, { rowId: 'r1', itemId: 'loose-rock', equipped: false, condition: 100 }] };

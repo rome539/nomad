@@ -1,5 +1,6 @@
 // The forge window's inspect and mend list, typed: 'forge inspect' (2026-12-06).
 import { DatabaseSync } from 'node:sqlite';
+import { rawRows } from './d1-raw.mjs';
 import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
@@ -13,7 +14,7 @@ const { ZoneDO, gate } = await import(pathToFileURL(join(dir, 'z.mjs')));
 const db = new DatabaseSync(':memory:'), saved = new DatabaseSync(':memory:');
 db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
 for (const f of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', f), 'utf8'));
-const st = (q, a = []) => ({ bind: (...v) => st(q, v), all: async () => ({ results: db.prepare(q).all(...a) }), first: async () => db.prepare(q).get(...a) ?? null, run: async () => ({ meta: db.prepare(q).run(...a) }) });
+const st = (q, a = []) => ({ bind: (...v) => st(q, v), all: async () => ({ results: db.prepare(q).all(...a) }), raw: async () => rawRows(q, db.prepare(q).all(...a)), first: async () => db.prepare(q).get(...a) ?? null, run: async () => ({ meta: db.prepare(q).run(...a) }) });
 const storage = { sql: { exec(q, ...a) { const r = saved.prepare(q).all(...a); r.toArray = () => r; return r; } }, get: async () => undefined, delete: async () => {}, transactionSync: f => f(), getAlarm: async () => null, setAlarm: async () => {} };
 const z = new ZoneDO({ storage, getWebSockets: () => [], waitUntil: () => {} }, { DB: { prepare: st, batch: async r => Promise.all(r.map(x => x.all())) }, RELAYS: '' });
 await z.init('door');

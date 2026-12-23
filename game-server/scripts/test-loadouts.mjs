@@ -1,5 +1,6 @@
 // Real migrated data, inventory rules, SQL writes and durable preset storage.
 import assert from 'node:assert/strict';
+import { rawRows } from './d1-raw.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {readFile,readdir,mkdtemp,rm} from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -14,7 +15,7 @@ try {
  const {ZoneDO,world,gate,handleLoadout}=await import(pathToFileURL(output));
  db.exec(await readFile(join(root,'schema.sql'),'utf8'));
  for(const name of (await readdir(join(root,'migrations'))).filter(n=>n.endsWith('.sql')).sort())db.exec(await readFile(join(root,'migrations',name),'utf8'));
- const statement=(query,args=[])=>({bind:(...values)=>statement(query,values),all:async()=>({results:db.prepare(query).all(...args)}),first:async col=>{const r=db.prepare(query).get(...args);return col?r?.[col]??null:r??null;},run:async()=>({success:true,meta:db.prepare(query).run(...args)})});
+ const statement=(query,args=[])=>({bind:(...values)=>statement(query,values),all:async()=>({results:db.prepare(query).all(...args)}),raw:async()=>rawRows(query,db.prepare(query).all(...args)),first:async col=>{const r=db.prepare(query).get(...args);return col?r?.[col]??null:r??null;},run:async()=>({success:true,meta:db.prepare(query).run(...args)})});
  const kv=new Map(),storage={sql:{exec(query,...args){const rows=saved.prepare(query).all(...args);rows.toArray=()=>rows;return rows;}},get:async k=>structuredClone(kv.get(k)),put:async(k,v)=>kv.set(k,structuredClone(v)),list:async({prefix})=>new Map([...kv].filter(([k])=>k.startsWith(prefix))),delete:async k=>kv.delete(k),transactionSync:fn=>fn(),getAlarm:async()=>null,setAlarm:async()=>{}};
  const state={storage,getWebSockets:()=>[],waitUntil:()=>{}},env={DB:{prepare:statement,batch:async rows=>Promise.all(rows.map(s=>s.all()))},RELAYS:'',GAME_SK_HEX:''};
  const z=new ZoneDO(state,env);await z.init('door');

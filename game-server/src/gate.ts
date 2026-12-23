@@ -17,7 +17,7 @@ import { provokeGrudges } from "./ai";
 import { loadContainer } from "./containers";
 import { moveItems, settleItems, type Delivery, type Place, type Move } from "./gate-ledger";
 import { nowSec } from "./util";
-import { type ForgeRecipe, type CarriedItem, type ItemTemplate, parseTraits, insertLoot, voidMint, removeItemRow, setEquipped, setItemCondition, setContainer, withdrawContainer, mintClaim, setMintEvent, setItemLoreId, deedsCreate, deedsOwner, hasTrait, mapInkLoad, journalLoad } from "./world";
+import { type ForgeRecipe, type CarriedItem, type ItemTemplate, parseTraits, insertLoot, voidMint, removeItemRow, setEquipped, setItemCondition, setContainer, withdrawContainer, mintClaim, setMintEvent, setItemLoreId, deedsCreate, deedsOwner, hasTrait, mapInkCount, journalLoad } from "./world";
 import { isGameKeyConfigured, signLootEvent } from "./signing";
 import { uuid, randInt, chance, pick, rand } from "./rng";
 import * as events from "./events";
@@ -2560,7 +2560,7 @@ async function chartWork(z: ZoneDO, victim: Session, c: CarriedItem): Promise<nu
   if (c.itemId === FULL_MAP) return Number.MAX_SAFE_INTEGER;
   if (!c.journalId) return 0; // a blank copy nobody has walked with yet
   const cached = victim.mapInk?.get(c.journalId);
-  const inked = cached ? cached.size : (await mapInkLoad(z.env.DB, c.journalId)).length;
+  const inked = cached ? cached.size : await mapInkCount(z.env.DB, c.journalId);
   // Ink is the measure; the surveyor's hand only breaks a tie against a crude
   // copy, which draws the same rooms and lies about some of them.
   return inked * 10 + (c.itemId === DETAILED_MAP ? 1 : 0);

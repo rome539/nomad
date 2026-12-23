@@ -3,6 +3,7 @@
 // and its ordinals; a den's inside is the house, not the street; 'look water' needs
 // water; a body or a parcel the room names answers to its name; look up and down.
 import assert from 'node:assert/strict';
+import { rawRows } from './d1-raw.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -25,6 +26,7 @@ try {
   const statement = (query, args = []) => ({
     bind: (...values) => statement(query, values),
     all: async () => ({ results: db.prepare(query).all(...args) }),
+    raw: async () => rawRows(query, db.prepare(query).all(...args)),
     first: async () => db.prepare(query).get(...args) ?? null,
     run: async () => ({ meta: db.prepare(query).run(...args) }),
   });

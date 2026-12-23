@@ -24,9 +24,9 @@ import { wearClause } from "./inspect";
 import { loadContainer } from "./containers";
 import {
   equipCarried, setItemInviteCode, setEquipped, setStance, removeItemRow, insertLoot, setItemJournalId,
-  journalLoad, mapInkLoad, renamePlayer, itemAcquiredAt, savePlayer, voidMint,
+  journalCount, mapInkCount, renamePlayer, itemAcquiredAt, savePlayer, voidMint,
   loadLeaderboard, leaderboardRank, playerFoodHeal,
-  setItemLoreId, setItemFuel, deedsBump, trait, hasTrait, parseTraits,
+  setItemLoreId, setItemFuel, deedsBump, trait, hasTrait, rolledOf,
 } from "./world";
 import { cap, dirPhrase, nameMatches, rollGearCondition, heartWord, foodWord, foodState, isNight, isFullMoon, isBloodMoon, parseOrdinal } from "./zone-util";
 import { chance, randInt, uuid, pick } from "./rng";
@@ -2409,7 +2409,7 @@ export async function cmdGet(z: ZoneDO, session: Session, arg: string, fromDive 
     fuel = worldLaid ? Math.floor(Math.random() * lumpMs(itemId)) : z.groundCond.get(fk) ?? 0;
     z.groundCond.delete(fk);
   }
-  const carried: CarriedItem = { rowId, itemId, serial: null, equipped: false, condition, loreId, acquiredAt, rolledTraits: rolled || undefined, rolledMap: parseTraits(rolled), fuel: fuel || undefined };
+  const carried: CarriedItem = { rowId, itemId, serial: null, equipped: false, condition, loreId, acquiredAt, rolledTraits: rolled || undefined, rolledMap: rolledOf(rolled), fuel: fuel || undefined };
   const wasBurdened = z.burdened(session); // read before the pack takes it — the crossing gets a line
   session.items.push(carried);
   // A regrowing spawn (the shrine's key, a gate's rock) keeps exactly ONE
@@ -4256,10 +4256,10 @@ export async function getInstanced(z: ZoneDO, session: Session, inst: GroundInst
   } else if (inst.itemId === DETAILED_MAP) {
     // A surveyor's copy off the stones: the take-line reads the INK, not the
     // hunt — a well-walked chart is the whole reason to stoop for it.
-    const inked = (await mapInkLoad(z.env.DB, inst.journalId!)).length;
+    const inked = await mapInkCount(z.env.DB, inst.journalId!);
     z.send(session, `You take ${tmpl.name}.` + (inked > 1 ? ` ${inked} halls are already set down in another hand — someone else's walking, now yours.` : "") + stooped);
   } else {
-    const pages = (await journalLoad(z.env.DB, inst.journalId!)).length;
+    const pages = await journalCount(z.env.DB, inst.journalId!);
     z.send(session, `You take ${tmpl.name}.` + (pages ? ` Its pages are already ${pages > 8 ? "densely" : "half"} filled — someone else's hunting, now yours.` : "") + stooped);
   }
   z.roomFeed(session.roomId, `${session.name} takes ${tmpl.name}.`, session.pubkey, false); // loot stays LOCAL: a broadcast pickup is a ganker's shopping list (rome, 2026-07-15)

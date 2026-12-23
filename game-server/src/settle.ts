@@ -25,7 +25,7 @@
 import type { ZoneDO } from "./zone";
 import type { Session, Creature } from "./zone-types";
 import type { MobTemplate, CarriedItem } from "./world";
-import { journalLoad, creditAccount, journalTraitAdd, parseTraits } from "./world";
+import { journalLoad, creditAccount, journalTraitAdd, rolledOf } from "./world";
 import { accountFull } from "./lore";
 import { BOSS_BADGES, badgeD, fightersOf, sendBossBadge } from "./badges";
 import { isGameKeyConfigured } from "./signing";
@@ -277,7 +277,7 @@ async function afterBatch(z: ZoneDO, r: DeathReceipt): Promise<void> {
 function carriedOf(g: Grant): CarriedItem {
   return {
     rowId: g.row, itemId: g.item, serial: null, equipped: false, condition: g.cond, acquiredAt: g.at,
-    rolledTraits: g.rolled || undefined, rolledMap: parseTraits(g.rolled ?? ""),
+    rolledTraits: g.rolled || undefined, rolledMap: rolledOf(g.rolled),
     ...(g.fuel ? { fuel: g.fuel } : {}),
   };
 }
