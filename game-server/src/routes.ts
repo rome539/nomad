@@ -20,15 +20,19 @@ type Row = { room_id: string; dir: string; to_room: string; key_item: string | n
 // Keep cumulative allocation counts across invalidations, without keeping old graphs.
 type RouteTotals = { builds: number; allocated: number; reused: number };
 const totals = new WeakMap<ZoneDO, RouteTotals>();
+// A way in: the room it comes from, its door's name in openDoors if it is locked, and whether it is a crawl.
+// Read once per map, not off the exit's row at every search (2026-12-24).
+interface Way { fi: number; lock: string | undefined; crawl: boolean }
 interface Cache {
   totals: RouteTotals;
   stamp: string;
   exits: unknown;
-  rev: Map<string, [string, Row][]>;
+  rev: Way[][]; // by room number: the ways into it
   index: Map<string, number>;
   dists: Map<string, Int16Array>;
   rowBytes: number;
-  queue: string[];
+  queue: number[];   // room numbers, not names (2026-12-24): looking each name up was most of a search
+  shut: Uint8Array;  // 1 where this search may not pass; wiped after each
 }
 const caches = new WeakMap<ZoneDO, Cache>();
 const MAX_KEPT = 400;
@@ -44,20 +48,16 @@ function cacheFor(z: ZoneDO): Cache {
   const stamp = `${z.exitsVersion}|${[...(z.openDoors ?? [])].sort().join(",")}|${floodShutRooms(z).join(",")}`;
   let c = caches.get(z);
   if (!c || c.stamp !== stamp || c.exits !== world.exits) {
-    const rev = new Map<string, [string, Row][]>();
     const index = new Map<string, number>();
     const at = (id: string) => { if (!index.has(id)) index.set(id, index.size); };
     for (const id of world.rooms?.keys() ?? []) at(id);
-    for (const [from, list] of world.exits) for (const e of list as Row[]) {
-      at(from); at(e.to_room);
-      const l = rev.get(e.to_room) ?? [];
-      l.push([from, e]);
-      rev.set(e.to_room, l);
-    }
+    for (const [from, list] of world.exits) for (const e of list as Row[]) { at(from); at(e.to_room); }
+    const rev: Cache["rev"] = Array.from({ length: index.size }, () => []);
+    for (const [from, list] of world.exits) for (const e of list as Row[]) rev[index.get(e.to_room)!].push({ fi: index.get(from)!, lock: e.key_item ? `${from}:${e.dir}` : undefined, crawl: !!e.crawl });
     let counts = totals.get(z);
     if (!counts) { counts = { builds: 0, allocated: 0, reused: 0 }; totals.set(z, counts); }
     counts.builds++;
-    c = { stamp, exits: world.exits, rev, index, dists: new Map(), rowBytes: index.size * Int16Array.BYTES_PER_ELEMENT, queue: [], totals: counts };
+    c = { stamp, exits: world.exits, rev, index, dists: new Map(), rowBytes: index.size * Int16Array.BYTES_PER_ELEMENT, queue: [], shut: new Uint8Array(index.size), totals: counts };
     caches.set(z, c);
   }
   return c;
@@ -85,30 +85,30 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
       cache.totals.allocated += arr.byteLength;
     }
     arr.fill(UNREACHED);
-    const flooded = new Set(swims ? [] : floodShutRooms(z));
-    if (!lake) for (const r of LAKE_ROOMS) flooded.add(r);
-    if (!path) for (const r of DAM_DROWNS) flooded.add(r);
     // walked backwards from the target: every room that has a legal step into one
     // already counted is one further
     const bi = ix.get(b);
     if (bi !== undefined) {
+      const { queue: q, shut, rev } = cache;
+      const close = (r: string): void => { const i = ix.get(r); if (i !== undefined) shut[i] = 1; };
+      if (!swims) floodShutRooms(z).forEach(close); // no way through a room full to the roof
+      if (!lake) LAKE_ROOMS.forEach(close);
+      if (!path) DAM_DROWNS.forEach(close);
       arr[bi] = 0;
-      if (!flooded.has(b)) {
-        const q = cache.queue;
-        q[0] = b;
+      if (!shut[bi]) {
+        q[0] = bi;
         let tail = 1;
         for (let h = 0; h < tail; h++) {
-          const to = q[h], d = arr[ix.get(to)!];
-          for (const [from, e] of cache.rev.get(to) ?? []) {
-            const fi = ix.get(from)!;
-            if (arr[fi] !== UNREACHED || flooded.has(from)) continue; // no way through a room full to the roof
-            if (e.key_item && !z.openDoors?.has(`${from}:${e.dir}`)) continue;
-            if (e.crawl && !fits) continue;
+          const to = q[h], d = arr[to];
+          for (const { fi, lock, crawl } of rev[to]) {
+            if (arr[fi] !== UNREACHED || shut[fi]) continue;
+            if ((crawl && !fits) || (lock !== undefined && !z.openDoors?.has(lock))) continue;
             arr[fi] = d + 1;
-            q[tail++] = from;
+            q[tail++] = fi;
           }
         }
       }
+      shut.fill(0);
     }
     cache.dists.set(key, arr);
   }

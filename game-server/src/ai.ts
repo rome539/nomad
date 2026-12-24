@@ -150,12 +150,11 @@ export async function arrivalHabits(z: ZoneDO, creature: Creature, tmpl: MobTemp
   // runs onto them, once a night, and is hurt but never killed by it.
   const staked = den.stakesBite(z, here, { name: tmpl.name, hp: creature.hp, maxHp: tmpl.max_hp }, silent);
   if (staked) creature.hp -= staked;
-  // Gathered by forEach (2026-12-13): a for-of over every creature made a throwaway
-  // step object per creature per step into a room, and the copy it replaced made a
-  // list of the whole world: ~250 MB, then ~1.1 GB, over a night's catch-up (the
-  // 12-13 allocation profiles). forEach makes neither. Same creatures, same order.
-  const others: Creature[] = [];
-  z.creatures.forEach((c) => { if (c.id !== creature.id && c.roomId === here) others.push(c); });
+  // Off the list of who is in the room (2026-12-24): asking every creature in the
+  // world at every step into a room was 29% of a night's catch-up. Same creatures,
+  // same order, but for one in the air: it is in no room, and a raven that had
+  // flown off was told as one of "the other crows here".
+  const others = z.creaturesInRoom(here).filter((c) => c.id !== creature.id);
   // The bear takes the wolves' kill.
   const gives = KILL_TAKERS.get(tmpl.id);
   if (gives && !creature.target) {
@@ -191,7 +190,7 @@ export async function arrivalHabits(z: ZoneDO, creature: Creature, tmpl: MobTemp
       const crowsHere = others.filter((c) => CROWS.has(c.templateId) && !c.target && !c.asleep).length;
       let called = 0;
       for (const c of z.creatures.values()) {
-        if (c.id === creature.id || !CROWS.has(c.templateId) || c.target || c.asleep) continue;
+        if (c.id === creature.id || !CROWS.has(c.templateId) || c.target || c.asleep || c.aloft !== undefined) continue;
         const d = z.roomDist(c.roomId, here);
         if (d === 0 || d > CROW_ROUSE_RADIUS || !chance(CROW_CALL_ODDS)) continue;
         // The curious walk follows one door, so aim it at the next room on the
