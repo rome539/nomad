@@ -219,6 +219,8 @@ export interface SimCache {
   // minutes stale and replay only the last minute. Meta carries these times, and
   // the catch-up charges each shard from its own.
   creaturesAt?: Record<string, number>;
+  floor?: FloorEntries; // each room's floor entry, kept between saves (groundBuckets)
+  laidOnDisk?: { placed?: string[]; dens?: string[] }; // the seed ledgers as b:seeded last took them, in the order they were handed over
   owedOnDisk?: Set<string>; // the settlement receipts the last meta write held (owedIds)
 }
 
@@ -325,7 +327,7 @@ class Layouts {
 
 // A dirty shard can reuse the verified prefix of its last committed snapshot.
 // Copy privately: a failed transaction must leave every prior field intact.
-function snapshot(data: Creature[] | Record<string, RoomBundle>, length: number,
+function snapshot(data: Creature[] | Record<string, unknown>, length: number,
     layouts: Layouts, previous?: FieldSnapshot, first = 0, offset = 0): FieldSnapshot {
   const fields = previous?.fields.slice() ?? [];
   let at = offset;
@@ -362,7 +364,7 @@ function snapshot(data: Creature[] | Record<string, RoomBundle>, length: number,
 // Walk the live fields without allocating a second snapshot. Stop at the
 // first difference. Optional properties set to undefined are absent on disk.
 function matchFields(fields: readonly unknown[], at: number, value: unknown, creature = false): number {
-  if (value === null || typeof value !== "object") return fields[at] === value ? at + 1 : -1;
+  if (value === null || typeof value !== "object") return fields[at] === value || (value !== value && fields[at] !== fields[at]) ? at + 1 : -1; // NaN is itself, or it would be written every save
   if (Array.isArray(value)) {
     if (fields[at++] !== ARRAY_START) return -1;
     for (let i = 0; i < value.length; i++) {
@@ -388,56 +390,93 @@ function matchFields(fields: readonly unknown[], at: number, value: unknown, cre
   return count === keys.length ? at : -1;
 }
 
-function groundBuckets(state: SimState, shardOfRoom?: (roomId: string) => string): Map<string, Record<string, RoomBundle>> {
+/** The floor as the last save laid it out, to be filled in again by the next. */
+interface FloorEntries {
+  save: number;
+  rooms: Map<string, { save: number; shard: string; key: string; b: RoomBundle }>;
+  buckets: Map<string, Record<string, RoomBundle>>;
+}
+const newFloor = (): FloorEntries => ({ save: 0, rooms: new Map(), buckets: new Map() });
+
+function groundBuckets(state: SimState, floor: FloorEntries, shardOfRoom?: (roomId: string) => string): Map<string, Record<string, RoomBundle>> {
   const conds = byRoom(state.groundCond);
   const lores = byRoom(state.groundLore);
   const rolls = byRoom(state.groundRolled);
   const hearts = byRoom(state.groundHeart);
   const stacks = byRoom(state.groundStack);
-  // We already need lexical order. Skip equal neighbours after sorting
-  // instead of building a second array and a world-sized Set on each save.
-  const rooms = Object.keys(state.ground);
-  for (const rec of [state.groundInstances, state.groundTorch, state.traces]) {
-    if (rec) for (const id in rec) if (Object.hasOwn(rec, id)) rooms.push(id);
+  // EVERY ROOM KEEPS ITS ENTRY from save to save and is filled in again
+  // (2026-12-24): most saves find the same rooms holding something, and laying
+  // every floor in the world out afresh was half of what a save threw away.
+  // The entries are the live world, never what is on disk; that is compared
+  // with the committed rows as before. Every field is always there, in this
+  // order, and an empty one is undefined, which neither the row nor the
+  // comparison sees.
+  const n = ++floor.save;
+  const at = (roomId: string): RoomBundle => {
+    let s = floor.rooms.get(roomId);
+    if (!s) floor.rooms.set(roomId, s = { save: 0, shard: "", key: "", b: { g: undefined, i: undefined, c: undefined, l: undefined, r: undefined, h: undefined, s: undefined, t: undefined, tr: undefined } });
+    if (s.save !== n) {
+      s.save = n;
+      const b = s.b;
+      b.g = b.i = b.c = b.l = b.r = b.h = b.s = b.t = b.tr = undefined;
+      const shard = shardOfRoom?.(roomId) || SHARD_FALLBACK;
+      if (s.shard !== shard) { s.shard = shard; s.key = groundKey(shard, roomId); }
+    }
+    return s.b;
+  };
+  for (const id in state.ground) { const v = state.ground[id]; if (v?.length && Object.hasOwn(state.ground, id)) at(id).g = v; }
+  const inst = state.groundInstances, torch = state.groundTorch, traces = state.traces;
+  if (inst) for (const id in inst) if (inst[id]?.length && Object.hasOwn(inst, id)) at(id).i = inst[id];
+  conds.forEach((v, id) => { at(id).c = sortedRecord(v); });
+  lores.forEach((v, id) => { at(id).l = sortedRecord(v); });
+  rolls.forEach((v, id) => { at(id).r = sortedRecord(v); });
+  hearts.forEach((v, id) => { at(id).h = sortedRecord(v); });
+  stacks.forEach((v, id) => { at(id).s = sortedRecord(v); });
+  if (torch) for (const id in torch) if (torch[id] && Object.hasOwn(torch, id)) at(id).t = torch[id];
+  if (traces) for (const id in traces) if (traces[id]?.length && Object.hasOwn(traces, id)) at(id).tr = traces[id];
+
+  // A row whose rooms are the ones it had is left as it lies. One that gained
+  // or lost a room is laid out again, in room order.
+  const held = new Map<string, number>(), stale = new Set<string>();
+  floor.rooms.forEach((s, roomId) => {
+    if (s.save !== n) { floor.rooms.delete(roomId); return; } // bare now: its row comes up short below
+    held.set(s.key, (held.get(s.key) ?? 0) + 1);
+    if (floor.buckets.get(s.key)?.[roomId] !== s.b) stale.add(s.key);
+  });
+  floor.buckets.forEach((rooms, key) => {
+    let had = 0;
+    for (const _ in rooms) had++;
+    if (had !== (held.get(key) ?? 0)) stale.add(key);
+  });
+  if (!stale.size) return floor.buckets;
+  const ids = new Map<string, string[]>();
+  floor.rooms.forEach((s, roomId) => {
+    if (!stale.has(s.key)) return;
+    const l = ids.get(s.key);
+    if (l) l.push(roomId); else ids.set(s.key, [roomId]);
+  });
+  const rows: { key: string; first: string; rooms: Record<string, RoomBundle> }[] = [];
+  const first = (rooms: Record<string, RoomBundle>): string => { for (const id in rooms) return id; return ""; };
+  held.forEach((_, key) => {
+    let rooms = floor.buckets.get(key);
+    if (!rooms || stale.has(key)) {
+      rooms = Object.create(null) as Record<string, RoomBundle>;
+      for (const id of ids.get(key)!.sort()) rooms[id] = floor.rooms.get(id)!.b;
+    }
+    rows.push({ key, first: first(rooms), rooms });
+  });
+  // The rows go in the order of their first rooms. Reserve the Wood's original
+  // position even when its first occupied room is in another slot, and drop its
+  // base row only when the entire Wood empties.
+  const wood = rows.filter((r) => isWoodFloor(r.key));
+  if (wood.length) {
+    let base = wood.find((r) => r.key === WOOD_FLOOR);
+    if (!base) rows.push(base = { key: WOOD_FLOOR, first: wood[0].first, rooms: Object.create(null) });
+    for (const r of wood) if (r.first < base.first) base.first = r.first;
   }
-  for (const map of [conds, lores, rolls, hearts, stacks]) {
-    for (const id of map.keys()) rooms.push(id);
-  }
-  rooms.sort();
-  const buckets = new Map<string, Record<string, RoomBundle>>();
-  for (let index = 0; index < rooms.length; index++) {
-    const roomId = rooms[index];
-    if (index && roomId === rooms[index - 1]) continue;
-    const b: RoomBundle = {};
-    const g = state.ground[roomId];
-    if (g && g.length) b.g = g;
-    const i = (state.groundInstances ?? {})[roomId];
-    if (i && i.length) b.i = i;
-    const c = conds.get(roomId);
-    if (c && c.length) b.c = sortedRecord(c);
-    const l = lores.get(roomId);
-    if (l && l.length) b.l = sortedRecord(l);
-    const r = rolls.get(roomId);
-    if (r && r.length) b.r = sortedRecord(r);
-    const h = hearts.get(roomId);
-    if (h && h.length) b.h = sortedRecord(h);
-    const st = stacks.get(roomId);
-    if (st && st.length) b.s = sortedRecord(st);
-    const t = (state.groundTorch ?? {})[roomId];
-    if (t) b.t = t;
-    const tr = (state.traces ?? {})[roomId];
-    if (tr && tr.length) b.tr = tr;
-    if (!b.g && !b.i && !b.c && !b.l && !b.r && !b.h && !b.s && !b.t && !b.tr) continue;
-    // rooms run sorted, so every bucket fills in sorted order too
-    const key = groundKey(shardOfRoom?.(roomId) || SHARD_FALLBACK, roomId);
-    // Reserve the original position even when the first occupied room is
-    // in another slot. Drop the base row only when the entire Wood empties.
-    if (isWoodFloor(key) && !buckets.has(WOOD_FLOOR)) buckets.set(WOOD_FLOOR, Object.create(null));
-    let out = buckets.get(key);
-    if (!out) { out = Object.create(null) as Record<string, RoomBundle>; buckets.set(key, out); }
-    out[roomId] = b;
-  }
-  return buckets;
+  rows.sort((a, b) => a.first < b.first ? -1 : a.first > b.first ? 1 : a.key === WOOD_FLOOR ? -1 : b.key === WOOD_FLOOR ? 1 : 0);
+  floor.buckets = new Map(rows.map((r) => [r.key, r.rooms]));
+  return floor.buckets;
 }
 
 function metaBlob(state: SimState, withLedgers = false): string {
@@ -472,17 +511,25 @@ function ledgerLists(state: SimState): { placedSpawns: string[]; seededDens: str
   const list = (v: unknown) => (Array.isArray(v) ? [...(v as string[])].sort() : []);
   return { placedSpawns: list(st.placedSpawns), seededDens: list(st.seededDens) };
 }
+const sameList = (a: string[] | undefined, b: string[] | undefined): boolean => !!a && !!b && sameKeys(a, b);
 function seededBlob(state: SimState): string {
   return JSON.stringify(ledgerLists(state));
 }
 
-function stableMeta(state: SimState, withLedgers = false): string {
+/** Meta without its churn, to compare: the live fields themselves, nothing copied. */
+function stableMeta(state: SimState, withLedgers = false): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const f of META_FIELDS) {
     if (!CHURN_META.has(f)) out[f] = (state as unknown as Record<string, unknown>)[f] ?? null;
   }
   if (withLedgers) Object.assign(out, ledgerLists(state));
-  return JSON.stringify(out);
+  return out;
+}
+
+/** What a row held when it last landed, field by field. */
+function committed(cache: SimCache, key: string): FieldSnapshot | undefined {
+  const v = cache.vals.get(key);
+  return typeof v === "string" ? undefined : v;
 }
 
 // THE LEDGERS, FROM WHEREVER THEY ARE (2026-12-01). b:seeded is the copy since the
@@ -586,7 +633,7 @@ function unshardBlobs(rows: Map<string, string>, cache: SimCache): SimState {
   function readFloor(key: string) {
     const json = rows.get(key)!;
     const rooms = JSON.parse(json) as Record<string, RoomBundle>;
-    if (isGroundShard(key)) cache.vals.set(key, isWoodFloor(key) ? snapshot(rooms, json.length, layouts) : json);
+    if (isGroundShard(key)) cache.vals.set(key, snapshot(rooms, json.length, layouts));
     return Object.entries(rooms);
   }
   for (const k of floors.length ? floors : rows.has(B_GROUND) ? [B_GROUND] : []) {
@@ -719,11 +766,11 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
     // now) in the same transaction.
     if ([...rows.keys()].some(isWalkShard)) {
       for (const [k, v] of walkedBlobs(state)) cache.vals.set(k, v);
-      cache.vals.set(B_META, stableMeta(state));
+      cache.vals.set(B_META, snapshot(stableMeta(state), rows.get(B_META)?.length ?? 0, new Layouts()));
       cache.walkedWroteAt = now;
       cache.metaWroteAt = now;
     } else if (rows.has(B_WALKED)) {
-      cache.vals.set(B_META, stableMeta(state));
+      cache.vals.set(B_META, snapshot(stableMeta(state), rows.get(B_META)?.length ?? 0, new Layouts()));
       cache.walkedWroteAt = 0;
       cache.metaWroteAt = now;
     } else {
@@ -780,8 +827,7 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   for (const [shard, list] of shards) {
     const key = B_CREATURES_PREFIX + shard;
     list.sort(byId); // private bucket, never the world's iteration order
-    const prior = cache.vals.get(key);
-    const saved = typeof prior === "string" ? undefined : prior;
+    const saved = committed(cache, key);
     let first = 0, offset = 0;
     if (!fullFlush && saved) {
       for (; first < list.length; first++) {
@@ -799,16 +845,13 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   }
   for (const k of Object.keys(shardAt)) if (!shards.has(k)) delete shardAt[k];
   state.creaturesAt = shardAt; // rides meta (churn: it never dirties meta alone)
-  const floors = groundBuckets(state, shardOfRoom);
+  const floors = groundBuckets(state, cache.floor ??= newFloor(), shardOfRoom);
   for (const [key, rooms] of floors) {
-    const saved = cache.vals.get(key);
-    const prior = typeof saved === "string" ? undefined : saved;
+    const prior = committed(cache, key);
     if (!fullFlush && prior && matchFields(prior.fields, 0, rooms) === prior.fields.length) continue;
     const json = JSON.stringify(rooms);
-    if (fullFlush || saved !== json) {
-      puts.push([key, json]);
-      cacheAs.push([key, isWoodFloor(key) ? snapshot(rooms, json.length, layouts ??= new Layouts(), prior) : json]);
-    }
+    puts.push([key, json]);
+    cacheAs.push([key, snapshot(rooms, json.length, layouts ??= new Layouts(), prior)]);
   }
   // Meta: a real (non-churn) change writes now; otherwise the churn throttle
   // lets savedAt/arrivals land once a minute. Either way the write carries
@@ -819,21 +862,31 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   let wroteMeta = false;
   const owed = owedIds(state);
   const owedNew = owed.some((id) => !cache.owedOnDisk?.has(id));
-  if (fullFlush || owedNew || cache.vals.get(B_META) !== mStable || now - cache.metaWroteAt >= META_THROTTLE_MS) {
-    puts.push([B_META, metaBlob(state, inMeta)]);
-    cacheAs.push([B_META, mStable]);
+  const metaWas = committed(cache, B_META);
+  const metaSame = !!metaWas && matchFields(metaWas.fields, 0, mStable) === metaWas.fields.length;
+  if (fullFlush || owedNew || !metaSame || now - cache.metaWroteAt >= META_THROTTLE_MS) {
+    const json = metaBlob(state, inMeta);
+    puts.push([B_META, json]);
+    // a write for the churn alone has nothing new to compare against
+    cacheAs.push([B_META, metaSame ? { length: json.length, fields: metaWas!.fields } : snapshot(mStable, json.length, layouts ??= new Layouts(), metaWas)]);
     wroteMeta = true;
   }
   // The seed ledgers: written only when they changed (a deploy that adds a spawn).
   // Preparing a rollback they ride in meta instead, and b:seeded goes in the same
   // transaction (ledgersInMeta).
-  const seeded = seededBlob(state);
+  // The lists are only sorted and laid out again when one of them is not the list
+  // that last landed, entry for entry (2026-12-24: every save did it to find nothing).
   const seededDel: string[] = [];
+  let laid: SimCache["laidOnDisk"];
   if (inMeta) {
     if (cache.vals.has(B_SEEDED)) seededDel.push(B_SEEDED);
-  } else if (fullFlush || cache.vals.get(B_SEEDED) !== seeded) {
-    puts.push([B_SEEDED, seeded]);
-    cacheAs.push([B_SEEDED, seeded]);
+  } else if (fullFlush || !cache.vals.get(B_SEEDED) || !sameList(cache.laidOnDisk?.placed, state.placedSpawns) || !sameList(cache.laidOnDisk?.dens, state.seededDens)) {
+    const seeded = seededBlob(state);
+    laid = { placed: state.placedSpawns?.slice(), dens: state.seededDens?.slice() };
+    if (fullFlush || cache.vals.get(B_SEEDED) !== seeded) {
+      puts.push([B_SEEDED, seeded]);
+      cacheAs.push([B_SEEDED, seeded]);
+    } else cache.laidOnDisk = laid; // the same lists in another order: the disk has them
   }
   // The walk, its own blob and its own churn throttle: written when it moved
   // AND the throttle has elapsed (at most once a minute), riding sooner on the
@@ -906,6 +959,7 @@ export function saveSim(storage: DurableObjectStorage, state: SimState, cache: S
   cache.savedChars += chars;
   if (fullFlush) { cache.lastFullFlushAt = now; cache.fullFlushes++; }
   for (const [k, v] of cacheAs) cache.vals.set(k, v);
+  if (laid) cache.laidOnDisk = laid;
   if (wroteMeta) { cache.metaWroteAt = now; cache.owedOnDisk = new Set(owed); }
   if (wroteWalked) cache.walkedWroteAt = now;
   cache.creaturesAt = shardAt;
@@ -972,4 +1026,5 @@ export function clearSim(storage: DurableObjectStorage, cache: SimCache): void {
   cache.metaWroteAt = 0;
   cache.walkedWroteAt = 0;
   cache.lastFullFlushAt = 0;
+  cache.floor = undefined;
 }

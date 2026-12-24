@@ -81,13 +81,14 @@ export function ratesFor(
 
 // Spawn rows and the regions they belong to are fixed for a world load.
 // Arrival timers and herds use the same limits, but count live animals
-// differently (current room versus home), so neither live count is cached.
+// differently (current room versus home): Standing holds both.
 interface SpawnCounts {
   rows: World["mobSpawns"];
   size: number;
   capOf: Map<string, number>;
   capsBand: Map<string, Map<string, number>>;
   rowsBy: Map<string, Map<string, number>>;
+  beds: { line: string; bands: { band: string; k: number; key: string }[] }[]; // capsBand laid flat, for the beat to walk
 }
 const spawnCountsByWorld = new WeakMap<World, SpawnCounts>();
 
@@ -109,13 +110,58 @@ export function spawnCounts(z: ZoneDO): SpawnCounts {
     if (!r) { r = new Map(); rowsBy.set(s.template_id, r); }
     r.set(s.room_id, (r.get(s.room_id) ?? 0) + 1);
   }
-  const result = { rows: world.mobSpawns, size: world.mobSpawns.length, capOf, capsBand, rowsBy };
+  const beds = [...capsBand].map(([line, bands]) => ({ line, bands: [...bands].map(([band, k]) => ({ band, k, key: `${line}@${band}` })) }));
+  const result = { rows: world.mobSpawns, size: world.mobSpawns.length, capOf, capsBand, rowsBy, beds };
   spawnCountsByWorld.set(world, result);
   return result;
 }
 
-/** Advance every herd to `now`. Live tick and offline catch-up both call it. */
-export function tick(z: ZoneDO, now: number, silent: boolean): void {
+/** WHO IS STANDING, read once a beat for the timers and the herds both
+ *  (2026-12-24). The maps are kept and set back to nought for the next beat
+ *  rather than made again, so a line or a band can be there at 0: ask how many,
+ *  never whether it has an entry. Good only until a creature comes or goes. */
+export interface Standing {
+  alive: Map<string, number>;                  // by line, all of them
+  aliveBand: Map<string, Map<string, number>>; // ...and by the region each LIVES in
+  timed: Map<string, number>;                  // by line, those a timer counts
+  timedBand: Map<string, Map<string, number>>; // ...and by the region each STANDS in
+}
+const kept = new WeakMap<ZoneDO, { caps: SpawnCounts; standing: Standing }>();
+const nought = (_: number, key: string, m: Map<string, number>): void => { m.set(key, 0); };
+const noughts = (m: Map<string, number>): void => m.forEach(nought);
+function add(by: Map<string, Map<string, number>>, line: string, band: string): void {
+  let m = by.get(line);
+  if (!m) { m = new Map(); by.set(line, m); }
+  m.set(band, (m.get(band) ?? 0) + 1);
+}
+export function count(z: ZoneDO, timer?: (c: Creature) => boolean): Standing {
+  const caps = spawnCounts(z);
+  let k = kept.get(z);
+  if (!k || k.caps !== caps) {
+    k = { caps, standing: { alive: new Map(), aliveBand: new Map(), timed: new Map(), timedBand: new Map() } };
+    kept.set(z, k);
+  }
+  const s = k.standing;
+  noughts(s.alive); noughts(s.timed);
+  s.aliveBand.forEach(noughts); s.timedBand.forEach(noughts);
+  z.creatures.forEach((c) => {
+    // A variant with its own rows is its own line, a rolled promotion folds into its base.
+    const line = caps.capOf.has(c.templateId) ? c.templateId : (z.variantBase.get(c.templateId) ?? c.templateId);
+    s.alive.set(line, (s.alive.get(line) ?? 0) + 1);
+    // Herds count it where it LIVES, not where it stands: a stray still walking
+    // in from a mouth in the next region is already this region's, or the wood
+    // would go on owing deer that are on their way to it.
+    add(s.aliveBand, line, z.regionOf(c.home ?? c.roomId));
+    if (!timer?.(c)) return;
+    s.timed.set(line, (s.timed.get(line) ?? 0) + 1);
+    add(s.timedBand, line, z.regionOf(c.roomId));
+  });
+  return s;
+}
+
+/** Advance every herd to `now`. Live tick and offline catch-up both call it, with
+ *  the count the timers have just taken (nothing comes or goes between the two). */
+export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standing): void {
   const world = z.world;
   if (!world) return;
   const last = z.herds.get(AT);
@@ -123,23 +169,11 @@ export function tick(z: ZoneDO, now: number, silent: boolean): void {
   if (last === undefined || now <= last) return; // the first beat only starts the clock
   const hours = (now - last) / 3_600_000;
 
-  const { capOf, capsBand, rowsBy } = spawnCounts(z);
+  const { capOf, capsBand, rowsBy, beds } = spawnCounts(z);
   // What is standing, counted the way the timers count it: a variant with its
   // own rows is its own line, a rolled promotion folds into its base.
   const lineOf = (id: string): string => capOf.has(id) ? id : (z.variantBase.get(id) ?? id);
-  const alive = new Map<string, number>();
-  const aliveBand = new Map<string, Map<string, number>>();
-  for (const c of z.creatures.values()) {
-    const line = lineOf(c.templateId);
-    alive.set(line, (alive.get(line) ?? 0) + 1);
-    // Counted where it LIVES, not where it stands: a stray still walking in
-    // from a mouth in the next region is already this region's, or the wood
-    // would go on owing deer that are on their way to it.
-    const band = z.regionOf(c.home ?? c.roomId);
-    let m = aliveBand.get(line);
-    if (!m) { m = new Map(); aliveBand.set(line, m); }
-    m.set(band, (m.get(band) ?? 0) + 1);
-  }
+  const { alive, aliveBand } = standing_ ?? count(z);
   // Most beats have no births or arrivals. Take a single snapshot of
   // homes and possible parents only when the first one is due. Newborns
   // occupy homes immediately but cannot parent another birth this beat.
@@ -173,13 +207,12 @@ export function tick(z: ZoneDO, now: number, silent: boolean): void {
   const watched = new Set<string>();
   for (const s of z.sessions.values()) watched.add(s.roomId);
 
-  for (const [line, bands] of capsBand) {
+  for (const { line, bands } of beds) {
     const tmpl = world.mobTemplates.get(line);
     if (!tmpl) continue;
     const herd = isHerd(world, line);
     if (!herd && !floors(world, line)) continue;
-    for (const [band, k] of bands) {
-      const key = `${line}@${band}`;
+    for (const { band, k, key } of bands) {
       const n = aliveBand.get(line)?.get(band) ?? 0;
       if (n >= k || (alive.get(line) ?? 0) >= (capOf.get(line) ?? 0)) { z.herds.delete(key); continue; }
       const [births, rest] = ratesFor(herd, tmpl.respawn_secs, n, k, hunters.get(band) ?? 0, herd ? preyShare(z, line, band, capsBand, aliveBand, now) : 1, conditions.drawFor(z, line, band));
@@ -264,6 +297,7 @@ export function shareReader(z: ZoneDO, now: number): (line: string, band: string
   };
 }
 
+const foodOf = new Map<string, Set<string>>(); // what each line eats, alone and in its pack (the tables do not move)
 /** How much of what a predator eats is standing in this region (0..1). */
 export function preyShare(
   z: ZoneDO, line: string, band: string,
@@ -276,7 +310,8 @@ export function preyShare(
   // the pack's prey counts too. And a grazer bred at the full rate on ground
   // grazed to the dirt, so the grass running out only ever moved a herd and
   // never thinned one: it breeds on the grass its ground has left.
-  const prey = new Set([...(PREYS_ON.get(line) ?? []), ...(PACK_PREY.get(line)?.keys() ?? [])]);
+  let prey = foodOf.get(line);
+  if (!prey) foodOf.set(line, (prey = new Set([...(PREYS_ON.get(line) ?? []), ...(PACK_PREY.get(line)?.keys() ?? [])])));
   if (!prey.size) return GRAZERS.has(line) && grass.counts(z, line, "") ? grassShare(z, line, band, now) : 1;
   let held = 0, room = 0;
   for (const p of prey) {

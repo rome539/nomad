@@ -4,6 +4,10 @@ compatibility_date = "2026-01-01"
 compatibility_flags = ["nodejs_compat"]
 # Source maps can carry local machine paths. Do not upload them with releases.
 upload_source_maps = false
+# The engine holds the whole built file in memory beside what it makes of it, so
+# it goes out without its comments and spacing. Function names are kept, and an
+# error in the logs still says where it was.
+minify = true
 
 # The front door: nomadmud.com (workers.dev stays open as a side door).
 routes = [

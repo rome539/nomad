@@ -4891,30 +4891,24 @@ export function rollDen(z: ZoneDO, templateId: string, fallback: string): string
   return pool.length ? pool[randInt(0, pool.length - 1)] : fallback;
 }
 
-export function scheduleArrivals(z: ZoneDO, now: number): void {
+export function scheduleArrivals(z: ZoneDO, now: number): herds.Standing {
     const world = z.world!;
     const { capOf: caps, capsBand } = herds.spawnCounts(z);
-    // Timers count a creature where it stands. Herds count it at home.
-    const aliveBand = new Map<string, Map<string, number>>();
-    const alive = new Map<string, number>();
     const shut = lamps.barred(z); // the parts of Goodleave nobody gets up in just now: neither their places nor who is left of them count
-    for (const c of z.creatures.values()) {
-      if (shut && goodleave.isTownsman(c.templateId) && shut(c.home ?? c.roomId)) continue;
+    // Timers count a creature where it stands, herds where it lives. One sweep
+    // reads both (herds.count); these are the ones no timer counts.
+    const standing = herds.count(z, (c) => {
+      if (shut && goodleave.isTownsman(c.templateId) && shut(c.home ?? c.roomId)) return false;
       // A variant with its own den rows (the seeded brood-mother, the grounds'
       // fleet-rats) counts against ITS cap; only rolled promotions fold into
       // the base line. Folding everything made the designed mother invisible
       // to her own cap — the warren minted mothers forever.
       // A crab on the march is the sea's, not the shore's: the shore's own
       // crabs keep their count and their refill while the march is out.
-      if (c.wild?.squat) continue; // nor is a man living in a lost farm one of those who come over the wall (steading.ts)
-      if (c.marching) continue;
-      const line = caps.has(c.templateId) ? c.templateId : (z.variantBase.get(c.templateId) ?? c.templateId);
-      alive.set(line, (alive.get(line) ?? 0) + 1);
-      const band = z.regionOf(c.roomId);
-      let m = aliveBand.get(line);
-      if (!m) { m = new Map(); aliveBand.set(line, m); }
-      m.set(band, (m.get(band) ?? 0) + 1);
-    }
+      if (c.wild?.squat) return false; // nor is a man living in a lost farm one of those who come over the wall (steading.ts)
+      return !c.marching;
+    });
+    const { timed: alive, timedBand: aliveBand } = standing;
     for (const [templateId, cap_] of caps) {
       // A herd breeds and drifts in on its own (herds.ts); it has no timer.
       if (herds.isHerd(world, templateId)) { z.arrivals.delete(templateId); continue; }
@@ -4991,6 +4985,7 @@ export function scheduleArrivals(z: ZoneDO, now: number): void {
         if (pending === undefined || pending > now + wait) z.arrivals.set(templateId, now + wait);
       }
     }
+    return standing;
   }
 
 /**
@@ -5039,7 +5034,8 @@ function ecologyDrag(
     // Where this line actually is. With none alive, fall back to the ground it
     // is seeded on — a wiped-out predator is judged on its home range, not on
     // an empty set (which would read as "nowhere", and feed it nothing).
-    const here = new Set<string>(aliveBand.get(templateId)?.keys() ?? []);
+    const here = new Set<string>();
+    aliveBand.get(templateId)?.forEach((n, band) => { if (n > 0) here.add(band); }); // a kept count holds bands it has left, at nought
     if (!here.size) for (const b of capsBand.get(templateId)?.keys() ?? []) here.add(b);
     let held = 0, room = 0;
     for (const line of prey) {

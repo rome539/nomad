@@ -25,11 +25,15 @@ const totals = new WeakMap<ZoneDO, RouteTotals>();
 interface Way { fi: number; lock: string | undefined; crawl: boolean }
 interface Cache {
   totals: RouteTotals;
-  stamp: string;
+  // what the ways stood at when this was drawn: the exits themselves, the doors
+  // left open, the rooms full of water
+  version: number;
+  doors: string[];
+  flood: string[];
   exits: unknown;
   rev: Way[][]; // by room number: the ways into it
   index: Map<string, number>;
-  dists: Map<string, Int16Array>;
+  dists: Map<number, Int16Array>; // by target room and what the walker can do (routeDist)
   rowBytes: number;
   queue: number[];   // room numbers, not names (2026-12-24): looking each name up was most of a search
   shut: Uint8Array;  // 1 where this search may not pass; wiped after each
@@ -41,13 +45,24 @@ const UNREACHED = -1;
 // Drop obsolete distances and the old graph even if no creature asks for another route.
 export function clearRoutes(z: ZoneDO): void { caches.delete(z); }
 
+// Asked before every route, so nothing is made to answer it (2026-12-24): a label
+// written out of every open door and wet room was thrown away each time.
+function sameDoors(was: readonly string[], now: ReadonlySet<string> | undefined): boolean {
+  if (was.length !== (now?.size ?? 0)) return false;
+  for (let i = 0; i < was.length; i++) if (!now!.has(was[i])) return false;
+  return true;
+}
+function sameRooms(was: readonly string[], now: readonly string[]): boolean {
+  if (was.length !== now.length) return false;
+  for (let i = 0; i < was.length; i++) if (was[i] !== now[i]) return false;
+  return true;
+}
+
 function cacheFor(z: ZoneDO): Cache {
   const world = z.world!;
-  // anything that changes which ways are open: the exits themselves, a door left
-  // open or shut, a cave way flooding or draining
-  const stamp = `${z.exitsVersion}|${[...(z.openDoors ?? [])].sort().join(",")}|${floodShutRooms(z).join(",")}`;
+  const flood = floodShutRooms(z);
   let c = caches.get(z);
-  if (!c || c.stamp !== stamp || c.exits !== world.exits) {
+  if (!c || c.exits !== world.exits || c.version !== z.exitsVersion || !sameDoors(c.doors, z.openDoors) || !sameRooms(c.flood, flood)) {
     const index = new Map<string, number>();
     const at = (id: string) => { if (!index.has(id)) index.set(id, index.size); };
     for (const id of world.rooms?.keys() ?? []) at(id);
@@ -57,10 +72,15 @@ function cacheFor(z: ZoneDO): Cache {
     let counts = totals.get(z);
     if (!counts) { counts = { builds: 0, allocated: 0, reused: 0 }; totals.set(z, counts); }
     counts.builds++;
-    c = { stamp, exits: world.exits, rev, index, dists: new Map(), rowBytes: index.size * Int16Array.BYTES_PER_ELEMENT, queue: [], shut: new Uint8Array(index.size), totals: counts };
+    c = { version: z.exitsVersion, doors: [...(z.openDoors ?? [])], flood: flood.slice(), exits: world.exits, rev, index, dists: new Map(), rowBytes: index.size * Int16Array.BYTES_PER_ELEMENT, queue: [], shut: new Uint8Array(index.size), totals: counts };
     caches.set(z, c);
   }
   return c;
+}
+
+function steps(ix: Map<string, number>, arr: Int16Array, id: string): number {
+  const i = ix.get(id);
+  return i === undefined || arr[i] === UNREACHED ? Number.POSITIVE_INFINITY : arr[i];
 }
 
 /** Steps from `a` to `b` by ways this creature may take (Infinity if none). */
@@ -69,8 +89,9 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
   const fits = fitsCrawl(z, creature), swims = breathesWater(creature), lake = SWIMS.has(creature.templateId) || iced(z), // on the lake: only what lives on it, till it freezes
     path = SWIMS.has(creature.templateId) || !damStands(z); // ...and the path the heapers' dam has put under it
   const cache = cacheFor(z);
-  const key = `${fits ? 1 : 0}${swims ? 1 : 0}${lake ? 1 : 0}${path ? 1 : 0}|${b}`;
-  const ix = cache.index;
+  const ix = cache.index, bi = ix.get(b);
+  if (bi === undefined) return Number.POSITIVE_INFINITY; // no way leads to a place that is not there
+  const key = bi * 16 + (fits ? 8 : 0) + (swims ? 4 : 0) + (lake ? 2 : 0) + (path ? 1 : 0);
   let arr = cache.dists.get(key);
   if (!arr) {
     // Only numbers escape this synchronous walk. Reuse the oldest buffer
@@ -87,40 +108,37 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
     arr.fill(UNREACHED);
     // walked backwards from the target: every room that has a legal step into one
     // already counted is one further
-    const bi = ix.get(b);
-    if (bi !== undefined) {
-      const { queue: q, shut, rev } = cache;
-      const close = (r: string): void => { const i = ix.get(r); if (i !== undefined) shut[i] = 1; };
-      if (!swims) floodShutRooms(z).forEach(close); // no way through a room full to the roof
-      if (!lake) LAKE_ROOMS.forEach(close);
-      if (!path) DAM_DROWNS.forEach(close);
-      arr[bi] = 0;
-      if (!shut[bi]) {
-        q[0] = bi;
-        let tail = 1;
-        for (let h = 0; h < tail; h++) {
-          const to = q[h], d = arr[to];
-          for (const { fi, lock, crawl } of rev[to]) {
-            if (arr[fi] !== UNREACHED || shut[fi]) continue;
-            if ((crawl && !fits) || (lock !== undefined && !z.openDoors?.has(lock))) continue;
-            arr[fi] = d + 1;
-            q[tail++] = fi;
-          }
+    const { queue: q, shut, rev } = cache;
+    const close = (r: string): void => { const i = ix.get(r); if (i !== undefined) shut[i] = 1; };
+    if (!swims) cache.flood.forEach(close); // no way through a room full to the roof
+    if (!lake) LAKE_ROOMS.forEach(close);
+    if (!path) DAM_DROWNS.forEach(close);
+    arr[bi] = 0;
+    if (!shut[bi]) {
+      q[0] = bi;
+      let tail = 1;
+      for (let h = 0; h < tail; h++) {
+        const to = q[h], next = arr[to] + 1, ways = rev[to];
+        for (let i = 0; i < ways.length; i++) {
+          const way = ways[i], fi = way.fi;
+          if (arr[fi] !== UNREACHED || shut[fi]) continue;
+          if ((way.crawl && !fits) || (way.lock !== undefined && !z.openDoors?.has(way.lock))) continue;
+          arr[fi] = next;
+          q[tail++] = fi;
         }
       }
-      shut.fill(0);
     }
+    shut.fill(0);
     cache.dists.set(key, arr);
   }
-  const dist = { get: (id: string) => { const i = ix.get(id); return i === undefined || arr![i] === UNREACHED ? undefined : arr![i]; } };
-  const d = dist.get(a);
-  if (d !== undefined) return d;
+  const d = steps(ix, arr, a);
+  if (d !== Number.POSITIVE_INFINITY) return d;
   // standing in a flooded room itself: it may always come out, so count from the ways out
-  if ((!lake && LAKE_ROOMS.has(a)) || (!path && DAM_DROWNS.has(a)) || (!swims && floodShutRooms(z).includes(a))) {
+  if ((!lake && LAKE_ROOMS.has(a)) || (!path && DAM_DROWNS.has(a)) || (!swims && cache.flood.includes(a))) {
     let best = Number.POSITIVE_INFINITY;
     for (const e of (z.world!.exits.get(a) ?? []) as Row[]) {
       if ((e.key_item && !z.openDoors?.has(`${a}:${e.dir}`)) || (e.crawl && !fits)) continue;
-      best = Math.min(best, (dist.get(e.to_room) ?? Number.POSITIVE_INFINITY) + 1);
+      best = Math.min(best, steps(ix, arr, e.to_room) + 1);
     }
     return best;
   }

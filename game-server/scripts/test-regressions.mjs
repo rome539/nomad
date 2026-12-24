@@ -2391,7 +2391,7 @@ try {
     const pool = ev.match(/const POOL: \[string, number, string\]\[\] = \[([\s\S]*?)\n\];/)[1].replace(/\/\/.*$/gm, '');
     assert.match(pool, /\["crabs", 2, "crossing\+road"\]/, 'drawn on the roll, holding both grounds');
     assert.equal((aiSrc.match(/events\.crabMarching\(z, creature\)/g) ?? []).length >= 3, true, 'it goes for you on your entry and on its arrival');
-    assert.match(aiSrc, /if \(c\.marching\) continue;\n      const line = caps\.has/, 'the march does not count against the shore\'s own crabs');
+    assert.match(aiSrc, /return !c\.marching;\n    \}\);\n    const \{ timed: alive/, 'the march does not count against the shore\'s own crabs');
     const WAVE = num('CRAB_WAVE'), HORDE = num('CRAB_HORDE'), REACH = num('CRAB_ROAD_REACH');
     // a shore, a strand, the causey foot and a road running on past the reach
     const rooms = new Map([['the-wrack-line', { region: 'crossing' }], ['the-strand', { region: 'crossing' }], ['the-causey-foot', { region: 'road' }]]);
@@ -4260,6 +4260,97 @@ try {
     z.world.mobSpawns.push({ template_id: 'grey-wolf', room_id: 'w1' });
     assert.equal(herds.spawnCounts(z).capOf.get('grey-wolf'), 1);
   });
+  // 2026-12-24: the beat's throwaway work, which filled the memory between cleanings.
+  check('one count serves the timers and the herds, and a kept count never remembers who left', () => {
+    const { z, add } = herdWorld(3, 2);
+    z.regionOf = (r) => r === 'far' ? 'mountain' : 'wood';
+    add('roe-deer', 'w0'); add('roe-deer', 'w1');
+    const stray = [...z.creatures.values()][0]; stray.roomId = 'far';
+    add('grey-wolf', 'w0'); const wolf = [...z.creatures.values()][2]; wolf.marching = true;
+    const s = scheduleArrivals(z, 0);
+    assert.equal(s.alive.get('roe-deer'), 2);
+    assert.equal(s.aliveBand.get('roe-deer').get('wood'), 2, 'a herd counts where it lives');
+    assert.equal(s.timedBand.get('roe-deer').get('wood'), 1, 'a timer counts where it stands');
+    assert.equal(s.timedBand.get('roe-deer').get('mountain'), 1);
+    assert.equal(s.alive.get('grey-wolf'), 1); assert.equal(s.timed.get('grey-wolf') ?? 0, 0, 'the march is on no timer');
+    z.creatures.clear(); add('roe-deer', 'w2');
+    const n = scheduleArrivals(z, 1000);
+    assert.equal(n.alive.get('roe-deer'), 1); assert.equal(n.alive.get('grey-wolf') ?? 0, 0);
+    assert.equal(n.timedBand.get('roe-deer').get('mountain') ?? 0, 0, 'the stray is gone from the mountain');
+    assert.match(readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8'), /if \(n > 0\) here\.add\(band\)/, 'a hunter is only where one is standing now');
+  });
+  check('a room whose tracks have not faded keeps its very list; one that has loses only what faded', () => {
+    const now = 1e12, z = { traces: new Map(), world: { rooms: new Map([['a', { region: 'wood' }], ['b', { region: 'wood' }]]), entryRooms: new Set() }, snowLow: {}, snowUntil: 0, bandOf: () => 'wood', regionOf: () => 'wood', refreshRoomCtx() {} };
+    const fresh = [{ kind: 'track', at: now - 1000 }], mixed = [{ kind: 'track', at: 1 }, { kind: 'track', at: now - 1000 }];
+    z.traces.set('a', fresh); z.traces.set('b', mixed); z.traces.set('c', [{ kind: 'track', at: 1 }]); z.traces.set('d', []);
+    ZoneDO.prototype.pruneTraces.call(z, now);
+    assert.equal(z.traces.get('a'), fresh, 'nothing remade');
+    assert.deepEqual(z.traces.get('b'), [mixed[1]]);
+    assert.ok(!z.traces.has('c') && !z.traces.has('d'));
+  });
+  check('a save lays out only what changed: floor, meta and the seed lists', () => {
+    const rows = new Map(), written = [];
+    const storage = { sql: { exec(q, ...v) {
+      if (/^SELECT k, v FROM sim_kv/.test(q)) return [...rows].map(([k, val]) => ({ k, v: val }));
+      if (/^INSERT INTO sim_kv/.test(q)) { rows.set(v[0], v[1]); written.push(v[0]); return []; }
+      if (/^DELETE FROM sim_kv/.test(q)) { rows.delete(v[0]); return []; }
+      return [];
+    } }, transactionSync(fn) { fn(); } };
+    rows.set('b:meta', JSON.stringify({}));
+    const cache = newCache(), state = loadSim(storage, cache);
+    Object.assign(state, { ground: { r: ['a-stick'] }, traces: { r: [{ kind: 'track', at: 5 }] }, placedSpawns: ['x@r', 'a@r'], seededDens: ['d1'], glut: { wood: 3 }, nextGlutAt: NaN, walked: { p: ['r'] } });
+    saveSim(storage, state, cache);
+    const real = JSON.stringify; let laid = 0;
+    const save = () => { written.length = 0; laid = 0; JSON.stringify = (...a) => { laid++; return real(...a); }; try { saveSim(storage, state, cache); } finally { JSON.stringify = real; } return written.slice(); };
+    assert.deepEqual(save(), []); assert.equal(laid, 0, 'nothing moved, nothing laid out');
+    state.placedSpawns = ['x@r', 'a@r'];
+    assert.deepEqual(save(), []); assert.equal(laid, 0, 'the same list handed over again is the same list');
+    state.traces.r[0].at = 6; assert.deepEqual(save(), ['b:ground:world']);
+    state.glut.wood = 4; assert.deepEqual(save(), ['b:meta']); assert.equal(JSON.parse(rows.get('b:meta')).glut.wood, 4);
+    state.placedSpawns = ['x@r', 'b@r']; assert.deepEqual(save(), ['b:seeded']);
+    assert.deepEqual(JSON.parse(rows.get('b:seeded')).placedSpawns, ['b@r', 'x@r']);
+    const again = newCache(), back = loadSim(storage, again); written.length = 0; saveSim(storage, back, again);
+    assert.deepEqual(written, [], 'a world read back is already saved');
+  });
+  check('a kept route is asked again without being drawn again, and a door or a flood still draws a new one', () => {
+    const e = (room_id, to_room, dir, more = {}) => ({ room_id, to_room, dir, key_item: null, ...more });
+    const exits = new Map([['a', [e('a', 'b', 'e', { key_item: 'k' }), e('a', 'the-low-roof', 's')]], ['the-low-roof', [e('the-low-roof', 'c', 'e')]], ['c', [e('c', 'b', 'n')]], ['b', []]]);
+    const z = new ZoneDO({}, {}), wolf = { templateId: 'grey-wolf' };
+    z.world = { exits, rooms: new Map([...exits.keys()].map((r) => [r, {}])), entryRooms: new Set() };
+    const rows = () => T_routeCacheBytes(z) / 8; // four rooms, two bytes each
+    assert.equal(T_routeDist(z, wolf, 'a', 'b'), 3, 'round by the low way, the door being locked');
+    assert.equal(T_routeDist(z, wolf, 'a', 'nowhere'), Infinity);
+    T_routeDist(z, wolf, 'a', 'c'); assert.equal(rows(), 2); T_routeDist(z, wolf, 'a', 'b'); assert.equal(rows(), 2, 'the same map answers');
+    z.openDoors.add('a:e'); assert.equal(T_routeDist(z, wolf, 'a', 'b'), 1, 'the door is open'); assert.equal(rows(), 1, 'on a new map');
+    z.openDoors.delete('a:e'); z.openDoors.add('x:n'); assert.equal(T_routeDist(z, wolf, 'a', 'b'), 3, 'as many doors open, but not that one');
+    z.events.set('cave-ways', { phase: 'active', data: JSON.stringify({ level: 3, shut: ['the-low-roof'] }) });
+    assert.equal(T_routeDist(z, wolf, 'a', 'b'), Infinity, 'no way through the water');
+    assert.equal(T_routeDist(z, wolf, 'the-low-roof', 'b'), 2, 'but whoever is in it may come out');
+    assert.doesNotMatch(readFileSync(new URL('../src/routes.ts', import.meta.url), 'utf8'), /\.join\(/, 'no label is written out for each question');
+  });
+  check('the floor kept between saves always writes what a floor laid out afresh would', () => {
+    const disk = () => { const rows = new Map(); return { rows, sql: { exec(q, ...v) {
+      if (/^SELECT k, v FROM sim_kv/.test(q)) return [...rows].map(([k, val]) => ({ k, v: val }));
+      if (/^INSERT INTO sim_kv/.test(q)) rows.set(v[0], v[1]);
+      if (/^DELETE FROM sim_kv/.test(q)) rows.delete(v[0]);
+      return [];
+    } }, transactionSync(fn) { fn(); } }; };
+    const kept = disk(), cache = newCache(); kept.rows.set('b:meta', '{}');
+    const state = loadSim(kept, cache), moved = new Set(), tr = (at) => [{ kind: 'track', at }];
+    const shard = (r) => moved.has(r) ? 'road' : r[0] === 'w' ? 'wood' : 'deep';
+    const floors = (d) => Object.fromEntries([...d.rows].filter(([k]) => k.startsWith('b:ground:')).sort(([p], [q]) => p < q ? -1 : 1));
+    const same = (why) => { saveSim(kept, state, cache, shard); const f = disk(); f.rows.set('b:meta', '{}'); const c = newCache(); loadSim(f, c); saveSim(f, state, c, shard); assert.deepEqual(floors(kept), floors(f), why); };
+    Object.assign(state, { ground: { w1: ['a-stick'], d1: ['a-stone'] }, groundCond: { 'a-stick@w1': 3 }, groundTorch: {}, traces: { w2: tr(1), w3: tr(2) } }); same('first');
+    state.traces.w9 = tr(3); same('a room gains tracks'); state.traces.w2.pop(); same('a list emptied where it lies');
+    delete state.groundCond['a-stick@w1']; state.groundTorch.w1 = 9; same('a thing in a room swapped for another');
+    moved.add('w3'); same('a room filed under other ground'); delete state.ground.d1; same('a ground gone bare');
+    state.ground = {}; state.groundTorch = {}; state.traces = {}; same('nothing anywhere'); assert.deepEqual(floors(kept), {});
+    state.ground.w1 = ['a-stick']; same('and back again');
+  });
+  check('the server file goes out small, with its function names', () => {
+    const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
+    assert.match(toml.split(/^\[/m)[0], /^minify = true$/m); assert.doesNotMatch(toml, /keep_names\s*=\s*false/);
+  });
   check('a floor sweep protects original and roaming copies and never doubles pending timers', () => {
     const z = new ZoneDO({}, {});
     z.world = { groundSpawns: [{ item_id: 'torch', room_id: 'gate', regrows: true }] };
@@ -6080,8 +6171,8 @@ try {
   });
   await checkAsync('the herds run through the offline catch-up and are saved with the world (2026-10-25)', async () => {
     const zsrc = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zsrc, /ai\.scheduleArrivals\(this, t\); \}\);\n\s*counted\("herds", \(\) => herds\.tick\(this, t, true\)\)/);
-    assert.match(zsrc, /ai\.scheduleArrivals\(this, now\);\n\s*herds\.tick\(this, now, false\)/);
+    assert.match(zsrc, /standing = ai\.scheduleArrivals\(this, t\); \}\);\n\s*counted\("herds", \(\) => herds\.tick\(this, t, true, standing\)\)/);
+    assert.match(zsrc, /const standing = ai\.scheduleArrivals\(this, now\);\n\s*herds\.tick\(this, now, false, standing\)/);
     let meta;
     const storage = { transactionSync: fn => fn(), sql: { exec(sql, key, value) {
       if (key === 'b:meta' && sql.startsWith('INSERT')) meta = JSON.parse(value);
@@ -9577,7 +9668,7 @@ try {
     put({ wood: 40 }); assert.deepEqual(C.asks(z).map((a) => a.item), ['iron']); put({ wood: 6, iron: 2 }); assert.deepEqual(C.asks(z).map((a) => a.item), ['split-wood']); put({ wood: 120, iron: 24 }, 2); assert.deepEqual(C.asks(z).map((a) => a.item), ['cut-stone']);
     const pelts = () => { z.fenceMats.set(T_gate.shopKey('north', 'leather-offcuts'), { n: 0, at: Date.now() }); T_supply.takeIn(z, 'north', 'wolf-pelt'); return T_gate.matLeft(z, 'north', 'leather-offcuts'); };
     assert.equal(pelts(), 2); put({}); assert.equal(pelts(), 1);
-    const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8'); assert.equal(ai.match(/if \(c\.wild\?\.squat\) continue;/g).length, 3); assert.match(ai, /!c\.asleep \|\| c\.wild\?\.gone\) continue;/, 'a pig is not asleep against one that was stolen');
+    const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8'); assert.equal(ai.match(/if \(c\.wild\?\.squat\) (continue|return false);/g).length, 3); assert.match(ai, /!c\.asleep \|\| c\.wild\?\.gone\) continue;/, 'a pig is not asleep against one that was stolen');
     assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /if \(!town\.regrows\(this, g\.itemId, g\.roomId\)\) return true;/);
   });
   // NINE FAULTS FOUND READING THE SIX PLACES OVER (2026-12-23)
@@ -16127,7 +16218,7 @@ try {
     for (let i = 0; i < 500; i++) { const r = roomIds[i % roomIds.length]; T_routeDist(z1, i % 2 ? wolf : grub, 'the-wet-passage', r); }
     const bytes = T_routeCacheBytes(z1), perRoute = 2 * new Set([...z1.world.rooms.keys(), ...[...z1.world.exits].flatMap(([f, l]) => [f, ...l.map((e) => e.to_room)])]).size;
     assert.ok(bytes > 0 && bytes <= 400 * perRoute, 'at most 400 routes of 2 bytes a room: ' + bytes);
-    assert.match(readFileSync(new URL('../src/routes.ts', import.meta.url), 'utf8'), /dists: Map<string, Int16Array>/, 'a kept route is one small number per room');
+    assert.match(readFileSync(new URL('../src/routes.ts', import.meta.url), 'utf8'), /dists: Map<number, Int16Array>/, 'a kept route is one small number per room');
     assert.equal(T_routeDist(z1, wolf, 'the-wet-passage', goal), d0, 'and the way round counts the same after');
     // THE SEARCH BY ROOM NUMBERS (2026-12-24) counts what a plain walk by names counts, wet and dry.
     {
@@ -17970,7 +18061,7 @@ try {
     assert.ok(vs.includes("floorstamp.lay(z, itemId, session.roomId, {"), 'a drop lays its own');
     assert.ok(zs.includes("floorstamp.lay(this, c.itemId, fell, {"), 'so does every piece spilled at a death');
     assert.ok(zs.includes("for (const u of [...floorstamp.under(this, itemId, roomId)]) {"), 'the copies underneath rust too');
-    assert.ok(ss.includes("if (st && st.length) b.s = sortedRecord(st);"), 'and the copies underneath are saved with the room');
+    assert.ok(ss.includes("stacks.forEach((v, id) => { at(id).s = sortedRecord(v); });"), 'and the copies underneath are saved with the room');
   });
   check("the whetstone never mends the hammerstone or a lantern (B27, 2026-12-11)", () => {
     const src = readFileSync(join(root, "gate.ts"), 'utf8');
