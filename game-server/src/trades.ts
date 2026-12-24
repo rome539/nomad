@@ -17,6 +17,7 @@ import { shopOf } from "./gate";
 import * as unthank from "./unthank";
 import { NEW_IDS } from "./new-folk";
 import * as bridge from "./bridge";
+import * as bridgeHold from "./bridge-hold";
 import * as town from "./town";
 
 const ALEWIFE = "the-alewife", SKINNER = "the-skinner", WRIGHT = "the-wright";
@@ -159,7 +160,7 @@ export async function job(z: ZoneDO, s: Session, arg: string, now = Date.now()):
   if (boards && arg.trim() && !/^(list|here|all)$/i.test(arg.trim())) { z.send(s, await jobs.cmdJob(z, s, arg, true)); unthank.speak(z, here.find((id) => id !== SKINNER && id !== WRIGHT)!, s, now); return true; }
   const lines: string[] = [];
   if (here.includes(SKINNER)) lines.push(...skinLines(z, s, now));
-  if (here.includes(WRIGHT)) lines.push(bridge.wants(z), town.wants(z));
+  if (here.includes(WRIGHT)) lines.push(...(bridgeHold.grudge(z, s.pubkey) ? [`The wright does not put down what she is doing. "Ten bundles of wood, for the town," she says, "is what it costs to be spoken to." (${bridgeHold.grudge(z, s.pubkey)} to give yet: give wood)`] : [bridge.wants(z), town.wants(z)]));
   if (boards) lines.push(await jobs.cmdJob(z, s, "", true));
   z.send(s, lines.join("\n"));
   unthank.speak(z, here[0], s, now); // ...and the buttons with it

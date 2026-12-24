@@ -38,6 +38,11 @@ footing block taken out on 2026-11-05. `scene-art.md` covers wiring a finished p
   never add a staged footing or apron line to a redo. If a redo has no room for
   creatures, reword its near ground the natural way described below.
 - **A room that makes creatures look small** (2026-12-05, the diggers' camp): opening the chamber out was not enough; the hearth stones, firewood and bedding still came out huge and near. Say the room's things are seen from across the floor, stand well back and are SMALL WITH DISTANCE ("a little ring of fist-sized stones", "Nothing large or close to the camera"); for built walls, give the stone a size ("each no bigger than a loaf of bread").
+- **An indoor room comes out cramped, or then as big as a barn** (2026-12-23, Unthank): paces do not steer it (a true 9 by 7 came
+  out small, "15 paces, small with distance" came out a hall). Size it by the PICTURE, to agree with the STAGE LOCK's man: the far
+  wall seen corner to corner at about a third of the picture's width and a quarter of its height, a man against it an eighth of the
+  height, furniture sized to him, ceiling twice a man, nothing in the near half ("HOW BIG IT LOOKS"). Only what is truly big (a
+  barn, a hall, the Shared House, the lofts, a gate, the mine) gets paces by the dozen and things small with distance.
 - **Day prompts drop three lines** (2026-11-25): "Do not downscale or upscale from a
   higher-resolution painting.", "Pixel density must be identical in every asset." and
   "; anything living is composited in later onto the near ground" (the NOTHING ALIVE

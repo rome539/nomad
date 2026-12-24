@@ -2,10 +2,11 @@ import * as gaze from "./gaze";
 import * as notBone from "./not-bone";
 import * as unthank from "./unthank";
 import * as tollmen from "./tollmen";
+import * as bridgeHold from "./bridge-hold";
 import * as goodleave from "./goodleave";
 import * as wildPlaces from "./wild-places";
 import { ALDERMAN } from "./goodleave-life";
-import { HUNTSMAN } from "./places-life";
+import { GREY_DAM, HUNTSMAN } from "./places-life";
 import { FED_APART, WORKS_FEEDS } from "./works-life";
 import { BRIDGE_HOLDER } from "./north-life";
 import { manHuntsAt, bornManHunter } from "./manhunter";
@@ -71,7 +72,7 @@ import {
   PREYS_ON, PACK_PREY, PREDATION_ODDS, STARVE_HUNTERS, SMALL_HUNTERS, ECO_LINES, ECO_SLOWEST, CARRION_ROOMS, HUNTS_NOT_CARRION,
   SUMMIT_BOSS, SUMMIT_BOSSES, DRAKE_ROUSED_MS, DRAKE_WINDUP_MS, DRAKE_BREATH_EVERY_MS, DRAKE_BREATH_MIN, DRAKE_BREATH_MAX,
   DRAKE_AIR_MS, DRAKE_AIR_EVERY_MS, DRAKE_AIR_AT, DRAKE_DIVE_MIN, DRAKE_DIVE_MAX, ARMOR_K,
-  DRAKE_RANGE, DRAKE_TURN_MIN, DRAKE_PREY_MIN_HP, DRAKE_OVER, DRAKE_HUNT_WAIT_MS, DRAKE_HUNGER_MULT, SLOW_EATERS, DRAKE_AFIELD_MS, DRAKE_HOME_LEG_MS, LIVING_PEOPLE,
+  DRAKE_RANGE, DRAKE_NORTH, DRAKE_NORTH_ODDS, DRAKE_FLIES, drakeRoute, drakeSky, drakeStands, DRAKE_TURN_MIN, DRAKE_PREY_MIN_HP, DRAKE_OVER, DRAKE_HUNT_WAIT_MS, DRAKE_HUNGER_MULT, SLOW_EATERS, DRAKE_AFIELD_MS, DRAKE_HOME_LEG_MS, LIVING_PEOPLE,
   STANCE, WOUNDED_FRACTION, WOUNDED_DMG_MULT, DEEP_HEART, KINGS_ROOMS_DEEP,
   WARY_BOLT_ODDS, SCAVENGER_HEAL, bodyOf, CORPSE_TRACES, DEN_MOVES, CROWS, CROW_ROUSE_RADIUS, CROW_CALL_ODDS, KILL_TAKERS, KILL_FRESH_MS, MOBBED_OWLS, OWL_MOB_REARM_MS, NOISE_COVER, CAVE_DWELLERS, DEFENDS_CAVE, HUNTS_WHEN_HUNGRY, CAVE_HOLD_MIN_MS, CAVE_HOLD_MAX_MS, DIRE_ROUSE_MS, HOLLOW, CORRODERS, LISTENERS, LURKERS, ROOTED, PROVISIONED, DROWNERS, VERMIN, FORAGE_ROOMS, FORAGE_HEAL, FORAGE_RAIN_MULT, MAST_FORAGE_MULT, WRACK_FORAGE_MULT, GRAZERS, MOB_TRAIT_ODDS, MOB_BAD_SHARE, FLIGHT_BATS, NOT_UNDERGROUND, MOB_ARMOR_TOP, MOB_TRAIT_HP, MOB_TRAIT_DMG, MOB_BRINE_SLOW_MULT, MOB_TRAIT_TELL, MOB_TRAITS, MOB_HELD_RECHECK_MS, MOB_STARVELING_MULT, MOB_BONE_CRACKER_MULT, MOB_BOLTHOLE_MULT, MOB_HALFBLIND_MULT,
   HEARTH_DRAW_EVERY_MS, HEARTH_DRAW_ODDS,
@@ -1751,7 +1752,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     }
     // THE DRAKE DOWN FROM THE SKY keeps to the country it landed in (rome, 2026-12-05).
     if (mode === "wander" && drakeAfield(creature) !== undefined) {
-      const here = exits.filter((e) => z.regionOf(e.to_room) === z.regionOf(creature.roomId) && OUTDOOR_ROOMS.has(e.to_room));
+      const here = exits.filter((e) => z.regionOf(e.to_room) === z.regionOf(creature.roomId) && OUTDOOR_ROOMS.has(e.to_room) && drakeStands(e.to_room));
       if (here.length) exits = here;
     }
     if (mode === "wander" && !CAVE_WALKERS.has(tmpl.id) && !whiteroe.roams(creature) && creature.home && (!bossStands(tmpl) || drakeAfield(creature) !== undefined) && !patrolRoute(tmpl.id, creature.home) && creature.drift === undefined && !chaseTo) {
@@ -4227,7 +4228,7 @@ export function drill(z: ZoneDO, creature: Creature, now: number): void {
     void now;
     // a habit that needs the sun out waits for it (SUN_LINES, 2026-11-11)
     const lines = WITNESSED_LINES[creature.templateId]?.filter((l) => (!SUN_LINES.has(l) || events.sunOut(z, creature.roomId)) && pairHere(z, creature, l));
-    if (!lines?.length || creature.asleep || creature.target) return;
+    if (!lines?.length || creature.asleep || creature.target || bridgeHold.busy(z, creature)) return;
     if (!playerPresent(z, creature.roomId)) return;
     if (!chance(WITNESSED_ODDS)) return;
     z.roomFeed(creature.roomId, pick(lines), undefined, false, "amb");
@@ -4252,7 +4253,7 @@ export function drill(z: ZoneDO, creature: Creature, now: number): void {
     return pick(lines).replace("{A}", cap(tmpl.name));
   }
   export function mobPresence(z: ZoneDO, creature: Creature, now: number): void {
-    if (creature.asleep || creature.target || creature.hidden || creature.heldBy || creature.holding || creature.rouseAt) return;
+    if (creature.asleep || creature.target || creature.hidden || creature.heldBy || creature.holding || creature.rouseAt || bridgeHold.busy(z, creature)) return;
     if ((creature.eatingUntil ?? 0) > now) return;
     if (!playerPresent(z, creature.roomId)) return;
     if (!chance(PRESENCE_ODDS)) return;
@@ -5071,7 +5072,7 @@ function drakeDrag(z: ZoneDO, capsBand: Map<string, Map<string, number>>, aliveB
   let held = 0, room = 0;
   for (const [line, byBand] of capsBand) {
     if (LIVING_PEOPLE.has(line) || !drakeEats(z, line, false)) continue;
-    for (const band of DRAKE_RANGE) {
+    for (const band of DRAKE_FLIES) {
       const cap_ = byBand.get(band) ?? 0;
       if (!cap_) continue;
       room += cap_;
@@ -5212,6 +5213,8 @@ export function applyArrivals(z: ZoneDO, now: number, silent: boolean): void {
       // stalls a single-threaded world.
       tallies();
       if ((standing!.get(templateId) ?? 0) >= (capOf!.get(templateId) ?? 0)) continue;
+      const taken = templateId === BRIDGE_HOLDER && bridgeHold.held(z); // somebody else has his bridge: he comes up the road for it (bridge-hold.ts)
+      if (taken && !bridgeHold.mayCome(z)) { z.arrivals.set(templateId, now + 5 * 60_000); continue; }
       // Migrants respect the threshold too: nothing ordinary arrives AT a
       // gate (same rule as wandering), or a rat could materialize on top
       // of a respawn. Boss homes are wherever they are.
@@ -5273,7 +5276,7 @@ export function applyArrivals(z: ZoneDO, now: number, silent: boolean): void {
         homes = places;
       }
       let home = homes[randInt(0, Math.max(0, homes.length - 1))] ?? world.entryRoom;
-      const creature = mintCreature(z, baseTmpl, home, now);
+      const creature = mintCreature(z, baseTmpl, home, now, taken ? bridgeHold.COMES_FROM : undefined);
       markArrived(creature, now); // come onto the map: seen before it is rushed
       const tmpl = world.mobTemplates.get(creature.templateId)!;
       const roomId = creature.roomId;
@@ -5290,8 +5293,9 @@ export function applyArrivals(z: ZoneDO, now: number, silent: boolean): void {
         b.set(z.regionOf(home), (b.get(z.regionOf(home)) ?? 0) + 1);
       }
       if (tmpl.id === BRIDGE_HOLDER) {
-        tollmen.cameBack(z, now);
-        if (!silent) z.roomFeedBands(new Set(["north"]), "Down at the river somebody is knocking a post in, and somebody else laughs. The bridge has a holder again.", undefined, false, "thud");
+        tollmen.cameBack(z, now, taken ? bridgeHold.COMES_FROM : undefined);
+        if (taken) bridgeHold.setsOut(z);
+        else if (!silent) z.roomFeedBands(new Set(["north"]), "Down at the river somebody is knocking a post in, and somebody else laughs. The bridge has a holder again.", undefined, false, "thud");
         z.refreshRoomCtx(roomId);
       } else if (tmpl.id === HUNTSMAN) {
         if (!silent) z.roomFeedBands(new Set(["north"]), "Somebody under the trees tries a horn, twice, to see whether it still blows. It does.", undefined, false, "thud");
@@ -5514,7 +5518,7 @@ export function airborne(creature: Creature, now = Date.now()): boolean {
 function skySight(z: ZoneDO, band: string, text: string, except?: string): void {
   for (const s of z.sessions.values()) {
     if (s.roomId === except) continue;
-    if (z.regionOf(s.roomId) !== band || !OUTDOOR_ROOMS.has(s.roomId)) continue;
+    if (drakeSky(z.regionOf(s.roomId)) !== band || !OUTDOOR_ROOMS.has(s.roomId)) continue;
     if (z.outOfWorld(s) || z.shelteredInDen(s.pubkey)) continue;
     z.send(s, text, "evt");
   }
@@ -5537,7 +5541,7 @@ function stoopTarget(z: ZoneDO, band: string, manEater = false): Creature | null
   const found: Creature[] = [];
   for (const c of z.creatures.values()) {
     if (c.aloft !== undefined || c.hidden || c.heldBy) continue;
-    if (z.regionOf(c.roomId) !== band || !OUTDOOR_ROOMS.has(c.roomId)) continue;
+    if (z.regionOf(c.roomId) !== band || !OUTDOOR_ROOMS.has(c.roomId) || !drakeStands(c.roomId)) continue;
     if (drakeEats(z, c.templateId, manEater)) found.push(c);
   }
   return found.length ? found[randInt(0, found.length - 1)] : null;
@@ -5549,6 +5553,7 @@ function drakeEats(z: ZoneDO, templateId: string, manEater: boolean): boolean {
   if (!t || t.is_boss) return false;
   if (LIVING_PEOPLE.has(templateId)) return manEater; // a man-eater takes people too
   if (t.max_hp < DRAKE_PREY_MIN_HP) return false;
+  if (templateId === GREY_DAM || wildPlaces.ownBusiness(templateId)) return false; // the north's one-of-a-kinds, whose end is somebody's doing: the tall stag is hunted, not picked up
   const fam = mobFamily(t);
   return !!fam && fam !== "hollow" && fam !== "drowner";
 }
@@ -5672,8 +5677,8 @@ export function drakePassage(z: ZoneDO, now: number): void {
     if (events.phaseOf(z, "shadow") !== "active" || !able) continue;
     const until = events.shadowUntil(z);
     if (until <= now + 60_000) continue; // not enough arc left to make the trip
-    const turn = randInt(DRAKE_TURN_MIN, DRAKE_RANGE.length - 1);
-    const out = DRAKE_RANGE.slice(0, turn + 1);
+    const north = !!world.rooms && chance(DRAKE_NORTH_ODDS) && [...world.rooms.values()].some((r) => r.region === "north");
+    const out = north ? [...DRAKE_NORTH] : DRAKE_RANGE.slice(0, randInt(DRAKE_TURN_MIN, DRAKE_RANGE.length - 1) + 1);
     creature.flightPlan = [...out, ...out.slice(0, -1).reverse()];
     creature.flightIdx = 0;
     drakeNote(z, creature, `took off from ${placeOf(z, creature.roomId)} to hunt, out as far as the ${out[out.length - 1]}`, now);
@@ -5778,10 +5783,10 @@ export function drakeBreaksOff(z: ZoneDO, creature: Creature, tmpl: MobTemplate,
 function drakeGoesHome(z: ZoneDO, creature: Creature, tmpl: MobTemplate, now: number, hurt = false): void {
   const from = creature.roomId;
   const band = z.regionOf(from);
-  const at = DRAKE_RANGE.indexOf(band);
+  const route = drakeRoute(band), at = route.indexOf(band);
   const downMin = creature.awayUntil !== undefined ? Math.round((now - (creature.awayUntil - DRAKE_AFIELD_MS)) / 60_000) : undefined;
   DRAKE_HELD.delete(creature);
-  const plan = at > 0 ? DRAKE_RANGE.slice(0, at + 1).reverse() : [band, DRAKE_RANGE[0]];
+  const plan = at > 0 ? route.slice(0, at + 1).reverse() : [band, DRAKE_RANGE[0]];
   creature.awayUntil = undefined;
   creature.awayAt = undefined;
   creature.homeward = true;

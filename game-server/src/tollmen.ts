@@ -16,6 +16,9 @@
 // to the East Bar, and back. He asks the toll of anybody he meets, and out there nobody is
 // barred: you can always walk away from him.
 //
+// THE BRIDGE MAY BE SOMEBODY ELSE'S (bridge-hold.ts): the town's, or a nomad's, with men of
+// their own at the post. Those are no men of his, and `his` is how the two are told apart.
+//
 // What he has taken, and who has paid, is saved in the events map under "toll".
 import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
@@ -24,11 +27,12 @@ import { hasTrait } from "./world";
 import { cap } from "./zone-util";
 import { chance, randInt } from "./rng";
 import { RARITY_RANK, SLICK_SEIZE_MULT } from "./zone-data";
-import { BRIDGE_HOLDER, BRIDGE_ROOMS, HOOKMEN, TOLL_POST } from "./north-life";
+import { BRIDGE_HOLDER, BRIDGE_ROOMS, HOOKMEN, TOLL_POST, TOWN_MAN } from "./north-life";
 import { mintCreature, remembers } from "./ai";
 import * as floorstamp from "./floorstamp";
 import * as settle from "./settle";
 import * as bridge from "./bridge";
+import * as hold from "./bridge-hold";
 import { stepTo } from "./goodleave";
 
 const HOOKS = new Set(HOOKMEN);
@@ -36,7 +40,7 @@ const POST_MEN = 2;
 const NOTICE_MS = 1_500;               // you have to have stopped before anybody speaks
 const WAIT_MS = 45_000;                // how long he waits to be paid
 const NUDGE_MS = 25_000;               // ...and when he says so
-const PAID_MS = 60 * 60_000;           // a crossing not finished in this is another crossing
+export const PAID_MS = 60 * 60_000;           // a crossing not finished in this is another crossing
 const STRIDE_MS: [number, number] = [10_000, 15_000]; // between one room of the road and the next, on his walk
 const BOX_CAP = 40;                    // the oldest things in the box go first: he has sold them
 export const GUARDED_MULT = 0.5;
@@ -66,10 +70,14 @@ function keep(z: ZoneDO, b: Book): void {
   z.markSimDirty();
 }
 
-export const isTollman = (id: string): boolean => id === BRIDGE_HOLDER || HOOKS.has(id);
+export const isTollman = (id: string): boolean => id === BRIDGE_HOLDER || id === TOWN_MAN || HOOKS.has(id);
+/** How many of them there are where he is, in words: he may have lost a man, or have a third. */
+export const party = (z: ZoneDO, h: Creature): string => ["he goes", "the two of them go", "the three of them go", "the four of them go"][menIn(z, h.roomId, h).length] ?? "they all go";
+export const alone = (z: ZoneDO, h: Creature): boolean => !menIn(z, h.roomId, h).length;
+const his = (c: Creature): boolean => hold.sideOf(c) === "his";
 const ours = isTollman;
 const menIn = (z: ZoneDO, room: string, but?: Creature): Creature[] =>
-  z.creaturesInRoom(room).filter((c) => c !== but && c.hp > 0 && HOOKS.has(c.templateId));
+  z.creaturesInRoom(room).filter((c) => c !== but && c.hp > 0 && HOOKS.has(c.templateId) && his(c));
 /** The Bridge-Holder, alive. While he is, the bridge is his. */
 export function holder(z: ZoneDO): Creature | undefined {
   for (const c of z.creatures.values()) if (c.templateId === BRIDGE_HOLDER && c.hp > 0) return c;
@@ -81,10 +89,10 @@ export function atPost(c: Creature): boolean { return ours(c.templateId) && c.ho
 
 // ---- the walk --------------------------------------------------------------------------
 const walks = (z: ZoneDO): boolean => z.events?.get("tollwalk")?.phase === "active";
-const postMen = (z: ZoneDO): Creature[] => [...z.creatures.values()].filter((c) => HOOKS.has(c.templateId) && c.home === TOLL_POST && c.hp > 0);
+const postMen = (z: ZoneDO): Creature[] => [...z.creatures.values()].filter((c) => HOOKS.has(c.templateId) && his(c) && c.home === TOLL_POST && c.hp > 0);
 /** Standing at the bridge, or on the walk with him: they go nowhere of their own accord. */
 export function holds(z: ZoneDO, c: Creature): boolean {
-  return atPost(c) || (ours(c.templateId) && c.home === TOLL_POST && walks(z) && !!holder(z));
+  return atPost(c) || (ours(c.templateId) && his(c) && c.home === TOLL_POST && (walks(z) || hold.held(z) || hold.homing(z)) && !!holder(z));
 }
 /** A stride of the walk. True once he is there, with whoever is still beside him. He waits
  *  for a man behind, for anybody he has asked, and for the end of any fight. */
@@ -124,17 +132,19 @@ export function goHome(z: ZoneDO, h: Creature): boolean {
   return true;
 }
 
-function paid(z: ZoneDO, pubkey: string, now = Date.now()): boolean { return (book(z).paid[pubkey] ?? 0) > now; }
-function setPaid(z: ZoneDO, pubkey: string, until: number | null, now = Date.now()): void {
+export function paid(z: ZoneDO, pubkey: string, now = Date.now()): boolean { return (book(z).paid[pubkey] ?? 0) > now; }
+export function setPaid(z: ZoneDO, pubkey: string, until: number | null, now = Date.now()): void {
   const b = book(z);
+  if (until !== null) st(z).asked.delete(pubkey); // let by, however it came about: he is not waiting on this one any more
   if (until === null && !(pubkey in b.paid)) return;
   b.paid = Object.fromEntries(Object.entries(b.paid).filter(([k, t]) => t > now && k !== pubkey));
   if (until !== null) b.paid[pubkey] = until;
   keep(z, b);
 }
+export const clearPaid = (z: ZoneDO): void => { const b = book(z); if (Object.keys(b.paid).length) keep(z, { ...b, paid: {} }); };
 /** Somebody who has paid is let alone at the bridge, and wherever he is, whatever a man there remembers. */
 export function spares(z: ZoneDO, c: Creature, s: Session): boolean {
-  return ours(c.templateId) && (BRIDGE_ROOMS.has(c.roomId) || !!holderIn(z, c.roomId)) && paid(z, s.pubkey);
+  return hold.spares(z, c, s) || ours(c.templateId) && (BRIDGE_ROOMS.has(c.roomId) || !!holderIn(z, c.roomId)) && paid(z, s.pubkey);
 }
 
 // ---- the toll -----------------------------------------------------------------------
@@ -147,6 +157,10 @@ function wants(z: ZoneDO, s: Session): CarriedItem | undefined {
 const thing = (z: ZoneDO, c: CarriedItem): string => z.gearName(c.itemId);
 
 function ask(z: ZoneDO, h: Creature, s: Session, now: number): void {
+  if (hold.friend(z, s.pubkey)) {
+    setPaid(z, s.pubkey, now + PAID_MS, now);
+    return z.send(s, "The Bridge-Holder looks at you, and at what you have on you, and moves his pole out of the way. \"That's one of mine,\" he says.");
+  }
   const want = wants(z, s);
   if (!want) {
     setPaid(z, s.pubkey, now + PAID_MS, now);
@@ -155,7 +169,7 @@ function ask(z: ZoneDO, h: Creature, s: Session, now: number): void {
   }
   st(z).asked.set(s.pubkey, { row: want.rowId, at: now });
   if (h.roomId !== TOLL_POST) {
-    z.send(s, `The Bridge-Holder stops, and the other two stop. "I've saved you the walk," he says, and points at ${thing(z, want)}. "Toll. That. Same as if you'd come to me."`, "evt");
+    z.send(s, `The Bridge-Holder stops${alone(z, h) ? "" : ", and his men stop"}. "I've saved you the walk," he says, and points at ${thing(z, want)}. "Toll. That. Same as if you'd come to me."`, "evt");
     z.roomFeed(h.roomId, `The Bridge-Holder stops in front of ${s.name} and holds out his hand.`, s.pubkey, false);
     return z.sendCtx(s);
   }
@@ -171,6 +185,7 @@ export function owes(z: ZoneDO, s: Session): boolean {
 /** `pay`, in front of him. True when it was his to answer. */
 export async function pay(z: ZoneDO, s: Session, now = Date.now()): Promise<boolean> {
   const h = holderIn(z, s.roomId), a = st(z).asked.get(s.pubkey);
+  if (h?.target === s.pubkey) { z.send(s, "It has gone past that."); return true; }
   if (!h || h.target) return false;
   if (!a) { // nothing asked: he asks now, or there is nothing to pay
     if (paid(z, s.pubkey, now)) z.send(s, `"You're square," says the Bridge-Holder.`);
@@ -208,12 +223,12 @@ function turnOn(z: ZoneDO, h: Creature, s: Session, line: string): void {
   if (!s.target) s.target = h.id;
   z.send(s, line, "dmgin");
   z.roomFeed(h.roomId, `The Bridge-Holder goes for ${s.name}.`, s.pubkey, false);
-  joinIn(z, h.roomId, s);
+  joinIn(z, h.roomId, s, "his");
   z.refreshRoomCtx(h.roomId);
 }
-function joinIn(z: ZoneDO, room: string, s: Session): void {
+export function joinIn(z: ZoneDO, room: string, s: Session, side: ReturnType<typeof hold.sideOf>): void {
   for (const c of z.creaturesInRoom(room)) {
-    if (!ours(c.templateId) || c.hp <= 0 || c.target || c.stunned) continue;
+    if (!ours(c.templateId) || c.hp <= 0 || c.target || c.stunned || hold.sideOf(c) !== side) continue;
     c.target = s.pubkey;
   }
 }
@@ -221,6 +236,8 @@ function joinIn(z: ZoneDO, room: string, s: Session): void {
 /** Leaving his end by any way but the one you came in by. True when he stops you. */
 export function bars(z: ZoneDO, s: Session, to: string, now = Date.now()): boolean {
   if (s.roomId !== TOLL_POST) return false;
+  const theirs = hold.bars(z, s, to, st(z).from.get(s.pubkey), now); // the bridge is somebody else's
+  if (theirs !== undefined) return theirs;
   const h = holderIn(z, s.roomId);
   if (!h || h.target || st(z).from.get(s.pubkey) === to || paid(z, s.pubkey, now)) return false;
   if (!st(z).asked.has(s.pubkey) && !remembers(z, h, s.pubkey, now)) {
@@ -235,12 +252,13 @@ export function bars(z: ZoneDO, s: Session, to: string, now = Date.now()): boole
 export function walked(z: ZoneDO, s: Session, from: string): void {
   const t = st(z);
   t.asked.delete(s.pubkey);
+  hold.walked(z, s);
   if (s.roomId === TOLL_POST) t.from.set(s.pubkey, from); else t.from.delete(s.pubkey);
   if (BRIDGE_ROOMS.has(from) && !BRIDGE_ROOMS.has(s.roomId)) setPaid(z, s.pubkey, null); // over and off: that crossing is done
 }
 
 // ---- every beat -----------------------------------------------------------------------
-const present = (z: ZoneDO, room: string, now: number): Session[] => [...z.sessions.values()].filter((s) =>
+export const present = (z: ZoneDO, room: string, now: number): Session[] => [...z.sessions.values()].filter((s) =>
   s.roomId === room && s.hp > 0 && z.reachable(s) && !z.outOfWorld(s) && now - (s.movedAt ?? 0) >= NOTICE_MS);
 
 export function tick(z: ZoneDO, c: Creature, now: number): void {
@@ -250,11 +268,13 @@ export function tick(z: ZoneDO, c: Creature, now: number): void {
     if (s && s.roomId === c.roomId && s.hp > 0) {
       st(z).asked.delete(s.pubkey);
       if (BRIDGE_ROOMS.has(c.roomId) || holderIn(z, c.roomId)) setPaid(z, s.pubkey, null, now);
-      joinIn(z, c.roomId, s);
+      joinIn(z, c.roomId, s, hold.sideOf(c));
+      if (!his(c) && s.target === c.id) hold.struck(z, c, s, now);
     }
     return;
   }
   c.standHp = undefined; // that fight is over
+  if (!his(c)) return hold.guardTick(z, c, now);
   if (c.templateId === BRIDGE_HOLDER) return holderTick(z, c, now);
   if (holderIn(z, c.roomId)) return;               // they wait on his word
   if (!menIn(z, c.roomId, c).length) return;       // alone he starts nothing
@@ -264,12 +284,13 @@ export function tick(z: ZoneDO, c: Creature, now: number): void {
   if (!s.target) s.target = c.id;
   z.send(s, `${cap(nameOf(z, c))} looks across at the other one, and they come at you from two sides with the poles down.`, "dmgin");
   z.roomFeed(c.roomId, `${cap(nameOf(z, c))} goes for ${s.name}.`, s.pubkey, false);
-  joinIn(z, c.roomId, s);
+  joinIn(z, c.roomId, s, "his");
   z.refreshRoomCtx(c.roomId);
 }
 const nameOf = (z: ZoneDO, c: Creature): string => z.world!.mobTemplates.get(c.templateId)?.name ?? "a man";
 
 function holderTick(z: ZoneDO, h: Creature, now: number): void {
+  if (hold.contested(z)) return; // he has not come to be paid (bridge-hold.ts)
   const t = st(z);
   for (const pk of t.asked.keys()) if (z.sessions.get(pk)?.roomId !== h.roomId) t.asked.delete(pk);
   // the fight long over and his two men beside him again: he is as he was
@@ -330,7 +351,7 @@ export function hurt(z: ZoneDO, c: Creature, tmpl: MobTemplate, dmg: number): vo
 
 /** Struck, with nobody beside him and others of them living: he steps back toward them. */
 export function givesGround(z: ZoneDO, c: Creature): boolean {
-  if (!HOOKS.has(c.templateId)) return false;
+  if (!HOOKS.has(c.templateId) || !his(c)) return false; // a nomad's men are paid to stand
   const was = c.standHp;
   c.standHp = c.hp;
   if (was === undefined ? c.hp >= (z.world!.mobTemplates.get(c.templateId)?.max_hp ?? c.hp) : c.hp >= was) return false; // nothing landed on him since
@@ -341,7 +362,7 @@ export function backing(c: Creature): boolean { return HOOKS.has(c.templateId) &
 function towards(z: ZoneDO, c: Creature): string | undefined {
   let best: string | undefined, d = Infinity;
   for (const o of z.creatures.values()) {
-    if (o === c || o.hp <= 0 || !ours(o.templateId)) continue;
+    if (o === c || o.hp <= 0 || !ours(o.templateId) || !his(o)) continue;
     const n = z.roomDist(c.roomId, o.roomId);
     if (n === 0) return undefined; // not alone
     if (n < d) { d = n; best = o.roomId; }
@@ -359,7 +380,11 @@ export function towardMen(z: ZoneDO, c: Creature, exits: Exit[]): Exit[] {
 
 // ---- falling, and coming back ------------------------------------------------------------
 /** One of them is dead. */
-export function fell(z: ZoneDO, c: Creature): void {
+export function fell(z: ZoneDO, c: Creature, killer?: Session): void {
+  if (!his(c)) { // down at one blow, he is struck all the same, and the other one has seen it
+    if (killer) { hold.struck(z, c, killer, Date.now()); if (killer.roomId === c.roomId) joinIn(z, c.roomId, killer, hold.sideOf(c)); }
+    return hold.manDown(z);
+  }
   if (HOOKS.has(c.templateId)) {
     const h = holderIn(z, c.roomId);
     if (!h) return;
@@ -370,6 +395,7 @@ export function fell(z: ZoneDO, c: Creature): void {
     return;
   }
   if (c.templateId !== BRIDGE_HOLDER) return;
+  hold.holderFell(z);
   const t = st(z), { box } = book(z);
   t.asked.clear();
   t.told.clear();
@@ -393,16 +419,16 @@ export function openHomes(z: ZoneDO, line: string, homes: string[]): string[] | 
   if (!HOOKS.has(line)) return null;
   const held = !!holder(z), rows = new Map<string, number>(), at = new Map<string, number>();
   for (const h of homes) rows.set(h, (rows.get(h) ?? 0) + 1);
-  for (const c of z.creatures.values()) if (HOOKS.has(c.templateId) && c.home) at.set(c.home, (at.get(c.home) ?? 0) + 1);
+  for (const c of z.creatures.values()) if (HOOKS.has(c.templateId) && c.home && !c.wild?.squat) at.set(c.home, (at.get(c.home) ?? 0) + 1);
   return [...rows.keys()].filter((h) => (h !== TOLL_POST || held) && (at.get(h) ?? 0) < rows.get(h)!);
 }
 /** He has come back to the bridge, and brought new men for the ones he lost there. */
-export function cameBack(z: ZoneDO, now: number): void {
+export function cameBack(z: ZoneDO, now: number, at = TOLL_POST): void {
   const tmpl = z.world!.mobTemplates.get("hookman");
   if (!tmpl) return;
-  let men = [...z.creatures.values()].filter((c) => HOOKS.has(c.templateId) && c.home === TOLL_POST).length;
+  let men = [...z.creatures.values()].filter((c) => HOOKS.has(c.templateId) && c.home === TOLL_POST && his(c)).length;
   for (; men < POST_MEN; men++) {
-    const c = mintCreature(z, tmpl, TOLL_POST, now, TOLL_POST, true);
+    const c = mintCreature(z, tmpl, TOLL_POST, now, at, true);
     c.nextWanderAt = now + randInt(4_000, 15_000);
   }
 }

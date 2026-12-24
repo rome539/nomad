@@ -4048,7 +4048,7 @@ var VOICE_FAMILY = {
   bear: "the-baited-bear the-chain-breaker brown-bear",
   hare: "mountain-hare snow-hare rabbit long-hare",
   sloth: "wood-sloth",
-  human: "cutthroat cutpurse footpad wayman strand-thief the-wrecker the-chainman the-bellfounder the-butter-wife the-milker the-herd the-one-who-stayed road-carrier hookman the-old-hookman the-bridge-holder reiver",
+  human: "cutthroat cutpurse footpad wayman strand-thief the-wrecker the-chainman the-bellfounder the-butter-wife the-milker the-herd the-one-who-stayed road-carrier unthank-man hookman the-old-hookman the-bridge-holder reiver",
   mason: "the-bridge-mason",
   drover: "the-drover",
   eelcutter: "the-eel-cutter",

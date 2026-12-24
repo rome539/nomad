@@ -128,6 +128,7 @@ import * as wanderer from "./wanderer";
 import * as unthank from "./unthank";
 import * as trades from "./trades";
 import * as bridge from "./bridge";
+import * as bridgeHold from "./bridge-hold";
 import * as town from "./town";
 import * as tollmen from "./tollmen";
 import * as goodleave from "./goodleave";
@@ -195,7 +196,7 @@ import { FORGE_STOCK, SMELTS,
   LB_GENRES, LB_BOSS_PTS, LB_PVP_PTS, LB_ACCOUNT_PTS, LB_CHART_PTS,
   TRAIT_POOL, TRAIT_ROLL_ODDS, KEEN_BARE_BLEED_ODDS, WEAPON_CLASS_TRAIT, TRAIT_MATERIAL, materialOf, traitAdj, traitTell, playerBleedOdds,
   poseAtRoom, GUARD_SPOIL_ODDS, GUARD_SPOIL,
-  STARVING_AT, WHITE_ROE, WALKING_DEAD, FEVER_RAT, bossStands, DARK_ROOMS, seesArt, ART_ROOMS, OUTDOOR_ROOMS, OUTDOOR_REGIONS, INDOOR_ROOMS, ROOF_SHOWS_OUTSIDE, CAVE_MOUTHS, MOUTH_WEATHER, FORAGE_ROOMS, FORAGE_REGIONS, FORTRESS_BANDS, SURFACE_BANDS, MOUNTAIN_HEARD_BANDS, DARK_TOUCH, PATROLS, CURE_RECIPES, COOK_RECIPES, SMOKEHOUSE_ROOM, FOOD_KEEPS, SCRAP_ID, SMELT_SCRAP_PER_IRON,
+  STARVING_AT, WHITE_ROE, WALKING_DEAD, FEVER_RAT, bossStands, drakeSky, DARK_ROOMS, seesArt, ART_ROOMS, OUTDOOR_ROOMS, OUTDOOR_REGIONS, INDOOR_ROOMS, ROOF_SHOWS_OUTSIDE, CAVE_MOUTHS, MOUTH_WEATHER, FORAGE_ROOMS, FORAGE_REGIONS, FORTRESS_BANDS, SURFACE_BANDS, MOUNTAIN_HEARD_BANDS, DARK_TOUCH, PATROLS, CURE_RECIPES, COOK_RECIPES, SMOKEHOUSE_ROOM, FOOD_KEEPS, SCRAP_ID, SMELT_SCRAP_PER_IRON,
   SMOKE_TORCH_ROLL_MIN_MS, SMOKE_TORCH_ROLL_MAX_MS, SMOKE_TORCH_MINT_ODDS, SMOKE_TORCH_GROUND_CAP,
   CARRION_ROLL_MIN_MS, CARRION_ROLL_MAX_MS, CARRION_MINT_ODDS, CORPSE_TRACES,
   LANTERN_ITEM, LANTERN_FAT_MS, FAT_ITEM, FAT_DROPS, isLantern, lumpMs, LEATHER_DROPS, BONE_DROPS, LEATHER_ID, BONE_BITS_ID, TORCH_ITEM, PACK_TORCH_CAP, PACK_DRESSING_CAP,
@@ -2938,6 +2939,7 @@ export class ZoneDO implements DurableObject {
   ]);
 
   public async dispatch(session: Session, cmd: Command): Promise<void> {
+    if (await bridgeHold.does(this, session, cmd)) return; // the pole, the post and the box at the bridge (bridge-hold.ts)
     if (await wildPlaces.does(this, session, cmd)) return; // the boat, the dam, the ricks, the wet pony (wild-places.ts)
     if ((cmd.verb === "unlock" || cmd.verb === "salvage") && await goodleave.cut(this, session, cmd.arg)) return; // cord across a way: a fight is when it wants cutting
     if (ZoneDO.NEEDS_CALM.has(cmd.verb) && this.inCombat(session)) {
@@ -4616,7 +4618,7 @@ export class ZoneDO implements DurableObject {
   // Mint one item into the pack, if there's room. Returns the row, or null when
   // the pack is full (the caller decides: refuse, or spill to the ground). The
   // single doorway for loot onto the body - cap enforcement lives here.
-  public async grantItem(session: Session, itemId: string, opts?: { condition?: number; kept?: boolean; journalId?: string; rolledTraits?: string; fuel?: number; rowId?: string }): Promise<CarriedItem | null> {
+  public async grantItem(session: Session, itemId: string, opts?: { condition?: number; kept?: boolean; journalId?: string; rolledTraits?: string; fuel?: number; rowId?: string; acquiredAt?: number }): Promise<CarriedItem | null> {
     const carried = this.reserveItem(session, itemId, opts);
     if (!carried) return null;
     await insertLoot(this.env.DB, carried.rowId, session.pubkey, itemId, null, carried.condition, carried.acquiredAt!, carried.rolledTraits ?? "");
@@ -4627,7 +4629,7 @@ export class ZoneDO implements DurableObject {
 
   // The pack half of grantItem: the row is named and carried, and nothing is
   // written. A death's settlement writes its rows in one batch (settle.ts).
-  public reserveItem(session: Session, itemId: string, opts?: { condition?: number; kept?: boolean; journalId?: string; rolledTraits?: string; fuel?: number; rowId?: string }): CarriedItem | null {
+  public reserveItem(session: Session, itemId: string, opts?: { condition?: number; kept?: boolean; journalId?: string; rolledTraits?: string; fuel?: number; rowId?: string; acquiredAt?: number }): CarriedItem | null {
     if (!this.packRoom(session, itemId)) return null;
     const rowId = opts?.rowId ?? uuid(); // a caller that must not pay twice names the row (jobs.ts)
     // Gear arrives already used — pristine is rare. `kept` gear (a sealed coffer's)
@@ -4638,7 +4640,7 @@ export class ZoneDO implements DurableObject {
     // the floor hands its stored roll back). grantItem never rolls on its own —
     // that keeps quest/gift grants and keeper stock plain unless told otherwise.
     const rolledTraits = opts?.rolledTraits ?? "";
-    const carried: CarriedItem = { rowId, itemId, serial: null, equipped: false, condition, journalId: opts?.journalId, acquiredAt: Math.floor(Date.now() / 1000), rolledTraits: rolledTraits || undefined, rolledMap: rolledOf(rolledTraits) };
+    const carried: CarriedItem = { rowId, itemId, serial: null, equipped: false, condition, journalId: opts?.journalId, acquiredAt: opts?.acquiredAt ?? Math.floor(Date.now() / 1000), rolledTraits: rolledTraits || undefined, rolledMap: rolledOf(rolledTraits) };
     // A lantern that comes from a box, a body or the keeper has a lump of fat in
     // its well - enough to find out what it is for.
     if (isLantern(itemId)) carried.fuel = opts?.fuel ?? lumpMs(itemId);
@@ -7999,7 +8001,7 @@ export class ZoneDO implements DurableObject {
     this.markSimDirty();
     goodleave.fell(this, creature);
     wildPlaces.fell(this, creature, killer); // a doe or a beater, and the Huntsman hears of it (wild-places.ts)
-    tollmen.fell(this, creature); // a man of the bridge, or its holder and his box (tollmen.ts)
+    tollmen.fell(this, creature, killer); // a man of the bridge, or its holder and his box (tollmen.ts)
     if (creature.templateId === RAT_KING) ratking.fell(this); // its rats go leaderless (ratking.ts)
     if (creature.templateId === WHITE_ROE) whiteroe.slain(this, killer); // the wood turns on its killer (whiteroe.ts)
     if (creature.templateId === FEVER_RAT) events.feverLifts(this, creature.home); // its graves' fever goes with it (feverrat.ts)
@@ -9244,7 +9246,7 @@ export class ZoneDO implements DurableObject {
     }
     const other = indoors ? "" : wanderer.roomLine(this, room.id);
     if (other) lines.push(other);
-    if (!indoors) lines.push(...bridge.roomLines(this, room.id), ...unthank.roomLines(this, room.id)); // the bridge, and the people of Unthank
+    if (!indoors) lines.push(...bridge.roomLines(this, room.id), ...bridgeHold.roomLines(this, room.id), ...unthank.roomLines(this, room.id)); // the bridge, and the people of Unthank
     return lines.join("\n");
   }
 
@@ -10424,7 +10426,7 @@ export class ZoneDO implements DurableObject {
   // drake across the sky for each leg, and none at any other time.
   public drakeOverFor(session: Session): string {
     if (!seesArt(session.pubkey) || this.inGatehouse.has(session.pubkey)) return "";
-    const band = this.bandOf(session.roomId);
+    const band = drakeSky(this.bandOf(session.roomId));
     for (const c of this.creatures.values()) {
       if (!SUMMIT_BOSSES.has(c.templateId) || c.aloft === undefined || !c.flightPlan) continue;
       if (c.flightPlan[c.flightIdx ?? 0] === band) return c.id + ":" + (c.flightIdx ?? 0);

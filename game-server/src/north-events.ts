@@ -23,6 +23,7 @@ import { chance, pick, randInt } from "./rng";
 import { NORTH_GROUND } from "./north-ground";
 import { TOLL_POST, UNTHANK_ROOMS } from "./north-life";
 import * as tollmen from "./tollmen";
+import * as bridgeHold from "./bridge-hold";
 import * as unthank from "./unthank";
 import { AFTERMATH_MS, arc, NEVER, nextTime, over, phase, TELEGRAPH_MS } from "./arcs";
 import * as bigHunt from "./big-hunt";
@@ -31,7 +32,7 @@ import * as lakeIce from "./lake-ice";
 import * as openMounds from "./open-mounds";
 
 const NORTH = new Set(["north"]), HILL = new Set(["goodleave"]);
-export const EAST_BAR = "the-east-bar";
+export const EAST_BAR = "the-east-bar", GREEN = "the-town-green";
 export const AT_BAR_MS = 3 * 60_000;       // how long he waits there
 const WALK_MAX_MS = 50 * 60_000;           // never longer than this, whoever holds him up
 export const WAKES_MIN_MS = 15 * 60_000, WAKES_MAX_MS = 20 * 60_000;
@@ -41,6 +42,7 @@ const UNDER_THE_WALL = [...NORTH_GROUND.wall, "the-road-under-the-wall", "the-sh
 
 export async function tick(z: ZoneDO, now: number): Promise<void> {
   await tollWalk(z, now);
+  await bridgeHold.tick(z, now);
   market(z, now);
   townWakes(z, now);
   await bigHunt.tick(z, now);
@@ -55,7 +57,7 @@ async function tollWalk(z: ZoneDO, now: number): Promise<void> {
   if (st.phase === "idle") {
     if (now < st.until) return;
     const h = tollmen.holder(z);
-    if (!h || h.target || !tollmen.atPost(h)) { st.until = NEVER; return; } // nobody holds the bridge: nobody comes
+    if (!h || h.target || !tollmen.atPost(h) || bridgeHold.held(z)) { st.until = NEVER; return; } // nobody holds the bridge: nobody comes
     st.phase = "telegraph";
     st.until = now + TELEGRAPH_MS;
     z.roomFeedBands(NORTH, "Down by the river somebody is knocking iron on stone, slowly, the way you would rouse dogs.", "evt");
@@ -69,7 +71,7 @@ async function tollWalk(z: ZoneDO, now: number): Promise<void> {
     st.phase = "active";
     st.until = now + WALK_MAX_MS;
     st.data = "out";
-    z.roomFeed(TOLL_POST, "The Bridge-Holder puts his box under his arm and jerks his head at the other two, and the three of them set off up the road.", undefined, false);
+    z.roomFeed(TOLL_POST, `The Bridge-Holder puts his box under his arm${tollmen.alone(z, h) ? "" : " and jerks his head at his men"}, and ${tollmen.party(z, h)} off up the road.`, undefined, false);
     z.roomFeedBands(NORTH, "The men from the bridge are out on the road, and coming west along it to collect.", "evt");
     return;
   }
@@ -82,8 +84,18 @@ async function tollWalk(z: ZoneDO, now: number): Promise<void> {
     z.markSimDirty();
   } else if (st.data?.startsWith("bar:")) {
     if (h.target || now - Number(st.data.slice(4)) < AT_BAR_MS) return;
+    if (h.roomId === EAST_BAR && bridgeHold.walksFar(z)) { // somebody has been carrying for him
+      st.data = "on";
+      z.roomFeed(EAST_BAR, "The Bridge-Holder does not turn round. He puts what was on the bench in his coat, and goes on, in at the bar and up the street.", undefined, false, "evt");
+      return z.markSimDirty();
+    }
     st.data = "back";
-    z.roomFeed(EAST_BAR, "The Bridge-Holder hangs the horn up again, quite carefully, and the three of them go back the way they came.", undefined, false);
+    z.roomFeed(h.roomId, h.roomId === EAST_BAR ? `The Bridge-Holder hangs the horn up again, quite carefully, and ${tollmen.party(z, h)} back the way ${tollmen.alone(z, h) ? "he" : "they"} came.` : `The Bridge-Holder gets up off the edge of the Green, and ${tollmen.party(z, h)} back the way ${tollmen.alone(z, h) ? "he" : "they"} came.`, undefined, false);
+    z.markSimDirty();
+  } else if (st.data === "on") {
+    if (!await tollmen.march(z, h, GREEN, now)) return;
+    st.data = "bar:" + now;
+    z.roomFeed(GREEN, "The Bridge-Holder walks out on to the Green and sits down on the grass as if somebody had asked him to. Nobody has.", undefined, false, "evt");
     z.markSimDirty();
   } else if (await tollmen.march(z, h, TOLL_POST, now)) back(z, st, now);
 }

@@ -35,6 +35,7 @@ import * as events from "./events";
 import * as chronicle from "./chronicle";
 import * as settle from "./settle";
 import * as tollmen from "./tollmen";
+import * as hold from "./bridge-hold";
 import * as unthank from "./unthank";
 import * as town from "./town";
 import { closeWay, openWay } from "./cave-shift";
@@ -74,6 +75,9 @@ export interface Works {
   stood?: boolean;             // the one it could stand has been
   fell?: boolean;              // it has been up before
   stone?: number;              // cut blocks round the piers
+  pulled?: number;             // straps somebody has had off it
+  pullDay?: number; pullN?: number; // the night of the last of them, and how many that night
+  seen?: string[];             // who was seen at it
   gave: [string, string][];    // who gave to it: key, and the name as it is cut
 }
 interface Mem { raw?: string; s: Works; at: number; savedAt: number; threat?: { id: string; at: number }; hammerAt: number }
@@ -100,6 +104,8 @@ function keep(z: ZoneDO, now = Date.now()): void {
 const stands = (z: ZoneDO): boolean => !!z.world?.rooms.has(SITE);
 /** There is something to cross on. */
 export const passable = (z: ZoneDO): boolean => state(z).stage >= BEAMS;
+/** Planked, railed and strapped. */
+export const whole = (z: ZoneDO): boolean => stands(z) && state(z).stage >= WHOLE;
 
 // ---- what it looks like --------------------------------------------------------------
 const OLD = "Downstream the beams of the old bridge still stick up out of the brown water, all leaning the same way.";
@@ -108,7 +114,7 @@ function words(s: Works): { name: string; text: string } | undefined {
   if (s.stage === 1) return { name: "The Fallen Bridge", text: "Two piers stand in the river, shored on every side with raking timbers, and the bridge that joined them is in the water between. The old beams stick up out of the brown current with weed on them, all leaning downstream. The new wood is very pale against the stone." };
   if (s.stage === BEAMS) return { name: "The Fallen Bridge", text: `Four squared beams go across from pier to pier with nothing laid on them. Each is a foot and a half wide, and the river is a long way under it.${s.fell ? " Along the outer beam a few rail posts are still standing, with names cut in them." : ""} ${OLD}` };
   if (s.stage === DECK) return { name: "The Mended Bridge", text: `New planks run from pier to pier, close laid, and the river goes by under them. There is no rail yet, and nothing at the edge but the edge. ${OLD}` };
-  if (s.stage >= WHOLE) return { name: "The Mended Bridge", text: `The bridge goes over from pier to pier, planked and railed, with an iron strap at every joint. The top rail is as wide as a hand, and people have cut their names in it. ${OLD}` };
+  if (s.stage >= WHOLE) return { name: "The Mended Bridge", text: `The bridge goes over from pier to pier, planked and railed, ${s.pulled ? `with iron straps at the joints, and a pale square with nail holes in it where ${s.pulled === 1 ? "one has" : `${COUNT[s.pulled]} have`} been pulled off.` : "with an iron strap at every joint."} The top rail is as wide as a hand, and people have cut their names in it. ${OLD}` };
   return undefined;
 }
 const written = new WeakMap<object, { name: string; description: string }>(); // the room as it was written, kept to put back
@@ -170,6 +176,7 @@ export function look(z: ZoneDO, room: string, arg: string): string | null {
       return (s.stage >= WHOLE ? "The names are cut along the top rail, each in its own hand" : "The names are on the posts that are left, each in its own hand")
         + (names.length ? `: ${names.join(", ")}.` : ".") + (s.stood ? " One of the straps has been pulled out of true, and hammered back." : "");
     }
+    if (s.stage >= WHOLE && /^(iron )?(straps?|nails?)$/.test(a)) return "Each strap is a bar of iron bent round the joint and held with six nails. The nails are long, and only turned over at the end, and somebody with a night in front of them could have them out." + (s.pulled ? ` ${cap(COUNT[s.pulled]!)} ${s.pulled === 1 ? "has" : "have"} gone. It wants a bar of iron to each.` : "");
     if (s.stage > 0 && /^(beams?|piers?|timbers?|shoring|planks?|deck|straps?|bridge)$/.test(a)) {
       return s.stage === 1 ? "The timbers go down into the river at a slant and are wedged against the stone with oak wedges, driven till they split. Nothing about the piers moves now, however hard the river pushes."
         : s.stage === BEAMS ? "Each beam is let into the pier a hand deep and pinned. They are dressed on top, and dressing does not make them wide."
@@ -234,6 +241,12 @@ export async function give(z: ZoneDO, who: Session, arg: string): Promise<boolea
     return true;
   }
   const { kind, many, to } = held;
+  if (hold.grudge(z, who.pubkey)) { // she has heard about it
+    if (kind === "wood" && to !== "bridge") { await town.makesGood(z, who, many); return true; }
+    z.send(who, `"No," says the wright. "I know where you've been with a load on your back. ${cap(COUNT[hold.grudge(z, who.pubkey)]!)} bundles of wood, for the town, along that wall. Then I'll talk to you."`);
+    unthank.turnAway(z, WRIGHT, who);
+    return true;
+  }
   if (kind === "stone" && to === "bridge") { z.send(who, "\"That wants laying where it's to lie,\" says the wright. \"Down at the river. ('lay stone', at the bridge)\""); unthank.speak(z, WRIGHT, who); return true; }
   // said to be for the town, or not said, while the town has room for it and the bridge was not meant
   if (kind === "stone" || to === "town" || (!to && town.room(z, kind) >= 1)) { await town.give(z, who, kind, many); return true; }
@@ -456,6 +469,64 @@ export async function brace(z: ZoneDO, who: Session, now = Date.now()): Promise<
   await settle.thefts(z, who.pubkey, [...gone]);
   return true;
 }
+// ---- iron out of the straps ----------------------------------------------------------------
+export const STRAPS = 8, PULL_A_NIGHT = 3;
+/** `pry strap`, on the finished bridge, by night. True: it was a strap that was meant. */
+export async function pulls(z: ZoneDO, who: Session, a: string, now = Date.now()): Promise<boolean> {
+  if (who.roomId !== SITE || !/^(off |up |out )?(an? |the )?(iron )?(straps?|iron)( off)?$/.test(a) || !whole(z)) return false;
+  const s = state(z), night = Math.floor((now + DAY_CYCLE_MS / 4) / DAY_CYCLE_MS);
+  if (z.inCombat(who)) { z.send(who, "Not while something is trying to kill you."); return true; }
+  if (!isNight(now)) { z.send(who, "You can be seen from both banks and half a mile of road, and so could anything you did here."); return true; }
+  if (s.pullDay === night && (s.pullN ?? 0) >= PULL_A_NIGHT) { z.send(who, "The rest are hammered down flat, and what you had has woken every dog on the river. Not tonight."); return true; }
+  if (!z.packRoom(who, IRON_ID)) { z.send(who, "There is no room in your pack for iron."); return true; }
+  // counted before it is anybody's, so that two at it never have the same one
+  if (s.pullDay !== night) { s.pullDay = night; s.pullN = 0; }
+  s.pullN = (s.pullN ?? 0) + 1;
+  s.pulled = (s.pulled ?? 0) + 1;
+  who.resting = false;
+  const near = new Set([...BRIDGE_ROOMS, ...(z.world!.exits.get(FAR) ?? []).map((e) => e.to_room), ...(z.world!.exits.get(TOLL_POST) ?? []).map((e) => e.to_room)]);
+  const seen = [...z.sessions.values()].some((o) => o !== who && o.hp > 0 && near.has(o.roomId) && z.reachable(o) && !z.outOfWorld(o)) || hold.watching(z);
+  if (seen && !s.seen?.includes(who.name)) s.seen = [...(s.seen ?? []), who.name];
+  const last = s.pulled >= STRAPS;
+  const by = s.seen?.length ? s.seen.join(" and ") : "somebody, by night";
+  if (last) { s.stage = DECK; s.fell = true; s.done = 0; s.upAt = undefined; s.pulled = s.pullN = s.pullDay = undefined; s.seen = undefined; }
+  keep(z, now);
+  if (seen) hold.grudges(z, who);
+  z.send(who, `You get your weight on the end of a strap, and it comes up off the wood a nail at a time, and every nail screams.${seen ? " Somebody has stopped, a little way off, to see who it is." : ""}`, "gain");
+  z.roomFeed(SITE, `${who.name} is pulling the iron off the bridge.`, who.pubkey, false);
+  z.roomSound(SITE, "Nails are being drawn out of wood {dir}, slowly, one after another.", undefined, undefined, false, { act: "metal" });
+  for (const r of near) if (r !== SITE) z.roomFeed(r, "Out on the bridge a strap comes off the wood with a noise like a hurt animal.", who.pubkey, false);
+  if (last) chronicle.placeDown(z, SITE, `the rails and straps of the road bridge, pulled off it by ${by}`);
+  restore(z);
+  if (last) show(z, "With the last strap gone the rail leans out, quite slowly, and goes over, and the river has it.", "dmgin");
+  else z.refreshRoomCtx(SITE);
+  await z.grantItem(who, IRON_ID, { condition: 100 });
+  z.sendStatus(who);
+  z.sendCtx(who);
+  return true;
+}
+const irons = (who: Session) => who.items.filter((c) => c.itemId === IRON_ID && c.serial === null);
+export const wantsStraps = (z: ZoneDO, who: Session): boolean => who.roomId === SITE && whole(z) && !!state(z).pulled && irons(who).length > 0;
+/** `mend straps`, or `build` with a bar on you: iron put back where it was. */
+export async function straps(z: ZoneDO, who: Session, a: string, now = Date.now()): Promise<boolean> {
+  if (who.roomId !== SITE || !/^((iron )?straps?|bridge|rails?)?$/.test(a) || !whole(z) || !state(z).pulled || wantsBracing(z, who, now)) return false;
+  if (z.inCombat(who)) { z.send(who, "Not while something is trying to kill you."); return true; }
+  const s = state(z), rows = irons(who).slice(0, s.pulled);
+  if (!rows.length) { z.send(who, "It wants iron, a bar to each, and you have none on you."); return true; }
+  const gone = new Set(rows.map((r) => r.rowId));
+  who.items = who.items.filter((c) => !gone.has(c.rowId));
+  s.pulled = s.pulled! - rows.length || undefined;
+  if (!s.pulled) s.seen = undefined;
+  cutName(s, who);
+  keep(z, now);
+  z.send(who, `You bend ${rows.length === 1 ? "a bar" : `${COUNT[rows.length]} bars, one after another,`} round the joints and hammer the nails home with a stone. ${s.pulled ? `${cap(COUNT[s.pulled]!)} ${s.pulled === 1 ? "is" : "are"} still wanting.` : "There is a strap at every joint again."}`, "gain");
+  z.roomFeed(SITE, `${who.name} hammers iron back on to the bridge.`, who.pubkey, false);
+  restore(z);
+  z.refreshRoomCtx(SITE);
+  z.sendStatus(who);
+  await settle.thefts(z, who.pubkey, [...gone]);
+  return true;
+}
 /** The bridge can be braced from here, by this one, now (the chip). */
 export function wantsBracing(z: ZoneDO, who: Session, now = Date.now()): boolean {
   if (!BRIDGE_ROOMS.has(who.roomId)) return false;
@@ -469,6 +540,7 @@ export const wantsStone = (z: ZoneDO, who: Session): boolean => laying(z, who) &
 /** What to press beside the wright. */
 export function chips(z: ZoneDO, who: Session): string[] {
   if (who.roomId !== YARD && who.roomId !== SHOP) return [];
+  if (hold.grudge(z, who.pubkey)) return who.items.some((c) => c.itemId === WOOD_ID && c.serial === null) ? ["give wood"] : [];
   const w = wanted(state(z)), has = (id: string) => who.items.some((c) => c.itemId === id && c.serial === null);
   return [...town.goodsChips(z, who), ...(w.wood && has(WOOD_ID) ? ["give wood for the bridge"] : []), ...(w.iron && has(IRON_ID) ? ["give iron for the bridge"] : [])];
 }

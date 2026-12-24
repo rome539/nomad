@@ -111,6 +111,7 @@ export const GAZE_EATS = new Set(["mountain-hare", "roe-deer", "red-hind"]); // 
 // What they do is tollmen.ts.
 export const BRIDGE_HOLDER = "the-bridge-holder";
 export const HOOKMEN = ["hookman", "the-old-hookman"];
+export const TOWN_MAN = "unthank-man"; // one of the two Unthank sends down when it holds the bridge (bridge-hold.ts)
 export const TOLL_POST = "the-west-abutment";
 export const BRIDGE_ROOMS = new Set([TOLL_POST, "the-fallen-bridge", "the-east-abutment"]);
 // The low levels: what the river goes over when it is up (bridge.ts). The Wath is the ford.
@@ -140,14 +141,17 @@ export const TOLL_ROUNDS: Record<string, string[]> = Object.fromEntries(HOOKMEN.
 
 export const TOLL_MOVE: Record<string, string> = {
   ...hooks("Boots go along the road {dir}, and a pole's iron foot comes down on the stones with every other step."),
+  [TOWN_MAN]: "Somebody in heavy shoes walks up and down {dir}, to keep warm.",
   [BRIDGE_HOLDER]: "A heavy man shifts his feet {dir}, and planks give under him.",
 };
 export const TOLL_STILL: Record<string, string> = {
   ...hooks("somebody leaning on something, and the small knock of iron on wood"),
+  [TOWN_MAN]: "a man blowing on his hands, and a staff being shifted from one side to the other",
   [BRIDGE_HOLDER]: "a big man's breathing, and coins or something like coins being turned over in a hand",
 };
 export const TOLL_PRINTS: Record<string, string> = {
   ...hooks("a man's nailed boots, and beside them, every other step, a round hole punched by the foot of a pole"),
+  [TOWN_MAN]: "a man's flat shoes, patched at the heel, going up and down over the same few yards",
   [BRIDGE_HOLDER]: "very big boots, worn down on the outside edge, going back and forth over the same few yards",
 };
 export const TOLL_HURT = {
@@ -155,8 +159,10 @@ export const TOLL_HURT = {
     out: "gives ground {dir}, walking backwards, the pole held level between you.",
     in_: "comes in backwards with the pole held level, looking round for the others.",
   }),
+  [TOWN_MAN]: { out: "backs off {dir}, with his staff held up in front of him in both hands.", in_: "comes in backwards behind his staff, out of breath." },
 };
 export const TOLL_HIT: Record<string, string[]> = {
+  [TOWN_MAN]: ["shuts his eyes and swings the staff, and it finds you", "jabs the end of the staff into you", "brings the staff down on you like a man driving in a post"],
   ...hooks([
     "puts the butt of the pole into you",
     "swings the pole low and the iron finds you",
@@ -172,10 +178,15 @@ export const TOLL_HIT: Record<string, string[]> = {
   ],
 };
 export const TOLL_VITALS: Record<string, string[]> = {
+  [TOWN_MAN]: ["swings for your shoulder and gets the side of your head, and looks as sick about it as you feel"],
   ...hooks(["gets the hook behind your knee and the pole across your throat, and leans", "finds the gap under your arm with the point of the hook"]),
   [BRIDGE_HOLDER]: ["puts the hook in under your ribs and lifts", "brings the pole down on the side of your head, and that is the toll paid"],
 };
 export const TOLL_WITNESSED: Record<string, string[]> = {
+  [TOWN_MAN]: [
+    "The man from Unthank counts something off on his fingers, and gets a different answer, and counts it again.",
+    "The man from Unthank tries the staff in one hand, and then in the other, and leans it on his shoulder like a hoe.",
+  ],
   "hookman": [
     "The hookman stands on one leg with the pole for the other, and looks up the road and then down it.",
     "The hookman picks something out of the joint of his hook with a thumbnail, looks at it, and flicks it into the ditch.",
@@ -185,11 +196,16 @@ export const TOLL_WITNESSED: Record<string, string[]> = {
     "The old hookman spits, and watches you, and works his fingers one after another as if they hurt.",
   ],
   [BRIDGE_HOLDER]: [
-    "The Bridge-Holder looks at the river for a while, and at where the bridge was, and at the road.",
+    "The Bridge-Holder looks at the river for a while, and at the far bank, and at the road.",
     "The Bridge-Holder lifts the lid of the box beside him an inch, looks in, and lets it down.",
   ],
 };
 export const TOLL_MORPHS: Record<string, string[]> = {
+  [TOWN_MAN]: [
+    "This one has flour in the creases of his coat.",
+    "This one is wearing two hats.",
+    "This one has brought a stool, and is pretending he has not.",
+  ],
   "hookman": [
     "This one is thin and red-haired, in a sailcloth coat tied shut with cord.",
     "This one has no front teeth and a sheepskin over his shoulders with the wool inside.",

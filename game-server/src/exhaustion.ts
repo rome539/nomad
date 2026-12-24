@@ -140,7 +140,7 @@ export const CREATURE_ENDURANCE: Record<string, readonly [number, number, number
   "marrow-king": [0, 0, 0, 0],
   "marsh-hound": [40, 2, 32, 0],
   "lodger": [0, 0, 0, 0], "the-landlord": [0, 0, 0, 0], "door-tier": [0, 0, 0, 0], "the-first-tier": [0, 0, 0, 0], "the-bellman": [0, 0, 0, 0], "the-alderman": [0, 0, 0, 0], // the dead do not tire
-  "hookman": [24, 3, 32, 0], "the-old-hookman": [24, 3, 32, 0], "the-bridge-holder": [24, 4, 60, 0], // men, and he is a very big one
+  "unthank-man": [20, 3, 32, 0], "hookman": [24, 3, 32, 0], "the-old-hookman": [24, 3, 32, 0], "the-bridge-holder": [24, 4, 60, 0], // men, and he is a very big one
   // the farms, the lake and the quarry (works-life.ts)
   "lake-duck": [0, 0, 0, 0], "farm-pig": [0, 0, 0, 0], "straw-man": [0, 0, 0, 0],
   "slough": [16, 3, 40, 0], "candle-eater": [28, 3, 32, 0], "heaper": [0, 0, 0, 0], "under-rower": [0, 0, 0, 0], "wet-pony": [0, 0, 0, 0], "reiver": [28, 3, 36, 0],

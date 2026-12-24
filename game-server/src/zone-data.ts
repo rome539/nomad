@@ -15,7 +15,7 @@ import { NORTH_WATER, NORTH_FORAGE, NORTH_VANTAGE, UNTHANK_INDOORS, GOODLEAVE_DE
 import {
   NORTH_ROAMERS, NORTH_GROUPS, NORTH_MOUTHS, GAZE_HOUNDS, GAZE_MOVE, GAZE_STILL, GAZE_REST, GAZE_PRINTS, GAZE_HURT, GAZE_WITNESSED,
   GAZE_MORPHS, GAZE_EATS,
-  TOLL_ROUNDS, TOLL_MOVE, TOLL_STILL, TOLL_PRINTS, TOLL_HURT, TOLL_HIT, TOLL_VITALS, TOLL_WITNESSED, TOLL_MORPHS, HOOKMEN, BRIDGE_HOLDER,
+  TOLL_ROUNDS, TOLL_MOVE, TOLL_STILL, TOLL_PRINTS, TOLL_HURT, TOLL_HIT, TOLL_VITALS, TOLL_WITNESSED, TOLL_MORPHS, HOOKMEN, BRIDGE_HOLDER, BRIDGE_ROOMS, TOWN_MAN, UNTHANK_ROOMS,
 } from "./north-life";
 import {
   LODGERS, TIERS, BELLMAN, ALDERMAN, TOWNSMEN, BELL_ROOM, BELL_ROUND,
@@ -27,7 +27,7 @@ import {
   WILD_HIT, WILD_VITALS, WILD_WITNESSED, WILD_MORPHS,
 } from "./places-life";
 import * as lakeWords from "./lake-words";
-import { CANDLE_EATER, DUCK, PIG, REIVER, SLOUGH, WET_PONY, WORKS_ANIMALS, WORKS_FORAGE } from "./works-life";
+import { CANDLE_EATER, DUCK, FARM_ROOMS, LAKE_ROOMS, PIG, REIVER, SLOUGH, WET_PONY, WORKS_ANIMALS, WORKS_FORAGE } from "./works-life";
 import { WOOD_ROOM_AMBIENCE, WOOD_DARK, EAST_ROOM_AMBIENCE, CROSSING_ROOM_AMBIENCE, OUT_ROOM_AMBIENCE } from "./detail";
 
 
@@ -6884,7 +6884,7 @@ export const BODY_SIZE = new Map<string, number>([
     "the-butter-wife", "the-bellfounder", "the-scaffold-hand", "the-fowler", "the-drove-master", "the-tide-warden",
     "the-eel-cutter", "charcoal-burner", "the-drover", "the-miller", "the-salt-widow", "the-pilot", "the-refuge-man",
     "the-bridge-mason", "the-chainman", "road-carrier", "the-herd", "the-one-who-stayed", "the-keeper-of-the-holding",
-    "the-drowned-ferryman", ...HOOKMEN, BRIDGE_HOLDER, ...TOWNSMEN].map((id): [string, number] => [id, MAN]),
+    "the-drowned-ferryman", ...HOOKMEN, BRIDGE_HOLDER, TOWN_MAN, ...TOWNSMEN].map((id): [string, number] => [id, MAN]),
   ["rag-and-bone", 40], // half again the size of a man
 ]);
 /** How big a creature's body is, in meat (BODY_SIZE, else its health). */
@@ -7460,7 +7460,7 @@ export const FIREKEEPERS = new Set(["charcoal-burner"]);
 // HOLLOW outright stays a separate call.
 export const PROVISIONED = new Set([
   // the men on the bridge (tollmen.ts) eat what the road brings them: the bones are by the hut
-  ...HOOKMEN, BRIDGE_HOLDER,
+  ...HOOKMEN, BRIDGE_HOLDER, TOWN_MAN,
   // the cave's creatures (mig 409, 2026-11-24): the sleeper lies where it lies (the diggers and the lamp-man are dead: HOLLOW)
   "stone-sleeper",
   // mig 247, the mountain's rare blood: the-last-dog, the-one-who-stayed, the-butter-wife
@@ -8502,6 +8502,22 @@ export const DRAKE_DIVE_MAX = 12;
 // -49..-24. A thing leaving the summit and flying west crosses them in exactly
 // this order, so the passage is that order, out to a turn and home again.
 export const DRAKE_RANGE: string[] = ["mountain", "crossing", "road", "out", "den", "wood"];
+// ...AND SOMETIMES THE OTHER WAY (2026-12-23). The north country lies along the top of all of
+// that, x-35 to x51, and its near end is against the crossing, so the way to it off the summit
+// is over the water and no further. Goodleave is a roof in the middle of it and sees what the
+// country round it sees (drakeSky).
+export const DRAKE_NORTH: string[] = ["mountain", "crossing", "north"];
+export const DRAKE_NORTH_ODDS = 1 / 3;
+/** Every country it flies over. */
+export const DRAKE_FLIES: string[] = [...new Set([...DRAKE_RANGE, ...DRAKE_NORTH])];
+/** The route a country is on. */
+export const drakeRoute = (band: string): string[] => DRAKE_RANGE.includes(band) ? DRAKE_RANGE : DRAKE_NORTH;
+/** Whose sky is over a region. */
+export const drakeSky = (region: string): string => region === "goodleave" ? "north" : region;
+/** In the north it comes down on open country and walks on nothing else: not in the town, on
+ *  the farms or at the bridge, where people are, and not on the lake, which would not hold it. */
+const DRAKE_KEEPS_OFF = new Set<string>([...UNTHANK_ROOMS, ...FARM_ROOMS, ...LAKE_ROOMS, ...BRIDGE_ROOMS]);
+export const drakeStands = (room: string): boolean => !DRAKE_KEEPS_OFF.has(room);
 // How far west it bothers to go, in legs off the summit. One is the crossing —
 // far enough that the trip is real; the whole list is the wood, which is the
 // far end of the world. Rolled per passage, so the mountain cannot time it.
@@ -8571,6 +8587,8 @@ export const DRAKE_OVER: Record<string, string> = {
   road: "The light comes off the road for a moment. Whatever crossed it was high, and going {way}, and in no hurry at all.",
   out: "A shadow slides {way} across the open ground, and the crows come off the field in one piece.",
   den: "Every dog on the ground goes quiet at the same moment. Something passes over the roofs, {way}, and not one of them will look up at it.",
+  // one line for the forest, the downs, the lake, the street and Goodleave's roof, at any hour
+  north: "Something very large goes over, high up, going {way}, and you hear the air close behind it. For a while after that nothing in the country makes a sound.",
   wood: "The canopy darkens in a long stripe going {way} and comes light again behind it. The wood has stopped singing.",
 };
 
@@ -10211,7 +10229,7 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["hunting-lodge", /^the-(kennel-yard|hounds-graves)$/], // out of doors; the two rooms under its roof have a picture each
   ["lodge-hall", /^the-(hunting-lodge)$/],
   ["hounds-beds", /^the-(hounds-beds)$/],
-  ["downs", /^the-(hills-skirt|chalk-scar|wind-bent-thorn|worn-turf|lark-ground|cropped-bowl|grass-terraces|pale-ridge|butterfly-bank|broken-chalk|mound-side|hare-forms|open-down|long-view|white-path|cowslip-slope|crossing-paths|blind-combe|barrow-path|rutted-edge|stance-bank|short-cut|ring-ditch|sunning-stones|grass-sea|lower-slope|combe-floor|combe-mouth|mound-foot|yellow-turf|quaking-grass|far-side|pony-ground|pony-path|chalk-pool|trampled-edge|burnet-slope|graves-edge|standing-flint|middle-down|dust-bath|bare-prints|stubbed-thorns|buzzards-post|dry-dip|west-slope|stone-litter|narrow-shelf|harrow-marks|old-field-lines|long-grass|quiet-hollow|last-thistles|slopes-end|bald-turf|low-thorns|rabbit-banks|warren|nibbled-green|lower-warren|loose-burrows|sand-scrape)$/],
+  ["downs", /^the-(hills-skirt|chalk-scar|wind-bent-thorn|worn-turf|lark-ground|cropped-bowl|grass-terraces|butterfly-bank|broken-chalk|mound-side|hare-forms|open-down|long-view|white-path|cowslip-slope|crossing-paths|blind-combe|barrow-path|rutted-edge|stance-bank|short-cut|ring-ditch|sunning-stones|grass-sea|lower-slope|combe-floor|combe-mouth|mound-foot|yellow-turf|quaking-grass|far-side|pony-ground|pony-path|chalk-pool|trampled-edge|burnet-slope|graves-edge|standing-flint|middle-down|dust-bath|bare-prints|stubbed-thorns|buzzards-post|dry-dip|west-slope|stone-litter|narrow-shelf|harrow-marks|old-field-lines|long-grass|quiet-hollow|last-thistles|slopes-end|bald-turf|low-thorns|rabbit-banks|warren|nibbled-green|lower-warren|loose-burrows|sand-scrape)$/],
   ["barrow", /^the-(lone-mound|long-mound|ringed-mound|sunk-mound|twice-dug-mound)$/],
   ["hounds-lair", /^(the-(bone-litter|flattened-grass|hound-paths|chewed-thorn|scratched-bank|marked-stone|clean-bones|whelping-hole|dams-shelf|pups-ground|loose-chalk|raw-earth)|under-the-bank)$/],
   ["fields", /^the-(turnip-patch|kitchen-rows|stubble|straw-mans-field|oat-field|other-straw-man|cabbage-rows|pear-trees)$/],
@@ -10243,7 +10261,10 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["road-oaks", /^the-(elder-road|buried-kerb|root-lifted-stones|last-of-the-trees)$/],
   ["the-cart-ruts", /^the-(sand-ruts)$/],
   ["road-hedges", /^the-(headland|first-hedge|barley-side|levels-lane)$/],
-  ["chalk-road", /^the-(first-chalk|white-road|shallow-cutting|step-in-the-road|upper-step|downs-road|windy-mile|yew-stump|ramp-turn|townward-stones|walkers-fork|downs-fork|wheelless-cart|armys-turn|flint-heap|last-rise|ramp-road|worn-ramp)$/],
+  // the road and the downs again, where the words say Goodleave can be seen on its hill: a picture each with the town far off in it
+  ["goodleave-far-road", /^the-(ramp-turn|townward-stones|ramp-road|downs-fork)$/],
+  ["goodleave-far-downs", /^the-(tent-rings|hare-down|north-slope|north-path|pale-ridge)$/],
+  ["chalk-road", /^the-(first-chalk|white-road|shallow-cutting|step-in-the-road|upper-step|downs-road|windy-mile|yew-stump|walkers-fork|wheelless-cart|armys-turn|flint-heap|last-rise|worn-ramp)$/],
   ["unthank-street", /^(the-(west-bar|east-bar|west-street|shut-shops|town-green|drove-corner|east-street|newer-houses)|unthank-gatehouse)$/],
   ["unthank-churchyard", /^(the-(named-graves)|unthank-churchyard)$/],
   ["alehouse", /^the-(alehouse)$/],
@@ -10259,7 +10280,7 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["reed", /^the-(reed-bank)$/],
   ["levels", /^the-(levels-bank|wet-steps|sedge-turn|middle-levels|boar-wallow|vole-banks|willow-stubs|soft-ground|levels-pool|otter-slide|river-edge|wath|wath-landing|flood-fence|silted-ditch|levels-corner|white-tufts|duckboards|hound-ground|salt-line)$/],
   ["marsh", /^the-(rush-slack|soft-moss|turbary|black-cuts|low-corner|rushy-bottom|cross-bank)$/],
-  ["downs", /^the-(picket-road|deep-ruts|dropped-shot|armys-wait|cook-pits|trampled-down|supply-halt|mule-graves|flint-track|tent-rings|armys-corner|hare-down|buried-flagstones|thyme-bank|hind-lawn|dew-pan|track-side|north-slope|old-mound|downs-top|sky-edge|downs-pond|cut-figure|figures-foot|wind-corner|loose-flints|north-path)$/],
+  ["downs", /^the-(picket-road|deep-ruts|dropped-shot|armys-wait|cook-pits|trampled-down|supply-halt|mule-graves|flint-track|armys-corner|buried-flagstones|thyme-bank|hind-lawn|dew-pan|track-side|old-mound|downs-top|sky-edge|downs-pond|cut-figure|figures-foot|wind-corner|loose-flints)$/],
   ["heath", /^the-(long-dyke|cut-turf|dyke-gap|ling-bank|dyke-head|ling-edge|burnt-ling|honey-stand|heath-hollow|turf-seat|white-sand|birch-scrub|dry-pan|heath-pool|heath-foot|back-of-the-dunes|slack-path|marram-corner|blown-fence|sand-shoulder|buried-boat|last-dune|broom-slope|whin-bank|gorse-walk|bracken-fall)$/],
   ["common", /^the-(cairn-track|goat-walk|worn-bank|drovers-halt|elbow|bell-wethers-grave|thorn-elbow|long-common|dew-hollow|broad-drove|cropped-ground|upper-elbow|stone-row|turned-drove|rowan-post|drove-pool|hoof-worn-stones|stone-bield|town-ditch|drove-bar|bank-foot|bank-walk|dug-bank|boundary-thorn|owl-post|slack-hollow|far-common|turf-fold|split-boulder|bank-gap|meeting-of-banks|high-bank|harebell-bank|fallen-post|bank-head|common-gate|bank-stile)$/],
   ["fold", /^the-(empty-fold|herds-gate|pasture-wall)$/],
@@ -14764,7 +14785,7 @@ export const ARC_TELLINGS: Record<string, string[]> = {
   // ---- the north ----
   tollwalk: [
     "\"He is off his bridge.\" The rag does not stop. \"He walks up now and then as far as the bar, and takes what is left out for him, and walks back. You can turn round and go the other way. He does not run.\"",
-    "\"Three of them on the road tonight.\" A cup goes on the shelf. \"Which is three fewer at the river.\"",
+    "\"They are on the road tonight, from the bridge.\" A cup goes on the shelf. \"Which is that many fewer at the river.\"",
   ],
   market: [
     "\"You can hear that.\" It comes through the shutter like weather. \"Trestles. They will be at it until the light goes, and there will be a goose loose before then. There always is.\"",

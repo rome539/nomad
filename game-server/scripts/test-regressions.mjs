@@ -98,7 +98,7 @@ try {
         "export {tick as flightTick, foodIn as flightFoodIn, grounded as flightGrounded} from './flight';",
         "export {GROUND_OF, SETTLES_ON, settlesOn} from './mountain-ground';",
         "export {MOUNTAIN_QUARTER_ROOMS, WOOD_QUARTERS} from './detail';",
-        "export * as northMod from './north-ground';", "export * as northLife from './north-life';", "export * as gazeMod from './gaze'; export * as notBone from './not-bone';", "export * as unthank from './unthank';", "export * as tollmen from './tollmen';", "export * as bridgeT from './bridge'; export * as tradesT from './trades'; export * as northEv from './north-events'; export * as drover from './drover'; export {DROVER_TUNES as T_DROVER_TUNES, DROVER_HARMONICA_ID as T_DROVER_ID, SHOP_LEANS as T_LEANS} from './zone-data'; export {harmonicaTune as T_harmonicaTune} from './verbs'; export {GATE_TELLINGS as T_TELLINGS, ARC_TELLINGS as T_ARC_TELL, ARC_BAND as T_ARC_BAND} from './zone-data'; export {skyClause as T_skyClause, wayUnderWater as T_wayUnderWater, waterTollRooms as T_tollRooms} from './events';", "export * as wildP from './wild-places'; export * as stoneP from './stonework'; export {exert as T_exert} from './exhaustion'; export {RAW_FISH as T_RAW_FISH} from './new-folk'; export {CURE_RECIPES as T_CURE, COOK_RECIPES as T_COOK, JOB_WANTS as T_WANTS, FORGE_STOCK as T_STOCK} from './zone-data'; export * as wForest from './forest'; export * as wStag from './stag'; export * as wHunt from './huntsman'; export * as wDowns from './downs'; export * as wLife from './places-life'; export * as wWorks from './works-life'; export * as wFarms from './farms'; export * as wFarmWork from './farm-work'; export * as wFolk from './farm-folk'; export * as newFolk from './new-folk'; export * as wLake from './lake'; export * as wBoat from './boat'; export * as wQuarry from './quarry'; export {parse as wParse} from './parser'; export {routeDist as wRoute} from './routes'; export {inkRooms as wInkRooms} from './lore'; export {MOB_LORE as T_MOB_LORE} from './detail'; export {kin as wKin} from './wild-step'; export * as bigHunt from './big-hunt'; export * as bigRaid from './big-raid'; export * as lakeIce from './lake-ice'; export * as openMounds from './open-mounds'; export {frozen as wFrozen} from './events';", "export * as leave from './goodleave'; export * as leaveLife from './goodleave-life';", "export * as northData from './zone-data';", "export {isDusk as northIsDusk} from './zone-util';", "export {WATER_ROOMS as NORTH_T_WATER, SURFACE_FORAGE as NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, OUTDOOR_ROOMS as NORTH_T_OUT, INDOOR_ROOMS as NORTH_T_IN, REST as NORTH_T_REST, GROUND as NORTH_T_GROUND, THROW_LAND as NORTH_T_THROW} from './zone-data';", "export {placeOfRow as northPlace, soundscapeOf as northSound} from './sound';", "export {wxGround as northWx, weatherGrounds as northGrounds} from './events';",
+        "export * as northMod from './north-ground';", "export * as northLife from './north-life';", "export * as gazeMod from './gaze'; export * as notBone from './not-bone';", "export * as unthank from './unthank';", "export * as tollmen from './tollmen';", "export * as holdT from './bridge-hold';", "export * as bridgeT from './bridge'; export * as tradesT from './trades'; export * as northEv from './north-events'; export * as drover from './drover'; export {DROVER_TUNES as T_DROVER_TUNES, DROVER_HARMONICA_ID as T_DROVER_ID, SHOP_LEANS as T_LEANS} from './zone-data'; export {harmonicaTune as T_harmonicaTune} from './verbs'; export {GATE_TELLINGS as T_TELLINGS, ARC_TELLINGS as T_ARC_TELL, ARC_BAND as T_ARC_BAND} from './zone-data'; export {skyClause as T_skyClause, wayUnderWater as T_wayUnderWater, waterTollRooms as T_tollRooms} from './events';", "export * as wildP from './wild-places'; export * as stoneP from './stonework'; export {exert as T_exert} from './exhaustion'; export {RAW_FISH as T_RAW_FISH} from './new-folk'; export {CURE_RECIPES as T_CURE, COOK_RECIPES as T_COOK, JOB_WANTS as T_WANTS, FORGE_STOCK as T_STOCK} from './zone-data'; export * as wForest from './forest'; export * as wStag from './stag'; export * as wHunt from './huntsman'; export * as wDowns from './downs'; export * as wLife from './places-life'; export * as wWorks from './works-life'; export * as wFarms from './farms'; export * as wFarmWork from './farm-work'; export * as wFolk from './farm-folk'; export * as newFolk from './new-folk'; export * as wLake from './lake'; export * as wBoat from './boat'; export * as wQuarry from './quarry'; export {parse as wParse} from './parser'; export {routeDist as wRoute} from './routes'; export {inkRooms as wInkRooms} from './lore'; export {MOB_LORE as T_MOB_LORE} from './detail'; export {kin as wKin} from './wild-step'; export * as bigHunt from './big-hunt'; export * as bigRaid from './big-raid'; export * as lakeIce from './lake-ice'; export * as openMounds from './open-mounds'; export {frozen as wFrozen} from './events';", "export * as leave from './goodleave'; export * as leaveLife from './goodleave-life';", "export * as northData from './zone-data';", "export {isDusk as northIsDusk, isNight as northIsNight} from './zone-util';", "export {WATER_ROOMS as NORTH_T_WATER, SURFACE_FORAGE as NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, OUTDOOR_ROOMS as NORTH_T_OUT, INDOOR_ROOMS as NORTH_T_IN, REST as NORTH_T_REST, GROUND as NORTH_T_GROUND, THROW_LAND as NORTH_T_THROW} from './zone-data';", "export {placeOfRow as northPlace, soundscapeOf as northSound} from './sound';", "export {wxGround as northWx, weatherGrounds as northGrounds} from './events';",
         "export * as chronicle from './chronicle';",
         "export * as aliases from './aliases';",
         "export { VERB_ALIASES } from './parser';",
@@ -178,7 +178,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { drover, T_DROVER_TUNES, T_DROVER_ID, T_LEANS, T_steading, T_town, T_harmonicaTune, northEv, T_TELLINGS, T_ARC_TELL, T_ARC_BAND, T_skyClause, T_wayUnderWater, T_tollRooms, bridgeT, tradesT, leave, leaveLife, northLife, gazeMod, unthank, tollmen, northData, northIsDusk, northMod, NORTH_T_WATER, NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, NORTH_T_OUT, NORTH_T_IN, NORTH_T_REST, NORTH_T_GROUND, NORTH_T_THROW, northPlace, northSound, northWx, northGrounds, caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_starves, T_pauseWaits, T_preyFalls, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_supply, T_country, T_SHELF_FROM, T_FENCE_MATS, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport } = await import(pathToFileURL(output));
+  const { drover, T_DROVER_TUNES, T_DROVER_ID, T_LEANS, T_steading, T_town, T_harmonicaTune, northEv, T_TELLINGS, T_ARC_TELL, T_ARC_BAND, T_skyClause, T_wayUnderWater, T_tollRooms, bridgeT, holdT, tradesT, leave, leaveLife, northLife, gazeMod, unthank, tollmen, northData, northIsDusk, northIsNight, northMod, NORTH_T_WATER, NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, NORTH_T_OUT, NORTH_T_IN, NORTH_T_REST, NORTH_T_GROUND, NORTH_T_THROW, northPlace, northSound, northWx, northGrounds, caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_starves, T_pauseWaits, T_preyFalls, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_supply, T_country, T_SHELF_FROM, T_FENCE_MATS, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -2880,6 +2880,15 @@ try {
     assert.deepEqual([heard('the-flagstaff').rain, heard('the-flagstaff').roof], [2, 0]);
     assert.deepEqual([heard('the-store-loft').rain, heard('the-store-loft').roof], [2, 1]);
     assert.deepEqual([heard('the-high-street').rain, heard('the-high-street').wind, heard('the-high-street').hollow], [0, 0, 1]);
+  });
+  check('a room whose words see Goodleave on its hill has the picture with the town in it (2026-12-23)', () => {
+    const on = (r) => terrainOf(r, '', 'north');
+    for (const r of ['the-ramp-turn', 'the-townward-stones', 'the-ramp-road', 'the-downs-fork']) assert.equal(on(r), 'goodleave-far-road', r);
+    for (const r of ['the-tent-rings', 'the-hare-down', 'the-north-slope', 'the-north-path', 'the-pale-ridge']) {
+      assert.equal(on(r), 'goodleave-far-downs', r);
+      assert.equal(northSound(northPlace({ id: r, region: 'north' }), { rain: 0, windUp: false, snow: false, mud: false, seaUp: false, runUp: false, hour: 'day' }).ground, 'grass', r + ' still steps on turf');
+    }
+    assert.deepEqual([on('the-white-road'), on('the-far-side')], ['chalk-road', 'downs'], 'and one that does not keeps the plain one');
   });
   check('the forest, the lake, the quarry and the mine sound and read as what they are, not as open road (2026-12-22)', () => {
     const wx = { rain: 2, windUp: true, snow: false, mud: false, seaUp: false, runUp: false, hour: 'day' };
@@ -7840,7 +7849,7 @@ try {
     const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
     const mig = readFileSync(new URL('../migrations/431_the_drake_comes_back_on_what_it_eats.sql', import.meta.url), 'utf8');
     assert.match(ai, /if \(templateId === SUMMIT_BOSS\) return drakeDrag\(z, capsBand, aliveBand\);/);
-    assert.match(ai, /if \(LIVING_PEOPLE\.has\(line\) \|\| !drakeEats\(z, line, false\)\) continue;\n    for \(const band of DRAKE_RANGE\)/);
+    assert.match(ai, /if \(LIVING_PEOPLE\.has\(line\) \|\| !drakeEats\(z, line, false\)\) continue;\n    for \(const band of DRAKE_FLIES\)/);
     assert.match(mig, /SET respawn_secs = 1800 WHERE id IN \('the-drake', 'the-pale-drake'\)/);
     const hours = (share) => 1800 * 10 * (1 + (1 - share) * 3) / 3600;
     assert.equal(hours(1), 5); assert.equal(Math.round(hours(2 / 3)), 10); assert.equal(hours(0), 20);
@@ -9892,6 +9901,172 @@ try {
     assert.match(readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8'), /if \(tollmen\.isTollman\(tmpl\.id\)\) continue;[^\n]*\n\s*if \(NOISE_SHY/, 'the noise of some other fight brings none of them in');
     t = tollWorld(); t.a.target = 'p'; t.beat(now);
     assert.equal(t.h.target, 'p', 'strike a man of his and he comes too');
+  });
+
+  // WHO HOLDS THE BRIDGE (2026-12-23, bridge-hold.ts).
+  const holdWorld = () => {
+    const t = tollWorld(), { z, s } = t, feeds = [], post = 'the-west-abutment';
+    for (const c of [...z.creatures.keys()]) z.creatures.delete(c);
+    Object.assign(z, { variantBase: new Map(), rollCarry: () => [], noteCreaturesChanged: () => {}, roomFeedBands: (_b, l) => feeds.push(l), roomFeed: (_r, l) => feeds.push(l), roomSound: () => {}, regionOf: () => 'north', bandOf: () => 'north',
+      inCombat: (p) => !!p.target, litFor: () => true, sendStatus: () => {}, packRoom: () => true, defer: () => {}, jobsTaken: new Map(), arrivals: new Map(),
+      grantItem: async (p, itemId, o) => { const c = { rowId: 'g' + p.items.length, itemId, serial: null, equipped: false, condition: 100, acquiredAt: o?.acquiredAt }; p.items.push(c); return c; } });
+    z.env.DB = { prepare: () => ({ bind: () => ({ run: async () => ({}) }) }), batch: async () => [] };
+    z.world.mobVariants = []; z.world.entryRooms = new Set(); z.world.mobTemplates.set('unthank-man', { id: 'unthank-man', name: 'a man from Unthank', max_hp: 28 });
+    for (const m of z.world.mobTemplates.values()) Object.assign(m, { dmg_min: 4, dmg_max: 7, armor: 0 });
+    const it = (id, name, over = {}) => z.world.itemTemplates.set(id, { id, name, rarity: 'common', barter: 1, traits: '', heal: 0, ...over });
+    it('hardtack', 'a square of hardtack', { edible: 1, heal: 8 }); it('split-wood', 'a bundle of split wood'); it('iron', 'a bar of forge iron'); it('leather-offcuts', 'a piece of leather');
+    let now = Date.now(), rows = 0;
+    const carry = (p, id, n = 1) => { for (let i = 0; i < n; i++) p.items.push({ rowId: p.pubkey + rows++, itemId: id, serial: null, equipped: false, condition: 100, acquiredAt: Math.floor(now / 1000) }); };
+    const nomad = (pk, name) => { const p = { pubkey: pk, name, roomId: post, hp: 60, maxHp: 60, target: null, movedAt: 0, items: [] }; z.sessions.set(pk, p); return p; };
+    const run = async (ms) => { for (let n = 0; n < ms; n += 20_000) { now += 20_000; z.country.ran += 20_000; await holdT.tick(z, now); } };
+    const does = (p, line) => holdT.does(z, p, wParse(line), now);
+    const men = () => [...z.creatures.values()].filter((c) => c.roomId === post && c.hp > 0);
+    const beat = () => { for (const c of [...z.creatures.values()]) tollmen.tick(z, c, now); };
+    s.items = [];
+    return { ...t, post, feeds, carry, nomad, run, does, men, beat, at: () => now, win: async () => { await does(s, 'take the pole'); await run(holdT.STAND_MS + 40_000); } };
+  };
+  const hour = 3_600_000;
+  await checkAsync('the bridge is anybody\'s who stands an hour at the post, and is not while a man of his is there (2026-12-23)', async () => {
+    const t = holdWorld(), { z, s } = t;
+    const left = t.put('x', 'hookman', t.post); assert.ok(!await t.does(s, 'take pole'), 'one of his is there yet'); z.creatures.delete(left.id);
+    assert.deepEqual(holdT.chips(z, s), ['take the pole']);
+    assert.ok(await t.does(s, 'take the pole')); await t.run(hour / 2);
+    s.roomId = 'the-reed-ditch'; await t.run(5 * 60_000); s.roomId = t.post; await t.run(hour / 4);
+    assert.ok(!holdT.held(z), 'the time away does not count'); await t.run(hour / 4 + 60_000);
+    assert.ok(holdT.held(z)); assert.equal(t.men().length, 2); assert.ok(t.men().every((c) => c.wild.side === 'nomad' && c.wild.squat));
+    assert.match(holdT.look(z, t.post, 'post'), /A, cut with the point of a hook, and under that: A MEAL/);
+    const u = holdWorld(); await u.does(u.s, 'take pole'); u.s.roomId = 'the-reed-ditch'; await u.run(11 * 60_000); assert.equal(holdT.state(u.z).stand, undefined, 'gone too long');
+    z.events = new Map(JSON.parse(JSON.stringify([...z.events]))); assert.ok(holdT.held(z), 'and it is saved');
+  });
+  await checkAsync('a nomad\'s toll: what they set, or a meal, or nothing, into a box only they can open; and never the holder (2026-12-23)', async () => {
+    const t = holdWorld(), { z, s } = t; await t.win();
+    t.beat(); assert.equal(holdT.owes(z, s), false); assert.equal(tollmen.bars(z, s, 'the-fallen-bridge', t.at()), false);
+    assert.ok(await t.does(s, 'toll iron')); assert.equal(holdT.state(z).toll, 'iron');
+    const b = t.nomad('b', 'B'); t.carry(b, 'iron'); t.carry(b, 'hardtack'); b.items.push({ rowId: 'sw', itemId: 'old-sword', serial: null, equipped: false, condition: 100 });
+    t.beat(); assert.ok(holdT.owes(z, b)); assert.match(t.said.at(-1), /This is A's bridge.*A bar of iron/);
+    assert.ok(await t.does(b, 'pay the toll')); assert.deepEqual(b.items.map((c) => c.itemId), ['hardtack', 'old-sword']);
+    assert.equal(tollmen.bars(z, b, 'the-fallen-bridge', t.at()), false);
+    const c = t.nomad('c', 'C'); t.carry(c, 'hardtack'); t.beat(); await t.does(c, 'pay'); assert.equal(c.items.length, 0, 'no iron: a meal does');
+    const d = t.nomad('d', 'D'); d.items.push({ rowId: 'x', itemId: 'old-sword', serial: null, equipped: false, condition: 100 }); t.beat();
+    assert.ok(!holdT.owes(z, d) && d.items.length === 1, 'gear is never asked for'); assert.equal(tollmen.bars(z, d, 'the-fallen-bridge', t.at()), false);
+    await t.does(b, 'open box'); assert.equal(holdT.state(z).box.length, 2); assert.match(t.said.at(-1), /not your lock/);
+    await t.does(s, 'open the box'); assert.deepEqual(s.items.map((x) => x.itemId), ['iron', 'hardtack']); assert.equal(holdT.state(z).box.length, 0);
+    const e = t.nomad('e', 'E'); t.carry(e, 'hardtack'); t.beat(); assert.equal(tollmen.bars(z, e, 'the-fallen-bridge', t.at()), true);
+    assert.ok(t.men().every((m) => m.target === 'e'), 'past them unpaid is a fight, with both');
+  });
+  await checkAsync('the men are fed or they go, and one who strikes his own has none (2026-12-23)', async () => {
+    const t = holdWorld(), { z, s } = t; await t.win(); await t.run(2 * 24 * hour); t.carry(s, 'hardtack', 3);
+    assert.ok(await t.does(s, 'give hardtack')); assert.equal(s.items.length, 1, 'only what they can eat'); await t.run(2.5 * 24 * hour); assert.ok(holdT.held(z));
+    holdT.state(z).box.push({ i: 'iron' }); await t.run(24 * hour); assert.ok(!holdT.held(z)); assert.equal(t.men().length, 0); assert.equal(z.ground.size, 0, 'the box went with them');
+    await t.win(); const m = t.men()[0]; m.target = 'p'; s.target = m.id; t.beat(); assert.ok(!holdT.held(z) && !t.men().length);
+    s.target = null; await t.win(); holdT.state(z).box.push({ i: 'iron' });
+    for (const c of t.men()) { z.creatures.delete(c.id); tollmen.fell(z, c); }
+    assert.ok(!holdT.held(z)); assert.deepEqual(z.ground.get(t.post), ['iron'], 'beaten, and the box goes over');
+  });
+  await checkAsync('the town has it when the bridge is whole and the town is filling: free to givers, a meal from the rest, and it goes in the store (2026-12-23)', async () => {
+    const t = holdWorld(), { z, s } = t;
+    await t.run(3 * hour); assert.ok(!holdT.held(z), 'no bridge to hold');
+    z.world.rooms.set('the-fallen-bridge', { name: 'x', description: 'x' }); z.events.set('bridge', { data: JSON.stringify({ stage: 4 }) });
+    await t.run(3 * hour); assert.ok(!holdT.held(z), 'and the town too small'); z.country.places.unthank = { step: 2, n: { food: 50, wood: 50, iron: 0, stone: 0, at: 0 } };
+    s.roomId = 'the-far-bank'; await t.run(12 * hour); assert.equal(holdT.state(z).who, 'town'); assert.ok(t.men().length === 2 && t.men().every((c) => c.templateId === 'unthank-man'));
+    s.roomId = t.post; t.carry(s, 'hardtack', 2); t.beat(); assert.ok(holdT.owes(z, s));
+    assert.equal(tollmen.bars(z, s, 'the-fallen-bridge', t.at()), true); assert.ok(t.men().every((c) => !c.target), 'they stop you and do not strike you');
+    await t.does(s, 'pay'); assert.equal(z.country.places.unthank.n.food, 51);
+    z.country.places['unthank:gave'] = { step: 0, n: { g: z.country.ran } }; const g = t.nomad('g', 'G'); t.carry(g, 'hardtack'); t.beat(); assert.ok(!holdT.owes(z, g) && g.items.length === 1);
+    assert.ok(t.men().every((c) => !unthank.barksAt(c)), 'the dogs and the wright know them');
+    const m = t.men()[0]; m.target = 'g'; g.target = m.id; t.beat(); assert.ok(unthank.shunned(z, 'g', t.at())); for (const c of t.men()) c.target = null; g.target = null;
+    const u = t.nomad('u', 'U'); tollmen.fell(z, { ...m, target: null }, u); assert.ok(unthank.shunned(z, 'u'), 'and at one blow'); assert.ok(holdT.held(z), 'the other is still there');
+    for (const c of t.men()) c.target = null; u.target = null;
+    z.country.places.unthank.step = 1; await t.run(60_000); assert.ok(!holdT.held(z) && !t.men().length, 'a smaller town calls them home');
+  });
+  await checkAsync('the Bridge-Holder comes back for it: never inside a day, never with nobody on, and it is fought out at the post (2026-12-23)', async () => {
+    const t = holdWorld(), { z, s } = t; await t.win(); s.roomId = 'the-far-bank';
+    assert.equal(holdT.mayCome(z), false); await t.run(24 * hour); assert.equal(holdT.mayCome(z), true);
+    const on = [...z.sessions]; z.sessions.clear(); assert.equal(holdT.mayCome(z), false); for (const [k, v] of on) z.sessions.set(k, v);
+    const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    assert.match(ai, /if \(taken && !bridgeHold\.mayCome\(z\)\) \{ z\.arrivals\.set/); assert.match(ai, /if \(taken\) bridgeHold\.setsOut\(z\)/);
+    const come = () => { const h = t.put('him', 'the-bridge-holder', 'the-reed-ditch', { home: t.post }); t.put('m1', 'hookman', 'the-reed-ditch', { home: t.post }); t.put('m2', 'hookman', 'the-reed-ditch', { home: t.post }); holdT.setsOut(z); return h; };
+    let h = come(); assert.ok(tollmen.holds(z, h)); await t.run(60_000); assert.equal(h.roomId, 'the-reed-ditch', 'he gathers his men first');
+    h.roomId = t.post; for (const id of ['m1', 'm2']) z.creatures.get(id).roomId = t.post;
+    s.roomId = t.post; t.carry(s, 'hardtack'); t.beat(); assert.equal(tollmen.owes(z, s), false, 'he has not come to be paid'); assert.equal(tollmen.bars(z, s, 'the-fallen-bridge', t.at()), false);
+    h.target = null; s.roomId = 'the-far-bank'; await t.run(30 * 60_000);
+    assert.ok(!holdT.held(z) && tollmen.holder(z), 'left to it, he wins'); assert.ok(t.men().every((c) => holdT.sideOf(c) === 'his'));
+    z.creatures.clear(); const u = holdWorld(); await u.win(); u.s.roomId = 'the-far-bank';
+    h = u.put('him', 'the-bridge-holder', u.post, { hp: 20 }); holdT.setsOut(u.z); await u.run(6 * 60_000);
+    assert.ok(holdT.held(u.z) && !tollmen.holder(u.z), 'hurt enough, he is turned back');
+  });
+  await checkAsync('he walks up to the post, says what he came for, and goes for whoever has it (2026-12-23)', async () => {
+    // Walked in the game: the last stride put him in the room, and the beat after took him for one who had been there all along.
+    const t = holdWorld(), { z, s } = t; await t.win();
+    const h = t.put('him', 'the-bridge-holder', 'the-reed-ditch', { home: t.post }); holdT.setsOut(z); holdT.state(z).came = holdT.GATHER_MS;
+    await t.run(20_000); h.roomId = t.post; assert.ok(holdT.contested(z) && holdT.busy(z, t.men()[0]), 'nobody idles in the middle of it');
+    await t.run(20_000);
+    assert.equal(t.feeds.filter((l) => /"That's mine," he says/.test(l)).length, 1); assert.equal(h.target, 'p'); assert.match(t.said.join('\n'), /"And you," says the Bridge-Holder/);
+    h.target = null; await t.run(60_000); assert.equal(t.feeds.filter((l) => /"That's mine," he says/.test(l)).length, 1, 'once');
+  });
+  await checkAsync('small things found walking the bridge (2026-12-23)', async () => {
+    let t = holdWorld(), { z, s } = t; const him = t.put('h', 'the-bridge-holder', t.post); t.carry(s, 'split-wood', 11); t.beat(); assert.ok(tollmen.owes(z, s));
+    await t.does(s, 'give 10 wood'); assert.equal(tollmen.owes(z, s), false, 'a friend of his is not still being asked');
+    him.target = 'p'; const wood = s.items.length; assert.ok(await tollmen.pay(z, s, t.at())); assert.match(t.said.at(-1), /gone past that/); assert.equal(s.items.length, wood);
+    t = holdWorld(); ({ z, s } = t); z.events.set('bridge', { data: JSON.stringify({ stage: 4, gave: [] }) }); z.country.places.unthank = { step: 2 };
+    holdT.state(z).who = 'town'; for (const id of ['a', 'b']) t.put(id, 'unthank-man', t.post, { home: t.post });
+    assert.ok(await t.does(s, 'open the sack')); assert.match(t.said.at(-1), /going up to the alehouse/);
+    const [a, b] = t.men(); z.creatures.delete(a.id); tollmen.fell(z, a, s); assert.equal(b.target, 'p', 'he saw the other one go down');
+    b.target = null; z.country.places['unthank:gave'] = { step: 0, n: { p: z.country.ran } }; t.beat(); assert.ok(!/You're all right/.test(t.said.at(-1)), 'and what was given before does not cover it');
+    assert.ok(!northData.WITNESSED_LINES['the-bridge-holder'].some((l) => /where the bridge was/.test(l)), 'it may be standing');
+  });
+  await checkAsync('timber carried to the Bridge-Holder buys a week, and costs you the wright (2026-12-23)', async () => {
+    const t = holdWorld(), { z, s } = t; t.put('h', 'the-bridge-holder', t.post); t.carry(s, 'split-wood', 9);
+    assert.ok(await t.does(s, 'give wood')); assert.ok(!holdT.friend(z, 'p') && !holdT.grudge(z, 'p')); t.carry(s, 'split-wood', 1); await t.does(s, 'give wood');
+    assert.ok(holdT.friend(z, 'p')); assert.equal(holdT.grudge(z, 'p'), 10); tollmen.clearPaid(z); t.beat(); assert.equal(tollmen.owes(z, s), false);
+    assert.equal(holdT.walksFar(z), false); t.carry(s, 'split-wood', 10); await t.does(s, 'give wood'); assert.ok(holdT.walksFar(z)); assert.equal(t.men().length, 2, 'and another man');
+    s.roomId = 'the-timber-yard'; t.carry(s, 'iron'); t.carry(s, 'split-wood', 12);
+    await bridgeT.give(z, s, 'iron'); assert.match(t.said.at(-1), /Ten bundles/); assert.equal(s.items.length, 13);
+    await bridgeT.give(z, s, '4 wood'); assert.equal(holdT.grudge(z, 'p'), 6); await bridgeT.give(z, s, 'wood'); assert.equal(holdT.grudge(z, 'p'), 0); assert.equal(s.items.filter((c) => c.itemId === 'split-wood').length, 2, 'no more than it takes');
+    holdT.grudges(z, s); z.country.ran += holdT.GRUDGE_MS; assert.equal(holdT.grudge(z, 'p'), 0, 'or three days');
+    const h = z.creatures.get('h'); z.creatures.delete('h'); tollmen.fell(z, h); assert.ok(!holdT.friend(z, 'p') && !holdT.walksFar(z));
+  });
+  await checkAsync('the bridge lost to nobody while he is still on the road: he walks on down and has it (2026-12-23)', async () => {
+    const t = holdWorld(), { z, s } = t; await t.win(); s.roomId = 'the-far-bank';
+    const h = t.put('him', 'the-bridge-holder', 'the-reed-ditch', { home: t.post }); t.put('m1', 'hookman', 'the-reed-ditch', { home: t.post }); holdT.setsOut(z);
+    for (const c of t.men()) { z.creatures.delete(c.id); tollmen.fell(z, c); }
+    assert.ok(!holdT.held(z)); assert.ok(!t.feeds.some((l) => /has his bridge again/.test(l)), 'he has not got there');
+    await t.run(20_000); assert.ok(holdT.homing(z) && tollmen.holds(z, z.creatures.get('m1')), 'nobody strolls off');
+    await t.run(50 * 60_000); assert.equal(h.roomId, t.post); assert.equal(z.creatures.get('m1').roomId, t.post);
+    assert.equal(t.feeds.filter((l) => /has his bridge again/.test(l)).length, 1); assert.ok(!holdT.homing(z));
+  });
+  await checkAsync('the men at the post never leave him standing dead, and he does not go collecting in the middle of it (2026-12-23)', async () => {
+    const t = holdWorld(), { z, s } = t; await t.win();
+    const h = t.put('him', 'the-bridge-holder', t.post, { home: t.post, hp: 2, target: 'p' }); Object.assign(holdT.state(z), { came: holdT.GATHER_MS, met: true });
+    await t.run(3 * 60_000); assert.equal(h.hp, 1); assert.equal(tollmen.holder(z), h);
+    h.target = null; await t.run(40_000); assert.ok(!z.creatures.has('him') && holdT.held(z), 'let alone, he is turned back');
+    assert.match(readFileSync(new URL('../src/north-events.ts', import.meta.url), 'utf8'), /!tollmen\.atPost\(h\) \|\| bridgeHold\.held\(z\)/);
+  });
+  await checkAsync('wood and iron go only where they were meant to, his men are counted, and what has run out is not kept (2026-12-23)', async () => {
+    const t = holdWorld(), { z, s } = t, h = t.put('h', 'the-bridge-holder', t.post); t.carry(s, 'split-wood', 40);
+    await t.does(s, 'give wood'); assert.equal(s.items.length, 30, 'a load, and no more'); await t.does(s, 'give 25 wood'); assert.equal(s.items.length, 20);
+    assert.match(tollmen.party(z, h), /two of them/); t.put('a', 'hookman', t.post); t.put('b', 'hookman', t.post); assert.match(tollmen.party(z, h), /four of them/);
+    z.country.ran += holdT.WEEK_MS; holdT.grudges(z, { pubkey: 'q' }); assert.deepEqual([Object.keys(holdT.state(z).friend), Object.keys(holdT.state(z).grudge)], [[], ['q']]);
+    z.world.rooms.set('the-fallen-bridge', { name: 'x', description: 'x' }); z.events.set('bridge', { data: JSON.stringify({ stage: 4, pulled: 2, gave: [] }) });
+    s.roomId = 'the-fallen-bridge'; s.items = []; t.carry(s, 'iron', 2);
+    assert.equal(await t.does(s, 'repair'), false); assert.equal(s.items.length, 2, 'a bare repair is about your own gear'); assert.ok(await t.does(s, 'mend straps')); assert.equal(s.items.length, 0);
+  });
+  await checkAsync('straps come off by night, three at most, whoever sees it says so, and iron puts them back (2026-12-23)', async () => {
+    const t = holdWorld(), { z, s } = t, at = 'the-fallen-bridge'; z.world.rooms.set(at, { name: 'x', description: 'x' });
+    z.events.set('bridge', { data: JSON.stringify({ stage: 4, gave: [] }) }); s.roomId = at;
+    let day = Date.now(); while (northIsNight(day)) day += 600_000; let night = day; while (!northIsNight(night)) night += 600_000;
+    await bridgeT.pulls(z, s, 'strap', day); assert.equal(s.items.length, 0, 'not in daylight');
+    for (let i = 0; i < 4; i++) await bridgeT.pulls(z, s, 'strap', night); assert.equal(s.items.length, 3); assert.equal(bridgeT.state(z).pulled, 3); assert.equal(holdT.grudge(z, 'p'), 0, 'nobody saw');
+    assert.match(z.world.rooms.get(at).description, /three have been pulled off/);
+    assert.ok(await bridgeT.straps(z, s, '')); assert.equal(bridgeT.state(z).pulled, undefined); assert.equal(s.items.length, 0);
+    const o = t.nomad('o', 'O'); o.roomId = 'the-east-abutment';
+    for (let n = 1; n < 4; n++) for (let i = 0; i < 3; i++) await bridgeT.pulls(z, s, 'strap', night + n * DAY_CYCLE_MS);
+    assert.equal(bridgeT.state(z).stage, 3); assert.equal(s.items.length, 8, 'eight, and no more to be had'); assert.ok(bridgeT.passable(z), 'and still a way over'); assert.equal(holdT.grudge(z, 'p'), 10);
+  });
+  await checkAsync('a man at the bridge is over the world\'s count, and his own table has him (2026-12-23)', async () => {
+    const sql = readFileSync(new URL('../migrations/439_the_towns_men_at_the_bridge.sql', import.meta.url), 'utf8'); assert.ok(sql.includes("'unthank-man'"));
+    assert.ok(northLife.TOLL_HIT['unthank-man'] && T_MOB_LORE['unthank-man'] && northLife.TOLL_MOVE['unthank-man']);
+    const t = holdWorld(); await t.win(); assert.deepEqual(tollmen.openHomes(t.z, 'hookman', [t.post, 'the-far-bank']), ['the-far-bank']);
   });
 
   // WHAT HAPPENS IN THE NORTH (2026-12-22, north-events.ts).
@@ -17254,6 +17429,27 @@ try {
     z.creatures = new Map([['d3', half]]);
     T_drakePassage(z, now);
     assert.equal(half.aloft, undefined, 'only just under hungry, it stays down');
+  });
+
+  check('the drake flies to the north too: over the crossing and down on open country, never in the town, the farms, the lake or on the bridge (2026-12-23)', () => {
+    const now = 2_000_000_000;
+    const { DRAKE_FLIES, DRAKE_NORTH, DRAKE_OVER, drakeRoute, drakeSky, drakeStands } = northData;
+    assert.deepEqual(DRAKE_NORTH, ['mountain', 'crossing', 'north']); assert.ok(DRAKE_FLIES.includes('north') && DRAKE_FLIES.includes('wood')); assert.deepEqual(drakeRoute('wood').at(-1), 'wood');
+    for (const b of DRAKE_FLIES) assert.ok(DRAKE_OVER[b]?.includes('{way}'), b + ' has a line for it going over');
+    assert.equal(drakeSky('goodleave'), 'north'); assert.equal(drakeSky('road'), 'road');
+    for (const r of ['the-town-green', 'the-still-water', 'the-fallen-bridge', 'the-west-abutment', 'northfold-house']) assert.equal(drakeStands(r), false, r);
+    for (const r of ['the-open-down', 'the-long-ride', 'the-white-road', 'the-quarry-floor']) assert.equal(drakeStands(r), true, r);
+    // down on the downs with its time up, it goes home the way it came, and the roof of Goodleave sees it go
+    const heard = [], drake = { id: 'd1', templateId: 'the-drake', roomId: 'the-open-down', home: 'ring', hp: 150, hunger: 100, awayAt: 'the-open-down', awayUntil: now - 1 };
+    const z = { world: { mobTemplates: new Map([['the-drake', { id: 'the-drake', name: 'the drake', max_hp: 150 }]]) }, creatures: new Map([['d1', drake]]), sessions: new Map([['g', { pubkey: 'g', roomId: 'the-flagstaff', target: null }]]),
+      regionOf: (r) => (r === 'ring' ? 'mountain' : r === 'the-flagstaff' ? 'goodleave' : 'north'), roomFeed() {}, roomSound() {}, send: (_s, t) => heard.push(t), outOfWorld: () => false, shelteredInDen: () => false,
+      creatureNoise() {}, noteCreaturesChanged() {}, refreshRoomCtx() {}, fxPose() {} };
+    T_drakePassage(z, now);
+    assert.deepEqual(drake.flightPlan, ['north', 'crossing', 'mountain']); assert.equal(drake.roomId, 'ring'); assert.match(heard.join(' '), /toward the mountain/);
+    const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
+    assert.match(ai, /templateId === GREY_DAM \|\| wildPlaces\.ownBusiness\(templateId\)\) return false/, 'the tall stag and the grey dam are not picked up off their own ground');
+    assert.match(ai, /const north = [^\n]*chance\(DRAKE_NORTH_ODDS\)/);
+    assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /const band = drakeSky\(this\.bandOf\(session\.roomId\)\);/, 'and the picture has it cross the sky');
   });
 
   check('a drake whose time is up finishes the animal it holds before it flies home; a stale grip does not keep it down (2026-12-05 audit)', () => {

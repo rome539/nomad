@@ -9179,6 +9179,7 @@ export const MOB_LORE: Record<string, string> = {
   // THE NORTH ROAD (2026-12-22)
   ...LEAVE_LOOKS, // Goodleave (goodleave-life.ts)
   ...WILD_LOOKS, // the hunting forest and the downs (places-life.ts)
+  "unthank-man": "He has a trade, and this is not it. There is sawdust on one of his sleeves and a darn at the elbow somebody took trouble over. The staff was a hayrake until this week. He looks at each person who comes up the road as though it might be somebody he knows, and it generally is.",
   "hookman": "The pole is twice his height, ash, with a cooper's hook on one end and an iron foot on the other. It was made for getting logs out of a river. His coat is sailcloth, off something that sank. He is not angry with you. He looks at you the way a man looks at a gate, to see how it opens.",
   "the-old-hookman": "He has been at this longer than the rest of them and has all the scars on one side, the side he keeps toward people. Two fingers of the lower hand are gone and the pole has worn to fit what is left. He does not swing it much. He waits, and then he has hold of something, and then he does not let go.",
   "the-bridge-holder": "He would be a big man without the coat, which is three coats. The pole across his knees is a bridge timber cut down, with the longest hook you have seen let into the end and pinned the way the beams were pinned. There is a box by him with a rope handle. He did not build the bridge and he did not break it. He was only the first to see what a broken one was worth.",

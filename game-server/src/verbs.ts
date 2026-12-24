@@ -62,6 +62,7 @@ import * as wanderer from "./wanderer";
 import * as unthank from "./unthank";
 import * as drover from "./drover";
 import * as bridge from "./bridge";
+import * as bridgeHold from "./bridge-hold";
 import * as styles from "./styles";
 import {
   SURFACE_BANDS, SKY_ROOFED, SKY_UNDER, OUTDOOR_ROOMS,
@@ -979,7 +980,7 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   // bedrock). Only the head word of the room's own close look, and only where the
   // room's words name it; every other word still finds the floor first.
   if (!blind && !house) {
-    const works = bridge.look(z, session.roomId, arg) ?? gateWorks.look(z, session.roomId, arg); // the bridge, and the yard its timber is stacked in, as they stand now; and a boarded gate
+    const works = bridge.look(z, session.roomId, arg) ?? bridgeHold.look(z, session.roomId, arg) ?? gateWorks.look(z, session.roomId, arg); // the bridge, and the yard its timber is stacked in, as they stand now; and a boarded gate
     if (works) return z.send(session, works, "lore");
     const want = arg.trim().toLowerCase().replace(/^(the|a|an)\s+/, "");
     const own = detail.ROOM_FEATURES[session.roomId] ?? {};

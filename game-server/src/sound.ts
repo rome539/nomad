@@ -183,7 +183,7 @@ const FLOOR_OF_TERRAIN: Record<string, string> = {
   "under-roots": "leaves", sunken: "leaves", "road-oaks": "leaves",
   wet: "mud", "wood-osier": "mud", marsh: "mud", "marsh-carr": "mud", "marsh-samphire": "mud",
   reed: "mud", alder: "mud",
-  downs: "grass", "unthank-churchyard": "grass", levels: "mud",
+  downs: "grass", "goodleave-far-downs": "grass", "unthank-churchyard": "grass", levels: "mud",
   "hunting-oaks": "leaves", barrow: "grass", "hounds-lair": "grass", "lake-shore": "grass", // the six places (2026-12-22)
   ford: "wet",
 };

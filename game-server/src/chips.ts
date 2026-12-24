@@ -12,6 +12,7 @@ import * as drover from "./drover";
 import * as wildPlaces from "./wild-places";
 import * as unthank from "./unthank";
 import * as bridge from "./bridge";
+import * as bridgeHold from "./bridge-hold";
 import * as goodleave from "./goodleave";
 import * as events from "./events";
 import * as pvp from "./pvp";
@@ -254,7 +255,9 @@ export function sendCtx(z: ZoneDO, session: Session): void {
   const holds = (id: string) => SENTINELS.has(id) || !!world.mobTemplates.get(id)?.is_boss;
   const posted = z.creaturesInRoom(session.roomId).some((c) => holds(c.templateId));
   if (tollmen.owes(z, session)) suggest.push("pay the toll"); // tollmen.ts
+  suggest.push(...bridgeHold.chips(z, session)); // bridge-hold.ts
   if (bridge.wantsBracing(z, session)) suggest.push("build"); // bridge.ts
+  if (bridge.wantsStraps(z, session)) suggest.push("mend straps");
   if (bridge.wantsStone(z, session)) suggest.push("lay stone");
   if (!fighting) suggest.push(...works.chips(z, session)); // timber, at a boarded gate (works.ts)
   if (!fighting) suggest.push(...trades.chips(z, session)); // the people of Unthank (trades.ts)

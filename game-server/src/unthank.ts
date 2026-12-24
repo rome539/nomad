@@ -25,6 +25,7 @@ import { UNTHANK_ROOMS, HOOKMEN, BRIDGE_HOLDER, BRIDGE_ROOMS, GAZE_HOUNDS, TOLL_
 import { NORTH_GROUND } from "./north-ground";
 import * as events from "./events";
 import * as bridge from "./bridge";
+import * as bridgeHold from "./bridge-hold";
 import { greenLine } from "./north-events";
 import * as bigHunt from "./big-hunt";
 import * as drover from "./drover";
@@ -422,7 +423,7 @@ export function news(z: ZoneDO, id: string, now = Date.now()): string | null {
   if (id === BAKER && farms.ricks(z).left < farms.RICKS) return "\"They've burnt a rick at the farms,\" says the baker. \"That's bread, that was. It'll be a smaller loaf, and the same thumb.\"";
   if (id === "the-reeve") {
     if (z.events.get("tollwalk")?.phase === "active") return "\"He's on the road,\" the reeve says. \"The one from the bridge. There'll be something left out on the bench for him, and I shall have to write down what it was.\"";
-    const hunt = bigHunt.news(z);
+    const hunt = bigHunt.news(z) ?? bridgeHold.reeveSays(z);
     if (hunt) return hunt;
     const lost = steading.reeveSays(z) ?? town_.news(z, id);
     if (lost) return lost;
@@ -444,6 +445,7 @@ export function news(z: ZoneDO, id: string, now = Date.now()): string | null {
 /** What a dog barks at: whatever would go for a person. */
 export function barksAt(c: Creature): boolean {
   if (c.hp <= 0 || c.hidden || c.asleep || c.aloft !== undefined) return false;
+  if (bridgeHold.sideOf(c) !== "his") return false; // the town's own men, and a nomad's, who let its people by
   return HOOKMEN.includes(c.templateId) || c.templateId === BRIDGE_HOLDER || AGGRESSIVE.has(c.templateId) || THIEVES.has(c.templateId) || HOLLOW.has(c.templateId) || !!c.manHunter
     || (STARVE_HUNTERS.has(c.templateId) && ((c.hunger ?? 0) >= STARVING_AT || !!c.gaze || !!c.target));
 }
@@ -592,6 +594,16 @@ export function shunned(z: ZoneDO, pubkey: string, now = Date.now()): boolean {
   return (book(z)[pubkey] ?? 0) > now;
 }
 
+/** They will have nothing to do with this one for a while. */
+export function remember(z: ZoneDO, pubkey: string, now = Date.now()): void {
+  const struck = Object.fromEntries(Object.entries(book(z)).filter(([, until]) => until > now));
+  // the time on a job of theirs does not run while they will not see you to settle it
+  const more = now + SHUN_MS - Math.max(now, struck[pubkey] ?? 0), items = z.sessions.get(pubkey)?.items;
+  for (const [id, j] of z.jobsTaken ?? []) if (BY_ID.has(j.job.by) && items?.some((c) => c.journalId === id)) j.at += more;
+  struck[pubkey] = now + SHUN_MS;
+  z.events.set("unthank", { phase: "idle", until: Number.MAX_SAFE_INTEGER, data: JSON.stringify({ struck }) });
+  z.markSimDirty?.();
+}
 /** Somebody has raised a hand to one of them. */
 export function strike(z: ZoneDO, s: Session, who: Person | Dog | Cat, now = Date.now()): void {
   const Who = cap(who.name);
@@ -600,13 +612,7 @@ export function strike(z: ZoneDO, s: Session, who: Person | Dog | Cat, now = Dat
     z.send(s, `${Who} is not there when the blow is. It stands off at the length it has judged you to be, and looks at you.`);
     return;
   }
-  const struck = Object.fromEntries(Object.entries(book(z)).filter(([, until]) => until > now));
-  // the time on a job of theirs does not run while they will not see you to settle it
-  const more = now + SHUN_MS - Math.max(now, struck[s.pubkey] ?? 0);
-  for (const [id, j] of z.jobsTaken ?? []) if (BY_ID.has(j.job.by) && s.items?.some((c) => c.journalId === id)) j.at += more;
-  struck[s.pubkey] = now + SHUN_MS;
-  z.events.set("unthank", { phase: "idle", until: Number.MAX_SAFE_INTEGER, data: JSON.stringify({ struck }) });
-  z.markSimDirty?.();
+  remember(z, s.pubkey, now);
   const t = town(z);
   t.shutUntil = now + SHUT_MS;
   z.send(s, `You strike ${who.name}, and it does no more than turn them half round. They put a hand to it, and look at you, ${ISLE.has(s.roomId) || SHORE.has(s.roomId) ? "and then they have gone in, and there is a bar across the door." : onFarm(who.id) ? "and then they are gone round the corner of something, and a long way off a door is barred, and then another." : UNTHANK_ROOMS.has(s.roomId) ? "and then they are through a door and the bar is down. All along the street the other doors are shutting." : "and then they leave what they were doing and go, back toward the town, and the doors there will be shut to you."}`, "dmgout");

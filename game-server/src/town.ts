@@ -22,6 +22,7 @@
 // store lasts about twelve of them; shut up, it needs little enough to come back by itself.
 import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
+import type { CarriedItem } from "./world";
 import { cap, foodState, nameMatches } from "./zone-util";
 import { CUT_STONE_ID, FOOD_KEEPS, HOLLOW, IRON_ID, SMALL_HUNTERS, STARVE_HUNTERS, WOOD_ID, type JobAsk } from "./zone-data";
 import { UNTHANK_ROOMS } from "./north-life";
@@ -29,6 +30,7 @@ import { NORTH_GROUND } from "./north-ground";
 import { FARM_ROOMS } from "./works-life";
 import { BAKER, CARTER, SMITH, TANNER } from "./new-folk";
 import { ROOM_FEATURES } from "./detail";
+import * as bridgeHold from "./bridge-hold";
 import * as chronicle from "./chronicle";
 import * as country from "./country";
 import * as settle from "./settle";
@@ -36,7 +38,7 @@ import * as steading from "./steading";
 import * as unthank from "./unthank";
 import type { Job } from "./jobs";
 
-const ID = "unthank", NOW = "unthank:now", FED = "unthank:fed", START = 1;
+const ID = "unthank", NOW = "unthank:now", FED = "unthank:fed", GAVE = "unthank:gave", START = 1;
 export const SHUT = 0, FILLING = 2, BUSY = 3, FULL = 4;
 type Kind = "food" | "wood" | "iron" | "stone";
 export const KEEPS: Record<Kind, number> = { food: 160, wood: 120, iron: 24, stone: 24 };
@@ -161,10 +163,15 @@ const loose = (s: Session, id: string) => s.items.filter((c) => c.itemId === id 
 /** Whose doing it was, and, if it was food, who the alewife speaks of. */
 function gave(z: ZoneDO, s: Session, k: Kind): void {
   country.hand(z, NOW, s);
+  const c = country.counts(z, GAVE);
+  for (const [pk, at] of Object.entries(c)) if (z.country.ran - at >= WEEK_MS) delete c[pk];
+  c[s.pubkey] = z.country.ran;
   if (k !== "food") return;
   country.forget(z, FED); // she has the one name in her head
   country.hand(z, FED, s);
 }
+/** Has this one given to the town this week? */
+export const gaveLately = (z: ZoneDO, pk: string): boolean => { const at = z.country.places[GAVE]?.n?.[pk]; return at !== undefined && z.country.ran - at < WEEK_MS; };
 /** Out of the hand and into the store in one step, then the pack's rows go (settle.ts). */
 async function hands(z: ZoneDO, s: Session, rows: { rowId: string }[], k: Kind, n: number): Promise<void> {
   const gone = new Set(rows.map((r) => r.rowId));
@@ -174,6 +181,18 @@ async function hands(z: ZoneDO, s: Session, rows: { rowId: string }[], k: Kind, 
   z.sendStatus(s);
   await settle.thefts(z, s.pubkey, [...gone]);
 }
+/** Timber from somebody the wright has not forgiven yet (bridge-hold.ts): it is the one thing she takes off them. */
+export async function makesGood(z: ZoneDO, s: Session, many: string | undefined): Promise<void> {
+  const owed = bridgeHold.grudge(z, s.pubkey), mine = loose(s, WOOD_ID), rows = mine.slice(0, Math.min(owed, many && /^\d+$/.test(many) ? Math.max(1, Number(many)) : mine.length));
+  if (!rows.length) return z.send(s, "You have no split wood on you.");
+  const left = bridgeHold.amends(z, s.pubkey, rows.length);
+  await hands(z, s, rows, "wood", rows.length);
+  z.send(s, `You put ${rows.length === 1 ? WHAT.wood[0] : `${rows.length} ${WHAT.wood[1]}`} along the wall, with the town's. ${left ? `The wright watches you do it. "${cap(NUMBER[left]!)} more," she says.` : "The wright looks along it for some time. \"All right,\" she says. \"That's that, then. What did you want?\""}`, "gain");
+  z.roomFeed(s.roomId, `${s.name} puts wood along the wall for the town, and nobody thanks them for it.`, s.pubkey, false);
+  unthank.speak(z, "the-wright", s);
+  z.refreshRoomCtx("the-timber-yard");
+}
+const NUMBER = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 /** Timber, iron or stone put by for the town, with the wright there to count it (bridge.give). */
 export async function give(z: ZoneDO, s: Session, k: Exclude<Kind, "food">, many: string | undefined): Promise<void> {
   const mine = loose(s, ITEM[k]), left = Math.floor(room(z, k));
@@ -188,6 +207,19 @@ export async function give(z: ZoneDO, s: Session, k: Exclude<Kind, "food">, many
   z.refreshRoomCtx("the-timber-yard");
 }
 const WATER = new Set(["well-water", "melt-water"]);
+/** Something on this one that would do for a meal: the least of what will, or the most of what nearly will. */
+export function mealOf(z: ZoneDO, s: Session): CarriedItem | undefined {
+  const all = s.items.filter((c) => c.serial === null && !c.equipped && !rotten(c)).map((c) => ({ c, n: mealsIn(z, c.itemId) })).filter((x) => x.n > 0).sort((a, b) => a.n - b.n);
+  return (all.find((x) => x.n >= 1) ?? all.at(-1))?.c;
+}
+/** Food named, or just `food`: every one of that kind that is fit to eat, and what each is worth in meals. */
+export function mealsMeant(z: ZoneDO, s: Session, word: string): { rows: CarriedItem[]; each: number } | undefined {
+  const w = word.trim().toLowerCase().replace(/^(\d+|all)\s+/, "").replace(/\s+to (the )?(men|man|hookm[ea]n)$/, "");
+  const first = /^(food|a meal|meal|meals)$/.test(w) ? mealOf(z, s) : w ? s.items.find((c) => c.serial === null && !c.equipped && !rotten(c) && mealsIn(z, c.itemId) > 0 && nameMatches(z.world!.itemTemplates.get(c.itemId)?.name ?? "", w)) : undefined;
+  return first && { rows: loose(s, first.itemId).filter((c) => !rotten(c)), each: mealsIn(z, first.itemId) };
+}
+/** A meal taken in toll at the bridge (bridge-hold.ts). */
+export const tollIn = (z: ZoneDO, itemId: string): void => put(z, "food", mealsIn(z, itemId));
 const mealsIn = (z: ZoneDO, itemId: string): number => { const t = z.world!.itemTemplates.get(itemId); return t?.edible && !WATER.has(itemId) && t.heal >= MEAL / 2 ? t.heal / MEAL : 0; };
 /** Gone off. She will not put it in front of anybody. */
 export const rotten = (c: { itemId: string; acquiredAt?: number }): boolean => !FOOD_KEEPS.has(c.itemId) && foodState(c.acquiredAt, c.itemId) === "spoiled";
