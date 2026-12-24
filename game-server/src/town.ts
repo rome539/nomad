@@ -14,12 +14,18 @@
 // her yard and the alewife the first, and anybody can give to it. The farms send what they can
 // spare (steading.SENDS) and the town eats and burns by the hour, more for every step.
 //
-//   up     food for three days and enough laid by to build with, and the place quiet, for
-//          three days: no big raid that got what it came for, no big hunter living in the fields
-//   down   short of food or timber for two days, or two such raids inside a week
+//   up     food for three days, and enough laid by to build with and still have three days'
+//          timber after, and the place quiet, for three days together: no big raid that got what
+//          it came for, no big hunter living in the fields. An hour without any one of them, or
+//          such a raid, and the three days begin again
+//   down   two days of hours when there was not the food or the timber it wanted (hours, not
+//          an empty shelf: what comes in may be all it needs), or two such raids inside a week.
+//          Those hours are only forgotten while there is a day's worth of both laid by
 //
-// Days here are days the world is running with somebody on it. Left alone from the start, the
-// store lasts about twelve of them; shut up, it needs little enough to come back by itself.
+// Days here are days the world is running with somebody on it. Four working farms keep it as it
+// was at the start for as long as they work; more than that is up to people. Full, with all
+// four doing well, it wants four meals and four timber a day from somebody, and left alone it
+// comes back down to where it began in about five weeks (scripts/town-economy.mjs, 2026-12-24).
 import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
 import type { CarriedItem } from "./world";
@@ -31,6 +37,7 @@ import { FARM_ROOMS } from "./works-life";
 import { BAKER, CARTER, SMITH, TANNER } from "./new-folk";
 import { ROOM_FEATURES } from "./detail";
 import * as bridgeHold from "./bridge-hold";
+import * as lamps from "./goodleave-lamps";
 import * as chronicle from "./chronicle";
 import * as country from "./country";
 import * as settle from "./settle";
@@ -44,17 +51,21 @@ type Kind = "food" | "wood" | "iron" | "stone";
 export const KEEPS: Record<Kind, number> = { food: 160, wood: 120, iron: 24, stone: 24 };
 const FIRST: Record<Kind, number> = { food: 48, wood: 24, iron: 0, stone: 0 };
 /** What it gets through in a day, by step: meals, and bundles of timber. */
-export const EATS = [6, 12, 18, 27, 40], BURNS = [2, 6, 9, 13, 20];
+export const EATS = [4, 10, 16, 22, 28], BURNS = [2, 4, 5, 6, 8];
 /** Timber that comes in by itself, off the drove and the shore. */
 export const DRIFTS_IN = 4;
-/** What each step up is built out of. The food is not used, only there. */
+/** What each step up is built out of. The food is not used, only there; and it wants LEFT_DAYS of timber besides (needs). */
 export const RISE: Record<Kind, number>[] = [
-  { food: 0, wood: 0, iron: 0, stone: 0 }, { food: 24, wood: 12, iron: 0, stone: 0 }, { food: 54, wood: 30, iron: 2, stone: 0 },
-  { food: 81, wood: 40, iron: 4, stone: 6 }, { food: 120, wood: 50, iron: 6, stone: 6 },
+  { food: 0, wood: 0, iron: 0, stone: 0 }, { food: 30, wood: 12, iron: 0, stone: 0 }, { food: 48, wood: 24, iron: 2, stone: 0 },
+  { food: 66, wood: 32, iron: 4, stone: 6 }, { food: 84, wood: 40, iron: 6, stone: 6 },
 ];
+/** Tallow, from the farms, on a board at the alehouse: what each sends in a day, by its step, and the most there is a place for. */
+export const RENDERS = [0, 0.5, 1, 2], TALLOW_KEEPS = 24, TALLOW_FIRST = 8;
+/** What comes down in a day from each part of Goodleave that is held and being cleared (goodleave-lamps.ts). */
+export const BROUGHT_DOWN = { wood: 2, iron: 1 / 3 };
 export const MEAL = 8;                                  // of healing
 const HOUR = 3_600_000;
-export const HELD_H = 72, SHORT_H = 48, QUIET_MS = 72 * HOUR, WEEK_MS = 168 * HOUR;
+export const HELD_H = 72, SHORT_H = 48, LEFT_DAYS = 3, QUIET_MS = 72 * HOUR, WEEK_MS = 168 * HOUR;
 
 export const stepOf = (z: ZoneDO): number => country.step(z, ID, START);
 function store(z: ZoneDO): Record<string, number> {
@@ -63,9 +74,21 @@ function store(z: ZoneDO): Record<string, number> {
   return c;
 }
 const has = (z: ZoneDO, k: Kind): number => z.country.places[ID]?.n?.[k] ?? FIRST[k];
-const put = (z: ZoneDO, k: Kind, n: number): void => { const c = store(z); c[k] = Math.round(Math.max(0, Math.min(KEEPS[k], c[k]! + n)) * 1000) / 1000; z.markSimDirty(); };
+// An hour of any of these is so many whole parts in 18000, and so is an eighth of a meal and a
+// store saved in thousandths. So a day's hours add up to the day, however many of them there are.
+const PARTS = 18_000, exact = (n: number): number => Math.round(n * PARTS) / PARTS;
+const put = (z: ZoneDO, k: Kind, n: number): void => { const c = store(z); c[k] = exact(Math.max(0, Math.min(KEEPS[k], c[k]! + n))); z.markSimDirty(); };
+/** An hour of what comes in, and what goes, out of a day of each. True: there was not enough of it for the hour. */
+function hour(z: ZoneDO, k: Kind, comes: number, goes: number): boolean {
+  const lack = exact(has(z, k) + (comes - goes) / 24) < 0;
+  put(z, k, (comes - goes) / 24);
+  return lack;
+}
 /** How much more of it there is a place for. */
 export const room = (z: ZoneDO, k: Kind): number => Math.max(0, KEEPS[k] - has(z, k));
+/** Cakes of it on the board. */
+export const tallow = (z: ZoneDO): number => z.country.places[ID]?.n?.tallow ?? TALLOW_FIRST;
+export function putTallow(z: ZoneDO, n: number): void { const c = store(z); c.tallow = Math.max(0, Math.min(TALLOW_KEEPS, tallow(z) + n)); z.markSimDirty(); }
 const daysOf = (z: ZoneDO, k: "food" | "wood"): number => has(z, k) / (k === "food" ? EATS : BURNS)[stepOf(z)]!;
 
 // ---- who is here ---------------------------------------------------------------------------------
@@ -101,20 +124,28 @@ export function denned(z: ZoneDO): Creature | undefined {
   for (const c of z.creatures.values()) if (c.hp > 0 && c.home && FIELDS.has(c.home) && STARVE_HUNTERS.has(c.templateId) && !SMALL_HUNTERS.has(c.templateId) && !HOLLOW.has(c.templateId)) return c;
   return undefined;
 }
-const quiet = (z: ZoneDO): boolean => { const hit = store(z).hit; return (hit === undefined || z.country.ran - hit >= QUIET_MS) && !denned(z); };
-const enough = (z: ZoneDO): boolean => { const r = RISE[stepOf(z) + 1]; return !!r && (Object.keys(r) as Kind[]).every((k) => has(z, k) >= r[k]); };
+const quiet = (z: ZoneDO): boolean => { const hit = store(z).hit; return hit === undefined || z.country.ran - hit >= QUIET_MS; };
+/** What there must be of it before the town can come to this step. */
+export const needs = (to: number, k: Kind): number => RISE[to]![k] + (k === "wood" ? BURNS[to]! * LEFT_DAYS : 0);
+const enough = (z: ZoneDO): boolean => { const to = stepOf(z) + 1; return to <= FULL && (Object.keys(KEEPS) as Kind[]).every((k) => has(z, k) >= needs(to, k)); };
 export function tick(z: ZoneDO): void {
   if (!z.sessions.size || !unthank.stands(z)) return;
   const c = store(z);
-  if (z.country.ran - (c.at ?? 0) < HOUR) return;
-  c.at = z.country.ran;
+  const since = z.country.ran - (c.at ?? 0);
+  if (since < HOUR) return;
+  c.at = since < 2 * HOUR ? c.at! + HOUR : z.country.ran; // what is over goes to the next hour; one hour at a time, whatever has happened
+  if (!c.v) { c.v = 1; c.held = c.short = 0; } // both were counted another way before 2026-12-24, and nobody is to be shut up for it
   const step = stepOf(z);
-  put(z, "food", (steading.STEADS.reduce((n, s) => n + steading.SENDS[steading.stepOf(z, s.by)]!, 0) - EATS[step]!) / 24);
-  put(z, "wood", (DRIFTS_IN - BURNS[step]!) / 24);
-  c.short = !c.food || !c.wood ? (c.short ?? 0) + 1 : Math.max(0, (c.short ?? 0) - 1);
-  if (step > SHUT && c.short >= SHORT_H) return falls(z, c.food ? "for want of timber" : "for want of anything to eat");
-  c.held = !quiet(z) ? 0 : enough(z) ? (c.held ?? 0) + 1 : c.held ?? 0;
-  if (c.held >= HELD_H && enough(z)) rises(z);
+  const hungry = hour(z, "food", steading.STEADS.reduce((n, s) => n + steading.SENDS[steading.stepOf(z, s.by)]!, 0), EATS[step]!);
+  const hill = step > SHUT ? lamps.settled(z) : 0; // there is nobody to fetch it for a town shut up
+  const cold = hour(z, "wood", DRIFTS_IN + hill * BROUGHT_DOWN.wood, BURNS[step]!);
+  if (hill) put(z, "iron", hill * BROUGHT_DOWN.iron / 24);
+  c.tallow = Math.min(TALLOW_KEEPS, Math.round((tallow(z) + steading.STEADS.reduce((n, s) => n + RENDERS[steading.stepOf(z, s.by)]!, 0) / 24) * 1000) / 1000);
+  c.held = enough(z) && !denned(z) ? Math.min(HELD_H, (c.held ?? 0) + 1) : 0; // three days together: an hour short of anything, or a beast in the fields, and they begin again
+  if (hungry || cold) c.short = Math.min(SHORT_H, (c.short ?? 0) + 1);
+  else if (daysOf(z, "food") >= 1 && daysOf(z, "wood") >= 1) c.short = Math.max(0, (c.short ?? 0) - 1); // a stick on the pile is not a town out of trouble
+  if ((hungry || cold) && step > SHUT && c.short! >= SHORT_H) return falls(z, hungry ? "for want of anything to eat" : "for want of timber");
+  if (c.held >= HELD_H && quiet(z)) rises(z); // the quiet after a raid is the same three days: it set `held` to nothing (raided)
 }
 /** The big raid got what it came for (big-raid.ts). */
 export function raided(z: ZoneDO): void {
@@ -212,6 +243,14 @@ export function mealOf(z: ZoneDO, s: Session): CarriedItem | undefined {
   const all = s.items.filter((c) => c.serial === null && !c.equipped && !rotten(c)).map((c) => ({ c, n: mealsIn(z, c.itemId) })).filter((x) => x.n > 0).sort((a, b) => a.n - b.n);
   return (all.find((x) => x.n >= 1) ?? all.at(-1))?.c;
 }
+/** One whole dinner off this one: a thing that is a meal, or two of a thing that is half of one. */
+export function dinnerOf(z: ZoneDO, s: Session): CarriedItem[] | undefined {
+  const one = mealOf(z, s);
+  if (!one || mealsIn(z, one.itemId) >= 1) return one && [one];
+  const by = new Map<string, CarriedItem[]>();
+  for (const c of s.items) if (c.serial === null && !c.equipped && !rotten(c) && mealsIn(z, c.itemId)) by.set(c.itemId, [...(by.get(c.itemId) ?? []), c]);
+  return [...by.values()].filter((l) => l.length > 1).map((l) => l.slice(0, 2)).sort((a, b) => mealsIn(z, a[0]!.itemId) - mealsIn(z, b[0]!.itemId))[0];
+}
 /** Food named, or just `food`: every one of that kind that is fit to eat, and what each is worth in meals. */
 export function mealsMeant(z: ZoneDO, s: Session, word: string): { rows: CarriedItem[]; each: number } | undefined {
   const w = word.trim().toLowerCase().replace(/^(\d+|all)\s+/, "").replace(/\s+to (the )?(men|man|hookm[ea]n)$/, "");
@@ -262,10 +301,10 @@ export function brought(z: ZoneDO, j: Job, s: Session, good = j.n ?? 1): boolean
 }
 /** What the reeve would have brought, just now: whatever the town is nearest to being without. */
 export function asks(z: ZoneDO): (JobAsk & { why: string })[] {
-  const next = RISE[Math.min(FULL, stepOf(z) + 1)]!, out: (JobAsk & { why: string })[] = [];
-  if (daysOf(z, "wood") < 4) out.push({ item: WOOD_ID, n: 4, say: "four bundles of split wood", diff: 2, pays: [["smoked-haunch", 3]], why: "There is not timber enough in the yard to see the town through." });
-  if (has(z, "iron") < next.iron) out.push({ item: IRON_ID, n: 2, say: "two bars of forge iron", diff: 2, pays: [["salt-fish", 3], ["torch", 2]], why: "There is a house wants straps, and none to put on it." });
-  if (has(z, "stone") < next.stone) out.push({ item: CUT_STONE_ID, n: 2, say: "two blocks of cut stone", diff: 3, pays: [["smoked-haunch", 5]], why: "There is a house wants a doorstep, and something under it." });
+  const step = stepOf(z), to = Math.min(FULL, step + 1), builds = step < FULL, out: (JobAsk & { why: string })[] = [];
+  if (has(z, "wood") < needs(to, "wood")) out.push({ item: WOOD_ID, n: 4, say: "four bundles of split wood", diff: 2, pays: [["smoked-haunch", 3]], why: builds && daysOf(z, "wood") >= 4 ? "There is a house pegged out with string, and not the timber to put it up." : "There is not timber enough in the yard to see the town through." });
+  if (builds && has(z, "iron") < needs(to, "iron")) out.push({ item: IRON_ID, n: 2, say: "two bars of forge iron", diff: 2, pays: [["salt-fish", 3], ["torch", 2]], why: "There is a house wants straps, and none to put on it." });
+  if (builds && has(z, "stone") < needs(to, "stone")) out.push({ item: CUT_STONE_ID, n: 2, say: "two blocks of cut stone", diff: 3, pays: [["smoked-haunch", 5]], why: "There is a house wants a doorstep, and something under it." });
   return out;
 }
 
@@ -305,12 +344,14 @@ const LARDER = ["The larder door is standing open, and there is nothing on the s
   "Through the larder door the shelves are about half full, and somebody has written on the edge of each what day it is for.", "The larder door will not shut, for what is in there."];
 const STACK = ["The place along the wall where the town's own timber goes is bare, down to the laths.", "There are a few bundles along the wall, where the town's own timber goes.",
   "The town's own timber is stacked along the wall, as high as a waist.", "The town's own timber is stacked along the wall to the top of the fence, and has been roped."];
+const BOARD = ["There is a board by the door with TALLOW chalked over it, and rings of grease where some has been.", "A few cakes of tallow stand on a board by the door, with ONE DINNER EACH chalked over them.",
+  "Cakes of tallow stand on a board by the door, in stacks, with ONE DINNER EACH chalked over them."];
 const heap = (days: number): number => days <= 0.2 ? 0 : days < 3 ? 1 : days < 8 ? 2 : 3;
 export function lookLines(z: ZoneDO, at: string): string[] {
   if (!UNTHANK_ROOMS.has(at) || !unthank.stands(z)) return [];
   const out: string[] = [], step = stepOf(z);
   if (step === SHUT && BOARDED[at]) out.push(BOARDED[at]!);
-  if (at === "the-alehouse") out.push(LARDER[heap(daysOf(z, "food"))]!);
+  if (at === "the-alehouse") out.push(LARDER[heap(daysOf(z, "food"))]!, BOARD[tallow(z) < 1 ? 0 : tallow(z) < 8 ? 1 : 2]!);
   if (at === "the-timber-yard") {
     const by = [has(z, "iron") >= 1 ? "iron in the rack" : "", has(z, "stone") >= 1 ? "cut stone laid on sleepers" : ""].filter(Boolean);
     out.push(STACK[heap(daysOf(z, "wood"))]! + (by.length ? ` There is ${by.join(", and ")} beside it.` : ""));
@@ -337,8 +378,8 @@ export function look(z: ZoneDO, at: string, arg: string): string | null {
 const last = (z: ZoneDO): string | undefined => country.hands(z, FED).at(-1); // the last to bring food
 /** What the wright adds, when she is asked what she wants. */
 export function wants(z: ZoneDO): string {
-  const n = RISE[Math.min(FULL, stepOf(z) + 1)]!, more = (["iron", "stone"] as const).filter((k) => has(z, k) < n[k]).map((k) => k === "stone" ? "cut stone" : k);
-  const wood = ["The town has no timber left at all.", "The town has timber for a day or two.", "The town has timber enough for now, and would build with more.", "The town has all the timber it could ask for."][heap(daysOf(z, "wood"))]!;
+  const builds = stepOf(z) < FULL, more = (["iron", "stone"] as const).filter((k) => builds && has(z, k) < needs(stepOf(z) + 1, k)).map((k) => k === "stone" ? "cut stone" : k);
+  const wood = ["The town has no timber left at all.", "The town has timber for a day or two.", builds ? "The town has timber enough for now, and would build with more." : "The town has timber enough for now.", "The town has all the timber it could ask for."][heap(daysOf(z, "wood"))]!;
   return `She keeps the town's store as well. ${wood}${more.length ? ` There is a house waiting on ${more.join(" and ")}.` : ""} ('give wood', 'give iron' and 'give stone' are for the town. 'give wood for the bridge' is for the bridge.)`;
 }
 /** One of them, when there is something to say of the town. */

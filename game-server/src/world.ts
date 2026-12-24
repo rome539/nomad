@@ -774,12 +774,14 @@ export async function insertLoot(
   // already-owned; a fresh loot drop fills it. Set at insert so the row is
   // whole in one write, like condition.
   rolledTraits = "",
+  journalId = "",
+  fuel = 0,
 ): Promise<void> {
   await db
     .prepare(
-      "INSERT INTO player_items (id, pubkey, item_id, acquired_at, event_id, condition, rolled_traits) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO player_items (id, pubkey, item_id, acquired_at, event_id, condition, rolled_traits, journal_id, fuel) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
-    .bind(id, pubkey, itemId, acquiredAt, eventId, condition, rolledTraits)
+    .bind(id, pubkey, itemId, acquiredAt, eventId, condition, rolledTraits, journalId, Math.max(0, Math.round(fuel)))
     .run();
 }
 

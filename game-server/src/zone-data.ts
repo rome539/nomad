@@ -901,6 +901,7 @@ export const LEATHER_ID = "leather-offcuts";
 export const BONE_BITS_ID = "bone-offcuts";
 export const WOOD_ID = "split-wood";
 export const LINEN_ID = "linen-strips";
+export const TALLOW_ID = "tallow"; // what the lamps of Goodleave burn (goodleave-lamps.ts)
 export const MATERIAL_SALVAGE: Record<string, string | null> = {
   steel: SCRAP_ID, hide: LEATHER_ID, cloth: LINEN_ID, bone: BONE_BITS_ID, wood: WOOD_ID, stone: null,
 };

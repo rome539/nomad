@@ -24,6 +24,8 @@ import { NORTH_GROUND } from "./north-ground";
 import { TOLL_POST, UNTHANK_ROOMS } from "./north-life";
 import * as tollmen from "./tollmen";
 import * as bridgeHold from "./bridge-hold";
+import * as lamps from "./goodleave-lamps";
+import { PARTS } from "./goodleave-parts";
 import * as unthank from "./unthank";
 import { AFTERMATH_MS, arc, NEVER, nextTime, over, phase, TELEGRAPH_MS } from "./arcs";
 import * as bigHunt from "./big-hunt";
@@ -154,6 +156,7 @@ function townWakes(z: ZoneDO, now: number): void {
   switch (st.phase) {
     case "idle":
       if (!z.world?.rooms.has("the-nave")) { st.until = NEVER; return; }
+      if (lamps.count(z) >= PARTS.length) { st.until = now + 3_600_000; return; } // there is nobody left in it to get up
       st.phase = "telegraph";
       st.until = now + TELEGRAPH_MS;
       z.roomFeedBands(HILL, "All through the town beds are creaking. Somebody coughs, somewhere, and somebody answers it with another.", "evt");
@@ -179,8 +182,8 @@ function townWakes(z: ZoneDO, now: number): void {
 export function clause(z: ZoneDO, roomId: string, region: string | undefined): string {
   if (region === "goodleave") {
     switch (phase(z, "townwakes")) {
-      case "telegraph": return " Beds are creaking, above you and below.";
-      case "active": return " The town is up. Feet go by, and low voices.";
+      case "telegraph": return lamps.held(z, roomId) ? " Beds are creaking, a good way off." : " Beds are creaking, above you and below.";
+      case "active": return lamps.held(z, roomId) ? " Somewhere past the light there are feet, and low voices. None of them comes in." : " The town is up. Feet go by, and low voices.";
       default: return "";
     }
   }
@@ -214,6 +217,8 @@ const WAKES_AMBIENT = [
   "Two voices are talking about the price of candles. You can hear every word, and they leave a space at the same place each time.",
 ];
 export function ambient(z: ZoneDO, roomId: string, region: string | undefined): string | null {
+  const by = region === "goodleave" ? lamps.ambient(z, roomId) : null;
+  if (by) return by; // by lamplight (goodleave-lamps.ts)
   if (region === "goodleave") return phase(z, "townwakes") === "active" ? pick(WAKES_AMBIENT) : null;
   if (region !== "north") return null;
   if (UNTHANK_ROOMS.has(roomId) && unthank.trading(z)) return pick(MARKET_AMBIENT);

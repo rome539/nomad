@@ -6,17 +6,19 @@
 //                comes back a piece at a time
 //   the wall     at Southfold Gate, down in three places. Two blocks to a gap (`mend
 //                wall`), and the young farmer pays whoever laid them. Each gap closed
-//                keeps some of the reivers at home, and none of it stays up for ever
+//                keeps some of the reivers at home, and none of it stays up for ever: four
+//                days of the world running with somebody on it (country.ts), and not of the calendar
 // Stone for the road bridge is bridge.ts's.
 import type { ZoneDO } from "./zone";
 import type { CarriedItem } from "./world";
 import { hasTrait } from "./world";
 import type { Session } from "./zone-types";
 import { SIG } from "./legendary";
-import { CUT_STONE_ID, IRONSTONE_ID, WEAPON_WEAR } from "./zone-data";
+import { CUT_STONE_ID, DAY_CYCLE_MS, IRONSTONE_ID, WEAPON_WEAR } from "./zone-data";
 import { denTool } from "./den";
 import { people } from "./wild-step";
 import { isNight } from "./zone-util";
+import * as country from "./country";
 import * as exhaustion from "./exhaustion";
 import * as farmWork from "./farm-work";
 import * as settle from "./settle";
@@ -106,7 +108,9 @@ async function got(z: ZoneDO, s: Session, room: string, toolRow: string, now: nu
 // ---- the wall at Southfold ---------------------------------------------------------------------
 export const WALL_ROOM = "southfold-gate";
 export const GAPS = 3, GAP_STONE = 2, WALL_STANDS_MS = 4 * 86_400_000, WALL_KEEPS_HOME = 0.15;
-interface Wall { up: number[]; laid: number; hands: string[] } // when each gap was closed; the one being closed, and by whom
+interface Wall { up: number[]; laid: number; hands: string[] } // when (country.ran) each gap was closed; the one being closed, and by whom
+const FALLS_APART_MS = DAY_CYCLE_MS; // closed on one evening, they still go a night apart
+const DATED = 1e12; // no world has run so long: this is a time by the calendar
 const wall = (z: ZoneDO): Wall => read<Wall>(z, "farmwall", { up: [], laid: 0, hands: [] });
 export const gapsLeft = (z: ZoneDO): number => GAPS - wall(z).up.length;
 /** What the wall does to the odds of a raid tonight. */
@@ -130,7 +134,7 @@ export async function mends(z: ZoneDO, s: Session, arg: string, bare: boolean, n
   const closed = w.laid >= GAP_STONE;
   if (closed) {
     farmWork.mended(z, w.hands, now);
-    w.up.push(now);
+    w.up.push(z.country.ran);
     w.laid = 0;
     w.hands = [];
   }
@@ -178,10 +182,15 @@ export async function beat(z: ZoneDO, now: number): Promise<void> {
       await got(z, s, w.room, w.tool, now);
     }
   }
-  if (!z.events?.has("farmwall") || !isNight(now)) return;
+  if (!z.events?.has("farmwall") || !z.sessions.size) return;
   const w = wall(z);
-  if (!w.up.length || now - w.up[0]! < WALL_STANDS_MS || people(z, WALL_ROOM).length) return;
+  if (w.up.some((at) => at > DATED)) { // closed before 2026-12-24, by the calendar: it stands from now
+    w.up = w.up.map((at) => at > DATED ? z.country.ran : at);
+    keep(z, "farmwall", w);
+  }
+  if (!isNight(now) || !w.up.length || z.country.ran - w.up[0]! < WALL_STANDS_MS || people(z, WALL_ROOM).length) return;
   w.up.shift();
+  w.up = w.up.map((at) => Math.max(at, z.country.ran - WALL_STANDS_MS + FALLS_APART_MS));
   keep(z, "farmwall", w);
   z.roomSound(WALL_ROOM, "Stones go over in the dark, {dir}, a good many of them, and then somebody runs.", undefined, undefined, false, { act: "rubble" });
 }

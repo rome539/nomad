@@ -58,14 +58,14 @@ const FULL_FLUSH_MS = 20 * 60_000; // all four blobs land at least this often â€
 const VOLATILE = new Set(["hunger", "nextWanderAt", "thirstAt", "forageFrom", "huntRestUntil", "refusedWater", "sleepUntil", "repositionAt", "murmuredAt", "danceUntil", "lastBlowAt", "blownUntil", "fatigue", "openUntil", "turnHp", "groundedUntil", "roundFor", "roundAt", "flightRestUntil", "eatSayAt"]);
 // The meta churn fields: same idea at the singleton level. savedAt moves
 // every save by definition; arrivals shifts every beat.
-const CHURN_META = new Set(["savedAt", "creaturesAt", "arrivals", "herds", "condTrack", "deathsOwed", "theftsOwed"]);
+const CHURN_META = new Set(["savedAt", "creaturesAt", "arrivals", "herds", "condTrack", "deathsOwed", "theftsOwed", "giftsOwed"]);
 // THE SETTLEMENT RECEIPTS (settle.ts) are churn in one direction only. A receipt
 // ARRIVING must be on disk before its D1 payment, so a new one always writes meta
 // (owedNew below). One LEAVING never writes on its own: it rides the next meta
 // write, and a restart before that replays it against its guard and pays nothing
 // twice. Its retry counters never need the disk at all.
 function owedIds(state: SimState): string[] {
-  return [...(state.deathsOwed ?? []).map((d) => "d:" + d.id), ...(state.theftsOwed ?? []).map((t) => "t:" + t.row)];
+  return [...(state.deathsOwed ?? []).map((d) => "d:" + d.id), ...(state.theftsOwed ?? []).map((t) => "t:" + t.row), ...(state.giftsOwed ?? []).map((g) => "g:" + g.id)];
 }
 
 // The blob keys. Everything else found in sim_kv is a stale row from an
@@ -183,7 +183,7 @@ type PerBlobField = "creatures" | "ground" | "groundInstances" | "groundCond"
   | "walked" | "wallMarks" | "trail" | "placedSpawns" | "seededDens" | "jobBoards" | "country";
 type MetaField = Exclude<keyof SimState, PerBlobField>;
 const META_FIELDS = [
-  "gateDelivery", "deathsOwed", "theftsOwed",
+  "gateDelivery", "deathsOwed", "theftsOwed", "giftsOwed",
   "savedAt", "creaturesAt", "regrow", "roamRocks", "roamedGround", "finds", "nextFindAt", "altarHearts", "gibbetCut", "arrivals", "herds", "groups", "conditions", "condTrack", "openDoors", "doorCloseAt", "fenceOut", "fenceMats", "glut", "nextGlutAt",
   "bloodOn", "nextStoneAt", "nextBrandAt", "nextSmokeTorchAt", "nextCarrionAt", "rot", "inGatehouse", "inDen", "board", "stoneNames",
   "campfires", "cacheSpent", "cacheRoom", "nextSurfaceAt", "events", "fishStock", "works", "nextWorksAt", "gateWear", "nextChainmanAt", "snowUntil", "snowLow",

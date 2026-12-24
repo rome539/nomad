@@ -14106,10 +14106,12 @@ function skyLayerPlan(lay) {
 // for this paint. The next paint can retry it, even on the same world day.
 function loadSkyParts(plan, done) {
   plan.parts.forEach(function (part) {
-    readySceneImage("/sky/" + part + ".webp?v=" + SKY_V, function (ok, image) {
+    var got = function (ok, image) {
       if (ok) plan.images[part] = image;
       done(ok);
-    });
+    };
+    got.turn = done.turn;
+    readySceneImage("/sky/" + part + ".webp?v=" + SKY_V, got);
   });
 }
 // How many the sky now showing has (the preview's R goes round that many).
@@ -15287,7 +15289,39 @@ function focusSceneImage(url) {
     readySceneImage.focus = null;
   }
 }
-function readySceneImage(url, done, main) {
+// NO MORE THAN THIS MANY AT ONCE (2026-12-24). Walking fast through rooms on a slow
+// line left every room's pictures still coming in, dozens together, and the room you
+// stood in waited its turn behind them. A room asks for a dozen at the most. Up to that
+// many load; past it, pictures only rooms behind you wanted are given up, oldest first,
+// and what this room wants waits in line. Under it nothing is given up, so stepping
+// back finds the last room's still on their way.
+var SCENE_LOADS = 12;
+function sceneTurn() { return typeof sceneSeq === "number" ? sceneSeq : 0; }
+// Start what is waiting, while there is room for it.
+function pumpSceneImages() {
+  var pending = readySceneImage.pending, going = 0, stale = null, next = null, turn = sceneTurn(), old = [];
+  if (!pending) return;
+  pending.forEach(function (e) {
+    if (e.begin && e.turn < turn) old.push(e);
+    else if (e.begin) next = next || e;
+    else { going++; if (e.turn < turn && (!stale || e.turn < stale.turn)) stale = e; }
+  });
+  // Never begun, and nobody here wants it. Each one let go comes back here by itself.
+  if (old.length) { old.forEach(function (e) { e.finish(false, true); }); return; }
+  if (!next) return;
+  if (going < SCENE_LOADS) { var begin = next.begin; next.begin = null; begin(); pumpSceneImages(); }
+  else if (stale) stale.finish(false, true);            // which comes back here for the slot
+}
+// Into text: nothing on its way is wanted any more.
+function dropSceneImages() {
+  if (!readySceneImage.pending) return;
+  var all = Array.from(readySceneImage.pending.values());
+  // the ones still in line first, or each that stops lets another start
+  all.filter(function (e) { return e.begin; }).concat(all).forEach(function (e) { e.finish(false, true); });
+}
+// once: not kept here after, because whoever asked keeps it (the depth maps and the
+// creature strips), so they do not push the rooms out of the eight.
+function readySceneImage(url, done, main, once) {
   if (main) focusSceneImage(url);
   if (!url) { done(true); return; }
   var cache = readySceneImage.cache || (readySceneImage.cache = new Map());
@@ -15306,23 +15340,35 @@ function readySceneImage(url, done, main) {
     img.fetchPriority = "high";
     readySceneImage.focus = { url: url, image: img };
   }
-  if (active) { active.wait.push(done); return; }
-  entry = { image: img, ready: false, wait: [done] };
+  var turn = sceneTurn();
+  if (active) {
+    // a paint that has been painted over is not told of it: only the newest is waiting
+    active.wait = active.wait.filter(function (fn) { return !fn.turn || fn.turn === turn; });
+    active.turn = turn; active.wait.push(done);
+    if (!once) active.once = false;
+    return;
+  }
+  entry = { image: img, ready: false, wait: [done], turn: turn, once: !!once, begin: begin, finish: finish };
   pending.set(url, entry);
   var settled = false, decoding = false, timer = setTimeout(function () { finish(false); }, 15000);
-  function finish(ok) {
+  // dropped: let go of, or never begun. Nothing was wrong with it, and it may be asked for again at once.
+  function finish(ok, dropped) {
     if (settled) return;
     settled = true; clearTimeout(timer);
+    dropped = !ok && (!!dropped || !!entry.begin);
     img.onload = img.onerror = null;
+    if (!ok && !entry.begin) img.src = ""; // and stop it coming
+    entry.begin = null;
     pending.delete(url);
     if (readySceneImage.focus && readySceneImage.focus.image === img) readySceneImage.focus = null;
     if (ok) {
       entry.ready = true;
-      cache.set(url, entry);
+      if (!entry.once) cache.set(url, entry);
       while (cache.size > 8) cache.delete(cache.keys().next().value);
     }
     var listeners = entry.wait; entry.wait = [];
-    listeners.forEach(function (fn) { fn(ok, ok ? img : null); });
+    listeners.forEach(function (fn) { fn(ok, ok ? img : null, dropped); });
+    pumpSceneImages();
   }
   function decoded() {
     if (settled || decoding) return;
@@ -15331,11 +15377,14 @@ function readySceneImage(url, done, main) {
     if (img.decode) img.decode().then(function () { finish(true); }, function () { finish(false); });
     else finish(true);
   }
-  img.onload = decoded;
-  img.onerror = function () { finish(false); };
-  img.decoding = "async";
-  img.src = url;
-  if (img.complete) decoded();
+  function begin() {
+    img.onload = decoded;
+    img.onerror = function () { finish(false); };
+    img.decoding = "async";
+    img.src = url;
+    if (img.complete) decoded();
+  }
+  pumpSceneImages();
 }
 
 // Freeze only the departing scenery for a short dissolve. Controls and live
@@ -16047,16 +16096,19 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   }
   // The decoded picture and light map, kept to draw the torch on the snow from in put().
   var sceneImg = null, snowMaskImg = null, snowPlateImg = null;
-  var keep = function (set) { return function (ok, img) { set(ok && img ? img : null); loaded(ok); }; };
+  // Each is marked with the paint it is for, so one painted over is let go of.
+  var forThis = function (fn) { fn.turn = mine; return fn; };
+  forThis(loaded);
+  var keep = function (set) { return forThis(function (ok, img) { set(ok && img ? img : null); loaded(ok); }); };
   readySceneImage(scene ? scene + "?v=" + BG_V : "", keep(function (i) { sceneImg = i; sceneOk = !scene || !!i; }), true);
   if (!skyParts.length) readySceneImage(sky ? sky + "?v=" + SKY_V : "", loaded);
   else loadSkyParts(skyPlan, loaded);
   var fogImg = null;   // the decoded mask, kept to draw the fog from in put()
-  readySceneImage(fogMask, function (ok) {
+  readySceneImage(fogMask, forThis(function (ok) {
     var e = fogMask && readySceneImage.cache ? readySceneImage.cache.get(fogMask) : null;
     fogImg = ok && e ? e.image : null;
     loaded(ok);
-  });
+  }));
   readySceneImage(snowLight, keep(function (i) { snowMaskImg = i; }));
   readySceneImage(lampMap, loaded);
   readySceneImage(lampSrc, loaded);
@@ -16064,7 +16116,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // The mist, reflections, shadows and flames belong to the same picture.
   // Prepare their maps alongside the ground and sky, before any layer swaps.
   if (typeof sceneFx !== "undefined" && sceneFx.prepare) {
-    sceneFx.prepare(scene, tint, function (data) { preparedFx = data; loaded(true); });
+    sceneFx.prepare(scene, tint, forThis(function (data) { preparedFx = data; loaded(true); }));
   } else loaded(true);
 }
 
@@ -16185,6 +16237,7 @@ var FX_TORCHES = 24, FX_MOBS = 4, fxCloud = 1;
 function fxInit() {
   if (fxGl || !fxCanvas) return !!fxGl;
   try { fxGl = fxCanvas.getContext("webgl", { premultipliedAlpha: true, alpha: true }); } catch (e) { fxGl = null; }
+  if (fxGl && fxGl.isContextLost && fxGl.isContextLost()) fxGl = null;
   if (!fxGl) return false;
   var gl = fxGl;
   var vs = "attribute vec2 p; varying vec2 v; void main(){ v = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.,1.); }";
@@ -16484,16 +16537,12 @@ function fxUpload(unit, img, linear) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
   return tx;
 }
-function fxLoad(src) { return new Promise(function (ok, no) {
+function fxLoad(src, lost) { return new Promise(function (ok, no) {
   // The visible plate is already being decoded for the room swap. Share that
   // result with WebGL instead of creating a second Image for the same URL.
-  if (src.indexOf("/room-bg/") === 0) {
-    readySceneImage(src, function (loaded, image) { if (loaded) ok(image); else no(); });
-    return;
-  }
-  var i = new Image();
-  i.onload = function () { if (i.decode) i.decode().then(function () { ok(i); }, no); else ok(i); };
-  i.onerror = no; i.src = src;
+  // The depth maps and the strips come through the same door (2026-12-24): one of each
+  // at a time, given up after the same wait, and counted with the rest.
+  readySceneImage(src, function (loaded, image, dropped) { if (loaded) { ok(image); return; } if (lost) lost(); no(dropped); }, false, src.indexOf("/room-bg/") !== 0);
 }); }
 // Preload without touching the currently visible animation. Even a failed or
 // obsolete request can only return data; paintScene owns the eventual swap.
@@ -16550,8 +16599,14 @@ function fxPrepare(scene, tint, done) {
   }
   var loads = fxPrepare.pending || (fxPrepare.pending = new Map());
   var pending = loads.get(name);
-  if (pending) { pending.push(done); return; }
+  if (pending && !pending.lost) {
+    // still wanted, so what it is waiting on is the last to be given up
+    pending.want.forEach(function (u) { var e = readySceneImage.pending && readySceneImage.pending.get(u); if (e) e.turn = sceneTurn(); });
+    for (var pi = pending.length - 1; pi >= 0; pi--) if (pending[pi].turn && pending[pi].turn !== done.turn) pending.splice(pi, 1);
+    pending.push(done); return;
+  }
   pending = [done];
+  pending.want = [];
   loads.set(name, pending);
   var settled = false, timer = setTimeout(function () { finish(null); }, 15000);
   function finish(data) {
@@ -16580,9 +16635,12 @@ function fxPrepare(scene, tint, done) {
   var wantsRef = entry.borrowed && depthName !== name;
   var ref = !wantsRef ? null : new Promise(function (ok) {
     var t = setTimeout(function () { ok(null); }, 6000);
+    pending.want.push("/room-bg/" + depthName + ".webp?v=" + BG_V);
     fxLoad("/room-bg/" + depthName + ".webp?v=" + BG_V).then(function (i) { clearTimeout(t); ok(i); }, function () { clearTimeout(t); ok(null); });
   });
-  Promise.all([fxLoad(scene + "?v=" + BG_V), fxLoad("/room-fx/" + depthName + ".png?v=" + FX_V), ref])
+  // lost: one it cannot do without was given up, so the next to ask starts again
+  var need = function (u) { pending.want.push(u); return fxLoad(u, function () { pending.lost = true; }); };
+  Promise.all([need(scene + "?v=" + BG_V), need("/room-fx/" + depthName + ".png?v=" + FX_V), ref])
     .then(function (images) { finish({ name: name, entry: entry, images: images, degraded: !!(wantsRef && !images[2]) }); })
     .catch(function () { finish(null); });
 }
@@ -16711,7 +16769,7 @@ function fxMobs(box) {
         // only into a slot still waiting: one pruned meanwhile, or already filled, is left alone
         fxLoad(url).then(function (im) { if (fxMobTex[mid] === null) fxMobTex[mid] = fxUpload(6, im, false); })
           // a failed download is asked for again in a while, not never (B24)
-          .catch(function () { if (fxMobTex[mid] === null) { delete fxMobTex[mid]; fxMobFailAt[mid] = Date.now(); } });
+          .catch(function (dropped) { if (fxMobTex[mid] === null) { delete fxMobTex[mid]; if (dropped !== true) fxMobFailAt[mid] = Date.now(); } });
       })(id, loot ? "/loot/" + loot + ".webp?v=" + LOOT_V : "/mob/" + id + ".webp?v=" + MOB_V);
       continue;
     }
@@ -16861,6 +16919,19 @@ function fxDraw(now) {
   fxFrame = requestAnimationFrame(fxDraw);
 }
 if (document.addEventListener) document.addEventListener("visibilitychange", fxRun);
+// THE GRAPHICS CARD CAN BE TAKEN AWAY (2026-12-24): a phone that sleeps, a tab left a long
+// while. Everything kept on it is gone, so nothing of it is held on to; the picture stands
+// without its effects, and the room is painted again when the card comes back.
+function fxLost(e) {
+  if (e && e.preventDefault) e.preventDefault(); // or it is never given back
+  fxStop();
+  fxGl = null; fxProg = null; fxU = {}; fxTex = {}; fxMobTex = {}; fxMobSeen = {};
+}
+function fxBack() { if (viewMode === "image") paintScene(null, null, null, null); }
+if (fxCanvas && fxCanvas.addEventListener) {
+  fxCanvas.addEventListener("webglcontextlost", fxLost);
+  fxCanvas.addEventListener("webglcontextrestored", fxBack);
+}
 // THE ONE WAY IN. paintScene reaches these through this and only this, and
 // checks it exists first: the page paints its first room before this part of
 // the module has run, and the tests lift paintScene on its own without it.
@@ -16916,7 +16987,7 @@ function applyView(stepping) {
     viewBtn.setAttribute("aria-checked", viewMode === "image" ? "true" : "false");
   }
   if (!stepping) paintScene(null, null, null, null);
-  if (viewMode !== "image") { lastMobs = "x"; paintMobs(null); }
+  if (viewMode !== "image") { dropSceneImages(); lastMobs = "x"; paintMobs(null); }
   else if (lastMobFrame) paintMobs(lastMobFrame.ids, lastMobFrame.doing, lastMobFrame.dead);
   else paintMobs(null);
   runAnims();   // a hidden strip must not keep a timer alive

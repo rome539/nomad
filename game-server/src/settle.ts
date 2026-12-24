@@ -21,6 +21,10 @@
 // A theft is the same in miniature: the thief's hold (or the meal) is saved
 // with a receipt naming the pack row, then the row is deleted, and the receipt
 // goes. A pack read from D1 while a receipt is out leaves that row behind.
+//
+// A thing handed over (2026-12-24) is a death with nobody dead: what the world gives
+// up (the toll box, a keeper's shelf) and the receipt for it are one save, then one
+// guarded batch writes the rows. It is in the pack once it is written, and not before.
 
 import type { ZoneDO } from "./zone";
 import type { Session, Creature } from "./zone-types";
@@ -33,7 +37,7 @@ import { NOT_A_BOOK } from "./zone-data";
 import { uuid } from "./rng";
 
 /** One item a death puts in the killer's pack, its row named before it exists. */
-export interface Grant { row: string; item: string; cond: number; at: number; rolled?: string; fuel?: number }
+export interface Grant { row: string; item: string; cond: number; at: number; rolled?: string; fuel?: number; journal?: string }
 
 export interface DeathReceipt {
   id: string;          // the guard row in D1 `settlements`
@@ -58,6 +62,16 @@ export interface DeathReceipt {
   told?: boolean;
   tries?: number;      // failed attempts so far (in memory: a restart starts over)
   next?: number;       // ms before which this receipt is not tried again
+}
+
+/** Things on their way from the world into one wanderer's pack. */
+export interface GiftReceipt {
+  id: string;          // the guard row in D1 `settlements`
+  at: number;
+  owner: string;       // whoever it was given to, whatever has changed hands since
+  grants: Grant[];
+  tries?: number;
+  next?: number;
 }
 
 export interface TheftReceipt { row: string; owner: string; at: number; tries?: number; next?: number }
@@ -125,11 +139,12 @@ export async function readBook(z: ZoneDO, r: DeathReceipt): Promise<boolean> {
 }
 
 /** Note an item already put in the killer's pack (z.reserveItem) on the receipt. */
-export function owe(r: DeathReceipt, c: CarriedItem): void {
+export function owe(r: { at: number; grants: Grant[] }, c: CarriedItem): void {
   r.grants.push({
     row: c.rowId, item: c.itemId, cond: c.condition, at: c.acquiredAt ?? Math.floor(r.at / 1000),
     ...(c.rolledTraits ? { rolled: c.rolledTraits } : {}),
     ...(c.fuel ? { fuel: c.fuel } : {}),
+    ...(c.journalId ? { journal: c.journalId } : {}),
   });
 }
 
@@ -185,15 +200,21 @@ async function commitDeath(z: ZoneDO, r: DeathReceipt): Promise<"now" | "before"
     ).bind(r.journal, r.tmpl, r.region));
   }
   if (r.deed) ops.push(db.prepare("UPDATE gear_deeds SET kills = kills + 1 WHERE lore_id = ?").bind(r.deed));
-  for (const g of r.grants) {
-    ops.push(db.prepare(
-      "INSERT INTO player_items (id, pubkey, item_id, acquired_at, event_id, condition, rolled_traits, fuel) VALUES (?, ?, ?, ?, NULL, ?, ?, ?)",
-    ).bind(g.row, r.killer, g.item, g.at, g.cond, g.rolled ?? "", g.fuel ?? 0));
-  }
+  for (const g of r.grants) ops.push(grantRow(db, r.killer, g));
   // Owed first, sent after: a badge row with no event id is sent on the next arrival.
   for (const pk of r.badge ?? []) {
     ops.push(db.prepare("INSERT OR IGNORE INTO badge_awards (pubkey, badge, at) VALUES (?, ?, ?)").bind(pk, badgeD(r.tmpl), r.at));
   }
+  return guarded(z, ops, r, "death settlement");
+}
+
+const grantRow = (db: D1Database, owner: string, g: Grant): D1PreparedStatement => db.prepare(
+  "INSERT INTO player_items (id, pubkey, item_id, acquired_at, event_id, condition, rolled_traits, fuel, journal_id) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?)",
+).bind(g.row, owner, g.item, g.at, g.cond, g.rolled ?? "", g.fuel ?? 0, g.journal ?? "");
+
+// One batch behind its guard row, which is the first of `ops`.
+async function guarded(z: ZoneDO, ops: D1PreparedStatement[], r: { id: string; tries?: number; next?: number }, what: string): Promise<"now" | "before" | null> {
+  const db = z.env.DB;
   try {
     await db.batch(ops);
     return "now";
@@ -203,7 +224,7 @@ async function commitDeath(z: ZoneDO, r: DeathReceipt): Promise<"now" | "before"
     try {
       if (await db.prepare("SELECT 1 AS n FROM settlements WHERE id = ?").bind(r.id).first()) return "before";
     } catch { /* unknown: leave it owed */ }
-    failed(r, "death settlement", r.id, e);
+    failed(r, what, r.id, e);
     return null;
   }
 }
@@ -229,16 +250,20 @@ async function afterCommit(z: ZoneDO, r: DeathReceipt, now: boolean): Promise<vo
       }
     } catch { /* the sheet catches up at the next login */ }
   }
-  const killer = z.sessions.get(r.killer);
-  if (killer && r.grants.length) {
-    let added = false;
-    for (const g of r.grants) {
-      if (killer.items.some((c) => c.rowId === g.row)) continue;
-      killer.items.push(carriedOf(g));
-      added = true;
-    }
-    if (added) z.sendCtx(killer);
+  packs(z, r.killer, r.grants);
+}
+
+// Written: into the pack of whoever it is, if they are on and have not read it back already.
+function packs(z: ZoneDO, owner: string, grants: Grant[]): void {
+  const s = z.sessions.get(owner);
+  if (!s) return;
+  let added = false;
+  for (const g of grants) {
+    if (s.items.some((c) => c.rowId === g.row)) continue;
+    s.items.push(carriedOf(g));
+    added = true;
   }
+  if (added) z.sendCtx(s);
 }
 
 // What the batch cannot hold. Every step here is safe to run twice.
@@ -268,10 +293,16 @@ async function afterBatch(z: ZoneDO, r: DeathReceipt): Promise<void> {
     if (full && r.traits) for (const t of r.traits) await journalTraitAdd(z.env.DB, r.journal, t);
   }
   if (r.badge?.length) sendBossBadge(z, r.tmpl, r.badge, (p: Promise<unknown>) => z.defer(p));
-  if (Date.now() - (prunedAt.get(z) ?? 0) > PRUNE_EVERY_MS) {
-    prunedAt.set(z, Date.now());
-    await z.env.DB.prepare("DELETE FROM settlements WHERE at < ?").bind(Date.now() - KEEP_GUARDS_MS).run().catch(() => {});
-  }
+  await prune(z);
+}
+
+// Never a guard whose receipt is still out, however old it is: that one would be paid again.
+async function prune(z: ZoneDO): Promise<void> {
+  const now = Date.now();
+  if (now - (prunedAt.get(z) ?? 0) <= PRUNE_EVERY_MS) return;
+  prunedAt.set(z, now);
+  const oldest = Math.min(now, ...z.deathsOwed.map((d) => d.at), ...z.giftsOwed.map((g) => g.at));
+  await z.env.DB.prepare("DELETE FROM settlements WHERE at < ?").bind(Math.min(now - KEEP_GUARDS_MS, oldest)).run().catch(() => {});
 }
 
 function carriedOf(g: Grant): CarriedItem {
@@ -279,6 +310,7 @@ function carriedOf(g: Grant): CarriedItem {
     rowId: g.row, itemId: g.item, serial: null, equipped: false, condition: g.cond, acquiredAt: g.at,
     rolledTraits: g.rolled || undefined, rolledMap: rolledOf(g.rolled),
     ...(g.fuel ? { fuel: g.fuel } : {}),
+    ...(g.journal ? { journalId: g.journal } : {}),
   };
 }
 
@@ -337,6 +369,57 @@ export function stolenRows(z: ZoneDO): Set<string> {
   return new Set(z.theftsOwed.map((t) => t.row));
 }
 
+// ---- things handed over ----
+
+/** What has been given up to somebody and is not written in their pack yet. */
+export const owedTo = (z: ZoneDO, owner: string): Grant[] => z.giftsOwed.length ? z.giftsOwed.filter((g) => g.owner === owner).flatMap((g) => g.grants) : [];
+
+/** Hand these over. The world has let go of them, and `reserved` was put in the pack
+ *  (z.reserveItem) in the same step, with nothing waited on: that is where the room was
+ *  asked for. They are lifted out again here till they are written. True: they are. */
+export async function gift(z: ZoneDO, s: Session, reserved: CarriedItem[]): Promise<boolean> {
+  const r: GiftReceipt = { id: uuid(), at: Date.now(), owner: s.pubkey, grants: [] };
+  for (const c of reserved) owe(r, c);
+  const rows = new Set(reserved.map((c) => c.rowId));
+  s.items = s.items.filter((c) => !rows.has(c.rowId));
+  z.giftsOwed.push(r);
+  z.markSimDirty();
+  if (!(await durable(z))) { failed(r, "gift settlement (world save)", r.id, "the world save failed"); return false; }
+  return payGift(z, r);
+}
+
+/** One thing for another: `rows` are out of the pack already, and what is got for them is in
+ *  it (reserveItem). What went and what is owed are one save, so neither goes without the other. */
+export async function swap(z: ZoneDO, s: Session, rows: string[], reserved: CarriedItem[]): Promise<boolean> {
+  const rs = rows.map((row): TheftReceipt => ({ row, owner: s.pubkey, at: Date.now() }));
+  z.theftsOwed.push(...rs);
+  const got = await gift(z, s, reserved);
+  if (got) for (const r of rs) await clearTheft(z, r); // else finishOwed has them, once the world is saved
+  return got;
+}
+
+async function payGift(z: ZoneDO, r: GiftReceipt): Promise<boolean> {
+  const db = z.env.DB;
+  const ops = [db.prepare("INSERT INTO settlements (id, at) VALUES (?, ?)").bind(r.id, r.at), ...r.grants.map((g) => grantRow(db, r.owner, g))];
+  const ran = await guarded(z, ops, r, "gift settlement");
+  if (!ran) return false;
+  // Paid by an earlier try: some of it may have been used or dropped since, so the rows say what is left.
+  let there = r.grants;
+  if (ran === "before" && z.sessions.has(r.owner)) {
+    try {
+      const have = await db.prepare(`SELECT id FROM player_items WHERE pubkey = ? AND container = '' AND id IN (${r.grants.map(() => "?").join(",")})`)
+        .bind(r.owner, ...r.grants.map((g) => g.row)).all<{ id: string }>();
+      const ids = new Set((have.results ?? []).map((x) => x.id));
+      there = r.grants.filter((g) => ids.has(g.row));
+    } catch { there = []; /* the pack is read again at the next login */ }
+  }
+  if (!z.giftsOwed.includes(r)) return true; // finished by another hand meanwhile
+  z.giftsOwed = z.giftsOwed.filter((g) => g !== r);
+  packs(z, r.owner, there);
+  await prune(z);
+  return true;
+}
+
 // ---- the rest ----
 
 // The world save, and then the storage's own confirmation that it is down.
@@ -353,18 +436,19 @@ async function durable(z: ZoneDO): Promise<boolean> {
 /** Finish whatever is still owed. `waking`: everything, now, before any pack is
  *  read; otherwise only the receipts whose wait is up. */
 export async function finishOwed(z: ZoneDO, waking = false): Promise<void> {
-  if (!z.deathsOwed.length && !z.theftsOwed.length) return;
+  if (!z.deathsOwed.length && !z.theftsOwed.length && !z.giftsOwed.length) return;
   const now = Date.now();
   const due = (r: { next?: number }) => waking || (r.next ?? 0) <= now;
-  const thefts = z.theftsOwed.filter(due), deaths = z.deathsOwed.filter(due);
-  if (!thefts.length && !deaths.length) return;
+  const thefts = z.theftsOwed.filter(due), deaths = z.deathsOwed.filter(due), gifts = z.giftsOwed.filter(due);
+  if (!thefts.length && !deaths.length && !gifts.length) return;
   // A receipt is only acted on once the world that holds it is saved. On a wake
   // they were just read from the save, and a save here would stamp the clock
   // before the night is replayed (zone.persist keepClock), so none is made.
   if (!waking && !(await durable(z))) {
-    for (const r of [...thefts, ...deaths]) failed(r, "settlement (world save)", "id" in r ? r.id : r.row, "the world save failed");
+    for (const r of [...thefts, ...deaths, ...gifts]) failed(r, "settlement (world save)", "id" in r ? r.id : r.row, "the world save failed");
     return;
   }
   for (const t of thefts) await clearTheft(z, t);
   for (const d of deaths) await payDeath(z, d);
+  for (const g of gifts) await payGift(z, g);
 }

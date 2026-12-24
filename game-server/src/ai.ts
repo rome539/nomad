@@ -4,6 +4,7 @@ import * as unthank from "./unthank";
 import * as tollmen from "./tollmen";
 import * as bridgeHold from "./bridge-hold";
 import * as goodleave from "./goodleave";
+import * as lamps from "./goodleave-lamps";
 import * as wildPlaces from "./wild-places";
 import { ALDERMAN } from "./goodleave-life";
 import { GREY_DAM, HUNTSMAN } from "./places-life";
@@ -3515,7 +3516,7 @@ export function scavengerFeeds(z: ZoneDO, creature: Creature, silent: boolean, a
     // (see mourns). It will still strip any other corpse to the bone.
     const spareKin = creature.templateId === "grave-hyena";
     // on the replay's clock: a body laid after this time, or rotted away by it, is not there
-    const lay = (tr: Trace) => at === undefined || (tr.at <= at && at - tr.at < (TRACE_LIFE_MS[tr.kind] ?? 0));
+    const lay = (tr: Trace) => at === undefined || (tr.at <= at && at - tr.at < (TRACE_LIFE_MS[tr.kind] ?? 0) && !events.snowCovers(z, creature.roomId, tr, at));
     const idx = list.findIndex((tr) => edibleBody(tr) && lay(tr) && !killersShare(tr, creature) && !(spareKin && tr.label === tmpl.name));
     if (idx === -1) return;
     const eaten = list[idx];
@@ -4896,7 +4897,9 @@ export function scheduleArrivals(z: ZoneDO, now: number): void {
     // Timers count a creature where it stands. Herds count it at home.
     const aliveBand = new Map<string, Map<string, number>>();
     const alive = new Map<string, number>();
+    const shut = lamps.barred(z); // the parts of Goodleave nobody gets up in just now: neither their places nor who is left of them count
     for (const c of z.creatures.values()) {
+      if (shut && goodleave.isTownsman(c.templateId) && shut(c.home ?? c.roomId)) continue;
       // A variant with its own den rows (the seeded brood-mother, the grounds'
       // fleet-rats) counts against ITS cap; only rolled promotions fold into
       // the base line. Folding everything made the designed mother invisible
@@ -4918,7 +4921,7 @@ export function scheduleArrivals(z: ZoneDO, now: number): void {
       // How many dens of this line are standing empty. A pending arrival has not
       // landed yet, so its den is still one of them — it is the one with a clock
       // on it, and the others are what that clock is racing.
-      const short = cap_ - (alive.get(templateId) ?? 0);
+      const short = cap_ - (shut ? lamps.fewer(z, templateId, shut) : 0) - (alive.get(templateId) ?? 0);
       if (short > 0) {
         const tmpl = world.mobTemplates.get(templateId)!;
         // Fodder refills faster the busier the zone; the boss keeps its clock.
@@ -5156,13 +5159,16 @@ export function applyArrivals(z: ZoneDO, now: number, silent: boolean): void {
     let rowsBy: Map<string, Map<string, number>> | null = null;
     const homedBy = new Map<string, Map<string, number>>();
     const homedBand = new Map<string, Map<string, number>>(); // line -> region of home -> bodies
+    let shut: ReturnType<typeof lamps.barred> = null; // Goodleave's held parts (goodleave-lamps.ts), asked when something is due
     const tallies = (): void => {
       if (capOf) return;
       capOf = new Map();
-      for (const s of world.mobSpawns) capOf.set(s.template_id, (capOf.get(s.template_id) ?? 0) + 1);
+      shut = lamps.barred(z);
+      for (const s of world.mobSpawns) if (!shut?.(s.room_id)) capOf.set(s.template_id, (capOf.get(s.template_id) ?? 0) + 1);
       standing = new Map();
       for (const c of z.creatures.values()) {
         if (c.wild?.squat) continue; // over and above the count (steading.ts)
+        if (shut && goodleave.isTownsman(c.templateId) && shut(c.home ?? c.roomId)) continue;
         const line = capOf.has(c.templateId) ? c.templateId : (z.variantBase.get(c.templateId) ?? c.templateId);
         standing.set(line, (standing.get(line) ?? 0) + 1);
         // ...and WHERE that line's bodies are homed, for the per-room ceiling
@@ -5217,7 +5223,7 @@ export function applyArrivals(z: ZoneDO, now: number, silent: boolean): void {
       // Migrants respect the threshold too: nothing ordinary arrives AT a
       // gate (same rule as wandering), or a rat could materialize on top
       // of a respawn. Boss homes are wherever they are.
-      let homes = world.mobSpawns.filter((s) => s.template_id === templateId).map((s) => s.room_id);
+      let homes = world.mobSpawns.filter((s) => s.template_id === templateId && !shut?.(s.room_id)).map((s) => s.room_id);
       if (!baseTmpl.is_boss) {
         const inner = homes.filter((r) => !world.entryRooms.has(r));
         if (inner.length) homes = inner;

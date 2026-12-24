@@ -60,7 +60,6 @@ import {
   clearCarriedInventory,
   voidMint,
   deedsBump,
-  setItemJournalId, setItemFuel,
   type World,
   type MobTemplate,
   type ItemTemplate,
@@ -132,6 +131,7 @@ import * as bridgeHold from "./bridge-hold";
 import * as town from "./town";
 import * as tollmen from "./tollmen";
 import * as goodleave from "./goodleave";
+import * as lamps from "./goodleave-lamps";
 import * as wildPlaces from "./wild-places";
 import * as notBone from "./not-bone";
 import { LAKE_ROOMS } from "./works-life";
@@ -174,7 +174,7 @@ import { FORGE_STOCK, SMELTS,
   huntRareBloodsAsBase, ARMOR_SLOTS, BLEED_TICKS, BLEED_STACK_CAP, BLEED_KILL_ODDS, BANDAGE_FRACTION, TRACE_LIFE_MS, TRACE_CAP, CARVE_CAP, ROT_MS, PICKED_CLEAN_MS, LORE_LINE,
   WEATHER_NIGHT, NIGHT_COMET, SUMMIT_BOSSES, SUN_LINES, HOLLOW, BLOODLESS, GRAVE_FLESH, DROWNED_GOD, GOD_ROUSE_MS, KING_WORDS, THIEVES, RUNNERS, BROODERS, SENTINELS, AGGRESSIVE, HOUND_WAKE_MS, HOUND_HEADS,
   BLOOD_MOON_EYES_ROOM, BLOOD_MOON_EYES_DARK,
-  SNOW_TRACE_LIFE_MULT, SNOW_NOISE_MULT,
+  SNOW_NOISE_MULT,
   RING_KEY, RING_LAST_KEY_ODDS, UNFORCED_KEYS, MOON_DOOR_KEY, TIDE_DOOR_KEY, RIDDLE_DOOR_KEY, MOON_DOOR_OPEN, MOON_DOOR_OPEN_BLOOD, MOON_DOOR_SHUT, TIDE_DOOR_OPEN, TIDE_DOOR_SHUT, TIDE_DOOR_SILT, DOOR_PRIZE_BOXES, STAYS_HOME_BOXES, PRIZE_EMPTY_ODDS, PRIZE_EMPTY_LINES,
   BELL_DOOR_KEY, BELL_DOOR_SHUT, BELL_DOOR_TREMBLE, BELL_DOOR_OPEN,
   TIDE_SILT_COURSES, TIDE_PRY_MS, TIDE_DIGGING_TOOLS, tideSiltLine, TIDE_PRY_WET, TIDE_PRY_SETTLE, TIDE_PRY_TOOL_HINT, TIDE_PRY_MAKING, TIDE_PRY_OPEN,
@@ -512,6 +512,7 @@ export class ZoneDO implements DurableObject {
   // saved with the world (settle.ts).
   public deathsOwed: settle.DeathReceipt[] = [];
   public theftsOwed: settle.TheftReceipt[] = [];
+  public giftsOwed: settle.GiftReceipt[] = [];
 
   public deferGateRecovery(recover: () => Promise<void>): void {
     this.eventQueue.recover = recover;
@@ -1162,6 +1163,7 @@ export class ZoneDO implements DurableObject {
     this.gateDelivery = saved?.gateDelivery;
     this.deathsOwed = saved?.deathsOwed ?? [];
     this.theftsOwed = saved?.theftsOwed ?? [];
+    this.giftsOwed = saved?.giftsOwed ?? [];
     if (saved) {
       // Coerce grudges from the old string[] shape (pubkey only) to the
       // timestamped form, starting the forget-clock now for any legacy memory.
@@ -1661,6 +1663,7 @@ export class ZoneDO implements DurableObject {
       gateDelivery: this.gateDelivery,
       deathsOwed: this.deathsOwed.length ? this.deathsOwed : undefined,
       theftsOwed: this.theftsOwed.length ? this.theftsOwed : undefined,
+      giftsOwed: this.giftsOwed.length ? this.giftsOwed : undefined,
       creatures: [...this.creatures.values()],
       ground: saveRecord(this.ground),
       groundInstances: saveRecord(this.groundInstances),
@@ -2975,7 +2978,7 @@ export class ZoneDO implements DurableObject {
       case "dice": return dice.cmdDice(this, session, cmd.arg);
       case "roll": return dice.cmdRoll(this, session);
       case "stand": if (cmd.arg && cave.pryRing(this, session, cmd.arg, Date.now())) return; return dice.cmdStand(this, session); // stand on a ring stone (cave.ts)
-      case "buy": return gate.cmdBuy(this, session, cmd.arg);
+      case "buy": if (await trades.buys(this, session, cmd.arg)) return; return gate.cmdBuy(this, session, cmd.arg);
       case "offer": if (await tollmen.pay(this, session) || await works.haul(this, session, cmd.arg) || await trades.offer(this, session, cmd.arg)) return; return gate.cmdOffer(this, session, cmd.arg);
       case "inventory": return verbs.cmdInventory(this, session);
       case "who": return verbs.cmdWho(this, session);
@@ -3173,7 +3176,7 @@ export class ZoneDO implements DurableObject {
     if (!this.isDark(session.roomId)) return true;
     if (this.carriesLight(session)) return true;
     if (this.roomLit(session.roomId)) return true;
-    if (cave.lampLights(this, session.roomId)) return true; // the lamp-man's open lamp (cave.ts)
+    if (cave.lampLights(this, session.roomId) || lamps.lit(this, session.roomId)) return true; // the lamp-man's open lamp (cave.ts); a held part of Goodleave
     return this.roomHasBearer(session.roomId, session);
   }
 
@@ -4621,9 +4624,9 @@ export class ZoneDO implements DurableObject {
   public async grantItem(session: Session, itemId: string, opts?: { condition?: number; kept?: boolean; journalId?: string; rolledTraits?: string; fuel?: number; rowId?: string; acquiredAt?: number }): Promise<CarriedItem | null> {
     const carried = this.reserveItem(session, itemId, opts);
     if (!carried) return null;
-    await insertLoot(this.env.DB, carried.rowId, session.pubkey, itemId, null, carried.condition, carried.acquiredAt!, carried.rolledTraits ?? "");
-    if (opts?.journalId) await setItemJournalId(this.env.DB, carried.rowId, opts.journalId);
-    if (carried.fuel) await setItemFuel(this.env.DB, carried.rowId, carried.fuel);
+    // Whole in the one write, its paper and its fat with it (2026-12-24): written after,
+    // a break between the two left a note with no work on it.
+    await insertLoot(this.env.DB, carried.rowId, session.pubkey, itemId, null, carried.condition, carried.acquiredAt!, carried.rolledTraits ?? "", carried.journalId ?? "", carried.fuel ?? 0);
     return carried;
   }
 
@@ -7260,10 +7263,10 @@ export class ZoneDO implements DurableObject {
     for (const [roomId, list] of this.traces) {
       // FRESH SNOW COVERS THE RECORD (5d): the mountain under snow lets its
       // prints go twice as fast — the season hides what walked it.
-      const snowedHere = events.snowed(this, roomId); // any ground under snow, not the mountain alone (2026-12-18)
-      const lifeMult = snowedHere ? SNOW_TRACE_LIFE_MULT : 1;
+      // Any ground under snow, not the mountain alone (2026-12-18), and for as long as it
+      // lay, though it melted while nobody was on (events.snowCovers).
       // ...and a body picked clean goes once its last meal is done (ai.scavengerFeeds).
-      const alive = list.filter((t) => now - t.at < (TRACE_LIFE_MS[t.kind] ?? 0) * lifeMult
+      const alive = list.filter((t) => now - t.at < (TRACE_LIFE_MS[t.kind] ?? 0) && !events.snowCovers(this, roomId, t, now)
         && !(t.meat === 0 && now > (t.eatenTill ?? 0) + PICKED_CLEAN_MS));
       if (alive.length === 0) this.traces.delete(roomId);
       else if (alive.length !== list.length) this.traces.set(roomId, alive);
@@ -9095,7 +9098,7 @@ export class ZoneDO implements DurableObject {
       // Or the light is in somebody's hand. Say whose work you're seeing by —
       // in the dark it is the difference between the room being lit and you
       // wondering why you can suddenly see (rome, 2026-08-03).
-      else if (this.isDark(room.id) && !this.carriesLight(session) && this.roomHasBearer(room.id, session)) {
+      else if (this.isDark(room.id) && !this.carriesLight(session) && !lamps.lit(this, room.id) && this.roomHasBearer(room.id, session)) {
         lines.push("Somebody else's light holds the dark off this room.");
       }
       else if (this.isDark(room.id) && !this.carriesLight(session) && cave.lampLights(this, room.id)) {
@@ -9394,7 +9397,8 @@ export class ZoneDO implements DurableObject {
   // Locked & full (openable) until the moment it's looted, then sprung and
   // empty until its refill clock runs out.
   public cacheLocked(cache: Cache): boolean {
-    return Date.now() >= (this.cacheSpent.get(cache.id) ?? 0);
+    const back = this.cacheSpent.get(cache.id) ?? 0;
+    return Date.now() >= back && !lamps.boxStaysEmpty(this, cache.roomId, back); // Goodleave's, while its part is held
   }
 
   // Roaming chests (rome, 2026-07-10): a chest is no longer nailed to one room.

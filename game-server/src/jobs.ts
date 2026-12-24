@@ -34,7 +34,7 @@ import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
 import { loadContainer } from "./containers";
 import { loadHeld } from "./stacks";
-import { type CarriedItem, type MobTemplate, insertLoot, removeItemRow, setContainer, voidMint, setItemJournalId } from "./world";
+import { type CarriedItem, type MobTemplate, insertLoot, removeItemRow, setContainer, voidMint } from "./world";
 import { randInt, pick, chance, uuid } from "./rng";
 import * as events from "./events";
 import { cap, nameMatches, isNight, isFullMoon } from "./zone-util";
@@ -49,6 +49,7 @@ import {
 } from "./zone-data";
 import { only } from "./inspect";
 import { inStock, matLeft, takeMat, putMat, sendBench, shopKey, shopOf } from "./gate";
+import * as settle from "./settle";
 import * as supply from "./supply";
 import * as town from "./town";
 import * as rising from "./rising";
@@ -302,6 +303,7 @@ function closeNote(z: ZoneDO, id: string): void {
     z.sendStatus(s); // the load it was
     if (s.sorting) void sendBench(z, s).catch(() => {}); // and an open pack window shows it gone
   }
+  for (const g of z.giftsOwed) g.grants = g.grants.filter((x) => x.journal !== id || !CARGO.has(x.item)); // nor one not handed over yet
   void z.env.DB.prepare("DELETE FROM player_items WHERE journal_id = ? AND item_id IN (?, ?)").bind(id, JOB_FIND, JOB_PARCEL).run().catch(() => {});
   z.markSimDirty();
 }
@@ -881,23 +883,30 @@ async function takeOne(z: ZoneDO, s: Session, job: Job): Promise<string> {
   if (doneOf(z, s).includes(job.id)) return "You have taken that one already. It stands for someone else.";
   if (crossedOff(z, job)) return `${He} has crossed that one off. It is dead already.`;
   if (job.kind === "carry" && s.roomId !== job.from) return `The parcel is taken up at ${roomName(z, job.from)}, not here.`;
-  if (!z.packRoom(s, JOB_NOTE)) return `Your pack is full. Make room for ${w.his} note first.`;
+  if (settle.owedTo(z, s.pubkey).some((g) => g.item === JOB_NOTE)) return `${cap(voiceOf(job.by).the)} is still writing out the last one.`;
+  // FROM HERE TO THE SAVE NOTHING IS WAITED ON (2026-12-24 audit). The note was written to
+  // the database first and the work recorded after, and a restart between left paper with no
+  // work on it, or goods gone off a shelf for nobody. Now the work, the shelf and the board
+  // are one save with who is owed the note and the parcel (settle.gift), and the rows come after.
+  const shop = shopOf(z, s.roomId);
+  const mine = offered(z, shop, job); // what he can put by for this note, asked and done in one step
   const noteId = "job-" + uuid();
-  const note = await z.grantItem(s, JOB_NOTE, { condition: 100, journalId: noteId });
+  const note = z.reserveItem(s, JOB_NOTE, { condition: 100, journalId: noteId });
   if (!note) return `Your pack is full. Make room for ${w.his} note first.`;
+  const paper = [note];
   if (job.kind === "carry") {
-    if (!(await z.grantItem(s, JOB_PARCEL, { condition: 100, journalId: noteId }))) { // this parcel, for this note
-      await takeAway(z, s, { item: note, boxed: false });
+    const parcel = z.reserveItem(s, JOB_PARCEL, { condition: 100, journalId: noteId }); // this parcel, for this note
+    if (!parcel) {
+      s.items.splice(s.items.indexOf(note), 1);
       return "Your pack is full. Make room for the parcel and his note first.";
     }
+    paper.push(parcel);
   }
   if (job.kind === "fetch") {
     // each taker's own find, laid where the job says, bound to this note
     z.dropInstance(job.room!, JOB_FIND, noteId);
     z.refreshRoomCtx(job.room!);
   }
-  const shop = shopOf(z, s.roomId);
-  const mine = offered(z, shop, job); // what he can put by for this note, asked and done in one step
   const held = mine.pay === "shelf" ? mine.goods : undefined;
   for (const [id, n] of held ?? []) for (let i = 0; i < n; i++) takeMat(z, shop, id);
   // the parcel is packed off his shelf now, if he still has it to pack
@@ -906,10 +915,13 @@ async function takeOne(z: ZoneDO, s: Session, job: Job): Promise<string> {
   z.jobsTaken.set(noteId, { job: { ...mine }, held, shop: held ? shop : undefined, load, loadShop: load ? shop : undefined, at: Date.now(), by: s.pubkey, count: job.kind === "cull" ? 0 : undefined, tally: job.parts?.map(() => 0) });
   const tb = boardsHere(z, s).find((b) => b.jobs.some((j) => j.id === job.id));
   if (tb) tb.done[s.pubkey] = [...(tb.done[s.pubkey] ?? []), job.id]; // one taking of a posting each
-  z.markSimDirty();
+  const got = await settle.gift(z, s, paper);
+  z.sendStatus(s);
+  const less = mine.pay !== job.pay ? " What he was going to pay for it has gone off the shelf, so it pays food." : "";
+  if (!got) return `${cap(w.the)} finds a scrap of paper and begins to write it out. ${He} has it down as yours, and you will have the note when ${w.he} is done.${less}`;
   return job.kind === "carry"
     ? `The keeper writes it out on a scrap of paper and hands you that and a sealed parcel. "${roomName(z, job.to)}. Nowhere else."`
-    : `${cap(w.the)} writes it out on a scrap of paper and hands it you. ${jobLine(z, job)}${mine.pay !== job.pay ? " What he was going to pay for it has gone off the shelf, so it pays food." : ""}`;
+    : `${cap(w.the)} writes it out on a scrap of paper and hands it you. ${jobLine(z, job)}${less}`;
 }
 
 /** Tear up a note: the work is let go. With no note named it is the one in your
@@ -1125,8 +1137,7 @@ async function payMap(z: ZoneDO, s: Session, id: string, region: string): Promis
   // no room in the pack: it goes in the vault, ink and all
   const [vault] = await loadHeld(z, s.pubkey, ["vault"]);
   if (z.hasRoom(vault, DETAILED_MAP, VAULT_CAP, "vault")) {
-    await insertLoot(z.env.DB, rowId, s.pubkey, DETAILED_MAP, null, 100);
-    await setItemJournalId(z.env.DB, rowId, journalId);
+    await insertLoot(z.env.DB, rowId, s.pubkey, DETAILED_MAP, null, 100, undefined, "", journalId);
     await setContainer(z.env.DB, rowId, "vault");
     return `${drawn}. Your pack is full, so it goes in the vault.`;
   }

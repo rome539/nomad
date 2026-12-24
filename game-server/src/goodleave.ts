@@ -25,6 +25,9 @@
 // day, and see nobody. A fight in the room, or the bell, and they do. At the end each lies
 // down where it has got to.
 //
+// SOME OF IT MAY BE WON BACK, a part at a time (goodleave-lamps.ts): none of them goes into a part
+// with its lamp lit but the ones who come to put it out, and no way in it is tied.
+//
 // The tied ways are saved in the events map under "goodleave".
 import type { ZoneDO } from "./zone";
 import { removeItemRow } from "./world";
@@ -40,6 +43,7 @@ import { closeWay, dirOf, openWay, reaches } from "./cave-shift";
 import { creatureMoves, remembers, roomFor } from "./ai";
 import * as chase from "./chase";
 import { routeDist } from "./routes";
+import * as lamps from "./goodleave-lamps";
 
 const SLEEPERS = new Set(LODGERS), TYERS = new Set(TIERS), OURS = new Set(TOWNSMEN);
 const LANDLORD = "the-landlord", FIRST_TIER = "the-first-tier";
@@ -84,6 +88,9 @@ export type Town = {
   errand?: number;   // ...which of its errands
   goal?: string;     // ...where that is
   goalBy?: number;   // ...and when it gives up on getting there
+  lamp?: string;     // come to put out this part's lamp (goodleave-lamps.ts)
+  douse?: number;    // ...with his hands on it, and when it is done
+  tries?: number;    // ...and how many rooms he has set out for
 };
 const mind = (c: Creature): Town => (c.town ??= {});
 
@@ -122,7 +129,7 @@ export function lies(c: Creature): boolean { return SLEEPERS.has(c.templateId) &
 /** Tying, ringing, or on his way to it: no idle habits meanwhile. */
 export function atWork(c: Creature): boolean { return !!(c.town && (c.town.tying || c.town.turnAt || c.town.alarm || c.town.called || c.town.up)); }
 /** The lodgers go nowhere of their own accord, and the Alderman never leaves his chair. */
-export function stays(c: Creature): boolean { return SLEEPERS.has(c.templateId) || c.templateId === ALDERMAN; }
+export function stays(c: Creature): boolean { return SLEEPERS.has(c.templateId) || c.templateId === ALDERMAN || lamps.comer(c); }
 export function holdsHere(z: ZoneDO, c: Creature): boolean {
   if (stays(c)) return true;
   if (TYERS.has(c.templateId)) return !!c.town?.tying || !!c.town?.turnAt || folk(z).some((s) => s.roomId === c.roomId);
@@ -131,16 +138,20 @@ export function holdsHere(z: ZoneDO, c: Creature): boolean {
 /** Out of the town, never; and a door-tier keeps to his own level. */
 export function keepsIn<E extends { to_room: string }>(z: ZoneDO, c: Creature, ways: E[]): E[] {
   if (!OURS.has(c.templateId)) return ways;
-  const floor = TYERS.has(c.templateId) ? level(z, c.home ?? c.roomId) : undefined;
-  const own = ways.filter((e) => TOWN_ROOMS.has(e.to_room) && e.to_room !== CHAIR && (floor === undefined || level(z, e.to_room) === floor));
-  if (c.templateId === BELLMAN && c.town?.alarm) { // running: the way that brings him nearer the rope
+  const comer = lamps.comer(c), floor = TYERS.has(c.templateId) && !comer ? level(z, c.home ?? c.roomId) : undefined;
+  if (!comer && c.chase && lamps.closed(z, c.chase.to ?? "")) return []; // as far as the edge of the light, and no further
+  const own = ways.filter((e) => TOWN_ROOMS.has(e.to_room) && e.to_room !== CHAIR && (comer || !lamps.closed(z, e.to_room)) && (floor === undefined || level(z, e.to_room) === floor));
+  if (c.templateId === BELLMAN && c.town?.alarm && c.chase?.at !== Number.MAX_SAFE_INTEGER) { // running: the way that brings him nearer the rope
     const near = own.filter((e) => z.roomDist(e.to_room, BELL_ROOM) < z.roomDist(c.roomId, BELL_ROOM));
     if (near.length) return near;
   }
-  return own.length ? own : ways;
+  if (own.length) return own;
+  // hemmed in, by cord or by light, or off his own level: any way that is still in the town, and if there is none he stands
+  const town = ways.filter((e) => TOWN_ROOMS.has(e.to_room) && e.to_room !== CHAIR);
+  return lamps.closed(z, c.roomId) ? town : town.filter((e) => !lamps.closed(z, e.to_room));
 }
 const level = (z: ZoneDO, room: string): number => z.world!.rooms.get(room)?.map_z ?? 0;
-const nameOf = (z: ZoneDO, c: Creature): string => z.world!.mobTemplates.get(c.templateId)?.name ?? "somebody";
+export const nameOf = (z: ZoneDO, c: Creature): string => z.world!.mobTemplates.get(c.templateId)?.name ?? "somebody";
 
 /** Everybody in the town who can be got at, read once a beat. */
 function folk(z: ZoneDO, now = Date.now()): Session[] {
@@ -153,7 +164,7 @@ function folk(z: ZoneDO, now = Date.now()): Session[] {
 }
 const inRoom = (z: ZoneDO, room: string, now: number): Session[] => folk(z, now).filter((s) => s.roomId === room);
 
-function turnOn(z: ZoneDO, c: Creature, s: Session, line: string, seen: string): void {
+export function turnOn(z: ZoneDO, c: Creature, s: Session, line: string, seen: string): void {
   c.target = s.pubkey;
   if (!s.target) s.target = c.id;
   // with no light, a voice is still a voice; anything else is feet on the floor
@@ -161,10 +172,24 @@ function turnOn(z: ZoneDO, c: Creature, s: Session, line: string, seen: string):
   z.roomFeed(c.roomId, (o) => z.litFor(o) ? seen : "Something goes for somebody, close by.", s.pubkey, false);
   z.refreshRoomCtx(c.roomId);
 }
+/** With some of the town held, every room of it this one can still get to on his feet, and the
+ *  first room on the way there. Null: they go where they always went. */
+export function openTo(z: ZoneDO, c: Creature): Map<string, string> | null {
+  if (!OURS.has(c.templateId) || lamps.comer(c) || !lamps.anyClosed(z)) return null;
+  const to = new Map([[c.roomId, c.roomId]]), q = [c.roomId];
+  for (const at of q) {
+    for (const e of keepsIn(z, { ...c, chase: undefined, town: undefined, roomId: at }, z.world!.exits.get(at) ?? [])) {
+      if (to.has(e.to_room) || lamps.closed(z, e.to_room) || e.key_item) continue;
+      to.set(e.to_room, at === c.roomId ? e.to_room : to.get(at)!);
+      q.push(e.to_room);
+    }
+  }
+  return to;
+}
 /** One room nearer, as a chase goes: past its rounds and its other business. */
 export async function stepTo(z: ZoneDO, c: Creature, to: string, now: number): Promise<void> {
-  const here = routeDist(z, c, c.roomId, to); // by ways this one may take (routes.ts)
-  const way = (z.world!.exits.get(c.roomId) ?? []).filter((e) => !e.key_item && routeDist(z, c, e.to_room, to) < here)[0];
+  const here = routeDist(z, c, c.roomId, to), round = openTo(z, c); // by ways this one may take (routes.ts), and round what is held
+  const way = (z.world!.exits.get(c.roomId) ?? []).filter((e) => !e.key_item && (round ? to !== c.roomId && round.get(to) === e.to_room : routeDist(z, c, e.to_room, to) < here))[0];
   if (!way) return;
   c.chase = { left: 0, at: Number.MAX_SAFE_INTEGER, since: now, to: way.to_room };
   await creatureMoves(z, c, now, "wander", false);
@@ -213,9 +238,11 @@ function dayRise(z: ZoneDO, c: Creature, now: number): void {
   z.refreshRoomCtx(c.roomId);
 }
 /** The shops, the market and the church, whichever comes first for this one, and then home. */
-function errand(z: ZoneDO, c: Creature, n: number): string {
+export function errand(z: ZoneDO, c: Creature, n: number): string {
   const kinds = DAY_ERRANDS.length, from = [...c.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % kinds;
-  return n < kinds ? pick(DAY_ERRANDS[(from + n) % kinds]!.rooms) : c.home ?? c.roomId;
+  const can = openTo(z, c), home = c.home ?? c.roomId;
+  const open = n < kinds ? DAY_ERRANDS[(from + n) % kinds]!.rooms.filter((r) => !can || can.has(r)) : [];
+  return open.length ? pick(open) : !can || can.has(home) ? home : c.roomId; // cut off by the light: he stays where he is
 }
 async function dayTick(z: ZoneDO, c: Creature, here: Session[], now: number): Promise<void> {
   const loud = here.find((s) => z.inCombat(s));
@@ -320,7 +347,7 @@ const mostTies = (c: Creature): number => c.templateId === FIRST_TIER ? 2 : 1;
 
 /** May this way be tied? Only while both sides still reach each other inside the town. */
 export function mayTie(z: ZoneDO, a: string, b: string): boolean {
-  if (!TOWN_ROOMS.has(a) || !TOWN_ROOMS.has(b) || a === CHAIR || b === CHAIR || a === LOCK_UP || b === LOCK_UP) return false;
+  if (!TOWN_ROOMS.has(a) || !TOWN_ROOMS.has(b) || a === CHAIR || b === CHAIR || a === LOCK_UP || b === LOCK_UP || lamps.closed(z, a) || lamps.closed(z, b)) return false;
   const there = (z.world!.exits.get(a) ?? []).find((e) => e.to_room === b), back = (z.world!.exits.get(b) ?? []).find((e) => e.to_room === a);
   if (!there || !back || there.key_item || back.key_item) return false;
   return reaches(z, a, b, new Set([CHAIR, LOCK_UP]), [a, b], TOWN_ROOMS); // the nets may go up and the lock-up be locked at any time: never count on the way past either
@@ -338,6 +365,10 @@ function loose(z: ZoneDO, t: Tie, line?: (dir: string) => string): void {
     if (line && d) z.roomFeed(r, line(d), undefined, false);
     z.refreshRoomCtx(r);
   }
+}
+/** Every way into, out of or inside these rooms, untied. */
+export function loosenIn(z: ZoneDO, rooms: Set<string>): void {
+  for (const t of ties(z)) if (rooms.has(t.a) || rooms.has(t.b)) loose(z, t, (d) => `The cord across the way ${d} goes slack, and slides off.`);
 }
 /** The tied way out of a room in this direction. */
 function tiedAt(z: ZoneDO, room: string, dir: string): Tie | undefined {
@@ -572,7 +603,7 @@ async function aldermanTick(z: ZoneDO, c: Creature, tmplHp: number, now: number)
   const men = [...z.creatures.values()].filter((o) => TYERS.has(o.templateId) && o.hp > 0 && level(z, o.home ?? o.roomId) === level(z, CHAIR));
   if (men.filter((o) => o.roomId === CHAIR || o.town?.called).length >= CALL_MAX) return;
   const man = men.filter((o) => o.roomId !== CHAIR && !o.town?.called && !o.target).sort((a, b) => z.roomDist(a.roomId, CHAIR) - z.roomDist(b.roomId, CHAIR))[0];
-  if (!man) return;
+  if (!man || lamps.alone(z)) return;
   t.callAt = now + CALL_MS;
   t.hp = c.hp;
   const step = Math.max(Math.abs(square(z, man.roomId, "x") - square(z, CHAIR, "x")) + Math.abs(square(z, man.roomId, "y") - square(z, CHAIR, "y")), 1);
@@ -594,12 +625,14 @@ function calledIn(z: ZoneDO, c: Creature, now: number): void {
   turnOn(z, c, s, `${cap(nameOf(z, c))} lifts the edge of a net, comes in under it, and ties it down behind him. Then he comes for you.`, `${cap(nameOf(z, c))} comes in under a net and goes for ${s.name}.`);
 }
 function netsUp(z: ZoneDO, c: Creature, now: number): void {
-  const t = mind(c), sides = [...new Set((z.world!.exits.get(CHAIR) ?? []).filter((e) => !e.key_item).map((e) => e.to_room))];
+  const alone = lamps.alone(z); // the church and the market lit: two of the four have nobody to splice them
+  const t = mind(c), sides = [...new Set((z.world!.exits.get(CHAIR) ?? []).filter((e) => !e.key_item).map((e) => e.to_room))].slice(0, alone ? 2 : 4);
   t.nets = true;
   t.hp = c.hp;
   t.callAt = now + CALL_MS;
   for (const r of sides) shut(z, CHAIR, r, c.id, now, true);
-  z.roomFeed(CHAIR, "The Alderman throws his weight on a rope behind the chair, and the four nets come up off the lead all at once, one on every side, and go tight. He is in here with you.", undefined, false, "seize big");
+  z.roomFeed(CHAIR, alone ? "The Alderman throws his weight on a rope behind the chair, and two nets come up off the lead and go tight. The other two lie where they are. He looks at them, and hauls again, and looks round for somebody to tell."
+    : "The Alderman throws his weight on a rope behind the chair, and the four nets come up off the lead all at once, one on every side, and go tight. He is in here with you.", undefined, false, "seize big");
   for (const r of sides) z.roomFeed(r, `A net of knotted cord comes up off the lead across the way ${dirOf(z, r, CHAIR) ?? "in"}, and goes tight.`, undefined, false);
 }
 function netsDown(z: ZoneDO, c: Creature, line: string): void {
@@ -648,8 +681,21 @@ function lockTick(z: ZoneDO, now: number): void {
   }
 }
 /** Every beat, for each of them. */
+/** One of them outside the walls (some were let out before 2026-12-24): back where he belongs, once there is nobody by to see him go. */
+function backIn(z: ZoneDO, c: Creature): void {
+  const home = c.home && TOWN_ROOMS.has(c.home) && !lamps.closed(z, c.home) ? c.home : undefined;
+  if (c.target || [...z.sessions.values()].some((s) => s.roomId === c.roomId || s.roomId === home)) return;
+  const from = c.roomId;
+  c.town = undefined;
+  c.chase = undefined;
+  if (home) c.roomId = home; else z.creatures.delete(c.id); // his part of it is held, and nobody is counted there
+  z.noteCreaturesChanged();
+  z.refreshRoomCtx(from);
+}
 export async function tick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   if (c.hp <= 0 || c.stunned) return;
+  if (lamps.comer(c)) return lamps.comes(z, c, now);
+  if (!TOWN_ROOMS.has(c.roomId)) return backIn(z, c);
   if (SLEEPERS.has(c.templateId)) return lodgerTick(z, c, now);
   if (!folk(z, now).length && !c.town) return; // nobody in the town: they go about as they are
   if (TYERS.has(c.templateId)) return tierTick(z, c, now);
@@ -660,6 +706,7 @@ export async function tick(z: ZoneDO, c: Creature, now: number): Promise<void> {
 export function beat(z: ZoneDO, now: number): void {
   if (st(z).cuts.size) cutsTick(z, now);
   lockTick(z, now);
+  lamps.beat(z, now);
   for (const t of ties(z)) {
     closeWay(z, t.a, t.b); // a world read fresh from the database has every way open
     if (t.net ? ![...z.creatures.values()].some((c) => c.templateId === ALDERMAN && c.town?.nets) : now >= t.until) {
@@ -668,7 +715,7 @@ export function beat(z: ZoneDO, now: number): void {
   }
 }
 /** At load, before anybody walks: the ways as they were tied. */
-export function restore(z: ZoneDO): void { if (z.world) for (const t of ties(z)) closeWay(z, t.a, t.b); }
+export function restore(z: ZoneDO): void { if (z.world) for (const t of ties(z)) closeWay(z, t.a, t.b); lamps.restore(z); }
 
 /** Somebody has walked out of `from`: whoever was lying there gets up and comes after. */
 export function walked(z: ZoneDO, s: Session, from: string, now = Date.now()): void {
@@ -689,7 +736,7 @@ export function walked(z: ZoneDO, s: Session, from: string, now = Date.now()): v
 }
 /** One of them is dead. */
 export function fell(z: ZoneDO, c: Creature): void {
-  if (c.templateId === ALDERMAN) netsDown(z, c, "The rope runs out through the ring behind the chair, and all four nets come down on the lead.");
+  if (c.templateId === ALDERMAN) netsDown(z, c, "The rope runs out through the ring behind the chair, and the nets come down on the lead.");
 }
 /** A new one, come to fill a place: a lodger is only found lying there. */
 export function comesUnseen(c: Creature): boolean { return SLEEPERS.has(c.templateId); }

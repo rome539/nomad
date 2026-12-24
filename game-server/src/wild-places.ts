@@ -24,6 +24,7 @@ import * as stonework from "./stonework";
 import * as steading from "./steading";
 import * as town from "./town";
 import * as bridge from "./bridge";
+import * as lamps from "./goodleave-lamps";
 import { QUARRY_MINE, voiceOf } from "./north-places";
 import { CANDLE_EATER, DAM_DROWNS, DUCK, FARM_ROOMS, HEAPER, LAKE_COUNTRY, LAKE_ROOMS, PIG, QUARRYMEN, QUARRY_ROOMS, REIVER, SLOUGH, STRAW_MAN, SWIMS, UNDER_ROWER, WET_PONY, WORKS_ALL } from "./works-life";
 import type { Command } from "./parser";
@@ -138,6 +139,7 @@ export function walked(z: ZoneDO, s: Session, from: string): void {
 /** A new body wakes whole, with nothing in its arms. */
 export function died(s: Session): void { downs.died(s); farmWork.died(s); stonework.died(s); }
 export function fell(z: ZoneDO, c: Creature, killer: Session): void {
+  lamps.fell(z, c, killer);
   if (!OURS.has(c.templateId)) return;
   huntsman.fell(z, c, killer, Date.now());
   downs.fell(z, c);
@@ -145,11 +147,11 @@ export function fell(z: ZoneDO, c: Creature, killer: Session): void {
   lake.fell(z, c);
   quarry.fell(z, c, killer, Date.now());
 }
-export const lookLines = (z: ZoneDO, room: string): string[] => [...stag.lookLines(z, room), ...forest.lookLines(z, room), ...downs.lookLines(z, room),
+export const lookLines = (z: ZoneDO, room: string): string[] => [...lamps.lookLines(z, room), ...stag.lookLines(z, room), ...forest.lookLines(z, room), ...downs.lookLines(z, room),
   ...farms.lookLines(z, room), ...boat.lookLines(z, room), ...lakeIce.lookLines(z, room), ...lake.lookLines(z, room), ...quarry.lookLines(z, room), ...stonework.lookLines(z, room), ...town.lookLines(z, room)];
-export const look = (z: ZoneDO, s: Session, arg: string): string | null => stag.look(z, s, arg) ?? forest.look(z, s, arg) ?? boat.look(z, s, arg) ?? stonework.look(z, s, arg) ?? steading.look(z, s.roomId, arg) ?? town.look(z, s.roomId, arg);
+export const look = (z: ZoneDO, s: Session, arg: string): string | null => lamps.look(z, s.roomId, arg) ?? stag.look(z, s, arg) ?? forest.look(z, s, arg) ?? boat.look(z, s, arg) ?? stonework.look(z, s, arg) ?? steading.look(z, s.roomId, arg) ?? town.look(z, s.roomId, arg);
 /** The room's own words, while something they speak of is not as they say. */
-export const roomText = (z: ZoneDO, room: string, text: string): string => town.roomText(z, room, quarry.roomText(z, room, lakeIce.roomText(z, room, lake.roomText(z, room, farms.roomText(z, room, downs.roomText(z, room, stonework.roomText(z, room, text)))))));
+export const roomText = (z: ZoneDO, room: string, text: string): string => lamps.roomText(z, room, town.roomText(z, room, quarry.roomText(z, room, lakeIce.roomText(z, room, lake.roomText(z, room, farms.roomText(z, room, downs.roomText(z, room, stonework.roomText(z, room, text))))))));
 export const alight = farms.alight;
 
 // ---- the water ---------------------------------------------------------------------------------
@@ -161,6 +163,7 @@ export const noBoat = boat.noBoat, onWater = boat.onWater;
 /** What a wanderer typed, if it is something only these places have an answer to. */
 export async function does(z: ZoneDO, s: Session, cmd: Command): Promise<boolean> {
   const arg = cmd.arg.trim();
+  if (await lamps.does(z, s, cmd)) return true;
   switch (cmd.verb) {
     case "touch":
       return lake.touches(z, s, arg) || unthank.pats(z, s, arg);
@@ -183,7 +186,7 @@ export async function does(z: ZoneDO, s: Session, cmd: Command): Promise<boolean
   }
 }
 export function chips(z: ZoneDO, s: Session): string[] {
-  const out = [...boat.chips(z, s), ...(z.inCombat(s) ? [] : [...farmWork.chips(z, s), ...stonework.chips(z, s)])];
+  const out = [...lamps.chips(z, s), ...boat.chips(z, s), ...(z.inCombat(s) ? [] : [...farmWork.chips(z, s), ...stonework.chips(z, s)])];
   if (downs.isBlinded(s)) out.push("wipe");
   if (farms.alight(z, s.roomId)) out.push("put out fire");
   return out;

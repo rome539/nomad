@@ -19,13 +19,14 @@ import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
 import type { Exit } from "./world";
 import { cap, isNight, isDusk, nameMatches, fullMoonTonight } from "./zone-util";
-import { pick, randInt } from "./rng";
+import { chance, pick, randInt } from "./rng";
 import { AGGRESSIVE, STARVE_HUNTERS, THIEVES, STARVING_AT, HOLLOW } from "./zone-data";
 import { UNTHANK_ROOMS, HOOKMEN, BRIDGE_HOLDER, BRIDGE_ROOMS, GAZE_HOUNDS, TOLL_POST } from "./north-life";
 import { NORTH_GROUND } from "./north-ground";
 import * as events from "./events";
 import * as bridge from "./bridge";
 import * as bridgeHold from "./bridge-hold";
+import * as lamps from "./goodleave-lamps";
 import { greenLine } from "./north-events";
 import * as bigHunt from "./big-hunt";
 import * as drover from "./drover";
@@ -427,7 +428,10 @@ export function news(z: ZoneDO, id: string, now = Date.now()): string | null {
     if (hunt) return hunt;
     const lost = steading.reeveSays(z) ?? town_.news(z, id);
     if (lost) return lost;
+    const hill = lamps.reeveSays(z);
+    if (hill && lamps.pressing(z)) return hill;
     if (z.events.get("townwakes")?.phase === "active") return "The reeve has her back to the hill. \"I don't hear it,\" she says. \"Nor do you.\"";
+    if (hill && chance(0.5)) return hill; // not all she ever says, for as long as there is a lamp lit
     let n = 0;
     for (const c of z.creatures.values()) if (c.hp > 0 && GAZE_HOUNDS.includes(c.templateId)) n++;
     return n ? `"${cap(COUNT[n] ?? String(n))} of those hounds out on the downs that I know of," says the reeve. "I have it written down."` : `"No hounds on the downs at all this week," says the reeve. "I've written that down too. I don't know that I like it."`;
@@ -575,7 +579,7 @@ export function roomLines(z: ZoneDO, room: string, now = Date.now()): string[] {
   if (isNight(now) && roofed(room) && about(z).some((p) => homeOf(z, p) === room && whereIs(z, p.id, now) === null)) {
     out.push(fullMoonTonight(now) === "blood" ? MOON_NIGHT : BARRED_NIGHT);
   }
-  const bar = isNight(now) ? town_.barLine(z, room) : null;
+  const bar = isNight(now) ? town_.barLine(z, room) ?? lamps.barLine(z, room, now) : null;
   if (bar) out.push(bar);
   return out;
 }

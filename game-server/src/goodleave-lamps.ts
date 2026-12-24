@@ -1,0 +1,551 @@
+// GOODLEAVE WON BACK (2026-12-24; new-countries-plan.md). The town is in nine parts
+// (goodleave-parts.ts), and each has one lamp.
+//
+//   winning   put down everybody in the part, light its lamp (two of tallow, two of linen),
+//             and somebody stays an hour. Four lots of two come to put it out. Whoever has
+//             been put down in a part stays down half an hour, so that a big one can be cleared.
+//   held      lit, its ways untied, nobody of the town in it, and its boxes stay empty. After
+//             two days there are people from Unthank at work in it by day.
+//   keeping   a full lamp burns three days, and anybody may fill it. Twice a day some of them
+//             come for one held part that has an unheld one beside it, more of them the more is
+//             held. Each that gets to the lamp burns six hours off it, and never the last two.
+//   losing    the lamp goes out, and that night they walk back in and lie down.
+//
+// With all nine held there is nobody left to come from next door, and the ones who come get
+// up from under the dust.
+//
+// WHO COMES are the ones missing from the held parts, over and above the count while they are
+// about (`wild.squat`), and gone when they are done. There are never more in the town than there were.
+//
+// Time is the world's own, as everywhere in the north (country.ts): nothing here moves with
+// nobody on. All of it is one saved row of the events ("lamps"); the names are country.ts's.
+import type { ZoneDO } from "./zone";
+import type { Creature, Session } from "./zone-types";
+import type { Command } from "./parser";
+import { cap, isDusk, isNight } from "./zone-util";
+import { chance, pick } from "./rng";
+import { COMBAT_ROUND_MS, LINEN_ID, TALLOW_ID } from "./zone-data";
+import { ALDERMAN, CHAIR, DEAD, LODGERS, TIERS, TOWNSMEN } from "./goodleave-life";
+import { LIT_AMBIENT, LIT_TEXT, PART, PARTS, PART_OF, THROUGH_AMBIENT, type Part } from "./goodleave-parts";
+import { GOODLEAVE_DECK } from "./north-ground";
+import { UNTHANK_ROOMS } from "./north-life";
+import { mintCreature } from "./ai";
+import * as chronicle from "./chronicle";
+import * as country from "./country";
+import * as goodleave from "./goodleave";
+import * as settle from "./settle";
+import * as town from "./town";
+
+const MIN = 60_000, HOUR = 60 * MIN;
+export const STAND_MS = HOUR, STEP_OFF_MS = 10 * MIN, DOWN_MS = 30 * MIN;
+export const SENT_AT = [10 * MIN, 22 * MIN, 34 * MIN, 46 * MIN], SENT = 2;
+export const SET_BACK_MS = 10 * MIN;              // ...and what each that gets to the lamp takes off the hour
+export const BURNS_MS = 72 * HOUR, PAIRS = 2;      // a full lamp: so many of tallow and as many of linen
+const PAIR_MS = BURNS_MS / PAIRS;
+export const COME_EVERY_MS = 12 * HOUR, WARNED_MS = 5 * MIN;
+export const DOUSE_MS = 6 * HOUR, LEAST_MS = 2 * HOUR;
+export const COME = [0, 2, 2, 3, 3, 5, 5, 6, 8, 8]; // by how many parts are held
+export const SETTLED_MS = 48 * HOUR;
+const REACH_MS = 12_000, STEP_MS = 4_000, TRIES = 150; // hands on the lamp; a room nearer; and after so many he is let off the walking
+const CORD_MS = 10 * COMBAT_ROUND_MS;
+const GATE_IN = "the-town-gate", GATE_OUT = "the-gate-ramp";
+
+interface Stand { pk: string; name: string; ms: number; away: number; sent: number; told?: boolean }
+interface Lamps {
+  lit: Record<string, { until: number; since: number; at: number }>; // `until`, `since`: the country's clock; `at`: the wall's
+  stand: Record<string, Stand>;
+  down: Record<string, number>;   // a part where somebody has been put down: until when nobody gets up in it
+  back: string[];                 // dark again, and its people not in yet
+  next?: number; coming?: { p: string; n: number; at: number };
+  lost?: number;
+  cord?: { in?: true; out?: true }; // the great gate, the side that has been cut
+}
+interface Mem { raw?: string; h: Lamps; ran?: number; savedAt: number; cutting: Map<string, { at: number; from: string }> }
+const mems = new WeakMap<ZoneDO, Mem>();
+function mem(z: ZoneDO): Mem {
+  const raw = z.events?.get("lamps")?.data;
+  let m = mems.get(z);
+  if (!m || m.raw !== raw) {
+    let h: Lamps = { lit: {}, stand: {}, down: {}, back: [] };
+    try { if (raw) h = { ...h, ...JSON.parse(raw) }; } catch { /* as if nobody had lit one */ }
+    m = { raw, h, savedAt: 0, cutting: new Map() };
+    mems.set(z, m);
+  }
+  return m;
+}
+export const state = (z: ZoneDO): Lamps => mem(z).h;
+function keep(z: ZoneDO, now = Date.now()): void {
+  const m = mem(z);
+  for (const [p, until] of Object.entries(m.h.down)) if (until <= ran(z)) delete m.h.down[p];
+  m.raw = JSON.stringify(m.h);
+  m.savedAt = now;
+  z.events.set("lamps", { phase: "idle", until: Number.MAX_SAFE_INTEGER, data: m.raw });
+  z.markSimDirty();
+}
+const ran = (z: ZoneDO): number => z.country?.ran ?? 0;
+
+// ---- what stands how --------------------------------------------------------------------
+const heldPart = (z: ZoneDO, id: string): boolean => !!state(z).lit[id];
+/** Is this room in a part of the town that somebody holds? */
+export function held(z: ZoneDO, room: string): boolean { const p = PART_OF.get(room); return !!p && heldPart(z, p.id); }
+/** Nobody of the town's comes into it of his own accord: held, or being stood for. */
+export function closed(z: ZoneDO, room: string): boolean { const p = PART_OF.get(room); return !!p && (heldPart(z, p.id) || !!state(z).stand[p.id]); }
+/** Has any part of it a light in it that they keep out of? */
+export const anyClosed = (z: ZoneDO): boolean => { const h = state(z); return Object.keys(h.lit).length + Object.keys(h.stand).length > 0; };
+export const count = (z: ZoneDO): number => Object.keys(state(z).lit).length;
+/** Held long enough that people have come up from Unthank to it. */
+export const settled = (z: ZoneDO): number => Object.values(state(z).lit).filter((l) => ran(z) - l.since >= SETTLED_MS).length;
+/** By lamplight: all of a held part, and round the lamp while somebody is standing for it. */
+export function lit(z: ZoneDO, room: string): boolean {
+  const p = PART_OF.get(room);
+  return !!p && (heldPart(z, p.id) || (p.lamp === room && !!state(z).stand[p.id]));
+}
+/** With both of these held the Alderman has nobody to call, and does not come back. */
+export const alone = (z: ZoneDO): boolean => heldPart(z, "church") && heldPart(z, "market");
+const theirs = (z: ZoneDO, id: string): boolean => { const h = state(z); return !!h.lit[id] || !!h.stand[id] || h.back.includes(id) || (h.down[id] ?? 0) > ran(z); };
+/** The rooms where nobody of the town gets up just now. Null: anywhere, as it always was. */
+export function barred(z: ZoneDO): ((room: string) => boolean) | null {
+  const h = state(z);
+  if (!Object.keys(h.lit).length && !Object.keys(h.stand).length && !h.back.length && !Object.keys(h.down).length) return null;
+  const shut = new Set(PARTS.filter((p) => theirs(z, p.id)).map((p) => p.id)), chair = alone(z);
+  return (room) => { const p = PART_OF.get(room); return !!p && (shut.has(p.id) || (chair && room === CHAIR)); };
+}
+/** How many of this line's places are in those rooms. */
+export function fewer(z: ZoneDO, templateId: string, shut: (room: string) => boolean): number {
+  if (!goodleave.isTownsman(templateId)) return 0;
+  let n = 0;
+  for (const s of z.world!.mobSpawns) if (s.template_id === templateId && shut(s.room_id)) n++;
+  return n;
+}
+/** A box that was emptied after its part was lit stays empty for as long as it is. */
+export function boxStaysEmpty(z: ZoneDO, room: string, back: number): boolean {
+  const p = PART_OF.get(room), l = p && state(z).lit[p.id];
+  return !!l && back > l.at;
+}
+/** One of those who come for a lamp: he has business of his own, past every rule of the others. */
+export const comer = (c: Creature): boolean => !!c.town?.lamp;
+
+const comers = (z: ZoneDO, id: string): Creature[] => [...z.creatures.values()].filter((c) => c.town?.lamp === id && c.hp > 0);
+const about = (z: ZoneDO, p: Part): Creature[] => p.rooms.flatMap((r) => z.creaturesInRoom(r)).filter((c) => c.hp > 0 && goodleave.isTownsman(c.templateId));
+const here = (z: ZoneDO, p: Part): Session[] => [...z.sessions.values()].filter((s) => s.hp > 0 && PART_OF.get(s.roomId) === p && z.reachable(s) && !z.outOfWorld(s));
+const hill = (z: ZoneDO, line: string): void => z.roomFeedBands(new Set(["goodleave"]), line, "evt");
+const redraw = (z: ZoneDO, p: Part): void => { for (const r of p.rooms) z.refreshRoomCtx(r); };
+const lampName = (z: ZoneDO, p: Part): string => (z.world!.rooms.get(p.lamp)?.name ?? "the lamp").replace(/^The /, "the ");
+const NOW = (id: string): string => `lamp:${id}:now`, EVER = (id: string): string => `lamp:${id}`;
+
+// ---- lighting it, and filling it ------------------------------------------------------------
+const loose = (s: Session, id: string) => s.items.filter((c) => c.itemId === id && c.serial === null && !c.equipped);
+async function takes(z: ZoneDO, s: Session, pairs: number): Promise<void> {
+  const gone = new Set([...loose(s, TALLOW_ID).slice(0, pairs), ...loose(s, LINEN_ID).slice(0, pairs)].map((c) => c.rowId));
+  s.items = s.items.filter((c) => !gone.has(c.rowId)); // out of the hand before anything is waited on
+  z.sendStatus(s);
+  await settle.thefts(z, s.pubkey, [...gone]);
+  z.sendCtx(s);
+}
+async function lights(z: ZoneDO, s: Session, p: Part, now: number): Promise<void> {
+  const h = state(z);
+  if (z.inCombat(s)) return z.send(s, "Not while something is trying to kill you.");
+  if (h.lit[p.id] || h.stand[p.id]) return z.send(s, "It is lit.");
+  if (about(z, p).length) return z.send(s, "You have the flint in your hand when a board speaks, not very far off, under a foot. You put the flint away. There is somebody about yet in this part of the town.");
+  if (loose(s, TALLOW_ID).length < PAIRS || loose(s, LINEN_ID).length < PAIRS) return z.send(s, "The lamp is dry, and there is nothing in it for a wick. It would take two cakes of tallow, and two handfuls of linen.");
+  h.stand[p.id] = { pk: s.pubkey, name: s.name, ms: 0, away: 0, sent: 0 };
+  h.back = h.back.filter((x) => x !== p.id);
+  goodleave.loosenIn(z, new Set(p.rooms));
+  country.forget(z, NOW(p.id));
+  country.hand(z, NOW(p.id), s);
+  s.resting = false;
+  keep(z, now);
+  z.send(s, "You press the tallow down into the lamp, and lay the linen in it, and it takes. The light goes along the walls and finds corners. A long way off somebody who has been murmuring all this time leaves off.", "gain");
+  z.roomFeed(s.roomId, `${s.name} lights the lamp.`, s.pubkey, false);
+  hill(z, `Somebody has lit a lamp in ${p.name}. All over the town the boards have gone quiet, listening to it.`);
+  redraw(z, p);
+  await takes(z, s, PAIRS);
+}
+async function fills(z: ZoneDO, s: Session, p: Part, now: number): Promise<void> {
+  const l = state(z).lit[p.id];
+  if (!l) return state(z).stand[p.id] ? z.send(s, "It is as full as it will go.") : lights(z, s, p, now);
+  if (z.inCombat(s)) return z.send(s, "Not while something is trying to kill you.");
+  const left = l.until - ran(z), room = Math.ceil((BURNS_MS - left) / PAIR_MS - 0.2), n = Math.min(room, loose(s, TALLOW_ID).length, loose(s, LINEN_ID).length);
+  if (room <= 0) return z.send(s, "It is full, or as near as makes no matter.");
+  if (!n) return z.send(s, "It would take tallow, and linen for the wick, a handful to a cake. You have not got both.");
+  l.until = Math.min(ran(z) + BURNS_MS, l.until + n * PAIR_MS);
+  country.hand(z, EVER(p.id), s);
+  keep(z, now);
+  z.send(s, `You press ${n === 1 ? "a cake" : "two cakes"} of tallow down into the lamp and trim the linen in after ${n === 1 ? "it" : "them"}. It dips, and comes up yellow, and a good deal taller.`, "gain");
+  z.roomFeed(s.roomId, `${s.name} fills the lamp.`, s.pubkey, false);
+  redraw(z, p);
+  await takes(z, s, n);
+}
+
+// ---- standing for it ----------------------------------------------------------------------------
+function standBeat(z: ZoneDO, p: Part, dt: number, now: number): void {
+  const h = state(z), st = h.stand[p.id]!, at = here(z, p);
+  if (!at.length) {
+    if ((st.away += dt) >= STEP_OFF_MS) goesOut(z, p, now, "The lamp has burnt down with nobody by it, and gone out.");
+    return;
+  }
+  st.away = 0;
+  st.ms += dt;
+  if (!st.told && st.ms >= STAND_MS / 2) {
+    st.told = true;
+    for (const s of at) z.send(s, "The lamp has burnt steady for a good while. Along the edge of its light there are the marks of feet, a row of them, toes toward you, and none of them has come any further.");
+    keep(z, now);
+  }
+  if (st.sent < SENT_AT.length && st.ms >= SENT_AT[st.sent]!) {
+    st.sent++;
+    send(z, p, SENT, now);
+    keep(z, now);
+  }
+  if (st.ms >= STAND_MS && !comers(z, p.id).some((c) => c.roomId === p.lamp)) wins(z, p, at, now);
+}
+/** A lamp that was being stood by is out, and it is all to do again. */
+function goesOut(z: ZoneDO, p: Part, now: number, line: string): void {
+  delete state(z).stand[p.id];
+  country.forget(z, NOW(p.id));
+  leaveOff(z, p);
+  keep(z, now);
+  for (const r of p.rooms) z.roomFeed(r, line, undefined, false);
+  redraw(z, p);
+}
+function wins(z: ZoneDO, p: Part, at: Session[], now: number): void {
+  const h = state(z);
+  delete h.stand[p.id];
+  delete h.down[p.id];
+  h.lit[p.id] = { until: ran(z) + BURNS_MS, since: ran(z), at: now };
+  h.next ??= ran(z) + COME_EVERY_MS;
+  leaveOff(z, p);
+  goodleave.loosenIn(z, new Set(p.rooms));
+  for (const s of at) country.hand(z, NOW(p.id), s);
+  const by = country.credit(z, NOW(p.id), EVER(p.id));
+  keep(z, now);
+  chronicle.placeUp(z, p.lamp, `${p.name} of Goodleave, with a lamp lit in it`, by);
+  for (const s of at) z.send(s, "Nobody has come for some time. You go to the edge of the light, and there is more light past it: it has got into the next room, and the one after. It is only a place with a lamp in it, and people used to live here.", "gain big");
+  hill(z, `There is a light in ${p.name} of Goodleave, and it has not gone out.`);
+  for (const r of UNTHANK_ROOMS) z.roomFeed(r, "Somebody says there is a light up in Goodleave. Somebody else says there is not, and goes to look, and does not come back in for a while.", undefined, false, "evt");
+  redraw(z, p);
+}
+/** Those still on their way to it have no more business there. */
+function leaveOff(z: ZoneDO, p: Part): void {
+  const go = comers(z, p.id).filter((c) => !c.target);
+  for (const c of comers(z, p.id)) if (c.target) c.town!.lamp = "done"; // he finishes what he has begun
+  for (const c of go) away(z, c, `${cap(goodleave.nameOf(z, c))} looks about, and goes off the way they all go, without hurrying.`);
+}
+function away(z: ZoneDO, c: Creature, line: string): void {
+  z.roomFeed(c.roomId, (s: Session) => z.litFor(s) ? line : "Bare feet go off, not hurrying.", undefined, false);
+  for (const s of z.sessions.values()) { if (s.target === c.id) s.target = null; if (s.seizedBy === c.id) s.seizedBy = undefined; }
+  z.creatures.delete(c.id);
+  z.noteCreaturesChanged();
+  z.markSimDirty();
+  z.refreshRoomCtx(c.roomId);
+}
+
+// ---- those who come for it --------------------------------------------------------------------------
+/** The rooms next to a part that nobody holds. */
+function edge(z: ZoneDO, p: Part): string[] {
+  const out = new Set<string>();
+  for (const r of p.rooms) for (const e of z.world!.exits.get(r) ?? []) {
+    const q = PART_OF.get(e.to_room);
+    if (q && q !== p && !heldPart(z, q.id) && !state(z).stand[q.id] && e.to_room !== CHAIR && !e.key_item) out.add(e.to_room);
+  }
+  return [...out];
+}
+/** ...and where they get up from when there is nobody next door: under the dust, as far from the lamp as it goes. */
+function dust(z: ZoneDO, p: Part): string[] {
+  const from = p.rooms.filter((r) => DEAD[r] && r !== p.lamp), all = from.length ? from : p.rooms.filter((r) => r !== p.lamp && r !== CHAIR);
+  return all.sort((a, b) => z.roomDist(b, p.lamp) - z.roomDist(a, p.lamp)).slice(0, 3);
+}
+function send(z: ZoneDO, p: Part, n: number, now: number): void {
+  const next = edge(z, p), from = next.length ? next : dust(z, p);
+  for (let i = 0; i < n; i++) {
+    const id = i % 3 === 2 ? TIERS[0]! : LODGERS[0]!, tmpl = z.world!.mobTemplates.get(id);
+    if (!tmpl) return;
+    const c = mintCreature(z, tmpl, p.lamp, now, from[i % from.length], true);
+    c.templateId = id; // and nobody rarer
+    c.hp = tmpl.max_hp;
+    c.wild = { squat: true };
+    c.town = { up: true, out: true, lamp: p.id, stepAt: now + STEP_MS * (i + 1) };
+    z.creatures.set(c.id, c);
+  }
+  z.noteCreaturesChanged();
+  z.markSimDirty();
+  for (const r of new Set(from.slice(0, n))) {
+    if (!next.length) z.roomFeed(r, (s: Session) => z.litFor(s) ? "One of those who have been lying under the dust sits up, and it comes off him in one piece, like a sheet." : "Something that has not moved for a very long time moves, close by you.", undefined, false, "dmgin");
+    z.refreshRoomCtx(r);
+  }
+  for (const r of p.rooms) z.roomFeed(r, "Bare feet are coming, more than one pair, in step.", undefined, false, "evt");
+}
+/** One of them, every beat. */
+export async function comes(z: ZoneDO, c: Creature, now: number): Promise<void> {
+  if (!z.sessions.size) return; // nobody on: he stands where he is
+  const t = c.town!, p = PART.get(t.lamp!);
+  if (c.target) { t.douse = undefined; return; }
+  if (c.chase) return;
+  if (!p || (!heldPart(z, p.id) && !state(z).stand[p.id])) return away(z, c, `${cap(goodleave.nameOf(z, c))} looks about, and goes off the way they all go, without hurrying.`);
+  if (c.roomId !== p.lamp) {
+    t.douse = undefined;
+    if (now < (t.stepAt ?? 0)) return;
+    t.stepAt = now + STEP_MS;
+    t.tries = (t.tries ?? 0) + 1;
+    if (t.tries < TRIES) return goodleave.stepTo(z, c, p.lamp, now);
+    const from = c.roomId;
+    c.roomId = p.lamp;
+    z.noteCreaturesChanged(c, from);
+    z.refreshRoomCtx(from);
+    z.refreshRoomCtx(p.lamp);
+    return;
+  }
+  // at the lamp: one of them to everybody who is there, and the others see to it
+  const busy = new Set(z.creaturesInRoom(c.roomId).map((o) => o.target).filter(Boolean));
+  const s = here(z, p).find((x) => x.roomId === c.roomId && !busy.has(x.pubkey));
+  if (s) return goodleave.turnOn(z, c, s, `${cap(goodleave.nameOf(z, c))} was going to the lamp. You are in front of it.`, `${cap(goodleave.nameOf(z, c))} was going to the lamp, and goes for ${s.name}.`);
+  if (!t.douse) {
+    t.douse = now + REACH_MS;
+    z.roomFeed(c.roomId, `${cap(goodleave.nameOf(z, c))} gets both hands round the lamp.`, undefined, false, "dmgin");
+    return;
+  }
+  if (now >= t.douse) douses(z, p, c, now);
+}
+function douses(z: ZoneDO, p: Part, c: Creature, now: number): void {
+  const h = state(z), l = h.lit[p.id], st = h.stand[p.id];
+  if (l) { const left = l.until - ran(z); l.until -= Math.max(0, Math.min(DOUSE_MS, left - LEAST_MS)); }
+  away(z, c, `${cap(goodleave.nameOf(z, c))} tips the lamp until it runs over his hands, and puts it back, and wipes his hands down himself, and goes. The flame is a good deal lower.`);
+  if (st && (st.ms -= SET_BACK_MS) < 0) return goesOut(z, p, now, "The lamp gutters, and goes out. It is very quiet, and then it is not.");
+  keep(z, now);
+  redraw(z, p);
+}
+/** Twice a day, for one of the held parts: a warning, and then them. */
+function push(z: ZoneDO, now: number): void {
+  const h = state(z);
+  if (h.coming) {
+    if (ran(z) < h.coming.at) return;
+    const { p, n } = h.coming;
+    h.coming = undefined;
+    if (heldPart(z, p)) send(z, PART.get(p)!, n, now);
+    return keep(z, now);
+  }
+  if (h.next === undefined || ran(z) < h.next) return;
+  const mine = PARTS.filter((p) => heldPart(z, p.id));
+  if (!mine.length) { h.next = undefined; return keep(z, now); }
+  const open = mine.filter((p) => edge(z, p).length), p = pick(open.length ? open : mine);
+  h.next = ran(z) + COME_EVERY_MS;
+  h.coming = { p: p.id, n: COME[mine.length]!, at: ran(z) + WARNED_MS };
+  keep(z, now);
+  hill(z, open.length ? `Next to ${p.name} somebody is going along a row of doors, knocking on each. Behind them, one after another, feet are being put to the floor.` : `In ${p.name} the dust is moving, though there is no draught.`);
+  z.roomFeedBands(new Set(["north"]), `Up on the hill, behind the wall of Goodleave, somebody is knocking on doors. It sounds to be near ${p.name}.`, "evt");
+}
+
+// ---- losing it ------------------------------------------------------------------------------------------
+function loses(z: ZoneDO, p: Part, now: number): void {
+  const h = state(z);
+  delete h.lit[p.id];
+  h.back.push(p.id);
+  h.lost = ran(z);
+  if (p.id === "gate" && h.cord) tiesGate(z);
+  if (!Object.keys(h.lit).length) { h.next = undefined; h.coming = undefined; }
+  leaveOff(z, p);
+  keep(z, now);
+  chronicle.placeDown(z, p.lamp, `${p.name} of Goodleave, with the lamp burnt out`);
+  for (const r of p.rooms) z.roomFeed(r, "The lamp burns blue, and goes to a red thread, and goes out.", undefined, false, "evt");
+  hill(z, `The light has gone out in ${p.name}.`);
+  redraw(z, p);
+}
+/** The first night after: they come back in and lie down, each where he always did. */
+function comeHome(z: ZoneDO, p: Part, now: number): void {
+  const h = state(z), mine = new Set(p.rooms), came = new Set<string>();
+  h.back = h.back.filter((x) => x !== p.id);
+  const homed = new Map<string, number>();
+  for (const c of z.creatures.values()) if (!c.wild?.squat && c.home && goodleave.isTownsman(c.templateId)) homed.set(c.home, (homed.get(c.home) ?? 0) + 1);
+  for (const s of z.world!.mobSpawns) {
+    if (!mine.has(s.room_id) || s.template_id === ALDERMAN || !TOWNSMEN.includes(s.template_id)) continue;
+    const n = homed.get(s.room_id) ?? 0;
+    if (n > 0) { homed.set(s.room_id, n - 1); continue; }
+    const tmpl = z.world!.mobTemplates.get(s.template_id);
+    if (!tmpl) continue;
+    const c = mintCreature(z, tmpl, s.room_id, now, s.room_id, true);
+    z.creatures.set(c.id, c);
+    came.add(s.room_id);
+  }
+  z.noteCreaturesChanged();
+  keep(z, now);
+  for (const r of came) z.roomFeed(r, "Somebody goes by you in bare feet, and lies down.", undefined, false);
+  hill(z, `Bare feet are going home to ${p.name}. After a while there is not one of them to be heard.`);
+  redraw(z, p);
+}
+
+// ---- the great gate ----------------------------------------------------------------------------------------
+export const gateOpen = (z: ZoneDO): boolean => { const c = state(z).cord; return !!c?.in && !!c.out; };
+const alderman = (z: ZoneDO): boolean => { for (const c of z.creatures.values()) if (c.templateId === ALDERMAN && c.hp > 0) return true; return false; };
+const side = (room: string): "in" | "out" | undefined => room === GATE_IN ? "in" : room === GATE_OUT ? "out" : undefined;
+/** The way through is not one the world was drawn with: it is there while the cord is cut on both sides. */
+function hangGate(z: ZoneDO): void {
+  const ways = z.world?.exits, open = gateOpen(z);
+  if (!ways?.has(GATE_IN) || !ways.has(GATE_OUT)) return;
+  let changed = false;
+  for (const [from, dir, to] of [[GATE_IN, "west", GATE_OUT], [GATE_OUT, "east", GATE_IN]] as const) {
+    const list = ways.get(from)!, there = list.some((e) => e.to_room === to);
+    if (there === open) continue;
+    ways.set(from, open ? [...list, { room_id: from, dir, to_room: to, key_item: null }] : list.filter((e) => e.to_room !== to));
+    changed = true;
+  }
+  if (changed) { z.noteExitsChanged(); for (const r of [GATE_IN, GATE_OUT]) z.refreshRoomCtx(r); }
+}
+function tiesGate(z: ZoneDO): void {
+  const was = gateOpen(z);
+  state(z).cord = undefined;
+  hangGate(z);
+  for (const r of [GATE_IN, GATE_OUT]) z.roomFeed(r, was ? "The great doors come together, without a hand on them that you can see, and cord goes through the rings, and round." : "Somebody is putting the cord back, turn over turn.", undefined, false, "evt");
+}
+function cutsGate(z: ZoneDO, s: Session, now: number): void {
+  const k = side(s.roomId)!, h = state(z), m = mem(z);
+  if (h.cord?.[k]) return z.send(s, "There is nothing left of it here to cut.");
+  if (z.inCombat(s)) return z.send(s, "Not while something is trying to kill you.");
+  if (!z.equippedItem(s, "weapon")) return z.send(s, "You would want something in your hand for that. It is forty turns.");
+  if (alderman(z) || !heldPart(z, "gate")) return z.send(s, "You get through a turn of it, and another. Then you stop to listen. On the other side of the doors somebody is putting on new, about as fast as you are taking off.");
+  if (m.cutting.has(s.pubkey)) return z.send(s, "You are at it already.");
+  m.cutting.set(s.pubkey, { at: now + CORD_MS, from: s.roomId });
+  s.resting = false;
+  z.send(s, "You set to at the cord, turn by turn, and count them as they drop.");
+  z.roomFeed(s.roomId, `${s.name} sets to at the cord on the great doors.`, s.pubkey, false);
+}
+function gateBeat(z: ZoneDO, now: number): void {
+  const m = mem(z), h = m.h;
+  for (const [pk, c] of m.cutting) {
+    const s = z.sessions.get(pk), k = side(c.from)!;
+    if (!s || s.hp <= 0 || s.roomId !== c.from || z.inCombat(s) || h.cord?.[k] || !heldPart(z, "gate")) { m.cutting.delete(pk); continue; }
+    if (now < c.at) continue;
+    m.cutting.delete(pk);
+    h.cord = { ...h.cord, [k]: true };
+    keep(z, now);
+    z.roomFeed(s.roomId, `${s.name} cuts the last of the cord, and it lies round the foot of the doors.`, s.pubkey, false);
+    if (!gateOpen(z)) { z.send(s, "Forty-three. The last of it drops, and you put your shoulder to the door, and it gives a finger's width and stops. There is as much again on the other side."); z.refreshRoomCtx(s.roomId); continue; }
+    country.hand(z, "leave-gate", s);
+    chronicle.placeUp(z, GATE_IN, "the great gate of Goodleave, open", s.name);
+    z.send(s, "Forty-one. The last of it drops. You put your shoulder to the door, and it goes, and goes on going, and air comes down the passage and gets in under the sheets on the handcarts.", "gain big");
+    hill(z, "A long way off, at the end of the High Street, something very heavy is moving that has not moved for a long time. Then there is air.");
+    z.roomFeedBands(new Set(["north"]), "The great gate of Goodleave is open. You can see it from the road: there is a hole in the hill, with a street in it.", "evt");
+  }
+}
+
+// ---- every beat ----------------------------------------------------------------------------------------------
+export function beat(z: ZoneDO, now: number): void {
+  if (!z.world?.rooms?.has(CHAIR)) return;
+  const m = mem(z), h = m.h, dt = m.ran === undefined ? 0 : Math.max(0, ran(z) - m.ran);
+  m.ran = ran(z);
+  hangGate(z);
+  if (!z.sessions.size) return;
+  if (Object.values(h.down).some((until) => until <= ran(z))) keep(z, now); // which lets go of it: `barred` is asked on every beat
+  if (m.cutting.size) gateBeat(z, now);
+  for (const id of Object.keys(h.stand)) standBeat(z, PART.get(id)!, dt, now);
+  for (const [id, l] of Object.entries(h.lit)) if (ran(z) >= l.until) loses(z, PART.get(id)!, now);
+  if (h.back.length && isNight(now)) for (const id of [...h.back]) comeHome(z, PART.get(id)!, now);
+  push(z, now);
+  if (Object.keys(h.stand).length && now - m.savedAt >= MIN) keep(z, now);
+}
+/** At load, before anybody walks. */
+export const restore = (z: ZoneDO): void => { if (z.world) hangGate(z); };
+
+/** One of the town's is dead: nobody gets up in his place there for half an hour. */
+export function fell(z: ZoneDO, c: Creature, killer: Session): void {
+  if (!goodleave.isTownsman(c.templateId)) return;
+  const p = PART_OF.get(comer(c) ? c.roomId : c.home ?? c.roomId), h = state(z);
+  if (!p) return;
+  if (h.stand[p.id]) country.hand(z, NOW(p.id), killer);
+  if (comer(c) || h.lit[p.id]) return;
+  h.down[p.id] = ran(z) + DOWN_MS;
+  keep(z);
+}
+
+// ---- what there is to see ------------------------------------------------------------------------------------------
+const HOW = ["It has burnt very low, and the light goes in and out with it.", "It has burnt a good way down.", "It is burning well."];
+const low = (z: ZoneDO, id: string): number => { const l = state(z).lit[id]; return !l ? 2 : l.until - ran(z) < 12 * HOUR ? 0 : l.until - ran(z) < 40 * HOUR ? 1 : 2; };
+const OPEN = new Set(GOODLEAVE_DECK);
+const byDay = (now: number): boolean => !isNight(now) && !isDusk(now);
+const working = (z: ZoneDO, p: Part, now: number): boolean => { const l = state(z).lit[p.id]; return !!l && ran(z) - l.since >= SETTLED_MS && byDay(now) && town.stepOf(z) > town.SHUT && !comers(z, p.id).length && !about(z, p).length; };
+export function lookLines(z: ZoneDO, room: string, now = Date.now()): string[] {
+  const p = PART_OF.get(room), out: string[] = [];
+  if (!p) return out;
+  const on = lit(z, room);
+  if (room === p.lamp) out.push(on ? `A big lamp ${p.hangs} is lit. ${HOW[low(z, p.id)]!}` : `There is a big lamp ${p.hangs}, and it is dry.`);
+  else if (on && (!OPEN.has(room) || isNight(now))) out.push(`There is light here from the lamp at ${lampName(z, p)}.`);
+  if (room === "the-charter-stone" && PARTS.some((q) => country.hands(z, EVER(q.id)).length)) out.push("Under the last line of the charter there are names, new ones, cut with a knife.");
+  const at = p.work.find(([r]) => r === room);
+  if (at && working(z, p, now)) out.push(at[1]);
+  return out;
+}
+/** A close look at a lamp, the names or the cord. Null: the room's own look answers. */
+export function look(z: ZoneDO, room: string, arg: string): string | null {
+  const a = arg.trim().toLowerCase().replace(/^(the|a|an) /, "").replace(/^big /, ""), p = PART_OF.get(room);
+  if (p?.lamp === room && /^(lamps?|light|wick)$/.test(a)) {
+    if (!lit(z, room)) return "It holds as much as a bucket. It has been cleaned out, and dried, and hung up again. There is no tallow in it and no linen for a wick, and it would want two good cakes of the one and two handfuls of the other.";
+    const l = state(z).lit[p.id];
+    return `It is lit. ${HOW[low(z, p.id)]!}${l && l.until - ran(z) < BURNS_MS - PAIR_MS / 2 ? " There is room in it for more tallow, and the wick wants linen." : ""}`;
+  }
+  if (room === "the-charter-stone" && /^(names?|new names?|knife)$/.test(a)) {
+    const by = PARTS.map((q): [Part, string] => [q, country.roll(z, EVER(q.id))]).filter(([, r]) => r);
+    if (by.length) return "AND NONE GO OUT, it says, in gold, and under that, not in gold, somebody has gone on: " + by.map(([q, r]) => `${q.name}, by ${r}`).join("; ") + ".";
+  }
+  const k = side(room);
+  if (k && state(z).cord?.[k] && /^(ropes?|cords?|turns?|knots?|bar|rings?|doors?|tar)$/.test(a)) return gateOpen(z)
+    ? `The cord lies where it dropped, in a heap as high as a knee, and people have walked a way through the middle of it.${country.hands(z, "leave-gate").length ? ` On the edge of one door, at the height of a hand, is cut: ${country.roll(z, "leave-gate")}.` : ""}`
+    : "The cord on this side lies round the foot of the doors, cut through, every turn of it. The doors have come a finger's width, and there is cord across the gap, on the other side.";
+  return null;
+}
+const GATE_TEXT: Record<string, [string, string]> = { // cut on this side; and open
+  [GATE_IN]: ["The inside of the great gate. The bar is off, and the cord that was on it lies round the foot of the doors, forty turns or more, cut through. The doors have come a finger's width and stopped. There is nothing here to the west but the back of them, and a draught.",
+    "The inside of the great gate. Both leaves stand back against the walls, and there is a drift of cut cord on either side of the way. West there is a slope, and a road at the bottom of it. East the passage goes in under the town, and the sheets on the handcarts lift a little and settle."],
+  [GATE_OUT]: ["The ramp comes up to the town gate of Goodleave and stops. The great doors are shut, and the rope that was on them lies in the road, tarred, in short lengths. Beside them a little postern has rotted off its hinges, and a broken stair goes up inside the wall.",
+    "The ramp comes up to the town gate of Goodleave and goes in. The great doors stand open, with cut rope lying to each side of them, and east of them there is a street with a roof on it. Beside them a little postern has rotted off its hinges, and a broken stair goes up inside the wall."],
+};
+/** The room's own words, where they are not so any more. */
+export function roomText(z: ZoneDO, room: string, text: string): string {
+  const k = side(room), cut = k && state(z).cord?.[k];
+  if (cut) return GATE_TEXT[room]![gateOpen(z) ? 1 : 0]!;
+  const l = LIT_TEXT[room];
+  return l && lit(z, room) ? text.replace(l[0], l[1]) : text;
+}
+/** What is heard in a held part. Null: it is not one. */
+export function ambient(z: ZoneDO, room: string, now = Date.now()): string | null {
+  const p = PART_OF.get(room);
+  if (!p || !heldPart(z, p.id)) return null;
+  return p.id === "gate" && gateOpen(z) && byDay(now) && chance(0.5) ? pick(THROUGH_AMBIENT) : pick(LIT_AMBIENT);
+}
+/** At Unthank's bars, the night after a light goes out up there. Said to be heard, for they have no light. */
+export const barLine = (z: ZoneDO, room: string, now = Date.now()): string | null => {
+  const at = state(z).lost;
+  return (room === "the-west-bar" || room === "the-east-bar") && at !== undefined && ran(z) - at < 24 * HOUR && isNight(now)
+    ? "Somebody is standing on the far side of the bar. You can hear cord going through a hand, over and over." : null;
+};
+const lately = (z: ZoneDO): boolean => { const at = state(z).lost; return at !== undefined && ran(z) - at < 24 * HOUR; };
+const failing = (z: ZoneDO): Part | undefined => PARTS.find((p) => heldPart(z, p.id) && low(z, p.id) === 0);
+/** One has just gone out up there, or is about to. */
+export const pressing = (z: ZoneDO): boolean => lately(z) || !!failing(z);
+export function reeveSays(z: ZoneDO): string | null {
+  const n = count(z), near = failing(z);
+  if (lately(z)) return "\"There was somebody at the bar last night,\" says the reeve. \"Standing. He had a rope. He went away when it got light. They've let a lamp go out up there, haven't they?\"";
+  if (near) return `"You can hardly see ${near.name} from here now," the reeve says. "The light, I mean. It was yellow on Tuesday."`;
+  if (n === PARTS.length) return "\"My mother used to draw us a town with all its windows lit,\" says the reeve. \"We thought she'd made it up. I can see it from my desk.\"";
+  if (gateOpen(z)) return "\"There's people walking through Goodleave,\" says the reeve. \"In at one side and out at the other. I went up and did it myself. I didn't stop, mind.\"";
+  return n ? `"${n === 1 ? "There's a light in Goodleave" : "There's lights in Goodleave"}," says the reeve. "We don't go up there. Nobody goes up there. Some of them have gone up there."` : null;
+}
+export function chips(z: ZoneDO, s: Session): string[] {
+  if (z.inCombat(s)) return [];
+  const p = PART_OF.get(s.roomId), k = side(s.roomId), h = state(z), both = loose(s, TALLOW_ID).length && loose(s, LINEN_ID).length;
+  if (k && !h.cord?.[k] && z.equippedItem(s, "weapon")) return ["cut the cord"];
+  if (p?.lamp !== s.roomId || !both || h.stand[p.id]) return [];
+  const l = h.lit[p.id];
+  return !l ? ["light the lamp"] : BURNS_MS - (l.until - ran(z)) >= PAIR_MS / 2 ? ["fill the lamp"] : [];
+}
+/** What was typed, if it is about a lamp or the great gate. */
+export async function does(z: ZoneDO, s: Session, cmd: Command, now = Date.now()): Promise<boolean> {
+  if (cmd.verb !== "light" && cmd.verb !== "fill" && cmd.verb !== "unlock" && cmd.verb !== "salvage") return false;
+  const a = cmd.arg.trim().toLowerCase().replace(/^(up |the |a |big )+/, "");
+  if (cmd.verb === "unlock" || cmd.verb === "salvage") {
+    if (!side(s.roomId) || !/^(ropes?|cords?|knots?|turns?|gate|great gate|great doors?|doors?)$/.test(a) || !z.world?.rooms.has(GATE_IN)) return false;
+    cutsGate(z, s, now);
+    return true;
+  }
+  const p = PART_OF.get(s.roomId);
+  if (p?.lamp !== s.roomId || a !== "lamp") return false;
+  await (cmd.verb === "light" ? lights : fills)(z, s, p, now);
+  return true;
+}

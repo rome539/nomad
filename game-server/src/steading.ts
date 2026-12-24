@@ -37,7 +37,7 @@ const FORGETS_MS = 96 * 3_600_000;                    // one wrong, of the time 
 export const MEN = 2;
 const BEAT_MS = 10_000;
 /** Meals each sends to Unthank in a day the world runs (town.ts). */
-export const SENDS = [0, 1, 2, 6];
+export const SENDS = [0, 1, 3, 6];
 
 type Words = { burnt: string; look: [RegExp, string]; bare?: string; well?: string };
 interface Stead { by: string; name: string; house: string; lair: string; lairName: string; sty: string; field: string; words: Record<string, Words> }

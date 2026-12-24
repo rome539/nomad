@@ -34,7 +34,7 @@ try {
   });
   const storage = {
     sql: { exec(query, ...args) { const rows = saved.prepare(query).all(...args); rows.toArray = () => rows; return rows; } },
-    get: async () => undefined, delete: async () => {}, transactionSync: fn => fn(), getAlarm: async () => null, setAlarm: async () => {},
+    get: async () => undefined, delete: async () => {}, sync: async () => {}, transactionSync: fn => fn(), getAlarm: async () => null, setAlarm: async () => {},
   };
   const state = { storage, getWebSockets: () => [], waitUntil: () => {} };
   const env = { DB: { prepare: statement, batch: async rows => { faults.batches++; return Promise.all(rows.map(row => row.all())); } }, RELAYS: '' };

@@ -24,7 +24,7 @@ import type { Creature, Session } from "./zone-types";
 import type { CarriedItem } from "./world";
 import type { Command } from "./parser";
 import { cap, isNight } from "./zone-util";
-import { pick, randInt } from "./rng";
+import { pick, randInt, uuid } from "./rng";
 import { IRON_ID, LEATHER_ID, WOOD_ID } from "./zone-data";
 import { BRIDGE_HOLDER, BRIDGE_ROOMS, TOLL_POST, TOWN_MAN, UNTHANK_ROOMS } from "./north-life";
 import { mintCreature, remembers } from "./ai";
@@ -63,7 +63,7 @@ interface Hold {
   fed?: number;                    // ...and until when a nomad's men are fed
   manAt?: number;                  // ...and when a new man last came to them
   lost?: number;                   // ...and when the town's men were last beaten off it
-  box: { i: string; a?: number }[];
+  box: { id?: string; i: string; a?: number; c?: number }[]; // `id`: the pack row it will be, whoever takes it out
   stand?: { pk: string; name: string; ms: number; away: number; told: number };
   idle?: number;                   // how long nobody has been there, ms
   came?: number;                   // how long he has been about coming back, ms
@@ -81,6 +81,7 @@ function mem(z: ZoneDO): Mem {
   if (!m || m.raw !== raw) {
     let h: Hold = { box: [], gave: {}, friend: {}, grudge: {} };
     try { if (raw) h = { ...h, ...JSON.parse(raw) }; } catch { /* as if nobody had touched it */ }
+    for (const k of h.box) k.id ??= uuid(); // put in before they were named
     m = { raw, h, at: 0, savedAt: 0, blowAt: 0, asked: new Map() };
     mems.set(z, m);
   }
@@ -293,7 +294,7 @@ async function pays(z: ZoneDO, s: Session, now: number): Promise<boolean> {
   const h = state(z), name = z.gearName(row.itemId);
   s.items.splice(s.items.indexOf(row), 1); // out of the hand before anything is waited on
   if (h.who === "town") town.tollIn(z, row.itemId);
-  else { h.box.push({ i: row.itemId, a: row.acquiredAt }); if (h.box.length > BOX_CAP) h.box.shift(); keep(z, now); }
+  else { h.box.push({ id: uuid(), i: row.itemId, a: row.acquiredAt, ...(row.condition < 100 ? { c: row.condition } : {}) }); if (h.box.length > BOX_CAP) h.box.shift(); keep(z, now); }
   tollmen.setPaid(z, s.pubkey, now + tollmen.PAID_MS, now);
   z.send(s, h.who === "town" ? `You hand over ${name}. It goes in a sack with a good deal else, and the staff goes up. "Mind how you go," says the man from Unthank.` : `You hand over ${name}. It goes in the box, and the lid goes down on it, and the pole goes up.`);
   z.roomFeed(TOLL_POST, `${s.name} pays the toll, and the pole goes up.`, s.pubkey, false);
@@ -377,22 +378,19 @@ async function opens(z: ZoneDO, s: Session): Promise<void> {
   if (!owns(z, s.pubkey)) return z.send(s, h.who === "town" ? "It is a sack, and it is going up to the alehouse." : "The lock on it is new, and it is not your lock.");
   if (z.inCombat(s)) return z.send(s, "Not while something is trying to kill you.");
   if (!h.box.length) return z.send(s, "You open the box. There is nothing in it but the smell of what was in it before.");
-  const had: string[] = [];
-  while (h.box.length && owns(z, s.pubkey)) { // out of the box before it is in the pack, so that it is never in both
-    const k = h.box.shift()!;
-    if (!z.packRoom(s, k.i)) { h.box.unshift(k); break; }
-    keep(z);
-    let ok = false;
-    try { ok = !!await z.grantItem(s, k.i, { condition: 100, acquiredAt: k.a }); } finally { if (!ok) { h.box.unshift(k); keep(z); } }
-    if (!ok) break;
-    had.push(k.i);
-  }
+  // Out of the box, all there is room for, in one step; and the box as it is then is one
+  // save with who is owed what was in it (settle.gift). So it is in one or the other, always.
+  const out: CarriedItem[] = [];
+  for (let c; h.box.length && (c = z.reserveItem(s, h.box[0]!.i, { condition: h.box[0]!.c ?? 100, acquiredAt: h.box[0]!.a, rowId: h.box[0]!.id })); h.box.shift()) out.push(c);
+  if (!out.length) return z.send(s, "You open the box. There is plenty in it, and no room in your pack.");
+  const had = out.map((c) => c.itemId), more = h.box.length;
+  keep(z);
+  const got = await settle.gift(z, s, out);
   z.sendStatus(s);
   z.sendCtx(s);
-  if (!had.length) return z.send(s, "You open the box. There is plenty in it, and no room in your pack.");
   const n = new Map<string, number>();
   for (const i of had) n.set(i, (n.get(i) ?? 0) + 1);
-  z.send(s, `You open the box and take out ${[...n].map(([i, k]) => z.gearName(i) + (k > 1 ? ` (${k})` : "")).join(", ")}.${h.box.length ? " There is more in there than you can carry." : ""}`, "gain");
+  z.send(s, `You open the box and take out ${[...n].map(([i, k]) => z.gearName(i) + (k > 1 ? ` (${k})` : "")).join(", ")}.${more ? " There is more in there than you can carry." : ""}${got ? "" : " It will take you a moment to get it all stowed."}`, "gain");
   z.roomFeed(TOLL_POST, `${s.name} unlocks the toll box, and empties it.`, s.pubkey, false);
 }
 

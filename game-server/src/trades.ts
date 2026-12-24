@@ -10,8 +10,9 @@ import type { Session } from "./zone-types";
 import type { CarriedItem, ItemTemplate } from "./world";
 import { cap, nameMatches } from "./zone-util";
 import { pick, randInt, uuid } from "./rng";
-import { SKINNER_BOARD, SKINNER_CHURN_MAX_MS, SKINNER_CHURN_MIN_MS, SKINNER_RATE } from "./zone-data";
+import { SKINNER_BOARD, SKINNER_CHURN_MAX_MS, SKINNER_CHURN_MIN_MS, SKINNER_RATE, TALLOW_ID } from "./zone-data";
 import * as jobs from "./jobs";
+import * as settle from "./settle";
 import * as supply from "./supply";
 import { shopOf } from "./gate";
 import * as unthank from "./unthank";
@@ -189,6 +190,33 @@ export async function offer(z: ZoneDO, s: Session, arg: string, now = Date.now()
   z.send(s, !word ? "Hold out what?" : here.includes(SKINNER) ? "The skinner looks at what you are holding out. \"That's no use to me,\" he says." : here.includes(WRIGHT) ? "\"Timber,\" says the wright. \"Or iron, or cut stone. That's all I've a use for.\"" : "They would sooner you did the work that is asked for. ('job' says what.)");
   return true;
 }
+/** `buy tallow`, of the alewife: a dinner for the larder, and a cake off the board. True: that is what was meant. */
+export async function buys(z: ZoneDO, s: Session, arg: string, now = Date.now()): Promise<boolean> {
+  if (!/^((a|the|some) )?((cake|lump)s? of )?tallow$/i.test(arg.trim())) return false;
+  if (!dealers(z, s).includes(ALEWIFE)) {
+    if (s.roomId !== "the-alehouse") return false;
+    z.send(s, `The alewife is ${unthank.whereIs(z, ALEWIFE, now) === "the-alehouse-yard" ? "out in the yard" : "not here"}, and it is hers to sell.`); // her board, and no keeper's
+    return true;
+  }
+  const no = bar(z, s, now);
+  if (no) { z.send(s, no); if (!z.inCombat(s)) unthank.turnAway(z, ALEWIFE, s, now); return true; }
+  unthank.speak(z, ALEWIFE, s);
+  const meal = town.dinnerOf(z, s);
+  if (town.tallow(z) < 1) { z.send(s, "\"It comes up from the farms,\" says the alewife, \"and it hasn't. Ask me tomorrow.\""); return true; }
+  if (!meal) { z.send(s, "\"One dinner,\" says the alewife. \"I don't mind what. You've not got one on you.\""); return true; }
+  // The dinner out of the hand, the cake off the board, and who is owed it: one step and one save (settle.swap).
+  const had = s.items;
+  s.items = had.filter((c) => !meal.includes(c));
+  const cake = z.reserveItem(s, TALLOW_ID, { condition: 100 });
+  if (!cake) { s.items = had; z.send(s, "You have no room in your pack for it."); return true; }
+  for (const c of meal) town.tollIn(z, c.itemId);
+  town.putTallow(z, -1);
+  const got = await settle.swap(z, s, meal.map((c) => c.rowId), [cake]);
+  z.send(s, `The alewife takes ${nameOf(z, meal[0]!.itemId)}${meal.length > 1 ? ", and another," : ""} off you, and ${got ? "hands you a cake of tallow in a dock leaf" : "goes to find a dock leaf to put a cake of tallow in"}. "Mind your sleeves," she says.`, "gain");
+  z.sendStatus(s);
+  z.sendCtx(s);
+  return true;
+}
 /** What to press, beside them. */
 export function chips(z: ZoneDO, s: Session, now = Date.now()): string[] {
   const here = dealers(z, s);
@@ -201,7 +229,7 @@ export function chips(z: ZoneDO, s: Session, now = Date.now()): string[] {
     for (const id of mine.slice(0, SELL_CHIPS)) out.push(`sell ${nameOf(z, id).replace(/^(a|an|the) /i, "")}`);
   }
   if (here.includes(WRIGHT)) out.push(...bridge.chips(z, s));
-  if (here.includes(ALEWIFE)) out.push(...town.foodChips(z, s));
+  if (here.includes(ALEWIFE)) out.push(...town.foodChips(z, s), ...(town.tallow(z) >= 1 && town.dinnerOf(z, s) ? ["buy tallow"] : []));
   return out;
 }
 export const _test = { trophies, skins };

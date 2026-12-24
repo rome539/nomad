@@ -38,7 +38,7 @@ import { perishes } from "./containers";
 import { setItemAcquiredAt, removeItemRow } from "./world";
 import {
   QUICKSAND_ROOMS, QUICKSAND_GRIP_ODDS, HOBBLE_FLEE_MS,
-  OUTDOOR_ROOMS, WARRENS_ROOMS, TRACE_LIFE_MS, FISHING_SURFACE, HOLLOW,
+  OUTDOOR_ROOMS, INDOOR_ROOMS, WARRENS_ROOMS, TRACE_LIFE_MS, SNOW_TRACE_LIFE_MULT, FISHING_SURFACE, HOLLOW,
   ROLL_EVERY_MIN_MS, ROLL_EVERY_MAX_MS, ROLL_FIRST_MIN_MS, ROLL_FIRST_MAX_MS,
   ROLL_GRACE_MS, ROLL_MISSED_MIN_MS, ROLL_MISSED_MAX_MS, SKY_ROLL_MIN_MS, SKY_ROLL_MAX_MS,
   RAIN_TELEGRAPH_MS, RAIN_AFTERMATH_MS,
@@ -690,11 +690,30 @@ export function coldOnYou(z: ZoneDO, roomId: string): boolean {
 export function snowed(z: ZoneDO, roomId: string): boolean {
   return snowedUntil(z, roomId) > Date.now();
 }
-function snowedUntil(z: ZoneDO, roomId: string): number {
-  if (z.world!.rooms.get(roomId)?.region === "mountain") return z.snowUntil;
+// A ROOM SHUT IN STONE HAS NONE ON ITS FLOOR (2026-12-24): the mountain's season lay in
+// the Kept Room too, and slowed you and told of prints there. An overhang is not such a
+// room (INDOOR_ROOMS leaves those out), and a gate is its outside.
+export function snowedUntil(z: ZoneDO, roomId: string): number {
+  if (z.world!.rooms.get(roomId)?.region === "mountain") return INDOOR_ROOMS.has(roomId) && !z.world!.entryRooms?.has(roomId) ? 0 : z.snowUntil;
   const low = z.snowLow;
   if (!low || !OUTDOOR_ROOMS.has(roomId)) return 0;
   return low[wxGround(z, roomId)] ?? 0;
+}
+// SNOW COVERS WHAT WAS LEFT ON THE GROUND in half the time, and only while it lies. `now`
+// may be past the melt (a world just woken): what the snow had covered by then is gone,
+// and what was left since, or lately enough, is not (2026-12-24).
+export function snowCovers(z: ZoneDO, roomId: string, t: { kind: string; at: number }, now: number): boolean {
+  return Math.min(now, snowedUntil(z, roomId)) - t.at >= (TRACE_LIFE_MS[t.kind] ?? 0) * SNOW_TRACE_LIFE_MULT;
+}
+// The melt, told of `until` when it lay: once it is forgotten nobody can ask it what it
+// covered, and a replayed night lays and melts snow after its own footprints were gone over.
+function coverAtMelt(z: ZoneDO, lay: (roomId: string) => boolean): void {
+  for (const [roomId, list] of z.traces ?? []) {
+    if (!lay(roomId)) continue;
+    const left = list.filter((t) => !snowCovers(z, roomId, t, Infinity));
+    if (!left.length) z.traces.delete(roomId);
+    else if (left.length !== list.length) z.traces.set(roomId, left);
+  }
 }
 // Snow on a ground that is not the mountain: its own lines, which do not name the hill.
 function lowSnowed(z: ZoneDO, roomId: string): boolean {
@@ -713,7 +732,7 @@ function lowSnowed(z: ZoneDO, roomId: string): boolean {
 // mountain's own season (snowed, which never had a shelter test to drop), the
 // fog keeps its cloud-down branch, and the rain is the rain.
 export function weatherNow(z: ZoneDO, roomId: string): "snow" | "fog" | "rain" | "" {
-  if (snowed(z, roomId)) return "snow";
+  if (snowed(z, roomId) || (z.world!.rooms.get(roomId)?.region === "mountain" && z.snowUntil > Date.now())) return "snow";
   if (wxPhase(z, "fog", roomId) === "active"
     || (phaseOf(z, "clouddown") === "active" && z.world!.rooms.get(roomId)?.region === "mountain")) return "fog";
   if (wxPhase(z, "rain", roomId) === "active") return "rain";
@@ -4145,12 +4164,14 @@ async function tickCold(z: ZoneDO, now: number): Promise<void> {
   // THE MELT (8f), checked every beat, not just on the arc's clock: when the
   // mountain's snow runs out, the burns rise. The season ends loudly.
   if (z.snowUntil && z.snowUntil < now) {
+    coverAtMelt(z, (roomId) => z.world!.rooms.get(roomId)?.region === "mountain");
     z.snowUntil = 0;
     z.roomFeedBands(MOUNTAIN_HEARD_BANDS, MELT_LINE, "evt");
   }
   // ...and each lower ground's snow goes when its own time is up, said there.
   for (const g of Object.keys(z.snowLow ?? {})) {
     if (z.snowLow[g]! >= now) continue;
+    coverAtMelt(z, (roomId) => z.world!.rooms.get(roomId)?.region !== "mountain" && OUTDOOR_ROOMS.has(roomId) && wxGround(z, roomId) === g);
     delete z.snowLow[g];
     feedSky(z, (roomId) => OUTDOOR_ROOMS.has(roomId) && wxGround(z, roomId) === g, LOW_MELT_LINE.trimStart());
   }
