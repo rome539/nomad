@@ -112,6 +112,10 @@ export const rooted = (id: string): boolean => id === SLOUGH;
 export const pricks = forest.pricks, thornLines = forest.thornLines;
 export const tell = (z: ZoneDO, c: Creature): string | null => OURS.has(c.templateId) ? forest.tell(c) ?? downs.tell(z, c) ?? farms.tell(z, c) ?? lake.tell(z, c) ?? quarry.tell(z, c) : null;
 
+/** The one pose its words have it in, for the picture: held till something changes. */
+export const posed = (z: ZoneDO, c: Creature): string | null => OURS.has(c.templateId) ? forest.posed(c) ?? downs.posed(z, c) ?? farms.posed(z, c) ?? lake.posed(z, c) ?? quarry.posed(c) : null;
+export const inTheMud = lake.inTheMud, onHisPole = farms.onHisPole;
+
 /** Your odds of getting loose, against the usual. An edge goes through a net. A badger keeps
  *  what it has for as long as you stand there, and opens its mouth the moment you step back. */
 export function gripMult(z: ZoneDO, s: Session, grip: Creature, walking: boolean): number {

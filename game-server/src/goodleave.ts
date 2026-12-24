@@ -207,7 +207,7 @@ function rise(z: ZoneDO, c: Creature, now: number, pk?: string, to?: string): vo
   if (c.town?.up) { if (pk) c.town.pk = pk; if (to) c.town.to = to; if (pk || to) c.town.day = undefined; return; }
   c.town = { up: true, pk, to, stepAt: now + randInt(1_000, STEP_MS), until: now + randInt(...STAND_MS) };
   for (const s of inRoom(z, c.roomId, now)) {
-    z.send(s, z.litFor(s) ? `One of the dead sits up. ${cap(nameOf(z, c))} puts his feet to the floor.` : "Somebody close by you sits up in the dark, and puts his feet to the floor.", "seize big");
+    z.send(s, z.litFor(s) ? `One of the dead gets up. ${cap(nameOf(z, c))} puts one foot to the floor, and pushes himself up off his knee.` : "Somebody close by you gets up in the dark, one foot and then the other.", "seize big");
   }
   z.refreshRoomCtx(c.roomId);
   shows(z, c, "rise"); // after the room is sent: until then he is not in the picture
@@ -237,7 +237,7 @@ function dayRise(z: ZoneDO, c: Creature, now: number): void {
   if (!t.until) { t.until = now + randInt(...DAY_RISE_MS); return; } // not all at once
   if (now < t.until) return;
   c.town = { up: true, day: true, errand: 0, stepAt: now + randInt(...DAY_STEP_MS) };
-  z.roomFeed(c.roomId, (s: Session) => z.litFor(s) ? `One of the dead sits up, puts his feet to the floor, and feels about for his shoes. ${cap(nameOf(z, c))} looks straight through you.` : "Somebody close by you sits up in the dark, yawns, and feels about on the floor for his shoes.", undefined, false);
+  z.roomFeed(c.roomId, (s: Session) => z.litFor(s) ? `One of the dead gets up off one knee, and feels about for his shoes with his foot. ${cap(nameOf(z, c))} looks straight through you.` : "Somebody close by you gets up in the dark, yawns, and feels about on the floor for his shoes.", undefined, false);
   z.refreshRoomCtx(c.roomId);
   shows(z, c, "rise");
 }
@@ -462,6 +462,8 @@ function tierTies(z: ZoneDO, c: Creature, other: string, now: number): void {
   shut(z, c.roomId, other, c.id, now);
 }
 const tiersAt = (z: ZoneDO, room: string): number => z.creaturesInRoom(room).filter((c) => TYERS.has(c.templateId) && c.hp > 0).length;
+/** The first tier's hands are empty: what he does with them is said his own way. */
+const tierSays = (c: Creature, his: string, theirs: string): string => c.templateId === FIRST_TIER ? his : theirs;
 async function tierTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   const t = mind(c), was = t.at;
   t.at = c.roomId;
@@ -499,7 +501,7 @@ async function tierTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
     if (mayTie(z, c.roomId, to)) {
       const dir = dirOf(z, c.roomId, to) ?? "back";
       tierTies(z, c, to, now);
-      z.roomFeed(c.roomId, `${cap(nameOf(z, c))} pulls the last knot down with his foot against the wall. The way ${dir} is tied shut.`, undefined, false, "dmgin");
+      z.roomFeed(c.roomId, `${cap(nameOf(z, c))} ${tierSays(c, "presses the last knot down with both thumbs", "pulls the last knot closed with his fingertips")}. The way ${dir} is tied shut.`, undefined, false, "dmgin");
       z.roomFeed(to, `Cord goes across the way ${dirOf(z, to, c.roomId) ?? "on"} from the other side, turn over turn, and is pulled tight.`, undefined, false);
       t.turnAt = now + TURN_MS;
     }
@@ -510,19 +512,19 @@ async function tierTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
     const s = here[0]!;
     if (z.creaturesInRoom(c.roomId).filter((o) => TYERS.has(o.templateId) && o.target === s.pubkey).length >= TIERS_MAX) return; // two are at it: he waits his turn
     t.turnAt = undefined;
-    return turnOn(z, c, s, `${cap(nameOf(z, c))} winds the loose end round his fist, and turns to you.`, `${cap(nameOf(z, c))} goes for ${s.name}.`);
+    return turnOn(z, c, s, `${cap(nameOf(z, c))} ${tierSays(c, "opens both his hands", "takes the spike from his neck")}, and turns to you.`, `${cap(nameOf(z, c))} goes for ${s.name}.`);
   }
   if (z.creaturesInRoom(c.roomId).some((o) => o !== c && o.town?.tying)) return; // another has his cord out: he stands and waits for him
   const s = here[0]!, back = st(z).from.get(s.pubkey);
   if (back && tiesOf(z, c).length < mostTies(c) && mayTie(z, c.roomId, back)) {
     t.tying = { to: back, pk: s.pubkey, done: now + TIE_MS };
-    z.roomFeed(c.roomId, `${cap(nameOf(z, c))} puts cord across the way ${dirOf(z, c.roomId, back) ?? "back"}, hand over hand, and does not look up.`, undefined, false, "dmgin");
+    z.roomFeed(c.roomId, `${cap(nameOf(z, c))} ${tierSays(c, `goes down on one knee at the way ${dirOf(z, c.roomId, back) ?? "back"}, and there is cord across it,`, `bends to the way ${dirOf(z, c.roomId, back) ?? "back"}, and there is cord across it, knot after knot,`)} and does not look up.`, undefined, false, "dmgin");
     shows(z, c, "tie-the-way");
     return;
   }
   t.turnAt = now + TURN_MS; // nothing here for him to tie
-  z.roomFeed(c.roomId, `${cap(nameOf(z, c))} looks at the ways out, and at the cord in his hand, and then at ${s.name}.`, s.pubkey, false);
-  z.send(s, `${cap(nameOf(z, c))} looks at the ways out, and at the cord in his hand, and then at you.`, "dmgin");
+  z.roomFeed(c.roomId, `${cap(nameOf(z, c))} looks at the ways out, and at ${tierSays(c, "his empty hands", "the spike at his neck")}, and then at ${s.name}.`, s.pubkey, false);
+  z.send(s, `${cap(nameOf(z, c))} looks at the ways out, and at ${tierSays(c, "his empty hands", "the spike at his neck")}, and then at you.`, "dmgin");
 }
 
 // ---- the bellman ------------------------------------------------------------------------------
@@ -630,7 +632,7 @@ function calledIn(z: ZoneDO, c: Creature, now: number): void {
   c.town = { out: true, at: CHAIR };
   c.roomId = CHAIR;
   z.noteCreaturesChanged();
-  z.roomFeed(from, `${cap(nameOf(z, c))} goes to the Alderman, coiling cord as he goes.`, undefined, false);
+  z.roomFeed(from, `${cap(nameOf(z, c))} goes to the Alderman, ${tierSays(c, "and does not hurry", "his fingers working as he goes")}.`, undefined, false);
   z.refreshRoomCtx(from);
   turnOn(z, c, s, `${cap(nameOf(z, c))} lifts the edge of a net, comes in under it, and ties it down behind him. Then he comes for you.`, `${cap(nameOf(z, c))} comes in under a net and goes for ${s.name}.`);
 }

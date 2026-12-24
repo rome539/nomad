@@ -170,8 +170,8 @@ export const TOLL_HIT: Record<string, string[]> = {
     "leans on the pole and drives you back with it",
   ]),
   [BRIDGE_HOLDER]: [
-    "brings the long hook round at the height of your ribs",
-    "drives the butt of the pole into you as if he were setting a post",
+    "brings the long hook down on you from the height of his shoulder",
+    "drives the end of the pole into you as if he were setting a post",
     "takes one step, and all of him arrives behind the blow",
     "hauls the hook back through you, the way he would bring in a rope",
     "hits you once, without any anger in it at all",

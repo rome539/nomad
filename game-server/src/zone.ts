@@ -132,6 +132,7 @@ import * as town from "./town";
 import * as tollmen from "./tollmen";
 import * as goodleave from "./goodleave";
 import * as lamps from "./goodleave-lamps";
+import { groundNow, groundTurn } from "./ground-now";
 import * as wildPlaces from "./wild-places";
 import * as notBone from "./not-bone";
 import { LAKE_ROOMS } from "./works-life";
@@ -3218,7 +3219,7 @@ export class ZoneDO implements DurableObject {
 
   /** The picture's `torch`: 1 when the plate is drawn lit (sendStatus, and the tick's re-send). */
   public pictureLit(session: Session): number {
-    return (this.carriesLight(session) || den.hearthWarm(this, session) || campfire.warmsYou(this, session) || this.nightLitPicture(session) || this.indoorLitPicture(session) || cave.lampLights(this, session.roomId)) ? 1 : 0;
+    return (this.carriesLight(session) || den.hearthWarm(this, session) || campfire.warmsYou(this, session) || this.nightLitPicture(session) || this.indoorLitPicture(session) || cave.lampLights(this, session.roomId) || lamps.lit(this, session.roomId)) ? 1 : 0; // ...and a held part of Goodleave
   }
 
   // Is anyone else standing here with a light in hand? Split out because the
@@ -5485,6 +5486,7 @@ export class ZoneDO implements DurableObject {
         s.seizedBy = undefined;
         s.draggedRooms = 0;
         this.send(s, `You tear loose of ${tollmen.isTollman(grip.templateId) ? "the hook" : wildPlaces.gripWord(grip.templateId) ?? "its grip"}.`);
+        this.refreshRoomCtx(s.roomId); // the picture has it holding you, and it is not
         continue;
       }
       // THE FERRYMAN TAKES YOU ACROSS. He holds the grip — and this beat he
@@ -6218,11 +6220,12 @@ export class ZoneDO implements DurableObject {
     // watching player per beat, and it catches every cause at once rather than
     // each of them needing to remember: the hour, dusk and dawn opening and
     // closing, the moon, an eclipse, weather arriving or lifting.
+    const turn = groundTurn(this); // ...and the lake freezing, or the bridge going up
     for (const s of this.sessions.values()) {
       if (!seesArt(s.pubkey)) continue;
       // ...and night falling or lifting re-sends for everyone, not only the dens:
       // a rain that runs on into the dark has to turn its picture to night too.
-      if (this.artSkyFor(s) !== s.artSky || this.artBowFor(s) !== (s.artBow ?? 0) || this.drakeOverFor(s) !== (s.artDrake ?? "") || (isNight() ? 1 : 0) !== s.artNight || lowLight() !== (s.artLow ?? 0) || (events.hallFogged(this, s.roomId) ? 1 : 0) !== (s.artHallFog ?? 0) || this.pictureLit(s) !== (s.artTorch ?? 0)) this.sendStatus(s); // ...and a light that is not yours coming or going
+      if (this.artSkyFor(s) !== s.artSky || this.artBowFor(s) !== (s.artBow ?? 0) || this.drakeOverFor(s) !== (s.artDrake ?? "") || (isNight() ? 1 : 0) !== s.artNight || lowLight() !== (s.artLow ?? 0) || (events.hallFogged(this, s.roomId) ? 1 : 0) !== (s.artHallFog ?? 0) || this.pictureLit(s) !== (s.artTorch ?? 0) || turn !== (s.artGround ?? 0)) this.sendStatus(s); // ...and a light that is not yours coming or going
     }
     // ...and the soundscape the same way: the rain is heard arriving.
     for (const s of this.sessions.values()) {
@@ -10313,7 +10316,7 @@ export class ZoneDO implements DurableObject {
           terrain: !seesArt(session.pubkey) ? undefined
             : this.inGatehouse.has(session.pubkey) ? "gatehouse"   // behind the door, not the pack crouch at it (artSkyFor)
             : this.world!.entryRooms.has(session.roomId) ? "gate:" + session.roomId
-            : terrainOf(session.roomId, room?.description, lore.mapRegionOf(this, session.roomId)),
+            : groundNow(this, terrainOf(session.roomId, room?.description, lore.mapRegionOf(this, session.roomId))),
           // AND A ROOM THAT IS ONE OF ONE, beside its terrain rather than
           // instead of it. A client with no picture for this id falls through to
           // the ground rules and paints what it always painted, so naming a room
@@ -10351,7 +10354,7 @@ export class ZoneDO implements DurableObject {
           // dry). Picture only: roomWater stays as the creatures read it.
           sea: seesArt(session.pubkey) ? events.drawnWater(this, session.roomId, events.waterHere(this, session.roomId)) || undefined : undefined, // the one water check (events.waterHere, 12.1)
           // Lighting and visible sky are separate: a roof can admit daylight.
-          sky: (session.artSky = this.artSkyFor(session)),
+          sky: (session.artGround = groundTurn(this), session.artSky = this.artSkyFor(session)),
           // A RAINBOW over a sky that cleared off the rain (events.rainbowOver); the
           // page draws it only where the sky is open and lit.
           bow: (session.artBow = this.artBowFor(session)) || undefined,

@@ -367,15 +367,15 @@ try{
  await page.evaluate(()=>{demo.grantArt();demo.updateMobs(['hill-wolf']);});
  const row=()=>page.evaluate(()=>({n:document.querySelectorAll('#mobs > *').length,painted:demo.painted(),button:document.getElementById('viewbtn').textContent}));
  const before=await seen({band:'mountain',terrain:'scree'});assert.equal((await row()).n,1);assert.equal(before.view,'image');
- for(const f of [{band:'north',terrain:'ling'},{band:'goodleave',terrain:'gate:the-town-green'}])
+ for(const f of [{band:'undrawn',terrain:'undrawn'},{band:'undrawn',terrain:'gate:undrawn'}])
   assert.deepEqual(await seen(f),{...before,view:'text',body:'text'},'no picture: text, and the choice is kept');
  assert.deepEqual(await row(),{n:0,painted:'',button:'text (no picture here)'},'the old picture is put away, and the button says why');
  await page.evaluate(()=>demo.updateMobs(['hill-wolf','hill-wolf']));
- assert.equal((await seen({band:'north',terrain:'gatehouse',rid:'a-gate'})).view,'image','the gatehouse has its picture anywhere');
+ assert.equal((await seen({band:'undrawn',terrain:'gatehouse',rid:'a-gate'})).view,'image','the gatehouse has its picture anywhere');
  assert.equal((await row()).n,0,'and nothing from outside is standing in it');assert.equal((await row()).button,'image');
- assert.equal((await seen({band:'north',terrain:'ling'})).view,'text');
- assert.equal((await seen({band:'north',terrain:'ling',place:'den'})).view,'image','and so has the inside of a den');
- assert.equal((await seen({band:'north',terrain:'ling'})).view,'text');
+ assert.equal((await seen({band:'undrawn',terrain:'undrawn'})).view,'text');
+ assert.equal((await seen({band:'undrawn',terrain:'undrawn',place:'den'})).view,'image','and so has the inside of a den');
+ assert.equal((await seen({band:'undrawn',terrain:'undrawn'})).view,'text');
  assert.deepEqual(await seen({band:'mountain',terrain:'scree'}),before,'over the border it comes back');
  await page.evaluate(()=>{holdDecode('/room-bg/gully-day.webp');demo.paintScene('mountain','rain','gully','stale-rain',false,1,'',0,0,false);});
  await page.waitForFunction(()=>decodeStops.get('/room-bg/gully-day.webp').reached);

@@ -11,10 +11,10 @@ export const FARMERS: Person[] = [
     id: OLD_FARMER, name: "the old farmer", home: "northfold-house", dusk: "northfold-house", stays: true, dry: "northfold-barn",
     day: ["the-north-sty", "northfold-gate", "northfold-barn"],
     doing: {
-      "the-north-sty": "leaning over the wall with a stiff brush, doing a pig behind the ears",
+      "the-north-sty": "bent over with a stiff brush, doing a pig behind the ears",
       "northfold-gate": "counting the jaws on the top bar with one finger, and trying the hinge",
       "northfold-barn": "shaking out the blanket on the bed in the straw",
-      "northfold-house": "at the head of his table with eight chairs round it, and seven of them empty",
+      "northfold-house": "sitting at the head of his table with eight chairs round it, and seven of them empty",
       "the-alehouse": "standing with his back to the fire in all three waistcoats, and not sitting down",
     },
     pose: { "the-north-sty": "brush-a-pig", "northfold-gate": "count-the-jaws", "northfold-barn": "shake-the-blanket", "northfold-house": "sit-at-the-table", "the-alehouse": "idle" },
@@ -49,7 +49,7 @@ export const FARMERS: Person[] = [
     day: ["the-rick-yard", "the-pear-trees", "southfold-sty"],
     doing: {
       "the-rick-yard": "filling the last bucket in the line, though it was full",
-      "the-pear-trees": "up a ladder that leans on nothing much, with a basket on his arm",
+      "the-pear-trees": "reaching up into the branches, with a basket on his arm",
       "southfold-sty": "changing the water in a trough with flowers in it",
       "southfold-house": "at the big window with the lamp out, watching the ricks",
       "the-alehouse": "standing where he can see the pot, as if it might get out",
@@ -69,7 +69,7 @@ export const FARMERS: Person[] = [
     doing: {
       "the-cabbage-rows": "going along the row picking grubs, and dropping them in a jar",
       "endacre-house": "emptying the pans from under the windows, and putting each one back exactly",
-      "the-whetstone": "treading the wheel with a billhook held flat to it, and stopping to try the edge",
+      "the-whetstone": "at the wheel with her billhook held out flat, trying the edge with her thumb",
       "the-alehouse": "standing up very straight with the wall behind her and the horn in her hand",
     },
     pose: { "the-cabbage-rows": "pick-the-grubs", "endacre-house": "set-the-pans", "the-whetstone": "grind-the-billhook", "the-alehouse": "idle" },

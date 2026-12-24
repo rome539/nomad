@@ -159,6 +159,7 @@ async function reiverTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
       away(z, p);
       steading.lostFrom(z, to);
       tellRoom(z, to, "One of the reivers comes out of the sty with a pig across his shoulders and its feet tied. It is complaining to everybody.", "A pig screams, and then goes on screaming from higher up.");
+      z.fxPose(to, c.templateId, "shoulder-the-pig", c.id);
       z.roomSound(to, "A pig is screaming {dir}.", undefined, undefined, true);
       z.creatureNoise(to);
     }
@@ -198,6 +199,7 @@ function drops(z: ZoneDO, r: Raid, c: Creature, now: number): void {
     if (!p?.wild?.gone) continue;
     p.wild = undefined;
     back(z, p, c.roomId, now);
+    z.fxPose(c.roomId, p.templateId, "call", p.id);
     down++;
   }
   if (down) tellRoom(z, c.roomId, down > 1 ? "The pigs land on their feet, shake their heads until their ears slap, and are not at all grateful." : "The pig lands on its feet, shakes its head until its ears slap, and is not at all grateful.", down > 1 ? "Pigs land on their feet, close by, one after another, and are not at all grateful." : "A pig lands on its feet, close by, and is not at all grateful.");
@@ -213,7 +215,7 @@ function raidBeat(z: ZoneDO, now: number): void {
   keep(z, "reivers", !on ? { night, on } : road ? { night, on, at, road, door: pick(LYING_UP) } : { night, on, at, door: pick(FARM_DOORS), sty: pick(sties) });
   for (const c of men(z)) c.wild = undefined;
 }
-/** One is down. If there are two more by, the nearer puts him over his shoulder and goes. */
+/** One is down. If there are two more by, the nearer drags him off. */
 function reiverFell(z: ZoneDO, c: Creature, killer: Session | undefined, now: number): void {
   if (steading.lodged(c)) return steading.squatterFell(z, c, killer);
   const b = bandOf(c), r = raid(z, b);
@@ -221,7 +223,8 @@ function reiverFell(z: ZoneDO, c: Creature, killer: Session | undefined, now: nu
   if (near.length >= 2) {
     const m = near.find((x) => !x.target) ?? near[0]!;
     letGo(z, m, "He lets go of you.");
-    tellRoom(z, c.roomId, `Another of the reivers gets the fallen man over his shoulder, looks at you once, and goes. That leaves one.`, "Somebody grunts, lifting, and heavy feet go away. That leaves one.");
+    tellRoom(z, c.roomId, `Another of the reivers gets the fallen man under the arms, looks at you once, and drags him off. That leaves one.`, "Somebody grunts, and something heavy is dragged away. That leaves one.");
+    z.fxPose(c.roomId, m.templateId, "drag-him-off", m.id); // before he is gone out of the picture
     leaves(z, m);
   }
   drops(z, raid(z, b), c, now);
@@ -249,7 +252,7 @@ async function strawTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   if (seenByLight(z, c.roomId)) { if (c.target) { c.target = null; z.refreshRoomCtx(c.roomId); } m.stepAt = now + STRAW_REACH_MS; return; }
   if (!free(c) || now < (m.stepAt ?? 0)) return;
   const here = people(z, c.roomId)[0];
-  if (here) return turnOn(z, c, here, "Something puts both arms round you from behind. They rustle.", `Something has got hold of ${here.name}, and it rustles.`, "Something puts both arms round you from behind. They rustle.");
+  if (here) return turnOn(z, c, here, "Something puts both arms round you from behind. They rustle.", `Something has got hold of ${here.name}, and it rustles.`, "Something puts both arms round you from behind. They rustle."), z.fxPose(c.roomId, c.templateId, "hold", c.id);
   m.stepAt = now + randInt(...STRAW_STEP_MS);
   let best: Session | undefined, d = STRAW_SEES + 1;
   for (const s of z.sessions.values()) {
@@ -266,11 +269,13 @@ async function strawTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
 }
 
 // ---- what the ground's words say while things are not where they are written ------------------------------
+/** By day the field's own words have him on his pole, and he is nobody to fight. For the picture (chips.ts). */
+export const onHisPole = (z: ZoneDO, room: string): Creature | undefined => STANDS[room] ? kin(z, STRAW_MAN).find((c) => c.home === room && c.wild?.gone && !steading.lodged(c)) : undefined;
 const STANDS: Record<string, [string, string]> = {
-  "the-straw-mans-field": ["In the middle of it stands a pole with a crosspiece, and a sack of straw buttoned into a coat. The arms are up. The rooks sit on the hedge and look at it, and not one of them goes down into the field.",
+  "the-straw-mans-field": ["In the middle of it stands a pole with a crosspiece, and a sack of straw buttoned into a coat. The arms are straight out and the head is down. The rooks sit on the hedge and look at it, and not one of them goes down into the field.",
     "In the middle of it stands a pole with a crosspiece, and nothing on it. There is a little straw at the foot, and a line of it going away across the rolled earth."],
-  "the-other-straw-man": ["A smaller field with a smaller scarecrow, in a woman's hat. It has a turnip for a head and somebody has troubled about the face. The pole stands a few yards from the hole it was first put in, and nearer to the house.",
-    "A smaller field with a pole in it, and nothing on the pole but a bit of string. A woman's hat lies on the ground. The pole stands a few yards from the hole it was first put in, and nearer to the house."],
+  "the-other-straw-man": ["A smaller field, with another scarecrow in it, straw in a buttoned coat. It has a sack for a head and somebody has troubled about the face. The pole stands a few yards from the hole it was first put in, and nearer to the house.",
+    "A smaller field with a pole in it, and nothing on the pole but a bit of string. The pole stands a few yards from the hole it was first put in, and nearer to the house."],
 };
 const COUNT = ["none of them left", "one of them left", "two of them left", "three of them left"];
 export function roomText(z: ZoneDO, room: string, text: string): string {
@@ -308,10 +313,12 @@ export function mult(s: Session, c: Creature, weapon: ItemTemplate | undefined):
   if (carriesFire(s) || (weapon && hasTrait(weapon, "burning"))) return FIRE_ON_STRAW;
   return weapon && weapon.bleed > 0 ? POINT_ON_STRAW : 0.6;
 }
+/** On its post, for as long as there is a light on it (wild-places.posed). */
+export const posed = (z: ZoneDO, c: Creature): string | null => c.templateId === STRAW_MAN && !c.target && seenByLight(z, c.roomId) ? "keep-the-post" : null;
 export function tell(z: ZoneDO, c: Creature): string | null {
-  if (c.templateId === STRAW_MAN) return c.target ? null : seenByLight(z, c.roomId) ? "standing with its arms up, quite still" : "standing closer than a scarecrow has any reason to";
+  if (c.templateId === STRAW_MAN) return c.target ? null : seenByLight(z, c.roomId) ? "standing with its arms straight out and its head down, quite still" : "standing closer than a scarecrow has any reason to";
   if (steading.lodged(c) && c.templateId === REIVER) return steading.lodgerTell(c);
   if (c.templateId === REIVER && !c.target && raid(z, bandOf(c)).road) return "down beside the road, watching it";
-  if (c.templateId === REIVER && !c.target) return real(raid(z, bandOf(c))).length ? "bent low, with a pig between him and the next man" : "crouched against the wall, with a finger to his lips";
+  if (c.templateId === REIVER && !c.target) return real(raid(z, bandOf(c))).length ? "bent low, with a pig between him and the next man" : "crouched low, with a finger to his lips";
   return null;
 }

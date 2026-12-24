@@ -16,7 +16,7 @@ import { chance, pick, randInt } from "./rng";
 import { isNight } from "./zone-util";
 import { raining } from "./events";
 import { hpLabel } from "./util";
-import { allCrouched } from "./ai";
+import { allCrouched, eatingShown } from "./ai";
 import { FLIERS, HOLLOW } from "./zone-data";
 import * as openMounds from "./open-mounds";
 import { GAZE_HOUNDS } from "./north-life";
@@ -97,6 +97,7 @@ function rabbitTick(z: ZoneDO, c: Creature, now: number): void {
   if (!seen || !chance(0.5)) return;
   tellRoom(z, c.roomId, "One of the rabbits hits the ground with a back foot. It is not loud. There are no rabbits.", "Something hits the ground with a back foot. It is not loud. After it there is nothing moving here at all.");
   z.roomSound(c.roomId, "Something thumps the ground {dir}, twice.", undefined, undefined, false, { mob: "rabbit", act: "impact" });
+  z.fxPose(c.roomId, c.templateId, "thump", c.id); // before they are all gone out of the picture
   for (const r of z.nearby(c.roomId, 1).keys()) {
     if (!WARREN_ROOMS.has(r)) continue;
     let gone = false;
@@ -144,14 +145,15 @@ async function chalkTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
     st(z).trod.clear();
     onMap(z, c);
     hillChanged(z);
-    return tellRoom(z, home, "The white lines in the hill come up out of the turf, all together, like a man getting out of a bath. He stands there. He is only as big as a man. Where he was lying there is flat grass.", "Something sits up out of the ground, close by, with a long dry crunch, and stands.");
+    z.fxPose(home, CHALK_MAN, "rise", c.id);
+    return tellRoom(z, home, "The hill heaves. A shoulder of broken chalk comes up through the turf, and then a back with flints in it, and he drags himself out of the ground on his knuckles and stands up. The turf has come with him, and hangs off him like a hide. The lines he was lying in are empty.", "The ground heaves, close by, and tears. Something very heavy drags itself up out of it with a long dry crunch, and stands.");
   }
   if (c.aloft !== undefined) return;
   if (!isNight(now) && !m.stepAt) return liesDown(z, c, "", ""); // new, and it is day: he has not been up
   if (!isNight(now)) return liesDown(z, c, "The Chalk Man stops where he is, and lies back, and there is nobody there. There is a white mark on the turf, and the wind has it.", "Something lies down, close by, with a dry crunch, and there is nothing there.");
   if (raining(z, c.roomId)) {
     if (now < (washing.get(c) ?? 0)) return;
-    if (!washing.has(c)) tellRoom(z, c.roomId, "The rain runs white off the Chalk Man's shoulders. He puts up a hand to it, and looks, as far as he can look, at what is left of the hand.", "The rain is falling on something, close by, that hisses.");
+    if (!washing.has(c)) tellRoom(z, c.roomId, "The rain runs white off the Chalk Man's shoulders. He puts up a hand to it, and turns the two holes in his face on what is left of the hand.", "The rain is falling on something, close by, that hisses.");
     washing.set(c, now + WASH_MS);
     const t = z.world!.mobTemplates.get(CHALK_MAN)!;
     c.hp -= Math.max(1, Math.round(t.max_hp * WASH_SHARE));
@@ -159,7 +161,7 @@ async function chalkTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   } else washing.delete(c);
   if (!free(c)) return;
   const s = people(z, c.roomId).find((p) => now - (p.movedAt ?? 0) >= CHALK_SEES_MS);
-  if (s) return turnOn(z, c, s, "The Chalk Man turns the flat front of his head to you. He has one hand up already.", `The Chalk Man goes for ${s.name}.`, "Bare feet crunch round to face you, and come on.");
+  if (s) return turnOn(z, c, s, "The Chalk Man turns his gouged face to you. One fist is back behind his shoulder already, with the flints standing out of it.", `The Chalk Man goes for ${s.name}.`, "Something heavy crunches round to face you, and comes on.");
   if (now < (m.stepAt ?? 0)) return;
   m.stepAt = now + CHALK_STEP_MS;
   const t = st(z);
@@ -248,6 +250,8 @@ function onGround(z: ZoneDO, room: string, item: string): void {
   if (!lying(z, room, item)) z.ground.set(room, [...(z.ground.get(room) ?? []), item]);
   z.markSimDirty();
 }
+/** Getting up, for the picture: after the room is sent with it no longer lying there. */
+const rises = (z: ZoneDO, c: Creature): void => z.fxPose(c.roomId, c.templateId, "rise", c.id);
 async function keeperTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   const item = wants(c);
   if (!item || c.stunned || c.hp <= 0) return;
@@ -271,18 +275,20 @@ async function keeperTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   const dropped = !m.has && !holder && abroad && !lying(z, home, item) ? [...DOWN_ROOMS].find((r) => lying(z, r, item)) : undefined;
   if (holder && holder.roomId === c.roomId) {
     if (now - (holder.movedAt ?? 0) < 1_500) return;
-    if (!m.up) tellRoom(z, c.roomId, `${Name(z, c)} sits up. Earth runs off him.`, "Earth runs off something, close by, as it sits up.");
+    if (!m.up) tellRoom(z, c.roomId, `${Name(z, c)} gets up off one knee. Earth runs off him.`, "Earth runs off something, close by, as it gets up.");
+    const wasUp = m.up; // on his feet already, if he has walked here for it
     m.up = true;
-    return turnOn(z, c, holder, `${Name(z, c)} holds out both hands for what you have, and does not wait.`, `${Name(z, c)} goes for ${holder.name}.`, "Hands feel along your arm for what you have, and do not wait.");
+    return turnOn(z, c, holder, `${Name(z, c)} holds out both hands for what you have, and does not wait.`, `${Name(z, c)} goes for ${holder.name}.`, "Hands feel along your arm for what you have, and do not wait."), wasUp ? undefined : rises(z, c);
   }
   const to = holder?.roomId ?? dropped ?? (c.roomId !== home ? home : undefined);
   if (!to) { // home, and nothing to go for
     if (m.has) {
-      m.has = undefined;
+      m.has = m.up = undefined;
       onGround(z, home, item);
       tellRoom(z, home, `${Name(z, c)} puts it back where it was, lies down beside it, and folds his hands.`, "Something is set down, close by, with care, and somebody lies down beside it.");
       z.refreshRoomCtx(home);
     } else if (m.up) {
+      m.up = undefined; // before the room is sent: he is drawn lying down
       tellRoom(z, home, `${Name(z, c)} lies down on his back and folds his hands.`, "Somebody lies down, close by, and is quiet.");
       z.refreshRoomCtx(home);
     }
@@ -292,9 +298,10 @@ async function keeperTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   if (!m.up) {
     m.up = true;
     m.stepAt = now + KEEPER_STEP_MS;
-    tellRoom(z, c.roomId, `${Name(z, c)} sits up. Earth runs off him. He feels about beside him with one hand, and it is not there.`, "Earth runs off something, close by, as it sits up. A hand pats about on the ground.");
+    tellRoom(z, c.roomId, `${Name(z, c)} gets up off one knee. Earth runs off him. He feels about beside him with one hand, and it is not there.`, "Earth runs off something, close by, as it gets up. A hand pats about on the ground.");
     if (holder) z.send(holder, "Back the way you came, something that has been lying down for a very long time has got up.", "evt");
     z.refreshRoomCtx(c.roomId);
+    rises(z, c);
     return;
   }
   if (now < (m.stepAt ?? 0)) return;
@@ -336,7 +343,7 @@ async function damTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
       return;
     }
     const s = people(z, c.roomId).find((p) => now - (p.movedAt ?? 0) >= 1_000);
-    if (s) turnOn(z, c, s, "The grey dam gets up. It takes her some time. Then she comes straight at you, and does not go round.", `The grey dam goes for ${s.name}.`, "Something heavy gets up. It takes some time over it. Then it comes straight at you.");
+    if (s) turnOn(z, c, s, "The grey dam gets up. It takes her some time. Then she comes straight at you, and does not go round.", `The grey dam goes for ${s.name}.`, "Something heavy gets up. It takes some time over it. Then it comes straight at you."), rises(z, c);
   } else c.asleep = false;
   const t = st(z);
   if (now - t.pairAt < PAIR_MS) return;
@@ -370,7 +377,7 @@ export async function beat(z: ZoneDO, now: number): Promise<void> {
   goodsReturn(z, now);
 }
 export function tell(z: ZoneDO, c: Creature): string | null {
-  if (c.templateId === CHALK_MAN && !c.target) return "standing with one arm up and the palm out, the way he lies on the hill";
+  if (c.templateId === CHALK_MAN && !c.target) return "standing with his great arms hanging, and the turf on his shoulders like a hide";
   if (!KEEPER.has(c.templateId) || c.target) return null;
   const tonight = openMounds.tell(z, c);
   if (tonight) return tonight;
@@ -378,6 +385,12 @@ export function tell(z: ZoneDO, c: Creature): string | null {
   if (c.wild?.up || c.roomId !== c.home) return "on his feet, with his hands held out in front of him";
   const item = wants(c);
   return item && !lying(z, c.roomId, item) ? "laid out on his back, with his hands folded round the shape of something that is not there" : KEEPER_LIES[c.templateId] ?? null;
+}
+/** Laid out in its mound, or lying in her lair till somebody comes far enough in (wild-places.posed). */
+export function posed(z: ZoneDO, c: Creature): string | null {
+  if (c.target || c.roomId !== c.home) return null;
+  if (c.templateId === GREY_DAM) return eatingShown(z, c) ? null : "rest"; // head down in a meal, she is drawn at it
+  return KEEPER.has(c.templateId) && !c.wild?.up && !c.wild?.has && !openMounds.tell(z, c) ? "lie-in-state" : null;
 }
 export function lookLines(z: ZoneDO, room: string, now = Date.now()): string[] {
   const went = st(z).trod.get(room), trod = went ? [`A man's bare footprints go ${went}, a long pace apart, and in each of them the grass is gone and the chalk is white.`] : [];

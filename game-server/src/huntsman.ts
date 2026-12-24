@@ -72,10 +72,13 @@ async function beaterTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   if (!m.back) {
     z.roomFeed(mid.roomId, "The beaters knock on the trees, all together, three times, and listen, and walk on.", undefined, false);
     z.roomSound(mid.roomId, "Wood knocks on wood {dir}, three times.", undefined, undefined, false, { mob: "beater", act: "impact" });
+    knocks(z, mid.roomId);
     drive(z, to, walk[at + 2] ?? NETS[to], now);
   }
   for (const x of men) await stepNear(z, x, to, now);
 }
+/** Every beater standing here, with his stick to a trunk. */
+export const knocks = (z: ZoneDO, room: string): void => { for (const id of BEATER) z.fxPose(room, id, "knock"); };
 /** No middle man: they go back to the head of the walk, and wait there until they are three. */
 async function forming(z: ZoneDO, c: Creature, men: Creature[], home: string, now: number): Promise<void> {
   if (!free(c)) return;
@@ -109,9 +112,10 @@ export function drive(z: ZoneDO, room: string, on: string | undefined, now: numb
   taken.set(on, now);
   const t = z.world!.mobTemplates.get(prey.templateId);
   if (!t) return;
-  tellRoom(z, on, `The net comes down on ${t.name}. The netman walks over with his mallet, and it is quick. Then he sets the net again.`, "Something goes down close by in a tangle of rope, and kicks. Then a mallet comes down, and it is quick.");
+  tellRoom(z, on, `The net comes down on ${t.name}. The netman walks over to it, and it is quick. Then he sets the net again.`, "Something goes down close by in a tangle of rope, and kicks. Then somebody walks over to it, and it is quick.");
   preyFalls(z, prey, t, man.templateId, now);
   z.refreshRoomCtx(on);
+  z.fxPose(on, man.templateId, "throw-the-net", man.id);
 }
 
 // ---- the netman -------------------------------------------------------------------------
@@ -134,6 +138,7 @@ export function landed(z: ZoneDO, c: Creature, tmpl: MobTemplate, victim: Sessio
   victim.seizedBy = c.id;
   z.send(victim, "The net goes over you and draws in at the feet. You are not going anywhere. (break free: keep fighting)", "seize");
   tellRoom(z, c.roomId, `${Name(z, c)} has ${victim.name} in the net.`, "Somebody is fighting a rope, close by.", victim.pubkey);
+  z.fxPose(c.roomId, c.templateId, "throw-the-net", c.id);
 }
 
 // ---- the Huntsman -------------------------------------------------------------------------
@@ -162,6 +167,7 @@ function begins(z: ZoneDO, killer: Session, room: string, now: number): void {
   if (!c || c.target || !FOREST_ROOMS.has(room) || hunt(z)) return;
   keep(z, { pk: killer.pubkey, trail: killer.roomId === room ? [room] : [room, killer.roomId], since: now });
   z.roomSound(c.roomId, "A long way off, {dir}, somebody blows a horn, once, and waits to hear if he was right.", undefined, undefined, true, { mob: HUNTSMAN, act: "call" });
+  z.fxPose(c.roomId, c.templateId, "blow-the-horn", c.id);
   z.send(killer, "Somewhere under the trees a horn goes, once. It does not sound like a question.", "evt");
 }
 export function walked(z: ZoneDO, s: Session): void {
@@ -218,6 +224,7 @@ function blow(z: ZoneDO, c: Creature, now: number): void {
   if (now - (horn.get(z) ?? 0) < HORN_EVERY_MS) return;
   horn.set(z, now);
   tellRoom(z, c.roomId, "The Huntsman looks at the ground, and blows the horn.", "A horn blows, so near that you feel it.");
+  z.fxPose(c.roomId, c.templateId, "blow-the-horn", c.id);
   z.roomSound(c.roomId, "A horn {dir}. He has it.", undefined, undefined, true, { mob: HUNTSMAN, act: "call" });
 }
 function over(z: ZoneDO, c: Creature, line: string | undefined, dark = ""): void {

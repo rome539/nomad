@@ -78,7 +78,11 @@ def torches(name, depth):
         near = float(np.median(d[max(0, int(y * dh) - 2):int(y * dh) + 3, max(0, int(x * dw) - 2):int(x * dw) + 3]))
         out.append([x, y, near]); size.append(m[2] if len(m) > 2 else 1.)
     if out:
-        top = 1. if name.startswith("gate-") else (max(t[2] for t in out) or 1)
+        # A lone flame at the very back of its room (the bakehouse oven) reads as
+        # no nearness at all: it is still the nearest there is, so it is one.
+        if not name.startswith("gate-") and not any(t[2] for t in out):
+            for t in out: t[2] = 1.
+        top = 1. if name.startswith("gate-") else max(t[2] for t in out)
         for t, k in zip(out, size): t[2] = round(max(.03, t[2] / top * k), 2)
     return out
 

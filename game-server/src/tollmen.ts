@@ -168,6 +168,7 @@ function ask(z: ZoneDO, h: Creature, s: Session, now: number): void {
     return;
   }
   st(z).asked.set(s.pubkey, { row: want.rowId, at: now });
+  z.fxPose(h.roomId, h.templateId, "ask-the-toll", h.id);
   if (h.roomId !== TOLL_POST) {
     z.send(s, `The Bridge-Holder stops${alone(z, h) ? "" : ", and his men stop"}. "I've saved you the walk," he says, and points at ${thing(z, want)}. "Toll. That. Same as if you'd come to me."`, "evt");
     z.roomFeed(h.roomId, `The Bridge-Holder stops in front of ${s.name} and holds out his hand.`, s.pubkey, false);
@@ -335,6 +336,7 @@ export function landed(z: ZoneDO, c: Creature, tmpl: MobTemplate, victim: Sessio
   victim.seizedBy = c.id;
   z.send(victim, `${cap(tmpl.name)} gets the hook round behind you and leans back on the pole. You are not going anywhere. (break free: keep fighting)`, "seize");
   z.roomFeed(c.roomId, `${cap(tmpl.name)} has ${victim.name} on the hook.`, victim.pubkey, false);
+  z.fxPose(c.roomId, c.templateId, "take-hold", c.id);
 }
 /** Your odds of tearing loose of this one's hold, against the usual. */
 export function gripMult(grip: Creature): number { return grip.templateId === "the-old-hookman" ? OLD_GRIP_MULT : 1; }

@@ -269,7 +269,7 @@ function send(z: ZoneDO, p: Part, n: number, now: number): void {
   z.noteCreaturesChanged();
   z.markSimDirty();
   for (const r of new Set(from.slice(0, n))) {
-    if (!next.length) z.roomFeed(r, (s: Session) => z.litFor(s) ? "One of those who have been lying under the dust sits up, and it comes off him in one piece, like a sheet." : "Something that has not moved for a very long time moves, close by you.", undefined, false, "dmgin");
+    if (!next.length) z.roomFeed(r, (s: Session) => z.litFor(s) ? "One of those who have been lying under the dust gets up, and it comes off him in one piece, like a sheet." : "Something that has not moved for a very long time moves, close by you.", undefined, false, "dmgin");
     z.refreshRoomCtx(r);
     const up = next.length ? undefined : z.creaturesInRoom(r).find((c) => c.town?.lamp === p.id && c.templateId === LODGERS[0]);
     if (up) z.fxPose(r, up.templateId, "rise", up.id);

@@ -15,7 +15,7 @@ import { randInt } from "./rng";
 import { halfFrac, isNight } from "./zone-util";
 import { BEATERS, DOWN_ROOMS, FOREST_ROOMS, HUNTSMAN, LAIR_ROOMS, STAG } from "./places-life";
 import { LAKE_ROOMS } from "./works-life";
-import { drive } from "./huntsman";
+import { drive, knocks } from "./huntsman";
 import { AFTERMATH_MS, arc, feedRooms, NEVER, nextTime, over, phase, TELEGRAPH_MS } from "./arcs";
 import { fightIn, free, kin, people, rush, stepNear, tellRoom, turnOn, waysOut } from "./wild-step";
 
@@ -137,6 +137,7 @@ async function line(z: ZoneDO, h: Hunt, now: number): Promise<void> {
   for (const r of new Set(men.filter(free).map((c) => c.roomId))) {
     z.roomFeed(r, "The beaters knock on the trees, all together, three times, and walk on. You can hear the same three knocks going away on either side.", undefined, false);
     z.roomSound(r, "Wood knocks on wood {dir}, three times, in more places than one.", undefined, undefined, false, { mob: "beater", act: "impact" });
+    knocks(z, r);
   }
   h.row--;
   h.rowAt = now;
@@ -218,7 +219,7 @@ function abroad(z: ZoneDO, h: Hunt, s: Creature, now: number): void {
   if (h.bayAt === undefined) {
     h.bayAt = now + BAY_MS;
     tellRoom(z, s.roomId, "He does not run. He looks at the whole width of the downs, and then at you, and puts his head down.", "It does not run. It blows, hard, through its nose, and a hoof scrapes.");
-    z.fxPose(s.roomId, s.templateId, "alert");
+    z.fxPose(s.roomId, s.templateId, "stand-at-bay", s.id);
     return;
   }
   if (now < h.bayAt) return;

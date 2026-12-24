@@ -302,6 +302,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
       // (ai.bossPhase, phase 1) he fights from the throne, and the picture keeps
       // him in it - blows, hits and all - till the rise plays.
       const seated = creature.templateId === "forgotten-king" && !creature.asleep && (creature.phase ?? 0) < 1 && !!creature.target;
+      const held = wildPlaces.posed(z, creature); // the one pose its own words have it in
       const state = lurking && !creature.target && !ai.eatingShown(z, creature, now) ? "lurk-lit"
         // BLOWN IS STANDING, NOT GOING (rome, 2026-11-09: a raven out of breath
         // was drawn flying off for a minute while the words had it pulled up
@@ -315,6 +316,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
         // the picture brings it down; a bird that only reels stays up (public.ts)
         : FLIERS.has(creature.templateId) && creature.groundedUntil && now < creature.groundedUntil ? "downed"
         : creature.stunned || (creature.staggerUntil && now < creature.staggerUntil) || (creature.blownUntil && now < creature.blownUntil) ? "reel"
+        : held ? "held:" + held
         : creature.target === session.pubkey ? "hunt"
         : creature.target ? "fight"
         : creature.asleep ? "rest"
@@ -331,6 +333,12 @@ export function sendCtx(z: ZoneDO, session: Session): void {
       eyes.push(HOLLOW.has(creature.templateId) && !notBone.blank(creature.templateId) && exhale ? "frost" : "");
     }
   }
+  // ...and what is lying in the mud with only its eyes out: faintly, as any lurker, and no chip.
+  const mud = wildPlaces.inTheMud(z, session.roomId);
+  if (mud && seen.length < ROOM_DRAWN) { seen.push(mud.templateId); who.push(mud.id); doing.push("lurk"); eyes.push(""); }
+  // ...and by day the scarecrow the field's words have on his pole: seen, and no chip.
+  const pole = wildPlaces.onHisPole(z, session.roomId);
+  if (pole && seen.length < ROOM_DRAWN) { seen.push(pole.templateId); who.push(pole.id); doing.push("held:keep-the-post"); eyes.push(""); }
   // ...and the other wanderers standing here, after the creatures, in what is
   // left of the four places.
   for (const o of z.sessions.values()) {

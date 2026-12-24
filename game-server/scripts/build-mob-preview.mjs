@@ -208,7 +208,7 @@ const stmt = (name) => {
   if (i < 0) throw new Error("no var " + name);
   return src.slice(i, src.indexOf(";\n", i) + 1);
 };
-const DRIVER = [block("NOT_AN_IDLE"), block("EVENT_POSES"), fn("mobActs"), fn("poseAt"), fn("mobBeat"), block("LURK_FADE"), stmt("FRAME_DROP"), fn("stepAnims"), fn("applyState")].join("\n");
+const DRIVER = [block("NOT_AN_IDLE"), block("EVENT_POSES"), fn("mobActs"), fn("poseAt"), fn("mobBeat"), block("LURK_FADE"), stmt("FRAME_DROP"), stmt("WADES"), fn("stepAnims"), fn("applyState")].join("\n");
 
 // THE OTHER TWO LAYERS. A creature on a flat brown field is half a preview: the
 // game is a sky, a keyed ground in front of it, and the animals standing on

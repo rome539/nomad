@@ -46,6 +46,7 @@ function squirrelTick(z: ZoneDO, c: Creature): void {
   if (h.includes(c.roomId)) return;
   keepHoards(z, [...h, c.roomId]);
   tellRoom(z, c.roomId, `${Name(z, c)} scrabbles a hole in the leaf mould, puts its face in it, and pats the place flat with both hands.`, "Something small scrabbles in the leaf mould, and stops, and pats at it.");
+  z.fxPose(c.roomId, c.templateId, "bury", c.id);
 }
 
 // ---- the thornback ---------------------------------------------------------------------------------
@@ -127,6 +128,7 @@ function badgerTick(z: ZoneDO, c: Creature, now: number): void {
   c.sleepUntil = undefined;
   turnOn(z, c, s, `${Name(z, c)} comes out of the hole you are standing in front of, takes you by the leg, and stays there.`, `${Name(z, c)} has ${s.name} by the leg.`, "Something comes up out of the ground by your feet, takes you by the leg, and stays there.");
   s.seizedBy = c.id;
+  z.fxPose(c.roomId, c.templateId, "hold", c.id);
 }
 
 // ---- all of them -----------------------------------------------------------------------------------------
@@ -163,6 +165,8 @@ export function tell(c: Creature): string | null {
   if (c.templateId === LONG_HARE && c.wild?.raid && c.stole) return "with raw meat held against its chest";
   return null;
 }
+/** Off with the meat against its chest, or sat down to it (wild-places.posed). */
+export const posed = (c: Creature): string | null => c.templateId === LONG_HARE && c.wild?.raid && c.stole ? (c.wild.up ? "snatch-escape" : "feed") : null;
 export function lookLines(z: ZoneDO, room: string): string[] {
   return FOREST_ROOMS.has(room) && hoards(z).includes(room) ? ["One small patch of leaf mould has been turned over, and patted flat."] : [];
 }

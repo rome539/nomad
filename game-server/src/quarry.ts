@@ -1,5 +1,5 @@
 // THE MEN STILL CUTTING STONE FOR GOODLEAVE (2026-12-22; new-countries-plan.md, "How they act").
-//   haulers         threes, roped to a stone, up and down the stone's way. All three standing,
+//   haulers         threes, harnessed to a stone, up and down the stone's way. All three standing,
 //                   they pull you off your feet. One that falls is dead weight on the rest:
 //                   they hit less, and they go nowhere. A head hauler cuts himself free
 //   bench-men       drop stones on whoever is under their ledge. From below only a throw
@@ -42,7 +42,7 @@ async function haulerTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   if (gang[0] !== c || gang.some((g) => !free(g))) return; // the first man moves them
   const m = mind(c);
   if (now < (m.stepAt ?? 0)) return;
-  if (gang.length < GANG) { m.stepAt = now + 10_000; return; } // roped to a dead weight
+  if (gang.length < GANG) { m.stepAt = now + 10_000; return; } // harnessed to a dead weight
   const behind = gang.filter((g) => g.roomId !== c.roomId);
   if (behind.length) { m.stepAt = now + 6_000; for (const g of behind) await stepNear(z, g, c.roomId, now); return; }
   const at = HAUL.indexOf(c.roomId), last = HAUL.length - 1;
@@ -50,7 +50,7 @@ async function haulerTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   if ((at === last && !m.back) || (at === 0 && m.back !== false)) { m.back = at === last; m.stepAt = now + randInt(...END_MS); return; }
   const to = HAUL[at + (m.back ? -1 : 1)]!;
   m.stepAt = now + randInt(...HAUL_MS);
-  tellRoom(z, c.roomId, "The haulers lean into the rope. For a while nothing happens, and then the stone does.", "Men breathe out, all together, and something very heavy grinds along the ground.");
+  tellRoom(z, c.roomId, "The haulers lean into the harness. For a while nothing happens, and then the stone does.", "Men breathe out, all together, and something very heavy grinds along the ground.");
   z.roomSound(c.roomId, "Stone grinds over stone {dir}.", undefined, undefined, false, { mob: "hauler", act: "impact" });
   for (const g of gang) await stepNear(z, g, to, now);
 }
@@ -78,6 +78,7 @@ async function benchTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   if (m.stepAt === undefined) { m.stepAt = now + randInt(3_000, 5_000); for (const r of ledge) if (people(z, r).length) tellRoom(z, r, "Grit trickles down the rock. Somebody is up on the ledge, on his heels, choosing.", "Grit trickles down the rock, close by. There is somebody above you."); return; }
   if (now < m.stepAt) return;
   m.stepAt = now + randInt(...DROP_MS);
+  z.fxPose(c.roomId, c.templateId, "let-it-go", c.id);
   const s = pick(under), t = z.world!.mobTemplates.get(BENCH_MAN)!;
   if (chance(DROP_MISS)) {
     z.roomFeed(s.roomId, "A stone comes down off the ledge and goes to pieces on the floor, very loudly.", undefined, false);
@@ -251,6 +252,7 @@ async function roof(z: ZoneDO, by: string): Promise<void> {
   }
   for (const s of here) if (s.hp <= 0) { z.send(s, "It comes down, and it is a hill, and that is all.", "dmgin big"); await z.onPlayerDeath(s, null, "the roof of the mine"); }
   z.refreshRoomCtx(room);
+  if (c && c.hp > 0) z.fxPose(room, c.templateId, "rise", c.id);
 }
 export async function beat(z: ZoneDO, now: number): Promise<void> {
   const f = falling.get(z);
@@ -273,7 +275,7 @@ export function beforeAttack(z: ZoneDO, c: Creature): boolean {
   if (c.templateId === CANDLE_EATER) return !!c.wild?.has || !findable(z, c);
   return c.templateId === "hauler" && chance(DEAD_WEIGHT * (GANG - Math.min(GANG, pulling(z, c))));
 }
-/** Once it has had you down, the rope is on the ground too, and they have it to take up again. */
+/** Once it has had you down, they are out of step, and have it to find again. */
 export const ROPE_SLACK_MS = 3 * COMBAT_ROUND_MS;
 const roped = new WeakMap<Session, number>();
 export function landed(z: ZoneDO, c: Creature, tmpl: MobTemplate, victim: Session, now = Date.now()): void {
@@ -282,8 +284,8 @@ export function landed(z: ZoneDO, c: Creature, tmpl: MobTemplate, victim: Sessio
   if (!HAULER.has(c.templateId) || victim.stunned || now - (roped.get(victim) ?? 0) < ROPE_SLACK_MS || pulling(z, c) < GANG || !chance(ROPE_ODDS * (1 - z.poiseOf(victim)))) return;
   victim.stunned = true;
   roped.set(victim, now);
-  z.send(victim, "All three of them lean at once. The rope comes tight behind your knees, and you are looking at the sky.", "stun");
-  tellRoom(z, c.roomId, `The rope takes ${victim.name} off their feet.`, "A rope comes tight, close by, and somebody goes down.", victim.pubkey);
+  z.send(victim, "All three of them lean at once. They go through you as if you were a gate, and you are looking at the sky.", "stun");
+  tellRoom(z, c.roomId, `The haulers walk ${victim.name} off their feet.`, "Men breathe out, all together, close by, and somebody goes down.", victim.pubkey);
   z.sendStatus(victim);
 }
 /** Why your swing went nowhere. */
@@ -294,8 +296,8 @@ export function fell(z: ZoneDO, c: Creature, killer: Session, now: number): void
   if (!HAULER.has(c.templateId)) return;
   const rest = gangOf(z, c.home).filter((g) => g !== c && g.roomId === c.roomId);
   const head = rest.find((g) => g.templateId === "head-hauler");
-  if (rest.length) tellRoom(z, c.roomId, rest.length > 1 ? "He goes down on the rope, and the other two are roped to him. They pull, and he comes a foot." : "The last of them is roped to two dead men and a stone.", rest.length > 1 ? "Somebody goes down, and a rope drags. The others pull, and he comes a foot." : "Somebody goes down, and a rope drags. There is one of them left on it.");
-  if (head && !head.wild?.has) { head.wild = { ...head.wild, has: true }; tellRoom(z, c.roomId, "The head hauler takes the knife off his neck, cuts the rope in front of him, and stands up straight.", "A rope is cut, close by, and somebody stands up straight."); }
+  if (rest.length) tellRoom(z, c.roomId, rest.length > 1 ? "He goes down in his harness, and the other two lean without him. The stone does not move." : "The last of them has two dead men beside him, and the whole of the stone.", rest.length > 1 ? "Somebody goes down, and leather creaks. The others lean, and nothing moves." : "Somebody goes down, and leather creaks. There is one of them left.");
+  if (head && !head.wild?.has) { head.wild = { ...head.wild, has: true }; tellRoom(z, c.roomId, "The head hauler takes the knife off his neck, saws through the strap of his harness, and stands up straight.", "A blade saws through leather, close by, and somebody stands up straight."); z.fxPose(c.roomId, head.templateId, "cut-himself-out", head.id); }
 }
 export function lookLines(z: ZoneDO, room: string): string[] {
   if (room === MASTERS_FACE) {
@@ -307,9 +309,11 @@ export function lookLines(z: ZoneDO, room: string): string[] {
 }
 export const roomText = (z: ZoneDO, room: string, text: string): string => room === MASTERS_FACE && props(z).left <= 0
   ? text.replace("Oak props as thick as a man stand down both sides.", "Oak props as thick as a man lie about like spilt matches, and a good half of the roof lies on top of them.") : text;
+/** Sat down with somebody's light in its mouth (wild-places.posed). */
+export const posed = (c: Creature): string | null => c.templateId === CANDLE_EATER && c.wild?.has ? "feed" : null;
 export function tell(z: ZoneDO, c: Creature): string | null {
   if (c.templateId === BENCH_MAN && !c.target) return UNDER_LEDGE[c.roomId] ? "sitting on his heels at the edge, looking down" : null;
-  if (HAULER.has(c.templateId) && !c.target) return c.wild?.has ? "standing up straight, with a cut end of rope hanging off him" : pulling(z, c) < GANG ? "leaning on a rope with nobody on the end of it" : "leaning on the rope, with a block of stone behind him as big as a bed";
+  if (HAULER.has(c.templateId) && !c.target) return c.wild?.has ? "standing up straight, with nothing pulling on him" : pulling(z, c) < GANG ? "leaning in his harness, and getting nowhere" : "leaning in his harness, with a block of stone behind him as big as a bed";
   if (c.templateId === CANDLE_EATER) return c.wild?.has ? "sitting with both hands over its mouth, and light coming out between the fingers" : c.target ? null : "with its face up, feeling the air for warmth";
   return null;
 }

@@ -86,7 +86,7 @@ export function tick(z: ZoneDO, c: Creature, now: number): void {
     if (t.bayAt === undefined) {
       t.bayAt = now + BAY_MS;
       tellRoom(z, c.roomId, "There is no way out of here but the one you are standing in. The tall stag looks at it, and at you, and puts his head down.", "Whatever it is has tried every side of this place but yours. It blows, hard, through its nose, and a hoof scrapes.");
-      z.fxPose(c.roomId, c.templateId, "alert");
+      z.fxPose(c.roomId, c.templateId, "stand-at-bay", c.id);
       return;
     }
     if (now < t.bayAt) return;

@@ -344,7 +344,7 @@ function trip(z: ZoneDO, s: Works, now: number, dt: number): void {
 }
 const HAMMER: string[][] = [
   ["The wright walks a timber down into the river on a rope and leans it in against the pier.", "The wright drives a wedge, and lays her palm on the stone, and drives it again."],
-  ["The wright has a beam across on rollers, and moves it the width of a finger.", "The wright sits astride a beam over the water and knocks a pin home."],
+  ["The wright has a beam across on rollers, and moves it the width of a finger.", "The wright stands out on a beam over the water and knocks a pin home."],
   ["The wright lays a plank, stands on it, takes it up and shaves the end.", "The wright pegs a plank down, both ends, and shuffles back along it for the next."],
   ["The wright bends a strap round a joint and hammers it flat.", "The wright sights along the rail with one eye shut, and gives it a knock."],
 ];

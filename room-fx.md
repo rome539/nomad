@@ -9,7 +9,7 @@ The script decides this from the plate's name and from two hand-kept lists. The 
 | Plate | Effects |
 |---|---|
 | Any plate listed in `scripts/plate-fx-torches.json` | Each flame flickers and licks, sized by how near it is. Its bright core pulses, embers rise from it, and dust shows where its light falls. |
-| The same plates, except gates and the gatehouse | Low mist on the floor, thicker further back. |
+| The same plates, except gates, the gatehouse, and Unthank's alehouse and bakehouse | Low mist on the floor, thicker further back. |
 | Plates named in `WET` in `scripts/plate-fx.py`: undercroft, deep-hall, deep-water, sunken-throne, waiting-hall | The torch reflections on the floor ripple. |
 | Every `-night-torch` plate (the light is the one you carry) | The light pool sways and flickers, grit glints at random, and up to four creatures on the stage cast a shadow away from you. A gate's night-torch plate also keeps its lantern. |
 

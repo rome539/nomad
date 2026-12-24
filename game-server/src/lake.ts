@@ -133,7 +133,7 @@ const FOLLOWS = 4;                                      // he hears oars from th
 export const TAKES_ODDS = 0.5;
 const rowerIn = (z: ZoneDO, room: string): Creature | undefined => kin(z, UNDER_ROWER).find((c) => c.roomId === room);
 /** Down on the bottom again. `until`: when he will next want a boat. */
-function under(z: ZoneDO, c: Creature, line: string | undefined, dark = "Something goes back over the side, close by, and the water shuts.", until = Date.now() + randInt(...AGAIN_MS)): void {
+function under(z: ZoneDO, c: Creature, line: string | undefined, dark = "Something goes down, close by, and the water shuts.", until = Date.now() + randInt(...AGAIN_MS)): void {
   offMap(z, c);
   c.wild = { stepAt: Date.now() + randInt(...PROWL_MS), until };
   if (line) tellRoom(z, c.roomId, line, dark);
@@ -143,12 +143,12 @@ async function rowerTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   const m = mind(c), hurt = c.hp < (z.world!.mobTemplates.get(UNDER_ROWER)?.max_hp ?? 0) * HAS_ENOUGH;
   if (c.aloft === undefined) {
     if (!m.up || iced(z)) return under(z, c, undefined, undefined, 0); // where he lives
-    if (m.has && hurt) { // the boat will go where it is rowed, with him half in it
+    if (m.has && hurt) { // the boat will go where it is rowed, with him beside it
       m.has = undefined;
-      tellRoom(z, c.roomId, "The under-rower's hand comes off the boat. It bobs up an inch, and swings round. He is still half in it.", "Something lets go of the boat, and it bobs up an inch, and swings round. Whoever it is has not gone.");
+      tellRoom(z, c.roomId, "The under-rower's hand comes off the boat. It bobs up an inch, and swings round. He is still there beside it.", "Something lets go of the boat, and it bobs up an inch, and swings round. Whoever it is has not gone.");
       z.refreshRoomCtx(c.roomId);
     }
-    if (now >= (m.until ?? 0) || !people(z, c.roomId).length) under(z, c, "The under-rower climbs back over the side, one leg and then the other, and lets go. The boat bobs up an inch.", "Somebody climbs back over the side, one leg and then the other. The boat bobs up an inch.");
+    if (now >= (m.until ?? 0) || !people(z, c.roomId).length) under(z, c, "The under-rower lets go, and goes down, and the lake shuts over his face. The boat bobs up an inch.", "The lake shuts over somebody, close by. The boat bobs up an inch.");
     return;
   }
   mends(z, c, now);
@@ -181,21 +181,22 @@ function comesUp(z: ZoneDO, c: Creature, s: Session, line: string, dark: string,
   c.wild = { up: true, has: true, until: now + UP_MS };
   onMap(z, c);
   mended.delete(c);
-  turnOn(z, c, s, line, `${Name(z, c)} comes up over the side at ${s.name}.`, dark);
+  turnOn(z, c, s, line, `${Name(z, c)} comes up out of the lake at ${s.name}.`, dark);
+  z.fxPose(c.roomId, c.templateId, "hold", c.id);
 }
 /** A pull on the oars, with his hand on the keel. True: you are going nowhere. The second pull brings him up. */
 export function keelHeld(z: ZoneDO, s: Session, to: string, now = Date.now()): boolean {
   if (!LAKE_ROOMS.has(s.roomId) || iced(z) || boat(z).at !== s.roomId || !(z.world!.exits.get(s.roomId) ?? []).some((e) => e.to_room === to)) return false;
   const c = rowerIn(z, s.roomId);
   if (!c?.wild?.has) return false;
-  if (c.wild.up) { z.send(s, "You lean on the oars. The boat does not move. He has one foot in it, and the other is on the bottom of the lake.", "dmgin"); return true; }
+  if (c.wild.up) { z.send(s, "You lean on the oars. The boat does not move. He has the side of it, and he is not going anywhere.", "dmgin"); return true; }
   if (!c.wild.idx) {
     c.wild.idx = 1;
     z.send(s, "You lean on the oars, and both of them bend, and the boat stays where it is. Something has the keel.", "dmgin");
     tellRoom(z, s.roomId, `${s.name} pulls on the oars, and the boat stays where it is.`, "The oars creak, and the boat stays where it is.", s.pubkey);
     return true;
   }
-  comesUp(z, c, s, "You pull again. The hand on the lowest board is joined by another, and then the under-rower comes up over the side, with the lake running out of him, and takes hold of you instead.", "You pull again. The boat goes down hard on one side, and somebody comes in over it, streaming.", now);
+  comesUp(z, c, s, "You pull again. The hand on the lowest board is joined by another, and then the under-rower comes up beside you, out of the lake to the waist, with the water running out of him, and takes hold of you instead.", "You pull again. The boat goes down hard on one side, and somebody comes up beside it, streaming.", now);
   return true;
 }
 /** A fish is on your line. True: it was, and it has been taken off the hook. */
@@ -277,13 +278,17 @@ async function sloughTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
 }
 /** One is lying here, in the mud. */
 const buried = (z: ZoneDO, room: string): boolean => MUD.has(room) && kin(z, SLOUGH).some((c) => c.roomId === room && c.aloft !== undefined);
+/** The one lying here, for the picture (chips.ts). */
+export const inTheMud = (z: ZoneDO, room: string): Creature | undefined => MUD.has(room) && !iced(z) ? kin(z, SLOUGH).find((c) => c.roomId === room && c.aloft !== undefined) : undefined;
 function tongue(z: ZoneDO, c: Creature, s: Session, now: number, again = false): void {
   s.seizedBy = c.id;
   s.resting = false;
   mind(c).stepAt = now + TONGUE_AGAIN_MS;
   hauling.set(c, { deep: 0, at: now + IN_MS });
-  if (again) return turnOn(z, c, s, "The slough's mouth opens, all the way round, and the tongue comes out of it again and has you by the waist. (break free: keep fighting)", `The tongue takes ${s.name} round the waist.`, "Something wet, as thick as your leg, goes round your waist again, and stays there. (break free: keep fighting)");
+  const shown = (): void => z.fxPose(c.roomId, c.templateId, "hold", c.id); // after the room is sent with it up
+  if (again) return turnOn(z, c, s, "The slough's mouth opens, all the way round, and the tongue comes out of it again and has you by the waist. (break free: keep fighting)", `The tongue takes ${s.name} round the waist.`, "Something wet, as thick as your leg, goes round your waist again, and stays there. (break free: keep fighting)"), shown();
   turnOn(z, c, s, "The mud opens in front of you like a trap door, and a tongue comes out of it as thick as your leg, goes round your waist, and stays there. (break free: keep fighting)", `A tongue comes out of the mud and takes ${s.name} round the waist.`, "The ground opens in front of you, and something wet, as thick as your leg, goes round your waist, and stays there. (break free: keep fighting)");
+  shown();
 }
 /** Your odds of getting out of it: an edge goes through a tongue. */
 export const tongueGrip = (w: ItemTemplate | undefined): number => w && w.bleed > 0 ? 4 : 0.5;
@@ -368,10 +373,16 @@ export function roomText(z: ZoneDO, room: string, text: string): string {
   if (room === DAM && damThere(z) && dam(z).open) return text.replace("The top is wide enough to walk on. It has been patched all along with black timbers off the bed of the lake, any way up.", "The top was wide enough to walk on, and there is a hole in the middle of it now that a cart would go through.");
   return text;
 }
+/** What its own words have it at (wild-places.posed): at the gap in the dam, for as long as there is
+ *  one; hanging on the side of the boat; walking into the lake with somebody. */
+export const posed = (z: ZoneDO, c: Creature): string | null =>
+  c.templateId === HEAPER ? c.roomId === DAM && !c.target && dam(z).open ? "pat-the-dam" : null
+    : c.templateId === UNDER_ROWER ? c.wild?.up && !c.target ? "hold" : null
+    : c.templateId === WET_PONY && held(z, c) ? "walk" : null;
 export function tell(z: ZoneDO, c: Creature): string | null {
   if (c.templateId === WET_PONY) { const s = held(z, c); return s ? `walking into the lake, with ${s.name} fast to its neck` : c.target ? null : "standing by itself with the water running out of its mane"; }
   if (c.templateId === HEAPER && dam(z).open && c.roomId === DAM && !c.target) return "packing mud into the gap with both arms";
-  if (c.templateId === UNDER_ROWER) return "half over the side of the boat, with the lake running out of him";
+  if (c.templateId === UNDER_ROWER) return c.target ? null : "up to his waist in the lake, with both hands on the side of the boat";
   if (c.templateId === SLOUGH) { const s = held(z, c); return s ? `up out of the mud to its elbows, with its tongue round ${s.name}` : "up out of the mud to its elbows"; }
   return null;
 }

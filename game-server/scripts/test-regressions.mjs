@@ -13,6 +13,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 
@@ -99,7 +100,7 @@ try {
         "export {tick as flightTick, foodIn as flightFoodIn, grounded as flightGrounded} from './flight';",
         "export {GROUND_OF, SETTLES_ON, settlesOn} from './mountain-ground';",
         "export {MOUNTAIN_QUARTER_ROOMS, WOOD_QUARTERS} from './detail';",
-        "export * as northMod from './north-ground';", "export * as northLife from './north-life';", "export * as gazeMod from './gaze'; export * as notBone from './not-bone';", "export * as unthank from './unthank';", "export * as tollmen from './tollmen';", "export * as holdT from './bridge-hold';", "export * as bridgeT from './bridge'; export * as tradesT from './trades'; export * as northEv from './north-events'; export * as drover from './drover'; export {DROVER_TUNES as T_DROVER_TUNES, DROVER_HARMONICA_ID as T_DROVER_ID, SHOP_LEANS as T_LEANS} from './zone-data'; export {harmonicaTune as T_harmonicaTune} from './verbs'; export {GATE_TELLINGS as T_TELLINGS, ARC_TELLINGS as T_ARC_TELL, ARC_BAND as T_ARC_BAND} from './zone-data'; export {skyClause as T_skyClause, wayUnderWater as T_wayUnderWater, waterTollRooms as T_tollRooms} from './events';", "export * as wildP from './wild-places'; export * as stoneP from './stonework'; export {exert as T_exert} from './exhaustion'; export {RAW_FISH as T_RAW_FISH} from './new-folk'; export {CURE_RECIPES as T_CURE, COOK_RECIPES as T_COOK, JOB_WANTS as T_WANTS, FORGE_STOCK as T_STOCK} from './zone-data'; export * as wForest from './forest'; export * as wStag from './stag'; export * as wHunt from './huntsman'; export * as wDowns from './downs'; export * as wLife from './places-life'; export * as wWorks from './works-life'; export * as wFarms from './farms'; export * as wFarmWork from './farm-work'; export * as wFolk from './farm-folk'; export * as newFolk from './new-folk'; export * as wLake from './lake'; export * as wBoat from './boat'; export * as wQuarry from './quarry'; export {parse as wParse} from './parser'; export {routeDist as wRoute} from './routes'; export {inkRooms as wInkRooms} from './lore'; export {MOB_LORE as T_MOB_LORE} from './detail'; export {kin as wKin} from './wild-step'; export * as bigHunt from './big-hunt'; export * as bigRaid from './big-raid'; export * as lakeIce from './lake-ice'; export * as openMounds from './open-mounds'; export {frozen as wFrozen} from './events';", "export * as leave from './goodleave'; export * as leaveLife from './goodleave-life'; export * as lampsT from './goodleave-lamps'; export * as partsT from './goodleave-parts';", "export * as northData from './zone-data';", "export {isDusk as northIsDusk, isNight as northIsNight} from './zone-util';", "export {WATER_ROOMS as NORTH_T_WATER, SURFACE_FORAGE as NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, OUTDOOR_ROOMS as NORTH_T_OUT, INDOOR_ROOMS as NORTH_T_IN, REST as NORTH_T_REST, GROUND as NORTH_T_GROUND, THROW_LAND as NORTH_T_THROW} from './zone-data';", "export {placeOfRow as northPlace, soundscapeOf as northSound} from './sound';", "export {wxGround as northWx, weatherGrounds as northGrounds} from './events';",
+        "export * as northMod from './north-ground';", "export * as northLife from './north-life';", "export * as gazeMod from './gaze'; export * as notBone from './not-bone';", "export * as unthank from './unthank';", "export * as tollmen from './tollmen';", "export * as holdT from './bridge-hold';", "export * as bridgeT from './bridge'; export * as tradesT from './trades'; export * as northEv from './north-events'; export * as drover from './drover'; export {DROVER_TUNES as T_DROVER_TUNES, DROVER_HARMONICA_ID as T_DROVER_ID, SHOP_LEANS as T_LEANS} from './zone-data'; export {harmonicaTune as T_harmonicaTune} from './verbs'; export {GATE_TELLINGS as T_TELLINGS, ARC_TELLINGS as T_ARC_TELL, ARC_BAND as T_ARC_BAND} from './zone-data'; export {skyClause as T_skyClause, wayUnderWater as T_wayUnderWater, waterTollRooms as T_tollRooms} from './events';", "export * as wildP from './wild-places'; export * as stoneP from './stonework'; export {exert as T_exert} from './exhaustion'; export {RAW_FISH as T_RAW_FISH} from './new-folk'; export {CURE_RECIPES as T_CURE, COOK_RECIPES as T_COOK, JOB_WANTS as T_WANTS, FORGE_STOCK as T_STOCK} from './zone-data'; export * as wForest from './forest'; export * as wStag from './stag'; export * as wHunt from './huntsman'; export * as wDowns from './downs'; export * as wLife from './places-life'; export * as wWorks from './works-life'; export * as wFarms from './farms'; export * as wFarmWork from './farm-work'; export * as wFolk from './farm-folk'; export * as newFolk from './new-folk'; export * as wLake from './lake'; export * as wBoat from './boat'; export * as wQuarry from './quarry'; export {parse as wParse} from './parser'; export {routeDist as wRoute} from './routes'; export {inkRooms as wInkRooms} from './lore'; export {MOB_LORE as T_MOB_LORE} from './detail'; export {kin as wKin} from './wild-step'; export * as bigHunt from './big-hunt'; export * as bigRaid from './big-raid'; export * as lakeIce from './lake-ice'; export * as openMounds from './open-mounds'; export {frozen as wFrozen} from './events';", "export * as leave from './goodleave'; export * as leaveLife from './goodleave-life'; export * as lampsT from './goodleave-lamps'; export * as partsT from './goodleave-parts'; export * as groundP from './ground-now'; export {ART_ROOMS as T_ART} from './zone-data';", "export * as northData from './zone-data';", "export {isDusk as northIsDusk, isNight as northIsNight} from './zone-util';", "export {WATER_ROOMS as NORTH_T_WATER, SURFACE_FORAGE as NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, OUTDOOR_ROOMS as NORTH_T_OUT, INDOOR_ROOMS as NORTH_T_IN, REST as NORTH_T_REST, GROUND as NORTH_T_GROUND, THROW_LAND as NORTH_T_THROW} from './zone-data';", "export {placeOfRow as northPlace, soundscapeOf as northSound} from './sound';", "export {wxGround as northWx, weatherGrounds as northGrounds} from './events';",
         "export * as chronicle from './chronicle';",
         "export * as aliases from './aliases';",
         "export { VERB_ALIASES } from './parser';",
@@ -179,7 +180,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { T_events, T_TRACE_LIFE, lampsT, partsT, T_arrivalHabits, T_DAY_MS, drover, T_DROVER_TUNES, T_DROVER_ID, T_LEANS, T_steading, T_town, T_harmonicaTune, northEv, T_TELLINGS, T_ARC_TELL, T_ARC_BAND, T_skyClause, T_wayUnderWater, T_tollRooms, bridgeT, holdT, tradesT, leave, leaveLife, northLife, gazeMod, unthank, tollmen, northData, northIsDusk, northIsNight, northMod, NORTH_T_WATER, NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, NORTH_T_OUT, NORTH_T_IN, NORTH_T_REST, NORTH_T_GROUND, NORTH_T_THROW, northPlace, northSound, northWx, northGrounds, caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_starves, T_pauseWaits, T_preyFalls, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_supply, T_country, T_SHELF_FROM, T_FENCE_MATS, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport } = await import(pathToFileURL(output));
+  const { T_events, T_TRACE_LIFE, lampsT, partsT, groundP, T_ART, T_arrivalHabits, T_DAY_MS, drover, T_DROVER_TUNES, T_DROVER_ID, T_LEANS, T_steading, T_town, T_harmonicaTune, northEv, T_TELLINGS, T_ARC_TELL, T_ARC_BAND, T_skyClause, T_wayUnderWater, T_tollRooms, bridgeT, holdT, tradesT, leave, leaveLife, northLife, gazeMod, unthank, tollmen, northData, northIsDusk, northIsNight, northMod, NORTH_T_WATER, NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, NORTH_T_OUT, NORTH_T_IN, NORTH_T_REST, NORTH_T_GROUND, NORTH_T_THROW, northPlace, northSound, northWx, northGrounds, caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_starves, T_pauseWaits, T_preyFalls, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_supply, T_country, T_SHELF_FROM, T_FENCE_MATS, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -2930,11 +2931,10 @@ try {
     const terrainScenes = new Map([...pub.match(/var TERRAIN_SCENES = \{([\s\S]*?)\n\};/)[1]
       .matchAll(/^\s+"?([a-z][a-z0-9-]*)"?\s*:\s*"([^"]*)"/gm)].map((m) => [m[1], m[2]]));
     const caveDark = (r) => { const g = terrainOf(r, '', 'cave'); return g && /^night night-torch$/.test(terrainScenes.get(g) ?? ''); };
-    // GOODLEAVE HAS NO PICTURES YET (2026-12-22): its rooms ask for none until the
-    // region is switched on, and from then on every dark one must have its own.
-    const pictured = /var BANDS_WITH_PLATES = \{[^}]*\bgoodleave\b/.test(pub);
-    const unpainted = new Set([...(pictured ? [] : northMod.GOODLEAVE_INSIDE),
-      ...(/var BANDS_WITH_PLATES = \{[^}]*\bnorth\b/.test(pub) ? [] : northMod.NORTH_GROUND.mine)]); // ...nor has the quarry's mine
+    // GOODLEAVE UNDER ITS ROOF, AND THE QUARRY'S MINE (2026-12-24), the same: a dark ground each.
+    const nearOf = new Map([...pub.match(/var TERRAIN_NEAR = \{([\s\S]*?)\n\};/)[1].matchAll(/^\s+"?([a-z][a-z0-9-]*)"?\s*:\s*"([^"]*)"/gm)].map((m) => [m[1], m[2]]));
+    const northDark = (r) => { const g = terrainOf(r, '', northMod.GOODLEAVE_INSIDE.includes(r) ? 'goodleave' : 'north'); return /^night night-torch$/.test(terrainScenes.get(terrainScenes.has(g) ? g : nearOf.get(g)) ?? ''); };
+    const unpainted = new Set([...northMod.GOODLEAVE_INSIDE, ...northMod.NORTH_GROUND.mine].filter(northDark));
     const missing = [...DARK_ROOMS].filter((r) => !scenes.has(r) && !bearCaves.has(r) && !caveDark(r) && !unpainted.has(r));
     assert.deepEqual(missing, [], 'these fall back to an outdoor ground picture');
     for (const r of ['the-oak-hollow', 'the-blowhole', 'the-black-pool', 'the-dead-alders', 'the-holloway'])
@@ -3422,7 +3422,7 @@ try {
   });
   check('the hill wolf faces you when hit, not its idle profile', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
-    assert.match(pub, /var HIT_AS = \{ "hill-wolf": "alert" \};/, 'the wolf is hit in its front-facing frame');
+    assert.match(pub, /var HIT_AS = \{ "hill-wolf": "alert", "thornback": "bristle" \};/, 'the wolf is hit in its front-facing frame');
     assert.ok(pub.includes('if (recoil === "idle" && typeof HIT_AS !== "undefined" && HIT_AS[id] && spec.f[HIT_AS[id]] !== undefined) recoil = HIT_AS[id];'), 'and the paint uses it');
   });
   check('a kill goes down where it stands, and its body stays there until more come in', () => {
@@ -7726,7 +7726,7 @@ try {
         const at = zd.indexOf('export const ' + line); assert.ok(!zd.slice(at, zd.indexOf(']);', at)).includes('"' + rare + '"'), rare + ' is counted by its line, never in ' + line);
       }
     }
-    assert.match(pub, /"the-overman": 1\n\};/, 'the overman has the dead\'s eyes as the diggers do');
+    assert.match(pub, /var MOB_EYES = \{[^}]*"the-overman": 1/, 'the overman has the dead\'s eyes as the diggers do');
   });
 
   check('the bat-mother breeds cave bats in the two great roosts, as the brood rat breeds rats (mig 414, 2026-11-26)', () => {
@@ -8941,7 +8941,7 @@ try {
     const pig = put('farm-pig', 'the-stubble', { home: 'the-north-sty' });
     assert.ok(wildP.spared(pig) && wildP.swing(z, s, pig, null).miss);
     const c = put('straw-man', 'the-straw-mans-field');
-    const words = 'In the middle of it stands a pole with a crosspiece, and a sack of straw buttoned into a coat. The arms are up. The rooks sit on the hedge and look at it, and not one of them goes down into the field.';
+    const words = 'In the middle of it stands a pole with a crosspiece, and a sack of straw buttoned into a coat. The arms are straight out and the head is down. The rooks sit on the hedge and look at it, and not one of them goes down into the field.';
     await wFarms.tick(z, c, day); assert.notEqual(c.aloft, undefined, 'by day the field has him');
     assert.equal(wFarms.roomText(z, 'the-straw-mans-field', words), words);
     await wFarms.tick(z, c, midnight); assert.equal(c.aloft, undefined);
@@ -9982,7 +9982,7 @@ try {
       world: { mobTemplates: new Map([mob('hookman', 'a hookman', 32), mob('the-old-hookman', 'the old hookman', 42), mob('the-bridge-holder', 'the Bridge-Holder', 110, 1)]), itemTemplates: templates, rooms: new Map(line.map((r) => [r, { name: r }])), exits: new Map() },
       env: { DB: { prepare: () => ({ bind: (id) => ({ run: async () => { deleted.push(id); } }) }) } },
       creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r), roomDist: (a, b) => Math.abs(line.indexOf(a) - line.indexOf(b)),
-      send: (_s, l) => said.push(l), roomFeed: () => {}, refreshRoomCtx: () => {}, sendCtx: () => {}, markSimDirty: () => {}, durableSave: async () => {}, gearName: (id) => templates.get(id).name, isGear: (id) => id === 'old-sword',
+      send: (_s, l) => said.push(l), roomFeed: () => {}, fxPose: () => {}, refreshRoomCtx: () => {}, sendCtx: () => {}, markSimDirty: () => {}, durableSave: async () => {}, gearName: (id) => templates.get(id).name, isGear: (id) => id === 'old-sword',
       reachable: () => true, outOfWorld: () => false, stampFresh: () => {}, armStrayDecay: () => {}, dropInstance: () => {}, ward: () => 1, poiseOf: () => 0 };
     const s = { pubkey: 'p', name: 'A', roomId: 'the-west-abutment', hp: 60, maxHp: 60, target: null, movedAt: 0, items: [
       { rowId: 'r1', itemId: 'rock', serial: null, equipped: false, condition: 100 }, { rowId: 'r2', itemId: 'old-sword', serial: null, equipped: false, condition: 40, loreId: 'L' }, { rowId: 'r3', itemId: 'old-sword', serial: 7, equipped: false, condition: 100 }] };
@@ -10594,7 +10594,7 @@ try {
     const cave = panel.match(/"The Cave": "([^"]*)"/)[1].split(' ');
     assert.ok(pics.size >= 18, 'read the cave room pictures');
     for (const p of pics) assert.ok(cave.includes(p), p + ' is under The Cave');
-    assert.match(panel, /"The Cave": "cave" \}/, 'The Cave paints with the cave band');
+    assert.match(panel, /var BAND_OF = \{[^}]*"The Cave": "cave"[,}\s]/, 'The Cave paints with the cave band');
     assert.match(panel, /CAVE_ROOM_PLATE\[g\]\[rn\] === v\.slice\(7\)\) \{ gname = g; groom = rn; \}/, 'a room picture is painted over its ground with one of its rooms');
   });
 
@@ -13246,7 +13246,7 @@ try {
       const { data, info } = await sharp(fileURLToPath(file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
       const fw = info.width / n, H = info.height;
       const foot = (k) => { for (let y = H - 1; y >= 0; y--) for (let x = Math.round(k * fw); x < Math.round((k + 1) * fw); x++) if (data[(y * info.width + x) * 4 + 3] > 60) return y; return -1; };
-      const off = (foot(f.idle) - foot(f[eat])) / H - (drops[id]?.[eat] ?? 0);
+      const off = (foot(f.idle) - foot(f[eat])) / H - ((drops[id]?.[eat] ?? 0) - (drops[id]?.idle ?? 0));
       assert.ok(Math.abs(off) <= 0.015, id + ' eats ' + (off * 100).toFixed(1) + '% off its feet');
       checked++;
     }
@@ -13301,7 +13301,7 @@ try {
     const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zs, /const hallFog = events\.hallFogLine\(this, room\.id\);[^\n]*\n\s+if \(hallFog\) lines\.push\(LORE_LINE \+ hallFog\);/, 'the room says it');
     assert.match(zs, /hf: !seesArt\(session\.pubkey\) \? undefined : \(session\.artHallFog = events\.hallFogged\(this, session\.roomId\) \? 1 : 0\) \|\| undefined,/, 'the page is told');
-    assert.match(zs, /\(events\.hallFogged\(this, s\.roomId\) \? 1 : 0\) !== \(s\.artHallFog \?\? 0\)( \|\| this\.pictureLit\(s\) !== \(s\.artTorch \?\? 0\))?\) this\.sendStatus\(s\);/, 'and told again when it comes in or lifts');
+    assert.match(zs, /\(events\.hallFogged\(this, s\.roomId\) \? 1 : 0\) !== \(s\.artHallFog \?\? 0\)( \|\| this\.pictureLit\(s\) !== \(s\.artTorch \?\? 0\))?( \|\| turn !== \(s\.artGround \?\? 0\))?\) this\.sendStatus\(s\);/, 'and told again when it comes in or lifts');
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.match(pub, /lastHallFog = f\.hf \? 1 : 0;/, 'the page keeps it');
     assert.match(pub, /if \(!veil && typeof lastHallFog !== "undefined" && lastHallFog && !singleLayer && scene\) veil = "night";/, 'and lays the fog over the hall');
@@ -15419,7 +15419,7 @@ try {
     assert.ok(!caveMod.lampLights(z, 'a'), 'shuttered, it lights nothing');
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zone, /if \(cave\.lampLights\(this, session\.roomId\)( \|\| [^;]+)?\) return true;/, 'you can see by it');
-    assert.match(zone, /this\.nightLitPicture\(session\) \|\| this\.indoorLitPicture\(session\) \|\| cave\.lampLights\(this, session\.roomId\)\) \? 1 : 0;/, 'and the picture shows it lit');
+    assert.match(zone, /this\.nightLitPicture\(session\) \|\| this\.indoorLitPicture\(session\) \|\| cave\.lampLights\(this, session\.roomId\)( \|\| lamps\.lit\(this, session\.roomId\))?\) \? 1 : 0;/, 'and the picture shows it lit');
     assert.match(zone, /isLantern\(t\.id\) \? "holding up"/, 'a lamp is held up, not dragged');
     assert.match(readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), /"mole-hound": 15\.5,/);
   });
@@ -15728,7 +15728,7 @@ try {
     assert.match(zone, /if \(OUTDOOR_ROOMS\.has\(roomId\) \|\| !this\.isDark\(roomId\)\) return false;\s*return this\.roomLit\(roomId\) \|\| this\.roomHasBearer\(roomId, session\);/, 'a dark room indoors no longer counts the floor torch or a companion\'s light');
     assert.match(zone, /this\.nightLitPicture\(session\) \|\| this\.indoorLitPicture\(session\) \|\| cave\.lampLights/, 'the picture no longer asks the indoor lights');
     assert.match(zone, /torch: !seesArt\(session\.pubkey\) \? undefined : \(session\.artTorch = this\.pictureLit\(session\)\)/, 'the status frame and the re-send no longer share one light test');
-    assert.match(zone, /this\.pictureLit\(s\) !== \(s\.artTorch \?\? 0\)\) this\.sendStatus\(s\)/, 'someone else\'s light coming or going leaves the picture as it was');
+    assert.match(zone, /this\.pictureLit\(s\) !== \(s\.artTorch \?\? 0\)( \|\| turn !== \(s\.artGround \?\? 0\))?\) this\.sendStatus\(s\)/, 'someone else\'s light coming or going leaves the picture as it was');
   });
 
   check('a lurker gone back into the dark mid-fight is not named standing there by look (2026-12-01)', () => {
@@ -17802,7 +17802,7 @@ try {
     const lift = ai.slice(ai.indexOf('// ---- it goes ----'), ai.indexOf('// ---- it goes ----') + 3000);
     before(lift, 'z.fxPose(creature.roomId, creature.templateId, "away", creature.id);', 'z.refreshRoomCtx(creature.roomId);', 'the drake leaving the summit to hunt is seen to go');
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
-    const beat = pub.slice(pub.indexOf('function mobBeat('), pub.indexOf('function mobBeat(') + 900);
+    const beat = pub.slice(pub.indexOf('function mobBeat('), pub.indexOf('function mobBeat(') + 2000);
     assert.match(beat, /aw\.away = true; aw\.state = "aloft"; aw\.upT = 0;[^\n]*\n[^\n]*\n\s+mobHold = Math\.max\(mobHold, Date\.now\(\) \+ AWAY_S \* 1000\);/, 'the page takes it up and holds the room until it is gone');
     assert.match(pub, /if \(a\.away && a\.phase !== "death" && \(a\.upT \|\| 0\) > 0\.8\) air \+= \(a\.upT - 0\.8\) \* AWAY_RISE \* lift;/, 'climbing on out of the picture');
     assert.match(pub, /if \(oldA\[a1\]\.away\) continue;/, 'and one of its kind left behind does not go up with it');
@@ -20234,6 +20234,340 @@ try {
     const was = stoneP.gapsLeft(z), down = () => stoneP.gapsLeft(z) - was; for (let i = 0; i < 5; i++) await stoneP.beat(z, night); assert.equal(down(), 1);
     z.country.ran += DAY_CYCLE_MS - 1000; await stoneP.beat(z, night); assert.equal(down(), 1); z.country.ran += 2000; for (let i = 0; i < 3; i++) await stoneP.beat(z, night); assert.equal(down(), 2);
     const w = lampWorld(); w.hold(); const h = lampsT.state(w.z); h.down.east = w.z.country.ran + 60_000; assert.ok(lampsT.barred(w.z)); await w.run(70_000); assert.equal(lampsT.barred(w.z), null); assert.deepEqual(lampsT.state(w.z).down, {});
+  });
+  check('every room of the north and of Goodleave has a picture of its own ground, with its files made and sent up (2026-12-24)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const table = (name) => new Map([...pub.match(new RegExp('var ' + name + ' = \\{([\\s\\S]*?)\\n\\};'))[1].replace(/^\s*\/\/.*$/gm, '').matchAll(/"?([a-z][a-z0-9:-]*)"?\s*:\s*(?:\["?|")([^"\]]*)/g)].map((m) => [m[1], m[2]]));
+    const plates = table('TERRAIN_PLATE'), scenes = table('TERRAIN_SCENES'), near = table('TERRAIN_NEAR'), rooms = table('ROOM_PLATE'), stems = table('PLATE_OF'), gates = table('GATE_PLATE');
+    const lines = pub.match(/var MOB_LINE = \{([\s\S]*?)\n\};/)[1], up = new Set(JSON.parse(readFileSync(new URL('./deploy-artwork.json', import.meta.url), 'utf8')));
+    const fx = JSON.parse(readFileSync(new URL('../public/room-fx/fx.json', import.meta.url), 'utf8'));
+    const borrowed = new Set(['fields', 'the-cart-ruts', 'the-kept-road', 'heath', 'common', 'scree', 'cairn']); // shared with other countries, on the page's own line, as every gate is on the gates'
+    const made = (stem, conds, who) => {
+      if (!borrowed.has(stem) && !stem.startsWith('gate-')) assert.match(lines, new RegExp('["\\s,{]' + stem + '"?\\s*:\\s*\\d'), stem + ' has a line for feet to stand on');
+      for (const c of conds.split(' ')) {
+        const n = stem + '-' + c;
+        assert.ok(existsSync(new URL('../public/room-bg/' + n + '.webp', import.meta.url)) && up.has('room-bg/' + n + '.webp'), who + ': ' + n);
+        if (c === 'night-torch') assert.equal(fx[n]?.hand, 1, n); if (c === 'snow') assert.equal(fx[n]?.snow, 1, n);
+      }
+    };
+    const own = new Set();
+    for (const f of readdirSync(new URL('../regions/', import.meta.url)).filter((f) => /^(the-north-road|goodleave|north)-/.test(f)))
+      for (const b of readFileSync(new URL('../regions/' + f, import.meta.url), 'utf8').split(/^## /m).slice(1)) {
+        const L = b.split('\n'); if (L[1] === '!existing') continue;
+        const id = L[0].split(' ')[0];
+        if (id === 'unthank-gatehouse') { made('gate-' + id, gates.get(id), id); continue; }
+        if (T_ART.has(id)) { assert.ok(rooms.has(id), id + ' is sent by name and the page knows it'); made(stems.get(id) ?? id, rooms.get(id), id); continue; }
+        assert.ok(!rooms.has(id), id + ' has a picture the server never names');
+        const g = terrainOf(id, '', f.startsWith('goodleave') ? 'goodleave' : 'north'), at = plates.has(g) ? g : near.get(g);
+        assert.ok(at, id + ' on ' + g); own.add(at); made(plates.get(at), scenes.get(at), id);
+      }
+    assert.ok(own.size > 25, String(own.size));
+    assert.ok(own.has('goodleave-bell')); for (const r of ['the-north-sty', 'nettle-sty', 'southfold-sty', 'endacre-sty']) assert.equal(stems.get(r), 'farm-sty', r + ' is a sty, not the barn');
+    for (const g of ['lake-shore', 'lake-landing', 'lake-water', 'lake-island', 'bare-rock']) made(plates.get(g + '-frozen'), scenes.get(g + '-frozen'), g);
+    made(plates.get('mended-bridge'), scenes.get('mended-bridge'), 'the bridge');
+    const dry = new RegExp(pub.match(/fxMist = !!\(t\.length && !\/(.+?)\/\.test\(name\)\);/)[1]);
+    for (const n of ['gatehouse', 'gate-gate-night', 'alehouse-day', 'alehouse-night-torch', 'bakehouse-night']) assert.ok(dry.test(n), n + ' has a fire going and a roof on, or is a door: no mist');
+    for (const n of ['hall-night', 'undercroft-night', 'cave-deep-camp-night']) assert.ok(!dry.test(n), n + ' keeps its mist');
+    for (const n of ['bakehouse-day', 'bakehouse-night', 'bakehouse-night-torch']) assert.equal(fx[n].t[0][2], 0.6, 'one oven, one size at every hour');
+  });
+  check('the lake wears its ice while it is frozen and the bridge its beams once they are up, sent again as it turns (2026-12-24)', () => {
+    const w = lampWorld(), { z } = w, now = (g) => groundP.groundNow(z, g), grounds = ['lake-shore', 'lake-landing', 'lake-water', 'lake-island', 'bare-rock'];
+    z.events.delete('lakeice'); const t0 = groundP.groundTurn(z); for (const g of grounds) assert.equal(now(g), g);
+    z.events.set('lakeice', { phase: 'telegraph', until: 9e15 }); assert.equal(now('lake-water'), 'lake-water', 'a skin of ice is not a floor');
+    for (const phase of ['active', 'aftermath']) { z.events.set('lakeice', { phase, until: 9e15 }); for (const g of grounds) assert.equal(now(g), g + '-frozen'); assert.notEqual(groundP.groundTurn(z), t0); }
+    assert.equal(now('downs'), 'downs'); z.events.delete('lakeice');
+    assert.equal(now('fallen-bridge'), 'fallen-bridge'); const t1 = groundP.groundTurn(z);
+    bridgeT.state(z).stage = 1; assert.equal(now('fallen-bridge'), 'fallen-bridge'); bridgeT.state(z).stage = 2; assert.equal(now('fallen-bridge'), 'mended-bridge', 'the beams are a way over'); assert.notEqual(groundP.groundTurn(z), t1);
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zone, /groundNow\(this, terrainOf\(/); assert.match(zone, /turn !== \(s\.artGround \?\? 0\)/, 'and a turn sends the picture again');
+    assert.equal((zone.match(/cave\.lampLights\(this, session\.roomId\) \|\| lamps\.lit\(this, session\.roomId\)/g) ?? []).length, 2, 'a held part of Goodleave is lit in the words and in the picture');
+  });
+  check('every gate with a picture is lit ground at night and keeps its own lantern, never the torch picture for a light that is not yours (audit, 2026-12-24)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
+    const gates = [...pub.match(/var GATE_PLATE = \{([\s\S]*?)\n\};/)[1].matchAll(/^\s+"?([a-z][a-z-]*)"?\s*:\s*"day/gm)].map((m) => m[1]);
+    const set = (name) => new Set([...zd.match(new RegExp('export const ' + name + ' = new Set<string>\\(\\[([\\s\\S]*?)\\n\\]\\);'))[1].replace(/\/\/.*$/gm, '').matchAll(/"([a-z-]+)"/g)].map((m) => m[1]));
+    const lit = set('NIGHT_LIT'), own = set('GATE_ROOMS');
+    assert.ok(gates.length >= 15 && gates.includes('unthank-gatehouse') && gates.includes('gate'), gates.join(' '));
+    for (const g of gates) { assert.ok(lit.has(g), g + ' is dark in words under a lit lantern'); assert.ok(own.has(g), g + ' takes the torch picture for somebody else\'s torch'); }
+  });
+  check('birds go over Goodleave\'s deck as they do over the road below it (audit, 2026-12-24)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), at = pub.indexOf('var SKY_LIFE = {');
+    const life = new Function(pub.slice(at, pub.indexOf('SKY_LIFE.north;', at) + 15) + ' return SKY_LIFE;')();
+    assert.ok(life.north.length); assert.deepEqual(life.goodleave, life.north);
+  });
+  check('every dead man\'s sheet is drawn on a clear background, never magenta or green (2026-12-24)', () => {
+    for (const id of ['lodger', 'the-bellman', 'the-alderman', 'mound-keeper', 'the-huntsman', 'under-rower', 'the-quarry-master']) {
+      const out = execFileSync('node', [fileURLToPath(new URL('./mob-prompt.mjs', import.meta.url)), id], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      assert.match(out, /A fully TRANSPARENT background everywhere outside the creature/, id);
+      assert.doesNotMatch(out.replaceAll('no magenta', ''), /magenta|FF00FF|00FF00/i, id);
+    }
+  });
+  check('every fighter in the north has a coiled alert like the live skeleton: side-on, knees bent, the blow cocked, never standing to face you (2026-12-24)', () => {
+    for (const id of ['hookman', 'the-old-hookman', 'the-bridge-holder', 'lodger', 'the-landlord', 'door-tier', 'the-first-tier', 'the-bellman', 'the-alderman', 'mound-keeper', 'black-mound-keeper', 'under-rower', 'straw-man', 'the-chalk-man', 'beater', 'master-beater', 'netman', 'the-huntsman', 'reiver', 'hauler', 'head-hauler', 'bench-man', 'the-quarry-master'])
+      assert.match(execFileSync('node', ['scripts/mob-prompt.mjs', id], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }), /^\d\. Has seen you and decided about it: a (?:coiled|crouched) fighting stance, the body turned three-quarters toward the right of the picture.*(cocked|drawn) back.*about to/m, id);
+  });
+  check('the beaters are drawn in the middle of the swing, not after it (2026-12-24)', () => {
+    for (const id of ['beater', 'master-beater']) {
+      const out = execFileSync('node', ['scripts/mob-prompt.mjs', id], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      assert.match(out, /^7\. A hard level swing of the staff from the shoulder, caught in the middle of the swing/m, id); assert.doesNotMatch(out, /past his knees/, id);
+      assert.match(out, /THE STAFF IS ONE FIXED LENGTH IN EVERY CELL/, id); assert.equal(out.match(/whole length/g).length, 3, id + ' shows all of it when it is up'); assert.doesNotMatch(out, /held slanting so that it fits|no higher than his head|as tall as himself/, id);
+    }
+  });
+  check('the Chalk Man is the dug-up giant in his entry, his sheet and his lines, and nothing calls him faceless or man-sized (2026-12-24)', () => {
+    const at = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8'), mp = at('scripts/mob-prompt.mjs');
+    const text = /description = '([^]*?)'\n WHERE id = 'the-chalk-man'/.exec(at('migrations/442_the_chalk_man_dug_up.sql'))[1].replaceAll("''", "'");
+    assert.ok(mp.includes('"the-chalk-man": ' + JSON.stringify(text)), 'the sheet is drawn from the entry players read');
+    const lines = at('src/downs.ts') + at('src/places-life.ts').split('\n').filter((l) => l.includes('[CHALK_MAN]')).join('\n') + text;
+    assert.doesNotMatch(lines, /only as big as a man|no bigger than a man|There is nothing on it|flat front of his head|no elbow|no face/);
+    assert.match(mp, /"the-chalk-man": \["idle", "rise", "alert"/); assert.doesNotMatch(mp, /GINGERBREAD|lie-on-the-hill/);
+  });
+  check('the straw man has the same two walking cells as every other two-legged fighter (2026-12-24)', () => {
+    const out = execFileSync('node', ['scripts/mob-prompt.mjs', 'straw-man'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    assert.match(out, /^4\. Contact pose A: One leg reaches forward/m); assert.match(out, /^5\. Passing pose B: The rear leg has swung forward, with its knee bent/m); assert.doesNotMatch(out, /Dragging itself forward/);
+  });
+  check('the first tier has empty hands in every cell; his cord is only on his shoulders (2026-12-24)', () => {
+    const out = execFileSync('node', ['scripts/mob-prompt.mjs', 'the-first-tier'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    assert.match(out, /BOTH HANDS ARE EMPTY IN EVERY CELL/); for (const l of out.split('\n').filter((x) => /^\d\. /.test(x))) assert.doesNotMatch(l, /\b(cord|rope|coil)/i, l);
+  });
+  check('the first tier has his own lines, with nothing in his hands, and the door-tier his spike (2026-12-24)', () => {
+    const { LEAVE_MOVE, LEAVE_STILL, LEAVE_PRINTS, LEAVE_HURT, LEAVE_HIT, LEAVE_VITALS, LEAVE_WITNESSED } = leaveLife;
+    for (const t of [LEAVE_MOVE, LEAVE_STILL, LEAVE_HURT, LEAVE_HIT, LEAVE_VITALS, LEAVE_WITNESSED]) {
+      assert.doesNotMatch(JSON.stringify(t['the-first-tier']), /cord|rope|coil|spike|knotted/i); assert.notDeepEqual(t['the-first-tier'], t['door-tier']);
+    }
+    assert.notEqual(LEAVE_PRINTS['the-first-tier'], LEAVE_PRINTS['door-tier']); assert.match(LEAVE_HIT['door-tier'].join(), /iron spike/);
+    const gl = readFileSync(new URL('../src/goodleave.ts', import.meta.url), 'utf8');
+    for (const l of gl.split('\n').filter((x) => /cord in his hand|loose end round his fist|hand over hand|coiling cord/.test(x))) assert.match(l, /tierSays\(c, /);
+  });
+  check('no north sheet still to be drawn has rope in anybody\'s hands (2026-12-24)', () => {
+    for (const id of ['door-tier', 'the-first-tier', 'the-bellman', 'hauler', 'head-hauler', 'the-boat-keeper']) {
+      const out = execFileSync('node', ['scripts/mob-prompt.mjs', id], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      for (const l of out.split('\n').filter((x) => /^\d\. /.test(x))) assert.doesNotMatch(l.replace('The bell and its rope are NOT drawn', ''), /\b(cord|rope|string|coil|bight|hank)s?\b/i, id + ': ' + l);
+    }
+  });
+  check('the reeve sits on her own chair, drawn with her, and in those two cells only (2026-12-24)', () => {
+    const out = execFileSync('node', ['scripts/mob-prompt.mjs', 'the-reeve'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const sat = out.split('\n').filter((l) => /^\d\. Sitting/.test(l)); assert.deepEqual(sat.map((l) => l[0]), ['5', '7']); for (const l of sat) assert.match(l, /The chair IS drawn/);
+    assert.match(out, /IN CELLS 5 and 7 THE CHAIR SHE SITS ON/); assert.match(out, /no furniture but that one chair/); assert.doesNotMatch(out, /no furniture,/);
+  });
+  check('nobody in Unthank or on the farms leans on, or stands on, a thing that is not drawn (2026-12-24)', () => {
+    for (const id of ['the-skinner', 'the-bonesetter', 'the-alewife', 'the-old-drover', 'the-wright', 'the-old-farmer', 'the-weaver', 'the-young-farmer', 'the-widow', 'the-smith', 'the-baker', 'the-lamplighter', 'the-tanner', 'the-carter', 'the-boat-keeper', 'the-islander']) {
+      const out = execFileSync('node', ['scripts/mob-prompt.mjs', id], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      for (const l of out.split('\n').filter((x) => /^\d\. /.test(x))) assert.doesNotMatch(l, /(table|trestle and what lies on it|bench and the model|wall|ladder|grindstone|treadle)[^.]* (is|are) NOT drawn(?<!The wall is NOT drawn|The wall and the fish are NOT drawn)|as if on (a|two) (board|rungs?)|leaned on a wall|table height/, id + ': ' + l);
+    }
+    const at = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+    assert.doesNotMatch(at('src/new-folk.ts') + at('src/farm-folk.ts'), /"up a ladder/); assert.match(at('src/unthank.ts'), /feeling the edge of a pelt, buying/);
+  });
+  check('the boat-keeper is told and drawn the same: oilskin, plait and rowlocks, no jersey (2026-12-24)', () => {
+    const out = execFileSync('node', ['scripts/mob-prompt.mjs', 'the-boat-keeper'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const look = /name: "the boat-keeper"[^]*?look: "([^"]*)"/.exec(readFileSync(new URL('../src/new-folk.ts', import.meta.url), 'utf8'))[1];
+    assert.ok(out.includes(look), 'one description'); for (const re of [/oilskin/i, /plait/i, /rowlocks/i]) { assert.match(look, re); assert.match(out.replace(look, ''), re); } assert.doesNotMatch(out, /jersey|short, wide|short and square/i);
+  });
+  check('whoever sits in a north sheet sits on a seat drawn with them, and is said to sit; the dead never do (2026-12-24)', () => {
+    const at = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8'), words = at('src/unthank.ts') + at('src/new-folk.ts') + at('src/farm-folk.ts');
+    const ask = (id) => execFileSync('node', ['scripts/mob-prompt.mjs', id], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const seats = { 'the-reeve': 2, 'the-skinner': 1, 'the-bonesetter': 1, 'the-wright': 1, 'the-old-farmer': 1, 'the-young-farmer': 1, 'the-weaver': 1, 'the-old-drover': 4, 'the-baker': 1, 'the-tanner': 2, 'the-carter': 2, 'the-boat-keeper': 2, 'the-islander': 2 };
+    for (const [id, n] of Object.entries(seats)) {
+      const out = ask(id), sat = out.split('\n').filter((l) => /^\d\. Sitting/.test(l)), order = /node scripts\/cut-mob-sheet\.mjs <sheet\.png> \S+ (.*)/.exec(out)[1].split(' ');
+      assert.equal(sat.length, n, id); assert.doesNotMatch(out, /no furniture,|(chair|stool|bench|seat) (is|are) NOT drawn|undefined/, id);
+      const kit = out.split('\n').find((l) => l.startsWith('NOTHING IS IN THE CELL')); const own = words.split(`name: "${id.replaceAll('-', ' ').replace('boat keeper', 'boat-keeper')}"`)[1].split('look: ')[0];
+      for (const l of sat) {
+        const seat = /The (chair|stool|bench) IS drawn/.exec(l)?.[1]; assert.ok(seat, id + ': ' + l);
+        assert.match(kit, new RegExp(`IN CELLS? [^.]*\\b${l[0]}\\b[^.]* THE ${seat.toUpperCase()} (SHE|HE) SITS ON`), id + ' cell ' + l[0]);
+        const room = new RegExp(`"([a-z-]+)": "${order[l[0] - 1]}"`).exec(own)?.[1]; if (!room) continue; // the harmonica is played on the drover's own beat
+        assert.doesNotMatch(new RegExp(`"${room}": "([^"]*)"`).exec(own)[1], /^standing|^leaning/, `${id} at ${room}`);
+      }
+    }
+    for (const id of ['black-mound-keeper', 'lodger', 'mound-keeper', 'the-landlord', 'the-old-hookman']) for (const l of ask(id).split('\n').filter((x) => /^\d\. /.test(x))) assert.doesNotMatch(l, /\bsit(s|ting)?\b|\bseat|haunches|\blap\b/i, id + ': ' + l);
+  });
+  check('nobody hits you with a rope his picture does not hold (2026-12-24)', () => {
+    const at = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+    for (const id of ['door-tier', 'the-bellman']) assert.doesNotMatch(JSON.stringify([leaveLife.LEAVE_HIT[id], leaveLife.LEAVE_VITALS[id], leaveLife.LEAVE_WITNESSED[id], leaveLife.LEAVE_HURT['door-tier']]), /\b(cord|rope)/i, id);
+    assert.doesNotMatch(at('src/goodleave.ts'), /cord in his hand|loose end round|coiling cord|dead sits up/);
+    assert.doesNotMatch(at('src/works-life.ts'), /bight of wet rope|on the rope again/); assert.doesNotMatch(at('src/quarry.ts'), /leaning on (a|the) rope/);
+    assert.doesNotMatch(at('src/downs.ts') + at('src/open-mounds.ts'), /Name\(z, c\)\} sits up/);
+    const mp = at('scripts/mob-prompt.mjs'), text = /description = '([^']*)'/.exec(at('migrations/443_empty_hands.sql'))[1]; assert.ok(mp.includes(JSON.stringify(text)));
+  });
+  check('the Bridge-Holder\'s pole points one way in every cell: hook to the right, plain end to the left (2026-12-24)', () => {
+    const out = execFileSync('node', ['scripts/mob-prompt.mjs', 'the-bridge-holder'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    assert.match(out, /HOOK END IS ALWAYS ON THE RIGHT/); assert.doesNotMatch(out, /blunt end|coming forward toward the viewer|so that it is foreshortened/);
+    assert.match(out, /HIS HANDS NEVER MOVE ALONG THE POLE/); assert.match(out, /^6\. Ramming .*dead level/m); assert.match(out, /^7\. Chopping .*slanting steeply down/m);
+    for (const n of [1, 2, 3, 6, 7]) assert.match(new RegExp('^' + n + '\\. .*', 'm').exec(out)[0], /\b(front|each) band\b/, 'cell ' + n + ' says where the hands are');
+    for (const n of [2, 3, 6, 7]) assert.match(new RegExp('^' + n + '\\. .*', 'm').exec(out)[0], /hook end/, 'cell ' + n);
+  });
+  check('the haulers work at a block in their arms, never pulling on nothing (2026-12-24)', () => {
+    for (const id of ['hauler', 'head-hauler']) {
+      const out = execFileSync('node', ['scripts/mob-prompt.mjs', id], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      assert.match(out, /^2\. Carrying one rough squared block of grey stone/m, id); assert.match(out, /IN CELL 2 THE ONE BLOCK OF STONE IN HIS ARMS/, id); assert.doesNotMatch(out, /no stone,|What he pulls/, id);
+    }
+  });
+  check('the head hauler is drawn cutting his harness, and told doing it (2026-12-24)', () => {
+    const at = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+    assert.match(at('scripts/mob-prompt.mjs'), /"cut-himself-out": "Cutting himself out of his harness: .*sawing through that strap/); assert.match(at('src/quarry.ts'), /saws through the strap of his harness/); assert.doesNotMatch(at('src/quarry.ts'), /cuts the rope/);
+  });
+  check('whoever strikes with one arm cocks and strikes with the same one (2026-12-24)', () => {
+    for (const id of ['hauler', 'bench-man', 'straw-man']) {
+      const out = execFileSync('node', ['scripts/mob-prompt.mjs', id], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n');
+      assert.match(out.find((l) => /^\d\. Has seen you/.test(l)), /RIGHT (fist|hand|arm)[^.]*cocked back|cocked back[^.]*RIGHT hand/, id); assert.ok(out.some((l) => /^\d\. .*same RIGHT (fist|hand|arm)/.test(l)), id + ' strikes with it');
+    }
+  });
+  check('the candle-eater is drawn crouched to spring, and walking on four feet (2026-12-24)', () => {
+    const out = execFileSync('node', ['scripts/mob-prompt.mjs', 'candle-eater'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    assert.match(out, /^2\. Has smelled you and is about to spring: .*hind legs bent deep/m); assert.match(out, /^6\. Walking, contact pose A: .*spread wide apart$/m); assert.match(out, /^7\. Walking, passing pose B: .*close together/m); assert.doesNotMatch(out, /species-specific gait/);
+  });
+  check("the Quarry Master's bar is one length, held in the same two places (2026-12-24)", () => {
+    const out = execFileSync('node', ['scripts/mob-prompt.mjs', 'the-quarry-master'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    assert.match(out, /THE BAR IS ONE FIXED LENGTH IN EVERY CELL/); assert.doesNotMatch(out, /held slanting so that it fits|MOVES WITH THE POSE|as long as he is tall/);
+    for (const n of [4, 7]) { const l = new RegExp('^' + n + '\\. .*', 'm').exec(out)[0]; assert.match(l, /whole/); assert.match(l, /front hand (still )?on its middle and the back hand (still )?near its back end/); }
+    assert.match(out, /ONE PLAIN STRAIGHT ROUND ROD OF DARK IRON, THE SAME SHAPE IN EVERY CELL/); assert.doesNotMatch(out, /flat end|round end|crowbar/i); // an end with no shape given gets a new one in every cell
+  });
+  check('no north blow is drawn after it has landed (2026-12-24)', () => {
+    const mp = readFileSync(new URL('./mob-prompt.mjs', import.meta.url), 'utf8');
+    assert.doesNotMatch(mp, /driven past (the belt|his knees)|at the end of a wide level swing|brought down flat in front of him at full reach/);
+  });
+  check('no north sheet has a separate wind-up cell: alert, then the attack, like the rest of the game (2026-12-24)', () => {
+    const mp = readFileSync(new URL('./mob-prompt.mjs', import.meta.url), 'utf8');
+    for (const id of ['lodger', 'the-landlord', 'door-tier', 'the-first-tier', 'the-bellman', 'the-alderman', 'hookman', 'the-old-hookman', 'the-bridge-holder', 'beater', 'master-beater', 'the-huntsman',
+      'mound-keeper', 'black-mound-keeper', 'under-rower', 'reiver', 'the-quarry-master', 'netman', 'hauler', 'head-hauler', 'bench-man', 'straw-man', 'the-chalk-man', 'heaper']) {
+      const list = mp.match(new RegExp('\\n  "?' + id + '"?: (\\["idle"[^\\]]*\\])'))[1];
+      assert.doesNotMatch(list, /"swing"/, id); assert.match(list, /"alert".*"attack"/, id);
+      assert.equal(JSON.parse(list).length, 8, id + ' is an eight-frame sheet');
+    }
+    assert.doesNotMatch(mp, /in the wind-up and the blow/);
+  });
+  check('the Bridge-Holder walks side-on like every other man, never at the viewer (2026-12-24)', () => {
+    const mp = readFileSync(new URL('./mob-prompt.mjs', import.meta.url), 'utf8');
+    const kit = mp.match(/"the-bridge-holder": "HE IS ARMED[^\n]*/)[0];
+    assert.match(kit, /THE TWO WALKING CELLS, 4 AND 5, ARE SEEN FROM THE SIDE\. He walks straight across the picture toward its right edge, never toward the viewer/);
+    assert.doesNotMatch(kit, /across the front of his waist/, 'a timber across his front turns him to face you');
+  });
+  check('no sheet asks for a twisted body: it breaks the frame (2026-12-24)', () => {
+    const mp = readFileSync(new URL('./mob-prompt.mjs', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '').replaceAll('"twisting-leap"', '');
+    assert.deepEqual(mp.match(/.{0,50}(?:twist|wound up|body (?:still )?turned (?:away|to go)|turned away from the hips|bent right round|over (?:the|its|one) shoulder (?:toward|and fixed)).{0,30}/gi) ?? [], []);
+  });
+
+  check('everything drawn for the north is wired: a strip, a size, eyes for its dead, and every frame with something to show it (2026-12-24)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const table = (name) => { const i = pub.indexOf('var ' + name + ' = {'); return pub.slice(i, pub.indexOf('\n};', i)); };
+    const list = (name) => { const i = pub.indexOf('var ' + name + ' = ['); return pub.slice(i, pub.indexOf('];', i)).replace(/\/\/.*$/gm, ''); };
+    const anim = table('MOB_ANIM'), size = table('MOB_SPRITE'), eyes = table('MOB_EYES');
+    const calm = list('CALM_POSES'), event = list('EVENT_POSES');
+    const src = readdirSync(new URL('../src/', import.meta.url)).filter((n) => n.endsWith('.ts') && n !== 'public.ts')
+      .map((n) => readFileSync(new URL('../src/' + n, import.meta.url), 'utf8')).join('\n');
+    const dead = 'lodger the-landlord door-tier the-first-tier the-bellman the-alderman beater master-beater netman the-huntsman mound-keeper black-mound-keeper under-rower hauler head-hauler bench-man the-quarry-master'.split(' ');
+    const folk = 'the-reeve the-skinner the-bonesetter the-alewife the-old-drover the-wright the-grey-dog the-black-dog the-old-farmer the-weaver the-young-farmer the-widow the-smith the-baker the-lamplighter the-boat-keeper the-islander the-tanner the-carter the-ginger-cat the-tabby the-white-cat'.split(' ');
+    const wild = 'gaze-hound the-pale-courser hookman the-old-hookman the-bridge-holder fallow-doe white-doe red-squirrel thornback long-hare badger old-badger the-tall-stag down-pony rabbit the-chalk-man buzzard the-grey-dam farm-pig reiver straw-man lake-duck slough heaper wet-pony candle-eater'.split(' ');
+    assert.equal(dead.length + folk.length + wild.length, 65);
+    const art = new Set(JSON.parse(readFileSync(new URL('./deploy-artwork.json', import.meta.url), 'utf8')));
+    const own = new Set(['idle', 'move-a', 'move-b', 'attack', 'sweep', 'death', 'alert', 'rest', 'feed', 'graze', 'up', 'down', 'glide', 'landing', 'snatch-escape']);
+    for (const id of [...dead, ...folk, ...wild]) {
+      const row = anim.match(new RegExp('"' + id + '":\\s*\\{ n: \\d+, aspect: [\\d.]+, f: (\\{[^}]*\\})'));
+      assert.ok(row, id + ' has a strip');
+      assert.match(size, new RegExp('"' + id + '": \\d+'), id + ' has a size, or it is drawn at none');
+      assert.ok(art.has('mob/' + id + '.webp'), id + ' cannot be left out of a release');
+      assert.equal(eyes.includes('"' + id + '": 1'), dead.includes(id), id + ': the dead have eyes for the blood moon, and nothing else has');
+      if (dead.includes(id)) assert.ok(art.has('mob/' + id + '.eyes.webp'), id + "'s eyes too");
+      for (const pose of Object.keys(JSON.parse(row[1]))) {
+        if (own.has(pose) || calm.includes('"' + pose + '"')) continue;
+        if (event.includes('"' + pose + '"') || folk.includes(id) || ['keep-the-post', 'lie-in-state'].includes(pose)) assert.ok(src.includes('"' + pose + '"'), id + ': nothing in the game ever shows ' + pose);
+        else assert.ok(['bristle', 'lurk'].includes(pose), id + ': ' + pose + ' is in no list');
+      }
+    }
+  });
+  check('a pose under way outlives the row being drawn again, and one done on the way out is seen (2026-12-24)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.match(pub, /if \(mid\) \{ newA\[a2\]\.phase = "pose"; newA\[a2\]\.poseAs = mid\.as; newA\[a2\]\.t = mid\.t; \}/);
+    assert.match(pub, /LEAVING_POSES\.indexOf\(pose\) >= 0 && viewMode === "image"\) mobHold = Math\.max\(mobHold, Date\.now\(\) \+ LEAVING_S \* 1000\)/);
+    const farms = readFileSync(new URL('../src/farms.ts', import.meta.url), 'utf8');
+    assert.ok(farms.indexOf('"drag-him-off"') < farms.indexOf('leaves(z, m);'), 'shown before he is out of the room');
+    assert.match(farms, /under the arms, looks at you once, and drags him off/, 'the words are the picture');
+  });
+  check('laid out in its mound, on its post, down in her lair: the picture has it as the words do (2026-12-24)', () => {
+    const z = { events: new Map(), sessions: new Map(), world: { mobTemplates: new Map(), rooms: new Map() }, roomLit: (r) => r === 'lit' };
+    const is = (templateId, more) => wildP.posed(z, { templateId, roomId: 'a', home: 'a', target: null, hp: 9, ...more });
+    assert.equal(is('the-grey-dam'), 'rest');
+    assert.equal(is('the-grey-dam', { target: 'pk' }), null);
+    assert.equal(is('mound-keeper'), 'lie-in-state');
+    assert.equal(is('mound-keeper', { wild: { up: true } }), null);
+    assert.equal(is('mound-keeper', { roomId: 'b' }), null);
+    assert.equal(is('straw-man', { roomId: 'lit' }), 'keep-the-post');
+    assert.equal(is('straw-man'), null, 'with no light on it, it is not on any post');
+    assert.equal(is('candle-eater', { wild: { has: true } }), 'feed');
+    assert.equal(is('long-hare', { stole: 'x', wild: { raid: 'pk', up: true } }), 'snatch-escape');
+    assert.equal(is('gaze-hound'), null);
+    assert.match(readFileSync(new URL('../src/downs.ts', import.meta.url), 'utf8'), /m\.up = undefined; \/\/ before the room is sent/);
+    const chips = readFileSync(new URL('../src/chips.ts', import.meta.url), 'utf8');
+    assert.ok(chips.indexOf('held ? "held:" + held') < chips.indexOf('? "hunt"') && chips.indexOf('held ? "held:" + held') < chips.indexOf('creature.asleep ? "rest"'));
+  });
+
+  check('a net thrown is seen after the blow it came with, and one he leaves on is not cut off (2026-12-24)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const at = pub.indexOf('\nfunction mobBeat('), fn = pub.slice(at, pub.indexOf('\n}\n', at) + 2);
+    const play = (pose, t, swung, struck) => new Function(`var viewMode = "image", mobHold = 0, mobWho = ["c1"], landOpen = false, landDue = {}, landDeaths = null, STAGGER_S = 0.75, ATTACK_S = 1.7, LEAVING_POSES = ["drag-him-off"], LEAVING_S = 1.5;
+      var anims = [{ id: "m", slot: 0, phase: "idle", t: 0, strike: "attack", strikes: ["attack"], spec: { f: { attack: 1, "throw-the-net": 2, "drag-him-off": 3 } } }];${fn}
+      mobBeat(null, null, null, null, null, ["m"], ${JSON.stringify(pose)}, null, null, null, "c1"); anims[0].t = ${t};
+      mobBeat(${swung ? '["m"]' : '[]'}, ${struck ? '["m"]' : '[]'}, null, null, null, null, null, null, ${swung ? '["c1"]' : '[]'}, ${struck ? '["c1"]' : '[]'});
+      return [anims[0].phase, anims[0].thenPose || ""].join();`)();
+    assert.equal(play('throw-the-net', 0, true, false), 'attack,throw-the-net');
+    assert.equal(play('throw-the-net', 0, false, true), 'hit,throw-the-net');
+    assert.equal(play('throw-the-net', 2, true, false), 'attack,', 'one that has been seen is not shown twice');
+    assert.equal(play('drag-him-off', 0, true, false), 'pose,');
+    assert.match(pub, /a\.t > HIT_S\) \{ a\.t = 0; if \(a\.thenPose\)/);
+  });
+  check('what a creature was in the middle of stays in the room it was in (2026-12-24)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.match(pub, /oldA = mobsEl\._rid === rowNow \? bySlot\(anims\) : \[\];\s*mobsEl\._rid = rowNow;/);
+  });
+  check('a body lies as low as it fell, a rabbit hops, and what lies still is quiet (2026-12-24)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    assert.match(pub, /FRAME_DROP\[el\.dataset\.id\]\.death\) \|\| 0;\s*el\.style\.transform = low \? "translateY\("/);
+    assert.match(pub, /a\.id === "rabbit" \|\| a\.id === "the-dancer"\) air = /);
+    const quiet = new Function('return ' + pub.match(/var IDLE_QUIET = (.*);/)[1])();
+    for (const st of ['held:lie-in-state', 'held:rest', 'held:keep-the-post', 'rest', 'hunt']) assert.ok(quiet.test(st), st);
+    for (const st of ['', 'eat', 'watch', 'held:pat-the-dam']) assert.ok(!quiet.test(st), st);
+    assert.equal(pub.split('!IDLE_QUIET.test(').length, 3, 'in the picture and in words');
+  });
+  check('a mound-keeper gets up once; the dam eats with her head down; the rower hangs on the boat; the pony walks (2026-12-24)', () => {
+    assert.match(readFileSync(new URL('../src/downs.ts', import.meta.url), 'utf8'), /wasUp \? undefined : rises\(z, c\)/);
+    const z = { events: new Map(), sessions: new Map([['p', { seizedBy: 'pony', roomId: 'a', name: 'P' }]]), traces: new Map(), world: { mobTemplates: new Map(), rooms: new Map() }, roomLit: () => false, creaturesInRoom: () => [], inCombat: () => false, creatures: new Map() };
+    const is = (templateId, more) => wildP.posed(z, { templateId, id: 'x', roomId: 'a', home: 'a', target: null, hp: 9, ...more });
+    assert.equal(is('the-grey-dam', { eatingUntil: Date.now() + 60_000, eatingIn: 'a', eatingOn: 'kill' }), null);
+    assert.equal(is('under-rower', { wild: { up: true } }), 'hold');
+    assert.equal(is('under-rower', { wild: { up: true }, target: 'p' }), null);
+    assert.equal(is('wet-pony', { id: 'pony', target: 'p' }), 'walk');
+    assert.equal(is('wet-pony'), null);
+  });
+  check('hookman, haulers and slough are told as they are drawn (2026-12-24)', () => {
+    const at = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+    assert.doesNotMatch(at('src/quarry.ts'), /The rope|a rope|roped to/); assert.doesNotMatch(at('src/works-life.ts'), /rope from each|rope creaking|roped to/);
+    const sql = at('migrations/444_what_they_carry.sql');
+    for (const id of ['hookman', 'hauler', 'head-hauler', 'slough', 'hook-pole', 'haulers-loop', 'hauling-jerkin']) assert.ok(sql.includes("WHERE id = '" + id + "'"), id);
+    assert.doesNotMatch(sql.replace(/^--.*$/gm, ''), /\brope\b|twice his|Eleven|caked/);
+  });
+
+  check('tearing loose of a grip is told to the picture: the wet pony stops walking you in (walked, 2026-12-24)', () => {
+    assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /You tear loose of [^\n]*\n\s*this\.refreshRoomCtx\(s\.roomId\);/);
+  });
+
+  check('by day the scarecrow is drawn on the pole the words have him on, and is nobody to fight (walked, 2026-12-24)', () => {
+    const c = { id: 'x', templateId: 'straw-man', roomId: 'the-other-straw-man', home: 'the-other-straw-man', hp: 9, aloft: 9e15, wild: { gone: true } };
+    const z = { creatures: new Map([['x', c]]), events: new Map(), sessions: new Map(), world: { mobTemplates: new Map(), rooms: new Map() } };
+    assert.equal(wildP.onHisPole(z, 'the-other-straw-man'), c);
+    assert.equal(wildP.onHisPole(z, 'the-stubble'), undefined);
+    c.wild = {}; assert.equal(wildP.onHisPole({ ...z, creatures: new Map([['x', c]]) }, 'the-other-straw-man'), undefined, 'gone from it at night');
+    const chips = readFileSync(new URL('../src/chips.ts', import.meta.url), 'utf8');
+    assert.match(chips, /pole && seen\.length < ROOM_DRAWN\) \{ seen\.push\(pole\.templateId\); who\.push\(pole\.id\); doing\.push\("held:keep-the-post"\)/);
+  });
+  check('the under-rower stands in the lake, and no boat is said to have him in it (walked, 2026-12-24)', () => {
+    const at = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+    assert.match(at('public.ts'), /var WADES = \{ "under-rower": 0\.42 \}/); assert.match(at('public.ts'), /drop \+= wade;/);
+    assert.doesNotMatch(at('lake.ts'), /half over the side|climbs back over|comes up over the side|one foot in it/);
+  });
+  check('nobody hits you with a thing he is not drawn holding, and no words put them where they are not (walked, 2026-12-24)', () => {
+    const at = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+    assert.doesNotMatch(at('works-life.ts'), /chisel|broken oar/); assert.doesNotMatch(at('places-life.ts') + at('huntsman.ts'), /mallet|on a bough/);
+    assert.doesNotMatch(at('goodleave-life.ts'), /bed-slat/); assert.doesNotMatch(at('farms.ts'), /crouched against the wall/);
+    const sql = readFileSync(new URL('../migrations/444_what_they_carry.sql', import.meta.url), 'utf8').replace(/''/g, "'"), rooms = readFileSync(new URL('../regions/north-farms.rooms', import.meta.url), 'utf8');
+    for (const r of ['the-straw-mans-field', 'the-other-straw-man']) assert.ok(sql.includes(rooms.split('## ' + r + ' |')[1].split('\n')[1]), r);
   });
 
   function rowsOf(rig, table) { return rig.one('SELECT count(*) AS n FROM ' + table).n; }

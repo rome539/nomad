@@ -9887,6 +9887,7 @@ export const NIGHT_LIT = new Set<string>([
   // pass on night-blindness, so these four are the only lit ground on the whole
   // mountain after dark, and a light in a doorway is what you steer by.
   "the-shieling", "the-stell", "the-slabs", "the-shelter-crag",
+  "unthank-gatehouse", // the north country's one (2026-12-24)
 ]);
 // THE GATES PAINT THEIR OWN LANTERN (rome, 2026-10-28: a gate at night looked
 // torch-lit with no torch in your hand). They are lit ground above, for what you
@@ -9899,7 +9900,7 @@ export const NIGHT_LIT = new Set<string>([
 export const GATE_ROOMS = new Set<string>([
   "gate", "weeper-arch", "sally-port", "the-first-milestone", "the-timber-stack", "the-withy-hut", "the-gate-arch",
   "the-ferry-house", "the-relay-house", "the-crossing-house", "the-shieling", "the-stell", "the-slabs", "the-shelter-crag",
-  "the-village-smithy",
+  "the-village-smithy", "unthank-gatehouse",
 ]);
 export const OUTDOOR_REGIONS = new Set<string>(["out", "road", "wood", "mountain", "den", "crossing", "north"]);
 
@@ -10218,10 +10219,9 @@ export const DEN_RULES: [string, RegExp][] = [
   ["the-dens", /^/],
 ];
 // THE FIRST NEW COUNTRY OWNS ITS GROUND (2026-12-22), named room by room as the wood's is,
-// from what each room says it is (new-countries-plan.md, "Pictures"). No catch-all, so a
-// room added later and left off fails test-terrain-covers. The names that are nowhere else
-// in this file are pictures still to be drawn; the client asks for none of these until
-// `north` and `goodleave` are in public.ts BANDS_WITH_PLATES.
+// from what each room says it is. No catch-all, so a room added later and left off fails
+// test-terrain-covers. Drawn since 2026-12-24. The roofed rooms have a picture of their own
+// kind (ART_ROOMS), and the lake and the bridge a second set (ground-now.ts).
 export const NORTH_RULES: [string, RegExp][] = [
   // the six places off the road (2026-12-22), in the order of north-places.ts
   ["hunting-oaks", /^the-(stub-oak|wicket|broken-paling|road-beeches|leaning-hornbeam|two-beeches|squirrel-oak|root-step|ivy-gate|kerb-oaks|dark-hollies|crossed-boughs|harts-water|wind-thrown-oak|mossed-trunk|dyke-wood|fallen-ivy|thick-holly|worn-threshold|crossing-stones|bank-oaks|rooted-stair|black-leaves|knocked-trees|cold-dip|deer-slots|fraying-stock|damp-hollow|sunk-stream|warm-bed|stripped-logs|mouldered-rack|winter-hay|cut-bough|twisted-oak|deer-leap|leaf-bank|high-seat|fungus-log|soft-leaves|last-beeches|bramble-edge|bracken-floor|knotted-thorns|young-ashes|hazel-stools|nutting-ground|thorn-screen|badger-bank|sett|dug-roots|far-sett|stinging-oak|humming-beech)$/],
@@ -10679,6 +10679,22 @@ export const ART_ROOMS = new Set<string>([
   "the-boundary-cave", "the-boundary-cave-slope", "the-oak-cave", "the-oak-cave-crawl", "the-oak-cave-hall", "the-oak-cave-neck", "the-pile-cave", "the-ridge-cave", "the-ridge-cave-drop", "the-ridge-cave-fork", "the-ridge-cave-pocket", "the-ridge-cave-squeeze", "the-wall-cave", "the-wall-cave-passage", "the-wall-cave-turn", "the-oak-hollow", "the-road-kiln", "the-fall-shelter", "the-grave-drain", "the-blowhole", "the-drowned-chamber", "the-fallen-roof", "the-sand-crawl", "the-shingle-bank", "the-weed-gallery", "the-black-pool", "the-dead-alders", "the-holloway",
   // THE FIVE SHELTERS (2026-11-16): roofs that painted their region's open ground; an inside of their own now
   "the-carters-rest", "the-shepherds-bothy", "the-mill-loft", "the-shelter-stone", "the-charcoal-hut",
+  // ---- THE NORTH COUNTRY'S ROOFS (2026-12-24): Unthank's houses, the farms', the lodge and
+  // the lake's two, each kind with its own picture (PLATE_OF in public.ts), and the Tally
+  // Hut, which is open to the quarry and wears it.
+  "the-alehouse",
+  "the-smithless-forge", "the-bonesetters", "unthank-reeves-house", "the-wrights-shop", "the-bar-loft", "the-smiths-house",
+  "the-bakehouse",
+  "the-lamplighters-house",
+  "the-shared-house",
+  "the-hunting-lodge",
+  "the-hounds-beds",
+  "northfold-house", "nettle-house", "southfold-house", "endacre-house",
+  "northfold-barn", "nettle-barn", "the-long-barn",
+  "the-north-sty", "nettle-sty", "southfold-sty", "endacre-sty",
+  "the-boat-keepers-house",
+  "the-island-house",
+  "the-tally-hut",
 ]);
 
 // A ROOF WHOSE PICTURE IS THE GROUND OUTSIDE (rome, 2026-10-25: the Marshal's

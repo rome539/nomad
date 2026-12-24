@@ -112,27 +112,34 @@ const tie = <T>(v: T): Record<string, T> => Object.fromEntries(TIERS.map((id) =>
 
 export const LEAVE_MOVE: Record<string, string> = {
   ...lodge("Bare feet go over boards {dir}, not fast, and something is dragged after them that might be a blanket."),
-  ...tie("Soft shoes {dir}, a few steps at a time, and a rope's end trailing."),
+  ...tie("Soft shoes {dir}, a few steps at a time, and stopping at every door."),
+  "the-first-tier": "Heavy soft shoes {dir}, a few steps at a time, and a flat hand going along the wall beside them.",
   [BELLMAN]: "Somebody light goes along {dir}, and stops, and goes along.",
   [ALDERMAN]: "Nailed boots cross lead {dir}, turn, and cross back.",
 };
 export const LEAVE_STILL: Record<string, string> = {
   ...lodge("somebody standing with their weight first on one foot and then on the other"),
-  ...tie("cord being drawn through a hand, over and over, and tested"),
+  ...tie("dry fingers working, over and over, very quick, at nothing"),
+  "the-first-tier": "dry thumbs rubbing over fingers, slowly, as if there were something between them",
   [BELLMAN]: "somebody holding their breath in order to listen",
   [ALDERMAN]: "lead creaking, a little at a time, as a heavy man shifts from one boot to the other",
 };
 export const LEAVE_PRINTS: Record<string, string> = {
   ...lodge("bare feet, long in the toe, with a smear beside them where something trailed"),
-  ...tie("flat shoes tied round with cord, and the snake's track of a rope's end"),
+  ...tie("narrow flat shoes tied round with cord, a few steps to every door, and back"),
+  "the-first-tier": "broad flat shoes tied round with cord, set wide apart, and no hurry in them",
   [BELLMAN]: "small neat feet, the same few steps, worn into each other",
   [ALDERMAN]: "a heavy man's nailed boots, both heels deep",
 };
 export const LEAVE_HURT = {
   ...tie({
-    out: "gets himself out {dir}, paying cord out behind him.",
-    in_: "comes in backwards, both hands full of cord.",
+    out: "backs out {dir}, one hand low behind him, feeling the way.",
+    in_: "comes in backwards, one hand open in front of him.",
   }),
+  "the-first-tier": {
+    out: "backs out {dir}, one hand behind him feeling for the wall.",
+    in_: "comes in backwards, one hand behind him, not hurrying.",
+  },
   [BELLMAN]: {
     out: "runs {dir} with his elbows in, making for the tower.",
     in_: "comes in running, with one hand already out for a rope.",
@@ -141,17 +148,23 @@ export const LEAVE_HURT = {
 export const LEAVE_HIT: Record<string, string[]> = {
   ...lodge([
     "gets both cold hands on you and pulls",
-    "brings a bed-slat round into your side",
+    "rakes at your face with both hands",
     "leans in close, as if to tell you something, and bites",
     "strikes you with a fist like a bag of pegs",
   ]),
   ...tie([
-    "swings the knotted end and it cracks across you",
-    "gets a turn of cord round your wrist and jerks it",
+    "jabs the spike at your ribs, the way he would open a knot",
+    "gets his long fingers round your wrist and jerks it",
     "drives the iron spike he splices with into you",
     "puts a shoulder into you and shoves you at the wall",
   ]),
-  [BELLMAN]: ["hits out at you with the end of the rope", "scratches at your face to get by", "shoves you off with both hands"],
+  "the-first-tier": [
+    "gets both big hands on you and bears down",
+    "takes hold of your wrist and turns it the way a knot is turned",
+    "hits you with an open hand as hard as a plank",
+    "puts a shoulder into you and shoves you at the wall",
+  ],
+  [BELLMAN]: ["hits out at you with a fist too big for him", "scratches at your face to get by", "shoves you off with both hands"],
   [ALDERMAN]: [
     "brings the mace down on you as if it were a table",
     "swings the mace flat, and it does not slow down for you",
@@ -162,8 +175,9 @@ export const LEAVE_HIT: Record<string, string[]> = {
 };
 export const LEAVE_VITALS: Record<string, string[]> = {
   ...lodge(["gets a pillow over your face and all his weight on the pillow", "finds your throat with both thumbs"]),
-  ...tie(["gets the cord round your neck and turns his back on you to pull", "puts the splicing spike in under your ear"]),
-  [BELLMAN]: ["gets the rope round your neck and lets go of the bell"],
+  ...tie(["shuts his long fingers round your neck, and pulls them closed like a knot", "puts the splicing spike in under your ear"]),
+  "the-first-tier": ["shuts both hands round your throat and draws them tight, like a last knot", "gets his thumbs in under your jaw and presses until you stop"],
+  [BELLMAN]: ["gets both his great hands round your neck and hauls down, as he would on the bell"],
   [ALDERMAN]: ["brings the mace down on the crown of your head, and the motion is passed", "gets the shaft of the mace across your throat, and looks over your head until it is done"],
 };
 export const LEAVE_WITNESSED: Record<string, string[]> = {
@@ -176,11 +190,11 @@ export const LEAVE_WITNESSED: Record<string, string[]> = {
     "The landlord feels in his pocket for a key, and takes his hand out empty, and looks at it.",
   ],
   "door-tier": [
-    "The door-tier runs a knot back through his fingers, pulls it tight, and starts on the next.",
+    "The door-tier ties a knot in nothing, pulls it tight, and starts on the next.",
     "The door-tier tries a door that is tied already, and nods.",
   ],
   "the-first-tier": [
-    "The first tier takes a coil off his shoulder, looks at how much is left, and puts it back.",
+    "The first tier turns up his empty hands, looks at the ridges in them, and lets them hang again.",
     "The first tier stands with a hand flat on the wall, feeling whether anything is moving on the other side.",
   ],
   [BELLMAN]: [
@@ -208,7 +222,7 @@ export const LEAVE_MORPHS: Record<string, string[]> = {
 export const LEAVE_LOOKS: Record<string, string> = {
   "lodger": "He is grey, and dry, and as thin as a rake in a sack. The dust is on the bed and on the floor and on everybody else, and there is none on him, because he is up and down so often. His eyes are open. He does not look angry at being woken. He looks as if he had only just got off to sleep.",
   "the-landlord": "He has a waistcoat on over his nightshirt and a pencil behind his ear. He was let the whole row, once, and let it out again by the bed. He knows to a head how many there should be lying down at any hour, and he does not like to see one of them up by himself.",
-  "door-tier": "He has cord round his waist, cord over his shoulder, and a hank of it in his fist, and an iron spike for the knots hung from his neck by a piece of cord. His fingers never stop. He was told to see that nobody got in or out, and he has gone on seeing to it. It is not you he is looking at. It is the way you came by.",
+  "door-tier": "He has cord round his waist, cord over his shoulder, and an iron spike for the knots hung at his neck. There is nothing in his hands, and his fingers never stop. He was told to see that nobody got in or out, and he has gone on seeing to it. It is not you he is looking at. It is the way you came by.",
   "the-first-tier": "He tied the first door, his own. He is older than the rest of them and does it better: two lines, one across the other, and the knot where you would not think to look. Nobody taught him to stop, either.",
   [BELLMAN]: "A small clean man in a red and white coat, with big wrists. He leans a little to one side, and that is the side he hears with. He has a key on his belt on a loop of ribbon. He is not much of a fighter, and he knows it. He has never had to be.",
   [ALDERMAN]: "He is a heavy man gone hollow, in a black gown with fur down the front that the moth has been at, and a tall hat. He has both hands on the town's mace, and a key round his neck on a chain. There were seven of them, at first, who voted. He is the one who counted the hands.",

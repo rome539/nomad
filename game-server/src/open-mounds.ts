@@ -58,8 +58,9 @@ export async function walks(z: ZoneDO, c: Creature, now: number): Promise<void> 
   if (!m.up) {
     m.up = true;
     m.stepAt = now + STEP_MS;
-    tellRoom(z, c.roomId, `${Name(z, c)} sits up. Earth runs off him. He puts his hand flat for a moment on the thing beside him, and gets to his feet, and leaves it there.`, "Earth runs off something, close by, as it sits up. Then it gets to its feet and walks out past you.");
+    tellRoom(z, c.roomId, `${Name(z, c)} gets up on one knee. Earth runs off him. He puts his hand flat for a moment on the thing beside him, and stands, and leaves it there.`, "Earth runs off something, close by, as it gets up. Then it walks out past you.");
     z.refreshRoomCtx(c.roomId);
+    z.fxPose(c.roomId, c.templateId, "rise", c.id);
     return;
   }
   if (c.roomId !== CROSS) {

@@ -36,7 +36,7 @@ export const NEW_FOLK: Person[] = [
     day: ["the-bakers-step", BAKEHOUSE],
     doing: {
       "the-bakehouse": "leaning into the mouth of the oven with a long wooden peel",
-      "the-bakers-step": "sitting on her own step with her shoes off, floury to the elbow, eating a burnt end",
+      "the-bakers-step": "sitting on a stool on her own step with her shoes in her hand, floury to the elbow, eating a burnt end",
       "the-town-green": "behind a cloth full of loaves, and it is a good deal less full than it was",
     },
     pose: { "the-bakehouse": "work-the-peel", "the-bakers-step": "sit-shoes-off", "the-town-green": "sell-the-loaves" },
@@ -53,7 +53,7 @@ export const NEW_FOLK: Person[] = [
     day: ["the-lamplighters-house", LAMP_COURT, "the-north-lane"],
     doing: {
       "the-lamplighters-house": "trimming a wick with a pair of very small scissors",
-      "the-lamp-court": "up a ladder against the post, with the little glass door open",
+      "the-lamp-court": "reaching up to the lamp on its post, with the little glass door open",
       "the-north-lane": "pushing a hollyhock upright, and looking to see if it will stay",
       "the-town-green": "going from trestle to trestle, asking after everybody's lamps",
     },
@@ -70,12 +70,12 @@ export const NEW_FOLK: Person[] = [
     id: BOATWOMAN, name: "the boat-keeper", home: "the-boat-keepers-house", dry: "the-boat-keepers-house", dusk: "the-north-landing", stays: true,
     day: ["the-north-landing", "the-boat-keepers-house", "the-stony-point"],
     doing: {
-      "the-north-landing": "splicing a rope, sitting on the end of the jetty with her boots over the edge",
-      "the-boat-keepers-house": "at the bench in the window, scraping an oar and looking up from it",
+      "the-north-landing": "sitting on a stool at the end of the jetty, her thumbs working one past the other as if there were a rope in them",
+      "the-boat-keepers-house": "sitting at the bench in the window, scraping an oar and looking up from it",
       "the-stony-point": "standing on the last stone with a hand up to her eyes",
     },
     pose: { "the-north-landing": "splice-a-rope", "the-boat-keepers-house": "scrape-an-oar", "the-stony-point": "look-out-over-it" },
-    look: "A short, wide woman, brown as an oar, in a jersey that would stand up without her. She has tar under every nail. While you are talking to her she looks at the lake, and while you are not she looks at you.",
+    look: "A tall, rawboned woman, brown as an oar, in a long oilskin black with tar, with a grey plait down the front of it. Two iron rowlocks hang at her belt, and no oars go with them. While you are talking to her she looks at the lake, and while you are not she looks at you.",
     says: [
       "\"There's the one boat,\" says the boat-keeper. \"I don't own it. I don't row it, either, not since. I keep it.\"",
       "\"Four,\" says the boat-keeper. \"It'll take four. Everybody asks me if it'll take five. There was a day it took five.\"",
@@ -89,8 +89,8 @@ export const NEW_FOLK: Person[] = [
     doing: {
       "the-island-garden": "on his knees in the kale, weeding one row and stepping over the other",
       "the-island-landing": "scrubbing the top step with a brush and a bucket of lake",
-      "the-east-point": "sitting on a stone with room beside him",
-      "the-island-house": "at the table, on the side that is laid",
+      "the-east-point": "sitting at one end of the bench, with room left beside him",
+      "the-island-house": "sitting at the table, on the side that is laid, with a bowl in his hand",
     },
     pose: { "the-island-garden": "weed-one-row", "the-island-landing": "scrub-the-step", "the-east-point": "sit-with-room", "the-island-house": "sit-at-supper" },
     look: "A spare old man with a white beard cut straight across, by himself, with garden shears. His shirt is clean. He opens his mouth when he sees you, and closes it, and has another try, like somebody with a door that sticks.",
@@ -106,9 +106,9 @@ export const NEW_FOLK: Person[] = [
     day: ["the-skin-yard", "the-strangers-row"],
     doing: {
       "the-skin-yard": "leaning on a long pole in the farthest of the pits, turning hides over",
-      "the-strangers-row": "on the step of the last house, scraping the brown off her arms with the back of a knife",
+      "the-strangers-row": "sitting on a stool at the step of the last house, scraping the brown off her arms with the back of a knife",
       "the-town-green": "with a roll of leather over her shoulder, letting people bend the corner of it",
-      "the-alehouse": "on the bench by the window, with room left on both sides of her",
+      "the-alehouse": "sitting on a stool by the window with a mug, and room left on both sides of her",
     },
     pose: { "the-skin-yard": "turn-the-pit", "the-strangers-row": "scrape-her-arms", "the-town-green": "show-the-leather", "the-alehouse": "sit-with-a-mug" },
     look: "A tall, stooping woman, brown to the shoulder, brown as a boot, and pale above that as if she had been dipped. She has a very soft leather apron and very hard hands. She stands downwind of you without appearing to think about it.",
@@ -124,9 +124,9 @@ export const NEW_FOLK: Person[] = [
     day: ["the-carters-halt", "the-newcomers-street"],
     doing: {
       "the-carters-halt": "under his cart, on his back, talking to the axle",
-      "the-newcomers-street": "sitting on his own new doorstep with a strap across his knees, punching a hole in it",
+      "the-newcomers-street": "sitting on a stool outside his own new door with a strap across his knees, punching a hole in it",
       "the-town-green": "asking everybody with a trestle what they would send, if there were somebody to send it by",
-      "the-alehouse": "laying out the road on the table in crusts, and moving the bridge",
+      "the-alehouse": "sitting with the road laid out along his leg in crusts, moving the bridge",
     },
     pose: { "the-carters-halt": "mend-the-axle", "the-newcomers-street": "punch-the-strap", "the-town-green": "ask-the-trestles", "the-alehouse": "lay-out-the-road" },
     look: "A round, cheerful, dusty man with a whip through his belt that has never been unrolled. The knees of his breeches are leather, and so are the elbows of his coat. He looks past you to see what you are pulling, and is sorry for you.",

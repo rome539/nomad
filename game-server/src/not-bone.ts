@@ -6,7 +6,7 @@ import { HEAPER, STRAW_MAN, UNDER_ROWER } from "./works-life";
 
 /** How it goes down. {A} is its name with a capital, {n} without. */
 const FALLS: Record<string, string[]> = {
-  [CHALK_MAN]: ["{A} cracks across the middle, and is a heap of broken chalk.", "You put {n} down. He lies on his back with his hand up, and goes to lumps."],
+  [CHALK_MAN]: ["{A} cracks across the middle, and is a heap of broken chalk.", "You put {n} down. He lies on his back with one arm flung out, and goes to lumps."],
   [HEAPER]: ["{A} slumps, and goes on slumping, and is a heap of mud with roots in it.", "You knock the last of the shape out of {n}. It is only mud."],
   [STRAW_MAN]: ["{A} folds in the middle, and is a coat on the ground.", "You knock the stuffing out of {n}, and there was nothing else."],
   [UNDER_ROWER]: ["{A} lets go of everything, and the lake runs out of him and stops.", "You put {n} down. He looks up, past you, the way he always did."],

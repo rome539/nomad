@@ -708,7 +708,7 @@ export const PLACES_LOOKS: Record<string, Record<string, string>> = {
   },
   "the-straw-mans-field": {
     "coat|sack|pole":
-      "It is a good one, lined, with brass buttons to the neck, and all of them done up. The knees of the sack are muddy. The earth has been rolled right up to the pole, and there is not a mark on it. There is mud on the soles of the boots as well.",
+      "It is a good one, lined, with big black buttons to the neck, and all of them done up. The sack is muddy at the knees. The earth has been rolled right up to the pole, and there is not a mark on it. There is mud on the straw that he has for feet.",
   },
   "the-farms-cross": {
     "marks|jug|tallies":
@@ -767,8 +767,8 @@ export const PLACES_LOOKS: Record<string, Record<string, string>> = {
       "The old strips of leather that held them up are still on them. The nails are in the leather, and hold nothing. They have kept perfectly flat. The pears are small and brown and as hard as knots. It is said, on a board, that they are not ready, in two different hands.",
   },
   "the-other-straw-man": {
-    "face|turnip":
-      "It has two beans, for eyes, and has been given eyebrows, and a mouth made by a single cut that goes up a bit on the left. She was somebody in particular. The turnip has been turned. The nose is meant to face the crows and it is facing the kitchen window.",
+    "face|sack|coat":
+      "The mouth has been stitched on with black thread, very carefully, and it goes up a bit on the left. He was somebody in particular. The pole has been turned. He is meant to face the crows, and he is facing the kitchen window.",
   },
   "the-cabbage-rows": {
     "jar|lid|cabbages":
