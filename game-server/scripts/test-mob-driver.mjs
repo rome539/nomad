@@ -27,7 +27,8 @@ js = js.slice(0, js.indexOf("var anims=[], hour="));   // constants + driver onl
 const ctx = {};
 new Function("ctx", "document", js + `
   function eyeColour() {}
-  var lastMobFrame;
+  var lastMobFrame, mobWho = [];
+  ctx.who=function(v){mobWho=v};
   ctx.frame=function(frame){lastMobFrame=frame};
   ctx.poseAt=poseAt; ctx.mobBeat=mobBeat; ctx.stepAnims=stepAnims; ctx.applyState=applyState;
   ctx.ANIM=ANIM; ctx.mobActs=mobActs; ctx.SLEEP_POSES=SLEEP_POSES; ctx.STRIKE_POSES=STRIKE_POSES;
@@ -467,6 +468,16 @@ t("a bird with no takeoff drawn does not invent one", gp !== "takeoff", "pose=" 
   t("a raven comes down and fights on foot, as the words say", !foot.swoop && foot.landing === true && at(foot, "attack", ctx.ATTACK_S / 2).air === 0);
   const never = mk("eagle-owl"); ctx.set([never]); ctx.applyState(["hunt"]);
   t("one that never went up strikes from where it stands", !never.swoop && at(never, "attack", ctx.ATTACK_S / 2).air === 0);
+}
+
+// ---- two of a kind, and only one of them did it (2026-12-24) ----------------
+{
+  ctx.ANIM["_two"] = { n: 2, aspect: 1, f: { idle: 0, rise: 1 } };
+  const a = mk("_two", 0), b = mk("_two", 1); ctx.who(["one", "other"]); ctx.set([a, b]);
+  const pose = (pw) => { a.phase = b.phase = "idle"; ctx.mobBeat(null, null, null, null, null, ["_two"], "rise", null, null, null, pw); return a.phase + " " + b.phase; };
+  t("the one that got up is the one drawn getting up", pose("other") === "idle pose" && pose("one") === "pose idle");
+  t("one that is not in the picture moves nobody, and one not named moves them all", pose("gone") === "idle idle" && pose(undefined) === "pose pose");
+  ctx.who([]);
 }
 
 console.log(fail?"\n"+fail+" FAILED":"\nall pass");process.exit(fail?1:0);

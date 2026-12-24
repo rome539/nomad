@@ -94,8 +94,8 @@ A long oak table was carried up here in pieces and put together again on the ope
 > north the-cold-chimneys
 > south the-gallery-rail
 
-## the-aldermans-chair | The Alderman's Chair
-The middle of the High Floor, and the middle of the town. A great carved chair stands here by itself, bolted down, with its back to the stair. The arms are worn pale. From it there can be seen every way up and every way in, and nothing at all of the street. Four nets of knotted cord lie flat on the lead, one on each side.
+## the-aldermans-chair | The Empty Council
+The middle of the High Floor, and the middle of the town. Seven posts have been set up along one side of it. On six of them hangs a black gown with a tall hat over it, empty, and the moth has been in them. The seventh post is bare. From here there can be seen every way up and every way in, and nothing at all of the street. Four nets of knotted cord lie flat on the lead, one on each side.
 !at -8 -5
 > west the-aldermans-table
 > east the-town-chest

@@ -5306,7 +5306,7 @@ export function applyArrivals(z: ZoneDO, now: number, silent: boolean): void {
         if (!silent) z.roomFeedBands(new Set(["north"]), "Somebody under the trees tries a horn, twice, to see whether it still blows. It does.", undefined, false, "thud");
         z.refreshRoomCtx(roomId);
       } else if (tmpl.id === ALDERMAN) { // told in his own town and nowhere else
-        if (!silent) z.roomFeedBands(new Set(["goodleave"]), "Up on the High Floor somebody lets himself down into a heavy chair, and the lead creaks under it. The town is closed.", undefined, false, "thud");
+        if (!silent) z.roomFeedBands(new Set(["goodleave"]), "Up on the High Floor nailed boots walk out to the middle of the deck and stop, and the lead creaks under them. The town is closed.", undefined, false, "thud");
         z.refreshRoomCtx(roomId);
       } else if (tmpl.is_boss) {
         // What lives behind the black door has reformed — and the door knows.

@@ -713,8 +713,8 @@ const LINES = {
 },
 "the-alderman": {
   idle: "Standing upright and heavy in the long gown, the mace grounded in front of him with both hands folded on its head",
-  "keep-the-seat": "Sitting bolt upright facing the viewer squarely, thighs level, knees apart and feet flat, the mace lying across his knees with a hand on each end of it, looking down at the viewer. THE CHAIR IS NOT DRAWN: only his body in the shape of sitting, in empty space",
-  "stand-from-the-throne": "Half risen out of sitting, facing the viewer squarely, leaning forward with the knees bent, one hand pressed down on an arm of a chair that is NOT drawn, the mace taken up in the other",
+  "count-the-hands": "Standing with the mace held upright against his shoulder in one hand, the other arm stretched out level to the side with one finger pointing, his head turned along that arm, counting along a row of people who are NOT drawn",
+  "look-down-the-road": "Standing turned three-quarters away from the viewer, the mace hanging down at his side in one hand and the other hand up at the brim of the hat, his chin lifted, looking a long way off over the edge of something that is NOT drawn",
   call: "Standing with the mace held up high over his head in one hand and the other arm thrown out to the side, his mouth open, calling others in to him",
   alert: "Standing square to the viewer, chin up, the mace held across his body in one hand and the other hand raised flat at the viewer to forbid",
   swing: "The mace raised high behind his head in both hands, his back arched, wound up for the blow",
@@ -1645,7 +1645,7 @@ const REDRAW = {
   "the-black-dog": ["idle", "lie-and-watch", "nose-the-hand", "sit", "bark", "move-a", "move-b", "rest"],
   // THE NORTH ROAD AND GOODLEAVE (2026-12-22), eleven new sheets, death last. Each spare cell
   // is that creature's own odd thing. "swing" is the wind-up of the "attack" after it, as the
-  // digger's. The Alderman never walks: he sits, he stands, he calls.
+  // digger's. The Alderman never walks: he stands, he counts, he calls.
   "gaze-hound": ["idle", "watch", "alert", "rest", "feed", "move-a", "move-b", "attack", "death"],
   "the-pale-courser": ["idle", "watch", "alert", "rest", "feed", "move-a", "move-b", "attack", "death"],
   "hookman": ["idle", "look-down-the-road", "alert", "move-a", "move-b", "take-hold", "swing", "attack", "death"],
@@ -1656,7 +1656,7 @@ const REDRAW = {
   "door-tier": ["idle", "tie-the-way", "alert", "move-a", "move-b", "pay-out-the-cord", "swing", "attack", "death"],
   "the-first-tier": ["idle", "tie-the-way", "alert", "move-a", "move-b", "pay-out-the-cord", "swing", "attack", "death"],
   "the-bellman": ["idle", "listen", "ring", "alert", "move-a", "move-b", "swing", "attack", "death"],
-  "the-alderman": ["idle", "keep-the-seat", "stand-from-the-throne", "call", "alert", "swing", "attack", "sweep", "death"],
+  "the-alderman": ["idle", "count-the-hands", "look-down-the-road", "call", "alert", "swing", "attack", "sweep", "death"],
   // THE CAVE UNDER THE WOOD (mig 409, 2026-11-24): eleven new sheets, death last. HAND-BUILT
   // off the hush's, the capercaillie's and the strand thief's prompts: output/imagegen/<id>-prompt.txt.
   "cave-cougar": ["idle", "lurk", "alert", "move-a", "move-b", "attack", "feed", "rest", "death"],
@@ -1945,7 +1945,7 @@ const PENDING_DESC = {
   "door-tier": "A stooped man wound about with cord, more of it in his hands, and a spike for the knots on a string at his neck. He looks past you to the way you came in by. His fingers are already making a loop.",
   "the-first-tier": "Old, and wide in the shoulder, with a coil on each arm and the cord gone into the skin of his hands. He does not hurry over anything. The others copy the way he stands.",
   "the-bellman": "A small clean man in a red and white coat, very upright, with his head on one side. His wrists are twice too big for him. There is a key on his belt on a loop of ribbon.",
-  "the-alderman": "A heavy man gone hollow inside a black gown and a tall hat, sitting in the great chair with the town's mace across his knees. There is a key on a chain round his neck. He looks at you as he would at a hand put up out of turn.",
+  "the-alderman": "A heavy man gone hollow inside a black gown and a tall hat, standing with both hands folded on the head of the town's mace. There is a key on a chain round his neck. He looks at you as he would at a hand put up out of turn.",
   // migration 409 — the cave under the wood, new (2026-11-24)
   "cave-cougar": "A long tawny cat, lean through the flanks, with a small head and a tail as long as the rest of it, held low and still. It is down here in the dark, where a cat has no business being, and it is at home. Its eyes take your light and throw it back green.",
   "mole-hound": "A long-legged hound, grey and hairless in patches, its ribs showing, with ears spread wide and eyes too big for its head, round and dark, that take the least light there is and shine it back. It holds its head high and turned, and the head turns with every sound you make.",
@@ -2219,7 +2219,7 @@ const LAND_DEAD = {
       + "- DRY YELLOW-GREY SKIN DRAWN BACK OFF THE TEETH, the cheeks sunk to the bone, the hands whole and heavy on the mace.",
     cloth: "- A long full black gown to the ankles with a band of dark fur down each side of the front, moth-eaten to bare hide in patches, and a tall plain black hat, on his head in every cell but the last, where it lies beside him. One iron key on a chain round his neck.",
     skin: "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried out indoors in the dust of a shut town, not one decaying. He is yellow-grey and dusty. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.",
-    mood: "Affronted and certain: he has the chair, he has not called on the viewer to speak, and the motion is passed.",
+    mood: "Affronted and certain: he has the floor, he has not called on the viewer to speak, and the motion is passed.",
   },
   "twice-dead": {
     decay: "- THE SKIN IS BROWN AND HARD AS HARNESS-LEATHER, shrunk tight over every bone so the whole frame shows through it - ribs, knuckles, the line of the jaw. Nothing soft is left in it to spill.\n"
@@ -2499,7 +2499,7 @@ const CARRIES = {
   "door-tier": "HE IS WOUND ABOUT WITH CORD: thin pale hemp cord round and round his waist and over one shoulder, a hank of it in his hand. An iron spike as long as a hand hangs from a string at his neck, and is in his fist in the blow. All the cord stays SHORT AND CLOSE TO HIM: it is on his body or stretched between his own two hands, and no end of it leaves his cell or runs off to anything.",
   "the-first-tier": "HE CARRIES A HEAVY COIL OF PALE HEMP CORD ON EACH ARM, one hung from each shoulder to the elbow, the same two coils in every cell. In the skin of his hands and wrists lie old turns of cord that the flesh has closed over. All the cord stays SHORT AND CLOSE TO HIM: it is on his body or stretched between his own two hands, and no end of it leaves his cell or runs off to anything.",
   "the-bellman": "A SHORT THICK END OF BELL ROPE, no longer than his forearm, is tucked in his belt, and is in his hand only in the wind-up and the blow. One iron key hangs from his belt on a loop of ribbon, in every cell. He has no bell with him and none is drawn.",
-  "the-alderman": "HE IS ARMED WITH THE TOWN'S MACE. A ceremonial mace as long as his arm and heavy enough to kill with: a dark iron-bound shaft and a big crowned head of tarnished silver. It is in his hands in every cell and MOVES WITH THE POSE, and lies beside him in death. The same mace, the same size, in every cell. He never punches. NO CHAIR IS DRAWN IN ANY CELL, whatever the description says: the chair is part of the place, not of him.",
+  "the-alderman": "HE IS ARMED WITH THE TOWN'S MACE. A ceremonial mace as long as his arm and heavy enough to kill with: a dark iron-bound shaft and a big crowned head of tarnished silver. It is in his hands in every cell and MOVES WITH THE POSE, and lies beside him in death. The same mace, the same size, in every cell. He never punches. HE IS ON HIS FEET IN EVERY CELL BUT THE LAST: never sitting, and no chair, no post and no table is drawn in any cell.",
   "the-woodward": "HE IS ARMED WITH A FELLING AXE: a long ash haft and a broad, worn steel head. It is in his hands in every cell and MOVES WITH THE POSE - carried low at the trail at rest and on the move, taken up across the body when he has seen you, raised high overhead and brought down in the blow, swung flat at full reach in the sweep, and lying beside him in death.",
   "the-cook": "HE IS ARMED WITH HIS CLEAVER. A heavy kitchen cleaver, square-bladed, the edge pitted with rust, is in one hand in every cell and MOVES WITH THE POSE - held low at his side at rest and on the move, drawn down a sharpening steel when he hones it, wiped flat across his apron, raised above his head at the top of the swing, brought down in the blow, lying beside him in death. A long butcher's sharpening steel hangs from his apron strings in every cell except the one where he hones the blade on it. He never punches.",
   "the-sapper": "HE IS ARMED WITH HIS PICK. A short-hafted sapper's pick, heavy in the head, is in his hands in every cell and MOVES WITH THE POSE - working at nothing in front of him while he works the face, held still while he listens, swung down overhand in the blow, lying beside him in death. He never punches.",

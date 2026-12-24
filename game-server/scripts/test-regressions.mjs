@@ -9206,7 +9206,7 @@ try {
       creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r),
       roomDist: (a, b) => { const d = new Map([[a, 0]]), q = [a]; for (const r of q) { if (r === b) return d.get(r); for (const e of exits.get(r) ?? []) if (!d.has(e.to_room)) { d.set(e.to_room, d.get(r) + 1); q.push(e.to_room); } } return 999; },
       send: (_s, l) => said.push(l), roomFeed: (_r, l) => said.push(typeof l === 'string' ? l : l(s)), roomSound: () => {}, refreshRoomCtx: () => {}, markSimDirty: () => {}, noteExitsChanged: () => {}, noteCreaturesChanged: () => {}, creatureNoise: () => {},
-      reachable: () => true, outOfWorld: () => false, wearsTrait: () => false, litFor: () => true, inCombat: (p) => !!p.target, equippedItem: () => z.weapon, creatureFirstStrike: async () => { z.struck++; } };
+      fxPose: () => {}, reachable: () => true, outOfWorld: () => false, wearsTrait: () => false, litFor: () => true, inCombat: (p) => !!p.target, equippedItem: () => z.weapon, creatureFirstStrike: async () => { z.struck++; } };
     const s = { pubkey: 'p', name: 'A', roomId: 'the-high-street', hp: 60, maxHp: 60, target: null, movedAt: 0 };
     z.sessions.set('p', s);
     const put = (id, templateId, roomId, over = {}) => { const c = { id, templateId, roomId, home: roomId, hp: z.world.mobTemplates.get(templateId).max_hp, target: null, grudges: [], nextWanderAt: 0, ...over }; z.creatures.set(id, c); return c; };
@@ -9367,6 +9367,37 @@ try {
     await w.beat(now += 4000); assert.equal(w.ways(leaveLife.CHAIR), 'north', 'he does not have them up twice');
     w.z.creatures.delete('a'); leave.fell(w.z, c);
     assert.equal(w.ways(leaveLife.CHAIR), 'east,north,south,west');
+  });
+
+  check('the Alderman stands among his empty council: no chair in the room, his fight, his looks or his sheet, and the update says what the room file says (2026-12-24)', () => {
+    const at = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8'), sql = at('migrations/441_the_empty_council.sql').replaceAll("''", "'");
+    const [, name, text] = /## the-aldermans-chair \| ([^\n]+)\n([^\n]+)/.exec(at('regions/goodleave-4.rooms'));
+    assert.equal(name, 'The Empty Council'); assert.ok(sql.includes(`'${name}'`) && sql.includes(text)); assert.doesNotMatch(text, /chair|sit|seat/i);
+    assert.ok(text.endsWith(' Four nets of knotted cord lie flat on the lead, one on each side.'), 'the words that go while they are up');
+    for (const of of [leaveLife.LEAVE_STILL, leaveLife.LEAVE_VITALS, leaveLife.LEAVE_WITNESSED]) assert.doesNotMatch(JSON.stringify(of['the-alderman']), /chair|knees/);
+    const his = at('src/goodleave.ts'); assert.doesNotMatch(his.slice(his.indexOf('async function aldermanTick')), /gets? up( with|[,.`"])|behind the chair/);
+    assert.doesNotMatch(at('src/north-looks.ts').split('"the-aldermans-chair": {')[1].split('\n  },')[0], /chair/);
+    const mp = at('scripts/mob-prompt.mjs'); assert.match(mp, /"the-alderman": \["idle", "count-the-hands", "look-down-the-road", "call"/);
+    assert.match(at('src/public.ts'), /"count-the-hands",/, 'and the page knows the new one');
+  });
+  await checkAsync('Goodleave shows what it says: getting up, tying, backing out with the cord, hauling the bell and the Alderman calling are each sent with their line, and say who (2026-12-24)', async () => {
+    const at = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8'), mp = at('scripts/mob-prompt.mjs'), pub = at('src/public.ts');
+    let shown; const world = () => { const w = leaveWorld(); shown = []; w.z.fxPose = (r, id, pose, who) => { assert.equal(w.z.creatures.get(who)?.templateId, id); assert.equal(w.z.creatures.get(who).roomId, r); shown.push(who + ' ' + pose); }; return w; };
+    let now = Date.now(), w = world(); w.s.roomId = 'the-long-room'; w.put('o', 'the-landlord', 'the-long-room'); w.put('a', 'lodger', 'the-sleepers-row'); w.go('the-wall-houses', now);
+    assert.deepEqual(shown.sort(), ['a rise', 'o rise']);
+    w = world(); w.s.roomId = 'the-tanners-turn'; w.go('the-shuttered-row', now); const c = w.put('t', 'door-tier', 'the-shuttered-row');
+    await w.beat(now); assert.deepEqual(shown, ['t tie-the-way']); await w.beat(now += leave.TIE_MS); assert.equal(shown.length, 2, 'and the last knot'); await w.beat(now += 1000); assert.equal(shown.length, 2, 'and no more');
+    w = world(); const f = w.put('t', 'door-tier', 'the-shuttered-row', { fled: true, hp: 10, town: { out: true, at: 'the-tanners-turn' } }); await w.beat(now); assert.deepEqual(shown, ['t pay-out-the-cord']); void c; void f;
+    w = world(); w.s.roomId = leaveLife.BELL_ROOM; w.put('b', 'the-bellman', leaveLife.BELL_ROOM, { town: { alarm: now + 60_000 } }); await w.beat(now); assert.deepEqual(shown, ['b ring']);
+    w = world(); w.s.roomId = leaveLife.CHAIR; const ald = w.put('a', 'the-alderman', leaveLife.CHAIR, { hp: 60, target: 'p' }); w.put('m', 'door-tier', 'the-rain-butts');
+    await w.beat(now); for (let k = 0; k < 4; k++) { ald.hp -= 2; await w.beat(now += 7000); } assert.equal(shown.filter((x) => x === 'a call').length, 1, 'once for the one man there is');
+    // every pose on a Goodleave sheet is one the page can reach
+    const list = (n) => { const i = pub.indexOf('var ' + n + ' = ['); return [...pub.slice(i, pub.indexOf('];', i)).replace(/\/\/[^\n]*/g, '').matchAll(/"([^"]+)"/g)].map((m) => m[1]); };
+    const event = list('EVENT_POSES'), known = new Set(['CALM_POSES', 'WATCH_POSES', 'STRIKE_POSES', 'NOT_AN_IDLE'].flatMap(list).concat(event, 'idle', 'move-a', 'move-b'));
+    const sheets = leaveLife.TOWNSMEN.map((id) => mp.split('  "' + id + '": ["idle"')[1]?.split(']')[0] ?? ''), src = at('src/goodleave.ts');
+    for (const sh of sheets) { assert.ok(sh); for (const [, pose] of sh.matchAll(/"([^"]+)"/g)) { assert.ok(known.has(pose), pose); if (event.includes(pose)) assert.ok(src.includes('shows(z, c, "' + pose + '")'), pose + ' is sent'); } }
+    // the book puts "Standing still:" in front of it
+    assert.doesNotMatch(leaveLife.LEAVE_STILL['the-alderman'], /standing still/); assert.ok(!leaveLife.LEAVE_VITALS['the-alderman'].some((l) => /leans on it/.test(l)));
   });
 
   // THE BRIDGE, AND WORK IN UNTHANK (2026-12-22, bridge.ts, trades.ts), on the real map.

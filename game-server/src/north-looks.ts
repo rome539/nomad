@@ -429,10 +429,10 @@ export const NORTH_LOOKS: Record<string, Record<string, string>> = {
       "RESOLVED, that the gates be tied. RESOLVED, that the question be not raised again. RESOLVED, that Mister Harbin be thought never to have been present. After five there are four, and four again; the last sheet has one name to it, and it proposes, and seconds, and carries.",
   },
   "the-aldermans-chair": {
-    "arms|arm|carving|chair|bolts":
-      "There are two carved heads for the hands to rest on, dogs, or sheep. They are worn to knobs. Along the top it says NONE BUT BY. The rest was on the crosspiece, and that has gone. The bolts have been put in from underneath, by the look of it while he was sitting there.",
+    "posts|post|gowns|gown|hats|crosspiece|moth|council":
+      "Every gown has had a name sewn in at the neck in red, and every name has been unpicked. The holes are there still, and one can very nearly be read by them. The pockets are sewn shut. The bare post has a crosspiece like the others, and nothing has ever been hung on it.",
     "nets|net|cord|cords|rope|lead":
-      "They are fishing nets, for a town that has no water, and every knot has been wetted and pulled down hard. A line runs from the corners to iron rings, and from the rings to one rope behind the chair. The lead is worn bright under the rope, where it has been tried.",
+      "They are fishing nets, for a town that has no water, and every knot has been wetted and pulled down hard. A line runs from the corners to iron rings, and from the rings to one cord, which is brought in along the lead to the middle. The lead is worn bright under the cord, where it has been tried.",
   },
   "the-town-chest": {
     "stool|lid|keyhole|cage|arms|gate":
@@ -448,7 +448,7 @@ export const NORTH_LOOKS: Record<string, Record<string, string>> = {
   },
   "the-gallery-rail": {
     "hassocks|hassock|carving|rail":
-      "They have lambs worked on them, and anchors, and a ship. Groundsel is coming up through the ship. The rail has names cut in it by bored children, on the side that now faces the hill. To kneel here would be to look at the chair and at nothing else.",
+      "They have lambs worked on them, and anchors, and a ship. Groundsel is coming up through the ship. The rail has names cut in it by bored children, on the side that now faces the hill. To kneel here would be to look at the seven posts and at nothing else.",
   },
   "the-south-walk": {
     "tar|joints|joint|ridges|ridge":

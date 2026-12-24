@@ -11,7 +11,7 @@ export const TOWNSMEN = [...LODGERS, ...TIERS, BELLMAN, ALDERMAN];
 
 export const TOWN_ROOMS = new Set<string>(Object.values(GOODLEAVE_GROUND).flat());
 export const BELL_ROOM = "the-great-bell";
-export const CHAIR = "the-aldermans-chair";
+export const CHAIR = "the-aldermans-chair"; // The Empty Council, since migration 441: the id is all that is left of the chair
 export const BELL_ROUND = [BELL_ROOM, "the-ringers-stair", BELL_ROOM, "the-tower-ladder", "the-belfry-hatch", "the-tower-ladder"];
 
 // THE DEAD OF THE TOWN, room by room: how many lie there, and where. They are part of the
@@ -120,7 +120,7 @@ export const LEAVE_STILL: Record<string, string> = {
   ...lodge("somebody standing with their weight first on one foot and then on the other"),
   ...tie("cord being drawn through a hand, over and over, and tested"),
   [BELLMAN]: "somebody holding their breath in order to listen",
-  [ALDERMAN]: "a chair creaking under a man who has not got up from it for a long time",
+  [ALDERMAN]: "lead creaking, a little at a time, as a heavy man shifts from one boot to the other",
 };
 export const LEAVE_PRINTS: Record<string, string> = {
   ...lodge("bare feet, long in the toe, with a smear beside them where something trailed"),
@@ -164,7 +164,7 @@ export const LEAVE_VITALS: Record<string, string[]> = {
   ...lodge(["gets a pillow over your face and all his weight on the pillow", "finds your throat with both thumbs"]),
   ...tie(["gets the cord round your neck and turns his back on you to pull", "puts the splicing spike in under your ear"]),
   [BELLMAN]: ["gets the rope round your neck and lets go of the bell"],
-  [ALDERMAN]: ["brings the mace down on the crown of your head, and the motion is passed", "breaks your neck across the arm of the chair"],
+  [ALDERMAN]: ["brings the mace down on the crown of your head, and the motion is passed", "gets the shaft of the mace across your throat, and looks over your head until it is done"],
 };
 export const LEAVE_WITNESSED: Record<string, string[]> = {
   "lodger": [
@@ -189,7 +189,7 @@ export const LEAVE_WITNESSED: Record<string, string[]> = {
   ],
   [ALDERMAN]: [
     "The Alderman looks at the smoke over the other town, and his mouth moves.",
-    "The Alderman moves the mace from the left arm of the chair to the right, and a while later moves it back.",
+    "The Alderman counts along the empty gowns with one finger, and nods, and counts them again.",
   ],
 };
 export const LEAVE_MORPHS: Record<string, string[]> = {
@@ -211,5 +211,5 @@ export const LEAVE_LOOKS: Record<string, string> = {
   "door-tier": "He has cord round his waist, cord over his shoulder, and a hank of it in his fist, and an iron spike for the knots hung from his neck by a piece of cord. His fingers never stop. He was told to see that nobody got in or out, and he has gone on seeing to it. It is not you he is looking at. It is the way you came by.",
   "the-first-tier": "He tied the first door, his own. He is older than the rest of them and does it better: two lines, one across the other, and the knot where you would not think to look. Nobody taught him to stop, either.",
   [BELLMAN]: "A small clean man in a red and white coat, with big wrists. He leans a little to one side, and that is the side he hears with. He has a key on his belt on a loop of ribbon. He is not much of a fighter, and he knows it. He has never had to be.",
-  [ALDERMAN]: "He is a heavy man gone hollow, in a black gown with fur down the front that the moth has been at, and a tall hat. He has the town's mace across his knees, and a key round his neck on a chain. There were seven of them, at first, who voted. He is the one who counted the hands.",
+  [ALDERMAN]: "He is a heavy man gone hollow, in a black gown with fur down the front that the moth has been at, and a tall hat. He has both hands on the town's mace, and a key round his neck on a chain. There were seven of them, at first, who voted. He is the one who counted the hands.",
 };

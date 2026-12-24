@@ -17839,6 +17839,8 @@ var CALM_POSES = ["bask","listen","watch","hold-ground",
   // ground, no edge and no hole, and a body defined only by its relation to a
   // hole that is not drawn comes back floating upright in empty magenta holding
   // on to nothing. It did. The generator refuses the name now.
+  "count-the-hands",    // the Alderman, along his six empty gowns (2026-12-24)
+  "count-heads", "smooth-the-blanket", // the landlord along his row, and a lodger at a bed that is not there
   "keep-the-seat",      // ...and the forgotten king, who is only ever saluted
   // THE WOOD AND THE OPEN GROUND (2026-09-27): each of these is the work the
   // thing is doing when nobody is there - its own line in the world says so.
@@ -17910,7 +17912,9 @@ var EVENT_POSES = ["hold-the-salute", "rise", "take-hold", "lift-you-clear", "ta
                    "call-the-rats", // the rat king rearing to scream its rats out of the walls (ai.bossPhase)
                    // THE CAVE'S (cave.ts, 2026-11-24): a digger calling the others, the
                    // gulper with hold of you, the lamp-man shutting his lamp to go.
-                   "call", "hold", "shutter"];
+                   "call", "hold", "shutter",
+                   // GOODLEAVE'S (goodleave.ts, 2026-12-24): cord across a way, and the bell hauled up.
+                   "tie-the-way", "pay-out-the-cord", "ring"];
 var GAIT_HZ = 5;            // gait poses alternate this fast...
 var GAIT_HZ_SLOW = 2;       // ...except the old glutton, which lumbers
 var WINGBEAT_HZ = 4;        // and wings beat this fast...
@@ -19259,7 +19263,8 @@ function mobBeat(swung, struck, died, fed, grazed, posed, pose, one, sw, st, pw)
     // A DRAWN BEHAVIOUR, BECAUSE IT JUST HAPPENED. Only a creature drawn with
     // that pose answers. One mid-swing finishes the blow first: the grip and the
     // corroding touch arrive in the same breath as the hit that carried them.
-    else if (posed && posed.indexOf(a.id) >= 0 && pose && a.spec.f[pose] !== undefined) {
+    // Told which of its kind did it (pw), only that one: two lodgers, and one sits up.
+    else if (posed && posed.indexOf(a.id) >= 0 && pose && a.spec.f[pose] !== undefined && (!pw || mobWho.indexOf(pw) === a.slot)) {
       if (a.phase === "attack") a.thenPose = pose;
       else { a.phase = "pose"; a.t = 0; a.poseAs = pose; }
     }
