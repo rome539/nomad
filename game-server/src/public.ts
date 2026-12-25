@@ -4303,9 +4303,10 @@ var ACTION_SOUNDS = {
       VOX.ring(at, g, o);
     });
   },
-  // your own armor as you walk (2026-12-04): two strides of the armoured tread
-  platewalk: function (t, o) { armourTravel(t, o, 2, .3, "plate"); },
-  mailwalk: function (t, o) { armourTravel(t, o, 2, .3, "mail"); },
+  // your own armor as you walk (2026-12-25): straps taking the weight, and a dull knock
+  // under them. Not the wardens' tread, which was a scrape and a hiss on every stride.
+  platewalk: function (t, o) { ownArmour(t, o, 1); },
+  mailwalk: function (t, o) { ownArmour(t, o, 0); },
   impact: function (t, o) { VOX.step(t, .7, o); VOX.clicks(t + .08, { f: 850, k: 4, gap: .07, q: .8, d: .04, g: .13 }, o); },
   murmur: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 1000, d: .8, g: .3, a: .15 }, o); VOX.voc(t + .1, { w: "triangle", f: [[0, 110], [.25, 135], [.6, 85]], d: .65, fm: [[650, 1.2]], n: 1.2, g: .2, a: .08 }, o); },
   breathing: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 550, d: .85, g: .25, a: .25 }, o); },
@@ -4361,6 +4362,38 @@ var ACTION_SOUNDS = {
   },
   bell: function (t, o) { [540, 1123, 1587].forEach(function (f, i) { VOX.blip(t, f, f * 0.998, 1.8 - i * 0.3, 0.16 / (i + 1), o); }); },
   wetbell: function (t, o) { [270, 553, 791].forEach(function (f, i) { VOX.blip(t, f, f * 0.98, 1.4 - i * 0.2, 0.17 / (i + 1), o); }); },
+  // THE TOWN AT ITS WORK (2026-12-25, town-acts.ts): what each of Unthank's people, dogs and
+  // cats sounds like at what it is drawn doing. Small sounds, all of them, made by one body.
+  quill: function (t, o) { for (var i = 0; i < 5; i++) VOX.hiss(t + i * .16 + Math.random() * .05, { type: "bandpass", f: 2600 + Math.random() * 700, sw: 2100, q: 1.6, d: .07 + Math.random() * .06, g: .13, a: .012 }, o); },
+  tap: function (t, o) { for (var i = 0; i < 3; i++) VOX.clicks(t + i * .24, { f: 720, k: 1, q: 1.6, d: .04, g: .1 }, o); },
+  mug: function (t, o) { VOX.clicks(t, { f: 460, k: 1, q: 1.4, d: .06, g: .16 }, o); VOX.blip(t, 150, 100, .07, .14, o); VOX.hiss(t + .1, { type: "bandpass", f: 900, d: .1, g: .05, a: .02 }, o); },
+  scrape: function (t, o) { for (var i = 0; i < 2; i++) VOX.hiss(t + i * .85, { type: "bandpass", f: 1250, sw: 820, q: 1.3, d: .6, g: .24, a: .12 }, o); },
+  jingle: function (t, o) { for (var i = 0; i < 4; i++) VOX.keyContact(t + i * .09 + Math.random() * .04, .35, o); },
+  snip: function (t, o) { for (var i = 0; i < 3; i++) { VOX.hiss(t + i * .42, { type: "bandpass", f: 2300, sw: 3100, q: 1.4, d: .08, g: .12, a: .02 }, o); VOX.clicks(t + i * .42 + .08, { f: 2100, k: 1, q: 1.5, d: .025, g: .08 }, o); } },
+  mutter: function (t, o) { for (var i = 0; i < 5; i++) VOX.voc(t + i * .19 + Math.random() * .04, { w: "triangle", f: [[0, 125 + Math.random() * 30], [.12, 108]], d: .15, fm: [[430 + Math.random() * 280, 1.6], [1250, 1.3]], n: .3, g: .2, a: .03 }, o); },
+  cloth: function (t, o) { for (var i = 0; i < 2; i++) VOX.hiss(t + i * .5, { type: "bandpass", f: 750, sw: 1150, q: .7, d: .36, g: .18, a: .12 }, o); },
+  pot: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 520, sw: 680, q: 1.1, d: .8, g: .14, a: .2 }, o); VOX.clicks(t + .95, { f: 880, k: 2, gap: .16, q: 2.2, d: .06, g: .1 }, o); VOX.bubbles(t + .2, 4, .9, o); },
+  snore: function (t, o) { VOX.voc(t, { f: [[0, 62], [.9, 74]], d: .95, r: [24, .8], fm: [[380, 1.4], [820, 1.3]], n: .8, g: .26, a: .3 }, o); VOX.hiss(t + 1.2, { type: "bandpass", f: 620, sw: 380, d: .9, g: .12, a: .2 }, o); },
+  mallet: function (t, o) { for (var i = 0; i < 3; i++) { VOX.clicks(t + i * .5, { f: 400, k: 1, q: 1.2, d: .07, g: .32 }, o); VOX.blip(t + i * .5, 175, 85, .1, .3, o); } },
+  paces: function (t, o) { for (var i = 0; i < 4; i++) VOX.step(t + i * .42, .38, o); },
+  pads: function (t, o) { for (var i = 0; i < 5; i++) SND._burst(t + i * .17, { freq: 380, q: 1, dur: .07, gain: .45 * SCAPE_VOL, atk: .01, out: o }); },
+  brush: function (t, o) { for (var i = 0; i < 5; i++) VOX.hiss(t + i * .24, { type: "bandpass", f: i % 2 ? 1500 : 1850, q: .8, d: .18, g: .18, a: .05 }, o); },
+  strain: function (t, o) { VOX.voc(t, { f: [[0, 82], [.5, 104]], d: .55, r: [21, .9], fm: [[520, 4], [1150, 5]], g: .3, a: .1 }, o); },
+  loom: function (t, o) { for (var i = 0; i < 3; i++) { VOX.clicks(t + i * .74, { f: 1050, k: 2, gap: .06, q: 1.4, d: .04, g: .16 }, o); VOX.hiss(t + i * .74 + .1, { type: "bandpass", f: 1500, d: .18, g: .08, a: .05 }, o); VOX.step(t + i * .74 + .36, .5, o); } },
+  pour: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 1050, sw: 700, q: .7, d: 1.1, g: .16, a: .15 }, o); VOX.bubbles(t + .1, 9, 1, o); },
+  leaves: function (t, o) { for (var i = 0; i < 3; i++) VOX.hiss(t + i * .33 + Math.random() * .1, { type: "bandpass", f: 2300, sw: 1700, q: .6, d: .2, g: .1, a: .05 }, o); },
+  whet: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 2700, sw: 2300, q: 3, d: 1.5, g: .2, a: .15 }, o); VOX.hiss(t, { type: "bandpass", f: 420, q: 1, d: 1.7, g: .16, a: .2 }, o); for (var i = 0; i < 3; i++) VOX.clicks(t + .2 + i * .55, { f: 340, k: 1, q: 1.2, d: .05, g: .14 }, o); },
+  anvil: function (t, o) { for (var i = 0; i < 3; i++) { var at = t + i * .68, g = i === 2 ? .14 : .26; VOX.ring(at, g, o); [1180, 2210, 3340].forEach(function (f, j) { VOX.blip(at, f, f * .996, .5 - j * .13, g * .34 / (j + 1), o); }); } },
+  sigh: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 850, sw: 480, d: .7, g: .13, a: .2 }, o); },
+  glass: function (t, o) { VOX.voc(t, { w: "triangle", f: [[0, 1150], [.22, 1420]], d: .24, fm: [[1600, 3]], n: .2, g: .1, a: .05 }, o); VOX.blip(t + .42, 2300, 2280, .16, .07, o); },
+  pant: function (t, o) { for (var i = 0; i < 6; i++) VOX.hiss(t + i * .2, { type: "bandpass", f: i % 2 ? 1000 : 1350, d: .13, g: .15, a: .04 }, o); },
+  snuffle: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 700, d: .5, g: .14, a: .18 }, o); VOX.hiss(t + .8, { type: "bandpass", f: 520, sw: 380, d: .6, g: .12, a: .15 }, o); VOX.clicks(t + 1.3, { f: 900, k: 4, gap: .1, q: 1, d: .03, g: .04 }, o); },
+  purr: function (t, o) { for (var i = 0; i < 2; i++) VOX.voc(t + i * 1.05, { f: [[0, i ? 48 : 54], [.9, i ? 46 : 56]], d: .98, r: [25, .9], fm: [[240, 1.4], [560, 1.6]], n: .5, g: .42, a: .15 }, o); },
+  mew: function (t, o) { VOX.voc(t, { w: "triangle", f: [[0, 560], [.14, 760], [.42, 520]], d: .45, fm: [[1000, 2.5], [2200, 3]], n: .06, g: .32, a: .05 }, o); },
+  spit: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 3400, sw: 2600, q: .9, d: .5, g: .34, a: .01 }, o); },
+  slide: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 520, sw: 700, q: 1, d: .6, g: .2, a: .1 }, o); VOX.clicks(t + .66, { f: 520, k: 1, q: 1.3, d: .05, g: .1 }, o); VOX.hiss(t + 1, { type: "bandpass", f: 700, sw: 480, q: 1, d: .6, g: .18, a: .1 }, o); },
+  flap: function (t, o) { for (var i = 0; i < 2; i++) VOX.hiss(t + i * .55, { type: "lowpass", f: 900, sw: 260, q: .7, d: .22, g: .34, a: .012 }, o); },
+  bark: function (t, o) { for (var i = 0; i < 4; i++) VOICES.dog(t + i * .75, 0, o); },
   dice: function (t, o) { VOX.clicks(t, { f: 1100, k: 7, gap: 0.035, slow: 1.3, q: 1.2, d: 0.035, g: 0.09 }, o); },
   handle: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 850, q: 0.7, d: 0.3, g: 0.18, a: 0.035 }, o); VOX.blip(t + 0.18, 110, 60, 0.09, 0.12, o); },
   eat: function (t, o) { for (var i = 0; i < 3; i++) VOX.hiss(t + i * 0.14, { type: "bandpass", f: 650, q: 0.8, d: 0.09, g: 0.12, a: 0.025 }, o); },
@@ -4955,9 +4988,55 @@ function mobsCameIn(ids, rid, doing) {
   var all = mobsEl ? mobsEl.querySelectorAll('.mob[data-id="' + fresh[0] + '"]') : [];
   mobArrive(fresh, all.length ? all[all.length - 1] : null);
 }
+// THE PEOPLE OF UNTHANK, ITS DOGS AND ITS CATS are drawn and are no creatures: they have a
+// step and the noise of what they are at (town-acts.ts, POSE_SOUND: change one, change the other), and no call.
+var TOWN_SOUND = {};
+var TOWN_NOISES = {
+  quill: "write",
+  tap: "pin-the-notice turn-the-fish lean-and-watch turn-the-harmonica bend-to-the-model set-out-acorns lay-out-the-road punch-the-strap",
+  mug: "sit-with-a-mug draw-in-the-ale sit-at-supper",
+  slide: "work-the-peel",
+  flap: "shake-the-blanket",
+  scrape: "scrape-the-hide scrape-an-oar scrape-her-arms",
+  jingle: "sell-the-wire choose-a-knife oil-the-tongs hold-the-tray",
+  snip: "kneel-in-the-beds cut-the-nettles trim-the-wick",
+  mutter: "look-down-a-throat feel-a-wrist tell-him-wrong sell-the-loaves ask-after-lamps ask-the-trestles",
+  cloth: "wipe-the-table",
+  pot: "taste-the-pot ladle-it-out",
+  snore: "sit-hat-down",
+  mallet: "peg-the-trestle swing-the-mallet mend-the-axle",
+  paces: "pace-it-out",
+  brush: "brush-a-pig scrub-the-step",
+  strain: "count-the-jaws sit-at-the-table sit-with-room show-the-leather",
+  loom: "work-the-loom",
+  pour: "fill-the-bucket change-the-flowers set-the-pans turn-the-pit",
+  leaves: "up-the-ladder pick-the-grubs prop-the-flower weed-one-row hunt",
+  sigh: "watch-the-window stand-cap-in-hand sit-shoes-off splice-a-rope look-out-over-it idle",
+  whet: "grind-the-billhook",
+  anvil: "turn-a-shoe",
+  glass: "the-lamplighter:up-the-ladder",
+  pant: "lie-and-watch sit",
+  snuffle: "rest",
+  purr: "lie-in-the-sun keep-dry",
+  mew: "wait",
+  spit: "arch"
+};
+Object.keys(TOWN_NOISES).forEach(function (n) { TOWN_NOISES[n].split(" ").forEach(function (pose) { TOWN_SOUND[pose] = n; }); });
+function townNoise(id, state) {
+  if (!state || state.indexOf("as:") !== 0) return "";
+  var pose = state.slice(3).split("|")[0];
+  return TOWN_SOUND[id + ":" + pose] || TOWN_SOUND[pose] || "";
+}
+function townSteps(ids, el) {
+  var k = (mobsBefore || []).indexOf(ids[0]);
+  if (k < 0 || (mobsDoing[k] || "").indexOf("as:") !== 0) return false;
+  if (soundOn && soundFull() && actx) try { ACTION_SOUNDS[/-dog$|-cat$|tabby$/.test(ids[0]) ? "pads" : "paces"](actx.currentTime + 0.02, VOX.out(mobPan(ids[0], el))); } catch (e) {}
+  return true;
+}
 // A GROUP COMING IN is one call, from whichever of them leads, not one each.
 // el, when given, is the figure that just came in, so it is heard from there.
 function mobArrive(ids, el) {
+  if (townSteps(ids, el)) return;
   for (var i = 0; i < ids.length; i++) if (VOICE_OF[ids[i]]) { mobVoice(ids[i], 0, el); return; }
 }
 // CREATURE SOUND, on (rome, 2026-10-15). One switch for every creature, next-
@@ -5008,6 +5087,18 @@ var MOVE_STYLE_OF = {
 function armourTread(t, o, weight) {
   SND._burst(t, { type: "lowpass", freq: 560, sweep: 180, q: .7, dur: .13, gain: .48 * weight * SCAPE_VOL, atk: .003, out: o });
   SND._burst(t + .035, { type: "bandpass", freq: 970, q: .7, dur: .055, gain: .18 * weight * SCAPE_VOL, atk: .004, out: o });
+}
+// Low and short, all of it: two steps, the second softer and never quite on the beat.
+function ownArmour(t, o, plate) {
+  for (var i = 0; i < 2; i++) {
+    var at = t + i * (.5 + Math.random() * .07), k = i ? .7 : 1;
+    // leather creaking as the weight comes on to it
+    VOX.hiss(at, { type: "bandpass", f: 300, sw: 390, q: 3.2, d: .17, g: .2 * k, a: .05 }, o);
+    // plate knocking on the padding under it, or a mail coat dropping back against you
+    VOX.hiss(at + .13, { type: "lowpass", f: plate ? 250 : 180, sw: 110, q: .8, d: plate ? .11 : .15, g: (plate ? .5 : .36) * k, a: .006 }, o);
+    // one buckle
+    VOX.clicks(at + .2, { f: plate ? 760 : 980, k: 1, q: 1.6, d: .028, g: (plate ? .03 : .018) * k }, o);
+  }
 }
 function armourTravel(t, o, n, gap, kind) {
   var stride = gap * (kind === "watch" ? 2.5 : kind === "heavy" || kind === "captain" ? 2.3 : 1.95);
@@ -5199,10 +5290,12 @@ var IDLE_QUIET = /^(rest|fight|hunt|flee|aloft|reel|lurk|lurk-lit|held:(rest|lie
 function mobIdle() {
   if (!CREATURE_SOUND || !soundOn || !soundFull() || !actx || lastCombat || inGatehouseNow) return "";
   var can = anims.length
-    ? anims.filter(function (a) { return (a.phase === "idle" || !a.phase) && !a.asleep && !IDLE_QUIET.test(a.state || "") && !IDLE_SILENT[a.id] && IDLE[VOICE_OF[a.id]]; })
-    : (mobsBefore || []).filter(function (id, i) { return !IDLE_QUIET.test(mobsDoing[i] || "") && !IDLE_SILENT[id] && IDLE[VOICE_OF[id]]; }).map(function (id) { return { id: id, el: null }; });
+    ? anims.filter(function (a) { return (a.phase === "idle" || !a.phase) && !a.asleep && !IDLE_QUIET.test(a.state || "") && !IDLE_SILENT[a.id] && (IDLE[VOICE_OF[a.id]] || townNoise(a.id, a.state)); })
+    : (mobsBefore || []).map(function (id, i) { return { id: id, el: null, state: mobsDoing[i] || "" }; }).filter(function (m) { return !IDLE_QUIET.test(m.state) && !IDLE_SILENT[m.id] && (IDLE[VOICE_OF[m.id]] || townNoise(m.id, m.state)); });
   if (!can.length) return "";
   var a = can[Math.floor(Math.random() * can.length)];
+  var work = townNoise(a.id, a.state);
+  if (work) { try { ACTION_SOUNDS[work](actx.currentTime + 0.02, VOX.out(a.el ? mobPan(a.id, a.el) : 0)); } catch (e) {} return a.id; }
   try { asVoice(a.id, function () { IDLE[VOICE_OF[a.id]](actx.currentTime + 0.02, VOX.out(a.el ? mobPan(a.id, a.el) : 0)); }); } catch (e) {}
   return a.id;
 }
@@ -11865,7 +11958,7 @@ var thrKnown = localStorage.getItem("nomad_name");
 // the plates and the skies are untouched. BUMP THE ONE YOU REPLACED - and only
 // when a filename that already exists gets new content, since a new filename
 // needs no bust at all.
-var MOB_V  = "148";      // /mob/      strips and their eye layers
+var MOB_V  = "149";      // /mob/      strips and their eye layers
 var LOOT_V = "2";       // /loot/     the four floor bags and the four chests
 var BG_V   = "93";      // /room-bg/  the room plates - 91MB, the expensive one
 var SKY_V  = "76";      // /sky/      the ten skies
@@ -14783,6 +14876,7 @@ var SKY_LIFE = {
     { id: "gibbet-crow", kind: "flock", n: [3, 7], size: [0.02, 0.0375], w: 3, glide: .25 },
     { id: "scarp-raven", kind: "lone", size: [0.0275, 0.0425], w: 2, glide: .4 },
     { id: "great-gull", kind: "flock", n: [2, 5], size: [0.02, 0.035], w: 1, glide: .7 },
+    { id: "carrion-vulture", kind: "circle", size: [0.032, 0.038], w: 1, glide: .97 },
   ],
   road: [
     { id: "gibbet-crow", kind: "flock", n: [3, 7], size: [0.02, 0.0375], w: 3, glide: .25 },
@@ -17768,7 +17862,7 @@ var MOB_ANIM = {
   "the-huntsman":         { n: 8, aspect: 0.968, f: {"idle":0,"read-the-print":1,"blow-the-horn":2,"alert":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "the-grey-dog":         { n: 8, aspect: 1.079, f: {"idle":0,"lie-and-watch":1,"look-up":2,"sit":3,"bark":4,"move-a":5,"move-b":6,"rest":7} },
   "the-grey-dam":         { n: 9, aspect: 1.152, f: {"idle":0,"rest":1,"rise":2,"alert":3,"feed":4,"move-a":5,"move-b":6,"attack":7,"death":8} },
-  "the-ginger-cat":       { n: 8, aspect: 1.068, f: {"idle":0,"lie-in-the-sun":1,"wait":2,"hunt":3,"keep-dry":4,"arch":5,"move-a":6,"move-b":7} },
+  "the-ginger-cat":       { n: 8, aspect: 1.125, f: {"idle":0,"lie-in-the-sun":1,"wait":2,"hunt":3,"keep-dry":4,"arch":5,"move-a":6,"move-b":7} },
   "the-first-tier":       { n: 8, aspect: 0.957, f: {"idle":0,"tie-the-way":1,"alert":2,"move-a":3,"move-b":4,"pay-out-the-cord":5,"attack":6,"death":7} },
   "the-chalk-man":        { n: 8, aspect: 1.024, f: {"idle":0,"rise":1,"alert":2,"move-a":3,"move-b":4,"attack":5,"sweep":6,"death":7} },
   "the-carter":           { n: 9, aspect: 0.945, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"mend-the-axle":4,"punch-the-strap":5,"ask-the-trestles":6,"lay-out-the-road":7,"turn-the-back":8} },

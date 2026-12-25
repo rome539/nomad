@@ -340,14 +340,14 @@ try {
    const exit=z.world.exits.get(p.roomId).find(e=>!e.key_item&&(z.world.exits.get(e.to_room)||[]).some(b=>b.to_room===p.roomId&&!b.key_item));
    assert.ok(exit);
    p.items=[carried('rag-vest','balanced'),carried('warden-maul')];
-   for(const [roll,text]of [['balanced','The gear in your hands knocks'],['cumbersome','Your armor rings']]) {
+   for(const [roll,text]of [['balanced','The gear in your hands knocks'],['cumbersome','Your armor knocks']]) {
     p.items[0].rolledMap=world.parseTraits(roll);let heard=false;
     for(let attempt=0;attempt<64&&!heard;attempt++) {
      p.roomId=exit.room_id;p.loudSelfAt=0;now+=R.TICK_MS;
      const from=frames.length;await verbs.cmdGo(z,p,exit.dir);
      assert.equal(p.roomId,exit.to_room);
      const messages=frames.slice(from).filter(f=>f.cls==='amb'&&typeof f.text==='string');
-     assert.ok(!messages.some(f=>f.text.startsWith(roll==='balanced'?'Your armor rings':'The gear in your hands knocks')),'noise names the effective load');
+     assert.ok(!messages.some(f=>f.text.startsWith(roll==='balanced'?'Your armor knocks':'The gear in your hands knocks')),'noise names the effective load');
      heard=messages.some(f=>f.text.startsWith(text));
     }
     assert.ok(heard,'production movement emitted '+text);

@@ -1728,7 +1728,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
       session.loudSelfAt = now;
       const foot = footfall(wordsOf(session.roomId, z.regionOf(session.roomId)) as Region);
       z.send(session, loudest === "armor"
-        ? "Your armor rings as you go — that carried far."
+        ? "Your armor knocks and creaks as you go — that carried far."
         : loudest === "held"
           ? "The gear in your hands knocks and shifts as you go — that carried far."
           : loudest === "iron"
@@ -3695,6 +3695,8 @@ function heardIn(z: ZoneDO, roomId: string, cues?: ListenCue[], dir = ""): strin
           ? (iron ? "metal shifting under cloth — someone keeping still under a heavy load" : "a pack's straps creaking — someone keeping still under a heavy load")
           : "the small sounds of someone keeping still: cloth, a held breath");
   }
+  const town = unthank.heardAt(z, roomId); // the people of Unthank, at their work
+  if (town) { cues?.push({ act: town.noise, dir }); parts.push(town.words); }
   if (parts.length > 0) return parts.join("; and ");
   if (events.tideFlooded(z, roomId)) return "deep water, moving slow and heavy";
   // Marsh-light weather keeps its lie even under a pressed ear.

@@ -14,6 +14,7 @@ async function bundled(path) {
 }
 const { PAGE } = await bundled('../src/public.ts');
 const roomSound = await bundled('../src/sound.ts');
+const townActs = await bundled('../src/town-acts.ts');
 const { soundscapeOf, placeOfRow } = roomSound;
 const script = PAGE.slice(PAGE.indexOf('<script type="module">') + '<script type="module">'.length, PAGE.lastIndexOf('</script>'));
 const ast = parse(script, { ecmaVersion: 'latest', sourceType: 'module' });
@@ -288,6 +289,15 @@ check('every voice supports arrival, attack, death and its movement sound', () =
     }
   }
 });
+check('the people of Unthank make the noise of what they are drawn at, in pictures and in words (2026-12-25)', () => {
+  const { c } = fixture(), made = [];
+  assert.deepEqual({ ...c.TOWN_SOUND }, townActs.POSE_SOUND, 'the page and the server have one table');
+  for (const k of new Set([...Object.values(c.TOWN_SOUND), 'pads'])) { c.ACTION_SOUNDS[k](11, c.amaster); assert.equal(typeof c.SND[k], 'function', k); const real = c.ACTION_SOUNDS[k]; c.ACTION_SOUNDS[k] = (t, o) => { made.push(k); real(t, o); }; }
+  c.mobsCameIn(['the-smith'], 'the-anvil-yard', ['as:turn-a-shoe']); assert.deepEqual(made, []);
+  assert.equal(c.mobIdle(), 'the-smith'); assert.deepEqual(made, ['anvil']);
+  c.mobsCameIn(['the-smith', 'the-tabby'], 'the-anvil-yard', ['as:turn-a-shoe', 'as:walk']); assert.deepEqual(made, ['anvil', 'pads']);
+  c.anims = [{ id: 'the-lamplighter', phase: 'idle', state: 'as:up-the-ladder|talk:1:3.0', el: null }]; assert.equal(c.mobIdle(), 'the-lamplighter'); assert.equal(made.pop(), 'glass');
+});
 check('hollow mobs never use living human voices', () => {
   const { c } = fixture();
   for (const id of ['the-tide-warden', 'the-scaffold-hand', 'the-salt-widow', 'the-refuge-man', 'the-pilot', 'the-toll-clerk', 'the-drover', 'the-eel-cutter', 'the-bridge-mason', 'the-fowler']) assert.notEqual(c.VOICE_OF[id], 'human', id);
@@ -347,11 +357,13 @@ check('listen sends real nearby cues but sealed doors and hidden lurkers stay qu
     MOON_DOOR_KEY:'moon',TIDE_DOOR_KEY:'tide',BELL_DOOR_KEY:'bell',
     groundWord:()=> 'stone', cap:s=>s, dirPhrase:s=>s, pick:a=>a[0],
     cave: { SOUNDING_ROOM:'the-sounding-room', soundingLine:()=>'' }, // the ring's song, heard in one room only (cave.ts)
+    unthank: { heardAt:(_z,r)=>r==='forge'?{noise:'anvil',words:'a hammer rings on an anvil'}:null }, // the people at their work (unthank.ts)
     goodleave: { lies:c=>!!c.lying }, wordsOf:(_,region)=>region, // whoever lies among the dead (goodleave.ts); whose words a place borrows (north-places.ts)
   });
   vm.runInContext(listenCode,c);
   const z = { world:{exits:new Map([['here',[exit]]])}, creatures:new Map([['m',mob]]), sessions:new Map(), openDoors:new Set(), regionOf:()=> 'upper', send:(...args)=>sent.push(args) };
   c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4][0].mob,'the-bridge-mason'); assert.equal(sent.at(-1)[4][0].dir,'east');
+  exit.to_room='forge'; c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4][0].act,'anvil'); assert.match(sent.at(-1)[1],/a hammer rings on an anvil/); exit.to_room='there';
   exit.key_item='locked'; c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4].length,0);
   delete exit.key_item; mob.lying=true; c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4].length,0,'lying among the dead'); delete mob.lying;
   mob.templateId='pale-stalker'; mob.hidden=true; c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4].length,0);

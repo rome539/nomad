@@ -125,6 +125,7 @@ import * as works from "./works";
 import * as country from "./country";
 import * as jobs from "./jobs";
 import * as wanderer from "./wanderer";
+import type { TownNoise } from "./town-acts";
 import * as unthank from "./unthank";
 import * as trades from "./trades";
 import * as bridge from "./bridge";
@@ -10587,7 +10588,7 @@ export class ZoneDO implements DurableObject {
   // fortress this way, 2026-12-14). Without it, sound carries as it always has.
   // This is player hearing only: creatures hear through creatureNoise, never here.
   public roomSound(sourceRoomId: string, template: string, excludeRoomId?: string, cls?: string, loud = false,
-    snd?: { mob?: string; act: "echo" | "pipe" | "idle" | "footstep" | "rustle" | "wings" | "bigwings" | "metal" | "impact" | "murmur" | "scream" | "move" | "flee" | "feed" | "fight" | "clash" | "call" | "keys" | "whistle" | "harmonica" | "bell" | "wetbell" | "rubble" | "stoneshift" | "scurry" | "cough" },
+    snd?: { mob?: string; act: "echo" | "pipe" | "idle" | "footstep" | "rustle" | "wings" | "bigwings" | "metal" | "impact" | "murmur" | "scream" | "move" | "flee" | "feed" | "fight" | "clash" | "call" | "keys" | "whistle" | "harmonica" | "bell" | "wetbell" | "rubble" | "stoneshift" | "scurry" | "cough" | TownNoise },
     opts?: { heardIn?: (roomId: string) => boolean }): void {
     const world = this.world;
     if (!world) return;

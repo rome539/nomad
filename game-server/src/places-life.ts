@@ -29,6 +29,8 @@ export interface Wild {
   extra?: boolean;    // ...and one who is only there for that night
   squat?: boolean;    // a reiver or a straw man living in a farm that is lost (steading.ts): no row of the world's spawns is his
   side?: "nomad";     // a hookman at the bridge who is a nomad's man and not the Bridge-Holder's (bridge-hold.ts)
+  to?: string;        // the soft ground a slough is dragging itself to (slough.ts)
+  lain?: number;      // ...and since when it has lain where it is
   gone?: boolean;     // a pig carried off; a reiver away for the night; a straw man on his pole by day; the Chalk Man lying on his hill
 }
 

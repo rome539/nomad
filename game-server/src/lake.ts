@@ -2,7 +2,8 @@
 //   ducks       one raft of them. Noise, and they all go up together, and the whole lake
 //               knows where from
 //   sloughs     lie buried in the mud with their eyes out. Stand by one and the tongue has you,
-//               and it pulls. An edge cuts you loose. Go by on your toes and it does not know
+//               and it pulls. An edge cuts you loose. Go by on your toes and it does not know.
+//               They hunt what lives on the shore, and move along it at night (slough.ts)
 //   heapers     while their dam stands the low path under it is drowned, and the water behind
 //               it can be fished. Pull it down and the path is dry until they have mended it
 //   under-rower walks the bed of the lake beneath the boat. Takes the keel in his hand, and it
@@ -19,7 +20,8 @@ import { boat } from "./boat";
 import { CREATURE_HEAL_PER_MIN } from "./zone-data";
 import { swallowedWater } from "./cough";
 import { iced, icedAt } from "./lake-ice";
-import { DAM, DAM_DROWNS, DUCK, DUCK_PLACES, HEAPER, LAKE_COUNTRY, LAKE_ROOMS, MUD, SLOUGH, UNDER_ROWER, WET_PONY } from "./works-life";
+import * as slough from "./slough";
+import { DAM, DAM_DROWNS, DUCK, DUCK_PLACES, HEAPER, LAKE_COUNTRY, LAKE_ROOMS, MUD, MUD_LIES, SLOUGH, UNDER_ROWER, WET_PONY } from "./works-life";
 import { fightIn, free, kin, letGo, mind, Name, offMap, onMap, people, rush, stepNear, tellRoom, turnOn, waysOut } from "./wild-step";
 
 const OFF = Number.MAX_SAFE_INTEGER;
@@ -219,7 +221,7 @@ export async function reachesIn(z: ZoneDO, s: Session, now = Date.now()): Promis
 
 // ---- what has hold of you, and is going somewhere with it ---------------------------------------------
 const IN_MS = 5_000;
-type Haul = { words: string[]; goes: [string, string]; share: number; under: (dmg: number) => string; done?: (s: Session) => void };
+type Haul = { words: string[]; goes: [string, string]; share: number; under: (dmg: number) => string; done?: (s: Session) => void; eats?: () => void };
 const hauling = new WeakMap<Creature, { deep: number; at: number }>();
 const held = (z: ZoneDO, c: Creature): Session | undefined => { for (const s of z.sessions.values()) if (s.seizedBy === c.id && s.roomId === c.roomId) return s; return undefined; };
 /** A step further in, each few seconds; and once you are in, it costs you. */
@@ -236,7 +238,7 @@ async function haul(z: ZoneDO, c: Creature, s: Session, now: number, h: Haul): P
   }
   const dmg = Math.max(1, Math.round(s.maxHp * h.share));
   s.hp -= dmg;
-  if (s.hp <= 0) { s.seizedBy = undefined; await z.onPlayerDeath(s, z.world!.mobTemplates.get(c.templateId)!); return; }
+  if (s.hp <= 0) { s.seizedBy = undefined; h.eats?.(); await z.onPlayerDeath(s, z.world!.mobTemplates.get(c.templateId)!); return; }
   z.send(s, `${h.under(dmg)} [${hpLabel(s.hp, s.maxHp)}]`, "dmgin big");
   h.done?.(s);
   z.sendStatus(s);
@@ -252,29 +254,32 @@ const TONGUE: Haul = {
 async function sloughTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   const m = mind(c);
   if (c.aloft !== undefined) { // in the mud, with its eyes out
+    const from = mended.get(c);
     mends(z, c, now);
-    if (iced(z) || now < (m.stepAt ?? 0) || allCrouched(z, c.roomId)) return;
-    const s = people(z, c.roomId).find((p) => now - (p.movedAt ?? 0) >= STILL_MS && !p.seizedBy);
-    if (!s) return;
+    if (slough.hungers(z, c, from, now)) return; // starved
+    if (iced(z) || now < (m.stepAt ?? 0)) return;
+    const s = allCrouched(z, c.roomId) ? undefined : people(z, c.roomId).find((p) => now - (p.movedAt ?? 0) >= STILL_MS && !p.seizedBy);
+    if (!s) { if (await slough.gulps(z, c, now) || await slough.leaves(z, c, now)) mended.delete(c); return; }
     onMap(z, c);
     mended.delete(c);
     c.wild = { up: true, until: now + SINKS_MS };
-    return tongue(z, c, s, now);
+    tongue(z, c, s, now);
+    return slough.scatter(z, c, now);
   }
-  if (!m.up) { c.wild = {}; return offMap(z, c); } // where it lives
+  if (!m.up) return slough.settles(z, c, now, 0); // where it lives
   const s = held(z, c);
-  if (s) { m.until = now + SINKS_MS; m.stepAt = now + TONGUE_AGAIN_MS; return haul(z, c, s, now, TONGUE); }
+  if (s) { m.until = now + SINKS_MS; m.stepAt = now + TONGUE_AGAIN_MS; return haul(z, c, s, now, { ...TONGUE, eats: () => slough.fed(c) }); }
   hauling.delete(c);
   const v = c.target ? z.sessions.get(c.target) : undefined;
   if (v && v.roomId === c.roomId && v.hp > 0) {
     m.until = now + SINKS_MS;
-    if (now >= (m.stepAt ?? 0) && !c.stunned && !v.seizedBy) tongue(z, c, v, now, true);
+    if (now >= (m.stepAt ?? 0) && !c.stunned && !v.seizedBy && MUD.has(c.roomId)) tongue(z, c, v, now, true); // no mud, nothing to pull you into
     return;
   }
+  if (await slough.drags(z, c, now)) return;
   if (now < (m.until ?? 0)) return;
   tellRoom(z, c.roomId, "The slough settles, and goes on settling, and the mud shuts over its back. After a while there are two eyes.", "Mud shuts over something, close by, slowly, and there is one big bubble.");
-  c.wild = { stepAt: now + STILL_MS };
-  offMap(z, c);
+  slough.settles(z, c, now, STILL_MS);
 }
 /** One is lying here, in the mud. */
 const buried = (z: ZoneDO, room: string): boolean => MUD.has(room) && kin(z, SLOUGH).some((c) => c.roomId === room && c.aloft !== undefined);
@@ -286,7 +291,7 @@ function tongue(z: ZoneDO, c: Creature, s: Session, now: number, again = false):
   mind(c).stepAt = now + TONGUE_AGAIN_MS;
   hauling.set(c, { deep: 0, at: now + IN_MS });
   const shown = (): void => z.fxPose(c.roomId, c.templateId, "hold", c.id); // after the room is sent with it up
-  if (again) return turnOn(z, c, s, "The slough's mouth opens, all the way round, and the tongue comes out of it again and has you by the waist. (break free: keep fighting)", `The tongue takes ${s.name} round the waist.`, "Something wet, as thick as your leg, goes round your waist again, and stays there. (break free: keep fighting)"), shown();
+  if (again) return turnOn(z, c, s, "The slough's mouth opens, all the way round, and the tongue comes out of it and has you by the waist. (break free: keep fighting)", `The tongue takes ${s.name} round the waist.`, "Something wet, as thick as your leg, goes round your waist, and stays there. (break free: keep fighting)"), shown();
   turnOn(z, c, s, "The mud opens in front of you like a trap door, and a tongue comes out of it as thick as your leg, goes round your waist, and stays there. (break free: keep fighting)", `A tongue comes out of the mud and takes ${s.name} round the waist.`, "The ground opens in front of you, and something wet, as thick as your leg, goes round your waist, and stays there. (break free: keep fighting)");
   shown();
 }
@@ -361,7 +366,7 @@ export function lookLines(z: ZoneDO, room: string): string[] {
     if (iced(z)) return ["A man goes by under the ice, at a walk, a long way down, with his face turned up. He does not stop."];
     return [p.wild?.has ? "There is a white hand on the edge of the lowest board, with four fingers showing." : "Somebody is walking about on the bottom of the lake, a long way down, with his face turned up."];
   }
-  if (!iced(z) && buried(z, room)) return ["Out in the mud two wet round things stand up side by side, a foot apart. One of them shuts, and opens."];
+  if (!iced(z) && buried(z, room)) return [`${MUD_LIES[room] ?? "Out in the mud"} two wet round things stand up side by side, a foot apart. One of them shuts, and opens.`];
   if (!damThere(z)) return [];
   const d = dam(z);
   if (room === DAM) return d.open ? ["There is a gap torn in the middle of the dam, and the lake is pouring out by it."] : ["The lake is brim full behind the dam, brown and deep and quite still."];
@@ -383,6 +388,6 @@ export function tell(z: ZoneDO, c: Creature): string | null {
   if (c.templateId === WET_PONY) { const s = held(z, c); return s ? `walking into the lake, with ${s.name} fast to its neck` : c.target ? null : "standing by itself with the water running out of its mane"; }
   if (c.templateId === HEAPER && dam(z).open && c.roomId === DAM && !c.target) return "packing mud into the gap with both arms";
   if (c.templateId === UNDER_ROWER) return c.target ? null : "up to his waist in the lake, with both hands on the side of the boat";
-  if (c.templateId === SLOUGH) { const s = held(z, c); return s ? `up out of the mud to its elbows, with its tongue round ${s.name}` : "up out of the mud to its elbows"; }
+  if (c.templateId === SLOUGH) { const s = held(z, c); return s ? `up out of the mud to its elbows, with its tongue round ${s.name}` : c.wild?.to || !MUD.has(c.roomId) ? c.target ? null : "dragging itself along on its belly" : c.wild?.has && !c.target ? "up out of the mud to its elbows, swallowing" : "up out of the mud to its elbows"; }
   return null;
 }

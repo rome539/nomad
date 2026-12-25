@@ -38,6 +38,7 @@ import * as ratking from "./ratking";
 import { MOUNTAIN_QUARTER_ROOMS } from "./detail";
 import { settlesOn, GROUND_OF } from "./mountain-ground";
 import * as beasts from "./beasts";
+import { toTheDead } from "./to-the-dead";
 import { cap, isNight, isFullMoon, isBloodMoon, fullMoonTonight, morphOf } from "./zone-util";
 import * as events from "./events";
 import * as styles from "./styles";
@@ -1774,14 +1775,17 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       // A BEAR GOES OUT TO FEED (forageErrand) before it goes after prey: its
       // food is ground it knows, not an animal that might not be there.
       // A HUNGRY PACK closes on its quarry (groups.packQuarry), all the way into its room.
-      const quarry = creature.wateringTo ? undefined : groups.packQuarry(z, creature, now);
+      // A HUNGRY DOG OR FOX GOES TO THE DEAD FIRST (to-the-dead.ts), its pack with it.
+      const dead = creature.wateringTo ? undefined : toTheDead(z, creature, now);
+      if (dead === creature.roomId) return;
+      const quarry = dead || creature.wateringTo ? undefined : groups.packQuarry(z, creature, now);
       if (quarry === creature.roomId) return; // there: it stays with the pack's kill
       // THE LION STALKS WHEN HUNGRY (rome, 2026-11-12): it closes on the nearest
       // meal on its ground, and stays when it is there.
-      const stalk = quarry || creature.wateringTo ? undefined : (lionStalks(z, creature) ?? hunterStalks(z, creature, now));
+      const stalk = dead || quarry || creature.wateringTo ? undefined : (lionStalks(z, creature) ?? hunterStalks(z, creature, now));
       if (stalk === creature.roomId) return;
       // THE FOLLOWER WALKS TO THE DEAD (BODY_ERRANDS), and stays on the body to eat.
-      const carrion = quarry || stalk || creature.wateringTo ? undefined : bodyErrand(z, creature);
+      const carrion = dead ?? (quarry || stalk || creature.wateringTo ? undefined : bodyErrand(z, creature));
       if (carrion === creature.roomId) return;
       // A bird down from the sky walks the ground round where it landed (flight.ts).
       const landed = creature.awayUntil !== undefined && creature.aloft === undefined ? creature.awayAt : undefined;
@@ -2970,7 +2974,7 @@ function spined(z: ZoneDO, creature: Creature, tmpl: MobTemplate, victim: Creatu
   // (emergent loot to recover), a corpse trace feeds the scavengers, and
   // migration refills it like any other death.
   // `unmarked`: nothing touched it (it starved), and the body reads that way.
-export function preyFalls(z: ZoneDO, victim: Creature, vt: MobTemplate, by?: string, at = Date.now(), unmarked = false): void {
+export function preyFalls(z: ZoneDO, victim: Creature, vt: MobTemplate, by?: string, at = Date.now(), unmarked = false, whole = false): void { // whole: swallowed, and no body (slough.ts)
     if (by) beasts.noteKill(z, victim, by);
     releaseHold(z, victim); // it may have had something by the throat itself
     for (const s of z.sessions.values()) {
@@ -2987,8 +2991,8 @@ export function preyFalls(z: ZoneDO, victim: Creature, vt: MobTemplate, by?: str
       z.ground.set(victim.roomId, [...(z.ground.get(victim.roomId) ?? []), ...spoils]);
       for (const id of spoils) z.stampFresh(victim.roomId, id); // a fresh kill site stays hot a while
     }
-    z.addTrace(victim.roomId, { kind: HOLLOW.has(victim.templateId) ? "remains" : "blood", at, label: vt.name, prey: victim.templateId, ...(unmarked ? { sick: true } : {}), ...(victim.traits?.length ? { traits: [...victim.traits] } : {}) });
-    z.fxDied(victim.roomId, victim.templateId);
+    if (!whole) z.addTrace(victim.roomId, { kind: HOLLOW.has(victim.templateId) ? "remains" : "blood", at, label: vt.name, prey: victim.templateId, ...(unmarked ? { sick: true } : {}), ...(victim.traits?.length ? { traits: [...victim.traits] } : {}) });
+    if (!whole) z.fxDied(victim.roomId, victim.templateId);
     offTheBody(z, victim, at); // killed at a meal: what it had not eaten goes back on the body (B57)
     z.creatures.delete(victim.id);
     z.noteCreaturesChanged(); // eaten between beats: nothing may still find it in the room
@@ -6125,6 +6129,7 @@ export function digest(z: ZoneDO, c: Creature, now: number): void {
 /** A body something can still eat from: one picked clean and only being finished is not. */
 /** The share a killer left on its own kill (KILL_LEFT_SHARE): not for it or its pack to eat as carrion. */
 export function killersShare(t: Trace, c: Creature): boolean {
+  if ((c.hunger ?? 0) >= STARVING_AT) return false; // starving, it goes back to what it left (2026-12-25)
   return !!t.ateAsKiller && (t.ateAsKiller.includes(c.id) || (!!c.group && t.ateAsKiller.includes(c.group)));
 }
 /** A body THIS animal may eat: meat on it, and not the share it left as the killer.
@@ -6196,7 +6201,7 @@ function clearEaten(z: ZoneDO, b: MealBody | undefined): void {
 // them or acted on it, so they stood "restless with hunger" for nothing.
 const NEVER_FED = new Set(["the-great-crab", "the-great-devil-crab", "the-gaunt", "the-chainman", "fever-rat",
   "the-grey-dam", // her hounds bring it to her (downs.ts)
-  ...FED_APART, // the slough, the wet pony and the reivers (works-life.ts)
+  ...FED_APART, // the wet pony and the reivers (works-life.ts)
 ]);
 
 export function hungers(templateId: string): boolean {

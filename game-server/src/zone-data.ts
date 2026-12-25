@@ -28,7 +28,7 @@ import {
   WILD_HIT, WILD_VITALS, WILD_WITNESSED, WILD_MORPHS,
 } from "./places-life";
 import * as lakeWords from "./lake-words";
-import { CANDLE_EATER, DUCK, FARM_ROOMS, LAKE_ROOMS, PIG, REIVER, SLOUGH, WET_PONY, WORKS_ANIMALS, WORKS_FORAGE } from "./works-life";
+import { CANDLE_EATER, DUCK, FARM_ROOMS, LAKE_ROOMS, PIG, REIVER, SLOUGH, SLOUGH_HUNGER, WET_PONY, WORKS_ANIMALS, WORKS_FORAGE } from "./works-life";
 import { WOOD_ROOM_AMBIENCE, WOOD_DARK, EAST_ROOM_AMBIENCE, CROSSING_ROOM_AMBIENCE, OUT_ROOM_AMBIENCE } from "./detail";
 
 
@@ -3554,6 +3554,8 @@ export const VERMIN = new Set([
   // prey map (PREYS_ON): the hunt is what they do on a good day, the carcass in
   // the ditch is what carries them through a bad one.
   "masterless-dog", "lead-dog"]);
+/** ...and the ones of them that walk to it, hungry (to-the-dead.ts). */
+export const DEAD_WALKERS = new Set(["masterless-dog", "lead-dog", "hill-fox", "the-raiding-fox"]);
 // THE NOSE (rome, 2026-07-17): a scavenger with nothing better to do drifts
 // toward fresh blood next door — a drip trail (a wounded thing that walked
 // through) or a kill's pool. Odds-gated so it's a drift, not a magnet; the
@@ -8625,7 +8627,8 @@ export const DRAKE_HUNGER_MULT = 0.35;
 // sat near full everywhere. On the ordinary clock the crawler is hungry 1h40
 // after a kill and eats far more than the rats can breed back, so the rats get
 // scarce in the deep and a crawler that finds none turns on whoever is there.
-export const SLOW_EATERS: Record<string, number> = {};
+// The slough is the exception: it lies in mud, and moves once a night if at all (slough.ts).
+export const SLOW_EATERS: Record<string, number> = { [SLOUGH]: SLOUGH_HUNGER };
 // WHAT EACH GROUND SEES WHEN IT GOES OVER. Sky only — a wanderer under a roof
 // or in a cave sees nothing, which is the same test the weather already uses
 // (OUTDOOR_ROOMS), and is why a thing this size can cross the world unseen by

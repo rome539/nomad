@@ -142,39 +142,39 @@ export const NEW_IDS = new Set(NEW_FOLK.map((p) => p.id));
 
 // ---- the cats ----------------------------------------------------------------------------------
 export type CatFrame = "lie-in-the-sun" | "wait" | "hunt" | "keep-dry" | "arch" | "walk";
-export interface Cat { id: string; name: string; day: string; dusk: string; night: string; wet: string; look: string; at: Record<CatFrame, string>; pat: string }
+export interface Cat { id: string; name: string; day: string; dusk: string; night: string; wet: string; look: string; at: Record<CatFrame, string>; pat: string; arch?: string }
 export const CATS: Cat[] = [
   { id: "the-ginger-cat", name: "the ginger cat", day: "the-cats-wall", dusk: "the-bakers-step", night: "the-linen-lines", wet: BAKEHOUSE,
     look: "A ginger tom the size of a loaf tin, with a torn ear and a neck as wide as his head.", at: {
-      "lie-in-the-sun": "He is lying along the top of the wall with all four feet hanging down. One eye opens, as far as it needs to.",
+      "lie-in-the-sun": "He is flat out at the foot of the wall with his chin on his paws, both eyes shut, taking up as much of the ground as there is of him.",
       wait: "He is sitting on the warmest part of the step, facing the door, being no trouble.",
       hunt: "He is flat on the ground, and only the end of his tail is moving.",
       "keep-dry": "He is in front of the oven with his back to you.",
-      arch: "He is up on something, twice his size, and all of it is pointing one way.",
+      arch: "He is on the ends of his toes, twice his size, and all of it is pointing one way.",
       walk: "He is going somewhere, and would rather it were not remarked on." },
     pat: "The ginger cat allows it for exactly as long as he had been going to, and then takes your hand in his teeth, quite gently, and puts it back where it was." },
   { id: "the-tabby", name: "the tabby", day: "the-cats-wall", dusk: "the-strangers-row", night: "the-timber-lane", wet: "the-smiths-house",
     look: "A small striped cat, all corners, with a white chin and a rat's worth of scars.", at: {
-      "lie-in-the-sun": "She is wound up as tight as a snail on the end of the coping, asleep, with her claws out.",
+      "lie-in-the-sun": "She is wound up as tight as a snail at the end of the wall, asleep, with her claws out.",
       wait: "She goes along the row of doors, and sits down at each of the five for the same length of time.",
       hunt: "She is looking at a hole in the bottom of a wall. She has been looking at it for some time, and is going to go on.",
-      "keep-dry": "She is on the bed in the front room, in the exact middle of it.",
-      arch: "She is up on the nearest high thing, making a noise like a kettle.",
+      "keep-dry": "She is on the floor of the front room, in the exact middle of it.",
+      arch: "She has her back to the wall, making a noise like a kettle.",
       walk: "She goes along the foot of the wall as if she had been drawn there." },
     pat: "The tabby goes stiff all over with surprise. Then she puts the top of her head into your palm and pushes, hard, and is off." },
-  { id: "the-white-cat", name: "the white cat", day: "the-cats-wall", dusk: LAMP_COURT, night: "the-cabbage-ends", wet: "the-lamplighters-house",
+  { id: "the-white-cat", name: "the white cat", arch: "up on her toes with her tail in the air, looking round to see why", day: "the-cats-wall", dusk: LAMP_COURT, night: "the-cabbage-ends", wet: "the-lamplighters-house",
     look: "An old white cat, gone yellow at the edges, stone deaf, with one blue eye and one green.", at: {
       "lie-in-the-sun": "She is asleep sitting up. You could drop a pan beside her.",
       wait: "She is at the foot of the lamp post, looking up at the lamp, or at what comes to it.",
       hunt: "She is sitting among the cabbages, very white, in plain sight of everything, and has caught something all the same.",
-      "keep-dry": "She is on a shelf between two lamps, and has not touched either.",
-      arch: "She has not heard a thing. She has seen the others go, and gone up after them, and she is looking about for what it was.",
+      "keep-dry": "She is sitting between two lamps, and has not touched either.",
+      arch: "She has not heard a thing. She has seen the others jump up, and has got up too, tail in the air, and she is looking the wrong way for what it was.",
       walk: "She comes along the middle of the lane, because nothing has ever been behind her that she knew of." },
     pat: "The white cat did not hear you come. She looks at your hand, and then up your arm to see who is at the end of it, and starts to purr, much too loudly." },
 ];
 export const CAT_DOING: Record<CatFrame, string> = {
-  "lie-in-the-sun": "asleep on the top of the wall", wait: "sitting very upright, waiting for something", hunt: "keeping perfectly still",
-  "keep-dry": "in out of the wet, as if it lived here", arch: "up out of reach, with its back arched", walk: "going by, close to the wall",
+  "lie-in-the-sun": "asleep on the ground, in under the wall", wait: "sitting very upright, waiting for something", hunt: "keeping perfectly still",
+  "keep-dry": "in out of the wet, as if it lived here", arch: "up on its toes, with its back arched", walk: "going by, close to the wall",
 };
 /** What brings a cat over. */
 export const RAW_FISH = new Set(["river-trout", "lake-char", "pale-eel", "marrow-lamprey", "cave-fish"]);

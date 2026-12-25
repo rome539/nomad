@@ -13,7 +13,7 @@ type Group = { min: number; max: number; lone: number; near?: number };
 
 export const NORTH_ROAMERS = new Set([
   "mountain-hare", "roe-deer", "rat", "red-hind", "feral-goat", "wild-boar", "water-vole", "oystercatcher",
-  "grey-wolf", "hill-fox", "tawny-owl", "gaze-hound", "masterless-dog", "scarp-raven", "marsh-hound", "otter", "fen-viper",
+  "grey-wolf", "hill-fox", "tawny-owl", "gaze-hound", "masterless-dog", "scarp-raven", "carrion-vulture", "marsh-hound", "otter", "fen-viper",
   ...PLACES_ROAMERS, // the hunting forest and the downs (places-life.ts)
 ]);
 export const NORTH_GROUPS = new Map<string, Group>([
@@ -47,6 +47,7 @@ export const NORTH_SETTLES = new Map<string, string[]>([
   ["gaze-hound", ["green", "lair"]],
   ["masterless-dog", ["green", "lane", "thicket"]],
   ["scarp-raven", ["crag", "perch"]],
+  ["carrion-vulture", ["crag", "downs", "heath"]], // open ground it can get up off; the crags alone leave half the country out of its reach
   ["marsh-hound", ["wet", "reed", "earth", "dune"]],
   ["otter", ["water"]],
   ["fen-viper", ["wet", "reed", "dune"]],

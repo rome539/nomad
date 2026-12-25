@@ -29,7 +29,12 @@ export const QUARRYMEN = [...HAULERS, BENCH_MAN, QUARRY_MASTER];
 export const WORKS_ANIMALS = [PIG, DUCK];
 export const WORKS_ALL = [...WORKS_ANIMALS, SLOUGH, CANDLE_EATER, HEAPER, UNDER_ROWER, WET_PONY, REIVER, STRAW_MAN, ...QUARRYMEN];
 /** Once in a long while, on nothing, or on somebody else's pig: not by anything the world counts. */
-export const FED_APART = [SLOUGH, WET_PONY, REIVER];
+export const FED_APART = [WET_PONY, REIVER];
+/** What a slough takes from the mud, whole (slough.ts). It is on nobody's list of hunters: it does not go after
+ *  anything, so none of what a hunter does (stalking, chasing, coming at a camp) is for it. */
+export const SLOUGH_EATS = new Set([DUCK, "water-vole", "rat", "fleet-rat", "otter", "grey-heron", "bittern", "oystercatcher"]);
+/** ...and how fast it gets hungry, against everything else: a meal most of a day. */
+export const SLOUGH_HUNGER = 0.15;
 // EACH FEEDS ON ITS OWN GROUND (living-regions.md, rule 3), by the kind of ground a room is
 // (zone-data OWN_FORAGE_GROUNDS). The ducks graze the weed and the shore as any grazer does.
 export const WORKS_FORAGE: Record<string, Set<string>> = {
@@ -48,8 +53,13 @@ export const SWIMS = new Set([DUCK, HEAPER, WET_PONY, UNDER_ROWER, "otter", "gre
 export const STIES = ["the-north-sty", "nettle-sty", "southfold-sty", "endacre-sty"];
 export const RICK_YARD = "the-rick-yard";
 export const FARM_DOORS = ["the-track-gate", "the-drove-stile"];
-/** Mud deep enough to lie in. */
-export const MUD = new Set(["the-soft-flats", "the-reeded-bay", "the-mud-flats"]);
+/** Ground soft enough to lie in, by the rooms' own words. */
+export const MUD = new Set(["the-soft-flats", "the-reeded-bay", "the-mud-flats", "the-moss-shore", "the-flat-shore", "the-low-shore", "the-duck-bay", "the-wet-meadow"]);
+/** ...and where in it the eyes are, when it is not plain mud. */
+export const MUD_LIES: Record<string, string> = {
+  "the-reeded-bay": "In the mud under the reeds", "the-moss-shore": "Out in the wet moss", "the-low-shore": "In one of the round holes full of water",
+  "the-duck-bay": "In the paddled mud at the edge", "the-wet-meadow": "Down in the wet, between two hummocks,",
+};
 export const DUCK_PLACES = ["the-duck-bay", "the-weed-beds", "the-lily-water", "the-lee-water", "the-reeded-bay", "the-low-shore"];
 export const DAM = "the-heaped-dam";
 /** Under water for as long as the dam stands. */
@@ -182,7 +192,7 @@ export const WORKS_LOOKS: Record<string, string> = {
   [REIVER]: "He has a wife, or somebody, who sews: the patches are small and square. What he has not got is a pig. There will be two more like him close by, and the one to look at first is whichever of them is carrying fire. If he falls the others will not leave him lying here.",
   [STRAW_MAN]: "It was made to keep things off a field by standing still, and it was put up by people who wanted it to look alive. There is no one thing in it to stick a point into. It does not like to be looked at with a light: it stands, then, the way it was told to. And it is made of straw.",
   [DUCK]: "The whole raft of them sleeps in turns. If there is shouting, or a blow struck, they all go up together, and there is not a soul round this lake who does not lift their head and look to see where from.",
-  [SLOUGH]: "It has the shape of a toad and the size of a cow, and it is as green as the reeds, with dry mud coming off its back in flakes. It has not walked anywhere in a long time. It lies out where the ground is soft, with its eyes up, and waits for something to stand still near it. The tongue is as thick as your leg. An edge goes through it.",
+  [SLOUGH]: "It has the shape of a toad and the size of a cow, and it is as green as the reeds, with dry mud coming off its back in flakes. It lies out where the ground is soft, with its eyes up, and waits for something to stand still near it, a duck or a rat or you. When nothing has for long enough, it hauls itself out in the dark and drags itself along the shore to lie somewhere else. The tongue is as thick as your leg. An edge goes through it.",
   [HEAPER]: "There is no skin anywhere on it. It is lake mud and drowned roots, holding on to each other. It built the thing across the foot of the lake, it and the others, and the lake has come up behind and gone over a path that people used. It hears any leak, however small. Pull a timber out and it will be there to put it back, and it may see you first.",
   [UNDER_ROWER]: "He went down with a boat, and got up, and went on. He walks along the bottom all day with his face turned up. When a boat goes over he puts a hand to the keel, the way he would have on any morning of his life, and holds it, and does not know what to do next. He has very strong hands.",
   [WET_PONY]: "The mane is wet, and the ground under it is wet, and nothing round about is. It has turned itself so that the place behind the shoulder is just by your hand. No other pony will stand near it. If your hand did stick to it, an edge might get you loose, or a good hard blow, and it would want to be soon.",

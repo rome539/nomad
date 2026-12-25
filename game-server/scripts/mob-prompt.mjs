@@ -574,7 +574,7 @@ const LINES = {
 },
 "the-ginger-cat": {
   "idle": "Standing square, thick-necked, looking at the viewer as if the viewer were late",
-  "lie-in-the-sun": "Lying flat along on his belly with all four feet hanging straight down either side, one eye open a slit. The wall is NOT drawn",
+  "lie-in-the-sun": "Fast asleep on flat ground, flopped over on his side, his head down and both eyes shut, all four legs stretched out loose in front of him. His head, his body, every leg and his tail all rest at one level along the bottom, and NOTHING hangs down below his belly",
   "wait": "Sitting upright with his feet together and his tail round them, looking up at the same spot, being no trouble",
   "hunt": "Flat to the ground, chin down, haunches bunched, only the end of the tail curled up",
   "keep-dry": "Sitting with his back square to the viewer, wide and round, the ears just turned",
