@@ -4265,8 +4265,14 @@ var HARP_BLOW = [261.6, 329.6, 392, 523.3, 659.3, 784, 1046.5, 1318.5, 1568, 209
 var HARP_DRAW = [293.7, 392, 493.9, 587.3, 698.5, 880, 987.8, 1174.7, 1396.9, 1760];
 // The same tabs as HARMONICA_TUNES on the server, for a tune heard through a wall.
 // A line may instead carry the holes themselves (reed-4_5_d5, d for a draw): somebody feeling for a tune.
+// The keeper's six, the old drover's four (DROVER_TUNES), then the Christmas ones (CHRISTMAS_TUNES), where 5*2 is a note held for two.
 var HARP_TUNES = ["4 4 -4 5 5 -5 6 -6 6", "6 -6 6 5 -4 4", "-2 -3 4 -4 -3 -2", "4 5 6 5 4 -4 4", "-4 -4 4 -3 4", "6 6 -6 6 5 -5 5 -4 4",
-  "4 5 -5 5 4 -4 4", "-4 5 -4 4 -3 -2", "6 -5 5 -4 5 4", "4 4 5 6 -6 6 5"]; // the last four are the old drover's (DROVER_TUNES)
+  "4 5 -5 5 4 -4 4", "-4 5 -4 4 -3 -2", "6 -5 5 -4 5 4", "4 4 5 6 -6 6 5",
+  "5 5 5*2 5 5 5*2 5 6 4*1.5 -4*.5 5*4",
+  "6*1.5 -6*.5 6 5*3 6*1.5 -6*.5 6 5*3",
+  "7*2 -7*1.5 -6*.5 6*3 -5 5*2 -4*2 4*3",
+  "6*1.5 -5*.5 5 -4 4 -4 5 4 -4*.5 5*.5 -5*.5 -4*.5 5*1.5 -4*.5 4 -3 4*2",
+  "6 7 7*.5 -8*.5 7*.5 -7*.5 -6 -6 -6 -8 -8*.5 8*.5 -8*.5 7*.5 -7 6*2"];
 var HARP_TAB = null; // the tab the last harmonica line printed, read by its sound
 var ACTION_SOUNDS = {
   echo: function (t, out) {
@@ -4346,7 +4352,7 @@ var ACTION_SOUNDS = {
     tab.split(/\\s+/).forEach(function (h) {
       var n = parseInt(h, 10); if (!n) return;
       var draw = n < 0, k = Math.min(10, Math.abs(n)) - 1;
-      var f = (draw ? HARP_DRAW : HARP_BLOW)[k], len = 0.3 + Math.random() * 0.04;
+      var f = (draw ? HARP_DRAW : HARP_BLOW)[k], len = (0.3 + Math.random() * 0.04) * (parseFloat(h.split("*")[1]) || 1);
       var bend = draw && k >= 1 && k <= 3 ? [[0, f * 0.93], [0.09, f], [len, f]] : [[0, f], [len, f * 0.997]];
       VOX.voc(at, { w: "sawtooth", f: bend, d: len * 1.05, fm: [[1250, 1.1], [2900, 1.6]], vib: [5.2, f * 0.006], n: 0.05, g: 0.17, a: 0.03 }, o);
       VOX.voc(at, { w: "sawtooth", f: bend.map(function (p) { return [p[0], p[1] * 1.004]; }), d: len * 1.05, fm: [[1250, 1.1]], g: 0.07, a: 0.035 }, o);

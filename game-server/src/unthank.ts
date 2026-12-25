@@ -35,7 +35,7 @@ import { FARMERS, FARMER_IDS, YOUNG_FARMER } from "./farm-folk";
 import * as stonework from "./stonework";
 import * as steading from "./steading";
 import * as town_ from "./town";
-import { FARM_ROOMS } from "./works-life";
+import { FARM_ROOMS, HOUSES } from "./works-life";
 import { NEW_FOLK, BAKER, LAMPLIGHTER, BOATWOMAN, CATS, CAT_DOING, CAT_COMES, RAW_FISH, LAMP_COURT, BAKEHOUSE, LAMP_LIT, OVEN_LIT } from "./new-folk";
 import type { Cat, CatFrame } from "./new-folk";
 import * as boat from "./boat";
@@ -662,6 +662,9 @@ function pieces(z: ZoneDO): Map<string, number> {
  *  not into Unthank off the fields, unless it is starving or the road home runs through. */
 export function wildWays<E extends { to_room: string }>(z: ZoneDO, c: Creature, ways: E[]): E[] {
   if (z.regionOf(c.roomId) !== "north") return ways;
+  const outside = ways.filter((e) => !HOUSES.has(e.to_room) || c.home === e.to_room); // the straw man a burnt farm is left to sits in its house
+  if (!outside.length && !HOUSES.has(c.roomId)) return []; // a bird down on the West Rocks or the East Point: the way off them is the way it came
+  if (outside.length) ways = outside; // one already in walks out
   if (c.templateId === BRIDGE_HOLDER || (HOOKMEN.includes(c.templateId) && c.home === TOLL_POST)) return ways; // his walk goes as far as the East Bar (north-events.ts)
   const climbs = ways.filter((e) => z.regionOf(e.to_room) !== "goodleave");
   if (climbs.length) ways = climbs; // never strands

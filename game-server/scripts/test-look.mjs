@@ -44,7 +44,7 @@ try {
   z.litFor = () => true; // daylight for every look below unless a test says otherwise
   const look = async (s, arg) => { told.length = 0; await verbs.cmdLook(z, s, arg); return told.join('\n'); };
   const room = (s) => { told.length = 0; return z.describeRoom(s, true, true); };
-  const world = z.world;
+  const world = z.world; let myDen;
 
   // 1. ONE RULE FOR WHO IS SEEN: a crawler gone back into the dark mid-fight is in
   // no list, so the visible one beside it is '1' and a named look reads that one
@@ -70,7 +70,7 @@ try {
     const site = [...world.rooms.values()].find((r) => r.region === 'den' && !world.entryRooms.has(r.id))?.id
       ?? [...world.rooms.keys()].find((r) => r !== 'gate');
     const d = { roomId: site, holder: 'looker', claimedAt: 0, tendedAt: Date.now(), barred: true, hearth: true, hides: false, rattle: false, rack: false, larder: false, smoke: false, butt: false, whet: false, frame: false, stakes: false, slit: false, cellar: false, bolthole: '', snares: false, snareAt: 0, water: 0, waterAt: 0 };
-    z.dens.set('looker', d);
+    z.dens.set('looker', myDen = d);
     me.roomId = site;
     z.inDen.set('looker', 'looker');
     const street = mk('streeter', 'Streeter', site);
@@ -115,7 +115,7 @@ try {
     for (let i = 0; i < 20; i++) assert.doesNotMatch(await look(me, 'water'), /your own face|your reflection|face back/i, 'the weir pours; no face in it');
     me.roomId = 'the-millpond';
     let faced = false;
-    for (let i = 0; i < 5 && !faced; i++) faced = /face|reflection/i.test(await look(me, 'water'));
+    for (let i = 0; i < 5 && !faced; i++) faced = /face|reflection|there you are|better self/i.test(await look(me, 'water'));
     assert.ok(faced, 'the millpond still throws a face back');
     me.roomId = 'gate';
   }
@@ -776,7 +776,8 @@ try {
       Date.now = at(0); wet(true);
       assert.ok(z.isDark(here), 'an eclipse is dark, rain or no rain');
       let said = room(me);
-      assert.match(said, /^Midday, and pitch black outside\.\nThe sun has gone out — you can see nothing under open sky/); assert.match(said, /Rain hisses down/);
+      assert.match(said, /^It is pitch black, and you can see nothing under open sky/); assert.match(said, /Rain hisses down/);
+      { const lines = said.split('\n'), sun = lines.findIndex((l) => /The sun has gone out/.test(l)), rain = lines.findIndex((l) => /Rain hisses/.test(l)); assert.ok(sun === 1 && rain === sun + 1); assert.equal(lines[sun][0], lines[rain][0], 'the eclipse is told in the story look, as the rain is'); }
       assert.doesNotMatch(said, /no walls|drip of water|black disc|ring of (fire|light)|stars/, 'no cave, and nothing seen through the cloud');
       let f = picture(); assert.equal(f.sky, 'rain'); assert.equal(f.nt, 1, 'the rain is drawn in the dark');
       for (const w of ['sun', 'moon', 'stars']) assert.match(await look(me, w), /Nothing shows through the weather/, w);
@@ -800,6 +801,16 @@ try {
       z.litFor = () => true; assert.match(await look(me, 'north'), /black on black in the middle of the day/); delete z.litFor;
       // the gates' lanterns burn, in the words as in the picture
       for (const g of ['gate', 'unthank-gatehouse']) { assert.equal(z.isDark(g), false, g); me.roomId = g; assert.doesNotMatch(room(me), /pitch black/i); assert.match(room(me), /black disc|ring/); }
+      // under a roof the words go dark with the picture, by eclipse and by night, and not by day (2026-12-24)
+      const house = (r) => { me.roomId = r; return room(me); }, dark = /it is dark in here too\./;
+      assert.match(house('the-boat-keepers-house'), /The sun has gone out, and it is dark in here too\./);
+      assert.match(house('the-alehouse'), /there is only the fire to see by in here\./);
+      for (const r of ['the-low-stope', 'the-drip-line', here]) assert.doesNotMatch(house(r), dark, r);
+      z.carriesLight = () => true; assert.match(house('the-boat-keepers-house'), /The sun has gone out, and past the light it is dark in here too\./); delete z.carriesLight;
+      z.dens.set('looker', myDen); z.inDen.set('looker', 'looker'); me.roomId = myDen.roomId; said = room(me);
+      assert.match(said, /Four walls of split timber/, 'your own house is still there in an eclipse'); assert.match(said, dark); z.inDen.delete('looker'); z.dens.delete('looker');
+      Date.now = at(120); assert.match(house('the-boat-keepers-house'), /It is night outside, and it is dark in here too\./);
+      Date.now = at(-40); assert.doesNotMatch(house('the-boat-keepers-house'), dark);
       me.roomId = here;
       Date.now = at(-40); wet(true); assert.ok(!z.isDark(here)); f = picture(); assert.deepEqual([f.sky, f.nt], ['rain', 0], 'an ordinary wet noon is a wet noon');
     } finally { Date.now = real; z.events = ev; z.litFor = was; me.roomId = 'gate'; }

@@ -13,6 +13,9 @@ export const LAKE_ROOMS = new Set(LAKE_WATER);
 /** All of the lake's country, water, shore and island. */
 export const LAKE_COUNTRY = new Set([...LAKE_WATER, ...ground("island"), ...ground("lakeside"), ...ground("wet"), ...ground("water"),
   "the-east-shore", "the-low-pasture", "the-ponies-drinking-place", "the-wet-hoofprints", "the-walls-end"]);
+/** Where the farmers, the boat-keeper and the islander live. Nothing wild walks in, not even
+ *  starving, and no walk is planned through them (unthank.wildWays, routes.ts). 2026-12-24. */
+export const HOUSES = new Set(["northfold-house", "nettle-house", "southfold-house", "endacre-house", "the-boat-keepers-house", "the-island-house"]);
 export const QUARRY_ROOMS = new Set([...ground("crag"), ...ground("quarry"), ...QUARRY_MINE]);
 
 export const PIG = "farm-pig", REIVER = "reiver", STRAW_MAN = "straw-man";

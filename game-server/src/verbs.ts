@@ -92,7 +92,7 @@ import {
   groundWord, carveMedium, footfall, HEARD_EMPTY,
   LANTERN_ITEM, LANTERN_FAT_MS, SLOT_WORD, isLantern, lumpMs,
   RANGERS, HUNGRY_AT, PATROLS, patrolRoute, SUMMIT_BOSSES,
-  HARMONICA_ID, HARMONICA_TUNES, HARMONICA_WAKE, DROVER_HARMONICA_ID, DROVER_TUNES,
+  HARMONICA_ID, HARMONICA_TUNES, HARMONICA_WAKE, DROVER_HARMONICA_ID, DROVER_TUNES, CHRISTMAS_TUNES, CHRISTMAS_TUNE_ODDS,
   STEEL_FIGHTERS, materialOf,
   ECLIPSE_FAR,
 } from "./zone-data";
@@ -563,6 +563,19 @@ const squinkReplies: Record<string, string[]> = {
   "the-bell-pit": ["The runner carries it down into the earth.", "The cold lump of metal rings once."],
   "the-wreck-ribs": ["It runs down the ribs like a stick along a fence.", "The old hull creaks as if trying to laugh."],
   "the-withy-drain": ["The boards weep a little faster.", "One black bubble rises in the pool and finishes it for you."],
+  // the north and Goodleave (2026-12-25)
+  "the-town-well": ["It goes down the well. A long way down, it lands.", "The bucket hums it back, out of tune."],
+  "the-threshing-floor": ["The boards give it out like a drum. They will have heard that at all four farms.", "Under the oak, something small runs the length of the floor to answer."],
+  "the-bell-wethers-grave": ["The bell with no tongue very nearly manages it.", "It goes off down the drove, and something small trots after it."],
+  "the-long-mound": ["It goes in under the big slabs and is gone a good while. It comes back colder.", "The mound keeps yours, and gives you back an older one."],
+  "the-warren": ["Two thumps, right under your heels. Then a much smaller one of yours.", "Every hole on the bank has a try at it, one after another."],
+  "the-damp-hollow": ["The moss keeps it.", "It gets about as far as your sleeve. Something under the moss tries it back, just as quietly."],
+  "the-ringing-floor": ["The whole floor takes it up, and is slow to let it go.", "Something underneath gives the rock two taps back."],
+  "the-mine-sump": ["It goes into the water, and does not come up.", "One bucket ticks on the chain. Then the one below it. Then the one below that."],
+  "the-great-bell": ["The bell takes it up, too low to hear. You get it in your teeth.", "It goes round and round under the lip of the bell, getting smaller."],
+  "the-winch-room": ["The great drum hums it back, a good deal lower.", "Somewhere in the wound chain, something small shifts over to make room for it."],
+  "the-coopers-row": ["The barrels give it back flat. One of them is a little late.", "The hoops pass it along from nail to nail, out of hearing."],
+  "the-cold-flue": ["It drops down the flue. The answer comes up very clear.", "It goes up the flue. Something on the way sneezes."],
 };
 const lastSquink = new WeakMap<Session, string>();
 export function cmdSquink(z: ZoneDO, session: Session): void {
@@ -2121,11 +2134,11 @@ export async function cmdWhistle(z: ZoneDO, session: Session): Promise<void> {
 // so everyone hears the one the player printed.
 // Music is a noise on purpose, like the whistle: it carries a room off and it
 // wakes what sleeps here, a shade under a whistle.
-const ALL_TUNES: { tab: string; what: string }[] = [...HARMONICA_TUNES, ...DROVER_TUNES]; // the page's HARP_TUNES, in its order
+const ALL_TUNES: { tab: string; what: string }[] = [...HARMONICA_TUNES, ...DROVER_TUNES, ...CHRISTMAS_TUNES]; // the page's HARP_TUNES, in its order
 export function harmonicaTune(session: Session, arg = ""): { tab: string; what: string; cls: string } {
   const tin = session.items.some((c) => c.itemId === HARMONICA_ID), his = session.items.some((c) => c.itemId === DROVER_HARMONICA_ID);
-  const t = pick(!his || (tin && /\b(tin|keeper)/i.test(arg)) ? HARMONICA_TUNES : !tin || /\bdrover/i.test(arg) ? DROVER_TUNES : ALL_TUNES);
-  return { tab: t.tab, what: t.what, cls: `sfx-harmonica harp-${ALL_TUNES.indexOf(t)}` };
+  const t = pick(chance(CHRISTMAS_TUNE_ODDS) ? CHRISTMAS_TUNES : !his || (tin && /\b(tin|keeper)/i.test(arg)) ? HARMONICA_TUNES : !tin || /\bdrover/i.test(arg) ? DROVER_TUNES : [...HARMONICA_TUNES, ...DROVER_TUNES]);
+  return { tab: t.tab.replace(/\*[\d.]+/g, ""), what: t.what, cls: `sfx-harmonica harp-${ALL_TUNES.indexOf(t)}` };
 }
 export function holdsHarmonica(session: Session): boolean {
   return session.items.some((c) => c.itemId === HARMONICA_ID || c.itemId === DROVER_HARMONICA_ID);
@@ -2137,7 +2150,7 @@ export async function cmdPlay(z: ZoneDO, session: Session, arg = ""): Promise<vo
   const tune = harmonicaTune(session, arg);
   z.send(session, `You cup the harmonica in your hands and play ${tune.what}.\n  ♪ ${tune.tab} ♪`, tune.cls);
   z.roomFeed(session.roomId, `${session.name} plays ${tune.what} on a harmonica.`, session.pubkey, false, tune.cls);
-  z.roomSound(session.roomId, "A harmonica plays {dir} — a thin, reedy tune, and human.", undefined, undefined, false, { act: "harmonica" });
+  z.roomSound(session.roomId, "A harmonica plays {dir} — a thin, reedy tune, and human.", undefined, tune.cls.replace("sfx-harmonica", "feed"), false, { act: "harmonica" });
   await ai.wakeListeners(z, session, session.roomId, HARMONICA_WAKE, "comes awake at the music and turns on you!", true);
   beats.tuneHeard(z, session.roomId, Date.now()); // a bittern may boom in the quiet after (beats.ts)
 }

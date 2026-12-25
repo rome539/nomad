@@ -43,9 +43,25 @@ export function rush(z: ZoneDO, c: Creature, to: string, now: number): void {
   z.refreshRoomCtx(to);
 }
 
+// NORTHFOLD'S PIG RUN HAS NO WAY OUT BUT THE FARMHOUSE (2026-12-24), and nothing wild goes
+// through a house now. A reiver gets over the hurdles from the drying racks, as he got over
+// the wall; a pig goes under them.
+const PEN = new Set(["the-pig-run", "the-north-sty"]), HURDLES = ["the-pig-run", "the-drying-racks"] as const;
+function overHurdles(z: ZoneDO, c: Creature, to: string, now: number): void {
+  const from = c.roomId, how = c.templateId === PIG ? "under the hurdles" : "over the hurdles";
+  tellRoom(z, from, `${Name(z, c)} goes ${how}.`, "Hurdles creak, close by, and something goes past them.");
+  rush(z, c, to, now);
+  tellRoom(z, to, `${Name(z, c)} comes ${how}.`, "Hurdles creak, close by, and something comes past them.");
+}
+
 /** One room nearer, walking, with the words a walk has. A full room does not stop it. */
 export async function stepNear(z: ZoneDO, c: Creature, to: string, now: number): Promise<void> {
   const from = c.roomId;
+  if (PEN.has(from) !== PEN.has(to)) {
+    const [near, far] = PEN.has(from) ? HURDLES : [HURDLES[1], HURDLES[0]];
+    if (from === near) return overHurdles(z, c, far, now);
+    to = near;
+  }
   await stepTo(z, c, to, now);
   if (c.roomId !== from || from === to) return;
   // by ways this one may take: not over the lake, nor down a path that is under it (routes.ts)

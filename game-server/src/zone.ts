@@ -189,7 +189,7 @@ import { FORGE_STOCK, SMELTS,
   BAD_TRAIT_POOL, BAD_TRAIT_SHARE, SECOND_TRAIT_ODDS, TEMPERED_WEAR_MULT, BRITTLE_WEAR_MULT, GREASED_RUST_MULT, PITTED_RUST_MULT, FLEECED_COLD_MULT, SODDEN_COLD_MULT, CHILL_MEND_MULT,
   REVIVE_FRAC, RISE_LIMIT, PLAYER_HIT, WEAPON_VERBS, PIERCE_TELL, PIERCE_TELL_FLESH, BLUNT_TELL, BLUNT_TELL_BONE, BLEED_TELL, BONE_DRY_TELL, CRIT_FLOURISH, CREATURE_HIT, CREATURE_VITALS, BITERS, BEAKS, COILS, SMALL_BITE, KILL_SMALL, KILL_BIG, MOB_HIT, MOB_VITALS,
   BLUNT_ARMOR_IGNORE, STAGGER_WINDOW_MS, STAGGER_STUN_BONUS, STAGGER_ARMOR_BONUS, STAGGER_CLEAVE_DMG_BONUS, STAGGER_EDGE_TELL,
-  REGION_LABELS, NIGHT_LIT, GATE_ROOMS,
+  ECLIPSE_DARK, REGION_LABELS, NIGHT_LIT, GATE_ROOMS,
   DEEP_ROOMS, WARRENS_ROOMS, AMBIENCE, ROOM_AMBIENCE, MOTES, MOTES_ODDS, AMBIENT_COOLDOWN_MS, AMBIENT_ODDS, RECONNECT_GRACE_MS, SEAMLESS_RECONNECT_MS,
   GATEHOUSE_AMBIENT_COOLDOWN_MS, GATEHOUSE_AMBIENT_ODDS, GATEHOUSE_AMBIENT_CEILING_MS, KEEPER_DELAY_MIN_MS, KEEPER_DELAY_MAX_MS,
   DEEP_HEART, DEEP_DOOR_KEY, SURFACE_INTERVAL_MS, HEART_ROT_SEC, ALTAR_ROOMS,
@@ -3177,6 +3177,8 @@ export class ZoneDO implements DurableObject {
   // out in it, same as they can't be hit from out there.
   public litFor(session: Session): boolean {
     if (!this.isDark(session.roomId)) return true;
+    // an eclipse comes for the ground a den stands on, not the inside of it
+    if (this.inDen.has(session.pubkey) && !DARK_ROOMS.has(session.roomId) && eclipsePhase() === "active") return true;
     if (this.carriesLight(session)) return true;
     if (this.roomLit(session.roomId)) return true;
     if (cave.lampLights(this, session.roomId) || lamps.lit(this, session.roomId)) return true; // the lamp-man's open lamp (cave.ts); a held part of Goodleave
@@ -8910,9 +8912,9 @@ export class ZoneDO implements DurableObject {
         const weather = `${wet}${felt}${windy}`.trim();
         if (eclipsed) {
           const hid = events.weatherSky(this, room.id); // clear, the black sun and the stars are up there to see; under weather nothing is
-          const sun = hid ? "" : events.eclipseLine(this, room.id); // not skyClause: a tide mark or a ford is not read in the dark
-          return `Midday, and pitch black outside.\nThe sun has gone out — you can see nothing ${hid ? "under open sky" : "of the ground"}, only your own breath.${touch} A light would show it. (light a torch, or feel your way back the way you came)`
-            + (weather ? `\n${LORE_LINE}${weather}` : "") + (sun ? `\n${LORE_LINE}${sun}` : "") + this.shapesInTheDark(session);
+          const sun = hid ? ECLIPSE_DARK : events.eclipseLine(this, room.id); // not skyClause: a tide mark or a ford is not read in the dark
+          return `It is pitch black, and you can see nothing ${hid ? "under open sky" : "of the ground"}, only your own breath.${touch} A light would show it. (light a torch, or feel your way back the way you came)`
+            + `\n${LORE_LINE}${sun}` + (weather ? `\n${LORE_LINE}${weather}` : "") + this.shapesInTheDark(session);
         }
         return `Night, pitch black outside.\n${blind}${touch} A light would show it. (light a torch, or feel your way back the way you came)`
           + (weather ? `\n${LORE_LINE}${weather}` : "") + (overhead ? `\n${LORE_LINE}${overhead}` : "") + this.shapesInTheDark(session);
@@ -9032,6 +9034,8 @@ export class ZoneDO implements DurableObject {
     if (starry || starSky === "blood") { const ex = events.nightExtras(Date.now(), !starry); if (ex) lines.push(LORE_LINE + ex); }
     const hallFog = events.hallFogLine(this, room.id); // the fog come into the halls (events.hallFogged)
     if (hallFog) lines.push(LORE_LINE + hallFog);
+    const roofDark = events.roofDark(this, session, !!indoors);
+    if (roofDark) lines.push(LORE_LINE + roofDark);
     // ...AND THE WOOD'S WEATHER AT A CAVE MOUTH (2026-12-01), as its picture shows it (skyFor reads the wood outside).
     if (CAVE_MOUTHS.has(room.id)) {
       const mouthWx = MOUTH_WEATHER[this.skyFor(room.id)];

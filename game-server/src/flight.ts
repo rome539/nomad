@@ -15,7 +15,7 @@ import { cap, isNight } from "./zone-util";
 import * as beasts from "./beasts";
 import {
   CARRION_ROOMS, CORPSE_TRACES, CROWD_CAP, FLIGHT_CHECK_MS, FLIGHT_LOOK_MS, FLIGHT_MIN_MS, FLIGHT_MS_PER_ROOM, FLIGHT_RANGE, FLIGHT_REST_MS,
-  FLIGHT_STAY_MS, FOOD_FLIERS, GRAZERS, HUNGRY_AT, NOCTURNAL, OUTDOOR_REGIONS, OUTDOOR_ROOMS, PREYS_ON, SCAVENGERS, TERRITORY_RADIUS, WOUNDED_FRACTION,
+  FLIGHT_STAY_MS, FOOD_FLIERS, GRAZERS, HUNGRY_AT, INDOOR_ROOMS, NOCTURNAL, OUTDOOR_REGIONS, OUTDOOR_ROOMS, PREYS_ON, SCAVENGERS, TERRITORY_RADIUS, WOUNDED_FRACTION,
 } from "./zone-data";
 
 const lineOf = (z: ZoneDO, id: string): string => FOOD_FLIERS.has(id) ? id : (z.variantBase.get(id) ?? id);
@@ -41,7 +41,11 @@ export function foodIn(z: ZoneDO, c: Creature, line: string, room: string): bool
 const keptOff = (c: Creature, room: string, now: number): boolean => !!c.avoids?.some((a) => a.roomId === room && a.until > now);
 
 /** Open sky over it: a bird does not fly into a cave, a keep or a cellar. */
-const underSky = (z: ZoneDO, room: string): boolean => OUTDOOR_ROOMS.has(room) || OUTDOOR_REGIONS.has(z.regionOf(room));
+const underSky = (z: ZoneDO, room: string): boolean => {
+  const region = z.regionOf(room);
+  if (region === "north" && INDOOR_ROOMS.has(room)) return false; // nor into a house, a barn or the alehouse up there (2026-12-25)
+  return OUTDOOR_ROOMS.has(room) || OUTDOOR_REGIONS.has(region);
+};
 
 /** A full room draws no more birds, the same limit walking animals keep (roomFor, by size). */
 const hasSpace = (z: ZoneDO, room: string, templateId: string): boolean => roomFor(z, room, templateId);

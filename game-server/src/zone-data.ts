@@ -3412,6 +3412,17 @@ export const DROVER_TUNES: { name: string; tab: string; what: string }[] = [
   { name: "Rain on the Levels", tab: "6 -5 5 -4 5 4", what: "a tune that starts high and falls a drop at a time" },
   { name: "Last One Through the Gate", tab: "4 4 5 6 -6 6 5", what: "a tune that knocks twice and climbs, and does not quite come home" },
 ];
+// CHRISTMAS TUNES, ANY DAY OF THE YEAR (2026-12-25): now and then either harmonica plays one
+// of these old ones. They are known by their time, so a note may carry its length (5*2 is
+// held for two); the player is shown the holes alone.
+export const CHRISTMAS_TUNE_ODDS = 0.15;
+export const CHRISTMAS_TUNES: { tab: string; what: string }[] = [
+  { tab: "5 5 5*2 5 5 5*2 5 6 4*1.5 -4*.5 5*4", what: "a bright tune at a trot, that wants bells on the harness" },
+  { tab: "6*1.5 -6*.5 6 5*3 6*1.5 -6*.5 6 5*3", what: "a hushed, slow song, the kind sung with one candle lit and the children asleep" },
+  { tab: "7*2 -7*1.5 -6*.5 6*3 -5 5*2 -4*2 4*3", what: "a glad tune that starts at the top and comes down like bells" },
+  { tab: "6*1.5 -5*.5 5 -4 4 -4 5 4 -4*.5 5*.5 -5*.5 -4*.5 5*1.5 -4*.5 4 -3 4*2", what: "a midwinter dance, with a run at the end that is all nonsense and no words" },
+  { tab: "6 7 7*.5 -8*.5 7*.5 -7*.5 -6 -6 -6 -8 -8*.5 8*.5 -8*.5 7*.5 -7 6*2", what: "a loud, cheerful tune, the kind sung at a door in the snow until somebody brings out food" },
+];
 export const WAKE_NOISE = 0.8;  // a fight in the room is almost unmissable
 export const RARITY_RANK: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
 // SCAVENGERS roam the dungeon eating its dead (blood/remains litter), healing
@@ -4793,6 +4804,8 @@ export const ECLIPSE_WEATHER: Record<"snow" | "rain" | "fog", string> = {
   fog: "It is midday, and as dark as night. The sun has gone out somewhere up above the fog, and the fog has gone black with it.",
 };
 export const ECLIPSE_FAR = "The country that way has gone black on black in the middle of the day, and the shapes in it could be anything or nothing. It will have to wait for the light.";
+// ...in the dark, on a line of its own over the weather's, which says the rest (2026-12-24)
+export const ECLIPSE_DARK = "The sun has gone out in the middle of the day, somewhere up behind the weather.";
 export const ECLIPSE_HIDDEN = "Nothing shows through the weather. Somewhere up behind it the sun has gone out, and there is no sun, no moon and no star to see, only the dark at noon.";
 export const ECLIPSE_AFTER_LINES = [
   "The light comes back slowly, the way a lamp comes back when whatever stood before it moves on, and the country comes back to its usual light.",
@@ -7354,6 +7367,8 @@ export const PRICK_LINES = [
   "The spines drive into your fist and stay there",
 ];
 export const DEN_MOVES = new Map<string, string>([
+  // mig 445: the West Rocks' otter, down to the landing: its only way off them was through the islander's house
+  ["spawn-otter@the-west-rocks#0", "the-west-rocks"],
   // mig 411: three cave spiders, out of the middle cave's silk to the upper cave and the foxfire
   ["spawn-cave-spider@the-hanging-silk", "the-hanging-silk"],
   ["spawn-cave-spider@the-spiders-gallery", "the-spiders-gallery"],

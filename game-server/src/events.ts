@@ -33,7 +33,7 @@ import * as feverrat from "./feverrat";
 import * as grass from "./grass";
 import { tickFinds } from "./finds";
 import { tickMapRot } from "./maprot";
-import { cap, foodState, foodGone, isNight, moonPhase, eclipsePhase, isBloodMoon, isFullMoon, moonKind, moonMonth, fullMoonTonight, lidOpen, skyBand, skyClear, skyCovered, isDawn, isDusk, auroraNight, cometNight, terrainOf } from "./zone-util";
+import { cap, foodState, foodGone, isNight, skyDark, moonPhase, eclipsePhase, isBloodMoon, isFullMoon, moonKind, moonMonth, fullMoonTonight, lidOpen, skyBand, skyClear, skyCovered, isDawn, isDusk, auroraNight, cometNight, terrainOf } from "./zone-util";
 import { perishes } from "./containers";
 import { setItemAcquiredAt, removeItemRow } from "./world";
 import {
@@ -87,7 +87,7 @@ import {
   WALK_STRIDE_MIN_MS, WALK_STRIDE_MAX_MS, WOODWARD_TMPL,
   QUIET_TELEGRAPH_MS, QUIET_ACTIVE_MIN_MS, QUIET_ACTIVE_MAX_MS, QUIET_AFTERMATH_MS,
   SHADOW_TELEGRAPH_MS, SHADOW_ACTIVE_MIN_MS, SHADOW_ACTIVE_MAX_MS, SHADOW_AFTERMATH_MS,
-  ECLIPSE_TELL_LINES, ECLIPSE_TOTAL_LINES, ECLIPSE_WEATHER, ECLIPSE_HIDDEN, ECLIPSE_AFTER_LINES, ECLIPSE_MOUNTAIN_LINES, ECLIPSE_SUN_LINES, ECLIPSE_AMBIENT,
+  OUTDOOR_REGIONS, DARK_ROOMS, ECLIPSE_TELL_LINES, ECLIPSE_TOTAL_LINES, ECLIPSE_WEATHER, ECLIPSE_HIDDEN, ECLIPSE_AFTER_LINES, ECLIPSE_MOUNTAIN_LINES, ECLIPSE_SUN_LINES, ECLIPSE_AMBIENT,
   BLOOD_MOON_LINES, BLOOD_MOON_AMBIENT, BLOOD_MOON_SKY, BLOOD_MOON_CLOUDS, BLOOD_MOON_STARS, MOON_SKY, MOON_KIND_SKY, GREAT_TIDE_CREST_MULT, MOON_DAY, MOON_ARC, SUN_LOW, SUN_LOW_NIGHT, SUN_HILL, SUN_HILL_NIGHT, STARS_NIGHT, STARS_DAY, SKY_VEILED, SKY_CLEAR, SUN_CLEAR, STARS_CLEAR, SKY_HOURS, SKY_NIGHT, SKY_COVERED, NIGHT_STARS_TURN, NIGHT_AURORA, NIGHT_COMET, DAY_SKY, WEATHER_DAY, ECLIPSE_STARS, ECLIPSE_MOON, ECLIPSE_CLOUDS, STARS_HILL,
   CLOUDDOWN_TELEGRAPH_MS, CLOUDDOWN_END_ODDS, CLOUDDOWN_AFTERMATH_MS, CLOUDDOWN_AMBIENT,
   EEL_RUN_NIGHT, EEL_RUN_AMBIENT,
@@ -1046,6 +1046,16 @@ export function windClause(z: ZoneDO, roomId: string): string {
 export function eclipseLine(z: ZoneDO, roomId: string, clear?: string): string {
   const over = weatherSky(z, roomId) || weatherNow(z, roomId);
   return over ? ECLIPSE_WEATHER[over] : clear ?? pick(z.world!.rooms.get(roomId)?.region === "mountain" ? ECLIPSE_MOUNTAIN_LINES : ECLIPSE_TOTAL_LINES);
+}
+// UNDER A ROOF THE PICTURE GOES DARK WITH THE SKY, and the words never said so
+// (2026-12-24). Not below ground: the caves and the dark rooms have their own dark.
+const FIRELIT: Record<string, string> = { "the-alehouse": "the fire", "the-bakehouse": "the oven" }; // burning in their night pictures
+export function roofDark(z: ZoneDO, s: Session, inDen: boolean): string {
+  const roomId = s.roomId, region = z.world!.rooms.get(roomId)?.region ?? "";
+  if (!skyDark() || (!inDen && (OUTDOOR_ROOMS.has(roomId) || !OUTDOOR_REGIONS.has(region) || region === "wood" || DARK_ROOMS.has(roomId)))) return "";
+  const out = eclipsePhase() === "active" ? "The sun has gone out" : "It is night outside", fire = inDen ? undefined : FIRELIT[roomId];
+  const lit = z.pictureLit(s) === 1 || (!fire && (z.roomLit(roomId) || z.roomHasBearer(roomId, s)));
+  return lit ? `${out}, and past the light it is dark in here too.` : fire ? `${out}, and there is only ${fire} to see by in here.` : `${out}, and it is dark in here too.`;
 }
 export function skyClause(z: ZoneDO, roomId: string): string {
   if (roomId === boilRoom(z)) return " The floor is a river of rats, pouring through.";

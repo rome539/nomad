@@ -17,8 +17,9 @@ import * as bigRaid from "./big-raid";
 import { DAY_CYCLE_MS } from "./zone-data";
 import { carriesFire } from "./ai";
 import { YOUNG_FARMER } from "./farm-folk";
+import { routeDist } from "./routes";
 import { NORTH_GROUND } from "./north-ground";
-import { FARM_DOORS, FARM_ROOMS, PIG, REIVER, RICK_YARD, STIES, STRAW_MAN } from "./works-life";
+import { FARM_DOORS, FARM_ROOMS, HOUSES, PIG, REIVER, RICK_YARD, STIES, STRAW_MAN } from "./works-life";
 import { free, kin, letGo, mind, OFF_MAP, offMap, people, stepNear, tellRoom, turnOn, rush, waysOut, Name } from "./wild-step";
 
 const OFF = OFF_MAP;
@@ -262,7 +263,9 @@ async function strawTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   }
   const to = best?.roomId ?? home;
   if (c.roomId === to) return;
-  const on = waysOut(z, c.roomId).find((r) => FARM_ROOMS.has(r) && z.roomDist(r, to) < z.roomDist(c.roomId, to));
+  // round the houses, not up against one; nearer all the same when whoever it wants is in one
+  const far = (r: string): number => { const d = routeDist(z, c, r, to); return Number.isFinite(d) ? d : 1_000 + z.roomDist(r, to); };
+  const on = waysOut(z, c.roomId).find((r) => FARM_ROOMS.has(r) && (!HOUSES.has(r) || r === home) && far(r) < far(c.roomId));
   if (!on || seenByLight(z, on)) return;
   rush(z, c, on, now); // it does not say so
   m.stepAt = now + (on === best?.roomId ? STRAW_REACH_MS : randInt(...STRAW_STEP_MS));

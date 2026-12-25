@@ -9,7 +9,7 @@ import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
 import { fitsCrawl } from "./cavework";
 import { breathesWater, floodShutRooms } from "./cave-shift";
-import { DAM_DROWNS, LAKE_ROOMS, SWIMS } from "./works-life";
+import { DAM_DROWNS, HOUSES, LAKE_ROOMS, SWIMS } from "./works-life";
 import { damStands } from "./lake";
 import { iced } from "./lake-ice";
 
@@ -113,6 +113,7 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
     if (!swims) cache.flood.forEach(close); // no way through a room full to the roof
     if (!lake) LAKE_ROOMS.forEach(close);
     if (!path) DAM_DROWNS.forEach(close);
+    HOUSES.forEach(close); // round a house, never through it
     arr[bi] = 0;
     if (!shut[bi]) {
       q[0] = bi;
@@ -134,7 +135,7 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
   const d = steps(ix, arr, a);
   if (d !== Number.POSITIVE_INFINITY) return d;
   // standing in a flooded room itself: it may always come out, so count from the ways out
-  if ((!lake && LAKE_ROOMS.has(a)) || (!path && DAM_DROWNS.has(a)) || (!swims && cache.flood.includes(a))) {
+  if (HOUSES.has(a) || (!lake && LAKE_ROOMS.has(a)) || (!path && DAM_DROWNS.has(a)) || (!swims && cache.flood.includes(a))) {
     let best = Number.POSITIVE_INFINITY;
     for (const e of (z.world!.exits.get(a) ?? []) as Row[]) {
       if ((e.key_item && !z.openDoors?.has(`${a}:${e.dir}`)) || (e.crawl && !fits)) continue;
