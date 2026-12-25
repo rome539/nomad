@@ -34,10 +34,10 @@
 import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
 import { chance, randInt } from "./rng";
-import { isHerd } from "./herds";
+import { isHerd, spawnCounts } from "./herds";
 import {
   PREYS_ON, OUTDOOR_REGIONS, FOOD_FLIERS,
-  CONDITION_STEP_MS, CONDITION_BOOM_AFTER_MS, CONDITION_BOOM_ENDS, CONDITION_MURRAIN_LINES,
+  NO_BOOM, CONDITION_STEP_MS, CONDITION_BOOM_AFTER_MS, CONDITION_BOOM_ENDS, CONDITION_MURRAIN_LINES,
   CONDITION_MURRAIN_AFTER_MS, CONDITION_MURRAIN_ENDS, CONDITION_MURRAIN_HP, CONDITION_MURRAIN_DEATH_PER_H,
   CONDITION_HUNTED_AT, CONDITION_HUNTED_CLEARS, CONDITION_KILL_HALF_MS, CONDITION_AMBIENT_ODDS,
   CONDITION_BOOM_DRAW, CONDITION_BOOM_MAX_MS, CONDITION_REST_MS, CONDITION_BOOM_JITTER_MS, CONDITION_BOOM_MIN_HERD,
@@ -109,20 +109,17 @@ export function tick(z: ZoneDO, now: number, silent: boolean): void {
   const hours = last === undefined ? 0 : (now - last) / 3_600_000;
 
   // What each region carries of each prey line, and what is standing — by home,
-  // the way the herds count.
-  const caps = new Map<string, number>();
-  for (const s of world.mobSpawns) {
-    const key = `${s.template_id}@${z.regionOf(s.room_id)}`;
-    caps.set(key, (caps.get(key) ?? 0) + 1);
-  }
-  const rowed = new Set(world.mobSpawns.map((s) => s.template_id));
-  const lineOf = (id: string): string => rowed.has(id) ? id : (z.variantBase.get(id) ?? id);
-  const standing = new Map<string, Creature[]>();
+  // and never an event's animals, which are taken back when it ends (forty-eight
+  // crabs on the march are not food the shore has). The limits are the herds' own.
+  const { capOf, capsBand, beds } = spawnCounts(z);
+  const lineOf = (id: string): string => capOf.has(id) ? id : (z.variantBase.get(id) ?? id);
+  const standing = new Map<string, Map<string, number>>(); // line -> region -> how many
   for (const c of z.creatures.values()) {
-    const key = `${lineOf(c.templateId)}@${z.regionOf(c.home ?? c.roomId)}`;
-    const list = standing.get(key) ?? [];
-    list.push(c);
-    standing.set(key, list);
+    if (c.arc) continue;
+    const line = lineOf(c.templateId), region = z.regionOf(c.home ?? c.roomId);
+    let m = standing.get(line);
+    if (!m) { m = new Map(); standing.set(line, m); }
+    m.set(region, (m.get(region) ?? 0) + 1);
   }
   // A herd that has stood full since when — only what something else eats can
   // boom (a boom is food walking about). Each one's clock starts somewhere in
@@ -130,13 +127,14 @@ export function tick(z: ZoneDO, now: number, silent: boolean): void {
   // fresh world, a quiet week) do not all boom in the same hour.
   const prey = new Set<string>();
   for (const eats of PREYS_ON.values()) for (const p of eats) prey.add(p);
-  for (const [key, k] of caps) {
-    const [line, band] = key.split("@");
-    if (FOOD_FLIERS.has(line)) continue; // flying birds are no herd to boom
-    if (!isHerd(world, line) || PREYS_ON.has(line) || !prey.has(line) || k < CONDITION_BOOM_MIN_HERD) continue;
-    const n = standing.get(key)?.length ?? 0;
-    const fk = `full:${key}`;
-    if (n >= k) { if (!z.condTrack.has(fk)) z.condTrack.set(fk, now + randInt(0, CONDITION_BOOM_JITTER_MS)); } else z.condTrack.delete(fk);
+  for (const { line, bands } of beds) {
+    if (FOOD_FLIERS.has(line) || NO_BOOM.has(line)) continue; // flying birds are no herd to boom
+    if (!isHerd(world, line) || PREYS_ON.has(line) || !prey.has(line)) continue;
+    for (const { band, k, key } of bands) {
+      if (k < CONDITION_BOOM_MIN_HERD) continue;
+      const fk = `full:${key}`;
+      if ((standing.get(line)?.get(band) ?? 0) >= k) { if (!z.condTrack.has(fk)) z.condTrack.set(fk, now + randInt(0, CONDITION_BOOM_JITTER_MS)); } else z.condTrack.delete(fk);
+    }
   }
 
   // Hunters and prey on each region, standing and by its rows: how thick the
@@ -147,10 +145,9 @@ export function tick(z: ZoneDO, now: number, silent: boolean): void {
     if (!b) { b = { hunters: 0, prey: 0, huntRows: 0, preyRows: 0, mostN: 0 }; balance.set(region, b); }
     return b;
   };
-  for (const [key, k] of caps) {
-    const [line, region] = key.split("@");
-    const n = standing.get(key)?.length ?? 0;
-    const b = bal(region);
+  for (const { line, bands } of beds) for (const { band, k } of bands) {
+    const n = standing.get(line)?.get(band) ?? 0;
+    const b = bal(band); // every region with a row has an entry: the regions read below
     if (PREYS_ON.get(line)?.size) {
       if (!THICK_HUNTERS.has(line)) continue; // only what runs a ground's prey down can make it thick
       b.huntRows += k; b.hunters += n;
@@ -163,8 +160,7 @@ export function tick(z: ZoneDO, now: number, silent: boolean): void {
     return (b.hunters / Math.max(1, b.prey)) / (b.huntRows / b.preyRows);
   };
 
-  const regions = new Set<string>([...caps.keys()].map((k) => k.split("@")[1]));
-  for (const region of regions) {
+  for (const region of balance.keys()) {
     if (!OUTDOOR_REGIONS.has(region)) continue; // the halls and the deep keep their own ways
     const cond = z.conditions.get(region);
     const kills = killsIn(z, region, now);
@@ -194,18 +190,17 @@ export function tick(z: ZoneDO, now: number, silent: boolean): void {
       continue;
     }
     if (cond?.kind === "murrain" && cond.line) {
-      const key = `${cond.line}@${region}`;
-      const herd = standing.get(key) ?? [];
-      const k = caps.get(key) ?? 0;
+      const sickLine = cond.line;
+      const herd = [...z.creatures.values()].filter((c) => !c.arc && lineOf(c.templateId) === sickLine && z.regionOf(c.home ?? c.roomId) === region);
+      const k = capsBand.get(sickLine)?.get(region) ?? 0;
       // a line with no spawn rows here any more has nothing left to sicken (B17)
       if (k <= 0 || herd.length < k * CONDITION_MURRAIN_ENDS) { end(z, region, now); continue; }
       sicken(z, herd, hours, now, silent);
       continue;
     }
     if (cond?.kind === "boom" && cond.line) {
-      const key = `${cond.line}@${region}`;
-      const n = standing.get(key)?.length ?? 0;
-      const k = caps.get(key) ?? 0;
+      const n = standing.get(cond.line)?.get(region) ?? 0;
+      const k = capsBand.get(cond.line)?.get(region) ?? 0;
       if (n < k * CONDITION_BOOM_ENDS || now - cond.since >= CONDITION_BOOM_MAX_MS) { end(z, region, now); continue; }
       // A boom of a line that sickens, gone on long enough, turns.
       if (CONDITION_MURRAIN_LINES.has(cond.line) && now - cond.since >= CONDITION_MURRAIN_AFTER_MS) {
@@ -219,9 +214,8 @@ export function tick(z: ZoneDO, now: number, silent: boolean): void {
     // rest after is longer, or every quiet region would always be booming.
     if ((z.condTrack.get(`rest:${region}`) ?? 0) > now) continue;
     let best: string | undefined, bestSince = Infinity;
-    for (const [key] of caps) {
-      const [line, r] = key.split("@");
-      if (r !== region) continue;
+    for (const { line, bands } of beds) for (const { band, key } of bands) {
+      if (band !== region) continue;
       const since = z.condTrack.get(`full:${key}`);
       if (since !== undefined && since < bestSince) { bestSince = since; best = line; }
     }
@@ -306,6 +300,7 @@ export function censusLines(z: ZoneDO, now: number): string[] {
     caps.set(key, (caps.get(key) ?? 0) + 1);
   }
   for (const c of z.creatures.values()) {
+    if (c.arc) continue; // counted as the region check counts them
     const line = rowed.has(c.templateId) ? c.templateId : (z.variantBase.get(c.templateId) ?? c.templateId);
     const key = `${line}@${z.regionOf(c.home ?? c.roomId)}`;
     alive.set(key, (alive.get(key) ?? 0) + 1);

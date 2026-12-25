@@ -19,7 +19,7 @@
 //            standing in the region (one at least), so a crowd thins the
 //            ground and never empties it.
 //
-// Lines that are not herds (the hollow, the road's walkers) keep their timer
+// Lines that are not herds (the hollow, the road's thieves) keep their timer
 // (ai.scheduleArrivals) and get the floor on top of it. Bosses, mothers on
 // their nests, the drowned and the posted sentinels are none of this.
 import type { ZoneDO } from "./zone";
@@ -32,12 +32,13 @@ import { mintCreature, forageGround } from "./ai";
 import * as groups from "./groups";
 import * as flight from "./flight";
 import * as conditions from "./conditions";
+import { OFF_MAP } from "./wild-step";
 import {
   ECO_LINES, HOLLOW, BROODERS, DROWNERS, SENTINELS, PREYS_ON, PACK_PREY, GRAZERS, GRASS_BITES, roamsDens, roamsIn,
   HERD_PACE_SECS, HERD_BIRTH_PER_H, HERD_BIRTH_MIN, HERD_BIRTH_MAX, HERD_STRAY_FRAC,
   HERD_FLOOR_FRAC, HERD_FLOOR_PER_HUNTER_PER_H, HERD_NO_PREY_SHARE,
   ROOTED, NOCTURNAL, SURFACE_FORAGE, ROUND_REGIONS, ROUND_RANGE, HUNT_RECHECK_MS,
-  ROUND_BASKERS, WARM_GROUND, trueScavenger, CARRION_ROOMS, HUNTS_NOT_CARRION, WARY_STAYS_IN, BROWSERS, CRAG_ROOMS, tiedHome } from "./zone-data";
+  ROUND_BASKERS, WARM_GROUND, trueScavenger, RANGERS, NO_ROUND, NO_ROUND_SIGN, CROPS_NOTHING, PENNED, FLOOD_FEEDERS, CARRION_ROOMS, HUNTS_NOT_CARRION, WARY_STAYS_IN, BROWSERS, CRAG_ROOMS, tiedHome } from "./zone-data";
 
 const AT = "_at"; // the clock, kept in the same saved map as what each herd is owed
 
@@ -134,6 +135,13 @@ function add(by: Map<string, Map<string, number>>, line: string, band: string): 
   if (!m) { m = new Map(); by.set(line, m); }
   m.set(band, (m.get(band) ?? 0) + 1);
 }
+/** The region a body counts for: where it lives. The coyotes are one pack and take up
+ *  a new home every few days, so each is the wood's, where its rows are, wherever they
+ *  have got to: or the ground they left would read as emptied, and be filled in a hurry. */
+function bandFor(z: ZoneDO, caps: SpawnCounts, c: Creature, line: string): string {
+  const ranges = RANGERS.has(c.templateId) ? caps.capsBand.get(line)?.keys().next().value : undefined;
+  return ranges ?? z.regionOf(c.home ?? c.roomId);
+}
 export function count(z: ZoneDO, timer?: (c: Creature) => boolean): Standing {
   const caps = spawnCounts(z);
   let k = kept.get(z);
@@ -147,11 +155,13 @@ export function count(z: ZoneDO, timer?: (c: Creature) => boolean): Standing {
   z.creatures.forEach((c) => {
     // A variant with its own rows is its own line, a rolled promotion folds into its base.
     const line = caps.capOf.has(c.templateId) ? c.templateId : (z.variantBase.get(c.templateId) ?? c.templateId);
-    s.alive.set(line, (s.alive.get(line) ?? 0) + 1);
+    // An event's animal is taken back when the event ends: it is none of the herd
+    // (forty-eight crabs on the march are not a full shore). A timer asks for itself.
+    if (!c.arc) s.alive.set(line, (s.alive.get(line) ?? 0) + 1);
     // Herds count it where it LIVES, not where it stands: a stray still walking
     // in from a mouth in the next region is already this region's, or the wood
     // would go on owing deer that are on their way to it.
-    add(s.aliveBand, line, z.regionOf(c.home ?? c.roomId));
+    if (!c.arc) add(s.aliveBand, line, bandFor(z, caps, c, line));
     if (!timer?.(c)) return;
     s.timed.set(line, (s.timed.get(line) ?? 0) + 1);
     add(s.timedBand, line, z.regionOf(c.roomId));
@@ -159,9 +169,24 @@ export function count(z: ZoneDO, timer?: (c: Creature) => boolean): Standing {
   return s;
 }
 
+/** WHERE THE BREEDING STOPS WHILE NOBODY IS ON (2026-12-25), by "line@region". The
+ *  replay of an empty night adds no hunger, so a hunter eats once and stops, and
+ *  herds breeding on at the full pace woke hundreds over what the evening held.
+ *  A herd makes good the night's dead, and one hunted low comes back to half of
+ *  what its region carries; past that it waits for the day. Taken once, before
+ *  the replay's first step: a replay that fails starts over from the save. */
+export function nightLids(z: ZoneDO): Map<string, number> {
+  const { aliveBand } = count(z);
+  const lids = new Map<string, number>();
+  for (const { line, bands } of spawnCounts(z).beds)
+    for (const { band, k, key } of bands) lids.set(key, Math.min(k, Math.max(aliveBand.get(line)?.get(band) ?? 0, Math.ceil(k / 2))));
+  return lids;
+}
+
 /** Advance every herd to `now`. Live tick and offline catch-up both call it, with
- *  the count the timers have just taken (nothing comes or goes between the two). */
-export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standing): void {
+ *  the count the timers have just taken (nothing comes or goes between the two).
+ *  `lids` is the catch-up's alone (nightLids): by day a herd grows to what the land carries. */
+export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standing, lids?: Map<string, number>): void {
   const world = z.world;
   if (!world) return;
   const last = z.herds.get(AT);
@@ -169,7 +194,7 @@ export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standi
   if (last === undefined || now <= last) return; // the first beat only starts the clock
   const hours = (now - last) / 3_600_000;
 
-  const { capOf, capsBand, rowsBy, beds } = spawnCounts(z);
+  const caps = spawnCounts(z), { capOf, capsBand, rowsBy, beds } = caps;
   // What is standing, counted the way the timers count it: a variant with its
   // own rows is its own line, a rolled promotion folds into its base.
   const lineOf = (id: string): string => capOf.has(id) ? id : (z.variantBase.get(id) ?? id);
@@ -182,13 +207,14 @@ export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standi
   const mates = new Map<string, string[]>(); // "line@band" -> rooms its living members stand in
   const countHomes = () => {
     for (const c of z.creatures.values()) {
+      if (c.arc) continue; // nor does it mother one, or hold a home
       const line = lineOf(c.templateId);
-      const band = z.regionOf(c.home ?? c.roomId);
+      const band = bandFor(z, caps, c, line);
       const at = c.home ?? c.roomId;
       let h = homed.get(line);
       if (!h) { h = new Map(); homed.set(line, h); }
       h.set(at, (h.get(at) ?? 0) + 1);
-      if (z.regionOf(c.roomId) === band) { // a birth starts beside one that is home
+      if ((z.regionOf(c.roomId) === band || RANGERS.has(c.templateId)) && c.aloft !== OFF_MAP) { // a birth starts beside one that is home
         const key = `${line}@${band}`;
         const list = mates.get(key) ?? [];
         list.push(c.roomId);
@@ -215,6 +241,8 @@ export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standi
     for (const { band, k, key } of bands) {
       const n = aliveBand.get(line)?.get(band) ?? 0;
       if (n >= k || (alive.get(line) ?? 0) >= (capOf.get(line) ?? 0)) { z.herds.delete(key); continue; }
+      const lid = lids?.get(key) ?? k;
+      if (n >= lid) continue; // as many as the night may make: what it was owed keeps for the day
       const [births, rest] = ratesFor(herd, tmpl.respawn_secs, n, k, hunters.get(band) ?? 0, herd ? preyShare(z, line, band, capsBand, aliveBand, now) : 1, conditions.drawFor(z, line, band));
       const sick = conditions.sickIn(z, line, band);
       const bornHere = sick ? 0 : births; // the sick do not breed
@@ -222,7 +250,7 @@ export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standi
       if (total <= 0) { z.herds.delete(key); continue; }
       let owed = (z.herds.get(key) ?? 0) + total * hours;
       let standing = n;
-      while (owed >= 1 && standing < k && (alive.get(line) ?? 0) < (capOf.get(line) ?? 0)) {
+      while (owed >= 1 && standing < lid && (alive.get(line) ?? 0) < (capOf.get(line) ?? 0)) {
         if (!homesReady) countHomes();
         // An open home in this region: a room not yet holding as many of the
         // line as it has rows for. Every row full means nowhere to put it.
@@ -245,14 +273,17 @@ export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standi
         const plan = roamsIn(line, band) && !tiedOpen.length ? groups.plan(z, line, now, band) : undefined;
         if (tiedOpen.length) homes = tiedOpen;
         else if (plan) homes = [plan.home];
+        // What never walks begins in its home, so not in one a player is standing in: it waits.
+        if (ROOTED.has(line)) homes = homes.filter((r) => !watched.has(r));
         if (!homes.length) break;
         const home = homes[randInt(0, homes.length - 1)];
         // Born or walked in, in proportion to what was owed. A birth needs a
         // herd-mate out of sight of every player: nothing appears in a room
         // with someone watching it.
-        const hidden = (mates.get(key) ?? []).filter((r) => !watched.has(r));
+        const hidden = (mates.get(key) ?? []).filter((r) => !watched.has(r) && (!PENNED.has(line) || r === home));
         const born = bornHere > 0 && hidden.length > 0 && Math.random() < bornHere / total;
-        const c = mintCreature(z, tmpl, home, now, born ? hidden[randInt(0, hidden.length - 1)] : undefined, true);
+        const beside = born ? hidden[randInt(0, hidden.length - 1)] : undefined;
+        const c = mintCreature(z, tmpl, home, now, beside, true);
         if (plan) groups.join(c, plan);
         owed -= 1;
         standing++;
@@ -260,7 +291,7 @@ export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standi
         let h = homed.get(line);
         if (!h) { h = new Map(); homed.set(line, h); }
         h.set(c.home ?? home, (h.get(c.home ?? home) ?? 0) + 1);
-        if (!silent && !born) {
+        if (!silent && c.roomId !== beside) { // walked in, or never walks and began at home
           const t = world.mobTemplates.get(c.templateId) ?? tmpl;
           z.roomFeed(c.roomId, `${cap(t.name)} creeps out of the dark.`, undefined, false);
           z.roomSound(c.roomId, "Something stirs {dir}.", undefined, undefined, false, { act: "rustle" });
@@ -268,8 +299,9 @@ export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standi
         }
       }
       // Never bank a backlog past the next body: a long sleep is paid in the
-      // loop above, and a full region owes nothing.
-      z.herds.set(key, standing >= k ? 0 : Math.min(owed, 1));
+      // loop above, and a full region owes nothing (nor one at its night's lid, or
+      // every herd held there would drop a body on the first beat of the morning).
+      z.herds.set(key, standing >= lid ? 0 : Math.min(owed, 1));
     }
   }
   groups.tick(z, now);
@@ -279,14 +311,12 @@ export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standi
 /** THE KEEPER'S READ OF IT (audit 7.1): preyShare for any line and region, the
  *  standing counted once for the whole reading (a board's posting asks many). */
 export function shareReader(z: ZoneDO, now: number): (line: string, band: string) => number | undefined {
-  const { capOf, capsBand } = spawnCounts(z);
-  const aliveBand = new Map<string, Map<string, number>>();
+  const caps = spawnCounts(z), { capOf, capsBand } = caps;
+  const aliveBand = new Map<string, Map<string, number>>(); // its own, not count()'s: a reading outlives the beat
   for (const c of z.creatures.values()) {
+    if (c.arc) continue; // an event's animals are nobody's food supply, as the breeding counts it
     const line = capOf.has(c.templateId) ? c.templateId : (z.variantBase.get(c.templateId) ?? c.templateId);
-    const band = z.regionOf(c.home ?? c.roomId);
-    let m = aliveBand.get(line);
-    if (!m) { m = new Map(); aliveBand.set(line, m); }
-    m.set(band, (m.get(band) ?? 0) + 1);
+    add(aliveBand, line, bandFor(z, caps, c, line));
   }
   // A hunter none of whose prey has a home on this ground is not eating it bare:
   // its food lives elsewhere, and there is nothing here to read (undefined).
@@ -320,7 +350,9 @@ export function preyShare(
     room += k;
     held += Math.min(k, aliveBand.get(p)?.get(band) ?? 0);
   }
-  return room > 0 ? Math.max(HERD_NO_PREY_SHARE, held / room) : HERD_NO_PREY_SHARE;
+  const share = room > 0 ? Math.max(HERD_NO_PREY_SHARE, held / room) : HERD_NO_PREY_SHARE;
+  // A heron takes an adder when one comes by, but it lives on the water's edge.
+  return FLOOD_FEEDERS.has(line) && GRAZERS.has(line) ? Math.max(share, grassShare(z, line, band, now)) : share;
 }
 
 /** How much of its grazing a line's ground in this region has left, 0..1 (1 where it grazes nowhere counted). */
@@ -356,7 +388,7 @@ function grassShare(z: ZoneDO, line: string, band: string, now: number): number 
 /** Whether this animal keeps the daily round at all. */
 export function keepsRound(z: ZoneDO, c: Creature): boolean {
   const world = z.world!;
-  if (ROOTED.has(c.templateId) || DROWNERS.has(c.templateId) || c.drift !== undefined || c.target) return false;
+  if (ROOTED.has(c.templateId) || DROWNERS.has(c.templateId) || NO_ROUND.has(c.templateId) || c.drift !== undefined || c.target) return false;
   const base = z.variantBase.get(c.templateId);
   if (!isHerd(world, c.templateId) && !(base && isHerd(world, base))) return false;
   return ROUND_REGIONS.has(z.regionOf(c.home ?? c.roomId));
@@ -392,7 +424,7 @@ export function roundPhase(templateId: string, now: number): "feed" | "rest" {
 /** Prey on hunted ground. */
 export function wary(z: ZoneDO, c: Creature): boolean {
   const line = z.variantBase.get(c.templateId) ?? c.templateId;
-  if (!isHerd(z.world!, line) || PREYS_ON.get(line)?.size || trueScavenger(line)) return false; // a hog that eats the dead besides is still wary prey (2026-12-05)
+  if (!isHerd(z.world!, line) || PENNED.has(line) || PREYS_ON.get(line)?.size || trueScavenger(line)) return false; // a hog that eats the dead besides is still wary prey (2026-12-05)
   const kind = conditions.of(z, z.regionOf(c.home ?? c.roomId))?.kind;
   return kind === "hunted" || kind === "thick";
 }
@@ -452,8 +484,10 @@ export function roundExits<E extends { to_room: string }>(z: ZoneDO, c: Creature
 // pressed-down bed are read, not named.
 const SIGN_EVERY_MS = 30 * 60_000;
 export function leaveSign(z: ZoneDO, c: Creature, from: string, now: number): void {
-  if (!keepsRound(z, c)) return;
-  const kind = feedsAt(c.templateId, from) && !trueScavenger(c.templateId) ? "graze"
+  if (NO_ROUND_SIGN.has(c.templateId) || !keepsRound(z, c)) return;
+  const fed = feedsAt(c.templateId, from) && !trueScavenger(c.templateId);
+  if (fed && CROPS_NOTHING.has(c.templateId)) return;
+  const kind = fed ? "graze"
     : phaseFor(z, c, now) === "feed" ? "lie" : undefined;
   if (!kind) return;
   // ONE of each to a room, freshened in place: a herd that grazes a lawn all

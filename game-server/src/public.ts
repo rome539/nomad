@@ -11870,8 +11870,8 @@ var LOOT_V = "2";       // /loot/     the four floor bags and the four chests
 var BG_V   = "93";      // /room-bg/  the room plates - 91MB, the expensive one
 var SKY_V  = "76";      // /sky/      the ten skies
 var CARD_V = "30";      // /card-bg/ and /door-bg/  the threshold paintings
-var FOG_V  = "47";        // /room-fog/ fog masks by distance (scripts/plate-fog.py)
-var FX_V   = "87";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
+var FOG_V  = "48";        // /room-fog/ fog masks by distance (scripts/plate-fog.py)
+var FX_V   = "88";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
 var BUILD = "__BUILD__";        // stamped at serve time; compared against the world's
 
 // ---------------------------------------------------------------------------
@@ -12024,7 +12024,7 @@ var TERRAIN_PLATE = {
   // THE NORTH COUNTRY AND GOODLEAVE (2026-12-24): the grounds in the open, then the ones under
   // the town's deck and the hill. "-frozen" and mended-bridge are the same places changed: the
   // server says which (ground-now.ts). Their other rooms stand on grounds drawn long ago.
-  downs: ["downs"], "chalk-road": ["chalk-road"], "goodleave-far-road": ["goodleave-far-road"], "goodleave-far-downs": ["goodleave-far-downs"],
+  downs: ["downs"], "chalk-road": ["chalk-road"], "valley-road": ["valley-road"], "goodleave-far-road": ["goodleave-far-road"], "goodleave-far-downs": ["goodleave-far-downs"],
   levels: ["levels"], "fallen-bridge": ["fallen-bridge"], "mended-bridge": ["mended-bridge"], "unthank-street": ["unthank-street"],
   "unthank-yards": ["unthank-yards"], "unthank-churchyard": ["unthank-churchyard"], "goodleave-wall": ["goodleave-wall"],
   "goodleave-deck": ["goodleave-deck"], "goodleave-chair": ["goodleave-chair"], "hunting-oaks": ["hunting-oaks"], "hunting-ride": ["hunting-ride"],
@@ -13365,6 +13365,7 @@ var TERRAIN_SCENES = {
   // them; under the deck and in the quarry's mine it is dark at every hour, and two.
   downs: "day night night-torch snow",
   "chalk-road": "day night night-torch snow",
+  "valley-road": "day night night-torch snow",
   "goodleave-far-road": "day night night-torch snow",
   "goodleave-far-downs": "day night night-torch snow",
   levels: "day night night-torch snow",
@@ -13963,7 +13964,7 @@ var MOB_LINE = {
   // THE NORTH COUNTRY AND GOODLEAVE (2026-12-24), read off each day plate (the torch plate where it is always dark)
   // where the open floor begins: on the paving short of the bridge, the shingle short of the lake, the bank short of the pools.
   downs: 58, levels: 72, barrow: 68, farmyard: 63, quarry: 63, alehouse: 64, workshop: 63, bakehouse: 65, farmhouse: 66, "chalk-road": 60,
-  "goodleave-far-road": 62, "goodleave-far-downs": 60, "fallen-bridge": 70, "mended-bridge": 70, "unthank-street": 62, "unthank-yards": 63,
+  "valley-road": 62, "goodleave-far-road": 62, "goodleave-far-downs": 60, "fallen-bridge": 70, "mended-bridge": 70, "unthank-street": 62, "unthank-yards": 63,
   "unthank-churchyard": 68, "goodleave-wall": 70, "goodleave-deck": 62, "goodleave-chair": 64, "hunting-oaks": 72, "hunting-ride": 64,
   "hunting-lodge": 66, "hounds-lair": 62, "lake-shore": 72, "lake-landing": 71, "lake-water": 62, "lake-island": 64, "bare-rock": 66,
   "quarry-rim": 66, "quarry-bench": 68, "goodleave-gate": 63, "goodleave-street": 66, "goodleave-house": 68, "goodleave-market": 66,

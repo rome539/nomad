@@ -1565,6 +1565,7 @@ export class ZoneDO implements DurableObject {
     const traceN = () => countLists(this.traces);
     const W = { steps: 0, tries: 0, moves: 0, sweep: 0, regrow: 0, arrivals: 0, herds: 0, conditions: 0 };
     const startN = this.creatures.size, startItems = items(), startTraces = traceN();
+    const lids = herds.nightLids(this); // where each herd stops breeding while nobody is on
     let standing: herds.Standing | undefined; // one count of the living serves the timers and the herds
     const counted = (key: "regrow" | "arrivals" | "herds" | "conditions", f: () => void) => { const n = this.creatures.size; f(); W[key] += this.creatures.size - n; };
 
@@ -1592,7 +1593,7 @@ export class ZoneDO implements DurableObject {
       this.sweepSpoiledHearts(t, true);
       counted("regrow", () => this.applyRegrow(t, true));
       counted("arrivals", () => { ai.applyArrivals(this, t, true); standing = ai.scheduleArrivals(this, t); });
-      counted("herds", () => herds.tick(this, t, true, standing)); // the herds breed and drift in through the gap too
+      counted("herds", () => herds.tick(this, t, true, standing, lids)); // the herds breed and drift in through the gap too, up to the night's lid
       counted("conditions", () => conditions.tick(this, t, true)); // and the ground goes on doing whatever it was doing
       ai.rangePack(this, t); // the coyotes keep choosing ground while the world sleeps, and the wander above walks them to it
       if (replayGap >= LONG_REPLAY_MS && (W.steps === 1 || W.steps % 15 === 0 || t >= now)) {

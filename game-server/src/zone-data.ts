@@ -1484,7 +1484,7 @@ export const MIGRATION_MIN_FACTOR = 5;
 // strays drift in off the edge of the map, and below a fifth of what the land
 // carries a FLOOR walks one in for every hunter standing in that region, so a
 // crowd gets a thin world and never an empty one. Everything else (the hollow,
-// the road's walkers) keeps its timer and gets the floor on top of it.
+// the road's thieves) keeps its timer and gets the floor on top of it.
 // All rates are per hour, at the pace of a 300s line, and scale with the line's
 // own respawn_secs: a rat breeds at the top of the range, a bear near the
 // bottom. Tuned on scripts/sim-herds.mjs.
@@ -1497,9 +1497,32 @@ export const HERD_FLOOR_FRAC = 0.2;           // below this share of the limit, 
 export const HERD_FLOOR_PER_HUNTER_PER_H = 6; // one in every 10 minutes for each hunter standing in the region
 export const HERD_NO_PREY_SHARE = 0.25;       // a predator on ground with nothing it eats breeds and drifts in at a quarter
 export const ECO_SLOWEST = 4;      // hardest case: an empty den takes 4x as long to fill. Never never.
+// THE ONES THAT WERE LEFT OUT (2026-12-25). The road's, the shore's and three of
+// the wood's animals came after this list was first written, and nothing put them
+// on it: when the herds came they stayed on one refill clock for the whole world.
+export const LATE_HERDS = [
+  "feral-goat", "old-billy", "scarp-raven", "the-old-raven", "gill-adder", "grey-heron", "otter", "dog-otter",
+  "oystercatcher", "wrack-crab", "great-gull", "black-backed-gull", "bittern", "grey-seal", "bull-seal", "ford-eel", "silver-eel", "fen-viper",
+  "hedgehog", "wood-sloth", "coyote",
+  "marsh-hound", "a-lymer", "drove-dog", "the-drove-master", "gibbet-crow", PIG,
+];
+// A farm's own beasts: born in the sty they belong to, or not born (one anywhere else
+// is somebody's stray, and driving it home is paid work), and not shy of people.
+export const PENNED = new Set([PIG]);
+// Of the late herds, the ones whose food is in the water or comes past where they lie: the
+// daily round goes out to grass and weed, and would walk an eel up the saltings.
+export const NO_ROUND = new Set(["ford-eel", "silver-eel", "grey-seal", "bull-seal", "otter", "dog-otter", "grey-heron", "bittern", "fen-viper", "gill-adder"]);
+// Out on the round, but they crop no turf and press down no bed.
+export const NO_ROUND_SIGN = new Set(["oystercatcher", "wrack-crab", "devil-crab", "great-gull", "black-backed-gull", "coyote", "marsh-hound", "a-lymer", "scarp-raven", "the-old-raven"]);
+// These bed down and leave the lie, but feed in the leaf litter or up in the branches, not on turf.
+export const CROPS_NOTHING = new Set(["hedgehog", "wood-sloth"]);
+// A boom is told as an animal that stands and watches you, or goes off from under
+// your feet. An eel, a crab, a hedgehog and a sloth do neither, and a farm is not overrun.
+export const NO_BOOM = new Set([PIG, "ford-eel", "wrack-crab", "hedgehog", "wood-sloth"]);
 // Only the living eat. The hollow do not hunger and are not food, so the deep's
 // bone-things keep the flat clock they always had.
 export const ECO_LINES = new Set([
+  ...LATE_HERDS,
   // the hunting forest and the downs (places-life.ts), the lake's ducks and what eats candles in the mine
   ...PLACES_ANIMALS, DUCK, CANDLE_EATER,
   // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
@@ -10295,7 +10318,8 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["workshop", /^(the-(smithless-forge|bonesetters|wrights-shop|bar-loft)|unthank-reeves-house)$/],
   ["unthank-yards", /^(the-(skin-yard|skinners-lane|tenter-ground|town-well|washing-lane|physic-garden|alehouse-yard|timber-yard)|unthank-pound)$/],
   ["fields", /^the-(field-path|old-plough-ridges|field-corner|barley-strips|scarecrow|bean-rows|orchard-wall|strip-fields|headland|first-hedge|barley-side)$/],
-  ["the-kept-road", /^the-(steep-paving|foot-of-the-steep|damp-stones|hookmens-thorn|falling-road|levels-edge|raised-road|levels-turn|bank-road)$/],
+  ["valley-road", /^the-(steep-paving|foot-of-the-steep|damp-stones|hookmens-thorn)$/],
+  ["the-kept-road", /^the-(falling-road|levels-edge|raised-road|levels-turn|bank-road)$/],
   ["beck", /^the-(little-beck|beck-steps)$/],
   ["alder", /^the-(alder-bend)$/],
   ["shell", /^the-(shell-road|shore-path|shell-drift|tern-bank|driftwood-heap|brackish-pool)$/],
@@ -12345,6 +12369,8 @@ export const VITALS_HOUND = 1 / 5000; // the sentinel's tiny pierce-only vitals 
 export const BIG_VITALS: Record<string, { by: "point" | "edge" | "blunt"; oneIn: number }> = {
   "the-alderman":              { by: "blunt", oneIn: 2700 },  // as the forgotten king
   "the-bridge-holder":         { by: "point", oneIn: 2600 },  // 1 in 150 fights, ~17 hits, as the kings
+  "the-huntsman":              { by: "point", oneIn: 2600 },  // 1 in 150, ~17: a coat and no armour, and the place he would choose on a deer
+  "the-quarry-master":         { by: "blunt", oneIn: 3000 },  // 1 in 150, ~20: thick with stone dust, and it wants a hammer
   // the cave's creatures (mig 409, 2026-11-24)
   "stone-sleeper":             { by: "point", oneIn: 2500 },  // as the great devil crab: a point between the folds of its hide
   "rat-king":                  { by: "point", oneIn: 1500 },  // 1 in 100, ~15 hits: the first boss, the easiest throat

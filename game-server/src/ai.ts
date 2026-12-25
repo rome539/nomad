@@ -5136,7 +5136,7 @@ export function mintCreature(z: ZoneDO, baseTmpl: MobTemplate, home: string, now
   };
   z.creatures.set(creature.id, creature);
   z.noteCreaturesChanged();
-  if (startRoom && world.rooms.has(startRoom)) {
+  if (startRoom && world.rooms.has(startRoom) && !ROOTED.has(tmpl.id)) { // what never walks begins where it lives
     creature.roomId = startRoom;
     creature.nextWanderAt = now + randInt(4000, 15_000);
   }
