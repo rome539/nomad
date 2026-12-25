@@ -30,6 +30,11 @@ export const BOSS_BADGES: Record<string, string> = {
   "three-hound": "the Three-Headed Hound",
   // its runt cousin on the same stair (rome, 2026-12-14): a badge of its own
   "two-hound": "the Two-Headed Hound",
+  // the north's four (rome, 2026-12-24)
+  "the-bridge-holder": "the Bridge-Holder",
+  "the-alderman": "the Alderman",
+  "the-huntsman": "the Huntsman",
+  "the-quarry-master": "the Quarry Master",
 };
 
 // THE SEND, AND WHETHER IT TOOK (2026-12-10 audit). The award row was written and

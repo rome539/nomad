@@ -14,7 +14,8 @@ const ids = [...list.matchAll(/^\s*"([a-z-]+)":/gm)].map((m) => m[1]);
 mkdirSync(pub + "badge", { recursive: true });
 // A badge drawn from another frame than the standing one, by the frame's name
 // in the strip's MOB_ANIM row (rome, 2026-12-04: the hound asleep on its stair).
-const BADGE_FRAME = { "three-hound": "rest", "two-hound": "rest", "the-drake": "bite", "the-pale-drake": "bite" };
+const BADGE_FRAME = { "three-hound": "rest", "two-hound": "rest", "the-drake": "bite", "the-pale-drake": "bite",
+  "the-alderman": "look-down-the-road", "the-huntsman": "blow-the-horn", "the-quarry-master": "sight-along-the-wall" };
 // Ids named on the command line draw only those badges (and skip old blood);
 // none named draws every one.
 const only = process.argv.slice(2);

@@ -17375,10 +17375,11 @@ try {
       assert.ok(existsSync(new URL(`../public/badge/${id}.png`, import.meta.url)), `${id} picture`);
       assert.ok(existsSync(new URL(`../public/badge/${id}-256.png`, import.meta.url)), `${id} thumb`);
     }
-    assert.equal(Object.keys(T_badges.BOSS_BADGES).length, 12);
+    assert.equal(Object.keys(T_badges.BOSS_BADGES).length, 16);
+    for (const id of ['the-bridge-holder', 'the-alderman', 'the-huntsman', 'the-quarry-master']) assert.match(T_badges.badgeDef(id).name, /^Slayer of the [A-Z]/, id + ', the north\'s four (2026-12-24)');
     assert.equal(T_badges.BOSS_BADGES['three-hound'], 'the Three-Headed Hound', 'the stair\'s hound gives a badge (2026-12-04)');
     assert.equal(T_badges.BOSS_BADGES['two-hound'], 'the Two-Headed Hound', 'and its runt cousin on the same stair (2026-12-14)');
-    assert.match(readFileSync(new URL('./make-badge-art.mjs', import.meta.url), 'utf8'), /const BADGE_FRAME = \{ "three-hound": "rest", "two-hound": "rest", "the-drake": "bite", "the-pale-drake": "bite" \};/, 'both hounds\' badges are the hound asleep');
+    assert.match(readFileSync(new URL('./make-badge-art.mjs', import.meta.url), 'utf8'), /const BADGE_FRAME = \{ "three-hound": "rest", "two-hound": "rest", "the-drake": "bite", "the-pale-drake": "bite",\n  "the-alderman": "look-down-the-road", "the-huntsman": "blow-the-horn", "the-quarry-master": "sight-along-the-wall" \};/, 'both hounds\' badges are the hound asleep');
     for (const out of ['the-great-crab', 'the-great-devil-crab', 'fever-rat', 'the-old-grey']) assert.ok(!T_badges.BOSS_BADGES[out], `${out} gives no badge`);
     const def = T_signBadgeDefinition(env0, T_badges.badgeDef('rat-king'));
     assert.ok(verifyEvent(def));
