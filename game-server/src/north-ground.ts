@@ -134,7 +134,8 @@ export const NORTH_GROUND: Record<string, string[]> = Object.fromEntries(
   [...new Set([...Object.keys(ROAD_COUNTRY), ...Object.keys(PLACES_GROUND)])]
     .map((k) => [k, [...(ROAD_COUNTRY[k] ?? []), ...(PLACES_GROUND[k] ?? [])]]));
 
-// Goodleave has no beasts, so nothing settles in it: these are only what each room is.
+// Goodleave has no beast but its rats, and theirs is a short list (north-rats.ts), so nothing
+// settles here by its ground: these are only what each room is.
 export const GOODLEAVE_GROUND: Record<string, string[]> = {
   gate: [
     "the-town-gate", "the-gate-passage", "the-porters-arch", "the-crouching-arch", "the-inner-gate",

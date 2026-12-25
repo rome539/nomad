@@ -101,7 +101,7 @@ try {
         "export {tick as flightTick, foodIn as flightFoodIn, grounded as flightGrounded} from './flight';",
         "export {GROUND_OF, SETTLES_ON, settlesOn} from './mountain-ground';",
         "export {MOUNTAIN_QUARTER_ROOMS, WOOD_QUARTERS} from './detail';",
-        "export { SEA_ROOMS as T_SEA_ROOMS, FEN_RANKS as T_FEN_RANKS } from './zone-data';", "export * as northMod from './north-ground';", "export * as northLife from './north-life';", "export * as gazeMod from './gaze'; export * as notBone from './not-bone';", "export * as unthank from './unthank';", "export * as tollmen from './tollmen';", "export * as holdT from './bridge-hold';", "export * as bridgeT from './bridge'; export * as tradesT from './trades'; export * as northEv from './north-events'; export * as drover from './drover'; export {DROVER_TUNES as T_DROVER_TUNES, DROVER_HARMONICA_ID as T_DROVER_ID, SHOP_LEANS as T_LEANS} from './zone-data'; export {harmonicaTune as T_harmonicaTune} from './verbs'; export {GATE_TELLINGS as T_TELLINGS, ARC_TELLINGS as T_ARC_TELL, ARC_BAND as T_ARC_BAND} from './zone-data'; export {skyClause as T_skyClause, wayUnderWater as T_wayUnderWater, waterTollRooms as T_tollRooms} from './events';", "export * as wildP from './wild-places'; export * as stoneP from './stonework'; export {exert as T_exert} from './exhaustion'; export {RAW_FISH as T_RAW_FISH} from './new-folk'; export {CURE_RECIPES as T_CURE, COOK_RECIPES as T_COOK, JOB_WANTS as T_WANTS, FORGE_STOCK as T_STOCK} from './zone-data'; export * as wForest from './forest'; export * as wStag from './stag'; export * as wHunt from './huntsman'; export * as wDowns from './downs'; export * as wLife from './places-life'; export * as wWorks from './works-life'; export * as wFarms from './farms'; export * as wFarmWork from './farm-work'; export * as wFolk from './farm-folk'; export * as newFolk from './new-folk'; export * as wLake from './lake'; export * as wBoat from './boat'; export * as wQuarry from './quarry'; export {parse as wParse} from './parser'; export {routeDist as wRoute} from './routes'; export {inkRooms as wInkRooms} from './lore'; export {MOB_LORE as T_MOB_LORE} from './detail'; export {kin as wKin} from './wild-step'; export * as bigHunt from './big-hunt'; export * as bigRaid from './big-raid'; export * as lakeIce from './lake-ice'; export * as openMounds from './open-mounds'; export {frozen as wFrozen} from './events';", "export * as leave from './goodleave'; export * as leaveLife from './goodleave-life'; export * as lampsT from './goodleave-lamps'; export * as partsT from './goodleave-parts'; export * as groundP from './ground-now'; export {ART_ROOMS as T_ART} from './zone-data';", "export * as northData from './zone-data';", "export {isDusk as northIsDusk, isNight as northIsNight} from './zone-util';", "export {WATER_ROOMS as NORTH_T_WATER, SURFACE_FORAGE as NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, OUTDOOR_ROOMS as NORTH_T_OUT, INDOOR_ROOMS as NORTH_T_IN, REST as NORTH_T_REST, GROUND as NORTH_T_GROUND, THROW_LAND as NORTH_T_THROW} from './zone-data';", "export {placeOfRow as northPlace, soundscapeOf as northSound} from './sound';", "export {wxGround as northWx, weatherGrounds as northGrounds} from './events';",
+        "export { SEA_ROOMS as T_SEA_ROOMS, FEN_RANKS as T_FEN_RANKS } from './zone-data';", "export * as northMod from './north-ground';", "export * as northLife from './north-life';", "export * as northRats from './north-rats';", "export * as gazeMod from './gaze'; export * as notBone from './not-bone';", "export * as unthank from './unthank';", "export * as tollmen from './tollmen';", "export * as holdT from './bridge-hold';", "export * as bridgeT from './bridge'; export * as tradesT from './trades'; export * as northEv from './north-events'; export * as drover from './drover'; export {DROVER_TUNES as T_DROVER_TUNES, DROVER_HARMONICA_ID as T_DROVER_ID, SHOP_LEANS as T_LEANS} from './zone-data'; export {harmonicaTune as T_harmonicaTune} from './verbs'; export {GATE_TELLINGS as T_TELLINGS, ARC_TELLINGS as T_ARC_TELL, ARC_BAND as T_ARC_BAND} from './zone-data'; export {skyClause as T_skyClause, wayUnderWater as T_wayUnderWater, waterTollRooms as T_tollRooms} from './events';", "export * as wildP from './wild-places'; export * as stoneP from './stonework'; export {exert as T_exert} from './exhaustion'; export {RAW_FISH as T_RAW_FISH} from './new-folk'; export {CURE_RECIPES as T_CURE, COOK_RECIPES as T_COOK, JOB_WANTS as T_WANTS, FORGE_STOCK as T_STOCK} from './zone-data'; export * as wForest from './forest'; export * as wStag from './stag'; export * as wHunt from './huntsman'; export * as wDowns from './downs'; export * as wLife from './places-life'; export * as wWorks from './works-life'; export * as wFarms from './farms'; export * as wFarmWork from './farm-work'; export * as wFolk from './farm-folk'; export * as newFolk from './new-folk'; export * as wLake from './lake'; export * as wBoat from './boat'; export * as wQuarry from './quarry'; export {parse as wParse} from './parser'; export {routeDist as wRoute} from './routes'; export {inkRooms as wInkRooms} from './lore'; export {MOB_LORE as T_MOB_LORE} from './detail'; export {kin as wKin} from './wild-step'; export * as bigHunt from './big-hunt'; export * as bigRaid from './big-raid'; export * as lakeIce from './lake-ice'; export * as openMounds from './open-mounds'; export {frozen as wFrozen} from './events';", "export * as leave from './goodleave'; export * as leaveLife from './goodleave-life'; export * as lampsT from './goodleave-lamps'; export * as partsT from './goodleave-parts'; export * as groundP from './ground-now'; export {ART_ROOMS as T_ART} from './zone-data';", "export * as northData from './zone-data';", "export {isDusk as northIsDusk, isNight as northIsNight} from './zone-util';", "export {WATER_ROOMS as NORTH_T_WATER, SURFACE_FORAGE as NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, OUTDOOR_ROOMS as NORTH_T_OUT, INDOOR_ROOMS as NORTH_T_IN, REST as NORTH_T_REST, GROUND as NORTH_T_GROUND, THROW_LAND as NORTH_T_THROW} from './zone-data';", "export {placeOfRow as northPlace, soundscapeOf as northSound} from './sound';", "export {wxGround as northWx, weatherGrounds as northGrounds} from './events';",
         "export * as chronicle from './chronicle';",
         "export * as aliases from './aliases';",
         "export { VERB_ALIASES } from './parser';",
@@ -181,7 +181,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { T_LATE_HERDS, T_NO_ROUND, T_conditions, T_SEA_ROOMS, T_FEN_RANKS, T_events, T_TRACE_LIFE, lampsT, partsT, groundP, T_ART, T_arrivalHabits, T_DAY_MS, drover, T_DROVER_TUNES, T_DROVER_ID, T_LEANS, T_steading, T_town, T_harmonicaTune, northEv, T_TELLINGS, T_ARC_TELL, T_ARC_BAND, T_skyClause, T_wayUnderWater, T_tollRooms, bridgeT, holdT, tradesT, leave, leaveLife, northLife, gazeMod, unthank, tollmen, northData, northIsDusk, northIsNight, northMod, NORTH_T_WATER, NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, NORTH_T_OUT, NORTH_T_IN, NORTH_T_REST, NORTH_T_GROUND, NORTH_T_THROW, northPlace, northSound, northWx, northGrounds, caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_XMAS_TUNES, T_XMAS_ODDS, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_starves, T_pauseWaits, T_preyFalls, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_supply, T_country, T_SHELF_FROM, T_FENCE_MATS, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport } = await import(pathToFileURL(output));
+  const { T_LATE_HERDS, T_NO_ROUND, T_conditions, T_SEA_ROOMS, T_FEN_RANKS, T_events, T_TRACE_LIFE, lampsT, partsT, groundP, T_ART, T_arrivalHabits, T_DAY_MS, drover, T_DROVER_TUNES, T_DROVER_ID, T_LEANS, T_steading, T_town, T_harmonicaTune, northEv, T_TELLINGS, T_ARC_TELL, T_ARC_BAND, T_skyClause, T_wayUnderWater, T_tollRooms, bridgeT, holdT, tradesT, leave, leaveLife, northLife, northRats, gazeMod, unthank, tollmen, northData, northIsDusk, northIsNight, northMod, NORTH_T_WATER, NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, NORTH_T_OUT, NORTH_T_IN, NORTH_T_REST, NORTH_T_GROUND, NORTH_T_THROW, northPlace, northSound, northWx, northGrounds, caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_XMAS_TUNES, T_XMAS_ODDS, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_starves, T_pauseWaits, T_preyFalls, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_supply, T_country, T_SHELF_FROM, T_FENCE_MATS, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -9067,6 +9067,138 @@ try {
     assert.ok(wLake.ponyGrip({ bleed: 1, stun: 0 }) > wLake.ponyGrip(undefined), 'an edge gets you loose');
     wLake.fell(z, c); assert.equal(s.seizedBy, undefined);
   });
+  // THE NORTH'S RATS (2026-12-25, mig 446): fifty in the country, six of them in Unthank's yards, and twelve in Goodleave.
+  check('the north\'s rats keep to their barns, yards and lofts, eat there, and come up inside the town and Goodleave (mig 446)', () => {
+    const N = northRats, sum = (l) => l.reduce((a, r) => a + r.n, 0), sql = readFileSync(new URL('../migrations/446_the_norths_rats.sql', import.meta.url), 'utf8');
+    assert.deepEqual([N.FARM_RATS, N.WORKS_RATS, N.YARD_RATS, N.LEAVE_RATS].map(sum), [16, 10, 6, 12]);
+    const put = [...sql.matchAll(/^INSERT INTO mob_spawns .* VALUES \('spawn-rat@([a-z-]+)#(\d+)', 'rat', '([a-z-]+)'\);$/gm)];
+    assert.equal(put.length, 46, '16 before, 62 now');
+    const old = { 'the-threshing-floor': 2, 'the-long-barn': 2, 'the-barn-end': 1, 'the-rick-yard': 1 }, n = { ...old };
+    for (const [, a, i, r] of put) { assert.equal(a, r); assert.equal(+i, old[r] ? n[r] : (n[r] ?? 0), 'no id used twice: ' + r); n[r] = (n[r] ?? 0) + 1; }
+    for (const { room, n: want } of [...N.FARM_RATS, ...N.WORKS_RATS, ...N.YARD_RATS, ...N.LEAVE_RATS]) {
+      assert.equal(n[room], want, room); delete n[room];
+      assert.ok(GROUND_OF.has(room), room); assert.ok(!wWorks.HOUSES.has(room), 'in no house: ' + room);
+      assert.equal(tiedHome('rat', room), !N.LEAVE_RATS.some((r) => r.room === room), room);
+      for (const id of ['rat', 'fleet-rat']) assert.ok(N.ratScraps(id, room), 'something to eat at ' + room);
+      assert.ok(!N.ratScraps('roe-deer', room), 'and for nobody else');
+      assert.ok(!/muck|fungus/.test(N.ratMeal('rat', room)), 'told as the room is');
+    }
+    assert.ok(forageGround({ world: { entryRooms: new Set() } }, 'rat', 'the-sack-loft') && !forageGround({ world: { entryRooms: new Set() } }, 'roe-deer', 'the-sack-loft'));
+    for (const r in n) assert.ok(settlesOn('rat', r) && !tiedHome('rat', r), r + ' is ground they move about on');
+    // the ways they take, over the rooms as they are written
+    const exits = new Map(); let at = '';
+    for (const f of readdirSync(new URL('../regions/', import.meta.url)).filter((x) => x.endsWith('.rooms'))) for (const l of readFileSync(new URL('../regions/' + f, import.meta.url), 'utf8').split('\n')) {
+      const h = l.match(/^## ([a-z0-9-]+)/), e = l.match(/^> (\w+) ([a-z0-9-]+)/);
+      if (h) { at = h[1]; if (!exits.has(at)) exits.set(at, []); } else if (e) exits.get(at).push({ to_room: e[2] });
+    }
+    const roams = (home, templateId = 'rat') => { const seen = new Set([home]); for (const r of seen) for (const e of N.ratWays({ templateId, home, roomId: r }, exits.get(r) ?? [])) seen.add(e.to_room); return seen; };
+    const leave = new Set(Object.values(northMod.GOODLEAVE_GROUND).flat());
+    for (const { room } of N.LEAVE_RATS) {
+      const got = roams(room);
+      assert.ok(got.size > 100, 'it has the town to go about in: ' + got.size);
+      assert.ok(![...got].some((r) => !leave.has(r) || r === 'the-poors-row' || r === 'the-aldermans-chair'), 'and never leaves it');
+      assert.equal(N.ratHole('rat', room), 'the-tanners-hole'); assert.ok(got.has('the-tanners-hole'), 'it can walk to ' + room);
+    }
+    const built = new Set([...northMod.NORTH_GROUND.built, 'unthank-churchyard', 'the-named-graves']);
+    for (const { room } of N.YARD_RATS) { const got = roams(room, 'fleet-rat'); assert.ok(got.size > 2); assert.ok(![...got].some((r) => built.has(r)), room); assert.equal(N.ratHole('rat', room), room); }
+    assert.equal(N.ratHole('rat', 'the-long-barn'), undefined, 'the farms\' walk in'); assert.equal(N.ratHole('red-hind', 'the-skin-yard'), undefined);
+    // the town lets its own back in, and no other
+    const z = { country: { ran: 0, places: {} }, world: { rooms: new Map(), exits }, regionOf: () => 'north' }, ways = [{ to_room: 'the-skin-yard' }, { to_room: 'the-strip-fields' }];
+    const go = (home) => unthank.wildWays(z, { templateId: 'rat', roomId: 'the-orchard-wall', home, hunger: 10 }, ways).length;
+    assert.deepEqual([go('the-skin-yard'), go('the-orchard-wall')], [2, 1]);
+    // a yard's rat comes up in its yard, when nobody is there to see
+    const w = herdWorld(0, 0);
+    w.z.regionOf = () => 'north';
+    for (const r of ['the-skin-yard', 'the-broom-slope']) w.z.world.rooms.set(r, { id: r });
+    w.z.world.mobTemplates.set('rat', { id: 'rat', name: 'a scabby rat', max_hp: 11, respawn_secs: 30, is_boss: 0 });
+    w.z.world.mobSpawns.push({ template_id: 'rat', room_id: 'the-skin-yard' });
+    w.z.sessions.set('p', { roomId: 'the-skin-yard' });
+    herds.tick(w.z, 0, false); herds.tick(w.z, 24 * 3_600_000, false);
+    assert.equal(w.count('rat'), 0, 'not under anyone\'s eyes');
+    w.z.sessions.clear();
+    herds.tick(w.z, 48 * 3_600_000, false);
+    assert.deepEqual([...w.z.creatures.values()].map((c) => [c.home, c.roomId]), [['the-skin-yard', 'the-skin-yard']]);
+  });
+  // THE RATS' AUDIT (2026-12-25): born in the wrong place, chased where nobody can go, and one yard holding up a country.
+  {
+    const built = [...northMod.NORTH_GROUND.built], exits = new Map(); let at = '';
+    for (const f of readdirSync(new URL('../regions/', import.meta.url)).filter((x) => x.endsWith('.rooms'))) for (const l of readFileSync(new URL('../regions/' + f, import.meta.url), 'utf8').split('\n')) {
+      const h = l.match(/^## ([a-z0-9-]+)/), e = l.match(/^> (\w+) ([a-z0-9-]+)/);
+      if (h) { at = h[1]; if (!exits.has(at)) exits.set(at, []); } else if (e) exits.get(at).push({ dir: e[1], to_room: e[2] });
+    }
+    const leave = new Set(Object.values(northMod.GOODLEAVE_GROUND).flat());
+    const world = { rooms: new Map([...exits.keys()].map((id) => [id, { id }])), exits, entryRooms: new Set(['unthank-gatehouse']), safeRooms: new Set() };
+    const real = () => ({ world, exitsVersion: 1, openDoors: new Set(), country: { ran: 0, places: {} }, events: new Map(), regionOf: (r) => leave.has(r) ? 'goodleave' : 'north' });
+    const ratWorld = (rows, stands) => {
+      const w = herdWorld(0, 0); w.z.regionOf = () => 'north';
+      w.z.world.mobTemplates.set('rat', { id: 'rat', name: 'a scabby rat', max_hp: 11, respawn_secs: 30, is_boss: 0 });
+      for (const r of [...rows, ...stands]) w.z.world.rooms.set(r, { id: r });
+      for (const r of rows) w.z.world.mobSpawns.push({ template_id: 'rat', room_id: r });
+      for (const r of stands) w.add('rat', r);
+      return w;
+    };
+    const born = (w, home) => { const old = new Set(w.z.creatures.keys()); herds.tick(w.z, 0, false); herds.tick(w.z, 48 * 3_600_000, false); return [...w.z.creatures.values()].filter((c) => !old.has(c.id) && c.home === home); };
+    check('a rat of the town is born in the town and one of the country in the country (audit, 2026-12-25)', () => {
+      for (let i = 0; i < 12; i++) {
+        const y = born(ratWorld(['the-carters-halt', ...Array(8).fill('the-long-barn')], Array(8).fill('the-long-barn')), 'the-carters-halt');
+        assert.deepEqual(y.map((c) => c.roomId), ['the-carters-halt'], 'there is no way in to the carters\' halt but a house');
+        const f = born(ratWorld(['the-rick-yard', ...Array(8).fill('the-skin-yard')], Array(8).fill('the-skin-yard')), 'the-rick-yard');
+        assert.equal(f.length, 1); assert.notEqual(f[0].roomId, 'the-skin-yard');
+      }
+      assert.ok(northRats.ratBornBy('roe-deer', 'the-long-barn', 'the-skin-yard'), 'and nothing else is asked');
+    });
+    check('no rat goes into a house of Unthank, wherever its home is, and its road home is counted round them (audit, 2026-12-25)', () => {
+      const z = real(), into = new Set([...built, 'unthank-churchyard', 'the-named-graves']);
+      for (const home of ['the-skinners-lane', 'the-skin-yard', 'the-turbary', 'the-long-barn', undefined]) {
+        const seen = new Set(['the-skinners-lane']);
+        for (const r of seen) for (const e of northRats.ratWays({ templateId: 'rat', home, roomId: r }, exits.get(r))) seen.add(e.to_room);
+        assert.ok(seen.size > 100); assert.ok(![...seen].some((r) => into.has(r)), 'home at ' + home);
+      }
+      assert.equal(northRats.ratHole('rat', 'the-skinners-lane'), 'the-skinners-lane');
+      assert.equal(unthank.wildWays(z, { templateId: 'rat', roomId: 'the-orchard-wall', home: 'the-skinners-lane', hunger: 10 }, [{ to_room: 'the-skin-yard' }, { to_room: 'the-strip-fields' }]).length, 2, 'a street nest\'s young get back in');
+      // every step of the way across the town to a home on its far side
+      for (const to of ['the-turbary', 'the-kitchen-rows', 'the-common-gate']) {
+        const c = { templateId: 'rat', home: to, roomId: 'the-broom-slope' };
+        for (let n = 0; c.roomId !== to; n++) {
+          assert.ok(n < 60, 'it gets to ' + to);
+          const d = T_routeDist(z, c, c.roomId, to), on = northRats.ratWays(c, exits.get(c.roomId)).find((e) => T_routeDist(z, c, e.to_room, to) < d);
+          assert.ok(on, 'a way on from ' + c.roomId); c.roomId = on.to_room; assert.ok(!into.has(c.roomId));
+        }
+      }
+      const fox = { templateId: 'hill-fox' }, rat = { templateId: 'rat' };
+      assert.ok(T_routeDist(z, rat, 'the-broom-slope', 'the-turbary') > T_routeDist(z, fox, 'the-broom-slope', 'the-turbary'), 'the two are kept apart');
+    });
+    check('a hunter does not set out after a rat it cannot get to (audit, 2026-12-25)', () => {
+      const z = real(), fox = { templateId: 'hill-fox', roomId: 'the-orchard-wall', hunger: 60 }, wolf = { ...fox, templateId: 'grey-wolf' };
+      assert.ok(unthank.preyShut(z, fox, 'the-skin-yard')); assert.ok(unthank.preyShut(z, fox, 'the-sack-loft'));
+      assert.ok(!unthank.preyShut(z, fox, 'the-strip-fields'));
+      assert.ok(unthank.preyShut(z, wolf, 'the-skin-yard')); assert.ok(!unthank.preyShut(z, { ...wolf, hunger: 100 }, 'the-skin-yard'), 'a starving one may come in');
+      assert.ok(unthank.preyShut(z, { ...wolf, hunger: 100 }, 'the-sack-loft'), 'but climbs to nobody');
+      // the choice itself: the yard's rat is nearer, and it takes the field's
+      const near = (from, n) => { const m = new Map([[from, 0]]); for (const r of m.keys()) if (m.get(r) < n) for (const e of exits.get(r) ?? []) if (!m.has(e.to_room)) m.set(e.to_room, m.get(r) + 1); return m; };
+      const w = { ...real(), nearby: near, roomDist: (a, b) => near(a, 99).get(b) ?? Infinity, creatures: new Map() }; w.creaturesInRoom = (r) => [...w.creatures.values()].filter((c) => c.roomId === r);
+      const h = { id: 'f', templateId: 'hill-fox', home: 'the-orchard-wall', roomId: 'the-orchard-wall', hunger: 60, hp: 9 };
+      w.creatures.set('f', h); w.creatures.set('y', { id: 'y', templateId: 'rat', roomId: 'the-skin-yard', hp: 9 });
+      assert.equal(T_hunterStalks(w, h, 1e6), undefined);
+      w.creatures.set('r', { id: 'r', templateId: 'rat', roomId: 'the-strip-fields', hp: 9 });
+      assert.equal(T_hunterStalks(w, h, 2e6), 'the-strip-fields');
+    });
+    check('somebody standing in a yard does not hold up the rest of the north\'s rats (audit, 2026-12-25)', () => {
+      const w = ratWorld(['the-skin-yard', 'the-strip-fields', 'the-bean-rows'], ['the-strip-fields']);
+      w.z.sessions.set('p', { roomId: 'the-skin-yard' });
+      herds.tick(w.z, 0, false); herds.tick(w.z, 96 * 3_600_000, false);
+      assert.ok(w.count('rat') > 1, 'born elsewhere'); assert.ok(![...w.z.creatures.values()].some((c) => c.home === 'the-skin-yard'));
+    });
+    check('on waking the barns take back their rats from the open ground, as many as it has over (audit, 2026-12-25)', () => {
+      const w = ratWorld(['the-long-barn', 'the-long-barn', 'the-rick-yard', 'the-skin-yard', 'the-strip-fields', 'the-bean-rows'], ['the-strip-fields', 'the-strip-fields', 'the-bean-rows', 'the-bean-rows', 'the-long-barn']);
+      const homes = () => { const n = {}; for (const c of w.z.creatures.values()) n[c.home] = (n[c.home] ?? 0) + 1; return n; };
+      assert.equal(northRats.settle(w.z), 2);
+      const n = homes(); assert.equal(n['the-long-barn'], 2); assert.equal(n['the-rick-yard'], 1); assert.equal((n['the-strip-fields'] ?? 0) + (n['the-bean-rows'] ?? 0), 2); assert.ok(!n['the-skin-yard'], 'the yards fill themselves');
+      assert.equal(northRats.settle(w.z), 0, 'and it is done once');
+      assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /northRats\.settle\(this\);/);
+    });
+  }
+
   // THE SIX PLACES' ANIMALS KEEP THE LIVING-REGIONS RULES (2026-12-23, living-regions.md): the
   // ponies had no hunter, the hound and the marten settled where there was nothing to eat, the
   // rabbits had six rooms, and the ducks and pigs were fed by nothing.
@@ -14947,7 +15079,7 @@ try {
     const g = readFileSync(new URL('../src/groups.ts', import.meta.url), 'utf8');
     assert.match(g, /if \(BROODERS\.has\(c\.templateId\) \|\| tiedHome\(line, c\.home \?\? c\.roomId\)\) continue;/, 'a brood mother and a warren rat draw no new home');
     const h = readFileSync(new URL('../src/herds.ts', import.meta.url), 'utf8');
-    assert.match(h, /const tiedOpen = open\.filter\(\(r\) => tiedHome\(line, r\)\);[\s\S]{0,200}if \(tiedOpen\.length\) homes = tiedOpen;/, 'a warren row refills in the warrens');
+    assert.match(h, /const tiedOpen = open\.filter\(\(r\) => tiedHome\(line, r\) && !seen\(r\)\);[\s\S]{0,200}if \(tiedOpen\.length\) homes = tiedOpen;/, 'a warren row refills in the warrens');
     const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
     assert.match(ai, /if \(roamsIn\(templateId, z\.regionOf\(fallback\)\) && !tiedHome\(templateId, fallback\) && !BROODERS\.has\(templateId\)\)/, 'and a warren rat wakes in its warren');
     // a roaming rat settles only with scraps in its round: the deep has two scrap rooms in 89

@@ -12,6 +12,7 @@ import { breathesWater, floodShutRooms } from "./cave-shift";
 import { DAM_DROWNS, HOUSES, LAKE_ROOMS, SWIMS } from "./works-life";
 import { damStands } from "./lake";
 import { iced } from "./lake-ice";
+import { goesRound, NO_RATS } from "./north-rats";
 
 type Row = { room_id: string; dir: string; to_room: string; key_item: string | null; crawl?: boolean };
 // A kept route is one small number per room (Int16Array by room index), not a Map
@@ -91,7 +92,8 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
   const cache = cacheFor(z);
   const ix = cache.index, bi = ix.get(b);
   if (bi === undefined) return Number.POSITIVE_INFINITY; // no way leads to a place that is not there
-  const key = bi * 16 + (fits ? 8 : 0) + (swims ? 4 : 0) + (lake ? 2 : 0) + (path ? 1 : 0);
+  const rat = goesRound(creature.templateId, b); // round Unthank's houses, as its steps go
+  const key = bi * 32 + (rat ? 16 : 0) + (fits ? 8 : 0) + (swims ? 4 : 0) + (lake ? 2 : 0) + (path ? 1 : 0);
   let arr = cache.dists.get(key);
   if (!arr) {
     // Only numbers escape this synchronous walk. Reuse the oldest buffer
@@ -114,6 +116,7 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
     if (!lake) LAKE_ROOMS.forEach(close);
     if (!path) DAM_DROWNS.forEach(close);
     HOUSES.forEach(close); // round a house, never through it
+    if (rat) NO_RATS.forEach(close);
     arr[bi] = 0;
     if (!shut[bi]) {
       q[0] = bi;
@@ -135,7 +138,7 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
   const d = steps(ix, arr, a);
   if (d !== Number.POSITIVE_INFINITY) return d;
   // standing in a flooded room itself: it may always come out, so count from the ways out
-  if (HOUSES.has(a) || (!lake && LAKE_ROOMS.has(a)) || (!path && DAM_DROWNS.has(a)) || (!swims && cache.flood.includes(a))) {
+  if (HOUSES.has(a) || (rat && NO_RATS.has(a)) || (!lake && LAKE_ROOMS.has(a)) || (!path && DAM_DROWNS.has(a)) || (!swims && cache.flood.includes(a))) {
     let best = Number.POSITIVE_INFINITY;
     for (const e of (z.world!.exits.get(a) ?? []) as Row[]) {
       if ((e.key_item && !z.openDoors?.has(`${a}:${e.dir}`)) || (e.crawl && !fits)) continue;

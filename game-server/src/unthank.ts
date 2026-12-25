@@ -23,6 +23,7 @@ import { chance, pick, randInt } from "./rng";
 import { AGGRESSIVE, STARVE_HUNTERS, THIEVES, STARVING_AT, HOLLOW } from "./zone-data";
 import { UNTHANK_ROOMS, HOOKMEN, BRIDGE_HOLDER, BRIDGE_ROOMS, GAZE_HOUNDS, TOLL_POST } from "./north-life";
 import { NORTH_GROUND } from "./north-ground";
+import { townRat } from "./north-rats";
 import * as events from "./events";
 import * as bridge from "./bridge";
 import * as bridgeHold from "./bridge-hold";
@@ -658,6 +659,12 @@ function pieces(z: ZoneDO): Map<string, number> {
   }
   return m;
 }
+/** Prey a hunter cannot get to: up in Goodleave from below, or in the town, unless it is starving
+ *  and nobody keeps the watch (wildWays). It does not set out after it. */
+export function preyShut(z: ZoneDO, c: Creature, room: string): boolean {
+  if (UNTHANK_ROOMS.has(room)) return !UNTHANK_ROOMS.has(c.roomId) && !(STARVE_HUNTERS.has(c.templateId) && (c.hunger ?? 0) >= STARVING_AT && !town_.watched(z));
+  return z.regionOf(room) === "goodleave" && z.regionOf(c.roomId) !== "goodleave";
+}
 /** The ways a wild thing takes in the north: not up into Goodleave, which is a climb, and
  *  not into Unthank off the fields, unless it is starving or the road home runs through. */
 export function wildWays<E extends { to_room: string }>(z: ZoneDO, c: Creature, ways: E[]): E[] {
@@ -668,6 +675,7 @@ export function wildWays<E extends { to_room: string }>(z: ZoneDO, c: Creature, 
   if (c.templateId === BRIDGE_HOLDER || (HOOKMEN.includes(c.templateId) && c.home === TOLL_POST)) return ways; // his walk goes as far as the East Bar (north-events.ts)
   const climbs = ways.filter((e) => z.regionOf(e.to_room) !== "goodleave");
   if (climbs.length) ways = climbs; // never strands
+  if (townRat(c)) return ways; // it lives here (north-rats.ts)
   if (UNTHANK_ROOMS.has(c.roomId) || !ways.some((e) => UNTHANK_ROOMS.has(e.to_room))) return ways;
   if (STARVE_HUNTERS.has(c.templateId) && (c.hunger ?? 0) >= STARVING_AT && !town_.watched(z)) return ways; // a full town has a watch on it
   const here = pieces(z).get(c.roomId), home = c.home ? pieces(z).get(c.home) : undefined;

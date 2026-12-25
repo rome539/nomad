@@ -10,6 +10,7 @@ import { ALDERMAN } from "./goodleave-life";
 import { GREY_DAM, HUNTSMAN } from "./places-life";
 import { FED_APART, WORKS_FEEDS } from "./works-life";
 import { BRIDGE_HOLDER } from "./north-life";
+import { ratHole, ratMeal, ratScraps, ratWays } from "./north-rats";
 import { manHuntsAt, bornManHunter } from "./manhunter";
 import { hpLabel } from "./util";
 import * as exhaustion from "./exhaustion";
@@ -1496,7 +1497,7 @@ export function hunterStalks(z: ZoneDO, creature: Creature, now: number): string
     if (c.id === creature.id || !prey.has(c.templateId) || c.hp <= 0 || c.aloft !== undefined || !ground.has(c.roomId)) return;
     if (barred?.has(c.roomId) || DEEP_ROOMS.has(c.roomId) !== deepSide) return;
     const d = fromHere.get(c.roomId) ?? (toHome ??= z.roomDist(creature.roomId, home)) + ground.get(c.roomId)!;
-    if (d < bestD) { bestD = d; room = c.roomId; }
+    if (d < bestD && !unthank.preyShut(z, creature, c.roomId)) { bestD = d; room = c.roomId; }
   });
   // Nothing on its own ground: the nearest meal further off (huntGround), closed on all the way.
   room ??= huntGround(z, creature, now);
@@ -1524,7 +1525,7 @@ function huntGround(z: ZoneDO, creature: Creature, now: number): string | undefi
   const range = z.nearby(creature.home ?? creature.roomId, TERRITORY_RADIUS);
   // forEach, not for-of, over the whole world (2026-12-13): see arrivalHabits.
   let atHome = false;
-  z.creatures.forEach((c) => { if (!atHome && prey.has(c.templateId) && range.has(c.roomId) && !barred?.has(c.roomId)) atHome = true; });
+  z.creatures.forEach((c) => { if (!atHome && prey.has(c.templateId) && range.has(c.roomId) && !barred?.has(c.roomId) && !unthank.preyShut(z, creature, c.roomId)) atHome = true; });
   if (atHome) {
     creature.huntFor = undefined;
     return undefined;
@@ -1545,7 +1546,7 @@ function huntGround(z: ZoneDO, creature: Creature, now: number): string | undefi
       if (!prey.has(c.templateId)) return;
       if (DEEP_ROOMS.has(c.roomId) !== deepSide || barred?.has(c.roomId)) return;
       const d = out.get(c.roomId);
-      if (d !== undefined && d < bestD) { bestD = d; room = c.roomId; }
+      if (d !== undefined && d < bestD && !unthank.preyShut(z, creature, c.roomId)) { bestD = d; room = c.roomId; }
     });
     return room;
   });
@@ -1573,7 +1574,7 @@ export function preyInReach(z: ZoneDO, creature: Creature, byRoom: Map<string, C
   const deepSide = DEEP_ROOMS.has(creature.home ?? creature.roomId);
   let n = 0;
   for (const room of z.nearby(creature.roomId, HUNT_RANGE).keys()) {
-    if (DEEP_ROOMS.has(room) !== deepSide) continue;
+    if (DEEP_ROOMS.has(room) !== deepSide || !byRoom.has(room) || unthank.preyShut(z, creature, room)) continue;
     for (const c of byRoom.get(room) ?? []) if (c.id !== creature.id && prey.has(c.templateId)) n++;
   }
   return n;
@@ -1654,6 +1655,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     exits = goodleave.keepsIn(z, creature, exits); // Goodleave's own never leave it
     exits = wildPlaces.keepsIn(z, creature, exits); // nor do the forest's or the downs', and nothing walks out on the lake
     exits = unthank.wildWays(z, creature, exits); // the north: not up into Goodleave, not into the town off the fields
+    exits = ratWays(creature, exits); // the town's own rats, and Goodleave's (north-rats.ts)
     // Every gate is the dungeon's threshold — cold air and the way out. No
     // ordinary creature holds a doorway, so a respawn is never spawn-camped
     // where it appears. (The boss may go anywhere; it fears nothing.)
@@ -2511,7 +2513,7 @@ export function creatureEatsHere(z: ZoneDO, creature: Creature, silent: boolean,
       if (!silent) {
         z.roomFeed(creature.roomId, THIEVES.has(creature.templateId)
           ? `${cap(tmpl.name)} crouches in a corner, gnawing at something it has scavenged.`
-          : WORKS_FEEDS[creature.templateId] ?? `${cap(tmpl.name)} noses through the muck, gnawing at fungus and scraps.`, undefined, false);
+          : WORKS_FEEDS[creature.templateId] ?? ratMeal(creature.templateId, creature.roomId)?.replace("{M}", cap(tmpl.name)) ?? `${cap(tmpl.name)} noses through the muck, gnawing at fungus and scraps.`, undefined, false);
         // AND THE PICTURE IS TOLD, which it was not until now. The line above
         // has always said the animal is eating; only the scavenger's version of
         // this moment ever reached the sprite, so every grazer in the game fed
@@ -2875,7 +2877,7 @@ export function forageGround(z: ZoneDO, templateId: string, roomId: string): boo
   const own = OWN_FORAGE_ROOMS.get(templateId);
   if (own) return own.has(roomId);
   if (BROWSERS.has(templateId) && CRAG_ROOMS.has(roomId)) return true; // a goat browses the crags
-  return FORAGE_ROOMS.has(roomId) || z.world!.entryRooms.has(roomId);
+  return FORAGE_ROOMS.has(roomId) || ratScraps(templateId, roomId) || z.world!.entryRooms.has(roomId);
 }
 
 /** A fen or wood-marsh room with its water up (audit 12.3). Kept out of
@@ -5107,8 +5109,9 @@ export function mintCreature(z: ZoneDO, baseTmpl: MobTemplate, home: string, now
   // locked door forever, milling around the hall wing (rome's wight flood,
   // 2026-07-10). The deep is below the mouths; its things crawl up from
   // further down, never in through the front door.
-  let roomId = home;
-  if (!tmpl.is_boss && !BROODERS.has(tmpl.id) && !DROWNERS.has(tmpl.id) && !SENTINELS.has(tmpl.id) && !ROOTED.has(tmpl.id)) {
+  const hole = ratHole(tmpl.id, home); // one that lives behind a gate comes up inside it (north-rats.ts)
+  let roomId = hole ?? home;
+  if (!hole && !tmpl.is_boss && !BROODERS.has(tmpl.id) && !DROWNERS.has(tmpl.id) && !SENTINELS.has(tmpl.id) && !ROOTED.has(tmpl.id)) {
     const deepHome = DEEP_ROOMS.has(home);
     let bestD = Number.POSITIVE_INFINITY;
     for (const m of MOUTHS) {

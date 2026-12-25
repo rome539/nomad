@@ -22,6 +22,7 @@
 // Lines that are not herds (the hollow, the road's thieves) keep their timer
 // (ai.scheduleArrivals) and get the floor on top of it. Bosses, mothers on
 // their nests, the drowned and the posted sentinels are none of this.
+import { ratBornBy, ratHole } from "./north-rats";
 import type { ZoneDO } from "./zone";
 import type { World } from "./world";
 import type { Creature } from "./zone-types";
@@ -269,18 +270,20 @@ export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standi
         }
         // ...and a living region's line goes where chance and food send it, or to its group.
         // A warren rat's row fills in the warrens first: those rats are the rat king's (tiedHome).
-        const tiedOpen = open.filter((r) => tiedHome(line, r));
+        // Nor does a rat of the town's come up out of the floor under somebody's eyes: another place takes it.
+        const seen = (r: string) => watched.has(ROOTED.has(line) ? r : ratHole(line, r) ?? "");
+        const tiedOpen = open.filter((r) => tiedHome(line, r) && !seen(r));
         const plan = roamsIn(line, band) && !tiedOpen.length ? groups.plan(z, line, now, band) : undefined;
         if (tiedOpen.length) homes = tiedOpen;
         else if (plan) homes = [plan.home];
         // What never walks begins in its home, so not in one a player is standing in: it waits.
-        if (ROOTED.has(line)) homes = homes.filter((r) => !watched.has(r));
+        homes = homes.filter((r) => !seen(r));
         if (!homes.length) break;
         const home = homes[randInt(0, homes.length - 1)];
         // Born or walked in, in proportion to what was owed. A birth needs a
         // herd-mate out of sight of every player: nothing appears in a room
         // with someone watching it.
-        const hidden = (mates.get(key) ?? []).filter((r) => !watched.has(r) && (!PENNED.has(line) || r === home));
+        const hidden = (mates.get(key) ?? []).filter((r) => !watched.has(r) && (!PENNED.has(line) || r === home) && ratBornBy(line, home, r));
         const born = bornHere > 0 && hidden.length > 0 && Math.random() < bornHere / total;
         const beside = born ? hidden[randInt(0, hidden.length - 1)] : undefined;
         const c = mintCreature(z, tmpl, home, now, beside, true);

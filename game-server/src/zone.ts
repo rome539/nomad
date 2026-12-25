@@ -1,4 +1,5 @@
 import { hpLabel, wholeHp } from "./util";
+import * as northRats from "./north-rats";
 import { BUILD_ID } from "./public";
 const BUILD_RESTART_EVERY_MS = 120_000;
 // THE WORLD'S COPY OF A BODY NEVER OUTRANKS A NEWER SAVE (rome, 2026-11-05: a
@@ -1390,6 +1391,7 @@ export class ZoneDO implements DurableObject {
       // creatures die and are replaced at the ordinary odds.
       //
       // Anything like this again belongs in a migration, run once, by hand.
+      northRats.settle(this); // the farms' rats back to their barns (north-rats.ts)
       if (addedSpawn || freshDens.length) await this.persist(true); // the night is not replayed yet: its clock stays
     } else {
       // First light: seed the world from D1 templates.

@@ -17,6 +17,7 @@ import {
   GAZE_MORPHS, GAZE_EATS,
   TOLL_ROUNDS, TOLL_MOVE, TOLL_STILL, TOLL_PRINTS, TOLL_HURT, TOLL_HIT, TOLL_VITALS, TOLL_WITNESSED, TOLL_MORPHS, HOOKMEN, BRIDGE_HOLDER, BRIDGE_ROOMS, TOWN_MAN, UNTHANK_ROOMS,
 } from "./north-life";
+import { NORTH_LARDERS } from "./north-rats";
 import {
   LODGERS, TIERS, BELLMAN, ALDERMAN, TOWNSMEN, BELL_ROOM, BELL_ROUND,
   LEAVE_MOVE, LEAVE_STILL, LEAVE_PRINTS, LEAVE_HURT, LEAVE_HIT, LEAVE_VITALS, LEAVE_WITNESSED, LEAVE_MORPHS,
@@ -3036,7 +3037,7 @@ export const DEN_GROUPS = new Map<string, { min: number; max: number; lone: numb
 // hamlet rats are the fever rat's. A rat born to a row out there still roams.
 export const TIED_TO_WARRENS = new Set(["rat"]); // WARRENS_ROOMS is set further down, so read at call time
 export function tiedHome(line: string, room: string | undefined): boolean {
-  return !!room && TIED_TO_WARRENS.has(line) && WARRENS_ROOMS.has(room);
+  return !!room && TIED_TO_WARRENS.has(line) && (WARRENS_ROOMS.has(room) || NORTH_LARDERS.has(room)); // ...and the north's barn and yard rats (north-rats.ts)
 }
 // EVERY LIVING REGION'S TABLES, ONE PLACE (living-regions.md: the first region after
 // the mountain turns its code into per-region tables). The rules in groups.ts read

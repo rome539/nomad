@@ -3,7 +3,8 @@
 // these into its tables, so that file does not grow.
 //
 // All of them roam on their own kind of ground (north-ground.ts) and none settles in
-// Unthank, on the graves, on the paving or at the foot of Goodleave. The footpads are
+// Unthank, on the graves, on the paving or at the foot of Goodleave; the few rats of the
+// town's yards, and Goodleave's, are put there by hand (north-rats.ts). The footpads are
 // people and keep the stretch of road they were put on.
 import { NORTH_GROUND } from "./north-ground";
 import { PLACES_ROAMERS, PLACES_GROUPS, PLACES_SETTLES, PLACES_MOUTHS } from "./places-life";
