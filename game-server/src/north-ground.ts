@@ -340,5 +340,12 @@ export const NORTH_FLOOR: Record<string, string> = {
     "the-deer-wallow": "mud", "the-levels-turn": "mud",
     "the-dry-ditch": "", "the-wall-foot": "", "the-town-ditch": "", "the-hoof-worn-stones": "", "the-worn-step": "",
     "the-bare-shoulder": "",
+    // where the room steps on something other than what its picture is mostly made of (2026-12-24)
+    "the-far-bank": "", "the-shore-fork": "", "the-sanded-road": "", "the-salt-wind": "", "the-drifted-paving": "", "the-half-buried-kerb": "", "the-southward-turn": "",
+    "the-bleached-posts": "", "the-sight-of-water": "", "the-ford-stones": "", "the-reed-ditch": "", "the-beckside-road": "", "the-beck-bridge": "", "the-rowan-shelf": "",
+    "the-beck-crossing": "scree", "the-beck-rise": "scree",
+    "the-turbary": "mud", "the-black-cuts": "mud", "the-drove-pool": "grass",
+    "the-hill-pasture": "grass", "the-wall-stile": "grass", "the-upper-pasture": "grass", "the-dropped-wall": "grass", "the-beckside-stile": "grass", "the-pasture-wall": "grass", "the-herds-gate": "grass",
+    "the-green-wall": "grass", "the-herds-turn": "grass", "the-pasture-end": "grass", "the-long-pasture": "grass", "the-roe-lawn": "grass", "the-split-boulder": "grass",
     ...PLACES_FLOOR, // the six places (north-places.ts)
 };

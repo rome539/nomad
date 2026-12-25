@@ -16390,6 +16390,7 @@ var FLOOD_GROUND = {
   "shell": { water: [0.467, 0.422] },
   "marsh-carr": { water: [0.65, 0.6], waterNight: [0.72, 0.56] }, // open water in the pool, not the brown of the reeds and mud; by night the pool's dark water, not the sky's bright reflection in it
   "ford": { water: [0.333, 0.61] },
+  "levels": { water: [0.9, 0.64] }, // the north's levels: the flood is the brown of the pool already in the picture (rome, 2026-12-24)
   "the-breathing-hall": { walls: [.576, 3.8, 4, .25], hz: .52, keepLut: 1, scale: 1.5 }, // scale: 40 draws as 60 did; // the sea cave's rule: the walls stand on their foot line (where the back wall meets the floor, under the benches; down at the sides), the floor keeps its depth map and runs back to that wall
   "tideway-throat": { walls: [.348, 1.42, 2], dim: 1 }, // the tunnel walls stand on their feet, back to the far end; in the unlit dark the water is as dark as the room (no lit sheet in a black tunnel)
   "tideway-works": { water: [.45, .43], dim: 1 }, // the pool along the back wall gives the flood its colour; in the unlit dark the water is as dark as the room
@@ -17447,6 +17448,9 @@ var MOB_SPRITE = {
   // THE REST OF THE NORTH (2026-12-24). Each is set by the height it STANDS at beside the living
   // men (about 46 of the picture), measured on its strip: a box that holds a raised arm or a pole is
   // taller than the body in it, and one whose first frame kneels is measured by its walk.
+  // The animals go by the drawn body, not the height (rome, 2026-12-24): a duck afloat is all length, and
+  // set by its height it had more duck in it than a great gull has gull. It is a ptarmigan's body now, the
+  // lake's pony is the size of the downs' ponies, and the buzzard is under the hill eagle.
   // the road
   "gaze-hound": 15, "the-pale-courser": 18, "hookman": 29, "the-old-hookman": 27, "the-bridge-holder": 37,
   // Goodleave
@@ -17454,15 +17458,15 @@ var MOB_SPRITE = {
   // the forest
   "fallow-doe": 14, "white-doe": 15, "red-squirrel": 2, "thornback": 29, "long-hare": 29, "badger": 6, "old-badger": 9, "the-tall-stag": 52, "beater": 28, "master-beater": 30, "netman": 31, "the-huntsman": 35,
   // the downs
-  "down-pony": 25, "rabbit": 2, "the-chalk-man": 56, "buzzard": 16, "the-grey-dam": 30, "mound-keeper": 29, "black-mound-keeper": 34,
+  "down-pony": 25, "rabbit": 3, "the-chalk-man": 56, "buzzard": 12, "the-grey-dam": 30, "mound-keeper": 29, "black-mound-keeper": 34,
   // the farms and the lake
-  "farm-pig": 13, "reiver": 28, "straw-man": 27, "lake-duck": 14, "slough": 25, "heaper": 37, "under-rower": 34, "wet-pony": 25,
+  "farm-pig": 13, "reiver": 28, "straw-man": 27, "lake-duck": 6, "slough": 25, "heaper": 37, "under-rower": 34, "wet-pony": 35,
   // the quarry
   "hauler": 31, "head-hauler": 33, "bench-man": 28, "candle-eater": 16, "the-quarry-master": 36,
   // the people
   "the-old-farmer": 29, "the-weaver": 27, "the-young-farmer": 32, "the-widow": 27, "the-smith": 33, "the-baker": 29, "the-lamplighter": 27, "the-boat-keeper": 29, "the-islander": 26, "the-tanner": 28, "the-carter": 30,
   // the cats
-  "the-ginger-cat": 4, "the-tabby": 2, "the-white-cat": 2,
+  "the-ginger-cat": 4, "the-tabby": 3, "the-white-cat": 3,
   "wayman": 28,               // 1.75
   "road-carrier": 32,         // 1.85  a tall figure, as the prose has it
   "the-miller": 34,           // 1.75 (28 until his redraw came out smaller)

@@ -417,7 +417,7 @@ export const wathShut = (z: ZoneDO, to: string): boolean => to === WATH && level
 export const wathLine = (dir: string): string => `The way ${dir} is all river. The stakes are under to their tips, and whole bushes are going by over the line of them. Nobody could cross there till it drops.`;
 export const levelsLine = (room: string): string => room === WATH
   ? " The river is up over the ford and pushing at you, and there is no line of stakes to be seen. Get out of it by either side."
-  : " The river is out over the levels, brown and cold and to the knee, and every low way is under it.";
+  : " The river is out over the levels, brown and cold and to the knee.";
 
 const COUNT = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const blocks = (who: Session) => who.items.filter((c) => c.itemId === CUT_STONE_ID && c.serial === null);

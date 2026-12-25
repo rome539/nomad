@@ -120,7 +120,8 @@ export const LOW_LEVELS = new Set([
   "the-levels-bank", "the-wet-steps", "the-sedge-turn", "the-middle-levels", "the-boar-wallow", "the-vole-banks",
   "the-willow-stubs", "the-soft-ground", "the-levels-pool", "the-otter-slide", "the-river-edge", WATH,
   "the-wath-landing", "the-flood-fence", "the-silted-ditch", "the-levels-corner", "the-white-tufts",
-  "the-duckboards", "the-hound-ground", "the-reed-bank", "the-salt-line",
+  "the-duckboards", "the-hound-ground", "the-salt-line",
+  // never the Reed Bank: the reed picture does not take a flood (2026-12-24)
 ]);
 const hooks = <T>(v: T): Record<string, T> => Object.fromEntries(HOOKMEN.map((id) => [id, v]));
 
