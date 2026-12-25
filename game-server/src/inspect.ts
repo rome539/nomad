@@ -23,6 +23,7 @@ import * as den from "./den";
 import * as jobs from "./jobs";
 import * as invites from "./invites";
 import * as gate from "./gate";
+import * as trade from "./trade";
 
 export type OwnedPlace = "equipped" | "pack" | "lockbox" | "vault" | "shelf";
 export type Place = OwnedPlace | "ground" | "recipe" | "stock"; // stock: the keeper's shelf
@@ -420,6 +421,8 @@ export async function handleInspect(z: ZoneDO, s: Session, frame: { source?: unk
   const c = all.find((h) => z.world!.itemTemplates.has(idOf(h)) && (h.kind === "owned" ? h.item.rowId : idOf(h)) === row);
   if (c) return reply(true, await read(z, s, c, true));
   reply(false, MOVED, true);
+  const deal = s.dealId ? z.deals.get(s.dealId) : undefined;
+  if (deal?.accepted) return trade.sendDeal(z, s, deal, MOVED); // the table is drawn again, not the pack over it
   if (s.trading) return gate.sendTrade(z, s, MOVED);
   if (s.forging) return gate.sendForge(z, s, MOVED);
   if (s.away) return gate.sendBench(z, s, MOVED);

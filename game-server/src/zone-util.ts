@@ -242,6 +242,12 @@ export function eclipsePhase(now = Date.now()): SkyPhase {
   if (t < center + half + ECLIPSE_AFTER_MS) return "aftermath";
   return "idle";
 }
+// NO LIGHT IN THE SKY: night, or the middle of an eclipse. What the picture is told as
+// "night", so weather over an eclipse is drawn as weather in the dark (2026-12-24: rain
+// at totality was drawn as rain at noon while the words said it was pitch dark).
+export function skyDark(now = Date.now()): boolean {
+  return isNight(now) || eclipsePhase(now) === "active";
+}
 // THE BLOOD MOON: one full moon in BLOOD_MOON_EVERY rises red. The whole
 // night half of that day-cycle is the blood night — the grounds stay lit the
 // way a full moon lights them, and the dead remember harder in the red light.

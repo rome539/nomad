@@ -87,7 +87,7 @@ import {
   WALK_STRIDE_MIN_MS, WALK_STRIDE_MAX_MS, WOODWARD_TMPL,
   QUIET_TELEGRAPH_MS, QUIET_ACTIVE_MIN_MS, QUIET_ACTIVE_MAX_MS, QUIET_AFTERMATH_MS,
   SHADOW_TELEGRAPH_MS, SHADOW_ACTIVE_MIN_MS, SHADOW_ACTIVE_MAX_MS, SHADOW_AFTERMATH_MS,
-  ECLIPSE_TELL_LINES, ECLIPSE_TOTAL_LINES, ECLIPSE_AFTER_LINES, ECLIPSE_MOUNTAIN_LINES, ECLIPSE_SUN_LINES, ECLIPSE_AMBIENT,
+  ECLIPSE_TELL_LINES, ECLIPSE_TOTAL_LINES, ECLIPSE_WEATHER, ECLIPSE_HIDDEN, ECLIPSE_AFTER_LINES, ECLIPSE_MOUNTAIN_LINES, ECLIPSE_SUN_LINES, ECLIPSE_AMBIENT,
   BLOOD_MOON_LINES, BLOOD_MOON_AMBIENT, BLOOD_MOON_SKY, BLOOD_MOON_CLOUDS, BLOOD_MOON_STARS, MOON_SKY, MOON_KIND_SKY, GREAT_TIDE_CREST_MULT, MOON_DAY, MOON_ARC, SUN_LOW, SUN_LOW_NIGHT, SUN_HILL, SUN_HILL_NIGHT, STARS_NIGHT, STARS_DAY, SKY_VEILED, SKY_CLEAR, SUN_CLEAR, STARS_CLEAR, SKY_HOURS, SKY_NIGHT, SKY_COVERED, NIGHT_STARS_TURN, NIGHT_AURORA, NIGHT_COMET, DAY_SKY, WEATHER_DAY, ECLIPSE_STARS, ECLIPSE_MOON, ECLIPSE_CLOUDS, STARS_HILL,
   CLOUDDOWN_TELEGRAPH_MS, CLOUDDOWN_END_ODDS, CLOUDDOWN_AFTERMATH_MS, CLOUDDOWN_AMBIENT,
   EEL_RUN_NIGHT, EEL_RUN_AMBIENT,
@@ -1040,6 +1040,13 @@ export function windClause(z: ZoneDO, roomId: string): string {
   }
   return "";
 }
+// THE SUN GONE OUT, as this room has it: the black sun, or the weather over it. A roofed
+// room takes the weather of the ground it stands on (2026-12-24: it was told of a black
+// sun with the rain coming down outside).
+export function eclipseLine(z: ZoneDO, roomId: string, clear?: string): string {
+  const over = weatherSky(z, roomId) || weatherNow(z, roomId);
+  return over ? ECLIPSE_WEATHER[over] : clear ?? pick(z.world!.rooms.get(roomId)?.region === "mountain" ? ECLIPSE_MOUNTAIN_LINES : ECLIPSE_TOTAL_LINES);
+}
 export function skyClause(z: ZoneDO, roomId: string): string {
   if (roomId === boilRoom(z)) return " The floor is a river of rats, pouring through.";
   const water = waterHere(z, roomId); // the one water check (12.1)
@@ -1086,7 +1093,7 @@ export function skyClause(z: ZoneDO, roomId: string): string {
   }
   if (z.world!.entryRooms.has(roomId) && phaseOf(z, "want") === "active") {
     const t = z.world!.itemTemplates.get(z.events.get("want")?.data ?? "");
-    if (t) return ` Chalked on the keeper's hatch: wanted tonight — ${t.name}, double in trade.`;
+    if (t) return ` Chalked on the keeper's hatch: wanted tonight — ${t.name}, double in trade.` + (eclipsePhase() === "active" ? " " + eclipseLine(z, roomId) : "");
   }
   // THE SEA. Three tiers of information, and which one you get is a fact about
   // where you are standing rather than a difficulty setting:
@@ -1174,7 +1181,7 @@ export function skyClause(z: ZoneDO, roomId: string): string {
     // A leading space, like every other clause here: these are appended to the
     // room, not returned on their own (skyLook is the one that returns bare).
     if (ecl === "telegraph") return " " + pick(ECLIPSE_TELL_LINES);
-    if (ecl === "active") return " " + pick(region === "mountain" ? ECLIPSE_MOUNTAIN_LINES : ECLIPSE_TOTAL_LINES);
+    if (ecl === "active") return " " + eclipseLine(z, roomId);
     return " " + pick(ECLIPSE_AFTER_LINES);
   }
   // the moon only when it can be seen, as the ambient and the picture (B14)
@@ -1361,6 +1368,9 @@ export function skyLook(z: ZoneDO, roomId: string, arg?: string): string | null 
   // hiding; every other probe gets the phase the sky is in.
   const ecl = eclipsePhase();
   if (ecl !== "idle") {
+    // rain, snow or fog over it: none of them can be seen (2026-12-24)
+    const over = ecl === "active" ? weatherSky(z, roomId) : "";
+    if (over) return /\b(sun|moon|moonlight|stars?)\b/i.test(arg ?? "") ? ECLIPSE_HIDDEN : ECLIPSE_WEATHER[over];
     if (ecl === "active" && /sun/.test(arg ?? "")) return pick(ECLIPSE_SUN_LINES);
     // each word its own answer in totality (rome, 2026-11-05); either side of it
     // the stars and the moon are the day's, and the sky and clouds the dimming
@@ -2098,7 +2108,7 @@ export async function replayWeather(z: ZoneDO, from: number, to: number, progres
 // The stored phase is the last one ANNOUNCED, which is what makes this idempotent
 // across a restart: a wake mid-totality says nothing, because totality was
 // already spoken for.
-function tickEclipse(z: ZoneDO, now: number): void {
+export function tickEclipse(z: ZoneDO, now: number): void {
   const phase = eclipsePhase(now);
   let st = z.events.get("eclipse");
   if (!st) { st = { phase: "idle", until: NEVER }; z.events.set("eclipse", st); }
@@ -2109,7 +2119,9 @@ function tickEclipse(z: ZoneDO, now: number): void {
     : phase === "active" ? pick(ECLIPSE_TOTAL_LINES)
     : phase === "aftermath" ? pick(ECLIPSE_AFTER_LINES)
     : null;
-  if (line) z.roomFeedBands(SURFACE_BANDS, line, "evt");
+  if (!line) return;
+  // the black sun only where it can be seen; the watchers' copy is the clear one
+  z.roomFeedBands(SURFACE_BANDS, line, "evt", true, undefined, phase === "active" ? (roomId) => eclipseLine(z, roomId, line) : undefined);
 }
 
 // THE ROARING, as a thing the world can hear. Every room holding a rutting

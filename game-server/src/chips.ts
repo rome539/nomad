@@ -29,7 +29,7 @@ import * as keys from "./keys";
 import { BUILD_ID } from "./public";
 import * as dice from "./dice";
 import * as light from "./light";
-import { chipName, nameMatches, shortName, isNight, isFullMoon } from "./zone-util";
+import { chipName, nameMatches, shortName, isNight, isFullMoon, eclipsePhase } from "./zone-util";
 import { hasTrait } from "./world";
 import * as trail from "./trail";
 import {
@@ -606,7 +606,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
     // the whole thing and so does the dark, so the chip goes with them rather
     // than offering a tap that answers "you can see nothing".
     if (VANTAGE_ROOMS.has(session.roomId) && !events.foggy(z, session.roomId)
-      && (!isNight() || isFullMoon())) suggest.push("scan");
+      && eclipsePhase() !== "active" && (!isNight() || isFullMoon())) suggest.push("scan");
     // A stripped smithy melts even though it cannot shape. Offered only with
     // enough scrap ON YOUR BACK to actually cast — out here there is no keeping
     // to reach into — and only if the fire is up or you carry a torch to wake it.

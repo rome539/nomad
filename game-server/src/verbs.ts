@@ -34,7 +34,7 @@ import {
   loadLeaderboard, leaderboardRank, playerFoodHeal,
   setItemLoreId, setItemFuel, deedsBump, trait, hasTrait, rolledOf,
 } from "./world";
-import { cap, dirPhrase, nameMatches, rollGearCondition, heartWord, foodWord, foodState, isNight, isFullMoon, isBloodMoon, parseOrdinal } from "./zone-util";
+import { cap, dirPhrase, nameMatches, rollGearCondition, heartWord, foodWord, foodState, isNight, isFullMoon, isBloodMoon, eclipsePhase, parseOrdinal } from "./zone-util";
 import { chance, randInt, uuid, pick } from "./rng";
 import { DIRECTIONS } from "./parser";
 import * as ai from "./ai";
@@ -94,6 +94,7 @@ import {
   RANGERS, HUNGRY_AT, PATROLS, patrolRoute, SUMMIT_BOSSES,
   HARMONICA_ID, HARMONICA_TUNES, HARMONICA_WAKE, DROVER_HARMONICA_ID, DROVER_TUNES,
   STEEL_FIGHTERS, materialOf,
+  ECLIPSE_FAR,
 } from "./zone-data";
 import * as gateWorks from "./works";
 import { gatehouseFeed, inStock, throughTheDoor, worksBar, boxToHand, benchStore } from "./gate";
@@ -830,6 +831,7 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     if (events.foggy(z, session.roomId)) {
       return z.send(session, "You look that way and the fog gives you about thirty yards of it, all of them the same.");
     }
+    if (eclipsePhase() === "active") return z.send(session, ECLIPSE_FAR);
     if (isNight() && !isFullMoon()) {
       return z.send(session, "The country that way is black on black, and the shapes in it could be anything or nothing. On a bright enough night you might get a bearing.");
     }
@@ -3736,6 +3738,7 @@ export function cmdScan(z: ZoneDO, session: Session, _arg: string): void {
   // you ten feet and costs you everything past them. The exception is the full
   // moon, which is the first thing in this game a full moon has ever done FOR a
   // wanderer instead of to them.
+  if (eclipsePhase() === "active") return z.send(session, ECLIPSE_FAR);
   const night = isNight();
   const moon = isFullMoon();
   if (night && !moon) {

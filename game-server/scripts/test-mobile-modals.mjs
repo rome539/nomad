@@ -427,10 +427,53 @@ try {
     await page.evaluate(()=>closeBench());
   }
   // the trade window: each copy its own row, and the one pressed is the one sent
-  await page.evaluate(()=>{closeBench();renderSwap({partner:'Ally',pack:[{row:'s1',itemId:'sword',name:'a sword',tag:'sound',pool:'',n:1},{row:'s2',itemId:'sword',name:'a sword',tag:'battered, mint #4',pool:'',n:1}],yourOffer:[],theirOffer:[{itemId:'cap',name:'a cap',tag:'failing'}]})});
-  assert.match(await page.$eval('#swap',e=>e.textContent),/a sword \[sound\][^]*a sword \[battered, mint #4\][^]*a cap \[failing\]/,'wear and seal on both sides');
-  await page.$$eval('#swap .trow button',els=>els[1].click());
+  const deal={partner:'Ally',pack:[{row:'s1',itemId:'sword',name:'a sword',tag:'sound',stat:'8 dmg, 2 kg',slot:'weapon',pool:'',n:1},{row:'s2',itemId:'sword',name:'a sword',tag:'battered, mint #4',stat:'8 dmg, 2 kg',slot:'weapon',pool:'',n:1},{row:'f1',itemId:'fish',name:'a fish',tag:'',pool:'lockbox',n:3}],yourOffer:[],theirOffer:[{itemId:'cap',name:'a cap',tag:'failing',stat:'1 armor'}]};
+  const layout=()=>page.evaluate(()=>document.getElementById('modallayoutbtn').click());
+  const was=await page.evaluate(()=>modalLayout);if(was==='classic')await layout();
+  await page.evaluate(d=>{closeBench();renderSwap(d)},deal);
+  // compact: one-line rows under tabs, the picked one read below with its button
+  const seen=()=>page.evaluate(()=>({tabs:[...document.querySelectorAll('#swap .list-sections button')].map(b=>b.textContent+(b.classList.contains('fresh')?'!':'')),cols:[...document.querySelectorAll('#swap .bcol')].filter(c=>getComputedStyle(c).display!=='none').map(c=>c.id),reader:document.querySelector('#swap .mud-reader').textContent,shake:!!document.querySelector('#swconfirm button').getClientRects().length}));
+  let now=await seen();
+  assert.deepEqual(now.tabs,['Your goods','Your offer',"Ally's offer 1!"],'the counts, and what changed on the other side lights its tab');
+  assert.deepEqual(now.cols,['swpack']);assert(now.shake,'the handshake stays in sight');
+  await page.$$eval('#swpack .mud-row',els=>els[1].click());
+  now=await seen();assert.match(now.reader,/a sword[^]*\[battered, mint #4\][^]*8 dmg[^]*Look[^]*offer/,'its wear, seal, stats, Look and offer');
+  await page.$$eval('#swap .mud-reader button',els=>els.find(b=>b.textContent==='Look').click());
+  assert.deepEqual(await page.evaluate(()=>[sent.at(-1).t,sent.at(-1).source,sent.at(-1).row]),['inspect','pack','s2'],'Look reads the copy pressed');
+  // what is being read stays open when the other side changes something (2026-12-24)
+  await page.evaluate(()=>inspectTold({req:sent.at(-1).req,text:'A plain blade, much used.'}));
+  await page.evaluate(d=>renderSwap(d),deal);
+  assert.deepEqual(await page.$eval('#swap .mud-reader',e=>[e.querySelector('.mud-description').hidden,e.querySelector('.mud-description').textContent,e.querySelector('.acts button').textContent]),[false,'A plain blade, much used.','Hide description']);
+  // the search is for your own goods: it never hides what is on the table
+  const find=v=>page.$eval('#swap input[type=search]',(e,v)=>{e.value=v;e.dispatchEvent(new Event('input'))},v);
+  await find('zzz');assert.equal(await page.$$eval('#swpack .mud-row',e=>e.filter(r=>r.offsetHeight).length),0);
+  await page.$eval('#swap [aria-controls=swtheirs]',e=>e.click());
+  assert.deepEqual(await page.evaluate(()=>[[...document.querySelectorAll('#swtheirs .mud-row')].filter(r=>r.offsetHeight).length,document.querySelector('#swap .list-tools').offsetHeight,document.querySelector('#swap [aria-controls=swtheirs]').textContent]),[1,0,"Ally's offer 1"]);
+  await page.$eval('#swap [aria-controls=swpack]',e=>e.click());await find('');
+  await page.evaluate(()=>{dealTheirs='[]';refreshListView('swap')}); // unlooked-at again, for the checks below
+  await page.$$eval('#swpack .mud-row',els=>els[1].click());
+  await page.$$eval('#swap .mud-reader button',els=>els.find(b=>b.textContent==='offer').click());
   assert.deepEqual(await page.evaluate(()=>[sent.at(-1).action,sent.at(-1).row]),['offer','s2'],'the second copy is offered');
+  // a stack stays picked while it is laid down one at a time, though its next copy has another row
+  await page.$$eval('#swpack .mud-row',els=>els[2].click());
+  await page.evaluate(d=>renderSwap(d),{...deal,pack:[deal.pack[0],deal.pack[1],{...deal.pack[2],row:'f2',n:2}],yourOffer:[{row:'f1',itemId:'fish',name:'a fish',tag:'',pool:'lockbox'}]});
+  await page.$$eval('#swap .mud-reader button',els=>els.find(b=>b.textContent==='offer').click());
+  assert.deepEqual(await page.evaluate(()=>[sent.at(-1).row,sent.at(-1).pool]),['f2','lockbox'],'the next of the stack');
+  await page.$eval('#swap [aria-controls=swmine]',e=>e.click());await page.$$eval('#swmine .mud-row',els=>els[0].click());
+  await page.$$eval('#swap .mud-reader button',els=>els.find(b=>b.textContent==='take back').click());
+  assert.deepEqual(await page.evaluate(()=>[sent.at(-1).action,sent.at(-1).row]),['unoffer','f1']);
+  await page.$eval('#swap [aria-controls=swtheirs]',e=>e.click());now=await seen();assert.equal(now.tabs[2],"Ally's offer 1",'looked at, the light goes out');
+  await page.$$eval('#swtheirs .mud-row',els=>els[0].click());assert.equal(await page.$$eval('#swap .mud-reader button',e=>e.length),0,'nothing of theirs is read or taken from here');
+  await page.$eval('#swap [aria-controls=swpack]',e=>e.click());
+  await page.evaluate(d=>renderSwap(d),{...deal,theirOffer:[{itemId:'cap',name:'a cap',tag:'nearly broken'}]});
+  assert.equal((await seen()).tabs[2],"Ally's offer 1!",'a worse copy laid in its place, the same count, still shows');
+  // classic: the three columns as they were
+  await layout();
+  assert.match(await page.$eval('#swap',e=>e.textContent),/a sword[^]*\[sound\][^]*a sword[^]*\[battered, mint #4\][^]*a cap \[nearly broken\]/,'wear and seal on both sides');
+  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('#swap .bcol,#swap .list-tools,#swap .list-sections,#swap .mud-reader')].filter(c=>getComputedStyle(c).display!=='none').map(c=>c.id).join()),'swpack,swmine,swtheirs','no tabs, search or reader');
+  await page.$$eval('#swap .trow button',els=>els[1].click());
+  assert.deepEqual(await page.evaluate(()=>[sent.at(-1).action,sent.at(-1).row]),['offer','s2'],'the second copy is offered in classic');
+  if(was!=='classic')await layout();
   await page.evaluate(()=>closeSwap());
   // T14 the forge row asks for the recipe, not the piece you own
   await page.evaluate(s=>{closeBench();renderForge({scrap:9,recipes:[{...s[0],description:'A blade.'}],read:[]})},items.map(({row,rows,...r})=>r));

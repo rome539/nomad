@@ -17,10 +17,10 @@ const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
   await build({
-    stdin: { contents: "export {PLACES_WATER} from './north-places'; export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {loadInventory} from './world'; export * as trade from './trade'; export * as inspect from './inspect'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export {PLACES_WATER} from './north-places'; export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as sound from './sound'; export {VANTAGE_ROOMS, SEA_INSTRUMENTS} from './zone-data'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {loadInventory} from './world'; export * as trade from './trade'; export * as inspect from './inspect'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
-  const { ZoneDO, trade, inspect, loadInventory, verbs, chips, den, gate, events, ai, parse, LURKERS, REFLECTING_ROOMS, PLACES_WATER, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  const { ZoneDO, trade, inspect, loadInventory, verbs, chips, den, gate, sound, VANTAGE_ROOMS, SEA_INSTRUMENTS, events, ai, parse, LURKERS, REFLECTING_ROOMS, PLACES_WATER, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
   const statement = (query, args = []) => ({
@@ -762,6 +762,48 @@ try {
   assert.deepEqual(parse('look up'), { verb: 'look', arg: 'sky' });
   assert.deepEqual(parse('look down'), { verb: 'look', arg: 'ground' });
   assert.equal(parse('go up').arg, 'up', 'going up is still going up');
+
+  // 7. THE DARK AT NOON (2026-12-24): rain at an eclipse was drawn as rain at midday, and
+  // the words gave the cave's dark - walls and dripping water - on open ground
+  {
+    const real = Date.now, cycle = 4 * 3_600_000, era = Math.ceil(real() / (43 * cycle)) * 43 * cycle, at = (min) => () => era + cycle / 4 + min * 60_000;
+    const was = z.litFor, ev = new Map(z.events); delete z.litFor;
+    const here = 'the-samphire-island'; me.roomId = here; z.inDen.delete('looker');
+    const wet = (on) => on ? z.events.set('rain', { phase: 'active', until: Number.MAX_SAFE_INTEGER, bands: [world.rooms.get(here).region] }) : z.events.delete('rain');
+    const picture = () => { let f; const send = me.ws.send; me.ws.send = (m) => { const j = JSON.parse(m); if ('nt' in j) f = j; }; z.sendStatus(me); me.ws.send = send; return f; };
+    try {
+      for (const id of ['rain', 'fog', 'snow', 'cold', 'wind']) z.events.delete(id);
+      Date.now = at(0); wet(true);
+      assert.ok(z.isDark(here), 'an eclipse is dark, rain or no rain');
+      let said = room(me);
+      assert.match(said, /^Midday, and pitch black outside\.\nThe sun has gone out — you can see nothing under open sky/); assert.match(said, /Rain hisses down/);
+      assert.doesNotMatch(said, /no walls|drip of water|black disc|ring of (fire|light)|stars/, 'no cave, and nothing seen through the cloud');
+      let f = picture(); assert.equal(f.sky, 'rain'); assert.equal(f.nt, 1, 'the rain is drawn in the dark');
+      for (const w of ['sun', 'moon', 'stars']) assert.match(await look(me, w), /Nothing shows through the weather/, w);
+      assert.match(await look(me, 'sky'), /as dark as night[^]*the rain comes down/);
+      const mate = mk('mate', 'Mate', here); z.sessions.set('mate', mate); z.roomHasBearer = () => true;
+      assert.equal(z.nightLitPicture(me), true, 'another hand holding a flame lights the picture as it lights the words'); delete z.roomHasBearer; z.sessions.delete('mate');
+      wet(false); said = room(me); assert.match(said, /you can see nothing of the ground/); assert.match(said, /black disc|ring/, 'clear, the black sun is up there'); assert.equal(picture().sky, 'eclipse');
+      // the watchers' copy goes out too, and each hears the sky over their own head, roof or no roof
+      const relayed = [], roofed = [...world.rooms.values()].find((r) => r.region === world.rooms.get(here).region && !OUTDOOR_ROOMS.has(r.id)).id;
+      z.relayFeed = (_tag, t) => relayed.push(t); z.creatures = new Map(); z.events.delete('eclipse'); wet(true);
+      const tell = () => { told.length = 0; z.events.delete('eclipse'); events.tickEclipse(z, Date.now()); return told.join(''); };
+      assert.match(tell(), /the rain comes down out of the black/); assert.match(relayed[0], /black disc|sun hangs up there black/);
+      me.roomId = roofed; assert.match(tell(), /the rain comes down out of the black/, 'no black sun through a roof with the rain on it');
+      wet(false); assert.match(tell(), /black disc|hangs up there black/); delete z.relayFeed; me.roomId = here;
+      // nothing is read or seen in it: not a tide mark, not the far country; and the day's birds stop
+      me.roomId = [...SEA_INSTRUMENTS].find((r) => OUTDOOR_ROOMS.has(r));
+      assert.doesNotMatch(room(me), /mark reads|not old weed/); assert.match(room(me), /black disc|ring/);
+      me.roomId = here; assert.equal(sound.soundscapeFor(z, me).hour, 'night');
+      const high = [...VANTAGE_ROOMS].find((r) => OUTDOOR_ROOMS.has(r)); me.roomId = high;
+      told.length = 0; verbs.cmdScan(z, me, ''); assert.match(told.join(''), /black on black in the middle of the day/);
+      z.litFor = () => true; assert.match(await look(me, 'north'), /black on black in the middle of the day/); delete z.litFor;
+      // the gates' lanterns burn, in the words as in the picture
+      for (const g of ['gate', 'unthank-gatehouse']) { assert.equal(z.isDark(g), false, g); me.roomId = g; assert.doesNotMatch(room(me), /pitch black/i); assert.match(room(me), /black disc|ring/); }
+      me.roomId = here;
+      Date.now = at(-40); wet(true); assert.ok(!z.isDark(here)); f = picture(); assert.deepEqual([f.sky, f.nt], ['rain', 0], 'an ordinary wet noon is a wet noon');
+    } finally { Date.now = real; z.events = ev; z.litFor = was; me.roomId = 'gate'; }
+  }
 
   console.log('PASS: one rule for who is seen; a den is its house; no water made up; a body and a parcel the room names answer; look up and down; a fed hunter stops at its kill; a full room takes no more, by path too; the forge says what a piece is; a look says where the thing is; more than one is asked about, and a row is only ever itself; drop, salvage and forge ask before they act, a throw spares the hand, and a deal moves the copy pressed');
 } finally {

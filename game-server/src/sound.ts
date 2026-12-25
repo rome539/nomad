@@ -19,7 +19,7 @@ import {
 import * as events from "./events";
 import * as lore from "./lore";
 import * as den from "./den";
-import { isNight, isDusk, isDawn, terrainOf } from "./zone-util";
+import { skyDark, isDusk, isDawn, terrainOf } from "./zone-util";
 
 // THE PLACES THAT CREAK: built of timber, and saying so. Picked from the room
 // ids and the prose (hulls, piers, lofts, huts, gibbets, scaffolds). A stand
@@ -406,7 +406,7 @@ export function soundscapeFor(z: ZoneDO, s: Session): Soundscape {
       mud: events.muddy(z, roomId),
       seaUp: water.sea,
       runUp: events.runsHere(water), // the one water check (events.waterHere, 12.1)
-      hour: isNight() ? "night" : isDusk() || isDawn() ? "low" : "day",
+      hour: skyDark() ? "night" : isDusk() || isDawn() ? "low" : "day",
       fog: events.wxPhase(z, "fog", roomId) === "active",
       // where the cold actually bites (events.coldBites): open ground under it,
       // the deep beneath all of it, the mountain under its snow - never a roof

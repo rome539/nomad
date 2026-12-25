@@ -930,8 +930,10 @@ export const PAGE = `<!doctype html>
   #forge .bempty { color: var(--dim); font-size: 12px; font-style: italic; padding: 4px 0; }
   /* The scrollbar's width is kept free from the start. Safari laid the rows out as if
      there were no bar the first time a window opened, and the bar cut the end off
-     every row: "5 linen stri" (2026-12-08). Both layouts. */
-  @media (min-width: 681px) { :is(#bench, #trade, #forge) .bcol { scrollbar-gutter: stable; } }
+     every row: "5 linen stri" (2026-12-08). Both layouts. The deal between two
+     wanderers was missed until 2026-12-24: there the next change narrowed the rows
+     but kept their heights, and an offer button lay over the item below. */
+  @media (min-width: 681px) { :is(#bench, #trade, #forge, #swap) .bcol { scrollbar-gutter: stable; } }
   #forge .bitem { display: flex; flex-direction: column; gap: 5px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
   #forge .bitem:last-child { border-bottom: none; }
   #forge .bitem .nm { color: var(--cream); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
@@ -1654,10 +1656,10 @@ export const PAGE = `<!doctype html>
   body[data-theme-tone="light"] #reckbody .rrk3 { color: var(--gold); }
   body[data-theme-tone="light"] :is(#bench, #trade, #forge, #swap) :is(.bitem, .trow, .tsech),
   body[data-theme-tone="light"] #bounty .byrow { border-bottom-color: var(--line); }
-  body[data-theme-tone="light"] :is(#bench, #trade, #forge) .mud-row:hover {
+  body[data-theme-tone="light"] :is(#bench, #trade, #forge, #swap) .mud-row:hover {
     background: color-mix(in srgb, var(--cream) 5%, transparent);
   }
-  body[data-theme-tone="light"] :is(#bench, #trade, #forge) .mud-row.chosen {
+  body[data-theme-tone="light"] :is(#bench, #trade, #forge, #swap) .mud-row.chosen {
     background: color-mix(in srgb, var(--cream) 9%, transparent);
   }
   /* On a short window the picture yields first, never the words - the rule has
@@ -2072,7 +2074,7 @@ export const PAGE = `<!doctype html>
   :is(#bench, #trade, #forge) .list-filtered { display: none !important; }
   .list-empty { color: var(--dim); font-size: 12px; padding: 12px 0; }
   :is(#bench, #trade, #forge, #mapm):focus { outline: none; }
-  :is(#bench, #trade, #forge, #mapm) :is(button, input, canvas, summary):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  :is(#bench, #trade, #forge, #swap, #mapm) :is(button, input, canvas, summary):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   #mapctl button { width: auto; min-width: 40px; height: 40px; padding: 0 10px; font-size: 13px; }
   #mapfloors { bottom: 56px; }
   #mapfloors button { width: 40px; height: 40px; font-size: 13px; }
@@ -2410,12 +2412,12 @@ export const PAGE = `<!doctype html>
 </style>
 <style id="compact-modal-style">
 #bench .bcolh .cnt.other{display:inline}
-:is(#bench,#trade,#forge,#bounty) .bbox{width:min(860px,96vw);padding:16px 18px 0;gap:10px;border-radius:6px}
-:is(#bench,#trade,#forge,#bounty) .bhead{display:flex;align-items:center;gap:8px}
-:is(#bench,#trade,#forge,#bounty) .bhead>div{display:contents}
-:is(#btitle,#ttitle,#ftitle,#bytitle){font:600 16px/1.3 ui-monospace,monospace;letter-spacing:0;color:var(--cream);flex:1}
-:is(#bsub,#tsub,#fsub,#bysub){display:none}
-:is(#bclose,#tclose,#fclose,#byclose,#bgear){padding:6px 10px;font:12px ui-monospace,monospace;border:1px solid var(--border);border-radius:3px;min-height:32px;background:none;color:var(--bone)}
+:is(#bench,#trade,#forge,#swap,#bounty) .bbox{width:min(860px,96vw);padding:16px 18px 0;gap:10px;border-radius:6px}
+:is(#bench,#trade,#forge,#swap,#bounty) .bhead{display:flex;align-items:center;gap:8px}
+:is(#bench,#trade,#forge,#swap,#bounty) .bhead>div{display:contents}
+:is(#btitle,#ttitle,#ftitle,#swtitle,#bytitle){font:600 16px/1.3 ui-monospace,monospace;letter-spacing:0;color:var(--cream);flex:1}
+:is(#bsub,#tsub,#fsub,#swsub,#bysub){display:none}
+:is(#bclose,#tclose,#fclose,#swclose,#byclose,#bgear){padding:6px 10px;font:12px ui-monospace,monospace;border:1px solid var(--border);border-radius:3px;min-height:32px;background:none;color:var(--bone)}
 #bgear:hover{color:var(--gold);border-color:var(--gold)}
 #bounty .byrow{font:12px/1.4 ui-monospace,monospace}
 #bounty .byrow button{font:12px ui-monospace,monospace;padding:6px 10px;min-height:32px;border-radius:3px}
@@ -2423,26 +2425,26 @@ export const PAGE = `<!doctype html>
 #bounty .byjobhead{font:11px ui-monospace,monospace;color:var(--dim)}
 #bounty .bempty,#bynote{font:12px ui-monospace,monospace}
 #bench #bgear{display:block;width:auto}#bench #bdoll.on{display:none}#bench.showgear #bdoll.on{display:flex}
-:is(#bench,#trade,#forge) .list-sections{display:flex;gap:16px;border-bottom:1px solid var(--line)}
-:is(#bench,#trade,#forge) .list-sections button{flex:0 0 auto;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 0;color:var(--dim);font:12px ui-monospace,monospace}
-:is(#bench,#trade,#forge) .list-sections button[aria-pressed=true]{border-bottom-color:var(--gold);color:var(--cream)}
-:is(#bench,#trade,#forge) .list-sections button[hidden]{display:none}
-:is(#bench,#trade,#forge) .list-tools input[type=search]{font:13px ui-monospace,monospace;padding:7px 9px;border-radius:3px;border-color:var(--border)}
-:is(#bench,#trade,#forge) .bcols{display:flex;flex-direction:column;gap:0}
-:is(#bench,#trade,#forge) .bcol{padding:0;border:0;border-radius:0;gap:0;min-height:0}
-:is(#bench,#trade,#forge) .bcol.section-hidden{display:none!important}
-:is(#bench,#trade,#forge) .bcolh{position:static;font:11px ui-monospace,monospace;letter-spacing:0;text-transform:none;padding:5px 0 9px;color:var(--dim);border-bottom:1px solid var(--line)}
-#bench .bcol > .bcolh{display:none}
+:is(#bench,#trade,#forge,#swap) .list-sections{display:flex;gap:16px;border-bottom:1px solid var(--line)}
+:is(#bench,#trade,#forge,#swap) .list-sections button{flex:0 0 auto;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 0;color:var(--dim);font:12px ui-monospace,monospace}
+:is(#bench,#trade,#forge,#swap) .list-sections button[aria-pressed=true]{border-bottom-color:var(--gold);color:var(--cream)}
+:is(#bench,#trade,#forge,#swap) .list-sections button[hidden]{display:none}
+:is(#bench,#trade,#forge,#swap) .list-tools input[type=search]{font:13px ui-monospace,monospace;padding:7px 9px;border-radius:3px;border-color:var(--border)}
+:is(#bench,#trade,#forge,#swap) .bcols{display:flex;flex-direction:column;gap:0}
+:is(#bench,#trade,#forge,#swap) .bcol{padding:0;border:0;border-radius:0;gap:0;min-height:0}
+:is(#bench,#trade,#forge,#swap) .bcol.section-hidden{display:none!important}
+:is(#bench,#trade,#forge,#swap) .bcolh{position:static;font:11px ui-monospace,monospace;letter-spacing:0;text-transform:none;padding:5px 0 9px;color:var(--dim);border-bottom:1px solid var(--line)}
+:is(#bench,#swap) .bcol > .bcolh{display:none}
 #bench .bench-capacity{flex:0 0 auto;margin:0;min-width:0}
-:is(#bench,#trade,#forge) .tsech{font:10px ui-monospace,monospace;letter-spacing:.05em;color:var(--dim);padding:10px 0 4px;border:0}
-:is(#bench,#trade,#forge) .mud-row{flex:0 0 auto;display:grid!important;grid-template-columns:minmax(0,1fr) 24px 72px;align-items:center;gap:8px!important;padding:7px 4px!important;min-height:34px;font:12px/1.4 ui-monospace,monospace;border:0!important;border-radius:0;cursor:pointer}
-:is(#bench,#trade,#forge) .mud-row .nm{font:inherit!important;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-:is(#bench,#trade,#forge) .mud-row:hover{background:#ffffff04}
-:is(#bench,#trade,#forge) .mud-row.chosen{background:#ffffff08;box-shadow:inset 2px 0 var(--gold)}
+:is(#bench,#trade,#forge,#swap) .tsech{font:10px ui-monospace,monospace;letter-spacing:.05em;color:var(--dim);padding:10px 0 4px;border:0}
+:is(#bench,#trade,#forge,#swap) .mud-row{flex:0 0 auto;display:grid!important;grid-template-columns:minmax(0,1fr) 24px 72px;align-items:center;gap:8px!important;padding:7px 4px!important;min-height:34px;font:12px/1.4 ui-monospace,monospace;border:0!important;border-radius:0;cursor:pointer}
+:is(#bench,#trade,#forge,#swap) .mud-row .nm{font:inherit!important;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+:is(#bench,#trade,#forge,#swap) .mud-row:hover{background:#ffffff04}
+:is(#bench,#trade,#forge,#swap) .mud-row.chosen{background:#ffffff08;box-shadow:inset 2px 0 var(--gold)}
 .mud-row .gtag{display:block;white-space:normal;overflow-wrap:anywhere}
 .mud-seal{display:inline-block;width:9px;height:9px;box-sizing:border-box;border:1px solid var(--gold);border-radius:50%;background:radial-gradient(circle,var(--gold) 0 1.5px,transparent 2px);vertical-align:middle}
 .mud-qty,.mud-state{color:var(--dim);font-size:10px;font-variant-numeric:tabular-nums}.mud-qty,.mud-state{text-align:right}.mud-state.equipped{color:var(--heal)}.mud-state.wear-mid{color:var(--wear)}.mud-state.wear-bad{color:var(--blood)}
-:is(#bench,#trade,#forge) .mud-row.list-filtered{display:none!important}.mud-search{display:none!important}
+:is(#bench,#trade,#forge,#swap) .mud-row.list-filtered{display:none!important}.mud-search{display:none!important}
 .mud-reader{border-top:1px solid var(--border);padding:12px 0;flex:0 0 auto;max-height:42%;overflow-y:auto;font:12px/1.5 ui-monospace,monospace;color:var(--dim)}
 .mud-reader>.bitem,.mud-reader>.trow{display:block!important;padding:0!important;border:0!important}.mud-reader .nm{font-size:12px;color:var(--cream)}.mud-reader .nm .tag,.mud-reader .nm .stat{font-size:11px;color:var(--bone)}
 .mud-reader .nm .cond{color:var(--dim)}.mud-reader .nm .worn{color:var(--heal)}
@@ -2452,25 +2454,31 @@ export const PAGE = `<!doctype html>
 .mud-reader .cost,.mud-reader .quiet{font-size:11px;margin-top:5px}.mud-reader .takes{font-size:11px}.mud-reader .tag-atk{color:var(--blood)}.mud-reader .tag-def{color:var(--steel)}
 #twant{font-size:11px;padding:7px 9px;background:var(--bg);border-radius:3px}#fhave{font-size:11px;padding:0;border:0}
 #forge .mud-row{grid-template-columns:minmax(0,1fr) fit-content(58%)!important}#forge .mud-qty{display:none!important}#forge .mud-state{white-space:normal;min-width:0;overflow-wrap:anywhere}
-@media(max-width:680px){:is(#bench,#trade,#forge) .bbox{width:100%;height:100%;max-height:none;border-radius:0;padding:12px 12px 0}:is(#bench,#trade,#forge) .list-tools input[type=search]{font-size:16px}:is(#bench,#trade,#forge) .mud-row{gap:6px!important;grid-template-columns:minmax(0,1fr) 20px 58px;font-size:12px}.mud-state{font-size:10px}.mud-reader{max-height:44%}}
+@media(max-width:680px){:is(#bench,#trade,#forge,#swap) .bbox{width:100%;height:100%;max-height:none;border-radius:0;padding:12px 12px 0}:is(#bench,#trade,#forge,#swap) .list-tools input[type=search]{font-size:16px}:is(#bench,#trade,#forge,#swap) .mud-row{gap:6px!important;grid-template-columns:minmax(0,1fr) 20px 58px;font-size:12px}.mud-state{font-size:10px}.mud-reader{max-height:44%}}
 
-:is(#bench,#trade,#forge) .mud-reader .nm{display:block;float:none;width:auto;font:12px/1.5 ui-monospace,monospace;text-align:left;white-space:normal;overflow-wrap:anywhere}
-:is(#bench,#trade,#forge) .mud-reader .mud-stats{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:2px 8px;margin-top:4px;font:11px/1.5 ui-monospace,monospace;text-align:left}
-:is(#bench,#trade,#forge) .mud-reader .mud-stats .st-atk{color:var(--blood);font-weight:600}
-:is(#bench,#trade,#forge) .mud-reader .mud-stats .st-def{color:var(--steel);font-weight:600}
-:is(#bench,#trade,#forge) .mud-reader .mud-stats .st-gain{color:var(--gold);font-weight:600}
-:is(#bench,#trade,#forge) .mud-reader .mud-stats .st-dim{color:var(--dim)}
-:is(#bench,#trade,#forge) .mud-reader .acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px;margin-top:8px}
-:is(#bench,#trade,#forge) .mud-reader .mud-cost{float:none;margin:0;padding:0;font:12px/1.5 ui-monospace,monospace;color:var(--gold);flex:0 1 auto;max-width:100%;overflow-wrap:anywhere}
-:is(#bench,#trade,#forge) .mud-reader .acts button{margin:0;float:none;flex:0 0 auto;padding:6px 10px;font:12px ui-monospace,monospace;min-height:32px}
+:is(#bench,#trade,#forge,#swap) .mud-reader .nm{display:block;float:none;width:auto;font:12px/1.5 ui-monospace,monospace;text-align:left;white-space:normal;overflow-wrap:anywhere}
+:is(#bench,#trade,#forge,#swap) .mud-reader .mud-stats{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:2px 8px;margin-top:4px;font:11px/1.5 ui-monospace,monospace;text-align:left}
+:is(#bench,#trade,#forge,#swap) .mud-reader .mud-stats .st-atk{color:var(--blood);font-weight:600}
+:is(#bench,#trade,#forge,#swap) .mud-reader .mud-stats .st-def{color:var(--steel);font-weight:600}
+:is(#bench,#trade,#forge,#swap) .mud-reader .mud-stats .st-gain{color:var(--gold);font-weight:600}
+:is(#bench,#trade,#forge,#swap) .mud-reader .mud-stats .st-dim{color:var(--dim)}
+:is(#bench,#trade,#forge,#swap) .mud-reader .acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px;margin-top:8px}
+:is(#bench,#trade,#forge,#swap) .mud-reader .mud-cost{float:none;margin:0;padding:0;font:12px/1.5 ui-monospace,monospace;color:var(--gold);flex:0 1 auto;max-width:100%;overflow-wrap:anywhere}
+:is(#bench,#trade,#forge,#swap) .mud-reader .acts button{margin:0;float:none;flex:0 0 auto;padding:6px 10px;font:12px ui-monospace,monospace;min-height:32px}
 
-:is(#bench,#trade,#forge) .mud-reader .mud-description{margin:8px 0 0;color:var(--bone);font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+:is(#bench,#trade,#forge,#swap) .mud-reader .mud-description{margin:8px 0 0;color:var(--bone);font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .mud-description[hidden]{display:none!important}
-
+/* The deal with another wanderer: both hands stay in sight above the lists, and a
+   change on the other side lights its tab until it is looked at. */
+#swconfirm{font-size:11px;padding:7px 9px;background:var(--bg);border-radius:3px;position:sticky;top:0;z-index:2}
+#swconfirm button{font:12px ui-monospace,monospace;padding:6px 10px;min-height:32px;border-radius:3px}
+#swnote{font:12px ui-monospace,monospace}
+#swap .bempty{font:12px ui-monospace,monospace}
+#swap .list-sections{overflow-x:auto}#swap .list-sections button.fresh{color:var(--gold)}#swap .list-sections button.fresh::after{content:' \\2022'}
 
 </style>
 <style>
-body[data-modal-layout="classic"] .bench-capacity,body[data-modal-layout="classic"] .mud-reader{display:none!important}
+body[data-modal-layout="classic"] .bench-capacity,body[data-modal-layout="classic"] .mud-reader,body[data-modal-layout="classic"] #swap :is(.list-tools,.list-sections){display:none!important}
 :is(#bench,#forge) .mud-description{margin:8px 0;color:var(--bone);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 :is(#bench,#forge) .mud-description[hidden]{display:none!important}
 #trade .trow>.tdesc{flex:1 1 100%;margin:4px 0 2px;color:var(--bone);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -7694,8 +7702,11 @@ function refreshListView(id) {
   var v = listViews[id]; if (!v) return;
   var available = v.sections.filter(function (s) { return document.getElementById(s[0]).style.display !== "none"; });
   if (!available.some(function (s) { return s[0] === v.selected; }) && available.length) v.selected = available[0][0];
-  var query = v.search.value.trim().toLocaleLowerCase();
+  var typed = v.search.value.trim().toLocaleLowerCase();
+  // In a deal the search is for your own goods: it never hides what is on the table (2026-12-24).
+  if (id === "swap") v.search.parentNode.style.display = v.selected === "swpack" ? "" : "none";
   v.sections.forEach(function (section, index) {
+    var query = id === "swap" && section[0] !== "swpack" ? "" : typed;
     var col = document.getElementById(section[0]), button = v.buttons[index];
     button.hidden = col.style.display === "none";
     button.setAttribute("aria-pressed", String(section[0] === v.selected));
@@ -7766,6 +7777,7 @@ function keepListPosition(id) {
 }
 installListView("bench", [["bpack", "Pack"], ["block", "Lockbox"], ["bvault", "Vault"], ["bshelf", "Shelf"]], "Find in your kit");
 installListView("trade", [["tstock", "Keeper's stock"], ["tgoods", "Your goods"]], "Find stock or goods");
+installListView("swap", [["swpack", "Your goods"], ["swmine", "Your offer"], ["swtheirs", "Their offer"]], "Find in your goods");
 installListView("forge", [["frecipes", "Recipes"], ["fread", "Inspect & mend"]], "Find gear or recipes");
 
 // Focus stays inside these dialogs; Escape uses the existing close command so
@@ -9059,6 +9071,7 @@ document.getElementById('modallayoutbtn').addEventListener('click',function(){
  if(benchEl.classList.contains('open')&&modalStates.bench)renderBench(modalStates.bench);
  if(tradeEl.classList.contains('open')&&modalStates.trade)renderTrade(modalStates.trade);
  if(forgeEl.classList.contains('open')&&modalStates.forge)renderForge(modalStates.forge);
+ if(swapEl.classList.contains('open')&&modalStates.swap)renderSwap(modalStates.swap);
 });
 // LOOK ASKS FOR THE ROW IT IS ON (2026-12-08). Each Look sends the row and where it
 // is kept, and the server reads that one thing out in the words typing gives. The
@@ -9107,7 +9120,7 @@ function tradeDescription(it,place,source){
 
 // Compact item lists share one selected-item reading and action area.
 
-var mudRecords={bench:[],trade:[],forge:[]},mudSelected={bench:'',trade:'',forge:''};
+var mudRecords={bench:[],trade:[],forge:[],swap:[]},mudSelected={bench:'',trade:'',forge:'',swap:''};
 function mudReader(type){if(modalLayout==='classic')return;var root=document.getElementById(type),reader=root.querySelector('.mud-reader');if(!reader){reader=document.createElement('div');reader.className='mud-reader';reader.setAttribute('aria-live','polite');root.querySelector('.bbox').appendChild(reader)}reader.replaceChildren();var record=mudRecords[type].find(function(r){return r.key===mudSelected[type]&&r.row.isConnected&&!r.row.closest('.section-hidden')&&!r.row.classList.contains('list-filtered')});if(record){reader.appendChild(record.source);}else{reader.textContent='Select an item to inspect or manage it.'}mudRecords[type].forEach(function(r){r.row.classList.toggle('chosen',r===record);r.row.setAttribute('aria-pressed',String(r===record))})}
 function mudDetailSource(type,it,place,source){
  var nm=source.querySelector('.nm');
@@ -9183,8 +9196,65 @@ function mudRefresh(type){
 var listRenderBench=renderBench;renderBench=function(state){modalStates.bench=state;mudRecords.bench=[];listRenderBench(state);mudRefresh('bench')};
 var listRenderTrade=renderTrade;renderTrade=function(state){modalStates.trade=state;mudRecords.trade=[];listRenderTrade(state);mudRefresh('trade')};
 var listRenderForge=renderForge;renderForge=function(state){modalStates.forge=state;mudRecords.forge=[];listRenderForge(state);mudRefresh('forge')};
+// THE DEAL, COMPACT (2026-12-24): your goods, your offer and theirs are three lists of
+// one-line rows, and the one picked is read below with its button. Classic is untouched.
+var dealTheirs='',dealWith='';
+function dealRow(it,action,pool,source){
+ var button=source.querySelector('button'),nm=source.querySelector('.nm'),place=action==='offer'?'goods':action?'mine':'theirs';
+ if(it.stat){var stats=document.createElement('div');stats.className='mud-stats';it.stat.split(', ').forEach(function(t){var token=document.createElement('span');token.className=statTokenClass(t);token.textContent=t;stats.appendChild(token)});source.insertBefore(stats,button)}
+ // Your own goods can be read whole, as in the pack. The other side's cannot: a map
+ // or a journal is not read before it is yours.
+ if(button){var acts=document.createElement('div');acts.className='acts';source.appendChild(acts);
+  if(it.row){var d=lookToggle({row:it.row,description:'Nothing more to see.'},pool||'pack','mud-description');source.insertBefore(d.description,acts);acts.appendChild(d.look)}
+  acts.appendChild(button)}
+ var tags=String(it.tag||'').split(', ').filter(Boolean),mint=tags.find(function(t){return /^mint #/.test(t)}),cond=tags.find(function(t){return COND_CLS[t]})||'';
+ var row=document.createElement('div');row.className='trow mud-row';row.tabIndex=0;row.setAttribute('role','button');
+ var name=document.createElement('span');name.className='nm';name.appendChild(gearNameSpan(it.name,it.rarity,it.slot));
+ if(it.slot&&SLOT_WORD[it.slot])name.appendChild(document.createTextNode(' \u00b7 '+SLOT_WORD[it.slot]));
+ var qty=document.createElement('span');qty.className='mud-qty';qty.textContent=it.n>1?'\u00d7'+it.n:'';
+ if(mint){var seal=document.createElement('span');seal.className='mud-seal';seal.title='Sealed, '+mint;seal.setAttribute('aria-hidden','true');qty.appendChild(seal)}
+ var state=document.createElement('span');state.className='mud-state';state.textContent=cond||tags.filter(function(t){return t!==mint&&t!=='sound'})[0]||'';if(COND_CLS[cond])state.classList.add(COND_CLS[cond]);
+ var search=document.createElement('span');search.className='tags mud-search';search.textContent=(it.stat||'')+' '+tags.join(' ');
+ row.append(name,qty,state,search);
+ // the kind of thing, not its row: laying one down off a stack leaves the stack picked
+ var key=[place,pool||'',it.itemId,it.name,it.tag||''].join('|'),same=mudRecords.swap.filter(function(r){return r.kind===key}).length;
+ var record={row:row,source:source,kind:key,key:key+'|'+same};mudRecords.swap.push(record);
+ row.setAttribute('aria-label',it.name+(it.slot&&SLOT_WORD[it.slot]?', '+SLOT_WORD[it.slot]:'')+(it.n>1?', '+it.n:'')+(tags.length?', '+tags.join(', '):''));
+ function choose(){mudSelected.swap=record.key;mudReader('swap')}
+ row.onclick=choose;row.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}};
+ return row;
+}
+var classicSwapRow=swapRow;swapRow=function(it,action,pool){var source=classicSwapRow(it,action,pool);return modalLayout==='classic'?source:dealRow(it,action,action==='offer'?pool:it.pool,source)};
+var listRenderSwap=renderSwap;renderSwap=function(state){
+ var v=listViews.swap,partner=state.partner||'your partner',mine=(state.yourOffer||[]).length,theirs=state.theirOffer||[],opened=!swapEl.classList.contains('open')||dealWith!==partner;
+ modalStates.swap=state;mudRecords.swap=[];
+ // what you were reading stays open when the other side changes something (2026-12-24)
+ var reader=modalLayout==='classic'||opened?null:swapEl.querySelector('.mud-reader'),reading=reader&&reader.querySelector('.mud-description:not([hidden])'),readAt=reader?reader.scrollTop:0;
+ if(opened){v.selected='swpack';v.search.value='';mudSelected.swap='';dealTheirs=JSON.stringify([])}
+ dealWith=partner;
+ v.sections[1][1]='Your offer'+(mine?' '+mine:'');v.sections[2][1]=partner+"'s offer"+(theirs.length?' '+theirs.length:'');
+ listRenderSwap(state);
+ var compact=modalLayout!=='classic',nav=swapEl.querySelector('.list-sections'),tools=swapEl.querySelector('.list-tools');
+ document.getElementById('swtitle').textContent=compact?'Deal with '+partner:'Striking a deal';
+ swapEl.querySelector('.bhead').after(nav);nav.after(tools);
+ if(compact)swapEl.querySelectorAll('.bsubh').forEach(function(h){h.classList.add('tsech')});
+ var at=holdScroll(swapEl);refreshListView('swap');at();
+ var again=reading&&document.getElementById(reading.id);
+ if(again&&again.hidden&&reader.contains(again)){
+  if(reading.dataset.read){again.replaceChildren.apply(again,Array.from(reading.childNodes));again.dataset.read='1';again.hidden=false;var look=reader.querySelector('[aria-controls="'+again.id+'"]');look.textContent='Hide description';look.setAttribute('aria-expanded','true')}
+  else reader.querySelector('[aria-controls="'+again.id+'"]').click();
+  reader.scrollTop=readAt;
+ }
+};
+function dealSeen(){ // the other side's list as it was last looked at
+ var state=modalStates.swap,tab=listViews.swap.buttons[2];if(!state)return;
+ var now=JSON.stringify((state.theirOffer||[]).map(function(o){return [o.itemId,o.name,o.tag]}));
+ if(listViews.swap.selected==='swtheirs')dealTheirs=now;
+ tab.classList.toggle('fresh',now!==dealTheirs);
+ if(now!==dealTheirs)tab.setAttribute('aria-label',tab.textContent+', changed');else tab.removeAttribute('aria-label');
+}
 // Secondary list updates (storage tabs, inspection and keeper goods) use the same reading area.
-var mudOldRefresh=refreshListView;refreshListView=function(id){mudOldRefresh(id);mudRecords[id]=mudRecords[id].filter(function(r){return r.row.isConnected});mudReader(id)};
+var mudOldRefresh=refreshListView;refreshListView=function(id){mudOldRefresh(id);mudRecords[id]=mudRecords[id].filter(function(r){return r.row.isConnected});mudReader(id);if(id==='swap')dealSeen()};
 document.getElementById('bgear').addEventListener('click',function(){this.textContent='Stats'});
 
 // Presets and equipment changes are authoritative server state.

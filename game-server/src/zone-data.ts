@@ -4785,6 +4785,15 @@ export const ECLIPSE_TOTAL_LINES = [
   "It is midday, and the sky has gone the deep blue of night with stars out in it. The sun hangs up there black, a ring of fire round its edge, and the things that go bold in the dark are going bold in it.",
   "The day has gone out. The sky is night-blue at noon, pricked with stars, and where the sun was there is a black disc with its light burning round the rim. It is not night — night is honest about what it is. This is the light being taken away.",
 ];
+// ...AND WITH WEATHER OVER IT THERE IS NO DISC AND NO STAR TO SEE (2026-12-24): the
+// picture is the weather in the dark, so the words are too.
+export const ECLIPSE_WEATHER: Record<"snow" | "rain" | "fog", string> = {
+  rain: "It is midday, and as dark as night. The sun has gone out somewhere up behind the cloud, and the rain comes down out of the black.",
+  snow: "It is midday, and as dark as night. The sun has gone out somewhere up behind the cloud, and the snow comes down out of the black.",
+  fog: "It is midday, and as dark as night. The sun has gone out somewhere up above the fog, and the fog has gone black with it.",
+};
+export const ECLIPSE_FAR = "The country that way has gone black on black in the middle of the day, and the shapes in it could be anything or nothing. It will have to wait for the light.";
+export const ECLIPSE_HIDDEN = "Nothing shows through the weather. Somewhere up behind it the sun has gone out, and there is no sun, no moon and no star to see, only the dark at noon.";
 export const ECLIPSE_AFTER_LINES = [
   "The light comes back slowly, the way a lamp comes back when whatever stood before it moves on, and the country comes back to its usual light.",
   "The day returns by degrees, and the birds start up again as if they had never stopped — which they had, and they know it.",

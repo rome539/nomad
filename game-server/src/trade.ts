@@ -24,6 +24,7 @@ export interface DealItem {
   itemId: string;
   name?: string;
   tag?: string;
+  pool?: "" | "lockbox" | "vault"; // where its owner keeps it, so their own window can read it
 }
 // A map or a journal says how much is in it, as the pack does.
 async function laid(z: ZoneDO, owner: Session, c: CarriedItem): Promise<DealItem> {
@@ -193,6 +194,7 @@ export async function handleSwap(z: ZoneDO, session: Session, frame: any): Promi
     if (!hit) { await sendDeal(z, session, deal, "You've nothing more like that to lay down."); return; }
     const item = await laid(z, session, hit.item);
     if (deal.settling || z.deals.get(deal.id) !== deal || already.some((o) => o.rowId === item.rowId)) return;
+    item.pool = hit.pool;
     already.push(item);
     deal.confirmA = false; deal.confirmB = false; // any change un-shakes both hands
   } else if (action === "unoffer") {
@@ -235,11 +237,11 @@ export async function sendDeal(z: ZoneDO, session: Session, deal: Deal, note?: s
   // Rarity and slot ride every row on both sides of the deal: the client paints
   // a gear name by its tier wherever it draws one, and a slot is how it knows a
   // row IS gear (a ration has a rarity too, and must never wear a colour).
-  const tierOf = (o: DealItem) => {
+  const tierOf = (o: { itemId: string }) => {
     const t = world.itemTemplates.get(o.itemId);
-    return { rarity: t?.rarity ?? "common", slot: t?.slot ?? "" };
+    return { rarity: t?.rarity ?? "common", slot: t?.slot ?? "", stat: z.itemStat(t).replace(/^ \(|\)$/g, "") };
   };
-  const goods = new Map<string, { row: string; itemId: string; name: string; tag: string; rarity: string; slot: string; pool: "" | "lockbox" | "vault"; n: number }>();
+  const goods = new Map<string, { row: string; itemId: string; name: string; tag: string; rarity: string; slot: string; stat: string; pool: "" | "lockbox" | "vault"; n: number }>();
   const pools = await tradePools(z, session, deal.gatehouse);
   const counts = await copyCounts(z, session, pools.map((p) => p.item));
   for (const { item: c, pool } of pools) {
@@ -247,7 +249,7 @@ export async function sendDeal(z: ZoneDO, session: Session, deal: Deal, note?: s
     const t = world.itemTemplates.get(c.itemId);
     if (!t) continue;
     const key = pool + ":" + keyOf(z, pool || "pack", c); // copies that differ are rows of their own
-    const g = goods.get(key) ?? { row: c.rowId, itemId: t.id, name: z.displayName(c) + (counts.get(c.rowId) ?? ""), tag: tagsOf(z, t.id, c).join(", "), rarity: t.rarity, slot: t.slot, pool, n: 0 };
+    const g = goods.get(key) ?? { row: c.rowId, itemId: t.id, name: z.displayName(c) + (counts.get(c.rowId) ?? ""), tag: tagsOf(z, t.id, c).join(", "), ...tierOf(c), pool, n: 0 };
     g.n += 1;
     goods.set(key, g);
   }
@@ -255,7 +257,7 @@ export async function sendDeal(z: ZoneDO, session: Session, deal: Deal, note?: s
     session.ws.send(JSON.stringify({
       v: 0, t: "swap", open: true, pending: false,
       partner: other?.name ?? "someone who just stepped away",
-      yourOffer: dealSort(z, yourOffer.map((o) => ({ row: o.rowId, itemId: o.itemId, name: nameOf(o), tag: o.tag ?? "", ...tierOf(o) }))),
+      yourOffer: dealSort(z, yourOffer.map((o) => ({ row: o.rowId, pool: o.pool ?? "", itemId: o.itemId, name: nameOf(o), tag: o.tag ?? "", ...tierOf(o) }))),
       theirOffer: dealSort(z, theirOffer.map((o) => ({ itemId: o.itemId, name: nameOf(o), tag: o.tag ?? "", ...tierOf(o) }))),
       yourConfirm: mine ? deal.confirmA : deal.confirmB,
       theirConfirm: mine ? deal.confirmB : deal.confirmA,

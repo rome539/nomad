@@ -16889,7 +16889,9 @@ try {
   check('the forge rows keep their last word whole in every browser: no zero track, the state sized to its words (2026-12-06)', () => {
     const page = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.ok(readFileSync(new URL('../scripts/test-mobile-modals.mjs', import.meta.url), 'utf8').includes('the whole cost is inside its row at '), 'measured in the window, not read off the styles');
-    assert.match(page, /:is\(#bench, #trade, #forge\) \.bcol \{ scrollbar-gutter: stable; \}/, 'and the bar never lies over the end of a row (2026-12-08)');
+    // Every window whose columns scroll: the deal with another wanderer was left out, and its rows were cut and then overlapped (2026-12-24).
+    assert.match(page, /:is\(#bench, #trade, #forge, #swap\) \.bcol \{ scrollbar-gutter: stable; \}/, 'and the bar never lies over the end of a row (2026-12-08)');
+    for (const [, id] of page.matchAll(/#(\w+) \.bcol \{[^}]*overflow-y: auto/g)) assert.ok(['bench', 'trade', 'forge', 'swap'].includes(id), id + ' keeps room for its scroll bar');
     assert.ok(!page.includes('#forge .mud-row{grid-template-columns:minmax(0,1fr) 0 auto'), 'the zero-width track Safari cut "sound" to "sou" with is gone');
   });
 
@@ -17494,7 +17496,7 @@ try {
 
   check('the keeper\'s barter opens as wide in classic as in compact (2026-12-04)', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
-    const compact = pub.match(/:is\(#bench,#trade,#forge,#bounty\) \.bbox\{width:min\((\d+)px,96vw\)/)[1];
+    const compact = pub.match(/:is\(#bench,#trade,#forge,#swap,#bounty\) \.bbox\{width:min\((\d+)px,96vw\)/)[1];
     const classic = pub.match(/#trade \.bbox \{\s*background: var\(--panel\);[^}]*?width: min\((\d+)px, 96vw\)/)[1];
     assert.equal(classic, compact);
   });
@@ -19567,6 +19569,10 @@ try {
     assert.deepEqual(got.map((r) => r.itemId), ['sword', 'helm', 'rag', 'fish', 'key', 'torch', 'tooth']);
     const tr = readFileSync(join(root, 'trade.ts'), 'utf8');
     assert.ok(tr.includes('yourOffer: dealSort(z,') && tr.includes('theirOffer: dealSort(z,') && tr.includes('pack: dealSort(z,'), 'all three deal columns are sorted');
+    // the compact deal reads a row by where it is kept; a row that has moved redraws the table, never the pack over it (2026-12-24)
+    assert.ok(tr.includes('item.pool = hit.pool;') && tr.includes('pool: o.pool ?? ""'), 'an offered thing says where it is kept');
+    const ins = readFileSync(join(root, 'inspect.ts'), 'utf8');
+    assert.ok(ins.indexOf('return trade.sendDeal(z, s, deal, MOVED)') < ins.indexOf('if (s.away) return gate.sendBench(z, s, MOVED)') && ins.includes('return trade.sendDeal(z, s, deal, MOVED)'));
   });
 
   check('the squink answers as an animal: no voice, no knock, no door, no words (2026-12-20)', () => {

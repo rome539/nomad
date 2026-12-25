@@ -77,7 +77,7 @@ import { RoomDistances } from "./room-distances";
 import { clearRoutes, routeMemoryStats } from "./routes";
 import { parse, HELP_TEXT, type Command } from "./parser";
 import { randInt, chance, uuid, pick } from "./rng";
-import { saveMark, cap, dirPhrase, nameMatches, parseOrdinal, rollGearCondition, shortName, isNight, isFullMoon, isDusk, isDawn, terrainOf, moonPhase, moonriseLine, worldDay, nightHuntMult, eclipsePhase, isBloodMoon, fullMoonTonight, hashSeed, skyCovered, cometNight, moonKind } from "./zone-util";
+import { saveMark, cap, dirPhrase, nameMatches, parseOrdinal, rollGearCondition, shortName, isNight, isFullMoon, isDusk, isDawn, terrainOf, moonPhase, moonriseLine, worldDay, nightHuntMult, eclipsePhase, skyDark, isBloodMoon, fullMoonTonight, hashSeed, skyCovered, cometNight, moonKind } from "./zone-util";
 import type { Stance, Session, Creature, Regrow, Trace, RotEntry, GroundInstance, SimState, EventState } from "./zone-types";
 import * as floorstamp from "./floorstamp";
 import type { Stamp } from "./floorstamp";
@@ -3094,8 +3094,9 @@ export class ZoneDO implements DurableObject {
     // THE ECLIPSE (2026-08-25). Totality takes the day itself, so the dark at
     // noon owns the mountain too — the band's night-blindness exemption below
     // was written for the ordinary clock, not for the sun being eaten. Like
-    // the gloam, this comes for every lamp and every open slope.
-    if (OUTDOOR_ROOMS.has(roomId) && eclipsePhase() === "active") return true;
+    // the gloam, this comes for every lamp and every open slope. All but the gates'
+    // lanterns (2026-12-24): their pictures burn at any hour, and so do the words.
+    if (OUTDOOR_ROOMS.has(roomId) && eclipsePhase() === "active") return !GATE_ROOMS.has(roomId);
     // THE MOUNTAIN GOES DARK LIKE EVERYWHERE ELSE OUTSIDE (rome, 2026-09-06).
     // A whole-band exemption used to sit here, on the argument that a bare
     // hillside under an open sky with snow on it holds more light than a wood or
@@ -3198,6 +3199,8 @@ export class ZoneDO implements DurableObject {
     if (this.inDen.has(session.pubkey)) return false;
     const roomId = session.roomId;
     if (GATE_ROOMS.has(roomId)) return false; // the gate's own picture has its lantern lit (zone-data GATE_ROOMS)
+    // in an eclipse every standing lamp is out (isDark), and a flame still lights the room
+    if (OUTDOOR_ROOMS.has(roomId) && eclipsePhase() === "active") return this.roomLit(roomId) || this.roomHasBearer(roomId, session);
     if (!OUTDOOR_ROOMS.has(roomId) || !isNight() || (isFullMoon() && !events.wetSky(this, roomId))) return false;
     if (DARK_ROOMS.has(roomId) || events.gloamed(this, roomId)) return this.roomLit(roomId) || this.roomHasBearer(roomId, session);
     if (NIGHT_LIT.has(roomId) || this.roomLit(roomId) || this.roomHasBearer(roomId, session)) return true;
@@ -6225,7 +6228,7 @@ export class ZoneDO implements DurableObject {
       if (!seesArt(s.pubkey)) continue;
       // ...and night falling or lifting re-sends for everyone, not only the dens:
       // a rain that runs on into the dark has to turn its picture to night too.
-      if (this.artSkyFor(s) !== s.artSky || this.artBowFor(s) !== (s.artBow ?? 0) || this.drakeOverFor(s) !== (s.artDrake ?? "") || (isNight() ? 1 : 0) !== s.artNight || lowLight() !== (s.artLow ?? 0) || (events.hallFogged(this, s.roomId) ? 1 : 0) !== (s.artHallFog ?? 0) || this.pictureLit(s) !== (s.artTorch ?? 0) || turn !== (s.artGround ?? 0)) this.sendStatus(s); // ...and a light that is not yours coming or going
+      if (this.artSkyFor(s) !== s.artSky || this.artBowFor(s) !== (s.artBow ?? 0) || this.drakeOverFor(s) !== (s.artDrake ?? "") || (skyDark() ? 1 : 0) !== s.artNight || lowLight() !== (s.artLow ?? 0) || (events.hallFogged(this, s.roomId) ? 1 : 0) !== (s.artHallFog ?? 0) || this.pictureLit(s) !== (s.artTorch ?? 0) || turn !== (s.artGround ?? 0)) this.sendStatus(s); // ...and a light that is not yours coming or going
     }
     // ...and the soundscape the same way: the rain is heard arriving.
     for (const s of this.sessions.values()) {
@@ -8873,7 +8876,10 @@ export class ZoneDO implements DurableObject {
       // me it's night time"). Outdoor + night, with no OTHER reason it'd be
       // dark (a gloamed sky, or a room that's dark regardless of hour), gets
       // its own line — no cave, no water-drip, open sky instead.
-      if (OUTDOOR_ROOMS.has(room.id) && isNight() && !DARK_ROOMS.has(room.id) && !events.gloamed(this, room.id)) {
+      // ...and the dark at noon says it is the eclipse (2026-12-24): it was answering
+      // with the cave's line, walls and dripping water, on open ground in the rain.
+      const eclipsed = eclipsePhase() === "active";
+      if (OUTDOOR_ROOMS.has(room.id) && (isNight() || eclipsed) && !DARK_ROOMS.has(room.id) && !events.gloamed(this, room.id)) {
         // Blind, you still hear it: rain doesn't need light to reach you, so the
         // one weather line the dark can't take away (rome, 2026-07-24 — a fight
         // that started dry and ended with "the rain slackens, and stops," never
@@ -8902,6 +8908,12 @@ export class ZoneDO implements DurableObject {
         // draws them as tellings). The room's own dark line stays plain; the weather is
         // one telling and what is overhead another, as they are under a torch.
         const weather = `${wet}${felt}${windy}`.trim();
+        if (eclipsed) {
+          const hid = events.weatherSky(this, room.id); // clear, the black sun and the stars are up there to see; under weather nothing is
+          const sun = hid ? "" : events.eclipseLine(this, room.id); // not skyClause: a tide mark or a ford is not read in the dark
+          return `Midday, and pitch black outside.\nThe sun has gone out — you can see nothing ${hid ? "under open sky" : "of the ground"}, only your own breath.${touch} A light would show it. (light a torch, or feel your way back the way you came)`
+            + (weather ? `\n${LORE_LINE}${weather}` : "") + (sun ? `\n${LORE_LINE}${sun}` : "") + this.shapesInTheDark(session);
+        }
         return `Night, pitch black outside.\n${blind}${touch} A light would show it. (light a torch, or feel your way back the way you came)`
           + (weather ? `\n${LORE_LINE}${weather}` : "") + (overhead ? `\n${LORE_LINE}${overhead}` : "") + this.shapesInTheDark(session);
       }
@@ -10367,7 +10379,7 @@ export class ZoneDO implements DurableObject {
           // at any hour, and a room you cannot see out of still has to know a
           // wet noon from a wet midnight: the den's picture is overcast for one
           // and dark for the other (2026-10-19).
-          nt: !seesArt(session.pubkey) ? undefined : (session.artNight = isNight() ? 1 : 0),
+          nt: !seesArt(session.pubkey) ? undefined : (session.artNight = skyDark() ? 1 : 0),
           // ...AND THE LOW LIGHT, the same way (rome, 2026-10-25: fog at dawn was
           // drawn as a bright noon). 1 dawn, 2 dusk, 0 otherwise. "fog" names the
           // weather at any hour, and the fog plate is a daylit photograph.
@@ -10854,7 +10866,7 @@ export class ZoneDO implements DurableObject {
   // for anything that truly must not reach through: pass false for it.
   // far, when given, names the sound the line describes - a bell, a roar, a
   // cry - so the client can play it as well as print it, a long way off.
-  public roomFeedBands(bands: Set<string>, text: string, cls?: string, carries = true, far?: string): void {
+  public roomFeedBands(bands: Set<string>, text: string, cls?: string, carries = true, far?: string, textFor?: (roomId: string) => string): void {
     const f: Record<string, unknown> = { v: 0, kind: 24913, room: "*", text };
     if (cls) f.cls = cls;
     if (far) f.far = far;
@@ -10867,7 +10879,7 @@ export class ZoneDO implements DurableObject {
       // box in the open air should hear the bell like anyone else standing there.
       const behindTheDoor = this.inGatehouse.has(s.pubkey) && this.world!.entryRooms.has(s.roomId);
       if (!carries && behindTheDoor) continue; // sound does not reach through it
-      try { s.ws.send(frame); } catch {}
+      try { s.ws.send(textFor ? JSON.stringify({ ...f, text: textFor(s.roomId) }) : frame); } catch {}
     }
     this.relayFeed("mudzone-" + (this.world?.zone ?? "door"), text);
   }

@@ -3482,7 +3482,7 @@ export async function handleGatehouse(z: ZoneDO, session: Session, text: string)
 // world entirely. The arc itself is global (the sky pool claims every band at
 // once), so the phase is the honest read for a roof standing under it.
 export function gatehouseAmbient(z: ZoneDO, avoid?: string, roomId?: string): string {
-  const pool = [...GATEHOUSE_AMBIENCE, ...(isNight() ? GATEHOUSE_NIGHT : GATEHOUSE_DAY)];
+  const pool = [...GATEHOUSE_AMBIENCE, ...(isNight() ? GATEHOUSE_NIGHT : eclipsePhase() === "active" ? [] : GATEHOUSE_DAY)];
   // The band's own walls, on top of the shared room (2026-08-21) — the keeper,
   // the fire and the bench belong to every gatehouse; the turf roof to one.
     const amBand = (roomId ? z.world!.rooms.get(roomId)?.region ?? "" : "") as Region;
