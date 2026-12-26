@@ -2490,7 +2490,7 @@ body[data-modal-layout="classic"] :is(#bclose,#tclose,#fclose,#byclose,#bgear):h
 /* CLASSIC WEARS COMPACT'S LOOK (2026-12-09): the same type, title, headings and rows;
    classic keeps its own layout and its own buttons, every one the size it was. */
 :where(body[data-modal-layout="classic"]) :is(#bench,#trade,#forge,#bounty) .bbox{border-radius:6px;padding:16px 18px 0}
-@media(min-width:681px){:where(body[data-modal-layout="classic"]) :is(#trade,#forge,#bounty) .bbox{width:min(860px,96vw)}} /* the pack keeps its own 920: three columns */
+@media(min-width:681px){:where(body[data-modal-layout="classic"]) :is(#trade,#forge,#bounty) .bbox{width:min(860px,96vw)}} /* the pack is wider: three columns */
 :where(body[data-modal-layout="classic"]) :is(#btitle,#ttitle,#ftitle,#bytitle){font:600 16px/1.3 ui-monospace,monospace;letter-spacing:0;color:var(--cream)}
 :where(body[data-modal-layout="classic"]) :is(#bsub,#tsub,#fsub,#bysub){font:11px/1.5 ui-monospace,monospace}
 :where(body[data-modal-layout="classic"]) :is(#bench,#trade,#forge) .bcolh{font:11px ui-monospace,monospace;letter-spacing:0;text-transform:none;padding:5px 0 9px;color:var(--dim);border-bottom:1px solid var(--line)}
@@ -2509,6 +2509,14 @@ body[data-modal-layout="classic"] :is(#bclose,#tclose,#fclose,#byclose,#bgear):h
 :where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:11px;line-height:1.5}
 :where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats[hidden]{display:none}
 :where(body[data-modal-layout="classic"]) #bench .bitem>.mud-search{display:none} /* what search reads, never shown */
+/* ROOM TO BREATHE in classic (rome, 2026-12-26): every button sits in the row here,
+   so the rows, the buttons and the columns stand further apart than compact's. */
+@media(min-width:681px){body[data-modal-layout="classic"] #bench .bbox{width:min(1180px,96vw)}body[data-modal-layout="classic"] :is(#bench,#trade,#forge) .bcols{gap:18px}body[data-modal-layout="classic"] :is(#bench,#trade,#forge) .bcol{padding:0 14px 12px}}
+body[data-modal-layout="classic"] :is(#bench,#trade,#forge) :is(.bitem,.trow){padding:14px 4px}
+body[data-modal-layout="classic"] :is(#bench,#trade,#forge) .bitem{gap:10px}
+body[data-modal-layout="classic"] :is(#bench,#trade,#forge) .bitem .acts{gap:8px}
+@media(min-width:681px) and (pointer:fine){body[data-modal-layout="classic"] :is(#bench,#trade,#forge) .bitem :is(.acts,.risks) button{padding:4px 10px}body[data-modal-layout="classic"] #bench .bitem .qty button{padding:4px 9px}} /* a finger's buttons keep their own size */
+body[data-modal-layout="classic"] #bench .bitem .risks{padding-top:10px;margin-top:2px}
 :where(body[data-modal-layout="classic"]) #bench .bitem .nm>.mud-seal{margin:0 0 0 7px}
 :where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats .st-atk{color:var(--blood);font-weight:600}:where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats .st-def{color:var(--steel);font-weight:600}:where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats .st-gain{color:var(--gold);font-weight:600}:where(body[data-modal-layout="classic"]) #bench .bitem>.mud-stats .st-dim{color:var(--dim)}
 #bench .list-tools .loadout-opener[hidden]{display:none}
@@ -8100,6 +8108,9 @@ function benchItemNode(it, place) {
       if (it.cond !== null && it.cond < 100) btn("repair", "repair");
       if (it.slot && it.salv) armBtn("scrap", "salvage", "scrap");
     }
+    // a second one of the same piece mends this one whole, anywhere, and is gone.
+    // It stands beside repair, not down with scrap and burn (rome, 2026-12-26).
+    if (it.spare) armBtn("use " + it.spare, "spare", "spare", true);
   } else if (place === "shelf") {
     // Off the shelf, one at a time, same reason as the vault: a stack fanning
     // into the pack spends slots you didn't mean to spend.
@@ -8121,6 +8132,7 @@ function benchItemNode(it, place) {
     // no repair button, though the vice has always reached it, benchRepair).
     if (place === "lockbox" && it.slot) btn1(it.slot === "weapon" ? "wield" : "wear", "equip");
     if ((place === "lockbox" || place === "vault") && benchAtGate && it.fix && it.cond !== null && it.cond < 100) btn1("repair", "repair");
+    if ((place === "lockbox" || place === "vault") && benchAtGate && it.spare) armBtn("use " + it.spare, "spare", "spare", true);
     // The vice reaches the keeping too (rome, 2026-10-16): the box's steel can be
     // broken down where it rests, the same scrap button as the pack's.
     if (benchAtGate && it.fix && it.slot && it.salv && (place === "lockbox" || place === "vault")) armBtn("scrap", "salvage", "scrap");
@@ -9066,7 +9078,7 @@ function forgeSheetNode(it) {
   }
   var mend = document.createElement("div");
   mend.className = "cost " + (it.mend ? "no" : "ok");
-  mend.textContent = it.mend ? "The mend wants " + it.mend + " at the vice." : "Sound.";
+  mend.textContent = it.mend ? "The mend wants " + it.mend + " at the vice" + (it.part ? ", and takes out some of the wear." : ".") : "Sound.";
   wrap.appendChild(mend);
   // The vice is right there. A piece the bench can read is a piece it can mend,
   // including one sitting in the lockbox or the vault - the server looks in
@@ -9079,7 +9091,20 @@ function forgeSheetNode(it) {
     mb.disabled = !it.canMend;
     mb.addEventListener("click", function () { forgeSend("mend", String(it.id)); });
     acts.insertBefore(mb, acts.firstChild); // the doing comes before the closing
-
+    // ...or a second one of the same goes into it, and is gone: two taps, as in the pack window
+    if (it.spare) {
+      var sb = document.createElement("button"), sure = false;
+      sb.type = "button"; sb.textContent = "use " + it.spare;
+      sb.addEventListener("click", function () {
+        if (sure) { forgeSend("spare", String(it.id)); return; }
+        sure = true; sb.textContent = "use " + it.spare + " \\u2014 sure?"; sb.classList.add("arm");
+        setTimeout(function () { sure = false; sb.textContent = "use " + it.spare; sb.classList.remove("arm"); }, 3000);
+      });
+      mb.after(sb);
+      var sl = document.createElement("div");
+      sl.className = "cost ok"; sl.textContent = "Your " + it.spare + " would make it sound, and be used up.";
+      wrap.appendChild(sl);
+    }
   }
   wrap.appendChild(acts);
   return wrap;

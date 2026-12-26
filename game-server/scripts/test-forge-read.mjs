@@ -31,5 +31,12 @@ assert.match(all, /Mend: .+/, 'what its mend costs');
 assert.match(await said('inspect crown'), /Marrow-Crown/, 'narrowed by name');
 assert.match(await said('inspect spoon'), /nothing like that/);
 assert.match(await said(''), /'forge inspect' reads your gear/, 'the slate says how');
+// a spare is offered here too, typed and in the window, and the window's button uses it (2026-12-26)
+await z.grantItem(me, 'marrow-crown', { condition: 20 });
+assert.match(await said('inspect crown'), /Or use up your spare \(failing\), and it is sound again\./);
+me.away = true; me.forging = true; z.inGatehouse.add('p'); told.length = 0; await gate.sendForge(z, me);
+const sheet = JSON.parse(told.at(-1)).read.find((r) => r.cond === 'battered'); assert.equal(sheet.spare, 'spare (failing)');
+await gate.handleForge(z, me, { action: 'spare', row: sheet.id });
+assert.deepEqual(me.items.filter((c) => c.itemId === 'marrow-crown').map((c) => [c.rowId, c.condition]), [[sheet.id, 100]]);
 rmSync(dir, { recursive: true, force: true });
 console.log('PASS: forge inspect reads the window\'s list in text: each piece where it lies, its read, and its mend');

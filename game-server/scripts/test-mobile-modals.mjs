@@ -29,7 +29,7 @@ ${mapJS}
 ${focusJS}
 </script>`;
 const item = i => ({row:String(i), rows:[String(i),String(i+100)], id:String(i), itemId:String(i), name:'Weathered iron longsword of the northern watch '+i,
-  slot:'weapon', rarity:'common', stat:'8 dmg, heavy', cond:45, fix:true, condWord:'battered', cost:4, can:true, scrap:2});
+  slot:'weapon', rarity:'common', stat:'8 dmg, heavy', cond:45, fix:true, condWord:'battered', spare:'spare (nearly broken, mint #857)', cost:4, can:true, scrap:2});
 const items = Array.from({length:12},(_,i)=>item(i));
 const note = 'A long status message about your gear and the contents of your keeping. '.repeat(5);
 const bench = {pack:items, lockbox:items.slice(0,4), vault:[item(40)], shelf:[item(50)], packCap:20, lockboxCap:20, vaultCap:50,
@@ -396,6 +396,12 @@ try {
       assert.match(await text('forge','frecipes'),/ · \w+.* \[rare\]/,'the slate, '+layout);
       if(at)await page.evaluate(()=>{listViews.forge.selected='fread';refreshListView('forge');document.querySelector('#fread .mud-row').click()});
       assert.match(await page.$eval(at?'#forge .mud-reader':'#fread',e=>e.textContent),/rare[^]*sealed #857/,'the reading, '+layout);
+      // the forge offers a spare beside the mend: two taps, and it names the piece (2026-12-26)
+      await page.evaluate(()=>{fopen='41';renderForge({scrap:9,recipes:[],read:[{id:41,name:'a marrow crown',where:'pack',rarity:'epic',cond:'battered',mend:'3 iron',mendable:true,spare:'spare (failing, mint #12)'}]});sent=[]});
+      if(at)await page.evaluate(()=>{listViews.forge.selected='fread';refreshListView('forge');document.querySelector('#fread .mud-row').click()});
+      const tapSpare=()=>page.evaluate(s=>{const b=[...document.querySelectorAll(s+' button')].filter(x=>x.textContent.startsWith('use spare'));if(b.length!==1)throw Error('spare buttons: '+b.length);b[0].click();return {sent:sent.slice(),wide:b[0].getBoundingClientRect().right-innerWidth}},at?'#forge .mud-reader':'#fread');
+      const first=await tapSpare();assert.equal(first.sent.length,0,'one tap only asks, '+layout);assert(first.wide<=0,'and it fits, '+layout);
+      const f2=(await tapSpare()).sent.at(-1);assert.deepEqual([f2.action,String(f2.row)],['spare','41'],'the second tap uses it, '+layout);
     }
     await page.evaluate(()=>closeForge());
     // the top of the pack window is drawn alike in both layouts
@@ -424,6 +430,10 @@ try {
         return w.map(Math.round)},{b:bench,layout});
     }
     assert.deepEqual(wide.classic,wide.compact,'forge, job board and hatch are as wide in classic as in compact (the pack keeps its wider classic window)');
+    // classic has room to breathe: buttons and rows stand apart, the pack is wider (2026-12-26)
+    await page.evaluate(b=>{modalLayout='classic';syncModalLayout();renderBench({...b,atGate:true,inGatehouse:true,loadouts:[]})},bench);
+    const air=await page.evaluate(()=>{const g=(q,k)=>parseFloat(getComputedStyle(document.querySelector(q))[k]);return [g('#bpack .bitem','paddingTop'),g('#bpack .bitem','rowGap'),g('#bpack .acts','columnGap'),document.querySelector('#bench .bbox').getBoundingClientRect().width]});
+    assert(air[0]>=14&&air[1]>=10&&air[2]>=8&&air[3]>920,'classic is not squished: '+air);
     await page.evaluate(()=>closeBench());
   }
   // the trade window: each copy its own row, and the one pressed is the one sent
@@ -590,4 +600,16 @@ try {
   console.log('PASS closing the map on a computer gives the cursor back to the command line');
 
 
+  // USING UP A SPARE (2026-12-26): offered out in the world as well as at a gate, asked
+  // twice, sent for the one piece, and it fits a phone.
+  {
+    const p=await browser.newPage();await p.setViewport({width:390,height:844,isMobile:true,hasTouch:true});await p.setContent(fixture);
+    for(const atGate of [true,false]){
+      const r=await p.evaluate((s,atGate)=>{renderBench({...s,atGate,loadouts:[]});listViews.bench.selected='bpack';refreshListView('bench');document.querySelector('#bpack .mud-row').click();sent.length=0;const b=[...document.querySelectorAll('#bench .mud-reader button')].find(x=>x.textContent.startsWith('use spare'));
+        if(!b)return null;b.click();const first=sent.length,says=b.textContent,beside=(b.previousElementSibling||{}).textContent;b.click();return {first,says,beside,sent:sent.slice(),wide:b.getBoundingClientRect().right}},{...bench,open:true},atGate);
+      assert(r,'the button is there, gate or no gate');if(atGate)assert.equal(r.beside,'repair','right beside repair');assert.equal(r.first,0,'one tap only asks');assert.match(r.says,/sure\?/);
+      assert.equal(r.sent.length,1);assert.equal(r.sent[0].action,'spare');assert.deepEqual(r.sent[0].rows,['0']);assert(r.wide<=390,'and it fits');
+    }
+    await p.close();console.log('PASS a spare is used up in two taps, at a gate or away from one');
+  }
 } finally {await browser.close();}

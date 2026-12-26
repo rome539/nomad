@@ -37,6 +37,7 @@ import * as stonework from "./stonework";
 import * as steading from "./steading";
 import * as town_ from "./town";
 import * as acts from "./town-acts";
+import * as catHunt from "./cat-hunt";
 import { FARM_ROOMS, HOUSES } from "./works-life";
 import { NEW_FOLK, BAKER, LAMPLIGHTER, BOATWOMAN, CATS, CAT_DOING, CAT_COMES, RAW_FISH, LAMP_COURT, BAKEHOUSE, LAMP_LIT, OVEN_LIT } from "./new-folk";
 import type { Cat, CatFrame } from "./new-folk";
@@ -273,6 +274,8 @@ export function catPlace(z: ZoneDO, c: Cat, now: number): string {
   const at = isNight(now) ? c.night : isDusk(now) ? c.dusk : catRound(c)[(Math.floor(now / SLOT_MS) + CATS.indexOf(c)) % 4]!;
   return events.raining(z, at) ? c.wet : at;
 }
+/** ...unless it is out after one of the town's rats (cat-hunt.ts). */
+const catWants = (z: ZoneDO, c: Cat, now: number): string => catHunt.yardOf(z, c) ?? catPlace(z, c, now);
 function dogPlace(d: Dog, now: number): string {
   return isNight(now) ? d.night : isDusk(now) ? DOG_AT_DUSK : d.day;
 }
@@ -282,19 +285,19 @@ const ISLE = new Set(PLACES_GROUND.island), SHORE = new Set(PLACES_GROUND.lakesi
 const FIELDS = new Set([...UNTHANK_ROOMS, ...OX_WAY]);
 const TRIP = new Set([...UNTHANK_ROOMS, ...NORTH_GROUND.road, ...BRIDGE_ROOMS]);
 /** One step of the way from `a` to `b`, by the town's own rooms, or by the road if either end is out on it. */
-function stepToward(z: ZoneDO, a: string, b: string): Exit | undefined {
+function stepToward(z: ZoneDO, a: string, b: string, outside = false): Exit | undefined {
   const world = z.world!, by = [FARM_ROOMS, ISLE, SHORE, UNTHANK_ROOMS, HUT_ROOMS, FIELDS].find((set) => set.has(a) && set.has(b)) ?? TRIP;
   const from = new Map<string, Exit | null>([[a, null]]);
   const queue = [a];
   for (const r of queue) {
     if (r === b) break;
     for (const e of world.exits.get(r) ?? []) {
-      if (e.key_item || from.has(e.to_room) || !by.has(e.to_room)) continue;
+      if (e.key_item || from.has(e.to_room) || !by.has(e.to_room) || (outside && e.to_room !== b && roofed(e.to_room))) continue;
       from.set(e.to_room, r === a ? e : from.get(r)!);
       queue.push(e.to_room);
     }
   }
-  return from.get(b) ?? undefined;
+  return from.get(b) ?? (outside ? stepToward(z, a, b) : undefined);
 }
 // Whoever has no room of their own in the game lives through a door off this one.
 const doorOf = (z: ZoneDO, p: Person): string => homeOf(z, p) || "the-skinners-lane";
@@ -323,7 +326,7 @@ function walk(z: ZoneDO, id: string, name: string, want: string | null, door: st
     go(at, `${Name} goes in. The door shuts, and the bar drops behind it.`, "Somebody goes in. A door shuts, and the bar drops behind it.", "feed sfx-latch");
     return z.refreshRoomCtx(at);
   }
-  const e = stepToward(z, at, goal);
+  const e = stepToward(z, at, goal, CAT_IDS.has(id)); // a cat goes round by the lane, not in at the alehouse and out at the back
   if (!e) { t.at.set(id, want); return; }
   t.at.set(id, e.to_room);
   go(at, `${Name} goes ${e.dir}.`, `${Who} goes ${e.dir}.`, man ? "feed sfx-paces" : "feed sfx-pads");
@@ -348,7 +351,10 @@ export function tick(z: ZoneDO, now: number): void {
   for (const p of everyone()) if (town_.lives(z, p.id)) walk(z, p.id, p.name, placeOf(z, p, now), doorOf(z, p), now); else t.at.delete(p.id);
   town_.tick(z);
   for (const d of DOGS) walk(z, d.id, d.name, dogPlace(d, now), d.day, now);
-  for (const c of CATS) if (z.world!.rooms.has(c.day)) walk(z, c.id, c.name, catPlace(z, c, now), c.day, now);
+  for (const c of CATS) if (z.world!.rooms.has(c.day)) {
+    if (!t.catsUp) catHunt.tick(z, c, t.at.get(c.id) ?? null, catPlace(z, c, now) === c.night, now, (frame, ms) => show(z, c.id, frame, ms, now));
+    walk(z, c.id, c.name, catWants(z, c, now), c.day, now);
+  }
   fishy(z, now);
   drover.tick(z, now); // his tune, at dusk
   talk(z, now);
@@ -385,7 +391,7 @@ function fishy(z: ZoneDO, now: number): void {
   const t = town(z);
   for (const s of z.sessions.values()) {
     if (!UNTHANK_ROOMS.has(s.roomId) || s.hp <= 0 || s.target || !z.reachable(s) || z.outOfWorld(s) || now - (s.movedAt ?? 0) < TALK_WAIT_MS / 2) continue;
-    const key = s.pubkey + "|cats", cat = now < (t.talkAt.get(key) ?? 0) ? undefined : catsIn(z, s.roomId, now)[0];
+    const key = s.pubkey + "|cats", cat = now < (t.talkAt.get(key) ?? 0) ? undefined : catsIn(z, s.roomId, now).find((c) => !catHunt.yardOf(z, c)); // one after a rat has no time for it
     if (!cat || !z.litFor(s) || !s.items?.some((c) => RAW_FISH.has(c.itemId))) continue;
     t.talkAt.set(key, now + TALK_AGAIN_MS);
     z.send(s, pick(CAT_COMES).replace("{C}", cap(cat.name)));
@@ -544,7 +550,10 @@ export const speak = (z: ZoneDO, id: string, to: Session, now = Date.now()): voi
 export const turnAway = (z: ZoneDO, id: string, to: Session, now = Date.now()): void => { if (!GOES_ON.has(id)) show(z, id, "turn-the-back", TURN_MS, now, to); };
 /** A look at one of them. A dog lying down does something about it. */
 export function look(z: ZoneDO, s: Session, who: Person | Dog | Cat, now = Date.now()): string {
-  if ("pat" in who) return `${who.look} ${who.at[catDoing(z, who, s.roomId, now)]}`;
+  if ("pat" in who) {
+    const frame = catDoing(z, who, s.roomId, now);
+    return `${who.look} ${(frame !== "arch" && catHunt.doing(z, who, s.roomId)?.look) || who.at[frame]}`;
+  }
   if (!("at" in who)) return who.look;
   const { frame } = dogDoing(z, who, s.roomId, now);
   if (frame === "lie-and-watch" || frame === "rest") show(z, who.id, who.id === "the-black-dog" ? "nose-the-hand" : "look-up", LOOK_MS, now, s);
@@ -557,12 +566,18 @@ function personDoing(z: ZoneDO, p: Person, room: string, now: number): { frame: 
 }
 /** What a cat is at. */
 function catDoing(z: ZoneDO, c: Cat, room: string, now: number): CatFrame {
-  const up = town(z).arched, want = catPlace(z, c, now);
+  const up = town(z).arched, want = catWants(z, c, now);
   if (now >= up && now < up + ARCH_MS) return "arch";
+  const hunt = catHunt.doing(z, c, room);
+  if (hunt) return hunt.frame;
   return room !== want ? "walk" : room === c.wet ? "keep-dry" : room === c.night ? "hunt" : room === c.dusk ? "wait" : "lie-in-the-sun";
 }
 /** ...in words: the white one has heard nothing, and is only up because the others are. */
 const catWords = (c: Cat, f: CatFrame): string => f === "arch" && c.arch ? c.arch : CAT_DOING[f];
+const catIs = (z: ZoneDO, c: Cat, room: string, now: number): string => {
+  const f = catDoing(z, c, room, now);
+  return (f !== "arch" && catHunt.doing(z, c, room)?.words) || catWords(c, f);
+};
 /** What a dog is at, the same two ways. */
 function dogDoing(z: ZoneDO, d: Dog, room: string, now: number): { frame: DogFrame; words: string } {
   const alert = town(z).alert;
@@ -587,7 +602,7 @@ function atIt(z: ZoneDO, room: string, now: number): acts.Doer[] {
   };
   for (const p of peopleIn(z, room, now)) { const { frame } = personDoing(z, p, room, now); if (frame !== "walk") add(p, frame, acts.ACTS[p.id]?.[room]); }
   for (const d of dogsIn(z, room, now)) { const { frame } = dogDoing(z, d, room, now); add(d, frame, acts.BEAST_ACTS[frame]); }
-  for (const c of catsIn(z, room, now)) { const frame = catDoing(z, c, room, now); add(c, frame, acts.BEAST_ACTS[`${c.id}:${frame}`] ?? acts.BEAST_ACTS[frame]); }
+  for (const c of catsIn(z, room, now)) { const frame = catDoing(z, c, room, now); add(c, frame, (frame !== "arch" && catHunt.doing(z, c, room)?.lines) || (acts.BEAST_ACTS[`${c.id}:${frame}`] ?? acts.BEAST_ACTS[frame])); }
   return out;
 }
 /** ...and what an ear against the way in makes of them (`listen`). */
@@ -622,7 +637,7 @@ export function roomLines(z: ZoneDO, room: string, now = Date.now()): string[] {
   const out = peopleIn(z, room, now).map((p) => `${cap(p.name)} is here, ${personDoing(z, p, room, now).words}.`);
   if (room === GREEN) { const fair = greenLine(z); if (fair) out.unshift(fair); }
   for (const d of dogsIn(z, room, now)) out.push(`${cap(d.name)} is here, ${dogDoing(z, d, room, now).words}.`);
-  for (const c of catsIn(z, room, now)) out.push(`${cap(c.name)} is here, ${catWords(c, catDoing(z, c, room, now))}.`);
+  for (const c of catsIn(z, room, now)) out.push(`${cap(c.name)} is here, ${catIs(z, c, room, now)}.`);
   if (lampLit(z, room, now)) out.unshift(LAMP_LIT);
   if (room === BAKEHOUSE && lit(z, room, now)) out.unshift(OVEN_LIT);
   if (isNight(now) && roofed(room) && !HUT_ROOMS.has(room) && about(z).some((p) => homeOf(z, p) === room && whereIs(z, p.id, now) === null)) {

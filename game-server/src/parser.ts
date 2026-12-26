@@ -498,7 +498,7 @@ export const HELP_TEXT = [
   "  barter, buy, offer trade with the keeper, in kind",
   "  bounty             the keeper's board: the work he wants done",
   "  salvage, smelt     break gear down for scrap, and scrap into iron",
-  "  forge, repair      make gear, and mend it",
+  "  forge, repair      make gear, and mend it (repair <gear> with spare: anywhere)",
   "  dice               a game on the gatehouse bench",
   "  board, post, tear  the notice board inside",
   "  slate              the keeper's weather slate, inside",

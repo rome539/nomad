@@ -643,12 +643,34 @@ try {
         for (const id of ['scrap-iron', 'iron', 'split-wood', 'leather', 'linen-strip']) if (tmpl(id)) for (let i = 0; i < 30; i++) put(id + i, id, { in: 'vault' }); await load(); };
       for (const how of [cName + ' 857', cName + ' #857', cName + ' mint 857', 'mint 857', 'mint #857']) {
         await stock(); const r = await run(gate.cmdRepair, how);
-        assert.ok(cond('c2') === 100 && me.items.find((c) => c.rowId === 'c1').condition === 80, how + ': ' + r);
+        assert.ok(cond('c2') === 45 && me.items.find((c) => c.rowId === 'c1').condition === 80, how + ': ' + r);
       }
       await stock(); assert.match(await run(gate.cmdRepair, cName), /^Which one\?/, 'repair asks'); assert.equal(cond('c2'), 10, 'and mends nothing yet');
-      await run(gate.cmdRepair, '2'); assert.equal(cond('c2'), 100, 'the one picked is mended');
+      await run(gate.cmdRepair, '2'); assert.equal(cond('c2'), 45, 'the one picked is mended');
       await stock(); await run(gate.cmdRepair, cName + ' 999'); assert.equal(cond('c2'), 10, 'a number that is on no seal mends nothing');
-      await fire(cName); await run(gate.cmdRepair, 'vault ' + cName); assert.equal(cond('c2'), 100, 'the one in the vault that wants it');
+      await fire(cName); await run(gate.cmdRepair, 'vault ' + cName); assert.equal(cond('c2'), 45, 'the one in the vault that wants it');
+      await run(gate.cmdRepair, cName + ' 857'); await run(gate.cmdRepair, cName + ' 857'); assert.equal(cond('c2'), 100, 'three mends for one that far gone, and never past whole');
+      // a spare: asked first, whole in one, and the least of them goes (2026-12-26)
+      await stock(); const two = cName + ' with spare';
+      assert.match(await run(gate.cmdRepair, two), /gone for good/); assert.ok(cond('c1') === 80 && !gone('c2') && !gone('c3'), 'nothing yet');
+      await run(gate.cmdRepair, two); assert.ok(cond('c1') === 100 && me.items.find((c) => c.rowId === 'c1').condition === 100 && gone('c2') && !gone('c3'), 'the one in your hand, out of the worst of the others');
+      assert.match(await run(gate.cmdRepair, two), /sound already/); assert.ok(!gone('c3'), 'and a sound one takes none');
+      // a copy saved in a set is the last to go, however bad, and is said to be one; and the forge sounds for a piece in the vault
+      await stock(); const none = Object.fromEntries(['weapon', 'shield', 'helm', 'armor', 'cloak', 'feet'].map((s) => [s, null]));
+      const sets = z.savedLoadouts; z.savedLoadouts = async () => [{ id: 'l', name: 'Road', slots: { ...none, weapon: { row: 'c2', name: cName } } }];
+      await run(gate.cmdRepair, 'vault ' + two); assert.ok(!gone('c2'), 'only asked'); const was = z.gateServes; z.gateServes = () => true;
+      const sheet = []; const ws = me.ws; me.ws = { send: (l) => { const f = JSON.parse(l); if (f.t === 'bench') sheet.push(f); } };
+      await gate.handleBench(z, me, { action: 'open' }); sheet.length = 0; await gate.handleBench(z, me, { action: 'spare', row: 'c2' });
+      assert.ok(!gone('c2') && cond('c2') === 100 && gone('c3'), 'the saved one is mended out of the other'); assert.equal(sheet.at(-1).sfx, 'forge', 'and heard, in the vault');
+      await wipe(); put('c1', C.id, { cond: 40 }); put('c2', C.id, { cond: 5 }); await load(); await gate.sendBench(z, me);
+      assert.match(sheet.at(-1).pack.find((r) => r.row === 'c1').spare, /in a loadout/, 'nothing else to use: it says what it is');
+      me.ws = ws; z.gateServes = was; z.savedLoadouts = sets;
+      // out in the world it is the pack or nothing, and never what is on you
+      z.inGatehouse.delete(me.pubkey); me.away = false; const room = me.roomId, serves = z.gateServes, wasOut = z.outOfWorld; z.gateServes = () => false; z.outOfWorld = () => false;
+      await stock(); await run(gate.cmdRepair, two); await run(gate.cmdRepair, two); assert.ok(cond('c1') === 80 && !gone('c2') && !gone('c3'), 'the vault is not out here');
+      await wipe(); put('c1', C.id, { cond: 5, equipped: true }); put('c4', C.id, { cond: 3 }); await load();
+      assert.match(await run(gate.cmdRepair, cName), /with spare/, 'and the bench says so'); await run(gate.cmdRepair, two); await run(gate.cmdRepair, two); assert.ok(cond('c1') === 100 && gone('c4'), 'two wrecks make one good one');
+      z.gateServes = serves; z.outOfWorld = wasOut; me.roomId = room; z.inGatehouse.add(me.pubkey); me.away = true; await stock();
       assert.match(await fire(cName + ' 856'), /^In your vault: [^]*mint #856/, 'look takes the same words');
     }
     // a look's list says what else its numbers are good for, here, and each of them is

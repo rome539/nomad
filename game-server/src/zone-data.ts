@@ -892,6 +892,9 @@ export const CRUDE_FILL_MAX = 0.45;   // careful hand: nearly half
 // a rare broke into 4 and cost 3 to forge, so any rare became any other rare).
 // Legendary one step past epic (B31): it had no row and fell back to a common's 1.
 export const SALVAGE_YIELD: Record<string, number> = { common: 1, uncommon: 1, rare: 2, epic: 4, legendary: 5 };
+// ...and how far one mend brings a piece back, out of 100 (rome, 2026-12-26). It was all the way,
+// for the stuff one broken spare gives, so nobody had a use for two of a thing (spares.ts).
+export const MEND_GAIN = 35;
 export const REPAIR_COST: Record<string, number> = { common: 1, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
 // WHAT THE VICE GIVES BACK, AND WHAT THE MEND TAKES (rome, 2026-10-19). Every
 // piece used to break down into scrap iron and be mended with it, whatever it

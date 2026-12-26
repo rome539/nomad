@@ -29,7 +29,7 @@ import * as trades from "./trades";
 import * as farmWork from "./farm-work";
 import * as lore from "./lore";
 import { cap, shortName, nameMatches, roundTender, rollShopCondition, heartWord, foodWord, isNight, isBloodMoon, isFullMoon, moonPhase, eclipsePhase, skyBand, halfFrac } from "./zone-util";
-import { SCRAP_ID, SMELTS, IRON_ID, salvageYield, repairCost, stuffCount, forgeCost, STUFF_WORD, SMELT_SCRAP_PER_IRON, NO_SALVAGE, PACK_CAP, PACK_FOOD_CAP, LOCKBOX_CAP, VAULT_CAP, RICH_TENDER, KEEPER_LEARN_SALES, WORTH_MARK_AT, GEAR_FAILING_AT, JOURNAL_ITEM, SALVAGE_YIELD, REPAIR_COST, MATERIAL_READ, WEAPON_CLASS_READ, WEAPON_CLASS_TRAIT, TRAIT_DOES, TRAIT_COUNTED, materialOf, traitAdj, LANTERN_ITEM, LANTERN_MEND_IRON, isLantern, lumpMs, THROW_TOUGH, DEEP_HEART,
+import { SCRAP_ID, SMELTS, IRON_ID, salvageYield, repairCost, MEND_GAIN, stuffCount, forgeCost, STUFF_WORD, SMELT_SCRAP_PER_IRON, NO_SALVAGE, PACK_CAP, PACK_FOOD_CAP, LOCKBOX_CAP, VAULT_CAP, RICH_TENDER, KEEPER_LEARN_SALES, WORTH_MARK_AT, GEAR_FAILING_AT, JOURNAL_ITEM, SALVAGE_YIELD, REPAIR_COST, MATERIAL_READ, WEAPON_CLASS_READ, WEAPON_CLASS_TRAIT, TRAIT_DOES, TRAIT_COUNTED, materialOf, traitAdj, LANTERN_ITEM, LANTERN_MEND_IRON, isLantern, lumpMs, THROW_TOUGH, DEEP_HEART,
   ALTAR_ROOMS, HEART_FRESH_SEC,
   TOLL_STONES, WHETSTONE_ROOMS, WHET_GAIN, WHET_CAP, FORGE_ROOMS, TORCH_BURN_MS,
   FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS, GLUT_FREE, GLUT_FLOOR, GLUT_EASE_MS, GLUT_EASE_SHARE, CIGARETTES, FENCE_LAST_ONE_ODDS, FENCE_CHURN_MIN_MS, FENCE_CHURN_MAX_MS, FENCE_ABSENT_FRACTION, FENCE_ALWAYS, FENCE_MATS, SHOP_LEANS, SHOP_LEAN_OFF_WEIGHT, SHOP_LEAN_MAT_MULT, TORCH_ITEM,
@@ -43,6 +43,7 @@ import { SCRAP_ID, SMELTS, IRON_ID, salvageYield, repairCost, stuffCount, forgeC
 import * as den from "./den";
 import * as carving from "./carving";
 import * as inspect from "./inspect";
+import * as spares from "./spares";
 import * as light from "./light";
 import { parse, type Command } from "./parser";
 import { mapRegionOf, worldGrid, findOnPaper, foundLine } from "./lore";
@@ -210,6 +211,7 @@ export async function handleForge(z: ZoneDO, session: Session, frame: any): Prom
     const note = await repairCore(z, session, carried);
     return sendForge(z, session, note, "forge");
   }
+  if (action === "spare") return sendForge(z, session, await spares.pressed(z, session, String(frame.row ?? "")), "forge");
   if (action === "craft") {
     const recipe = world.forgeRecipes.find((r) => r.itemId === frame.row);
     if (!recipe) return sendForge(z, session, "The bench doesn't know how to make that.");
@@ -268,7 +270,7 @@ function traitsRead(t: ItemTemplate, rolled?: Map<string, number>): { name: stri
   for (const [tag, n] of (rolled ?? new Map<string, number>())) add(tag, n);
   return own;
 }
-function benchSheet(z: ZoneDO, c: CarriedItem, where: string, have: (id: string) => number, iron: number): Record<string, unknown> | null {
+function benchSheet(z: ZoneDO, c: CarriedItem, where: string, have: (id: string) => number, iron: number, spare = ""): Record<string, unknown> | null {
   const t = z.world!.itemTemplates.get(c.itemId);
   if (!t || !z.isGear(c.itemId)) return null;
   // ONE FACT LINE, then at most three short ones. The first cut of this stacked
@@ -313,6 +315,10 @@ function benchSheet(z: ZoneDO, c: CarriedItem, where: string, have: (id: string)
     // The lantern is mended in forge iron, not scrap (rome, 2026-10-16).
     mend: c.condition >= 100 || THROW_TOUGH.has(c.itemId) ? ""
       : isLantern(c.itemId) ? `${LANTERN_MEND_IRON} iron` : stuffList(z, repairCost(t.id, t.rarity)),
+    // ...the other way to mend it, whole: a second one of the same (spares.ts)
+    spare,
+    // ...and whether one mend is not the whole of it (MEND_GAIN)
+    part: !isLantern(c.itemId) && Math.round(c.condition) + MEND_GAIN < 100,
     // ...and whether you can pay it, so the button is honest before it is
     // pressed rather than refusing afterwards. Counted the way cmdRepair
     // spends: across pack and keeping both.
@@ -320,6 +326,12 @@ function benchSheet(z: ZoneDO, c: CarriedItem, where: string, have: (id: string)
       && (isLantern(c.itemId) ? iron >= LANTERN_MEND_IRON : repairCost(t.id, t.rarity).every((o) => have(o.id) >= o.n)),
   };
 }
+
+/** What a piece's spare is called, if there is one among what is in reach. */
+const spareReader = (z: ZoneDO, s: Session, from: CarriedItem[], kept: spares.Kept) => (c: CarriedItem): string => {
+  const o = spares.spareFor(z, s, c, from, kept);
+  return o ? spares.spareWord(z, o, kept) : "";
+};
 
 /** The forge window's inspect and mend list, said in text: every piece of gear in
  *  the pack, then the lockbox, then the vault, read the same as the window reads
@@ -331,11 +343,12 @@ async function benchReadLines(z: ZoneDO, session: Session, want: string): Promis
   const held = new Map<string, number>();
   const have = (id: string): number => { let n = held.get(id); if (n === undefined) { n = z.countLooseIn(pools, id); held.set(id, n); } return n; };
   const out: string[] = [];
+  const spareOf = spareReader(z, session, pools.flat(), await spares.keptRows(z, session));
   const places: [string, CarriedItem[]][] = [["In your pack:", pools[0]], ["In your lockbox:", pools[1]], ["In your vault:", pools[2]]];
   for (const [head, items] of places) {
     const rows: string[] = [];
     for (const c of items) {
-      const r = benchSheet(z, c, "", have, iron) as null | { name: string; slot: string; cond: string; sealed: boolean; serial: number | null; tags: string[]; stat: string; own: { name: string; does: string }[]; damp: string; tell: string; mend: string; canMend: boolean };
+      const r = benchSheet(z, c, "", have, iron, spareOf(c)) as null | { spare: string; name: string; slot: string; cond: string; sealed: boolean; serial: number | null; tags: string[]; stat: string; own: { name: string; does: string }[]; damp: string; tell: string; mend: string; part: boolean; canMend: boolean };
       if (!r) continue;
       if (want && !nameMatches(r.name, want)) continue;
       const facts = [...r.tags, r.stat].filter(Boolean).join(" · ");
@@ -343,12 +356,13 @@ async function benchReadLines(z: ZoneDO, session: Session, want: string): Promis
       for (const o of r.own) rows.push(`      ${o.name}: ${o.does}`);
       if (r.tell) rows.push(`      ${r.tell}`);
       if (r.damp) rows.push(`      ${r.damp}`);
-      rows.push(r.mend ? `      Mend: ${r.mend}${r.canMend ? "." : " (you have not got it)."}` : "      Nothing to mend.");
+      rows.push(r.mend ? `      Mend: ${r.mend}${r.part ? ", for some of the wear" : ""}${r.canMend ? "." : " (you have not got it)."}` : "      Nothing to mend.");
+      if (r.spare) rows.push(`      Or use up your ${r.spare}, and it is sound again.`);
     }
     if (rows.length) out.push(head, ...rows);
   }
   if (!out.length) return want ? "You have nothing like that to read at the bench." : "You have no gear for the bench to read.";
-  return ["Your gear, read at the bench:", ...out, "('repair <thing>' mends one, where it lies.)"].join("\n");
+  return ["Your gear, read at the bench:", ...out, "('repair <thing>' mends one, where it lies; 'repair <thing> with spare' uses up a second one.)"].join("\n");
 }
 
 export async function sendForge(z: ZoneDO, session: Session, note?: string, sfx?: string): Promise<void> {
@@ -396,10 +410,11 @@ export async function sendForge(z: ZoneDO, session: Session, note?: string, sfx?
   // ...and the reading half, off the SAME pools the bench spends from, so a
   // piece the vice can reach is a piece the sheet can read. Ordered pack first:
   // what is on you is what you are about to have to rely on.
+  const spareOf = spareReader(z, session, pools.flat(), await spares.keptRows(z, session));
   const read = [
-    ...pools[0].map((c) => benchSheet(z, c, "pack", haveStuff, scrap)),
-    ...pools[1].map((c) => benchSheet(z, c, "lockbox", haveStuff, scrap)),
-    ...pools[2].map((c) => benchSheet(z, c, "vault", haveStuff, scrap)),
+    ...pools[0].map((c) => benchSheet(z, c, "pack", haveStuff, scrap, spareOf(c))),
+    ...pools[1].map((c) => benchSheet(z, c, "lockbox", haveStuff, scrap, spareOf(c))),
+    ...pools[2].map((c) => benchSheet(z, c, "vault", haveStuff, scrap, spareOf(c))),
   ].filter((s) => s !== null);
   const payload = { v: 0, t: "forge", open: true, note: note ?? "", sfx: sfx ?? "", scrap, scrapRaw, recipes, read };
   try { session.ws.send(JSON.stringify(payload)); } catch {}
@@ -1653,6 +1668,7 @@ export async function repairCore(z: ZoneDO, session: Session, carried: CarriedIt
     const iron = z.countLooseIn(await z.gatePools(session), IRON_ID);
     if (iron < LANTERN_MEND_IRON) return `The mend wants ${LANTERN_MEND_IRON} bar${LANTERN_MEND_IRON === 1 ? "" : "s"} of forge iron; you have ${iron} between pack and keeping.`;
     await z.takeLooseAcross(session, IRON_ID, LANTERN_MEND_IRON);
+    spares.mendedNow.add(session);
     carried.condition = 100;
     await setItemCondition(z.env.DB, carried.rowId, 100);
     return "You beat the sprung tin back true, set a new horn pane in the door and seat the wick. Sound again"
@@ -1670,8 +1686,9 @@ export async function repairCore(z: ZoneDO, session: Session, carried: CarriedIt
     return `The mend wants ${stuffList(z, cost)}; you have ${cost.map((o, i) => `${has[i]} ${shortName(z.world!.itemTemplates.get(o.id)?.name ?? o.id)}`).join(" and ")} between pack and keeping.`;
   }
   for (const o of cost) await z.takeLooseAcross(session, o.id, o.n);
-  carried.condition = 100;
-  await setItemCondition(z.env.DB, carried.rowId, 100);
+  spares.mendedNow.add(session);
+  carried.condition = Math.min(100, Math.round(carried.condition) + MEND_GAIN);
+  await setItemCondition(z.env.DB, carried.rowId, carried.condition);
   const iron = cost.length > 1 ? ", then set the iron back in" : "";
   const done: Record<string, string> = {
     steel: `You hammer the wear out of ${tmpl.name} and file it true`,
@@ -1680,7 +1697,8 @@ export async function repairCore(z: ZoneDO, session: Session, carried: CarriedIt
     wood: `You pin new wood into ${tmpl.name} and shave it true${iron}`,
     bone: `You set new horn into ${tmpl.name} and bind it fast${iron}`,
   };
-  return `${done[materialOf(tmpl.id)] ?? done.steel}. Sound again.`;
+  const left = carried.condition >= 100 ? "Sound again." : z.conditionWord(carried.condition) ? `Better, but still ${z.conditionWord(carried.condition)}. It would take more.` : "Not quite sound yet, but near it.";
+  return `${done[materialOf(tmpl.id)] ?? done.steel}. ${left}`;
 }
 
 // A piece the bench would mend: gear or the lantern, worn below whole, never a
@@ -1714,6 +1732,7 @@ export function mendsHere(z: ZoneDO, session: Session, c: CarriedItem, onBody: b
 }
 
 export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promise<void> {
+  if (await spares.typed(z, session, arg)) return; // 'repair axe with spare': anywhere (spares.ts)
   // THE WHETSTONES (2026-09-01). A field-grade mending, no bench and no
   // scrap: the stone keeps a WORKING edge, not a good one — it takes a dull
   // piece up to WHET_CAP and no further. Past that, a piece wants the forge.
@@ -1751,7 +1770,10 @@ export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promi
     return;
   }
   const bar = z.benchGuard(session, "bench work");
-  if (bar) return z.send(session, bar);
+  if (bar) {
+    const two = !z.inCombat(session) && arg && session.items.find((c) => nameMatches(z.world!.itemTemplates.get(c.itemId)?.name ?? "", arg) && spares.carriesSpare(z, session, c));
+    return z.send(session, bar + (two ? ` But you have two of that. (repair ${shortName(z.world!.itemTemplates.get(two.itemId)!.name)} with spare)` : ""));
+  }
   // Bare `repair` names what wants mending, in the pack and the lockbox only
   // (rome, 2026-12-02: the vault is too much to list; it is still mended by name).
   if (!arg) return z.send(session, await wantsMending(z, session));
@@ -1918,7 +1940,7 @@ export async function handleBench(z: ZoneDO, session: Session, frame: any): Prom
     // showed for it, and how many. If that row has gone since, nothing moves, so a
     // second press of the same button is still spent on the same pieces.
     const count = Math.min(frame.n ?? 0, MAX_BATCH_ROWS);
-    const KNOWN = new Set(["stash", "vault", "seal", "take", "equip", "remove", "burn", "drop", "salvage", "repair", "stow", "fetch"]);
+    const KNOWN = new Set(["stash", "vault", "seal", "take", "equip", "remove", "burn", "drop", "salvage", "repair", "spare", "stow", "fetch"]);
     if (!KNOWN.has(action) || !rows.length) return;
     const gateOnly = z.gateRefusal(session, "That's the gatehouse's work — reach a gate for the vault and the seal.");
     if (action === "stash" || action === "vault" || action === "take") {
@@ -1936,22 +1958,23 @@ export async function handleBench(z: ZoneDO, session: Session, frame: any): Prom
       if (action === "burn") return benchBurn(z, session, row);
       if (action === "drop") return benchDrop(z, session, row);
       if (action === "salvage") return atGate ? benchSalvage(z, session, row) : gateOnly;
+      if (action === "spare") return spares.pressed(z, session, row);
       return atGate ? benchRepair(z, session, row) : gateOnly; // "repair"
     };
     // The first thing to SAY wins the note (the pack-full stop, most often); the
     // successful moves are silent — the settled counts are the confirmation.
     const carriedState = () => JSON.stringify(session.items.map(c => [c.rowId, !!c.equipped]));
     const beforeSound = carriedState();
-    const condBefore = new Map(session.items.map((c) => [c.rowId, c.condition]));
+    spares.mendedNow.delete(session);
     let note = action === "fetch" ? await den.benchFetch(z, session, rows, count) : undefined; // a whole press at once
     if (action !== "fetch") for (const row of rows) {
       const n = await one(row);
       if (n !== undefined && note === undefined) note = n;
     }
-    const mended = session.items.some((c) => c.condition > (condBefore.get(c.rowId) ?? 100));
+    const mended = spares.mendedNow.has(session); // wherever it lies: the box and the vault too
     // A mend moves nothing worth hearing, so the item check below never gave it
     // a voice: the forge sounds when the iron actually took (rome, 2026-10-18).
-    const cue = action === "repair" ? (mended ? "forge" : "")
+    const cue = action === "repair" || action === "spare" ? (mended ? "forge" : "")
       : beforeSound !== carriedState() && ["equip", "remove", "drop", "stow", "fetch"].includes(action) ? "handle" : "";
     return sendBench(z, session, note, cue);
   }
@@ -2329,6 +2352,8 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
       den.keepHere(z, session), // the cold or the dead: a shelf with no roof
     ]);
     const shelfHeld = shelf?.held ?? keep?.held ?? [];
+    const loadouts = await z.savedLoadouts(session.pubkey);
+    const spareOf = spareReader(z, session, z.benchGuard(session, "bench work") ? session.items : [...session.items, ...lockbox, ...vault], spares.keptIn(loadouts)); // where a spare may come from (spares.ts)
     const counts = await lore.copyCounts(z, session, session.items, lockbox, vault, shelfHeld); // " (42 rooms)" after each map and journal, as the text list has it
     const ser = (c: CarriedItem) => {
       const t = world.itemTemplates.get(c.itemId);
@@ -2356,6 +2381,7 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
         salv: gear && !!t?.slot && salvageYield(c.itemId, t.rarity).length > 0,
         equipped: !!c.equipped,
         cond: gear ? c.condition : null,
+        spare: gear && c.condition < 100 ? spareOf(c) : "",
         condWord: gear ? (z.conditionWord(c.condition) || "sound") : "",
         // The heart rots on the shelf like it rots in your hand - the vault is
         // cold storage for steel, not for meat. A banked heart reads as the
@@ -2394,7 +2420,7 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
     const payload = {
       v: 0, t: "bench", open: true, note: note ?? "", sfx: sfx ?? "",
       inGatehouse: z.inGatehouse.has(session.pubkey) && world.entryRooms.has(session.roomId),
-      loadouts: await z.savedLoadouts(session.pubkey),
+      loadouts,
       sheet: z.sheetFor(session), // the paperdoll: gear worn + the combat math it adds up to
       atGate: z.gateServes(session), // vault + seal only shown at a gate that serves you (not a boarded one)
       // The shelf's own accounting is unlike every other column's, because its
