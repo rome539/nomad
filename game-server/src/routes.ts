@@ -1,3 +1,4 @@
+import { RoomEdges, targetBuffer } from "./room-edges";
 // THE WAY A CREATURE CAN ACTUALLY GO (2026-12-02). Steering by plain room distance
 // counted ways the creature may not take: a locked door it cannot open, a cave way
 // full of water to the roof, a grubbets' crawl too small for it. At the top of the
@@ -21,9 +22,6 @@ type Row = { room_id: string; dir: string; to_room: string; key_item: string | n
 // Keep cumulative allocation counts across invalidations, without keeping old graphs.
 type RouteTotals = { builds: number; allocated: number; reused: number };
 const totals = new WeakMap<ZoneDO, RouteTotals>();
-// A way in: the room it comes from, its door's name in openDoors if it is locked, and whether it is a crawl.
-// Read once per map, not off the exit's row at every search (2026-12-24).
-interface Way { fi: number; lock: string | undefined; crawl: boolean }
 interface Cache {
   totals: RouteTotals;
   // what the ways stood at when this was drawn: the exits themselves, the doors
@@ -32,7 +30,10 @@ interface Cache {
   doors: string[];
   flood: string[];
   exits: unknown;
-  rev: Way[][]; // by room number: the ways into it
+  rev: RoomEdges; // by room number: the ways into it
+  // Both flags use the same edge position as rev.rooms.
+  locks: (string | undefined)[];
+  crawls: Uint8Array;
   index: Map<string, number>;
   dists: Map<number, Int16Array>; // by target room and what the walker can do (routeDist)
   rowBytes: number;
@@ -65,15 +66,46 @@ function cacheFor(z: ZoneDO): Cache {
   let c = caches.get(z);
   if (!c || c.exits !== world.exits || c.version !== z.exitsVersion || !sameDoors(c.doors, z.openDoors) || !sameRooms(c.flood, flood)) {
     const index = new Map<string, number>();
-    const at = (id: string) => { if (!index.has(id)) index.set(id, index.size); };
-    for (const id of world.rooms?.keys() ?? []) at(id);
-    for (const [from, list] of world.exits) for (const e of list as Row[]) { at(from); at(e.to_room); }
-    const rev: Cache["rev"] = Array.from({ length: index.size }, () => []);
-    for (const [from, list] of world.exits) for (const e of list as Row[]) rev[index.get(e.to_room)!].push({ fi: index.get(from)!, lock: e.key_item ? `${from}:${e.dir}` : undefined, crawl: !!e.crawl });
+    const incoming: number[] = [];
+    const targets = targetBuffer(world.exits);
+    let cursor = 0;
+    const at = (id: string): number => {
+      let i = index.get(id);
+      if (i === undefined) {
+        i = index.size;
+        index.set(id, i);
+        incoming.push(0);
+      }
+      return i;
+    };
+    world.rooms?.forEach((_, id) => at(id));
+    world.exits.forEach((list, from) => {
+      if (list.length) at(from);
+      for (let i = 0; i < list.length; i++) {
+        const target = at(list[i].to_room);
+        targets[cursor++] = target;
+        incoming[target]++;
+      }
+    });
+    const rev = new RoomEdges(incoming);
+    const next = rev.offsets.slice();
+    cursor = 0;
+    const locks = new Array<string | undefined>(rev.rooms.length);
+    const crawls = new Uint8Array(rev.rooms.length);
+    world.exits.forEach((list, from) => {
+      const fi = index.get(from)!;
+      for (let j = 0; j < list.length; j++) {
+        const e = list[j] as Row;
+        const i = next[targets[cursor++]]++;
+        rev.rooms[i] = fi;
+        if (e.key_item) locks[i] = `${from}:${e.dir}`;
+        if (e.crawl) crawls[i] = 1;
+      }
+    });
     let counts = totals.get(z);
     if (!counts) { counts = { builds: 0, allocated: 0, reused: 0 }; totals.set(z, counts); }
     counts.builds++;
-    c = { version: z.exitsVersion, doors: [...(z.openDoors ?? [])], flood: flood.slice(), exits: world.exits, rev, index, dists: new Map(), rowBytes: index.size * Int16Array.BYTES_PER_ELEMENT, queue: [], shut: new Uint8Array(index.size), totals: counts };
+    c = { version: z.exitsVersion, doors: [...(z.openDoors ?? [])], flood: flood.slice(), exits: world.exits, rev, locks, crawls, index, dists: new Map(), rowBytes: index.size * Int16Array.BYTES_PER_ELEMENT, queue: [], shut: new Uint8Array(index.size), totals: counts };
     caches.set(z, c);
   }
   return c;
@@ -110,7 +142,7 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
     arr.fill(UNREACHED);
     // walked backwards from the target: every room that has a legal step into one
     // already counted is one further
-    const { queue: q, shut, rev } = cache;
+    const { queue: q, shut, rev, locks, crawls } = cache;
     const close = (r: string): void => { const i = ix.get(r); if (i !== undefined) shut[i] = 1; };
     if (!swims) cache.flood.forEach(close); // no way through a room full to the roof
     if (!lake) LAKE_ROOMS.forEach(close);
@@ -122,11 +154,12 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
       q[0] = bi;
       let tail = 1;
       for (let h = 0; h < tail; h++) {
-        const to = q[h], next = arr[to] + 1, ways = rev[to];
-        for (let i = 0; i < ways.length; i++) {
-          const way = ways[i], fi = way.fi;
+        const to = q[h], next = arr[to] + 1, end = rev.offsets[to + 1];
+        for (let i = rev.offsets[to]; i < end; i++) {
+          const fi = rev.rooms[i];
           if (arr[fi] !== UNREACHED || shut[fi]) continue;
-          if ((way.crawl && !fits) || (way.lock !== undefined && !z.openDoors?.has(way.lock))) continue;
+          const lock = locks[i];
+          if ((crawls[i] && !fits) || (lock !== undefined && !z.openDoors?.has(lock))) continue;
           arr[fi] = next;
           q[tail++] = fi;
         }

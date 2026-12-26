@@ -1,3 +1,4 @@
+import { RoomEdges, targetBuffer } from "./room-edges";
 import type { World } from "./world";
 import type { ZoneDO } from "./zone";
 
@@ -8,29 +9,46 @@ const MAX_ROWS = 64;
 class Graph {
   readonly index = new Map<string, number>();
   readonly names: string[] = [];
-  readonly edges: number[][] = [];
-  readonly incoming: number[][] = [];
+  readonly edges: RoomEdges;
+  readonly incoming: RoomEdges;
 
   constructor(readonly exits: Exits) {
+    const out: number[] = [], incoming: number[] = [];
+    const targets = targetBuffer(exits);
+    let cursor = 0;
     const slot = (name: string) => {
       let i = this.index.get(name);
       if (i === undefined) {
         i = this.names.length;
         this.names.push(name);
         this.index.set(name, i);
-        this.edges.push([]);
-        this.incoming.push([]);
+        out.push(0);
+        incoming.push(0);
       }
       return i;
     };
-    for (const [from, ways] of exits) {
+    exits.forEach((ways, from) => {
       const source = slot(from);
-      for (const way of ways) {
-        const target = slot(way.to_room);
-        this.edges[source].push(target);
-        this.incoming[target].push(source);
+      out[source] = ways.length;
+      for (let i = 0; i < ways.length; i++) {
+        const target = slot(ways[i].to_room);
+        targets[cursor++] = target;
+        incoming[target]++;
       }
-    }
+    });
+    this.edges = new RoomEdges(out);
+    this.incoming = new RoomEdges(incoming);
+    const next = this.incoming.offsets.slice();
+    cursor = 0;
+    exits.forEach((ways, from) => {
+      const source = this.index.get(from)!;
+      let pos = this.edges.offsets[source];
+      for (let i = 0; i < ways.length; i++) {
+        const target = targets[cursor++];
+        this.edges.rooms[pos++] = target;
+        this.incoming.rooms[next[target]++] = source;
+      }
+    });
   }
 }
 
@@ -59,9 +77,9 @@ class Walk {
     for (let head = 0; head < this.count; head++) {
       const at = queue[head], next = steps[at];
       if (next - 1 >= depth) break;
-      const edges = edgesByRoom[at];
-      for (let i = 0; i < edges.length; i++) {
-        const to = edges[i];
+      const end = edgesByRoom.offsets[at + 1];
+      for (let i = edgesByRoom.offsets[at]; i < end; i++) {
+        const to = edgesByRoom.rooms[i];
         if (steps[to]) continue;
         steps[to] = next + 1;
         queue[this.count++] = to;

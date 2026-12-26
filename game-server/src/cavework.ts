@@ -14,6 +14,7 @@
 // next door on the map that has no way to it: the same level if there is one,
 // or up or down through the floor. Only small things and wanderers fit through
 // it. A crawl no grubbet has been at, either end, for CRAWL_FALLS_MS falls in.
+import { parseCaveWork, type Work, type Crawl } from "./cave-work-data";
 import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
 import { chance, pick } from "./rng";
@@ -34,27 +35,20 @@ export const CRAWL_FALLS_MS = 2 * 3_600_000;
 
 const OPPOSITE: Record<string, string> = { north: "south", south: "north", east: "west", west: "east", up: "down", down: "up", northwest: "southeast", southeast: "northwest", northeast: "southwest", southwest: "northeast" };
 
-interface Silk { a: string; b: string; tended: number }
-// A crawl dug round a fall or a slab (2026-12-02) carries the blockage it belongs to
-// ("fall" or "slab") and the doorway's own direction back from b, read from the
-// doorway record; it lives while the way is blocked and goes when it opens.
-interface Crawl { a: string; b: string; dir: string; tended: number; back?: string; blocks?: Blocked["kind"] }
-interface Work { silk: Silk[]; crawls: Crawl[] }
-
-function state(z: ZoneDO): Work {
+function state(z: ZoneDO): Work | null {
   let st = z.events.get("cave-work");
   // "idle" on purpose, as cave-ways: an event in any other phase holds the world hot
   if (!st) { st = { phase: "idle", until: Number.MAX_SAFE_INTEGER }; z.events.set("cave-work", st); }
-  st.phase = "idle";
-  let w: Work | undefined;
-  try { w = st.data ? JSON.parse(st.data) as Work : undefined; } catch { w = undefined; }
-  return w ?? { silk: [], crawls: [] };
+  const work = st.data == null ? { silk: [], crawls: [] } : parseCaveWork(st.data);
+  if (work) st.phase = "idle";
+  return work;
 }
-function save(z: ZoneDO, w: Work): void { z.events.get("cave-work")!.data = JSON.stringify(w); }
+function save(z: ZoneDO, w: Work): void {
+  z.events.get("cave-work")!.data = JSON.stringify(w);
+}
 function read(z: ZoneDO): Work | null {
   const data = z.events?.get("cave-work")?.data;
-  if (!data) return null;
-  try { return JSON.parse(data) as Work; } catch { return null; }
+  return data == null ? null : parseCaveWork(data);
 }
 
 const same = (s: { a: string; b: string }, x: string, y: string) => (s.a === x && s.b === y) || (s.a === y && s.b === x);
@@ -128,6 +122,7 @@ export function tick(z: ZoneDO, now: number): void {
   const world = z.world;
   if (!world || !world.rooms.has("the-silk-hall")) return; // a world without the cave
   const w = state(z);
+  if (!w) return;
   const blocked = layCrawls(z, w);
   if (now - lastLookAt < WORK_CHECK_MS) { save(z, w); return; }
   lastLookAt = now;
@@ -245,18 +240,18 @@ export function silkCatches(z: ZoneDO, c: Creature, to: string, now: number): bo
   if (!w?.silk.length) return false;
   const s = w.silk.find((x) => same(x, c.roomId, to));
   if (!s || SPIDERS.has(c.templateId)) return false;
-  const st = state(z);
-  st.silk = st.silk.filter((x) => !same(x, c.roomId, to));
+  z.events.get("cave-work")!.phase = "idle";
+  w.silk = w.silk.filter((x) => !same(x, c.roomId, to));
   const name = z.world?.mobTemplates.get(c.templateId)?.name ?? "something";
   if (small(z, c) && c.hp > 0) {
-    save(z, st);
+    save(z, w);
     z.roomFeed(c.roomId, `${cap(name)} goes into the silk across the way ${dirOf(z, c.roomId, to)} and is caught in it, and struggles, and then does not.`, undefined, false);
     const tmpl = z.world!.mobTemplates.get(c.templateId)!;
     preyFalls(z, c, tmpl, "cave-spider");
     void now;
     return true;
   }
-  save(z, st); // big enough to tear through
+  save(z, w); // big enough to tear through
   z.roomFeed(c.roomId, `${cap(name)} tears through the silk across the way ${dirOf(z, c.roomId, to)} without slowing.`, undefined, false);
   return false;
 }
@@ -265,9 +260,9 @@ export function silkCatches(z: ZoneDO, c: Creature, to: string, now: number): bo
 export function silkStops(z: ZoneDO, session: Session, to: string, lit: boolean): boolean {
   const w = read(z);
   if (!w?.silk.length || !w.silk.some((x) => same(x, session.roomId, to))) return false;
-  const st = state(z);
-  st.silk = st.silk.filter((x) => !same(x, session.roomId, to));
-  save(z, st);
+  z.events.get("cave-work")!.phase = "idle";
+  w.silk = w.silk.filter((x) => !same(x, session.roomId, to));
+  save(z, w);
   z.refreshRoomCtx(session.roomId); z.refreshRoomCtx(to);
   if (lit) {
     z.send(session, "You put your light to the silk across the way and it shrivels back from the flame in a breath of stink, and you go through.");

@@ -19,6 +19,7 @@
 // The closed ways live in the in-memory world book, which a deploy rebuilds from
 // D1, so every tick re-asserts them (as the breach does); the state rides the
 // saved events ("cave-ways").
+import { parseCaveWork } from "./cave-work-data";
 import * as bridge from "./bridge";
 import { WATH } from "./north-life";
 import type { ZoneDO } from "./zone";
@@ -152,14 +153,32 @@ function save(z: ZoneDO, w: Ways): void {
 type ExitRow = { room_id: string; dir: string; to_room: string; key_item: string | null };
 const taken = new Map<string, ExitRow>(); // a closed way's row, kept to put back: "from>to"
 
-function wayRows(z: ZoneDO, a: string, b: string): ExitRow[] {
-  return (z.world!.exits.get(a) ?? []).filter((e) => e.to_room === b && !(e as { crawl?: boolean }).crawl) as ExitRow[];
+// A crawl alongside the doorway cannot stand in for it. A keyed forward
+// exit disqualifies the passage even if another parallel exit is unlocked.
+function canBlockDoor(z: ZoneDO, a: string, b: string): boolean {
+  let found = false;
+  for (const e of z.world!.exits.get(a) ?? []) {
+    if (e.to_room !== b || (e as { crawl?: boolean }).crawl) continue;
+    if (e.key_item) return false;
+    found = true;
+  }
+  if (!found) return false;
+  for (const e of z.world!.exits.get(b) ?? []) {
+    if (e.to_room === a && !(e as { crawl?: boolean }).crawl) return true;
+  }
+  return false;
 }
 /** Shut a passage both ways (idempotent). */
 export function closeWay(z: ZoneDO, a: string, b: string): boolean {
   let changed = false;
   for (const [x, y] of [[a, b], [b, a]]) {
     const list = z.world!.exits.get(x) ?? [];
+    // Usually the tick is reasserting an already closed way.
+    let present = false;
+    for (const e of list) {
+      if (e.to_room === y && !(e as { crawl?: boolean }).crawl) { present = true; break; }
+    }
+    if (!present) continue;
     // A grubbets' crawl is never the doorway (2026-12-02): the fall or the slab owns
     // the authored exit, kept here to put back; a crawl beside it is left alone.
     const keep = list.filter((e) => {
@@ -200,11 +219,35 @@ export function dirOf(z: ZoneDO, from: string, to: string): string | undefined {
   return taken.get(from + ">" + to)?.dir ?? (z.world!.exits.get(from) ?? []).find((e) => e.to_room === to)?.dir;
 }
 
+// One workspace per synchronous stone check. Every search reads the current
+// exits, including doors reopened by an earlier search in the same tick.
+class PassageWalk {
+  readonly queue: string[] = [];
+  readonly seen = new Map<string, number>();
+  generation = 0;
+  constructor(readonly banned: Set<string>) {}
+}
+
 /** Can `a` still reach `b` without the passage between them and without the rooms in `banned`? */
 export function reaches(z: ZoneDO, a: string, b: string, banned: Set<string>, without?: Way, within?: Set<string>): boolean {
-  const seen = new Set([a]), q = [a];
-  for (const at of q) {
-    for (const e of z.world!.exits.get(at) ?? []) {
+  return searchPassage(z, a, b, banned, without, within);
+}
+function searchPassage(z: ZoneDO, a: string, b: string, banned: Set<string>, without?: Way, within?: Set<string>, walk?: PassageWalk): boolean {
+  // Single searches need only a Set. Only repeated floor searches benefit
+  // from paying for a generation number alongside each visited room.
+  const q = walk ? walk.queue : [];
+  const mark = walk ? ++walk.generation : 0;
+  const visited = walk ? null : new Set<string>();
+  if (walk) walk.seen.set(a, mark);
+  else visited!.add(a);
+  q[0] = a;
+  let tail = 1;
+  for (let head = 0; head < tail; head++) {
+    const at = q[head];
+    const exits = z.world!.exits.get(at);
+    if (!exits) continue;
+    for (let i = 0; i < exits.length; i++) {
+      const e = exits[i];
       if (e.key_item && !z.openDoors.has(`${at}:${e.dir}`)) continue;
       // A CRAWL IS NOT A WAY ROUND (2026-12-02): it falls in when the grubbets leave,
       // so it may never be what makes a fall, a slab or a flood safe.
@@ -213,23 +256,27 @@ export function reaches(z: ZoneDO, a: string, b: string, banned: Set<string>, wi
       if (within && !within.has(to)) continue; // the bottom floor stays whole by its own ways
       if (without && ((at === without[0] && to === without[1]) || (at === without[1] && to === without[0]))) continue;
       if (to === b) return true;
-      if (seen.has(to) || banned.has(to)) continue;
-      seen.add(to); q.push(to);
+      if (walk) {
+        if (walk.seen.get(to) === mark || banned.has(to)) continue;
+        walk.seen.set(to, mark);
+      } else {
+        if (visited!.has(to) || banned.has(to)) continue;
+        visited!.add(to);
+      }
+      q[tail++] = to;
     }
   }
   return false;
 }
 /** Shutting this passage leaves both sides joined another way. */
 function mayClose(z: ZoneDO, a: string, b: string, w: Ways): boolean {
-  if (!wayRows(z, a, b).length || !wayRows(z, b, a).length) return false;
-  if (wayRows(z, a, b).some((e) => e.key_item)) return false;
-  return reaches(z, a, b, new Set(w.shut), [a, b]);
+  return canBlockDoor(z, a, b) && reaches(z, a, b, new Set(w.shut), [a, b]);
 }
-/** A slab may shut a doorway of the dressed stone only while both sides still reach each
- *  other ON THE BOTTOM FLOOR (2026-11-27): the Sink Foot was shut off from the whole floor,
- *  its only other way up a stair and round the river floor. */
-function mayShutStone(z: ZoneDO, a: string, b: string, w: Ways): boolean {
-  return mayClose(z, a, b, w) && reaches(z, a, b, new Set(w.shut), [a, b], STONE_ROOMS);
+// A path entirely on the bottom floor also proves world connectivity.
+// Falls still use mayClose above because they may take a longer way round.
+function mayShutStone(z: ZoneDO, way: Way, walk: PassageWalk): boolean {
+  const [a, b] = way;
+  return canBlockDoor(z, a, b) && searchPassage(z, a, b, walk.banned, way, STONE_ROOMS, walk);
 }
 /** Filling this room to the roof leaves every room beside it joined without it. */
 function mayFill(z: ZoneDO, room: string, w: Ways): boolean {
@@ -459,9 +506,11 @@ function showFlood(z: ZoneDO, before: Map<string, string>): void {
 }
 
 /** Any slab that cuts a room off from the rest of the bottom floor slides back. */
-function wholeFloor(z: ZoneDO, w: Ways): void {
-  for (const [a, b] of [...w.stone]) {
-    if (reaches(z, a, b, new Set(w.shut), [a, b], STONE_ROOMS)) continue;
+function wholeFloor(z: ZoneDO, w: Ways, walk: PassageWalk): void {
+  // Reopening replaces w.stone, leaving the original iteration order intact.
+  for (const way of w.stone) {
+    const [a, b] = way;
+    if (searchPassage(z, a, b, walk.banned, way, STONE_ROOMS, walk)) continue;
     openWay(z, a, b);
     w.stone = w.stone.filter(([x, y]) => !(x === a && y === b));
     for (const room of [a, b]) {
@@ -516,7 +565,9 @@ function hiddenDir(z: ZoneDO, room: string, other: string): string | undefined {
 
 function stone(z: ZoneDO, w: Ways, now: number): void {
   w.hidden ??= [];
-  if (w.stone.length) wholeFloor(z, w);
+  if (!w.stone.length && now < w.nextStoneAt) return;
+  const walk = new PassageWalk(new Set(w.shut));
+  if (w.stone.length) wholeFloor(z, w, walk);
   if (now < w.nextStoneAt) return;
   w.nextStoneAt = now + randInt(STONE_EVERY_MIN_MS, STONE_EVERY_MAX_MS);
   // THE FLOOR IS LAID OUT AGAIN AT EVERY SHIFT (2026-12-02). Hidden passages draw
@@ -540,11 +591,11 @@ function stone(z: ZoneDO, w: Ways, now: number): void {
     }
   }
   w.stone = w.stone.slice(opening.length);
-  wholeFloor(z, w);
+  wholeFloor(z, w, walk);
   // The passages that were open before this shift close on a coin, each only if the floor stays whole without it.
   for (const [a, b] of [...w.hidden].sort(() => rand() - 0.5)) {
     if (drawn.some(([x, y]) => x === a && y === b) || !chance(HIDDEN_ODDS)) continue;
-    if (!reaches(z, a, b, new Set(w.shut), [a, b], STONE_ROOMS)) continue;
+    if (!searchPassage(z, a, b, walk.banned, [a, b], STONE_ROOMS, walk)) continue;
     const dirs = [hiddenDir(z, a, b), hiddenDir(z, b, a)];
     closeHidden(z, a, b);
     w.hidden = w.hidden.filter(([x, y]) => !(x === a && y === b));
@@ -556,7 +607,10 @@ function stone(z: ZoneDO, w: Ways, now: number): void {
   }
   const target = randInt(STONE_SHUT_MIN, STONE_SHUT_MAX);
   while (w.stone.length < target) {
-    const free = ways.filter(([a, b]) => !w.stone.some(([x, y]) => x === a && y === b) && !opening.some(([x, y]) => x === a && y === b) && mayShutStone(z, a, b, w));
+    const free = ways.filter(way => {
+      const [a, b] = way;
+      return !w.stone.some(([x, y]) => x === a && y === b) && !opening.some(([x, y]) => x === a && y === b) && mayShutStone(z, way, walk);
+    });
     if (!free.length) break;
     const [a, b] = pick(free);
     const dirA = dirOf(z, a, b), dirB = dirOf(z, b, a);
@@ -603,15 +657,15 @@ function freeToMove(z: ZoneDO, w: Ways, room: string): boolean {
   for (const e of world.exits.get(room) ?? []) {
     if (e.key_item || !STONE_ROOMS.has(e.to_room) || (e as { crawl?: boolean }).crawl || isHidden(e)) return false;
   }
-  let work: { silk?: { a: string; b: string }[]; crawls?: { a: string; b: string }[] } = {};
-  try { work = JSON.parse(z.events?.get("cave-work")?.data ?? "{}"); } catch { /* unreadable: hold every room */ return false; }
-  return ![...(work.silk ?? []), ...(work.crawls ?? [])].some((x) => x.a === room || x.b === room);
+  return true;
 }
 /** Two rooms trade squares: every way into either now leads to the other, each
  *  takes the other's ways out and its place on the map. */
-function swapRooms(z: ZoneDO, a: string, b: string): void {
+function swapRooms(z: ZoneDO, a: string, b: string, sources: Set<string>): void {
   const world = z.world!;
-  for (const [rid, list] of world.exits) {
+  for (const rid of sources) {
+    const list = world.exits.get(rid);
+    if (!list) continue;
     if (!list.some((e) => e.to_room === a || e.to_room === b)) continue;
     world.exits.set(rid, list.map((e) => e.to_room === a ? { ...e, to_room: b } : e.to_room === b ? { ...e, to_room: a } : e));
   }
@@ -626,11 +680,30 @@ function swapRooms(z: ZoneDO, a: string, b: string): void {
 }
 function moveRooms(z: ZoneDO, w: Ways): void {
   w.at ??= {};
-  const free = [...SHIFTING_ROOMS].filter((r) => freeToMove(z, w, r)).sort(() => rand() - 0.5);
+  const data = z.events?.get("cave-work")?.data;
+  const held = new Set<string>();
+  if (data != null) {
+    const work = parseCaveWork(data);
+    if (!work) return; // no room moves while its construction record is unreadable
+    for (const list of [work.silk, work.crawls]) {
+      for (const { a, b } of list) { held.add(a); held.add(b); }
+    }
+  }
+  const free = [...SHIFTING_ROOMS].filter((r) => !held.has(r) && freeToMove(z, w, r)).sort(() => rand() - 0.5);
+  // Find incoming ways once, including one-way entries from other floors.
+  // Moving rooms can exchange entire exit lists, so always revisit those
+  // sources and read their current lists for each successive pair.
+  const moving = free.slice(0, Math.min(free.length - free.length % 2, ROOM_SWAPS * 2));
+  const sources = new Set(moving);
+  if (moving.length) z.world!.exits.forEach((list, id) => {
+    for (let i = 0; i < list.length; i++) {
+      if (moving.includes(list[i].to_room)) { sources.add(id); break; }
+    }
+  });
   for (let i = 0; i + 1 < free.length && i < ROOM_SWAPS * 2; i += 2) {
     const a = free[i]!, b = free[i + 1]!;
     const sa = squareOf(w.at, a), sb = squareOf(w.at, b);
-    swapRooms(z, a, b);
+    swapRooms(z, a, b, sources);
     w.at[sa] = b; w.at[sb] = a;
     for (const r of [a, b]) {
       tell(z, r, "The floor shudders under you, and the whole room grinds through the stone, long and heavy, and stops. The ways out of it are not where they were.");

@@ -12970,6 +12970,21 @@ try {
     assert.ok(T_worldwork.BOARS.has('wild-boar'), 'the wild boar roots');
   });
 
+  check('unreadable cave work survives restore, tick, inspection and crossing without a partial rewrite', () => {
+    for (const data of ['{', 'null', '{}', '{"silk":{},"crawls":[]}', '{"silk":[null],"crawls":[]}',
+      '{"silk":[],"crawls":[{"a":"x","b":"y","tended":1}]}']) {
+      const events = new Map([['cave-work', { phase: 'idle', data }]]);
+      const z = { events, world: { rooms: new Map([['the-silk-hall', {}]]), exits: new Map() } };
+      T_cavework.restore(z);
+      T_cavework.tick(z, 1e12);
+      assert.deepEqual(T_cavework.lookLines(z, 'x'), []);
+      assert.equal(T_cavework.silkStops(z, { roomId: 'x' }, 'y', false), false);
+      assert.equal(T_cavework.silkCatches(z, { roomId: 'x' }, 'y', 1e12), false);
+      assert.equal(events.get('cave-work').data, data);
+      assert.equal(z.world.exits.size, 0);
+    }
+  });
+
   check('cave spiders silk the ways: the big tear through, a wanderer is held or burns it (2026-11-28)', () => {
     const silk = [{ a: 'x', b: 'y', tended: 1e12 }];
     const events = new Map([['cave-work', { phase: 'idle', until: Number.MAX_SAFE_INTEGER, data: JSON.stringify({ silk, crawls: [] }) }]]);
@@ -16945,12 +16960,41 @@ try {
     const first = new Map([...z.world.rooms].map(([id, r]) => [id, r.map_x + ',' + r.map_y]));
     for (const r of S) if ((z.world.exits.get(r) ?? []).some((e) => !S.has(e.to_room))) assert.ok(!M.has(r), r + ' is a way in or out and stays put');
     let t = 2_000_000_000_000;
+    // One-way entrances from outside the floor must keep pointing to the
+    // same squares, including when both pairs move in a single shift.
+    const entrances = [...M].map(to_room => ({ room_id: 'outside', to_room, dir: to_room }));
+    z.world.exits.set('outside', entrances);
+    // Invalid construction must hold every room still, and a later valid
+    // record must be read afresh once per shift, not once per candidate.
+    let reads = 0, data = '{"silk":null,"crawls":[]}';
+    const guarded = mk(new Map([['cave-work', { get data() { reads++; return data; } }]]));
+    const forceShift = async () => {
+      const ways = { falls: [], nextFallAt: t + 1e9, level: 0, levelAt: t, shut: [], stone: [], nextStoneAt: t };
+      guarded.events.set('cave-ways', { phase: 'idle', data: JSON.stringify(ways) });
+      await caveShift.tick(guarded, t);
+      // Release the module's saved doorway rows before discarding this fixture.
+      for (const [a, b] of JSON.parse(guarded.events.get('cave-ways').data).stone) {
+        caveShift.openWay(guarded, a, b);
+      }
+    };
+    await forceShift();
+    assert.equal(reads, 1);
+    for (const [id, r] of guarded.world.rooms) assert.equal(r.map_x + ',' + r.map_y, first.get(id));
+    data = JSON.stringify({ silk: [...M].map(a => ({ a, b: 'x', tended: t })), crawls: [] });
+    guarded.world = mk(guarded.events).world;
+    await forceShift();
+    assert.equal(reads, 2);
+    for (const [id, r] of guarded.world.rooms) assert.equal(r.map_x + ',' + r.map_y, first.get(id));
     const everMoved = new Set();
     const back = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up' };
     for (let i = 0; i < 200; i++) {
       const w0 = z.events.get('cave-ways') ? JSON.parse(z.events.get('cave-ways').data) : null;
       if (w0) { w0.nextStoneAt = t; z.events.get('cave-ways').data = JSON.stringify(w0); }
       await caveShift.tick(z, t += 21 * 60_000);
+      for (const e of z.world.exits.get('outside')) {
+        const target = z.world.rooms.get(e.to_room);
+        assert.equal(target.map_x + ',' + target.map_y, first.get(e.dir), 'one-way entrance stays on its square');
+      }
       const spots = [...z.world.rooms.values()].map((r) => r.map_x + ',' + r.map_y);
       assert.equal(new Set(spots).size, spots.length, 'no two rooms on one square, shift ' + i);
       for (const [id, r] of z.world.rooms) if (r.map_x + ',' + r.map_y !== first.get(id)) { assert.ok(M.has(id), id + ' moved and may not, shift ' + i); everMoved.add(id); }
@@ -19602,6 +19646,32 @@ try {
     z.wakeWorld = async () => { throw Error('failed retry'); };
     await assert.rejects(z.init('door'), /failed retry/);
     released();
+  });
+
+  check("compact paths keep exit order, locks and direction across an in-place rebuild", () => {
+    const z = new ZoneDO({}, {}), wolf = { templateId: "grey-wolf" };
+    const edge = (to_room, dir, key_item = null) => ({ to_room, dir, key_item });
+    const exits = new Map([
+      ["a", [edge("c", "s"), edge("b", "e")]],
+      ["b", [edge("d", "n")]],
+      ["c", [edge("d", "w", "key")]],
+      ["isolated", []],
+    ]);
+    z.world = { exits, rooms: new Map([["isolated", {}], ["b", {}], ["a", {}]]) };
+    const order = () => z.roomDists.search(z, "a", 2, walk => [...walk.keys()]);
+    assert.deepEqual(order(), ["a", "c", "b", "d"]);
+    assert.equal(z.roomDist("a", "d"), 2);
+    assert.equal(z.roomDist("d", "a"), Infinity);
+    assert.equal(T_routeDist(z, wolf, "c", "d"), Infinity);
+    assert.equal(T_routeDist(z, wolf, "b", "d"), 1);
+    exits.get("a").reverse();
+    exits.get("b").length = 0;
+    z.noteExitsChanged();
+    assert.deepEqual(order(), ["a", "b", "c", "d"]);
+    assert.equal(z.roomDist("b", "d"), Infinity);
+    assert.equal(T_routeDist(z, wolf, "a", "d"), Infinity);
+    z.openDoors.add("c:w");
+    assert.equal(T_routeDist(z, wolf, "a", "d"), 2);
   });
 
   check("path diagnostics count retained buffers through eviction, scratch use and clearing (2026-12-16)", () => {
