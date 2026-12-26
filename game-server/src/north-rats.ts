@@ -39,7 +39,7 @@ export const ratMeal = (id: string, room: string): string | undefined =>
   ratScraps(id, room) ? "{M} noses along the edge of things, finds something, and sits up to gnaw it." : undefined;
 
 // WHERE A NEW ONE COMES UP. Everything else walks in from a wild mouth (zone-data MOUTHS), and
-// the way to these is a climb, or through a gate and somebody's kitchen. Goodleave's come up
+// the way to these is a climb, or in at a gate and through the streets. Goodleave's come up
 // out of the Tanner's Hole, and Unthank's from under their own wall.
 const LEAVE_HOLE = "the-tanners-hole";
 export function ratHole(id: string, home: string): string | undefined {
@@ -47,7 +47,7 @@ export function ratHole(id: string, home: string): string | undefined {
   return LEAVE.has(home) ? LEAVE_HOLE : UNTHANK_ROOMS.has(home) ? home : undefined;
 }
 /** Whether one of this home may be born beside a mate standing here. The town's are born at
- *  home, for some of its yards have no way in but through a house; the country's never in town. */
+ *  home, the country's never in town. */
 export function ratBornBy(id: string, home: string, mateAt: string): boolean {
   if (!RATS.has(id)) return true;
   return UNTHANK_ROOMS.has(home) ? mateAt === home : !UNTHANK_ROOMS.has(mateAt);

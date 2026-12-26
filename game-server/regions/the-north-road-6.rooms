@@ -1,0 +1,183 @@
+# THE NORTH ROAD, the ways across. The common, the hill pastures, the dunes, the ling
+# heath and the high downs were each one long walk with nowhere to turn off it; these
+# are the paths through the middle of them (2026-12-25, mig 449).
+#
+# Exits are written by a generator from the map, so every door agrees with its square.
+
+!region north
+
+## the-stone-bield | attachment
+!existing
+> east the-goat-lawn
+
+## the-low-corner | attachment
+!existing
+> west the-plank-way
+
+## the-long-common | attachment
+!existing
+> east the-tussocks
+
+## the-slack-hollow | attachment
+!existing
+> west the-heel-notch
+
+## the-green-wall | attachment
+!existing
+> north the-walls-back
+
+## the-upper-pasture | attachment
+!existing
+> south the-lone-gatepost
+
+## the-driftwood-heap | attachment
+!existing
+> south the-cut-dune
+
+## the-southward-turn | attachment
+!existing
+> north the-cut-dune
+
+## the-marram-corner | attachment
+!existing
+> west the-marram-hollow
+
+## the-sight-of-water | attachment
+!existing
+> north the-old-tideline
+
+## the-white-sand | attachment
+!existing
+> south the-ling-trod
+
+## the-pine-clump | attachment
+!existing
+> north the-cone-ground
+
+## the-downs-pond | attachment
+!existing
+> south the-slant-path
+
+## the-shadowed-mile | attachment
+!existing
+> north the-foot-of-the-down
+
+## the-goat-lawn | The Goat Lawn
+The grass is bitten as close as a cloth, in the lee of the crossed walls, with a hard little path along the middle. One flat stone stands up out of it. The top is polished, and there is room there for four small hooves and no more.
+> west the-stone-bield
+> east the-furze-gaps
+
+## the-furze-gaps | The Furze Gaps
+Gorse stands about in clumps as big as cottages, and the path goes in and out between them like somebody looking for a street. A rag is tied in the gorse at each turning, washed nearly white. There are a good many turnings.
+> west the-goat-lawn
+> east the-pony-ring
+
+## the-pony-ring | The Pony Ring
+A ring has been trodden in the turf, thirty paces across and deep enough to lose a boot in. There is no post in the middle, nor the hole where one was. The path goes straight over it and out the other side.
+> west the-furze-gaps
+> east the-old-bounds
+
+## the-old-bounds | The Old Bounds
+A line of low stones crosses the common, none of them higher than a knee, with a letter cut in either face. They have sunk. The turf has been scraped away from the foot of each to keep its letters clear, and the scrapings patted down behind.
+> west the-pony-ring
+> east the-plank-way
+
+## the-plank-way | The Plank Way
+The ground goes soft, and the path takes to planks. They are doors, mostly, laid end to end with their hinges on, and one has a number. They give underfoot, and brown water comes up through a keyhole and goes down again.
+> west the-old-bounds
+> east the-low-corner
+
+## the-tussocks | The Tussocks
+The grass grows in tussocks, hundreds of them, each up on its own stalk of roots with a narrow way all round it. The way through is wherever you like, and it is longer than it looks. The tops of a few have been pressed flat by something sleeping.
+> west the-long-common
+> east the-swept-stone
+
+## the-swept-stone | The Swept Stone
+One broad flat stone lies in the grass with a crack across it, black in the middle from old fires. There are no walls round it, nor the lines of any. It has been swept. The mark of the broom goes round the black in rings.
+> west the-tussocks
+> east the-low-swell
+
+## the-low-swell | The Low Swell
+The common rises here by about the height of a man, and that is enough. From the top the ground goes away on every side, dun and green, with the pale line of the drove on the one hand and the dark line of the bank on the other.
+> west the-swept-stone
+> east the-bee-bank
+
+## the-bee-bank | The Bee Bank
+A dry bank stands along the path, bare on the face and drilled full of small round holes. Each hole has a collar of crumbs. The turf hangs over the top of it like a fringe, and thyme grows where the crumbs have rolled.
+> west the-low-swell
+> east the-three-trods
+
+## the-three-trods | The Three Trods
+Three trods run together here for a few yards and part again. A stick has been set up where they meet, with three arms nailed to it, and there is nothing written on any of them. The arms are whittled to points, very nicely.
+> west the-bee-bank
+> east the-dropped-stones
+
+## the-dropped-stones | The Dropped Stones
+Grey stones lie about in the grass in a long straggling line, as though they had run out of a hole in a sack. They get smaller as they go. None is any use for anything, and a few have been turned over by somebody who wanted to be sure.
+> west the-three-trods
+> east the-heel-notch
+
+## the-heel-notch | The Heel Notch
+The old bank stands over the path, higher on this side than you would think, with a notch worn in the top where people have come down it on their heels. The slide below is as smooth as a trough. At the bottom the grass has given up.
+> west the-dropped-stones
+> east the-slack-hollow
+
+## the-walls-back | The Wall's Back
+The wall is bare on this side, grey and dry, and shows how well it was built. A low way has been left through the foot of it for small beasts, with a slab to drop across. The slab leans beside it, and a step has been cut for those on two legs.
+> north the-hay-shelf
+> south the-green-wall
+
+## the-hay-shelf | The Hay Shelf
+A narrow level has been cut into the slope and cleared of stones, about wide enough to turn a cart that nobody could have got up here. The stones are piled at the end of it as neat as loaves. The grass is longer than the grass above or below.
+> north the-steep-grass
+> south the-walls-back
+
+## the-steep-grass | The Steep Grass
+The hillside stands on end, and the path goes back and forth across it in short straight pieces. There is a stone at every corner to sit on. The stones are bigger, and better chosen, toward the top.
+> north the-lone-gatepost
+> south the-hay-shelf
+
+## the-lone-gatepost | The Lone Gatepost
+One gatepost, tall, of split stone, with two holes for the hinges and a groove worn by the chain. There is not another. No wall comes up to it on either side, and the path goes by on the side where the gate would have been.
+> north the-upper-pasture
+> south the-steep-grass
+
+## the-cut-dune | The Cut Dune
+A way goes through the last dune like a slice out of a cake, with walls of striped sand on both sides and roots hanging from the top. Boards have been put in to hold it up. The sand has come round the ends of them, taking its time.
+> north the-driftwood-heap
+> south the-southward-turn
+
+## the-marram-hollow | The Marram Hollow
+A deep round hollow lies among the dunes, out of sight of everything. The marram along the rim has been tied in bunches, a knot to each, by a person with a whole day to wait. There are more bunches than there are days in a month.
+> south the-buckthorn
+> east the-marram-corner
+
+## the-buckthorn | The Buckthorn
+Grey thorn bushes stand higher than a head on both sides, crowded with orange berries that nobody has got a hand to. The path was cut through with a hook. The cut ends have gone brown, and been rounded by the sleeves going by.
+> north the-marram-hollow
+> south the-old-tideline
+
+## the-old-tideline | The Old Tideline
+A line of dry weed, cork and splinters lies across the grass, a long way above where the sea comes to now. It has been here long enough for flowers to grow up through it. A post stands at the highest place, with a nail in it.
+> north the-buckthorn
+> south the-sight-of-water
+
+## the-ling-trod | The Ling Trod
+A path one foot wide goes through ling to the knee. The roots have been worn bare across it and polished, one after another, like the rungs of a ladder. Both edges are nibbled as straight as a hem.
+> north the-white-sand
+> south the-cone-ground
+
+## the-cone-ground | The Cone Ground
+Pine cones lie about in the ling, more than five trees could account for. The ones beside the path have all been stood upright. They go along it on both sides, a hand apart, as far as the trees.
+> north the-ling-trod
+> south the-pine-clump
+
+## the-slant-path | The Slant Path
+The way goes across the face of the hill on a slant, cut one turf deep, so that it shows white. The edges have been trimmed. The sods that came out are built up along the low side in a little wall, for the good of whoever slips.
+> north the-downs-pond
+> south the-foot-of-the-down
+
+## the-foot-of-the-down | The Foot of the Down
+The hill comes down all at once and stops, and at the bottom of it is a heap of everything that ever got away from anybody at the top. It is flints, mostly. There are also a wheel hub, a bucket, and a leather ball gone flat.
+> north the-slant-path
+> south the-shadowed-mile

@@ -83,7 +83,9 @@ def torches(name, depth):
         if not name.startswith("gate-") and not any(t[2] for t in out):
             for t in out: t[2] = 1.
         top = 1. if name.startswith("gate-") else max(t[2] for t in out)
-        for t, k in zip(out, size): t[2] = round(max(.03, t[2] / top * k), 2)
+        # A fourth number says the size is the size: an oven at the back of a room
+        # is still an oven.
+        for t, k, m in zip(out, size, TORCHES[name]): t[2] = k if len(m) > 3 else round(max(.03, t[2] / top * k), 2)
     return out
 
 def main():

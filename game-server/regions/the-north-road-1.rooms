@@ -250,12 +250,9 @@ The first hedge since the wood, thick and laid and properly kept. The cuts on it
 ## the-west-bar | The West Bar
 A pole on a stone pivot stands upright beside the road where the town begins, with a bucket of stones on the short end to balance it. A child could bring it down. The street goes in past it to the east, between painted doors, and there is a smell of bread.
 > west the-first-hedge
-> east the-west-street
-> north the-bar-loft
 
 ## the-east-bar | The East Bar
 The east end of the street, and a pole on a pivot the twin of the one at the other end. The paint on this one is newer, and there is a bench beside it and a horn on a nail. The road goes out east between fields.
-> west the-newer-houses
 > east the-barley-side
 
 ## the-barley-side | The Barley Side

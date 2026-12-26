@@ -56,13 +56,13 @@ const LAKE_WET = list("reeded-bay rushes-end moss-shore soft-flats lake-stile fl
 /** Still water, weed, reed and paddled shore: where the ducks live. */
 export const DUCK_WATER = list("weed-beds lily-water lee-water still-water bright-water islands-shadow duck-bay reeded-bay low-shore rushes-end");
 const LAKE_GRASS = list("east-shore low-pasture ponies-drinking-place wet-hoofprints walls-end");
-const LAKE_BARE = ["below-the-dam", ...list(`lake-path stony-point north-landing boat-keepers-house willow-point sunk-posts
+const LAKE_BARE = ["below-the-dam", ...list(`lake-path boat-hard stony-point north-landing boat-keepers-house willow-point sunk-posts
   heron-shallows rotten-punt kingfisher-bank stony-shore beckmouth wrenched-stumps washed-stones white-shingle heaped-dam
   sunken-path boat-ribs felled-willows old-causeway south-landing bell-post`)];
 
 const QUARRY_CRAG = list("rim-path sheer-edge levels-rim upper-bench bench-corner ledge-end south-face split-face broken-bench overgrown-tip last-cutting");
 const QUARRY_FLOOR = list(`crane-footing spoil-edge rim-stair wedge-marks adit quarry-floor shattered-floor tip-foot
-  slipped-spoil quarry-road tally-hut dressing-shed chip-heaps stone-road flooded-cut half-cut-block narrow-cut iron-seam
+  slipped-spoil quarry-road cart-wait tally-hut dressing-shed chip-heaps loading-bank stone-road flooded-cut half-cut-block narrow-cut iron-seam
   wheel-grooves lower-floor dropped-stone red-streaks sledge-way roller-stones dusted-path`);
 /** Under the quarry, down the adit: no daylight, no weather. */
 export const QUARRY_MINE = list(`candle-shelf first-props low-stope wet-wall dripping-level adit-foot crawl wax-level prop-stacks
@@ -88,7 +88,7 @@ export const PLACES_GROUND: Record<string, string[]> = {
 
 // Water a beast drinks at and a hand can be washed in, by the room's own words.
 export const PLACES_WATER: string[] = [...list(`harts-water crossing-stones cold-dip sunk-stream alder-pool deers-drink chalk-pool
-  muddy-ford farm-pond reeded-bay stony-point north-landing willow-point sunk-posts heron-shallows kingfisher-bank east-shore
+  muddy-ford farm-pond reeded-bay stony-point north-landing boat-hard willow-point sunk-posts heron-shallows kingfisher-bank east-shore
   soft-flats island-landing beckmouth ponies-drinking-place flat-shore west-rocks low-shore washed-stones white-shingle
   heaped-dam bare-rock duck-bay old-causeway south-landing flooded-cut wet-wall mine-sump pump-court`), ...LAKE_WATER];
 
@@ -111,7 +111,7 @@ export const PLACES_LEVELS: string[] = LAKE_WET;
 export const PLACES_RUN: string[] = [...list("harts-water crossing-stones cold-dip sunk-stream muddy-ford beckmouth"), "below-the-dam"];
 /** The lake against a shore, a jetty or a boat. */
 export const PLACES_LAP: string[] = [...LAKE_WATER, ...LAKE_ISLAND.filter((r) => r !== "the-island-house"), ...list(`stony-point
-  north-landing willow-point sunk-posts heron-shallows kingfisher-bank east-shore stony-shore ponies-drinking-place washed-stones
+  north-landing boat-hard willow-point sunk-posts heron-shallows kingfisher-bank east-shore stony-shore ponies-drinking-place washed-stones
   white-shingle heaped-dam old-causeway south-landing`)];
 /** Water coming through rock. */
 export const PLACES_DRIP: string[] = list("wet-wall dripping-level mine-sump wax-level drowned-tools");
@@ -147,7 +147,7 @@ export const PLACES_FLOOR: Record<string, string> = Object.fromEntries([
     shattered-floor tip-foot slipped-spoil chip-heaps roller-stones broken-bench`)]),
   ...floors("mud", list("trodden-mud wet-alders deers-drink pig-run mud-flats soft-flats")),
   ...floors("grass", [...RIDES, ...list("overgrown-tip rim-path last-cutting little-green cabbage-ends")]),
-  ...floors("", list("kennel-yard hunting-lodge south-landing old-causeway bare-rock west-rocks heaped-dam worn-threshold")),
+  ...floors("", list("kennel-yard hunting-lodge boat-hard south-landing old-causeway bare-rock west-rocks heaped-dam worn-threshold")),
 ]);
 
 // WHICH WORDS A PLACE BORROWS (2026-12-22). The road's own are for open ground: turf

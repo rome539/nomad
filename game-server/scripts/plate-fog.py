@@ -75,6 +75,16 @@ def snow_light(torch):
     w = pfx.DEPTH_W
     return Image.fromarray(rgba, "RGBA").resize((w, round(w * h / LIGHT_W)), Image.BILINEAR)
 
+# UNTHANK'S TORCHLIGHT ON THE BLOOD MOON (rome, 2026-12-25). The red grade reddens the whole
+# night picture, and grass lit by a torch came out pink. This is where the town's own
+# torches light the night picture, so the client can leave that ground as it was painted.
+TOWN_LAMPS = ["unthank-street", "unthank-yards", "unthank-churchyard", "gate-unthank-gatehouse"]
+
+def town_lamps(night):
+    rgba = night.convert("RGBA")
+    lit = Image.new("RGB", night.size); lit.paste(rgba.convert("RGB"), mask=rgba.split()[3])  # the keyed sky gives no light
+    return snow_light(lit)
+
 def main():
     force = "--force" in sys.argv
     os.makedirs(OUT, exist_ok=True); os.makedirs(CACHE, exist_ok=True)
@@ -110,6 +120,14 @@ def main():
             snow_light(Image.open(torch)).save(out, "WEBP", lossless=True, quality=100)
             print(base, "snow light")
         done.append(base + "-snowlight"); lights += 1
+    for base in TOWN_LAMPS:   # see town_lamps
+        src = os.path.join(SRC, base + "-night.webp")
+        if not os.path.exists(src): continue
+        out = os.path.join(OUT, base + "-lamps.webp")
+        if force or not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(src):
+            town_lamps(Image.open(src)).save(out, "WEBP", lossless=True, quality=100)
+            print(base, "lamps")
+        done.append(base + "-lamps")
     with open(os.path.join(OUT, "fog.json"), "w") as fh: json.dump(done, fh, separators=(",", ":"))
     print(len(done) - lights, "fog masks,", lights, "snow lights")
 

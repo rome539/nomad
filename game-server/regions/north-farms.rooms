@@ -23,11 +23,15 @@
 
 ## the-pig-run | The Pig Run
 A strip of ground under a hedge, fenced with hurdles and turned over from end to end until it looks like a rough sea. Not a root is left in it. The bottom rail has been chewed through and nailed, and chewed, and nailed.
-> south the-north-sty
+> south the-drying-racks
+> west the-north-sty
 
 ## the-drying-racks | The Drying Racks
 Tall frames stand in a row, hung with bean haulm and hay in fat grey bundles, each tied by the neck. The smell is of tea. Twine is looped on every post, saved, in hanks sorted by length.
-> south northfold-barn
+> north the-pig-run
+> south northfold-gate
+> west northfold-house
+> east northfold-barn
 
 ## the-churchyard-stile | The Churchyard Stile
 Three stone steps go over the churchyard wall and three come down on the farm side. The top one is a gravestone, laid on its face. The letters can be felt from underneath, if you were to reach under, and people evidently have.
@@ -42,56 +46,50 @@ Leeks, onions and winter greens in rows as straight as print. Every row has a st
 
 ## the-yard-lane | The Yard Lane
 A short muddy lane between the back of the alehouse and the first of the farms. Slops go down it one way and bacon comes up it the other. A board has been laid along the side for those with good shoes.
-> south nettle-house
-> west the-kitchen-rows
 > north the-alehouse-yard
+> west the-kitchen-rows
 
 ## the-north-sty | The North Sty
 Low stone walls, a slab roof, a trough cut from one block. The straw is clean. A shelf over the door holds a bottle, a rag, and a small stiff brush with pink bristles in it, and names have been chalked on the lintel and rubbed out as needed.
-> north the-pig-run
-> east northfold-house
+> east the-pig-run
 
 ## northfold-house | Northfold House
 A long low farmhouse with one room for people and one for everything else. A table fills most of it. There are eight chairs and all of them are different. A poker as long as an arm leans by the door, not by the fire, and the door has two bars.
-> west the-north-sty
-> east northfold-barn
+> east the-drying-racks
 
 ## northfold-barn | Northfold Barn
 Big doors, a clay floor, and hay to the tie beams on one side. The other side has a ladder, a lantern hook, and a bed made up in the straw with a good blanket and a bell on a string. Somebody sleeps out here on purpose.
-> north the-drying-racks
-> south northfold-gate
-> west northfold-house
+> west the-drying-racks
 
 ## the-turnip-patch | The Turnip Patch
 Turnips sit half out of the ground, purple at the shoulder. A corner of the patch has been dug over by something with a snout. The holes were filled in again and the turnips put back, and it has not deceived anyone.
 > north the-churchyard-stile
-> south nettle-barn
+> south nettle-yard
+> east nettle-sty
 
 ## nettle-house | Nettle House
 The smallest of the farmhouses, and the oldest, sunk to its windowsills in the nettles it is named for. They are grown on purpose and cut for cloth. Hanks of the thread hang from the beams, greenish, very fine, and there is a loom in the only good light.
-> north the-yard-lane
-> south nettle-yard
+> west nettle-yard
 
 ## northfold-gate | Northfold Gate
 A wide gate of split ash, hung so well that a finger will open it. Bones have been nailed to the top bar, a row of long yellow jaws. They are wolves', and the last is quite new.
-> north northfold-barn
+> north the-drying-racks
 > south the-farms-cross
 
 ## nettle-barn | Nettle Barn
 A barn of wattle with half the daub off. What is inside is stacked where the wet does not come, and there is a tin set under each place where it does. The door has a new plank in it, low down, about the width of a man crawling.
-> north the-turnip-patch
-> south the-lane-turn
-> east nettle-sty
+> east nettle-yard
 
 ## nettle-sty | Nettle Sty
 A sty for two, built of turf, with a door made out of a cartwheel. The mud before it has been raked. There is a flat stone at the front with a hollow in it, and someone has filled the hollow with acorns, one at a time.
-> west nettle-barn
-> east nettle-yard
+> west the-turnip-patch
 
 ## nettle-yard | Nettle Yard
 Nettles to the shoulder on three sides, and a cobbled space the size of a cart in the middle. A path as wide as a pair of hips runs to each door. Bundles of cut stalks lie soaking in a stone trough with a lid on.
-> north nettle-house
-> west nettle-sty
+> north the-turnip-patch
+> south the-lane-turn
+> west nettle-barn
+> east nettle-house
 
 ## the-track-gate | The Track Gate
 The farms' back gate, onto the track the army cut. It is a good deal stronger than any other gate here. It has been driven through at some time and mended, and the mend has been driven through, and there is a tree trunk across it now that lifts.
@@ -127,7 +125,7 @@ A trickle of water comes across the lane and has been let widen until there is a
 
 ## the-lane-turn | The Lane Turn
 The lane goes round the corner of a field it might have cut across, because of an apple tree. The tree has been dead for years. It is propped, and there is a seat round it, and the lane still goes round.
-> north nettle-barn
+> north nettle-yard
 > south the-farm-pond
 > west the-muddy-ford
 
@@ -143,11 +141,11 @@ A brown pond with a stone lip where a beast can drink, and a willow over it. The
 
 ## the-rick-yard | The Rick Yard
 Round ricks on stone staddles, thatched and roped, four of them, and a black circle on the ground where there was a fifth. The circle is still soft. Buckets stand full in a line along the wall, one beside another, eleven of them.
-> south southfold-sty
 > east the-threshing-floor
 
 ## the-threshing-floor | The Threshing Floor
 Oak boards under an open roof, polished by flails to the yellow of butter. Chaff lies along every crack. Two flails hang on the post with their leathers oiled. The floor is hollow underneath, and has been made to be heard a long way off.
+> south the-slop-trough
 > west the-rick-yard
 > east southfold-gate
 
@@ -175,23 +173,24 @@ Oats, thin and tall and grey-green, with cornflowers in them. A lane has been tr
 
 ## southfold-sty | Southfold Sty
 Two pens under one roof with a passage between. The troughs are scrubbed. One pen is deep in straw with a warm hollow in it. In the other the straw has been taken out, and the gate wired shut, and flowers put in the trough.
-> north the-rick-yard
-> south the-slop-trough
+> east the-slop-trough
 
 ## the-pear-trees | The Pear Trees
 Four old pears, trained along a wall that has since come down, so that they stand with their arms out holding nothing. They still bear. Ladder marks are worn in the ground under each, and wasps have been in the windfalls.
 > north southfold-gate
 > south the-wood-stack
+> west the-slop-trough
 
 ## the-other-straw-man | The Other Straw Man
 A smaller field, with another scarecrow in it, straw in a buttoned coat. It has a sack for a head and somebody has troubled about the face. The pole stands a few yards from the hole it was first put in, and nearer to the house.
 > north the-long-barn
-> south the-whetstone
+> east the-whetstone
 
 ## the-cabbage-rows | The Cabbage Rows
 Cabbages, blue and tight, as big as a man's head and set out like an army. The outer leaves are lace. Someone goes along them picking the grubs off by hand, and there is a jar at the end of the row with the lid tied on.
 > north the-oat-field
 > south endacre-sty
+> west the-whetstone
 > east the-drove-stile
 
 ## the-drove-stile | The Drove Stile
@@ -201,12 +200,12 @@ A stile lets out through the hedge onto the drovers' way. A dog-hole has been le
 
 ## the-slop-trough | The Slop Trough
 A long stone trough under a spout in the wall, where the kitchens empty. Everything that is not eaten in the house goes down here and is eaten outside it. The ground round it is all polish and no grass.
-> north southfold-sty
-> east southfold-house
+> north the-threshing-floor
+> west southfold-sty
+> east the-pear-trees
 
 ## southfold-house | Southfold House
 Whitewash outside and soot within. Hams hang in the chimney, wrapped in muslin, with a space where one is wanting and the hook left empty. There is a crib in the corner full of kindling. The window toward the ricks has been made bigger.
-> west the-slop-trough
 > east the-wood-stack
 
 ## the-wood-stack | The Wood Stack
@@ -216,15 +215,14 @@ Cordwood, split and stacked, long enough to walk along the top of. It has been b
 
 ## the-whetstone | The Whetstone
 A big round grindstone in a frame, with a treadle, set out where all the farms can come at it. It has worn down out of true, and knocks. There is a groove in it for sickles, and a broader, newer one for something longer.
-> north the-other-straw-man
-> east endacre-house
+> south endacre-house
+> west the-other-straw-man
+> east the-cabbage-rows
 
 ## endacre-house | Endacre House
 The last house, with its back to open fields and one shutter always up. Every window has a pan of water set under it. The kitchen is as neat as a ship. Over the mantel is a horn, and a list of names in the order they are to be woken.
-> west the-whetstone
-> east endacre-sty
+> north the-whetstone
 
 ## endacre-sty | Endacre Sty
 A sty built like a strongroom, stone to the eaves, with an oak door and a bar outside. The wall has been raised by two courses. On the inside of the door the wood is rubbed dark and greasy, all of it below the knee.
 > north the-cabbage-rows
-> west endacre-house

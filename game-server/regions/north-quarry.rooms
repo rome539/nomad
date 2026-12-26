@@ -116,25 +116,35 @@ The way crosses the slipped spoil on hurdles laid flat. They have been pushed ou
 ## the-quarry-road | The Quarry Road
 A made road comes into the quarry between two stone cheeks, paved with waste blocks and rutted to the axle. Everything Goodleave was built of came out this way. The gate is off, and laid tidily to one side, for want of anybody to say when to shut it.
 !at 29 4
-> east the-tally-hut
 > west the-worn-step
+> east the-cart-wait
+
+## the-cart-wait | The Cart Wait
+The road widens here, so that one load could stand while another went by. The ground is black with axle grease and as hard as a plate. Iron rings are set in a row along the rock, and under each a hollow has been stamped by somebody's patient foot.
+> north the-tally-hut
+> west the-quarry-road
+> east the-chip-heaps
 
 ## the-tally-hut | The Tally Hut
 A stone hut the size of a cupboard with a hatch and a shelf. Tallies are cut in the shelf in fives, and go over the edge and down the wall and on around the door. The latest are as sharp as if the knife had just been put away.
 !at 30 4
-> west the-quarry-road
-> east the-dressing-shed
+> south the-cart-wait
 
 ## the-dressing-shed | The Dressing Shed
 A long open shed with a banker in each bay and a block on every banker, half worked. The mallets have been laid down square to the edge. A cornice, very fine, all leaves, stops in the middle of a leaf. Each has chips around it, fresh over old.
 !at 31 4
-> west the-tally-hut
-> east the-chip-heaps
+> south the-chip-heaps
 
 ## the-chip-heaps | The Chip Heaps
 Stone chips lie in drifts as high as your waist, and paths have been trodden through the drifts, polished white. Broken tools have been thrown on them. There is a bench made of a slab, with places worn in it for six, and not for seven.
 !at 32 4
-> west the-dressing-shed
+> north the-dressing-shed
+> west the-cart-wait
+> east the-loading-bank
+
+## the-loading-bank | The Loading Bank
+A bank of dressed stone stands beside the way, the height of a cart's tail and as long as four carts. The edge of it is chipped from end to end, where blocks came down a finger too soon. One block is still on it, up on two short rollers, with the lifting holes cut and nothing in them.
+> west the-chip-heaps
 > east the-stone-road
 
 ## the-stone-road | The Stone Road
@@ -142,7 +152,7 @@ Flagged with offcuts laid on their edges, to take a weight no other road would. 
 !at 33 4
 > north the-wedge-marks
 > south the-wheel-grooves
-> west the-chip-heaps
+> west the-loading-bank
 
 ## the-flooded-cut | The Flooded Cut
 A slot in the quarry floor has filled with water, green as a bottle and as clear, and nobody has found the bottom but by dropping things in. There is a crane down there, standing. The sides are cut quite true and come up out of it without a step.

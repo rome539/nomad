@@ -12,6 +12,7 @@ import { pick } from "./rng";
 import { MOUNTAIN_GROUND } from "./mountain-ground";
 import { PLACES_FISH, PLACES_STILL, PLACES_INDOORS, QUARRY_MINE, wordsOf } from "./north-places";
 import { NORTH_WATER, NORTH_FORAGE, NORTH_VANTAGE, UNTHANK_INDOORS, GOODLEAVE_DECK, GOODLEAVE_INSIDE } from "./north-ground";
+import { NORTH_CAPTION_ROOMS } from "./north-names";
 import {
   NORTH_ROAMERS, NORTH_GROUPS, NORTH_MOUTHS, GAZE_HOUNDS, GAZE_MOVE, GAZE_STILL, GAZE_REST, GAZE_PRINTS, GAZE_HURT, GAZE_WITNESSED,
   GAZE_MORPHS, GAZE_EATS,
@@ -9953,6 +9954,17 @@ export const GATE_ROOMS = new Set<string>([
   "the-ferry-house", "the-relay-house", "the-crossing-house", "the-shieling", "the-stell", "the-slabs", "the-shelter-crag",
   "the-village-smithy", "unthank-gatehouse",
 ]);
+// UNTHANK KEEPS ITS TORCHES LIT (rome, 2026-12-25): people live there. Its street, its yards
+// and its churchyard have a torch or two burning in their own night pictures, so they are lit
+// ground after dark, and keep their own picture as a gate does.
+export const TOWN_LIT: string[] = [
+  "the-west-bar", "the-east-bar", "the-west-street", "the-shut-shops", "the-town-green", "the-drove-corner", "the-east-street", "the-newer-houses",
+  "the-bakers-step", "the-lamp-court", "the-strangers-row", "the-little-green", "the-newcomers-street", "the-carters-halt", "the-posts-lane", "the-north-lane",
+  "the-herb-gate", "the-garden-lane", "the-timber-lane", "the-pump-court", "the-linen-lines", "the-cats-wall", "the-cabbage-ends", "the-anvil-yard", "the-drove-bar",
+  "the-skin-yard", "the-skinners-lane", "the-tenter-ground", "the-town-well", "the-washing-lane", "the-physic-garden", "the-alehouse-yard", "the-timber-yard",
+  "the-church-walk", "unthank-pound", "unthank-churchyard", "the-named-graves",
+];
+for (const id of TOWN_LIT) { NIGHT_LIT.add(id); GATE_ROOMS.add(id); }
 export const OUTDOOR_REGIONS = new Set<string>(["out", "road", "wood", "mountain", "den", "crossing", "north"]);
 
 // WHAT KIND OF GROUND A ROOM IS, for the client that paints it (the status
@@ -10289,7 +10301,7 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["farmhouse", /^(northfold|nettle|southfold|endacre)-house$/],
   ["farm-barn", /^(the-long-barn|northfold-barn|nettle-barn)$/],
   ["farm-sty", /^(the-north-sty|nettle-sty|southfold-sty|endacre-sty)$/],
-  ["lake-shore", /^(the-(reeded-bay|rushes-end|moss-shore|soft-flats|lake-stile|flat-shore|low-shore|mud-flats|duck-bay|wet-meadow|east-shore|low-pasture|ponies-drinking-place|wet-hoofprints|walls-end|lake-path|stony-point|willow-point|sunk-posts|heron-shallows|rotten-punt|kingfisher-bank|stony-shore|beckmouth|wrenched-stumps|washed-stones|white-shingle|heaped-dam|sunken-path|boat-ribs|felled-willows|bell-post)|below-the-dam)$/],
+  ["lake-shore", /^(the-(reeded-bay|rushes-end|moss-shore|soft-flats|lake-stile|flat-shore|low-shore|mud-flats|duck-bay|wet-meadow|east-shore|low-pasture|ponies-drinking-place|wet-hoofprints|walls-end|lake-path|boat-hard|stony-point|willow-point|sunk-posts|heron-shallows|rotten-punt|kingfisher-bank|stony-shore|beckmouth|wrenched-stumps|washed-stones|white-shingle|heaped-dam|sunken-path|boat-ribs|felled-willows|bell-post)|below-the-dam)$/],
   ["lake-landing", /^the-(north-landing|south-landing|old-causeway)$/],
   ["boat-keepers-house", /^the-(boat-keepers-house)$/],
   ["lake-water", /^the-(north-water|weed-beds|boats-way|cold-water|lily-water|lee-water|dark-water|drop-off|still-water|far-water|drowned-timber|windy-water|rocking-water|islands-shadow|bright-water|deep-hole|south-water)$/],
@@ -10299,7 +10311,7 @@ export const NORTH_RULES: [string, RegExp][] = [
   // the quarry from the top of it, from the ledges cut in its side, and from the floor
   ["quarry-rim", /^the-(rim-path|sheer-edge|levels-rim|overgrown-tip|last-cutting|crane-footing|spoil-edge)$/],
   ["quarry-bench", /^the-(upper-bench|bench-corner|ledge-end|broken-bench|rim-stair)$/],
-  ["quarry", /^the-(south-face|split-face|wedge-marks|adit|quarry-floor|shattered-floor|tip-foot|slipped-spoil|quarry-road|tally-hut|dressing-shed|chip-heaps|stone-road|flooded-cut|half-cut-block|narrow-cut|iron-seam|wheel-grooves|lower-floor|dropped-stone|red-streaks|sledge-way|roller-stones|dusted-path)$/],
+  ["quarry", /^the-(south-face|split-face|wedge-marks|adit|quarry-floor|shattered-floor|tip-foot|slipped-spoil|quarry-road|tally-hut|dressing-shed|chip-heaps|stone-road|flooded-cut|half-cut-block|narrow-cut|iron-seam|wheel-grooves|lower-floor|dropped-stone|red-streaks|sledge-way|roller-stones|dusted-path|cart-wait|loading-bank)$/],
   ["quarry-mine", /^the-(candle-shelf|first-props|low-stope|wet-wall|dripping-level|adit-foot|crawl|wax-level|prop-stacks|cracked-roof|ringing-floor|mine-sump|drowned-tools)$/],
   ["masters-face", /^the-(masters-face)$/],
   ["unthank-street", /^the-(bakers-step|lamp-court|strangers-row|little-green|newcomers-street|carters-halt|posts-lane|north-lane)$/],
@@ -10320,30 +10332,30 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["unthank-churchyard", /^(the-(named-graves)|unthank-churchyard)$/],
   ["alehouse", /^the-(alehouse)$/],
   ["workshop", /^(the-(smithless-forge|bonesetters|wrights-shop|bar-loft)|unthank-reeves-house)$/],
-  ["unthank-yards", /^(the-(skin-yard|skinners-lane|tenter-ground|town-well|washing-lane|physic-garden|alehouse-yard|timber-yard)|unthank-pound)$/],
+  ["unthank-yards", /^(the-(skin-yard|skinners-lane|tenter-ground|town-well|washing-lane|physic-garden|alehouse-yard|timber-yard|church-walk)|unthank-pound)$/],
   ["fields", /^the-(field-path|old-plough-ridges|field-corner|barley-strips|scarecrow|bean-rows|orchard-wall|strip-fields|headland|first-hedge|barley-side)$/],
   ["valley-road", /^the-(steep-paving|foot-of-the-steep|damp-stones|hookmens-thorn)$/],
   ["the-kept-road", /^the-(falling-road|levels-edge|raised-road|levels-turn|bank-road)$/],
   ["beck", /^the-(little-beck|beck-steps)$/],
   ["alder", /^the-(alder-bend)$/],
-  ["shell", /^the-(shell-road|shore-path|shell-drift|tern-bank|driftwood-heap|brackish-pool)$/],
+  ["shell", /^the-(shell-road|shore-path|shell-drift|tern-bank|driftwood-heap|brackish-pool|old-tideline)$/],
   ["shore-road", /^the-(low-rise|levels-end|gull-stones)$/],
   ["reed", /^the-(reed-bank)$/],
-  ["levels", /^the-(levels-bank|wet-steps|sedge-turn|middle-levels|boar-wallow|vole-banks|willow-stubs|soft-ground|levels-pool|otter-slide|river-edge|wath|wath-landing|flood-fence|silted-ditch|levels-corner|white-tufts|duckboards|hound-ground|salt-line|reed-ditch|heath-pool|rush-slack|soft-moss|low-corner|rushy-bottom|cross-bank)$/],
-  ["downs", /^the-(picket-road|deep-ruts|dropped-shot|armys-wait|cook-pits|trampled-down|supply-halt|mule-graves|flint-track|armys-corner|buried-flagstones|thyme-bank|hind-lawn|dew-pan|track-side|old-mound|downs-top|sky-edge|downs-pond|cut-figure|figures-foot|wind-corner|loose-flints|cairn-track|worn-bank|drovers-halt|elbow|bell-wethers-grave|thorn-elbow|broad-drove|cropped-ground|upper-elbow|stone-row|turned-drove|harebell-bank)$/],
-  ["heath", /^the-(long-dyke|cut-turf|dyke-gap|ling-bank|dyke-head|ling-edge|burnt-ling|honey-stand|heath-hollow|turf-seat|white-sand|dry-pan|heath-foot|back-of-the-dunes|slack-path|marram-corner|blown-fence|sand-shoulder|buried-boat|last-dune|broom-slope|whin-bank|gorse-walk|sand-ruts|far-bank|shore-fork|sanded-road|salt-wind|drifted-paving|half-buried-kerb|southward-turn|sandy-spring|heath-turn|heath-climb|heath-corner|ling-road|hives-turn|heath-rejoining)$/],
+  ["levels", /^the-(levels-bank|wet-steps|sedge-turn|middle-levels|boar-wallow|vole-banks|willow-stubs|soft-ground|levels-pool|otter-slide|river-edge|wath|wath-landing|flood-fence|silted-ditch|levels-corner|white-tufts|duckboards|hound-ground|salt-line|reed-ditch|heath-pool|rush-slack|soft-moss|low-corner|rushy-bottom|cross-bank|plank-way)$/],
+  ["downs", /^the-(picket-road|deep-ruts|dropped-shot|armys-wait|cook-pits|trampled-down|supply-halt|mule-graves|flint-track|armys-corner|buried-flagstones|thyme-bank|hind-lawn|dew-pan|track-side|old-mound|downs-top|sky-edge|downs-pond|cut-figure|figures-foot|wind-corner|loose-flints|cairn-track|worn-bank|drovers-halt|elbow|bell-wethers-grave|thorn-elbow|broad-drove|cropped-ground|upper-elbow|stone-row|turned-drove|harebell-bank|slant-path|foot-of-the-down)$/],
+  ["heath", /^the-(long-dyke|cut-turf|dyke-gap|ling-bank|dyke-head|ling-edge|burnt-ling|honey-stand|heath-hollow|turf-seat|white-sand|dry-pan|heath-foot|back-of-the-dunes|slack-path|marram-corner|blown-fence|sand-shoulder|buried-boat|last-dune|broom-slope|whin-bank|gorse-walk|sand-ruts|far-bank|shore-fork|sanded-road|salt-wind|drifted-paving|half-buried-kerb|southward-turn|sandy-spring|heath-turn|heath-climb|heath-corner|ling-road|hives-turn|heath-rejoining|furze-gaps|cut-dune|marram-hollow|buckthorn|ling-trod|cone-ground)$/],
   ["common", /^the-(turbary|black-cuts)$/],
   ["fold", /^the-(empty-fold)$/],
   ["boulder", /^the-(grey-boulders|split-boulder|stony-foot)$/],
   ["cairn", /^the-(herds-way|worn-step)$/],
-  ["road-moor", /^the-(unnumbered-stone|pine-clump|dry-verge|road-pond|dyke-end|last-ling|common-turn|thorn-row|goat-stones|two-posts|bank-turn|common-road|burnt-thorn|long-dip|spring-stones|down-road|valley-turn|valley-foot|bracken-fall|goat-walk|long-common|far-common|rowan-post|stone-bield|town-ditch|bank-foot|bank-walk|dug-bank|boundary-thorn|owl-post|slack-hollow|turf-fold|bank-gap|meeting-of-banks|high-bank|fallen-post|bank-head|common-gate|bank-stile|beck-terrace|valley-path|valley-top|far-hill-sight|east-shoulder|flat-stones|dew-hollow)$/],
+  ["road-moor", /^the-(unnumbered-stone|pine-clump|dry-verge|road-pond|dyke-end|last-ling|common-turn|thorn-row|goat-stones|two-posts|bank-turn|common-road|burnt-thorn|long-dip|spring-stones|down-road|valley-turn|valley-foot|bracken-fall|goat-walk|long-common|far-common|rowan-post|stone-bield|town-ditch|bank-foot|bank-walk|dug-bank|boundary-thorn|owl-post|slack-hollow|turf-fold|bank-gap|meeting-of-banks|high-bank|fallen-post|bank-head|common-gate|bank-stile|beck-terrace|valley-path|valley-top|far-hill-sight|east-shoulder|flat-stones|dew-hollow|goat-lawn|pony-ring|old-bounds|tussocks|swept-stone|low-swell|bee-bank|three-trods|dropped-stones|heel-notch)$/],
   // older pictures, each on the rooms whose own words are what it shows (2026-12-24)
   ["salt-common", /^the-(beckside-road|beck-bridge|beck-crossing|beck-rise|drove-pool)$/],
   ["wet", /^the-(alder-shade|deer-wallow|alder-pool|wet-alders|trodden-mud)$/],
   ["ford", /^the-(bleached-posts|sight-of-water|ford-stones)$/],
   ["wood-birch", /^the-(birch-scrub)$/],
   ["slab", /^the-(hoof-worn-stones|bare-shoulder)$/],
-  ["shiel-fields", /^the-(hill-pasture|wall-stile|upper-pasture|dropped-wall|beckside-stile|pasture-wall|herds-gate|green-wall|herds-turn|pasture-end|long-pasture)$/],
+  ["shiel-fields", /^the-(hill-pasture|wall-stile|upper-pasture|dropped-wall|beckside-stile|pasture-wall|herds-gate|green-wall|herds-turn|pasture-end|long-pasture|walls-back|hay-shelf|steep-grass|lone-gatepost)$/],
   ["shiel-common", /^the-(rowan-shelf)$/],
 ];
 export const GOODLEAVE_RULES: [string, RegExp][] = [
@@ -14575,6 +14587,8 @@ for (const id of SHIELING_HAMLET_ROOMS) FORAGE_ROOMS.add(id);
 export const HAMLET_CAPTIONS: Record<string, string> = {};
 for (const id of SALT_HAMLET_ROOMS) HAMLET_CAPTIONS[id] = "salthamlet";
 for (const id of SHIELING_HAMLET_ROOMS) HAMLET_CAPTIONS[id] = "shieling";
+// ...and the north's town, forest, farms and the rest (north-names.ts, 2026-12-25).
+for (const place in NORTH_CAPTION_ROOMS) for (const id of NORTH_CAPTION_ROOMS[place]) HAMLET_CAPTIONS[id] = place;
 
 export const MAP_BAND_OF: Record<string, number> = {
   sky: 0, out: 1, gate: 1, road: 1, wood: 1, mountain: 1, den: 1, crossing: 1, north: 1, goodleave: 1, upper: 2, warrens: 3, deep: 4,

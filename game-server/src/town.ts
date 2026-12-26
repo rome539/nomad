@@ -360,8 +360,8 @@ export function lookLines(z: ZoneDO, at: string): string[] {
   if (named(z, at)) out.push(`There are names cut ${NAMED[at]![1]}.`);
   return out;
 }
-/** The watch, by night: they have no light, so as to see further. */
-export const barLine = (z: ZoneDO, at: string): string | null => watched(z) && (at === "the-west-bar" || at === "the-east-bar") ? "Two men with staves are sitting up by the bar, back to back, without a light." : null;
+/** The watch, by night: they keep out of the light, so as to see further. */
+export const barLine = (z: ZoneDO, at: string): string | null => watched(z) && (at === "the-west-bar" || at === "the-east-bar") ? "Two men with staves are sitting up by the bar, back to back, just outside the light of the torches." : null;
 /** A close look at what is not as it was written. Null: the room's own look answers. */
 export function look(z: ZoneDO, at: string, arg: string): string | null {
   if (!UNTHANK_ROOMS.has(at)) return null;

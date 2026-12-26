@@ -140,12 +140,10 @@ export async function drives(z: ZoneDO, s: Session, arg: string, now = Date.now(
   if (chance(0.2)) { z.send(s, pick(["The pig sits down.", "The pig turns round to see what you are pushing at, and wants to help.", "The pig has found something. It would like you to wait."])); return true; }
   const from = c.roomId;
   await stepNear(z, c, f.sty, now);
-  const under = c.roomId !== from && !z.world!.exits.get(from)?.some((e) => e.to_room === c.roomId);
-  if (under) await stepNear(z, c, f.sty, now); // under the hurdles (wild-step.ts), where you cannot follow: it runs on
   if (c.roomId === from) { z.send(s, "The pig leans back against you, and stays where it is."); return true; }
   c.nextWanderAt = Math.max(c.nextWanderAt ?? 0, now + STAY_PUT_MS); // it stops where it was put
   const dir = z.world!.exits.get(from)?.find((e) => e.to_room === c.roomId)?.dir;
-  z.send(s, `You get behind the pig and lean, and it goes ${under ? `under the hurdles${c.roomId === f.sty ? " and home" : ""}` : dir ?? "on"}, talking.`);
+  z.send(s, `You get behind the pig and lean, and it goes ${dir ?? "on"}, talking.`);
   if (!isDusk(now)) return true;
   const w = work(z, now), key = `${f.by}:pigs`, hands = w.hands[key] ?? {};
   hands[s.pubkey] = (hands[s.pubkey] ?? 0) + 1;

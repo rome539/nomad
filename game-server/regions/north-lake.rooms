@@ -26,8 +26,8 @@
 ## the-lake-path | The Lake Path
 The paving at the foot of the steep lets a path go here, down through birches, and the first of the lake shows between the trunks. It is bigger than anyone tells you. The path was gravelled once, for wheels, by people who came in good carriages.
 !at 24 -8
-> south the-boat-keepers-house
 > north the-foot-of-the-steep
+> south the-boat-hard
 
 ## the-reeded-bay | The Reeded Bay
 The shore bends in and has filled with reeds, higher than a hand can reach, all whispering. A channel has been cut through them as straight as a street. Coots have built on both sides of it, on heaps of their own rubbish.
@@ -46,20 +46,25 @@ A jetty of black oak goes out on piles over deep water, with rings along both si
 !at 23 -7
 > south the-north-water
 > west the-stony-point
-> east the-boat-keepers-house
+> east the-boat-hard
+
+## the-boat-hard | The Boat Hard
+A slope of laid stones runs down into the lake, for drawing a boat up on, and a winch with no handle stands at the head of it. The tarred house is at the bottom, in the one place where it could get its feet wet. A row of old keels has been let into the grass for seats.
+> north the-lake-path
+> south the-boat-keepers-house
+> west the-north-landing
+> east the-willow-point
 
 ## the-boat-keepers-house | The Boat-Keeper's House
 One room, tarred outside and in, standing with its front feet in the lake. The rafters are full of oars. All the work is done at the window, where a bench has been worn into the shape of an elbow, and the window looks at the island.
 !at 24 -7
-> north the-lake-path
-> west the-north-landing
-> east the-willow-point
+> north the-boat-hard
 
 ## the-willow-point | The Willow Point
 Pollard willows lean out from a low green point, each with its great fist of a head full of ferns. Their rods have been cut for baskets. The bark is scraped off one trunk on the lake side, in a spiral, by a mooring rope.
 !at 25 -7
 > south the-rotten-punt
-> west the-boat-keepers-house
+> west the-boat-hard
 
 ## the-sunk-posts | The Sunk Posts
 A line of posts walks out from the shore, each a little shorter than the last, until there is only a ripple where the next should be. They carried something. The nearest has a mortise in it that a head would fit into.
@@ -139,7 +144,7 @@ Wide mud flats, shining, and as smooth as a laid table. There are birds all alon
 Lily pads cover the lake from edge to edge, leathery, overlapping, tilting up at the rim when the boat shoulders through them. The stems go down as thick as a thumb. A long lane goes through the whole raft of them, as wide as a man's shoulders, and has not closed over.
 !at 22 -4
 > north the-weed-beds
-> south the-drop-off
+> west the-drop-off
 > east the-island-landing
 
 ## the-island-landing | The Island Landing
@@ -154,8 +159,8 @@ A flight of stone steps comes up out of the lake with a ring at the top, and the
 The island keeps this piece of the lake quiet. The surface is like oil, and the trees stand on their heads in it to the last twig. When the boat has gone by it puts itself back together rather quickly.
 !at 24 -4
 > north the-cold-water
-> south the-still-water
 > west the-island-landing
+> east the-still-water
 
 ## the-stony-shore | The Stony Shore
 Round grey stones, from the size of an egg to the size of a sheep's head, all the way along, and all of them turn underfoot. The herds came by this way with their bells muffled. A clapper wrapped in rag has been wedged in a crack.
@@ -180,32 +185,34 @@ A stile out of the soft ground, one plank and a hand-pole, and the pole is a fis
 ## the-dark-water | The Dark Water
 The lake goes the colour of strong tea here, and then of the pot. It is the peat off the moss. The blade of the oar vanishes a foot down, and comes back up each time with a sort of surprise.
 !at 21 -3
+> north the-drop-off
 > south the-drowned-timber
-> east the-drop-off
 
 ## the-drop-off | The Drop-Off
 The bed runs along pale and plain a few feet under the boat, and comes to an edge, and there is no more of it. A chain goes over the edge. Its links are as long as a hand, and it is quite tight.
 !at 22 -3
-> north the-lily-water
-> west the-dark-water
+> south the-dark-water
+> east the-lily-water
 
 ## the-island-garden | The Island Garden
 A garden walled with driftwood, dug deep, black as a hat. Beans, kale, a bed of leeks, a bee skep on a stone. Everything is set out in twos. One of each pair is thriving, and the other has been let go to seed.
 !at 23 -3
 > north the-island-landing
 > south the-island-house
+> west the-west-rocks
+> east the-east-point
 
 ## the-still-water | The Still Water
 The middle of the lake, or it feels like it. No sound comes off the shore. The boat will sit here without an oar in the water and turn by degrees until its nose is to the island, whichever way you had it.
 !at 24 -3
-> north the-lee-water
-> east the-far-water
+> south the-far-water
+> west the-lee-water
 
 ## the-far-water | The Far Water
 The boat is a long way from anything here. The east shore is a green line with dots on it. Down over the side, at the limit of seeing, a row of straight dark shapes goes along the bottom, evenly, like the stumps of a hedge.
 !at 25 -3
+> north the-still-water
 > south the-windy-water
-> west the-still-water
 
 ## the-ponies-drinking-place | The Ponies' Drinking Place
 The turf has been broken down to a ramp of mud and shingle, where a whole herd can stand along the edge and drink. Their prints are all over it. Every set goes in and comes out, except for one, unshod, small and very neat, that only goes in.
@@ -228,19 +235,17 @@ Old timber lies on the bottom here, criss-cross, furred with weed. The small fis
 ## the-west-rocks | The West Rocks
 The island goes down to the lake in shelves of bare rock on this side, warm to the hand, with otter spraint on every corner. Lines have been set. Their corks are cut in the shapes of little men, with hats, and each man has a different hat.
 !at 22 -2
-> east the-island-house
+> east the-island-garden
 
 ## the-island-house | The Island House
 A house of one room and a loft, with a hearth in the middle and shelves all round it. There are two of everything on the shelves. One cup is stained and one is clean. The table is laid along one side only, and the other chair has been dusted.
 !at 23 -2
 > north the-island-garden
-> west the-west-rocks
-> east the-east-point
 
 ## the-east-point | The East Point
-The island narrows to a grass bank, a bench, and the end of it. On the bench the initials of two people are cut together. A path of sunk stones goes round to the back door, and it has been kept weeded by somebody on their knees.
+The island narrows to a grass bank, a bench, and the end of it. On the bench the initials of two people are cut together. A path of sunk stones goes back to the garden, and it has been kept weeded by somebody on their knees.
 !at 24 -2
-> west the-island-house
+> west the-island-garden
 
 ## the-windy-water | The Windy Water
 The hills leave a gap on this side and the lake is never quite easy in it. Short steep waves come from nowhere and slap under the bow. An oar floats here, going round and round, that does not belong to any boat you have seen.

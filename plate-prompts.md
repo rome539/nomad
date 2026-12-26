@@ -49,6 +49,11 @@ footing block taken out on 2026-11-05. `scene-art.md` covers wiring a finished p
   line ends at "in every plate."). With them in, the generator read a fresh day prompt
   as an edit and refused it for want of a reference image: first the cave days, then
   the holly redo. Hand-backs are unchanged.
+- **A day prompt that asks for a reference picture** (2026-12-25, Unthank street): patching its
+  sentences did nothing, nor did telling it none was needed. What worked: its SUBJECT and scene
+  written again on the pattern of a prompt that draws, with no wording that sounds like changing
+  a picture ("filled in", "painted a different colour", "in good repair", "no broken house"),
+  pasted in a new chat. Compare it block by block with one that works first.
 - **The torch has no direction.** Light comes from the camera's own position.
 - **Never change the constants.** The head, SKY and Door Rule blocks below are fixed.
 - File names: `<ground>-day.png`, `<ground>-night.png`, `<ground>-night-torch.png`,

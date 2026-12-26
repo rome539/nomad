@@ -511,7 +511,7 @@ export function ambient(z: ZoneDO, room: string, now = Date.now()): string | nul
   if (!p || !heldPart(z, p.id)) return null;
   return p.id === "gate" && gateOpen(z) && byDay(now) && chance(0.5) ? pick(THROUGH_AMBIENT) : pick(LIT_AMBIENT);
 }
-/** At Unthank's bars, the night after a light goes out up there. Said to be heard, for they have no light. */
+/** At Unthank's bars, the night after a light goes out up there. Said to be heard: whoever it is keeps out of the light. */
 export const barLine = (z: ZoneDO, room: string, now = Date.now()): string | null => {
   const at = state(z).lost;
   return (room === "the-west-bar" || room === "the-east-bar") && at !== undefined && ran(z) - at < 24 * HOUR && isNight(now)

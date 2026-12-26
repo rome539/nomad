@@ -1049,13 +1049,27 @@ export function eclipseLine(z: ZoneDO, roomId: string, clear?: string): string {
 }
 // UNDER A ROOF THE PICTURE GOES DARK WITH THE SKY, and the words never said so
 // (2026-12-24). Not below ground: the caves and the dark rooms have their own dark.
-const FIRELIT: Record<string, string> = { "the-alehouse": "the fire", "the-bakehouse": "the oven" }; // burning in their night pictures
+const FIRELIT: Record<string, string> = { "the-alehouse": "the fire and a torch", "the-bakehouse": "the oven and a torch", "the-lamplighters-house": "one torch", "the-shared-house": "the torchlight",
+  ...Object.fromEntries(["the-smithless-forge", "the-bonesetters", "unthank-reeves-house", "the-wrights-shop", "the-bar-loft", "the-smiths-house"].map((id) => [id, "the torchlight"])) }; // burning in their night pictures
+// Roofs open enough to stand in the day's light at dawn; every other roof is dark until day (public.ts SHELTERED).
+const OPEN_ROOFS = new Set(["the-drowned-mill", "the-mine-mouth", "the-culver-house", "the-tally-hut"]);
+// ...and a grey day is too dark for a shut roof, whose picture is its night one then (public.ts WEATHER_FROM_INSIDE).
+const GREY_OUTSIDE: Record<string, string> = { rain: "The rain has taken the light outside", fog: "The fog has shut the day out", snow: "The snow has taken the light outside", "after-rain": "The sky is low and grey outside" };
 export function roofDark(z: ZoneDO, s: Session, inDen: boolean): string {
   const roomId = s.roomId, region = z.world!.rooms.get(roomId)?.region ?? "";
-  if (!skyDark() || (!inDen && (OUTDOOR_ROOMS.has(roomId) || !OUTDOOR_REGIONS.has(region) || region === "wood" || DARK_ROOMS.has(roomId)))) return "";
-  const out = eclipsePhase() === "active" ? "The sun has gone out" : "It is night outside", fire = inDen ? undefined : FIRELIT[roomId];
+  if (!inDen && (OUTDOOR_ROOMS.has(roomId) || !OUTDOOR_REGIONS.has(region) || region === "wood" || DARK_ROOMS.has(roomId))) return "";
+  // DAWN AND DUSK ARE DARK UNDER A ROOF TOO, just where the picture is (2026-12-25): a den and
+  // an open roof have the light by dawn, and falling weather at dusk leaves them their grey picture.
+  const night = skyDark(), dawn = !night && isDawn(), open = inDen || OPEN_ROOFS.has(roomId);
+  const sky = night ? "" : z.skyFor(roomId), grey = night || dawn || isDusk() ? "" : GREY_OUTSIDE[sky];
+  if (grey === undefined) return "";
+  if (!night && open) {
+    if (dawn || grey || sky === "snow" || (inDen && (sky === "rain" || sky === "fog"))) return "";
+  }
+  const out = eclipsePhase() === "active" ? "The sun has gone out" : night ? "It is night outside" : grey || (dawn ? "The day is only just coming up outside" : "The day is going outside");
+  const fire = inDen ? undefined : FIRELIT[roomId], dark = night ? "it is dark in here too" : grey ? "it is dark in here" : dawn ? "it is still dark in here" : "it is already dark in here";
   const lit = z.pictureLit(s) === 1 || (!fire && (z.roomLit(roomId) || z.roomHasBearer(roomId, s)));
-  return lit ? `${out}, and past the light it is dark in here too.` : fire ? `${out}, and there is only ${fire} to see by in here.` : `${out}, and it is dark in here too.`;
+  return lit ? `${out}, and past the light ${dark}.` : fire ? `${out}, and there is only ${fire} to see by in here.` : `${out}, and ${dark}.`;
 }
 export function skyClause(z: ZoneDO, roomId: string): string {
   if (roomId === boilRoom(z)) return " The floor is a river of rats, pouring through.";

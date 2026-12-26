@@ -804,7 +804,7 @@ try {
       // under a roof the words go dark with the picture, by eclipse and by night, and not by day (2026-12-24)
       const house = (r) => { me.roomId = r; return room(me); }, dark = /it is dark in here too\./;
       assert.match(house('the-boat-keepers-house'), /The sun has gone out, and it is dark in here too\./);
-      assert.match(house('the-alehouse'), /there is only the fire to see by in here\./);
+      assert.match(house('the-alehouse'), /there is only the fire and a torch to see by in here\./);
       for (const r of ['the-low-stope', 'the-drip-line', here]) assert.doesNotMatch(house(r), dark, r);
       z.carriesLight = () => true; assert.match(house('the-boat-keepers-house'), /The sun has gone out, and past the light it is dark in here too\./); delete z.carriesLight;
       z.dens.set('looker', myDen); z.inDen.set('looker', 'looker'); me.roomId = myDen.roomId; said = room(me);

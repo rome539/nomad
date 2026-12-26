@@ -35,15 +35,19 @@ const ROAD_COUNTRY: Record<string, string[]> = {
     "the-east-shoulder", "the-dropped-wall", "the-beckside-stile", "the-north-slope", "the-old-mound",
     "the-downs-top", "the-sky-edge", "the-downs-pond", "the-cut-figure", "the-figures-foot", "the-wind-corner",
     "the-loose-flints", "the-north-path",
+    // the ways across (2026-12-25, mig 449)
+    "the-goat-lawn", "the-pony-ring", "the-old-bounds", "the-tussocks", "the-swept-stone", "the-low-swell", "the-bee-bank",
+    "the-three-trods", "the-dropped-stones", "the-heel-notch", "the-walls-back", "the-hay-shelf", "the-steep-grass",
+    "the-lone-gatepost", "the-slant-path", "the-foot-of-the-down",
   ],
   heath: [
     "the-long-dyke", "the-cut-turf", "the-dyke-gap", "the-ling-bank", "the-dyke-head", "the-ling-edge",
     "the-burnt-ling", "the-honey-stand", "the-heath-hollow", "the-turf-seat", "the-white-sand", "the-dry-pan",
-    "the-heath-pool", "the-heath-foot", "the-common-gate",
+    "the-heath-pool", "the-heath-foot", "the-common-gate", "the-ling-trod", "the-cone-ground",
   ],
   thicket: [
     "the-birch-scrub", "the-broom-slope", "the-far-common", "the-whin-bank", "the-gorse-walk",
-    "the-bracken-fall",
+    "the-bracken-fall", "the-furze-gaps", "the-buckthorn",
   ],
   wood: [
     "the-pine-clump", "the-sheltered-hollow", "the-roe-lawn", "the-valley-corner", "the-alder-shade",
@@ -71,6 +75,7 @@ const ROAD_COUNTRY: Record<string, string[]> = {
     "the-wath-landing", "the-flood-fence", "the-silted-ditch", "the-levels-corner", "the-white-tufts",
     "the-duckboards", "the-hound-ground", "the-reed-bank", "the-salt-line", "the-rush-slack", "the-soft-moss",
     "the-turbary", "the-black-cuts", "the-low-corner", "the-rushy-bottom", "the-cross-bank",
+    "the-plank-way",
   ],
   reed: [
     "the-reed-bank",
@@ -84,7 +89,7 @@ const ROAD_COUNTRY: Record<string, string[]> = {
   ],
   dune: [
     "the-back-of-the-dunes", "the-slack-path", "the-marram-corner", "the-blown-fence", "the-sand-shoulder",
-    "the-buried-boat", "the-last-dune", "the-low-rise",
+    "the-buried-boat", "the-last-dune", "the-low-rise", "the-cut-dune", "the-marram-hollow", "the-old-tideline",
   ],
   shore: [
     "the-shore-path", "the-shell-drift", "the-tern-bank", "the-driftwood-heap", "the-brackish-pool",
@@ -101,6 +106,7 @@ const ROAD_COUNTRY: Record<string, string[]> = {
     "the-drove-corner", "the-east-street", "the-newer-houses", "the-skin-yard", "the-skinners-lane",
     "the-tenter-ground", "the-town-well", "the-washing-lane", "the-physic-garden", "the-alehouse-yard",
     "the-timber-yard", "the-west-bar", "the-east-bar",
+    "the-church-walk", // from the shops down to the churchyard (2026-12-25, mig 448)
   ],
   wall: [
     "the-gate-ramp", "the-dry-ditch", "the-wall-foot", "the-ladder-wall",
@@ -217,6 +223,8 @@ export const NORTH_FORAGE: string[] = [
     "the-bean-rows", "the-orchard-wall", "the-strip-fields", "the-alder-shade", "the-rowan-shelf",
     "the-vole-banks", "the-boar-wallow", "the-reed-bank", "the-willow-stubs", "the-shell-drift",
     "the-driftwood-heap", "the-tern-bank", "the-skin-yard", "the-alehouse-yard",
+    "the-goat-lawn", "the-furze-gaps", "the-tussocks", "the-low-swell", "the-bee-bank", "the-hay-shelf", "the-steep-grass", "the-buckthorn",
+    "the-old-tideline", "the-ling-trod", "the-slant-path",
     ...PLACES_FORAGE, // the six places (north-places.ts)
 ];
 
@@ -226,7 +234,7 @@ export const NORTH_LEVELS: string[] = [
     "the-vole-banks", "the-willow-stubs", "the-soft-ground", "the-levels-pool", "the-otter-slide",
     "the-flood-fence", "the-silted-ditch", "the-white-tufts", "the-duckboards", "the-hound-ground",
     "the-reed-bank", "the-salt-line", "the-rush-slack", "the-soft-moss", "the-rushy-bottom", "the-low-corner",
-    "the-black-cuts",
+    "the-black-cuts", "the-plank-way",
     ...PLACES_LEVELS, // the six places (north-places.ts)
 ];
 
@@ -267,7 +275,7 @@ export const NORTH_CREAK: string[] = [
 // Rooms whose words say you can see from them (scan).
 export const NORTH_VANTAGE: string[] = [
     "the-downs-top", "the-sky-edge", "the-far-hill-sight", "the-high-bank", "the-wall-stile", "the-last-dune",
-    "the-bar-loft", "the-long-view-north", "the-road-side", "the-downs-side", "unthank-side",
+    "the-bar-loft", "the-long-view-north", "the-road-side", "the-downs-side", "unthank-side", "the-low-swell",
     ...PLACES_VANTAGE, // the six places (north-places.ts)
 ];
 
@@ -327,7 +335,7 @@ export const GOODLEAVE_BURIED: string[] = [
 
 // What a step lands on where the room says it outright (sound.FLOOR_BY_ROOM).
 export const NORTH_FLOOR: Record<string, string> = {
-    "the-duckboards": "wood", "the-bar-loft": "wood", "the-wet-steps": "wood", "the-loose-boards": "wood", "the-roof-stair": "wood",
+    "the-duckboards": "wood", "the-plank-way": "wood", "the-bar-loft": "wood", "the-wet-steps": "wood", "the-loose-boards": "wood", "the-roof-stair": "wood",
     "the-crossed-beams": "wood", "the-pigeon-loft": "wood", "the-drying-loft": "wood", "the-loft-head": "wood", "the-low-rafters": "wood",
     "the-plank-walk": "wood", "the-store-loft": "wood", "the-loft-door": "wood", "the-grain-store": "wood", "the-far-grain": "wood",
     "the-chimney-stacks": "wood", "the-swallows-loft": "wood", "the-attic-beds": "wood", "the-slipped-tiles": "wood", "the-deck-ladder": "wood",
@@ -347,6 +355,7 @@ export const NORTH_FLOOR: Record<string, string> = {
     "the-beck-crossing": "scree", "the-beck-rise": "scree",
     "the-turbary": "mud", "the-black-cuts": "mud", "the-drove-pool": "grass",
     "the-hill-pasture": "grass", "the-wall-stile": "grass", "the-upper-pasture": "grass", "the-dropped-wall": "grass", "the-beckside-stile": "grass", "the-pasture-wall": "grass", "the-herds-gate": "grass",
+    "the-walls-back": "grass", "the-hay-shelf": "grass", "the-steep-grass": "grass", "the-lone-gatepost": "grass", "the-old-tideline": "grass",
     "the-green-wall": "grass", "the-herds-turn": "grass", "the-pasture-end": "grass", "the-long-pasture": "grass", "the-roe-lawn": "grass", "the-split-boulder": "grass",
     ...PLACES_FLOOR, // the six places (north-places.ts)
 };

@@ -1785,6 +1785,61 @@ try {
     for (const r of MOUNTAIN_QUARTER_ROOMS.territory.slice(0, 3)) assert.ok(homes.includes(r), r + ' takes a home');
     for (const r of MOUNTAIN_QUARTER_ROOMS.summit) assert.ok(!homes.includes(r), 'the summit does not');
   });
+  check('Unthank is a town of streets: every house has one door, off the street, and nobody walks through one to get about (2026-12-25, mig 448)', () => {
+    const ways = new Map();
+    for (const f of ['the-north-road-1', 'the-north-road-3', 'north-unthank']) {
+      for (const b of readFileSync(new URL('../regions/' + f + '.rooms', import.meta.url), 'utf8').split(/^(?=## )/m).slice(1)) {
+        const id = b.match(/^## (\S+)/)[1];
+        ways.set(id, [...(ways.get(id) ?? []), ...[...b.matchAll(/^> (\w+) (\S+)/gm)].map((m) => [m[1], m[2]])]);
+      }
+    }
+    const town = [...northLife.UNTHANK_ROOMS], houses = new Set(northMod.NORTH_GROUND.built), BACK = { north: 'south', south: 'north', east: 'west', west: 'east' };
+    assert.equal(town.length, 47);
+    for (const id of town) {
+      assert.ok(ways.get(id)?.length, id + ' has a way out of it');
+      assert.equal(new Set(ways.get(id).map(([d]) => d)).size, ways.get(id).length, id + ' has one way in each direction');
+      for (const [d, to] of ways.get(id)) if (northLife.UNTHANK_ROOMS.has(to)) assert.ok(ways.get(to).some(([b, back]) => back === id && b === BACK[d]), id + ' ' + d + ' and back');
+      if (houses.has(id)) assert.equal(ways.get(id).length, id === 'the-alehouse' ? 2 : 1, id + ' is off the street');
+    }
+    const seen = new Set(['the-town-green']);
+    for (const r of seen) for (const [, to] of ways.get(r) ?? []) if (northLife.UNTHANK_ROOMS.has(to) && !houses.has(to)) seen.add(to);
+    for (const id of town) if (!houses.has(id)) assert.ok(seen.has(id), id + ' is reached without going through a house');
+  });
+  check('outside Unthank too: the farms, the lake and the quarry have their houses and sheds off the path, one door each, and the long walks have a way across (2026-12-25, mig 449)', () => {
+    const ways = new Map(), BACK = { north: 'south', south: 'north', east: 'west', west: 'east' };
+    for (const f of readdirSync(new URL('../regions/', import.meta.url)).filter((f) => /^(north-|the-north-road)/.test(f))) {
+      for (const b of readFileSync(new URL('../regions/' + f, import.meta.url), 'utf8').split(/^(?=## )/m).slice(1)) {
+        const id = b.match(/^## (\S+)/)[1];
+        ways.set(id, [...(ways.get(id) ?? []), ...[...b.matchAll(/^> (\w+) (\S+)/gm)].map((m) => [m[1], m[2]])]);
+      }
+    }
+    const roofs = ['northfold-house', 'nettle-house', 'southfold-house', 'endacre-house', 'northfold-barn', 'nettle-barn', 'the-north-sty', 'nettle-sty', 'southfold-sty', 'endacre-sty',
+      'the-boat-keepers-house', 'the-island-house', 'the-tally-hut', 'the-dressing-shed'];
+    for (const id of roofs) assert.equal(ways.get(id).length, 1, id + ' is off the path');
+    for (const [id, out] of ways) {
+      assert.equal(new Set(out.map(([d]) => d)).size, out.length, id + ' has one way in each direction');
+      for (const [d, to] of out) if (BACK[d] && ways.has(to) && ways.get(to).some(([, r]) => r === id)) assert.ok(ways.get(to).some(([b, r]) => r === id && b === BACK[d]), id + ' ' + d + ' and back');
+    }
+    // the Long Barn has its two doors, and a way round it
+    const round = (from, to, shut) => { const seen = new Set([from]); for (const r of seen) for (const [, n] of ways.get(r) ?? []) if (!shut.has(n)) seen.add(n); return seen.has(to); };
+    assert.ok(round('the-farms-cross', 'the-whetstone', new Set([...roofs, 'the-long-barn'])));
+    assert.ok(round('the-goat-lawn', 'the-soft-moss', new Set(['the-town-ditch', 'the-long-common', 'the-common-gate'])), 'the common can be crossed');
+    assert.ok(ways.get('the-green-wall').length > 2 && ways.get('the-driftwood-heap').length > 2 && ways.get('the-white-sand').length > 2 && ways.get('the-downs-pond').length > 2);
+  });
+  check('coming in close on the north names its places: every room listed is a real one, listed once, and every place has a name on the map (2026-12-25)', () => {
+    const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+    const src = read('north-names.ts'), pub = read('public.ts');
+    const rooms = new Set(readdirSync(new URL('../regions/', import.meta.url)).filter((f) => /^(north-|the-north-road)/.test(f))
+      .flatMap((f) => [...readFileSync(new URL('../regions/' + f, import.meta.url), 'utf8').matchAll(/^## (\S+)/gm)].map((m) => m[1])));
+    const places = [...src.matchAll(/^  (\w+): \[\n([\s\S]*?)\n  \],/gm)].map((m) => [m[1], [...m[2].matchAll(/"([^"]+)"/g)].map((x) => x[1])]);
+    assert.ok(places.length >= 13);
+    const seen = new Set();
+    for (const [place, ids] of places) {
+      assert.match(pub, new RegExp('\\n  ' + place + ': "[A-Z ]+"'), place + ' has a name on the map');
+      for (const id of ids) { assert.ok(rooms.has(id), id + ' is a room of the north'); assert.ok(!seen.has(id), id + ' is in one place only'); seen.add(id); }
+    }
+    assert.match(read('zone-data.ts'), /for \(const place in NORTH_CAPTION_ROOMS\) for \(const id of NORTH_CAPTION_ROOMS\[place\]\) HAMLET_CAPTIONS\[id\] = place;/, 'and the map reads them');
+  });
   check('coming in close on the mountain names its six tiers, as every other region names its quarters (2026-11-06)', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const labels = pub.slice(pub.indexOf('var MAP_REGION_LABELS = {'), pub.indexOf('function buildMapGraph('));
@@ -2865,7 +2920,7 @@ try {
         const L = b.split('\n'); if (L[1] !== '!existing') rooms.set(L[0].split(' ')[0], f.startsWith('goodleave') ? 'goodleave' : 'north');
       }
     }
-    assert.equal(rooms.size, 732);
+    assert.equal(rooms.size, 760);
     const of = (g) => [...rooms].filter(([, r]) => r === g).map(([id]) => id);
     const M = northMod;
     for (const [g, table] of [['north', M.NORTH_GROUND], ['goodleave', M.GOODLEAVE_GROUND]]) {
@@ -2883,7 +2938,7 @@ try {
     // each has one close look at the least, and its first word is one the room uses
     for (const r of rooms.keys()) assert.ok(Object.keys(ROOM_FEATURES[r] ?? {}).length, r + ' can be looked at closer');
     // water and food reach the animals; nothing grows in Goodleave
-    assert.equal(M.NORTH_WATER.length, 27 + 52);
+    assert.equal(M.NORTH_WATER.length, 27 + 53);
     for (const r of M.NORTH_WATER) assert.ok(NORTH_T_WATER.has(r), r);
     for (const r of M.NORTH_FORAGE) { assert.ok(NORTH_T_FORAGE.has(r), r); assert.equal(rooms.get(r), 'north', r); }
     // the deck is under the sky and the rest of Goodleave is not
@@ -8196,7 +8251,7 @@ try {
       const e = world(); e.api.setIndex(FX); e.W.files = { [night]: 1, [ref]: 1 };
       assert.equal(await e.prep(night), null, 'the depth map itself missing still paints plain');
     }
-    assert.match(pub, /if \(name === fxName && fxReady && !\(fxDegraded && !prepared\.degraded\)\)/, 'the same room again takes up a fitting picture that has come');
+    assert.match(pub, /if \(prepared\.key === fxKey && name === fxName && fxReady && !\(fxDegraded && !prepared\.degraded\)\)/, 'the same room again takes up a fitting picture that has come');
 
     // Filling the three completed slots must not evict an outstanding map.
     {
@@ -9223,7 +9278,7 @@ try {
     check('a rat of the town is born in the town and one of the country in the country (audit, 2026-12-25)', () => {
       for (let i = 0; i < 12; i++) {
         const y = born(ratWorld(['the-carters-halt', ...Array(8).fill('the-long-barn')], Array(8).fill('the-long-barn')), 'the-carters-halt');
-        assert.deepEqual(y.map((c) => c.roomId), ['the-carters-halt'], 'there is no way in to the carters\' halt but a house');
+        assert.deepEqual(y.map((c) => c.roomId), ['the-carters-halt'], 'and not off a farm');
         const f = born(ratWorld(['the-rick-yard', ...Array(8).fill('the-skin-yard')], Array(8).fill('the-skin-yard')), 'the-rick-yard');
         assert.equal(f.length, 1); assert.notEqual(f[0].roomId, 'the-skin-yard');
       }
@@ -9248,7 +9303,7 @@ try {
         }
       }
       const fox = { templateId: 'hill-fox' }, rat = { templateId: 'rat' };
-      assert.ok(T_routeDist(z, rat, 'the-broom-slope', 'the-turbary') > T_routeDist(z, fox, 'the-broom-slope', 'the-turbary'), 'the two are kept apart');
+      assert.ok(T_routeDist(z, rat, 'the-shut-shops', 'the-alehouse-yard') > T_routeDist(z, fox, 'the-shut-shops', 'the-alehouse-yard'), 'the two are kept apart');
     });
     check('a hunter does not set out after a rat it cannot get to (audit, 2026-12-25)', () => {
       const z = real(), fox = { templateId: 'hill-fox', roomId: 'the-orchard-wall', hunger: 60 }, wolf = { ...fox, templateId: 'grey-wolf' };
@@ -9361,7 +9416,7 @@ try {
     }
     // no den is left with a house for its only way out
     for (const { room_id: r } of db.prepare('SELECT DISTINCT room_id FROM mob_spawns').all()) assert.ok((exits.get(r) ?? []).some((e) => !wWorks.HOUSES.has(e.to_room)) || !(exits.get(r) ?? []).length, r);
-    assert.ok(go('the-slop-trough', { templateId: 'straw-man', home: 'southfold-house' }).includes('southfold-house'), 'but a burnt farm is left to its straw man');
+    assert.ok(go('the-wood-stack', { templateId: 'straw-man', home: 'southfold-house' }).includes('southfold-house'), 'but a burnt farm is left to its straw man');
     const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
     assert.match(src('routes.ts'), /HOUSES\.forEach\(close\)/); assert.match(src('flight.ts'), /region === "north" && INDOOR_ROOMS\.has\(room\)\) return false/); assert.match(src('farms.ts'), /\(!HOUSES\.has\(r\) \|\| r === home\) && far\(r\) < far\(c\.roomId\)/);
     for (const r of [...wWorks.HOUSES, 'the-alehouse', 'the-bakehouse', 'the-hunting-lodge', 'northfold-barn']) assert.ok(NORTH_T_IN.has(r), r + ' has a roof on, and no bird comes down in it');
@@ -9383,7 +9438,7 @@ try {
     const run = async (till) => { for (let i = 0; i < 400 && !till(); i++, t += 3_000) for (const c of band) if (z.creatures.has(c.id)) await wFarms.tick(z, c, t); assert.ok(till()); };
     const trod = new Set(), stepped = () => { for (const c of band) trod.add(c.roomId); };
     await run(() => (stepped(), pig.wild?.gone)); await run(() => (stepped(), wFarms.alight(z, wWorks.RICK_YARD)));
-    assert.ok(trod.has('the-pig-run') && trod.has('the-north-sty') && trod.has('the-drying-racks'), 'over the hurdles, in and out');
+    assert.ok(trod.has('the-pig-run') && trod.has('the-north-sty') && trod.has('the-drying-racks'), 'by the racks and the run, in and out');
     assert.ok(![...trod].some((r) => wWorks.HOUSES.has(r)), 'and never through a house (2026-12-24)');
     s.roomId = wWorks.RICK_YARD;
     assert.ok(z.said.some((l) => l.startsWith('There is a red light')));
@@ -9647,11 +9702,12 @@ try {
     assert.ok(!wFarmWork.work(z, FDUSK).owed.p, 'one still out');
     s.roomId = 'northfold-barn'; await luck(0.9, () => wFarmWork.drives(z, s, 'the pig', FDUSK + 6_000)); s.roomId = far.roomId;
     assert.equal(far.roomId, 'the-drying-racks', 'round the house, not through it');
-    await luck(0.9, () => wFarmWork.drives(z, s, 'pig', FDUSK + 12_000)); assert.equal(far.roomId, 'the-north-sty', 'under the hurdles and home');
+    await luck(0.9, () => wFarmWork.drives(z, s, 'pig', FDUSK + 10_500)); assert.equal(far.roomId, 'the-pig-run', 'by the open way, where you can follow'); s.roomId = far.roomId;
+    await luck(0.9, () => wFarmWork.drives(z, s, 'pig', FDUSK + 15_000)); assert.equal(far.roomId, 'the-north-sty', 'one more and it is home');
     assert.deepEqual(wFarmWork.work(z, FDUSK).owed.p.map((o) => o.chore), ['pigs']);
     const other = put('farm-pig', 'the-pig-run', { home: 'endacre-sty' }); s.roomId = 'the-pig-run'; // dropped in the wrong pen
-    await luck(0.9, () => wFarmWork.drives(z, s, 'pig', FDUSK + 18_000)); assert.notEqual(other.roomId, 'the-pig-run');
-    assert.ok(z.said.some((l) => /goes under the hurdles, talking/.test(l)), 'not told it is home when it is not');
+    await luck(0.9, () => wFarmWork.drives(z, s, 'pig', FDUSK + 20_000)); assert.notEqual(other.roomId, 'the-pig-run');
+    assert.ok(z.said.some((l) => /goes south, talking/.test(l)), 'not told it is home when it is not');
   });
   await checkAsync('sitting up in a barn: a noise you must answer, sleep through it and begin again, and a quarter of an hour does it', async () => {
     const { z, s, said } = farmWorld();
@@ -20763,7 +20819,7 @@ try {
     const dry = new RegExp(pub.match(/fxMist = !!\(t\.length && !\/(.+?)\/\.test\(name\)\);/)[1]);
     for (const n of ['gatehouse', 'gate-gate-night', 'alehouse-day', 'alehouse-night-torch', 'bakehouse-night']) assert.ok(dry.test(n), n + ' has a fire going and a roof on, or is a door: no mist');
     for (const n of ['hall-night', 'undercroft-night', 'cave-deep-camp-night']) assert.ok(!dry.test(n), n + ' keeps its mist');
-    for (const n of ['bakehouse-day', 'bakehouse-night', 'bakehouse-night-torch']) assert.equal(fx[n].t[0][2], 0.6, 'one oven, one size at every hour');
+    for (const n of ['bakehouse-day', 'bakehouse-night', 'bakehouse-night-torch']) assert.equal(fx[n].t.find((f) => Math.abs(f[0] - 0.5) < 0.03)?.[2], 0.4, 'one oven, one size at every hour');
   });
   check('a north room that wears an older picture wears one its own words describe (2026-12-24)', () => {
     const on = (r) => terrainOf('the-' + r, '', 'north');
@@ -20772,6 +20828,8 @@ try {
       slab: 'hoof-worn-stones bare-shoulder', boulder: 'grey-boulders split-boulder', downs: 'broad-drove cropped-ground elbow', 'road-moor': 'long-common high-bank bank-walk dew-hollow', 'salt-common': 'beckside-road beck-rise drove-pool', 'unthank-yards': 'drove-bar' };
     for (const [g, l] of Object.entries(want)) for (const r of l.split(' ')) assert.equal(on(r), g, r);
     for (const r of ['the-turbary', 'the-black-cuts']) assert.equal(northMod.NORTH_FLOOR[r], 'mud', r + ' is wet peat to walk on');
+    assert.equal(northMod.NORTH_FLOOR['the-boat-hard'], '', 'the boat hard is laid stone, not grass (2026-12-25)');
+    assert.equal(northMod.NORTH_FLOOR['the-old-tideline'], 'grass', 'the old tideline lies across grass, whatever its picture is of (2026-12-25)');
     assert.ok(!NORTH_RULES.some(([g]) => ['marsh', 'marsh-dyke', 'crag', 'scree'].includes(g)), 'no salt marsh, tide flat, cliff or bare scree up here');
   });
   await checkAsync('the levels flood in the colour of their own pool: the spot it is read from is open brown water at every hour (2026-12-24)', async () => {
@@ -21096,6 +21154,80 @@ try {
     assert.doesNotMatch(at('goodleave-life.ts'), /bed-slat/); assert.doesNotMatch(at('farms.ts'), /crouched against the wall/);
     const sql = readFileSync(new URL('../migrations/444_what_they_carry.sql', import.meta.url), 'utf8').replace(/''/g, "'"), rooms = readFileSync(new URL('../regions/north-farms.rooms', import.meta.url), 'utf8');
     for (const r of ['the-straw-mans-field', 'the-other-straw-man']) assert.ok(sql.includes(rooms.split('## ' + r + ' |')[1].split('\n')[1]), r);
+  });
+
+  check('Unthank is lit at night by its own torches: in the words, in its own night picture, and on a snowy night (2026-12-25)', () => {
+    const at = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+    const zd = at('src/zone-data.ts'), pub = at('src/public.ts'), ev = at('src/events.ts');
+    const town = [...zd.match(/export const TOWN_LIT: string\[\] = \[([\s\S]*?)\];/)[1].matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
+    const ids = readdirSync(new URL('../regions', import.meta.url)).filter((f) => /^(the-)?north-/.test(f)).flatMap((f) => [...at('regions/' + f).matchAll(/^## ([a-z-]+) \|/gm)].map((m) => m[1]));
+    const ground = (id) => (NORTH_RULES.find(([, re]) => re.test(id)) ?? [])[0];
+    const want = ids.filter((id) => id !== 'unthank-gatehouse' && /^unthank-(street|yards|churchyard)$/.test(ground(id) ?? ''));
+    assert.ok(want.length >= 30, String(want.length));
+    for (const id of want) assert.ok(town.includes(id), id + ' has torches in its picture and is dark in the words');
+    for (const id of town) {
+      assert.match(ground(id) ?? '', /^unthank-(street|yards|churchyard)$/, id + ' has no torch in its picture');
+      assert.ok(T_NIGHT_LIT.has(id) && T_GATE_ROOMS.has(id), id);
+    }
+    // They burn at dawn, at dusk and after dark in any weather, as a gate's lantern does; plain day has them out.
+    const line = pub.match(/var lampsUp = ([^;]+);/)[1], up = (wxHour, hour, lastLow, lastNight) => new Function('wxHour', 'hour', 'lastLow', 'lastNight', 'return ' + line)(wxHour, hour, lastLow, lastNight);
+    assert.ok(up('', 'dawn', 0, 0) && up('', 'wet-dawn', 0, 0) && up('night', 'snow', 0, 1) && up('dawn', 'snow', 1, 0) && up('dusk', 'snow', 2, 0) && up('dawn', 'after-rain', 1, 0));
+    assert.ok(!up('', 'day', 0, 0) && !up('', 'after-rain', 0, 0) && !up('', 'snow', 0, 0));
+    assert.match(pub, /lampM\[2\] !== "night" && !lampsUp && lampM\[1\]\.slice\(0, 5\) !== "gate-"\) lampM = null;/);
+    // ...with the flames moving, off the torch plate, where the picture under them has them unlit...
+    assert.match(pub, /var fxLamps = lampMap && lampM\[2\] !== "night" && lampsUp \? lampM\[1\] : "";/); assert.match(pub, /entry = \{ t: litBy\.t, snow: own && own\.snow \};/);
+    // ...lighting the snow round them without a torch of your own, and nothing standing in it lit by one...
+    assert.match(pub, /var snowName = snowTown \? snowTown \+ "-lamps" : lastTorch/); assert.match(pub, /lit \|\| \(snowLight && !snowTown\) \? "t-night-torch"/);
+    // ...and the blood moon leaves the ground they light its own colour.
+    assert.match(pub, /var townPool = lampM && lampM\[2\] === "night" && hour === "blood" &&/);
+    const fx = JSON.parse(at('scripts/plate-fx-torches.json')), art = at('scripts/deploy-artwork.json');
+    for (const g of ['unthank-street', 'unthank-yards', 'unthank-churchyard', 'gate-unthank-gatehouse']) {
+      assert.ok(art.includes('"room-fog/' + g + '-lamps.webp"'), g + ' lamps are not sent');
+      for (const h of ['night', 'night-torch']) assert.ok(fx[g + '-' + h]?.length >= 2, g + ' ' + h + ' has no flames');
+      assert.ok((fx[g + '-day'] ?? []).length <= (g.startsWith('gate-') ? 1 : 0), g + ' burns by day');
+    }
+    const fire = ev.slice(ev.indexOf('const FIRELIT'), ev.indexOf('// burning in their night pictures'));
+    for (const [g, rooms] of [['alehouse', ['the-alehouse']], ['bakehouse', ['the-bakehouse']], ['lamplighters-house', ['the-lamplighters-house']], ['shared-house', ['the-shared-house']],
+      ['workshop', ['the-smithless-forge', 'the-bonesetters', 'unthank-reeves-house', 'the-wrights-shop', 'the-bar-loft', 'the-smiths-house']]]) {
+      for (const h of ['night', 'night-torch']) { assert.ok(fx[g + '-' + h]?.length, g + ' ' + h + ' has no flame'); assert.ok(art.includes('"room-fx/' + g + '-' + h + '.png"'), g + ' ' + h + ' map is not sent'); }
+      for (const r of rooms) assert.match(fire, new RegExp('"' + r + '": "[^"]*torch|"' + r + '"[^\\n]*"the torchlight"'), r + ' does not tell of the torch it shows');
+    }
+  });
+
+  check('indoors at dawn, at dusk and on a grey day the words are dark where the picture is, and only there (walked, 2026-12-25)', () => {
+    const at = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+    const ev = at('events.ts'), pub = at('public.ts'), zd = at('zone-data.ts');
+    const from = ev.indexOf('const FIRELIT'), src = ev.slice(from, ev.indexOf('export function skyClause('))
+      .replace(/: Record<string, string> =/g, ' =').replace('new Set<string>', 'new Set')
+      .replace('export function roofDark(z: ZoneDO, s: Session, inDen: boolean): string', 'function roofDark(z, s, inDen)').replace('z.world!', 'z.world');
+    const say = (hour, roomId, { inDen = false, sky = hour, lit = 0 } = {}) => new Function('skyDark', 'isDawn', 'isDusk', 'eclipsePhase', 'OUTDOOR_ROOMS', 'OUTDOOR_REGIONS', 'DARK_ROOMS', src + '; return roofDark;')(
+      () => hour === 'night', () => hour === 'dawn', () => hour === 'dusk', () => 'idle', new Set(['a-field']), new Set(['north']), new Set())(
+      { world: { rooms: new Map([[roomId, { region: 'north' }]]) }, skyFor: () => sky, pictureLit: () => lit, roomLit: () => false, roomHasBearer: () => false }, { roomId }, inDen);
+    assert.equal(say('dawn', 'the-alehouse'), 'The day is only just coming up outside, and there is only the fire and a torch to see by in here.');
+    assert.equal(say('dusk', 'the-shared-house', { sky: 'snow' }), 'The day is going outside, and there is only the torchlight to see by in here.');
+    assert.equal(say('dusk', 'northfold-barn'), 'The day is going outside, and it is already dark in here.');
+    assert.equal(say('dawn', 'northfold-barn', { lit: 1 }), 'The day is only just coming up outside, and past the light it is still dark in here.');
+    assert.equal(say('night', 'northfold-barn'), 'It is night outside, and it is dark in here too.');
+    for (const id of ['the-alehouse', 'northfold-barn']) assert.equal(say('day', id), '');
+    for (const h of ['dawn', 'dusk']) assert.equal(say(h, 'a-field'), '');
+    // a grey day darkens every shut roof, for each weather the page darkens it for, and no other
+    assert.equal(say('day', 'the-alehouse', { sky: 'rain' }), 'The rain has taken the light outside, and there is only the fire and a torch to see by in here.');
+    assert.equal(say('day', 'northfold-barn', { sky: 'fog', lit: 1 }), 'The fog has shut the day out, and past the light it is dark in here.');
+    for (const sky of pub.match(/var WEATHER_FROM_INSIDE = \{(.*?)\}/)[1].match(/[a-z-]+(?="?:)/g).filter((k) => !k.startsWith('wet-'))) {
+      assert.match(say('day', 'northfold-barn', { sky }), /, and it is dark in here\.$/, sky);
+      assert.equal(say('day', 'x', { inDen: true, sky }), ''); assert.equal(say('day', 'the-tally-hut', { sky }), '');
+    }
+    // a den and an open roof stand on the day's picture at dawn
+    assert.equal(say('dawn', 'x', { inDen: true }), ''); assert.equal(say('dawn', 'the-tally-hut'), '');
+    assert.ok(say('dusk', 'x', { inDen: true })); assert.ok(say('dusk', 'the-tally-hut', { sky: 'rain' }));
+    for (const sky of ['rain', 'fog', 'snow']) assert.equal(say('dusk', 'x', { inDen: true, sky }), ''); assert.equal(say('dusk', 'the-tally-hut', { sky: 'snow' }), '');
+    // ...and the open roofs are exactly the roofed rooms the page does not shut in (gates aside, which are outdoors)
+    const keys = (t, a) => { const i = t.indexOf(a); assert.ok(i >= 0, a); return new Set([...t.slice(i, t.indexOf('\n}', i)).matchAll(/^ *"([a-z-]+)": 1/gm)].map((m) => m[1])); };
+    const shut = keys(pub, 'var SHELTERED = {');
+    for (const id of ev.match(/const OPEN_ROOFS = new Set\(\[(.*?)\]/)[1].match(/[a-z-]+/g)) assert.ok(!shut.has(id), id);
+    const i = zd.indexOf('export const INDOOR_ROOMS'), indoor = new Set([...zd.slice(i, zd.indexOf(']);', i)).matchAll(/"([a-z-]+)"/g)].map((m) => m[1]));
+    const norths = readdirSync(new URL('../regions', import.meta.url)).filter((f) => /^(the-)?north-/.test(f)).flatMap((f) => [...readFileSync(new URL('../regions/' + f, import.meta.url), 'utf8').matchAll(/^## ([a-z-]+) \|/gm)].map((m) => m[1]));
+    for (const id of norths) if (indoor.has(id) && !shut.has(id)) assert.ok(say('dawn', id) === '', id + ' is dark in the words at dawn and light in the picture');
   });
 
   function rowsOf(rig, table) { return rig.one('SELECT count(*) AS n FROM ' + table).n; }

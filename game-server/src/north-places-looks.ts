@@ -818,6 +818,10 @@ export const PLACES_LOOKS: Record<string, Record<string, string>> = {
     "bell|rings":
       "There are four knots in it, and the last is as big as a fist. Inside, someone has chalked the number of rings: one for the boat, two for the boat now. The one shiny ring has a groove cut through the oak on either side of it. A pipe has been knocked out on it a great many times.",
   },
+  "the-boat-hard": {
+    "keels|keel|seats|winch":
+      "Each has a name burnt into it, and after the name one word: ICE, ROT, ROCKS, ROT. The last of them has a name and no word. It is the best of the seats, and the grass in front of it has not been worn at all.",
+  },
   "the-boat-keepers-house": {
     "bench|elbow|oars":
       "There are two elbows, when it is looked at with the light across it: one deep, and one a little to the left that is shallower and has been let alone. The oars have been cut down from longer ones. On the sill is a spyglass with no glass in it, and that has been polished as well.",
@@ -1109,6 +1113,14 @@ export const PLACES_LOOKS: Record<string, Record<string, string>> = {
   "the-quarry-road": {
     "gate|ruts":
       "It lies on two trestles so as not to warp. The bolt has been oiled, and wrapped, and there is a tag tied on it with the word MORNING. The ruts go out as deep as your knee, and come back no deeper than your ankle. One loose cobble has been wedged with a folded piece of paper.",
+  },
+  "the-cart-wait": {
+    "rings|ring|hollow|rock":
+      "There are ten, and nine have a number cut over them. Over the tenth is a daisy, with all its petals and a stalk and two leaves, by somebody who was kept waiting a very long time.",
+  },
+  "the-loading-bank": {
+    "block|blocks|rollers|edge":
+      "On the top is a picture of where it goes: a gate, drawn small, with one stone in it filled in. There is a mason's mark beside that, and under the mark another, lower and very crooked, as if a child had been lifted up and allowed.",
   },
   "the-tally-hut": {
     "tallies|hatch":

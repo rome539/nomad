@@ -8,65 +8,96 @@
 ## the-physic-garden | attachment
 !existing
 > north the-herb-gate
+> south the-garden-lane
 
 ## the-timber-yard | attachment
 !existing
-> north the-timber-lane
+> south the-timber-lane
 
 ## the-newer-houses | attachment
 !existing
 > north the-newcomers-street
+> west the-carters-halt
 
 ## the-two-posts | attachment
 !existing
 > north the-posts-lane
 
+## the-town-well | attachment
+!existing
+> east the-lamp-court
+
+## the-washing-lane | attachment
+!existing
+> west the-garden-lane
+> east the-cats-wall
+
+## the-tenter-ground | attachment
+!existing
+> east the-garden-lane
+
+## the-drove-corner | attachment
+!existing
+> north the-lamp-court
+
+## the-east-street | attachment
+!existing
+> east the-carters-halt
+
+## the-smithless-forge | attachment
+!existing
+> south the-carters-halt
+
+## the-east-bar | attachment
+!existing
+> north the-strangers-row
+
 ## the-herb-gate | The Herb Gate
 A little gate at the top of the physic garden, with a slate roof of its own and a seat inside. Bunches are hung in it to be taken. There is a box for what you think they are worth, and it holds two buttons, a nail, and a very good knife.
-> east the-garden-lane
 > south the-physic-garden
 
 ## the-garden-lane | The Garden Lane
 The lane runs behind the garden walls, with everybody's back gate on it and everybody's rubbish neatly put. The walls are warm brick at the bottom and any old thing at the top. A line of broken cups has been set along one, for the look of it.
-> west the-herb-gate
-> east the-timber-lane
+> north the-physic-garden
+> west the-tenter-ground
+> east the-washing-lane
 
 ## the-timber-lane | The Timber Lane
 Shavings blow up here from the timber yard and lie in the ruts, curled and yellow. Planks lean along the wall in order of length, all priced in chalk, and all of the prices are in days. The shortest plank is a morning.
-> west the-garden-lane
-> east the-pump-court
-> south the-timber-yard
+> north the-timber-yard
+> west the-bakers-step
+> east the-anvil-yard
 
 ## the-pump-court | The Pump Court
 Four houses back onto a cobbled court with a pump in the middle, its spout worn thin as a leaf. The trough has a shelf for buckets. A stone has been put for children to stand on, and a smaller one on top of that.
-> south the-strangers-row
-> west the-timber-lane
+> west the-little-green
+> east the-north-lane
 
 ## the-bakehouse | The Bakehouse
 An oven like a cave takes up one whole wall, and the rest is table, white to the grain with scrubbing. The loaves are marked with a thumb for the houses that are paying and a thumb for the houses that are not. It is the same thumb.
-> south the-little-green
-> east the-bakers-step
+> south the-bakers-step
 
 ## the-bakers-step | The Baker's Step
 The step outside the bakehouse, wide, warm underfoot, with a dip worn in the middle where people stand and pretend to be passing. There are crumbs in the cracks. The sill beside it has a board of heels and burnt ends, and no price on them.
-> west the-bakehouse
-> east the-lamp-court
+> north the-bakehouse
+> west the-cats-wall
+> east the-timber-lane
 
 ## the-lamp-court | The Lamp Court
 The lanes meet in a small square with an iron lamp on a post, the only one of its kind in the town. It has eight panes, and three are oiled paper. The ladder hook on the crossbar shines like a ring. It came from somewhere a good deal grander.
-> south the-cats-wall
-> west the-bakers-step
+> north the-cats-wall
+> south the-drove-corner
+> west the-town-well
 > east the-lamplighters-house
 
 ## the-lamplighters-house | The Lamplighter's House
 One narrow room, and every inch of the wall hung with lamps, cleaned, filled and labelled with the names of houses. Some of the names are of houses that are not in this town. Those are filled too. It smells of oil and of toast.
-> south the-north-lane
 > west the-lamp-court
 
 ## the-strangers-row | The Strangers' Row
 Five cottages built all at once and not by the same people, each joined on to the last with a sort of apology. The doors are five colours. By each is a nail with a key on it, and by the last, two nails, and no key.
-> north the-pump-court
-> south the-newcomers-street
+> south the-east-bar
+> west the-newcomers-street
 > east the-linen-lines
 
 ## the-linen-lines | The Linen Lines
@@ -76,53 +107,53 @@ Lines go back and forth over the lane from house to house, on pulleys, and are h
 
 ## the-little-green | The Little Green
 A patch of grass the size of a barn, with a swing on an ash bough and a ring worn under it down to the clay. The houses all have a window onto it. A stone in one corner is the winning post, or home, or a dragon, going by the wear on it.
-> north the-bakehouse
-> south the-smiths-house
+> north the-shared-house
 > west the-linen-lines
+> east the-pump-court
 
 ## the-cats-wall | The Cats' Wall
 A long low wall, facing south, with nothing in front of it to get in the way. The coping is polished. Saucers are set along the foot of it, seven, all odd, and there is a row of very small tails laid out side by side on the step of the nearest house.
-> north the-lamp-court
-> south the-carters-halt
-> east the-north-lane
+> south the-lamp-court
+> west the-washing-lane
+> east the-bakers-step
 
 ## the-north-lane | The North Lane
 The last lane on the north side, with houses down one hand and an open field on the other. The field side has a bank thrown up along it, new, and stakes in the bank. Hollyhocks have been planted between the stakes, out of politeness.
-> north the-lamplighters-house
-> west the-cats-wall
-> east the-shared-house
+> north the-cabbage-ends
+> west the-pump-court
+> east the-posts-lane
 
 ## the-shared-house | The Shared House
 A big old house with too many beds in it. There is a curtain round each, no two alike, and a shelf over it with somebody's few things put out exactly so. The kitchen table has been made longer three times. A list on the wall says whose turn it is.
-> south the-posts-lane
-> west the-north-lane
-> east the-cabbage-ends
+> south the-little-green
 
 ## the-cabbage-ends | The Cabbage Ends
 The gardens give out into a strip of cabbages, and the cabbages into grass. The outermost row is planted thinly and never cut. It is there for whatever comes in from the fields, on the understanding that it goes no further, and on the whole it does not.
-> west the-shared-house
+> south the-north-lane
 
 ## the-newcomers-street | The Newcomers' Street
 A street that did not mean to be one. People built where there was room, facing whatever they had been used to look at, and the way between has been paved since with a stone from every doorstep. No two of the stones are the same kind.
-> north the-strangers-row
+> north the-anvil-yard
 > south the-newer-houses
+> east the-strangers-row
 
 ## the-smiths-house | The Smith's House
 A front room with a bed and a table, and through a leather curtain a back one with a hearth and a stump, and no anvil on the stump. The tongs are hung in order. A sword is over the door, rusted into its nails, with a wet cloth hung on it to dry.
-> north the-little-green
-> east the-anvil-yard
+> south the-anvil-yard
 
 ## the-anvil-yard | The Anvil Yard
 The anvil is out here in the yard, sunk by its own weight, because nobody has been able to get it up the step. It has made this the smithy. Horseshoes are nailed along the fence in all sizes, down to one that must have been for a donkey, or a joke.
-> west the-smiths-house
-> east the-carters-halt
+> north the-smiths-house
+> south the-newcomers-street
+> west the-timber-lane
 
 ## the-carters-halt | The Carters' Halt
 A wide place with a rail and a trough, where carts from the farms are unloaded. The trough has been turned over to sit on. On the wall is a hand, painted, pointing up the road, and beside it another, older, pointing the other way.
-> north the-cats-wall
-> west the-anvil-yard
+> north the-smithless-forge
+> west the-east-street
+> east the-newer-houses
 
 ## the-posts-lane | The Posts Lane
 The lane goes out between two tall stones to join the road, and the wall on either side is made of anything there was, a headboard, half a boat, a door. The door still opens. Behind it is only more wall, but the handle is quite worn.
-> north the-shared-house
 > south the-two-posts
+> west the-north-lane

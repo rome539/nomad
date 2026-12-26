@@ -9558,7 +9558,7 @@ var MAP_BANDS = [
 // these are the only names on the paper (rome, 2026-10-10: the map should name
 // the regions on far zoom), so they hold a readable size there and the quarters
 // wait until you come in close enough to tell them apart.
-var MAP_MAJOR_REGIONS = { sky: 1, out: 1, upper: 1, warrens: 1, deep: 1, road: 1, eastroad: 1, wood: 1, den: 1, mountain: 1, crossing: 1, salthamlet: 1, shieling: 1, cave: 1, north: 1, goodleave: 1 };
+var MAP_MAJOR_REGIONS = { sky: 1, out: 1, upper: 1, warrens: 1, deep: 1, road: 1, eastroad: 1, wood: 1, den: 1, mountain: 1, crossing: 1, salthamlet: 1, shieling: 1, cave: 1, north: 1, goodleave: 1, unthank: 1, mine: 1 };
 var MAP_FAR_SCALE = 0.35;
 var MAP_FAR_BELOW = { shieling: 1 }; // the Shieling hamlet lies below the mountain's name
 var MAP_REGION_LABELS = {
@@ -9627,6 +9627,22 @@ var MAP_REGION_LABELS = {
   // THE TWO HAMLETS (rome, 2026-11-04), caption-only like the quarters: zone-data.HAMLET_CAPTIONS.
   salthamlet: "THE SALT HAMLET",
   shieling: "THE SHIELING HAMLET",
+  // THE NORTH'S PLACES (2026-12-25), caption-only: north-names.NORTH_CAPTION_ROOMS.
+  unthank: "UNTHANK",
+  forest: "THE HUNTING FOREST",
+  lingheath: "THE LING HEATH",
+  highdowns: "THE HIGH DOWNS",
+  downs: "THE DOWNS",
+  townfields: "THE TOWN FIELDS",
+  farms: "THE FARMS",
+  common: "THE COMMON",
+  lake: "THE LAKE",
+  pastures: "THE HILL PASTURES",
+  levels: "THE RIVER LEVELS",
+  dunes: "THE DUNES",
+  riverbridge: "THE RIVER BRIDGE",
+  quarry: "THE QUARRY",
+  mine: "THE MINE",
 };
 function buildMapGraph(f) {
   var nodes = {}, order = [];
@@ -11960,11 +11976,11 @@ var thrKnown = localStorage.getItem("nomad_name");
 // needs no bust at all.
 var MOB_V  = "149";      // /mob/      strips and their eye layers
 var LOOT_V = "2";       // /loot/     the four floor bags and the four chests
-var BG_V   = "93";      // /room-bg/  the room plates - 91MB, the expensive one
+var BG_V   = "96";      // /room-bg/  the room plates - 91MB, the expensive one
 var SKY_V  = "76";      // /sky/      the ten skies
 var CARD_V = "30";      // /card-bg/ and /door-bg/  the threshold paintings
-var FOG_V  = "48";        // /room-fog/ fog masks by distance (scripts/plate-fog.py)
-var FX_V   = "88";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
+var FOG_V  = "51";        // /room-fog/ fog masks by distance (scripts/plate-fog.py)
+var FX_V   = "91";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
 var BUILD = "__BUILD__";        // stamped at serve time; compared against the world's
 
 // ---------------------------------------------------------------------------
@@ -13786,8 +13802,8 @@ var MOB_LINE_GATE = 63;
 // Horizontal floor limits at the standing line, measured on the shared plate.
 // Its alcove walls intrude into the outer edges of every room using this image.
 var MOB_FLOOR = { "keep-passage": [14, 86],
-  // the bench, the lantern shelves and the rails of the hounds' beds come into the near floor (2026-12-24)
-  workshop: [20, 94], "lamplighters-house": [20, 80], "hounds-beds": [15, 85] };
+  // the workbench, the alehouse benches, the kneading table, the lantern shelves and the rails of the hounds' beds come into the near floor (2026-12-24)
+  workshop: [12, 78], alehouse: [18, 84], bakehouse: [26, 92], "lamplighters-house": [20, 80], "hounds-beds": [15, 85] };
 // THE OVERWORKS' BODIES LIE ON THE PAVING (rome, 2026-12-15: dead mobs on the
 // overworks were not fitting). A thing that falls where it stood lies at its
 // standing depth, and here that is the foot of the battlements: the body read
@@ -16192,7 +16208,11 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   var fogMask = fogName && typeof fogMasks !== "undefined" && fogMasks && fogMasks[fogName] ? "/room-fog/" + fogName + ".webp?v=" + FOG_V : "";
   fxSnowGlint = !!(lastTorch && wxKind === "snow" && wxHour === "night" && !roofedWx && !lastCovered && scene && scene.slice(-10) === "-snow.webp");
   // A TORCH IN THE SNOW after dark, out under the sky: the snow plate's light map.
-  var snowName = lastTorch && wxKind === "snow" && wxHour && !roofedWx && !lastCovered && scene && scene.slice(-10) === "-snow.webp" ? scene.slice(9, -10) + "-snowlight"
+  // ...and the town's own torches light the snow round them before you light yours
+  // (rome, 2026-12-25): the same light, through the map of what they alone reach.
+  var snowTown = !lastTorch && wxKind === "snow" && wxHour && !roofedWx && !lastCovered && scene ? (scene.slice(9).match(/^(.+)-snow\.webp$/) || [])[1] || "" : "";
+  if (snowTown && !(typeof fogMasks !== "undefined" && fogMasks && fogMasks[snowTown + "-lamps"])) snowTown = "";
+  var snowName = snowTown ? snowTown + "-lamps" : lastTorch && wxKind === "snow" && wxHour && !roofedWx && !lastCovered && scene && scene.slice(-10) === "-snow.webp" ? scene.slice(9, -10) + "-snowlight"
     : dawnTorch ? dawnTorch + "-snowlight" : "";   // ...and at dawn, through the same map
   // AT DAWN THE TORCH'S LIGHT IS THE TORCH PLATE'S OWN (rome, 2026-10-28: the
   // snow's warm glow at dawn did not match the torch at any other hour): where
@@ -16202,11 +16222,21 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // ...and a gate's lantern, the same everywhere it is dark enough to see it
   // (rome, 2026-10-28): after dark, in the snow, in the rain at any hour, and at
   // dawn - always the torch plate's own lantern, and never changed by your torch.
-  var lampM = !lit && scene ? scene.slice(9).match(/^(gate-.+)-(night|snow|day)\.webp$/) : null;
+  var lampM = !lit && scene ? scene.slice(9).match(/^(gate-.+|unthank-(?:street|yards|churchyard))-(night|snow|day)\.webp$/) : null;
   if (lampM && lampM[2] === "snow" && !(wxKind === "snow" && wxHour)) lampM = null;
   if (lampM && lampM[2] === "day" && wxLayer !== "rain" && hour !== "dawn" && hour !== "wet-dawn" && !(lastLow === 1 && !lastNight)) lampM = null;
-  var lampMap = lampM && typeof fogMasks !== "undefined" && fogMasks && fogMasks[lampM[1] + "-snowlight"] ? "/room-fog/" + lampM[1] + "-snowlight.webp?v=" + FOG_V : "";
-  var lampSrc = lampMap ? "/room-bg/" + lampM[1] + "-night-torch.webp?v=" + BG_V : "";
+  // UNTHANK'S TORCHES (rome, 2026-12-25) burn whenever a gate's lantern would show but in
+  // plain day: after dark, at dawn, and at both in the rain, the fog and the snow.
+  var lampsUp = !!wxHour || hour === "dawn" || hour === "wet-dawn" || (lastLow === 1 && !lastNight);
+  if (lampM && lampM[2] !== "night" && !lampsUp && lampM[1].slice(0, 5) !== "gate-") lampM = null;
+  // THE BLOOD MOON REDDENS THE DARK, NOT THE FIRELIGHT (rome, 2026-12-25: the churchyard's
+  // lit grass went pink and looked like some other picture). The ground the town's
+  // torches light is its night plate's own, through a map of that light.
+  var townPool = lampM && lampM[2] === "night" && hour === "blood" && typeof fogMasks !== "undefined" && fogMasks && fogMasks[lampM[1] + "-lamps"] ? "/room-fog/" + lampM[1] + "-lamps.webp?v=" + FOG_V : "";
+  var lampMap = townPool || (lampM && typeof fogMasks !== "undefined" && fogMasks && fogMasks[lampM[1] + "-snowlight"] ? "/room-fog/" + lampM[1] + "-snowlight.webp?v=" + FOG_V : "");
+  var lampSrc = lampMap ? "/room-bg/" + lampM[1] + (townPool ? "-night" : "-night-torch") + ".webp?v=" + BG_V : "";
+  // Flames the picture under them does not have lit are drawn off the torch plate (fxPrepare).
+  var fxLamps = lampMap && lampM[2] !== "night" && lampsUp ? lampM[1] : "";
   var put = function () {
     if (mine !== sceneSeq || viewMode !== "image") return;
     var newPicture = scene !== scenePainted, fade = newPicture ? fadeScene() : null;
@@ -16286,7 +16316,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
         if (mxd) mxd.setAttribute("values", fogMixValues(kd, fc));
         if (mobsEl.style) mobsEl.style.setProperty("--deadfog", mxd ? "url(#fogmixd)" : "");
       } else if (mobsEl.style) { mobsEl.style.setProperty("--mobfog", ""); mobsEl.style.setProperty("--deadfog", ""); }
-      mobsEl.className = lit || snowLight ? "t-night-torch" : mobHour ? "t-" + (wxHour && mobHour === wxKind ? (wxHour === "night" ? "night" : "wet-" + wxHour) : mobHour) : "";
+      mobsEl.className = lit || (snowLight && !snowTown) ? "t-night-torch" : mobHour ? "t-" + (wxHour && mobHour === wxKind ? (wxHour === "night" ? "night" : "wet-" + wxHour) : mobHour) : "";
       // ...and standing where this plate's ground actually is. Set every time,
       // never only when it differs: a line left over from the room behind you
       // would put the next room's animals wherever the last one's stood.
@@ -16309,6 +16339,9 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
     scenePainted = scene;
     // Where the lanterns are: the flames room-fx found in the night plate.
     var lampT = lampMap && typeof fxIndex !== "undefined" && fxIndex && fxIndex[lampM[1] + "-night"] ? fxIndex[lampM[1] + "-night"].t || [] : [];
+    // ...or in this one by day, where fewer burn: a town torch is not a lantern.
+    var lampOwn = lampT.length && lampM[2] !== "night" && !lampsUp && fxIndex[lampM[1] + "-" + lampM[2]];
+    if (lampOwn && lampOwn.t && lampOwn.t.length < lampT.length) lampT = lampOwn.t;
     var lampAt = lampT.map(function (q) {
       var r = 2 * LANTERN_REACH * (.012 + .13 * q[2]);
       return "radial-gradient(" + (r * 99300 / 1584).toFixed(2) + "% " + (r * 100).toFixed(2) + "% at " + (q[0] * 100).toFixed(2) + "% " + (q[1] * 100).toFixed(2)
@@ -16345,7 +16378,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
     if (typeof lampLightEl !== "undefined" && lampLightEl) {
       var lampIn = lampLightEl.firstChild;
       lampLightEl.className = lampT.length ? "on" : "";
-      lampLightEl.style.webkitMaskImage = lampLightEl.style.maskImage = lampAt.join(", ");
+      lampLightEl.style.webkitMaskImage = lampLightEl.style.maskImage = townPool ? "" : lampAt.join(", ");
       lampIn.style.backgroundImage = lampT.length ? "url(" + lampSrc + ")" : "";
       lampIn.style.webkitMaskImage = lampIn.style.maskImage = lampT.length ? "url(" + lampMap + ")" : "";
     }
@@ -16416,7 +16449,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // The mist, reflections, shadows and flames belong to the same picture.
   // Prepare their maps alongside the ground and sky, before any layer swaps.
   if (typeof sceneFx !== "undefined" && sceneFx.prepare) {
-    sceneFx.prepare(scene, tint, forThis(function (data) { preparedFx = data; loaded(true); }));
+    sceneFx.prepare(scene, tint, forThis(function (data) { preparedFx = data; loaded(true); }), fxLamps);
   } else loaded(true);
 }
 
@@ -16459,7 +16492,7 @@ var mistCanvas = document.getElementById("scene-mist");
 var mistCtx = mistCanvas && mistCanvas.getContext && mistCanvas.getContext("2d");
 var fxMist = false;
 var fxGl = null, fxProg = null, fxU = {}, fxIndex = null, fxIndexAsked = false;
-var fxName = "", fxEntry = null, fxFrame = null, fxStamp = 0, fxT = 0, fxReady = false, fxSeq = 0, fxDegraded = false;
+var fxName = "", fxKey = "", fxEntry = null, fxFrame = null, fxStamp = 0, fxT = 0, fxReady = false, fxSeq = 0, fxDegraded = false;
 var fxTex = {}, fxMobTex = {}, fxEmbers = [], fxDust = [];
 var FX_FLOOD = 0; // the water standing in the room, 0 (none) to 1: set from the room's depth (lastSea)
 var FX_FLOOD_NEXT = 0; // ...the depth of the room being painted, taken up when its picture goes up
@@ -16847,7 +16880,7 @@ function fxLoad(src, lost) { return new Promise(function (ok, no) {
 }); }
 // Preload without touching the currently visible animation. Even a failed or
 // obsolete request can only return data; paintScene owns the eventual swap.
-function fxPrepare(scene, tint, done) {
+function fxPrepare(scene, tint, done, lamps) {
   var parts = scene ? scene.split("/") : [];
   var name = parts[1] === "room-bg" && parts[2] ? parts[2].slice(0, parts[2].lastIndexOf(".")) : "";
   if (!name || stillness || viewMode !== "image" || (tint && !FX_UNDER_TINT[tint] && !FX_FLOOD_NEXT)) { done(null); return; }
@@ -16876,7 +16909,7 @@ function fxPrepare(scene, tint, done) {
     fxPrepare.index.then(function (ok) {
       if (waited) return; // this paint went on without effects; the index is there for the next
       clearTimeout(wait);
-      if (ok && fxIndex) fxPrepare(scene, tint, done); else done(null);
+      if (ok && fxIndex) fxPrepare(scene, tint, done, lamps); else done(null);
     });
     return;
   }
@@ -16889,17 +16922,26 @@ function fxPrepare(scene, tint, done) {
     depthName = fxIndex[base + "-night-torch"] ? base + "-night-torch" : fxIndex[base + "-snow"] ? base + "-snow" : "";
     if (depthName) entry = { borrowed: 1 };
   }
+  // TORCHES THIS PICTURE HAS UNLIT (Unthank's by day and in the snow, lit at dawn and
+  // after dark: 2026-12-25) are the torch plate's, flames and all, as the light
+  // laid round them is; and without a depth map of its own it takes that plate's.
+  var litBy = lamps && fxIndex[lamps + "-night-torch"], own = entry;
+  if (litBy && (litBy.t || []).length > ((own && own.t) || []).length) {
+    if (!own) depthName = lamps + "-night-torch";
+    entry = { t: litBy.t, snow: own && own.snow };
+  } else lamps = "";
   if (!entry) { done(null); return; }
   if (entry.snow && !entry.t && !fxSnowGlint && !FX_FLOOD_NEXT) { done(null); return; } // nothing to show on it right now
+  var key = name + (lamps ? " lamps" : ""), shown = lamps ? "/room-bg/" + lamps + "-night-torch.webp?v=" + BG_V : scene + "?v=" + BG_V;
   var cache = fxPrepare.cache || (fxPrepare.cache = new Map());
-  var cached = cache.get(name);
+  var cached = cache.get(key);
   if (cached) {
-    cache.delete(name); cache.set(name, cached);
+    cache.delete(key); cache.set(key, cached);
     done(cached);
     return;
   }
   var loads = fxPrepare.pending || (fxPrepare.pending = new Map());
-  var pending = loads.get(name);
+  var pending = loads.get(key);
   if (pending && !pending.lost) {
     // still wanted, so what it is waiting on is the last to be given up
     pending.want.forEach(function (u) { var e = readySceneImage.pending && readySceneImage.pending.get(u); if (e) e.turn = sceneTurn(); });
@@ -16908,16 +16950,16 @@ function fxPrepare(scene, tint, done) {
   }
   pending = [done];
   pending.want = [];
-  loads.set(name, pending);
+  loads.set(key, pending);
   var settled = false, timer = setTimeout(function () { finish(null); }, 15000);
   function finish(data) {
     if (settled) return;
     settled = true; clearTimeout(timer);
-    if (loads.get(name) === pending) {
-      loads.delete(name);
+    if (loads.get(key) === pending) {
+      loads.delete(key);
       // Only complete sets occupy the three slots. Retry a degraded fit next time.
       if (data && !data.degraded) {
-        cache.set(name, data);
+        cache.set(key, data);
         while (cache.size > 3) cache.delete(cache.keys().next().value);
       }
     }
@@ -16941,8 +16983,8 @@ function fxPrepare(scene, tint, done) {
   });
   // lost: one it cannot do without was given up, so the next to ask starts again
   var need = function (u) { pending.want.push(u); return fxLoad(u, function () { pending.lost = true; }); };
-  Promise.all([need(scene + "?v=" + BG_V), need("/room-fx/" + depthName + ".png?v=" + FX_V), ref])
-    .then(function (images) { finish({ name: name, entry: entry, images: images, degraded: !!(wantsRef && !images[2]) }); })
+  Promise.all([need(shown), need("/room-fx/" + depthName + ".png?v=" + FX_V), ref])
+    .then(function (images) { finish({ name: name, key: key, entry: entry, images: images, degraded: !!(wantsRef && !images[2]) }); })
     .catch(function () { finish(null); });
 }
 // Commit only prepared assets, synchronously with their room image. No network
@@ -16953,9 +16995,9 @@ function fxScene(scene, tint, prepared, cloud) {
   var name = prepared.name, entry = prepared.entry, im = prepared.images;
   // the same picture again keeps its water, unless it was fitted without its
   // fitting picture and that picture has come now
-  if (name === fxName && fxReady && !(fxDegraded && !prepared.degraded)) { fxGl.useProgram(fxProg); fxGl.uniform1f(fxU.glintOn, entry.snow && fxSnowGlint ? 1 : 0); fxGl.uniform1f(fxU.handOn, fxHandLit(entry) ? 1 : 0); fxRun(); return true; }
+  if (prepared.key === fxKey && name === fxName && fxReady && !(fxDegraded && !prepared.degraded)) { fxGl.useProgram(fxProg); fxGl.uniform1f(fxU.glintOn, entry.snow && fxSnowGlint ? 1 : 0); fxGl.uniform1f(fxU.handOn, fxHandLit(entry) ? 1 : 0); fxRun(); return true; }
   fxStop();
-  fxName = name; fxEntry = entry; fxDegraded = !!prepared.degraded;
+  fxName = name; fxKey = prepared.key; fxEntry = entry; fxDegraded = !!prepared.degraded;
   try {
     if (fxTex.plate) fxGl.deleteTexture(fxTex.plate);
     if (fxTex.depth) fxGl.deleteTexture(fxTex.depth);
@@ -16993,8 +17035,8 @@ function fxScene(scene, tint, prepared, cloud) {
     fxGl.uniform1f(fxU.flickOn, t.length ? 1 : 0); fxGl.uniform1f(fxU.wetOn, entry.w ? 1 : 0);
     // Mist in the halls underground; not at the doors, which are out of doors,
     // and not in the gatehouse, which has a fire going and a roof on - nor in
-    // Unthank's alehouse and bakehouse, which have the same.
-    fxMist = !!(t.length && !/^(gate|alehouse|bakehouse)/.test(name));
+    // Unthank's houses, which have the same, nor out in its streets.
+    fxMist = !!(t.length && !/^(gate|alehouse|bakehouse|workshop|unthank|lamplighters|shared-house)/.test(name));
     fxGl.uniform1f(fxU.mistOn, fxMist ? 1 : 0);
     fxGl.uniform1f(fxU.handOn, fxHandLit(entry) ? 1 : 0);
     fxGl.uniform1f(fxU.glintOn, entry.snow && fxSnowGlint ? 1 : 0);

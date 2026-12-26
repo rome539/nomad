@@ -1106,6 +1106,10 @@ export const NORTH_LOOKS: Record<string, Record<string, string>> = {
     "skittle alley|alley|skittles|fish|barrels|pump":
       "It is as flat as water. The stones were cut with a gate on the back, the brewer says, though one would have to lift the alley to see; and they came down the hill on a cart, at night, a very long time ago. There are nine pins in a box. The front one has been given a face, and a hat.",
   },
+  "the-church-walk": {
+    "wall|chimney|flint|flints":
+      "The warm stretch is cleaner than the rest of it, from the backs of coats. At about the height of a hand there are small things pushed in between the flints and left: a button, a bean, a ring of plaited hair. Nobody takes them out. You would have to know whose they were.",
+  },
   "unthank-churchyard": {
     "stones|stone|graves|grave|church|bell":
       "There is a name on each of them, and that is all, not a verse or an angel. At the newer end some have only the one name, or a first name, or a description. RED-HAIRED, FROM THE WEST. On that stone there is a space left above, smoothed and ready.",
@@ -1269,6 +1273,103 @@ export const NORTH_LOOKS: Record<string, Record<string, string>> = {
   "the-rush-slack": {
     "stones|flat stones|bloodwort|pools|rushes|pool":
       "There are seven. They have been put down by a person who wanted to reach something, and each is a little smaller than the one before. The bloodwort stands at the far side with its red stems in the water. By the seventh stone the peat has a long smooth dint in it.",
+  },
+  // the ways across (2026-12-25, mig 449)
+  "the-goat-lawn": {
+    "stone|top|hooves|grass":
+      "It is the only thing here to stand on, and they have all wanted it. The turf is torn on every side where one has gone off backwards. There is a tuft of brown hair stuck in a crack, and a tuft of white in the crack below.",
+  },
+  "the-furze-gaps": {
+    "rag|rags|clumps|gorse":
+      "It is a strip off a shirt, tied in a bow. The next is off the same shirt, and so is the one after. By the last of them it is down to the cuff, with a button on it.",
+  },
+  "the-pony-ring": {
+    "ring|turf|middle|post":
+      "Every print in it goes the same way round. They are small, unshod, one inside another, and there is only the one pair of boots, which stand in the middle and turn about on the spot until they have made a dish.",
+  },
+  "the-old-bounds": {
+    "stones|stone|letter|letters":
+      "U on the one face, and H on the other. The H has been cut over something older, and the old letter has been left showing in the bottom of the cut by a mason who would do as he was told, and no more.",
+  },
+  "the-plank-way": {
+    "doors|door|planks|keyhole|number":
+      "The number is a 4, in brass, and someone has kept it bright. A letter-flap has been nailed shut on the next. On the one after that, low down, are the marks where a dog asked to be let in.",
+  },
+  "the-tussocks": {
+    "tussocks|tussock|tops|roots":
+      "They are warm-coloured inside, dry as a nest, and lined with chewed grass. Each has been turned round in a great many times. There is a flea in this one, which is pleased to see you.",
+  },
+  "the-swept-stone": {
+    "stone|crack|black|broom|rings":
+      "It was somebody's hearth. In the front edge two dips are worn, a little apart, where a person's heels went, and beside those two more, closer together, that never got as deep.",
+  },
+  "the-low-swell": {
+    "top|line|drove|bank":
+      "Someone has lain up here on their front, and often. There is a place for each elbow. It has a good view of the drove and none at all of the bank, so they knew which way it would be coming.",
+  },
+  "the-bee-bank": {
+    "holes|hole|collar|crumbs|bank":
+      "They are as round as if a pencil had been pushed in. Most are stopped with clay, smoothed off level. In front of one that is not, a petal has been folded small and left while the owner went back for another.",
+  },
+  "the-three-trods": {
+    "stick|arms|arm|points":
+      "There is writing after all, on the backs. HOME, says one. HOME, says the next. The third says NOT YET, and that is the one that has been leaned on.",
+  },
+  "the-dropped-stones": {
+    "stones|stone|line":
+      "There are pale squares on the grass beside the biggest, where each lay before it was turned. Under one a coin was found, once: the round print of it is still in the clay. All the rest were turned after that.",
+  },
+  "the-heel-notch": {
+    "notch|slide|trough|bank":
+      "A row of toe-holes goes up beside it, cut with a spade, for whoever was sensible. The toe-holes are full of grass.",
+  },
+  "the-walls-back": {
+    "slab|step|way|wall":
+      "It has been lifted by the same corner every time, and the corner is as smooth as soap. On the hidden side are scratches in bundles: how many went through, going up, and how many coming down. The two do not agree.",
+  },
+  "the-hay-shelf": {
+    "stones|loaves|pile|grass":
+      "A wooden rake has been built into the pile, between two courses, with its teeth out. It was not lost there. It has been put away, by somebody who meant to know where to find it.",
+  },
+  "the-steep-grass": {
+    "stone|stones|corner|path":
+      "The top one has a back to it, and a flat place to put something down. Cut in the flat is: 1 PIPE. On the stone below: 2 PIPES. There are seven corners.",
+  },
+  "the-lone-gatepost": {
+    "gatepost|post|groove|holes|chain":
+      "The groove is deep. It takes years to wear stone like that, opening and shutting twice a day. Somebody has hung a wreath of dry grass over the top, and there are the rotted rims of a great many others round the foot.",
+  },
+  "the-cut-dune": {
+    "boards|board|sand|stripes|roots":
+      "They are the bottom boards of a boat, and still have their paint. Behind one is a row of small dry caves, dug by hand, with a shell set at the mouth of each. It would have been somewhere to put a child while you dug.",
+  },
+  "the-marram-hollow": {
+    "bunches|bunch|knot|knots|marram":
+      "The knots begin badly and improve. By the twentieth they are quite good. The last is left half made, with the ends sticking out, as you would leave it if somebody had called your name.",
+  },
+  "the-buckthorn": {
+    "berries|bushes|thorn|sleeves|ends":
+      "There is thread on the thorns at the height of a shoulder: blue, brown, blue, a great deal of brown, one of yellow silk. The birds have had all of the berries from the top, and none from the bottom.",
+  },
+  "the-old-tideline": {
+    "post|nail|weed|cork|line":
+      "The nail is at the height of a chest. A year is cut beside it, too old to read all of, and three initials. Somebody came back and cut a fish over them, swimming, with a hat on.",
+  },
+  "the-ling-trod": {
+    "roots|root|rungs|edges|hem":
+      "They have been stepped on in the same places by something with a much shorter stride than yours. Try as you will, your foot comes down between them.",
+  },
+  "the-cone-ground": {
+    "cones|cone|path":
+      "Someone has been back to do it again. The old ones have rotted to a brown ring, and a new one has been set exactly in the middle of each. Here and there one is missing, and a scale or two shows who had it.",
+  },
+  "the-slant-path": {
+    "sods|sod|wall|edges":
+      "The wall is grown together now and has daisies on it. In one place it has been broken through from the inside, all at once, by something heavy, sitting down.",
+  },
+  "the-foot-of-the-down": {
+    "heap|flints|hub|bucket|ball":
+      "The bucket has been here longest. The hub went into it, and the ball went into the hub, and all three on different days. You could try all your life and not do that on purpose.",
   },
   "the-far-common": {
     "gorse|stillness|leg":
