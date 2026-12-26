@@ -2954,12 +2954,13 @@ try {
   });
   check('a room whose words see Goodleave on its hill has the picture with the town in it (2026-12-23)', () => {
     const on = (r) => terrainOf(r, '', 'north');
-    for (const r of ['the-ramp-turn', 'the-townward-stones', 'the-ramp-road', 'the-downs-fork']) assert.equal(on(r), 'goodleave-far-road', r);
-    for (const r of ['the-tent-rings', 'the-hare-down', 'the-north-slope', 'the-north-path', 'the-pale-ridge']) {
+    for (const r of ['the-ramp-turn', 'the-townward-stones', 'the-ramp-road', 'the-downs-fork', ...'downs-road windy-mile yew-stump upper-step walkers-fork worn-ramp armys-turn wheelless-cart flint-heap'.split(' ').map((w) => 'the-' + w)]) assert.equal(on(r), 'goodleave-far-road', r);
+    for (const r of ['the-tent-rings', 'the-hare-down', 'the-north-slope', 'the-north-path', 'the-pale-ridge', ...'foot-of-the-down slant-path armys-corner flint-track mule-graves supply-halt trampled-down cook-pits armys-wait deep-ruts rutted-edge buried-flagstones thyme-bank track-side dew-pan hills-skirt chalk-scar wind-bent-thorn worn-turf lark-ground grass-terraces butterfly-bank broken-chalk mound-side hare-forms white-path crossing-paths barrow-path'.split(' ').map((w) => 'the-' + w)]) {
       assert.equal(on(r), 'goodleave-far-downs', r);
-      assert.equal(northSound(northPlace({ id: r, region: 'north' }), { rain: 0, windUp: false, snow: false, mud: false, seaUp: false, runUp: false, hour: 'day' }).ground, 'grass', r + ' still steps on turf');
+      assert.equal(northSound(northPlace({ id: r, region: 'north' }), { rain: 0, windUp: false, snow: false, mud: false, seaUp: false, runUp: false, hour: 'day' }).ground, r === 'the-flint-track' ? 'scree' : 'grass', r + ' still steps on its own ground');
     }
-    assert.deepEqual([on('the-white-road'), on('the-far-side')], ['chalk-road', 'downs'], 'and one that does not keeps the plain one');
+    for (const r of ['the-white-road', 'the-shallow-cutting', 'the-last-rise']) assert.equal(on(r), 'chalk-road', r);
+    for (const r of ['the-far-side', 'the-hind-lawn', 'the-blind-combe', 'the-quiet-hollow', 'the-downs-top', 'the-downs-pond', 'the-long-view']) assert.equal(on(r), 'downs', r + ' cannot see it');
   });
   check('the forest, the lake, the quarry and the mine sound and read as what they are, not as open road (2026-12-22)', () => {
     const wx = { rain: 2, windUp: true, snow: false, mud: false, seaUp: false, runUp: false, hour: 'day' };

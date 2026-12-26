@@ -10293,7 +10293,7 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["hunting-lodge", /^the-(kennel-yard|hounds-graves)$/], // out of doors; the two rooms under its roof have a picture each
   ["lodge-hall", /^the-(hunting-lodge)$/],
   ["hounds-beds", /^the-(hounds-beds)$/],
-  ["downs", /^the-(hills-skirt|chalk-scar|wind-bent-thorn|worn-turf|lark-ground|cropped-bowl|grass-terraces|butterfly-bank|broken-chalk|mound-side|hare-forms|open-down|long-view|white-path|cowslip-slope|crossing-paths|blind-combe|barrow-path|rutted-edge|stance-bank|short-cut|ring-ditch|sunning-stones|grass-sea|lower-slope|combe-floor|combe-mouth|mound-foot|yellow-turf|quaking-grass|far-side|pony-ground|pony-path|chalk-pool|trampled-edge|burnet-slope|graves-edge|standing-flint|middle-down|dust-bath|bare-prints|stubbed-thorns|buzzards-post|dry-dip|west-slope|stone-litter|narrow-shelf|harrow-marks|old-field-lines|long-grass|quiet-hollow|last-thistles|slopes-end|bald-turf|low-thorns|rabbit-banks|warren|nibbled-green|lower-warren|loose-burrows|sand-scrape)$/],
+  ["downs", /^the-(cropped-bowl|open-down|long-view|cowslip-slope|blind-combe|stance-bank|short-cut|ring-ditch|sunning-stones|grass-sea|lower-slope|combe-floor|combe-mouth|mound-foot|yellow-turf|quaking-grass|far-side|pony-ground|pony-path|chalk-pool|trampled-edge|burnet-slope|graves-edge|standing-flint|middle-down|dust-bath|bare-prints|stubbed-thorns|buzzards-post|dry-dip|west-slope|stone-litter|narrow-shelf|harrow-marks|old-field-lines|long-grass|quiet-hollow|last-thistles|slopes-end|bald-turf|low-thorns|rabbit-banks|warren|nibbled-green|lower-warren|loose-burrows|sand-scrape)$/],
   ["barrow", /^the-(lone-mound|long-mound|ringed-mound|sunk-mound|twice-dug-mound)$/],
   ["hounds-lair", /^(the-(bone-litter|flattened-grass|hound-paths|chewed-thorn|scratched-bank|marked-stone|clean-bones|whelping-hole|dams-shelf|pups-ground|loose-chalk|raw-earth)|under-the-bank)$/],
   ["fields", /^the-(turnip-patch|kitchen-rows|stubble|straw-mans-field|oat-field|other-straw-man|cabbage-rows|pear-trees)$/],
@@ -10324,10 +10324,10 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["fallen-bridge", /^the-(west-abutment|fallen-bridge|east-abutment)$/],
   ["road-oaks", /^the-(elder-road|buried-kerb|root-lifted-stones|last-of-the-trees|sheltered-hollow)$/],
   ["road-hedges", /^the-(levels-lane)$/],
-  // the road and the downs again, where the words say Goodleave can be seen on its hill: a picture each with the town far off in it
-  ["goodleave-far-road", /^the-(ramp-turn|townward-stones|ramp-road|downs-fork)$/],
-  ["goodleave-far-downs", /^the-(tent-rings|hare-down|north-slope|north-path|pale-ridge)$/],
-  ["chalk-road", /^the-(first-chalk|white-road|shallow-cutting|step-in-the-road|upper-step|downs-road|windy-mile|yew-stump|walkers-fork|wheelless-cart|armys-turn|flint-heap|last-rise|worn-ramp)$/],
+  // the road and the downs again, wherever Goodleave can be seen on its hill: every open room round it but the hollows, the top of the high downs and the far side (2026-12-25)
+  ["goodleave-far-road", /^the-(ramp-turn|townward-stones|ramp-road|downs-fork|downs-road|windy-mile|yew-stump|upper-step|walkers-fork|worn-ramp|armys-turn|wheelless-cart|flint-heap)$/],
+  ["goodleave-far-downs", /^the-(tent-rings|hare-down|north-slope|north-path|pale-ridge|foot-of-the-down|slant-path|armys-corner|flint-track|mule-graves|supply-halt|trampled-down|cook-pits|armys-wait|deep-ruts|rutted-edge|buried-flagstones|thyme-bank|track-side|dew-pan|hills-skirt|chalk-scar|wind-bent-thorn|worn-turf|lark-ground|grass-terraces|butterfly-bank|broken-chalk|mound-side|hare-forms|white-path|crossing-paths|barrow-path)$/],
+  ["chalk-road", /^the-(first-chalk|white-road|shallow-cutting|step-in-the-road|last-rise)$/],
   ["unthank-street", /^(the-(west-bar|east-bar|west-street|shut-shops|town-green|drove-corner|east-street|newer-houses)|unthank-gatehouse)$/],
   ["unthank-churchyard", /^(the-(named-graves)|unthank-churchyard)$/],
   ["alehouse", /^the-(alehouse)$/],
@@ -10342,7 +10342,7 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["shore-road", /^the-(low-rise|levels-end|gull-stones)$/],
   ["reed", /^the-(reed-bank)$/],
   ["levels", /^the-(levels-bank|wet-steps|sedge-turn|middle-levels|boar-wallow|vole-banks|willow-stubs|soft-ground|levels-pool|otter-slide|river-edge|wath|wath-landing|flood-fence|silted-ditch|levels-corner|white-tufts|duckboards|hound-ground|salt-line|reed-ditch|heath-pool|rush-slack|soft-moss|low-corner|rushy-bottom|cross-bank|plank-way)$/],
-  ["downs", /^the-(picket-road|deep-ruts|dropped-shot|armys-wait|cook-pits|trampled-down|supply-halt|mule-graves|flint-track|armys-corner|buried-flagstones|thyme-bank|hind-lawn|dew-pan|track-side|old-mound|downs-top|sky-edge|downs-pond|cut-figure|figures-foot|wind-corner|loose-flints|cairn-track|worn-bank|drovers-halt|elbow|bell-wethers-grave|thorn-elbow|broad-drove|cropped-ground|upper-elbow|stone-row|turned-drove|harebell-bank|slant-path|foot-of-the-down)$/],
+  ["downs", /^the-(picket-road|dropped-shot|hind-lawn|old-mound|downs-top|sky-edge|downs-pond|cut-figure|figures-foot|wind-corner|loose-flints|cairn-track|worn-bank|drovers-halt|elbow|bell-wethers-grave|thorn-elbow|broad-drove|cropped-ground|upper-elbow|stone-row|turned-drove|harebell-bank)$/],
   ["heath", /^the-(long-dyke|cut-turf|dyke-gap|ling-bank|dyke-head|ling-edge|burnt-ling|honey-stand|heath-hollow|turf-seat|white-sand|dry-pan|heath-foot|back-of-the-dunes|slack-path|marram-corner|blown-fence|sand-shoulder|buried-boat|last-dune|broom-slope|whin-bank|gorse-walk|sand-ruts|far-bank|shore-fork|sanded-road|salt-wind|drifted-paving|half-buried-kerb|southward-turn|sandy-spring|heath-turn|heath-climb|heath-corner|ling-road|hives-turn|heath-rejoining|furze-gaps|cut-dune|marram-hollow|buckthorn|ling-trod|cone-ground)$/],
   ["common", /^the-(turbary|black-cuts)$/],
   ["fold", /^the-(empty-fold)$/],
