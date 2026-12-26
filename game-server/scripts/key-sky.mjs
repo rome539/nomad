@@ -12,8 +12,62 @@ const FRINGE = 30;     // compression fringe
 const RIM = 3;         // how far below the land a skyline's pink is taken off
 const SKY_ROW = 0.05;  // the share of a row that makes it still sky, not a window
 
-export function keySky(data, w, h) {
+// A GROUND WITH NOTHING PINK ON IT (the reeds): any pink left anywhere is sky seen
+// through a gap, so how much sky is mixed into each pixel is worked out and taken
+// back out. More than half sky is a hole; less keeps the colour of the stem.
+const STEM = 0.88;     // a stem's lesser of red and blue, against its green, at most
+export function takePinkOut(data, w, h) {
+  let cut = 0;
+  for (let p = 0; p < w * h * 4; p += 4) {
+    if (!data[p + 3]) continue;
+    const r = data[p], g = data[p + 1], b = data[p + 2];
+    const sky = (Math.min(r, b) - STEM * g) / 250;
+    if (sky <= 0.012) continue;
+    if (sky > 0.5) { data[p] = data[p + 1] = data[p + 2] = data[p + 3] = 0; cut++; continue; }
+    // held at 255: the tool hands this a plain buffer, where 256 comes round to black
+    data[p] = Math.min(255, Math.max(0, (r - 250 * sky) / (1 - sky)));
+    data[p + 1] = Math.min(255, g / (1 - sky));
+    data[p + 2] = Math.min(255, Math.max(0, (b - 250 * sky) / (1 - sky)));
+  }
+  return cut;
+}
+
+// ...and the red the sky leaves on the stems beside it, after the cut: within a few
+// pixels of a hole, a rose-brown goes back to the reeds' own tan, no lighter. Lit
+// orange has almost no blue in it, so torchlight on a stem is never taken for it.
+const BESIDE = 14;
+function takeRoseOut(data, w, h) {
+  const n = w * h, near = new Uint8Array(n);
+  for (const [step, len, lines] of [[1, w, h], [w, h, w]]) {
+    const seen = step === 1 ? null : near.slice();
+    for (let l = 0; l < lines; l++) {
+      const from = step === 1 ? l * w : l;
+      for (const dir of [1, -1]) {
+        let since = BESIDE + 1;
+        for (let k = 0; k < len; k++) {
+          const i = from + step * (dir === 1 ? k : len - 1 - k);
+          since = (seen ? seen[i] : !data[i * 4 + 3]) ? 0 : since + 1;
+          if (since <= BESIDE) near[i] = 1;
+        }
+      }
+    }
+  }
+  // Farther off, down to the lowest gap, only what is plainly rose.
+  let low = n - 1;
+  while (low >= 0 && data[low * 4 + 3]) low--;
+  for (let i = 0; i < n; i++) {
+    const p = i * 4;
+    if (!data[p + 3] || (!near[i] && i > low)) continue;
+    const r = data[p], g = data[p + 1], b = data[p + 2];
+    if (r <= (near[i] ? 1.12 : 1.2) * g || b <= (near[i] ? 0.7 : 0.78) * g) continue;
+    const tan = Math.min(0.3 * r + 0.59 * g + 0.11 * b, g * 1.1);
+    data[p] = Math.min(255, 1.12 * tan); data[p + 1] = Math.min(255, tan); data[p + 2] = 0.7 * tan;
+  }
+}
+
+export function keySky(data, w, h, noPink = false) {
   const n = w * h;
+  const first = noPink ? takePinkOut(data, w, h) : 0;
   const spill = new Int16Array(n);
   for (let i = 0; i < n; i++) {
     const p = i * 4;
@@ -36,7 +90,7 @@ export function keySky(data, w, h) {
       if (j >= 0 && j < n && !gone[j] && spill[j] > FRINGE) { gone[j] = 1; stack.push(j); }
     }
   }
-  let cut = 0;
+  let cut = first;
   const near = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     if (!gone[i]) continue;
@@ -53,5 +107,6 @@ export function keySky(data, w, h) {
       data[p + 2] = Math.max(0, data[p + 2] - spill[i]);
     }
   }
+  if (noPink) takeRoseOut(data, w, h);
   return cut;
 }

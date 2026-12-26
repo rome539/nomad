@@ -1,5 +1,5 @@
-// A SPARE PUT INTO ITS TWIN (rome, 2026-12-26). What is taken to the vice comes back a part of the
-// way for each mend (zone-data MEND_GAIN). A second one of the same piece mends the first whole,
+// A SPARE PUT INTO ITS TWIN (rome, 2026-12-26). A mend at the vice is paid for in stuff, by the
+// wear (zone-data repairCost). A second one of the same piece mends the first whole for nothing,
 // anywhere, and is gone. That is what a spare is for, and what its weight on your back buys.
 //
 //   out in the world   the spare has to be in the pack

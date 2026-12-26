@@ -896,9 +896,10 @@ export const CRUDE_FILL_MAX = 0.45;   // careful hand: nearly half
 // a rare broke into 4 and cost 3 to forge, so any rare became any other rare).
 // Legendary one step past epic (B31): it had no row and fell back to a common's 1.
 export const SALVAGE_YIELD: Record<string, number> = { common: 1, uncommon: 1, rare: 2, epic: 4, legendary: 5 };
-// ...and how far one mend brings a piece back, out of 100 (rome, 2026-12-26). It was all the way,
-// for the stuff one broken spare gives, so nobody had a use for two of a thing (spares.ts).
-export const MEND_GAIN = 35;
+// A MEND BRINGS A PIECE BACK WHOLE, AND THE PRICE GOES BY THE WEAR (rome, 2026-12-26). A piece
+// worn to nothing costs MEND_WORST times its rarity's price, one near sound a third of that or
+// less, and never under one. (It was a flat price for 35 out of 100, taken again and again.)
+export const MEND_WORST = 3;
 export const REPAIR_COST: Record<string, number> = { common: 1, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
 // WHAT THE VICE GIVES BACK, AND WHAT THE MEND TAKES (rome, 2026-10-19). Every
 // piece used to break down into scrap iron and be mended with it, whatever it
@@ -944,15 +945,24 @@ export function salvageYield(itemId: string, rarity: string): { id: string; n: n
   if (own !== SCRAP_ID && IRON_FITTINGS.has(itemId)) out.push({ id: SCRAP_ID, n: 1 });
   return out;
 }
-// What a mend spends: its own stuff by rarity, plus the iron.
-export function repairCost(itemId: string, rarity: string): { id: string; n: number }[] {
+// What a mend spends: its own stuff by rarity and by how worn it is, plus the iron.
+export function repairCost(itemId: string, rarity: string, condition: number): { id: string; n: number }[] {
   // Stone gives nothing to the vice, but a gravestone shield or a throwing
   // shard has always been mendable in scrap (only the hammerstone is refused,
   // THROW_TOUGH) and that is left exactly as it was.
   const own = MATERIAL_SALVAGE[materialOf(itemId)] ?? SCRAP_ID;
-  const out = [{ id: own, n: REPAIR_COST[rarity] ?? 1 }];
-  if (own !== SCRAP_ID && IRON_FITTINGS.has(itemId)) out.push({ id: SCRAP_ID, n: 1 });
+  const wear = Math.max(0, 100 - Math.round(condition)), by = (n: number): number => Math.max(1, Math.ceil(n * MEND_WORST * wear / 100));
+  const out = [{ id: own, n: by(REPAIR_COST[rarity] ?? 1) }];
+  if (own !== SCRAP_ID && IRON_FITTINGS.has(itemId)) out.push({ id: SCRAP_ID, n: by(1) });
   return out;
+}
+// ...AND SHORT OF THE WHOLE PRICE, AS MUCH OF THE MEND AS WHAT THERE IS PAYS FOR (rome, 2026-12-26),
+// at the same rate, so a mend in parts is never the cheaper way. `to` is where it leaves the piece:
+// where it was, if there is not enough for any of it.
+export function mendFor(itemId: string, rarity: string, condition: number, have: (id: string) => number): { to: number; cost: { id: string; n: number }[] } {
+  const at = Math.round(condition), whole = repairCost(itemId, rarity, at), worst = repairCost(itemId, rarity, 0);
+  const gain = Math.min(100 - at, ...whole.map((o, i) => have(o.id) >= o.n ? 100 - at : Math.floor(have(o.id) * 100 / worst[i].n)));
+  return { to: at + gain, cost: gain > 0 ? repairCost(itemId, rarity, 100 - gain) : [] };
 }
 // THE FORGE BY THE SAME RULE (rome, 2026-10-19). A recipe's iron column was
 // the whole price of every piece, so a hide cloak or a quarterstaff was beaten

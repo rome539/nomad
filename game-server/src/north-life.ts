@@ -14,6 +14,7 @@ type Group = { min: number; max: number; lone: number; near?: number };
 export const NORTH_ROAMERS = new Set([
   "mountain-hare", "roe-deer", "rat", "red-hind", "feral-goat", "wild-boar", "water-vole", "oystercatcher",
   "grey-wolf", "hill-fox", "tawny-owl", "gaze-hound", "masterless-dog", "scarp-raven", "carrion-vulture", "marsh-hound", "otter", "fen-viper",
+  "lynx", "ptarmigan", "stone-adder", "wood-stag", // the outer lands' (put down 2026-12-26 and left off this list till now)
   ...PLACES_ROAMERS, // the hunting forest and the downs (places-life.ts)
 ]);
 export const NORTH_GROUPS = new Map<string, Group>([
@@ -26,6 +27,7 @@ export const NORTH_GROUPS = new Map<string, Group>([
   ["masterless-dog", { min: 4, max: 4, lone: 0 }],  // one pack
   ["marsh-hound", { min: 2, max: 2, lone: 0 }],     // a pair
   ["scarp-raven", { min: 2, max: 2, lone: 0 }],     // two pairs
+  ["ptarmigan", { min: 3, max: 6, lone: 0.15 }],    // coveys on the climbs, as on the mountain
   ...PLACES_GROUPS,
 ]);
 
@@ -51,6 +53,10 @@ export const NORTH_SETTLES = new Map<string, string[]>([
   ["marsh-hound", ["wet", "reed", "earth", "dune"]],
   ["otter", ["water"]],
   ["fen-viper", ["wet", "reed", "dune"]],
+  ["lynx", ["birch", "fell"]],
+  ["ptarmigan", ["heath", "green"]],
+  ["stone-adder", ["crag", "heath"]],
+  ["wood-stag", ["birch"]],
   ...PLACES_SETTLES,
 ]);
 const NORTH_ROOMS = new Set(Object.values(NORTH_GROUND).flat());

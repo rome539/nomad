@@ -45,7 +45,9 @@ const src = srcArg.startsWith("~") ? path.join(process.env.HOME, srcArg.slice(1)
 if (!fs.existsSync(src)) { console.error("no such source: " + src); process.exit(2); }
 
 const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-const cut = keySky(data, info.width, info.height);
+// Grounds with no flower on them: every trace of pink is sky (takePinkOut).
+const NO_PINK = /^reed-(day|night|night-torch)$/;
+const cut = keySky(data, info.width, info.height, NO_PINK.test(name));
 const total = info.width * info.height;
 const pct = (100 * cut) / total;
 console.log(`${name}  ${info.width}x${info.height}  sky ${pct.toFixed(1)}%`);

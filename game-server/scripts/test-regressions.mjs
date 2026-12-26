@@ -2324,6 +2324,26 @@ try {
     assert.match(table, /"wood-osier": \{ col: \[\.173, \.176, \.208\], hz: \.49, clamp: 1 \}/, 'the osier carr: its pool\'s colour, and the water stands round the willow stools, never up them');
     assert.match(table, /"sunken": \{ water: \[0\.37, 0\.75\], hz: \.58, clamp: 1 \}/, 'the sunken wood: its puddles\' colour, and the water stops at the foot of the earth bank');
   });
+  check('water in the reeds follows a line set by hand along their feet, not the depth map (2026-12-26)', () => {
+    const pub = readFileSync(join(root, 'public.ts'), 'utf8');
+    const at = pub.indexOf('var FLOOD_GROUND = {'), table = pub.slice(at, pub.indexOf('\n};', at));
+    const m = /\n  "reed": \{ hz: ([\d.]+), feet: \[([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+)\] \}/.exec(table);
+    assert.ok(m, 'the reeds have their line');
+    const [hz, mid, back, slope, half] = m.slice(1).map(Number), foot = (x) => back + Math.max(Math.abs(x - mid) - half, 0) * slope;
+    assert.ok(hz < back, 'the back reeds stand below the horizon');
+    assert.ok(foot(.02) > .85 && foot(.98) > .85 && foot(.02) < 1, 'the nearest reeds stand low in the picture');
+    assert.match(pub, /if \(floodFeet\.y > 0\.\)[^\n]*yp = max\(yf, v\.y\); \}/, 'the line is what the water is measured from');
+    assert.match(pub, /fxTex\.feet = hg && hg\.feet \|\| null/, 'and every other ground clears it');
+  });
+  check('water is fitted to a picture only once there is water in it (2026-12-26)', () => {
+    const pub = readFileSync(join(root, 'public.ts'), 'utf8');
+    const scene = pub.slice(pub.indexOf('function fxScene('), pub.indexOf('function fxStop('));
+    assert.ok(!/fxSnapDepth\(|fxFloorLut\(/.test(scene), 'a dry picture going up does none of it');
+    assert.match(scene, /fxTex\.snap = null;[^]*fxTex\.fit = \{ name: name/, 'and lets the last room\'s go');
+    const draw = pub.slice(pub.indexOf('function fxDraw('), pub.indexOf('fxWade(box);'));
+    assert.match(draw, /if \(FX_FLOOD > 0 && fxTex\.fit\) \{ try \{ fxFloodFit\(\);/, 'the first wet frame does, before the water is drawn');
+    assert.ok(!/floodWedge/.test(pub), 'the old reed wedge is gone');
+  });
   check('the Black Fen floods in the colour of its own black water (2026-12-11)', () => {
     const pub = readFileSync(join(root, 'public.ts'), 'utf8');
     const at = pub.indexOf('var FLOOD_GROUND = {');
@@ -8502,6 +8522,28 @@ try {
   });
 
   // THE NORTH ROAD'S ANIMALS AND UNTHANK'S PEOPLE (2026-12-22).
+  check('a mend brings a piece back whole, and costs by how worn it is (2026-12-26)', () => {
+    const n = (r, cond) => northData.repairCost('longsword', r, cond)[0].n;
+    assert.deepEqual([90, 60, 30, 1].map((c) => n('common', c)), [1, 2, 3, 3]);
+    assert.deepEqual([95, 90, 50, 1].map((c) => n('legendary', c)), [1, 2, 6, 12], 'near sound is cheap, near gone is dear');
+    for (const r of ['common', 'uncommon', 'rare', 'epic', 'legendary']) for (let c = 1; c < 99; c++) assert.ok(n(r, c) >= n(r, c + 1) && n(r, c + 1) >= 1, r + ' at ' + c);
+    const shod = northData.repairCost('hobnailed-boots', 'common', 90);
+    assert.equal(shod.length, 2, 'iron in it takes scrap besides'); assert.ok(northData.repairCost('hobnailed-boots', 'common', 5)[1].n > shod[1].n);
+    const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
+    assert.equal(g.match(/mendFor\(t(?:mpl)?\.id, t(?:mpl)?\.rarity, c(?:arried)?\.condition, /g).length, 2, 'the window and the vice reckon it alike');
+    // short of the price, as much of the mend as there is stuff for, and never cheaper than all at once
+    const pay = (id, r, cond, have) => northData.mendFor(id, r, cond, (s) => have[s] ?? 0);
+    assert.deepEqual(pay('longsword', 'common', 5, { 'scrap-iron': 1 }), { to: 38, cost: [{ id: 'scrap-iron', n: 1 }] });
+    assert.deepEqual(pay('longsword', 'common', 5, {}), { to: 5, cost: [] }, 'nothing buys nothing');
+    assert.deepEqual(pay('hobnailed-boots', 'common', 5, { 'leather-offcuts': 9 }).cost, [], 'no iron, no mend');
+    const boots = pay('hobnailed-boots', 'common', 5, { 'leather-offcuts': 9, 'scrap-iron': 1 });
+    assert.deepEqual([boots.to, boots.cost.map((o) => o.n)], [38, [1, 1]], 'only as far as the shorter of the two, and paid for that far');
+    for (const r of ['common', 'rare', 'epic', 'legendary']) for (let c = 0; c < 100; c++) for (let h = 1; h < n(r, c); h++) {
+      const p = pay('longsword', r, c, { 'scrap-iron': h });
+      assert.ok(p.to > c && p.to < 100 && p.cost[0].n <= h && p.cost[0].n + n(r, p.to) >= n(r, c), `${r} ${c} with ${h}`);
+    }
+  });
+
   check('the north road is a living region: every line that roams there has ground of its own, off Unthank, the graves and the paving (2026-12-22)', () => {
     const north = [...GROUND_OF].filter(([r]) => northLife.northKinds('rat', r)).map(([r]) => r);
     assert.ok(north.length > 250, 'the north is read: ' + north.length);
@@ -8518,6 +8560,10 @@ try {
       }
     }
     for (const [line] of northLife.NORTH_GROUPS) assert.ok(northLife.NORTH_ROAMERS.has(line), line);
+    // The outer lands' lynx, ptarmigan, stone adders and stags were put down and left off the list, so none ever moved house (2026-12-26).
+    for (const line of ['lynx', 'ptarmigan', 'stone-adder', 'wood-stag']) assert.equal(roamsIn(line, 'north'), 'north', line + ' moves house in the north too');
+    assert.ok(northLife.NORTH_GROUPS.has('ptarmigan'), 'the ptarmigan live in coveys');
+    for (const [r, l] of [['the-lynx-log', 'lynx'], ['the-overhung-ledge', 'lynx'], ['the-bilberry-slope', 'ptarmigan'], ['the-steep-turf', 'ptarmigan'], ['the-rock-ribs', 'stone-adder'], ['the-stags-rub', 'wood-stag']]) assert.ok(settlesOn(l, r), l + ' lives at ' + r);
     assert.ok(!SETTLES_ON.get('grey-wolf').includes('heath'), 'the wood keeps its own list: its wolves den on no heath');
     assert.equal(northData.roamsDens('footpad', 'north'), false, 'a footpad keeps his stretch of the north road');
     assert.equal(northData.roamsDens('footpad', 'road'), true, 'and still moves about the old one');
@@ -13637,6 +13683,30 @@ try {
     assert.equal(px(1, 10)[3], 0, 'a window of true sky goes');
     assert.deepEqual(px(40, 10), [...FLOWER, 255], 'the flower stays, and keeps its colour');
     assert.deepEqual(px(40, 8), [...LAND, 255], 'the land is untouched');
+  });
+
+  await checkAsync('the reeds keep no pink, below the skyline or on a stem beside it (2026-12-26)', async () => {
+    const { keySky } = await import(new URL('./key-sky.mjs', import.meta.url));
+    const SKY = [250, 2, 250], REED = [110, 88, 58], w = 60, h = 40, at = (x, y) => (y * w + x) * 4;
+    const data = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data.set([...(y < 4 ? SKY : REED), 255], at(x, y));
+    data.set([190, 40, 185], at(30, 12));   // a gap below the skyline, mostly sky
+    data.set([140, 72, 105], at(40, 12));   // a stem with a little sky in it
+    data.set([96, 62, 55], at(20, 6));      // a stem the sky has left rose-brown
+    data.set([200, 95, 30], at(10, 6));     // torchlight on a stem
+    keySky(data, w, h, true);
+    const px = (x, y) => [...data.slice(at(x, y), at(x, y) + 4)];
+    assert.equal(px(30, 12)[3], 0, 'the gap goes');
+    const [r, g, b, a] = px(40, 12);
+    assert.ok(a === 255 && Math.min(r, b) <= g, 'the stem stays, without the pink');
+    const s = px(20, 6);
+    assert.ok(s[0] <= s[1] * 1.15 && s[2] < s[1] * 0.75, 'rose-brown goes back to tan');
+    assert.deepEqual(px(10, 6), [200, 95, 30, 255], 'torchlight keeps its orange');
+    assert.deepEqual(px(50, 30), [...REED, 255], 'and the rest is untouched');
+    // the tool hands it a plain buffer, where a pixel past 255 came round dark
+    const { takePinkOut } = await import(new URL('./key-sky.mjs', import.meta.url)), bright = Buffer.from([255, 250, 255, 255]);
+    takePinkOut(bright, 1, 1); assert.ok(bright[0] > 240 && bright[1] > 240 && bright[2] > 240, 'near white stays near white: ' + [...bright]);
+    assert.match(readFileSync(new URL('./key-scene.mjs', import.meta.url), 'utf8'), /NO_PINK\.test\(name\)/, 'the tool asks for it');
   });
 
   check('the picture agrees with the words while an animal eats (2026-11-05)', () => {

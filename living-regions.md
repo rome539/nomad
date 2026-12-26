@@ -2,7 +2,7 @@
 
 How a region's animals stop being fixed furniture and start deciding where to live. The mountain is the first region built this way (November 2026), the crossing the second, the road the third, the fortress with its open ground the fourth, the wood with Assart End the fifth, and the cave under the wood the seventh. Use this as the standard for the others.
 
-**Status:** live on the mountain since November 6, 2026; built for the crossing November 12, 2026, for the road November 13, 2026, for the fortress November 14, 2026, for the wood and Assart End November 17, 2026, and for the north country December 23, 2026 (not live yet). The numbers are first settings from simulation; update this file when real play changes them.
+**Status:** live on the mountain since November 6, 2026; built for the crossing November 12, 2026, for the road November 13, 2026, for the fortress November 14, 2026, for the wood and Assart End November 17, 2026, and for the north country December 23, 2026. The numbers are first settings from simulation; update this file when real play changes them.
 
 ## The goal
 
@@ -185,6 +185,8 @@ Built November 24, 2026, the seventh, with its creatures (cave-plan.md, step thr
 ## The north country
 
 One region for the road, the forest, the downs, the farms, the lake and the quarry. Its lines are `NORTH_ROAMERS` and `NORTH_GROUPS` (north-life.ts); `scripts/sim-north.mjs new|old|measure` reads them.
+
+The lands added round its edges on December 26, 2026 brought lynx, ptarmigan, stone adders and wood stags, which were put down without being added to `NORTH_ROAMERS`; they joined it later the same day, the ptarmigan in coveys of 3-6. A new spawn row for a line the region has never had needs its place on that list and its ground in `NORTH_SETTLES`.
 
 48 hours with no players, one run each (December 23, 2026), no errors in either:
 

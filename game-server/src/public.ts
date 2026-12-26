@@ -9078,7 +9078,7 @@ function forgeSheetNode(it) {
   }
   var mend = document.createElement("div");
   mend.className = "cost " + (it.mend ? "no" : "ok");
-  mend.textContent = it.mend ? "The mend wants " + it.mend + " at the vice" + (it.part ? ", and takes out some of the wear." : ".") : "Sound.";
+  mend.textContent = it.mend ? "The mend wants " + it.mend + " at the vice." + (it.part ? " You have enough for part of it: " + it.part + "." : "") : "Sound.";
   wrap.appendChild(mend);
   // The vice is right there. A piece the bench can read is a piece it can mend,
   // including one sitting in the lockbox or the vault - the server looks in
@@ -12022,11 +12022,11 @@ var thrKnown = localStorage.getItem("nomad_name");
 // needs no bust at all.
 var MOB_V  = "150";      // /mob/      strips and their eye layers
 var LOOT_V = "2";       // /loot/     the four floor bags and the four chests
-var BG_V   = "96";      // /room-bg/  the room plates - 91MB, the expensive one
+var BG_V   = "102";      // /room-bg/  the room plates - 91MB, the expensive one
 var SKY_V  = "76";      // /sky/      the ten skies
 var CARD_V = "30";      // /card-bg/ and /door-bg/  the threshold paintings
-var FOG_V  = "53";        // /room-fog/ fog masks by distance (scripts/plate-fog.py)
-var FX_V   = "93";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
+var FOG_V  = "59";        // /room-fog/ fog masks by distance (scripts/plate-fog.py)
+var FX_V   = "99";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
 var BUILD = "__BUILD__";        // stamped at serve time; compared against the world's
 
 // ---------------------------------------------------------------------------
@@ -13428,7 +13428,7 @@ var TERRAIN_SCENES = {
   bridge:         "day night night-torch fog rain snow",
   marsh:          "day night night-torch fog rain snow",
   shell:          "day night night-torch fog rain snow",
-  reed:           "day night night-torch fog rain snow",
+  reed:           "day night night-torch snow",
   eyot:           "day night night-torch fog rain snow",
   "shore-road":   "day night night-torch fog rain snow",
   works:          "day night night-torch fog rain snow",
@@ -13439,8 +13439,8 @@ var TERRAIN_SCENES = {
   // cracks; and no stone at all, two ruts and a spine of turf between them.
   // A player walking east out of the fortress should be able to watch the road
   // fail under them without being told.
-  "the-kept-road":           "day night night-torch fog rain snow",
-  "the-frost-heaved-paving": "day night night-torch fog rain snow",
+  "the-kept-road":           "day night night-torch snow",
+  "the-frost-heaved-paving": "day night night-torch snow",
   "the-cart-ruts":           "day night night-torch snow",
   // TWO, AND THAT IS THE WHOLE SET IT WILL EVER HAVE. The sea cave is a black
   // interior lit by the torch in your hand: there is no weather in it, no sky
@@ -16592,7 +16592,11 @@ var FLOOD_GROUND = {
   "causeway": { water: [0.9, 0.55] },
   "alder": { water: [0.333, 0.525] },
   "marsh-samphire": { water: [0.48, 0.674], even: 1 }, // one tint over mud and plants alike (it broke into a wall at 40)
-  "reed": { hz: .47, keepLut: 1 }, // a horizon further back, the floor as the depth map reads it: the water lies level back toward the end of the path
+  // THE REEDS STAND ON A LINE SET BY HAND (rome, 2026-12-26): stems a few pixels wide are
+  // too thin for the depth map, which cut the water's edge into steps. feet: the
+  // path's middle, the row the back reeds stand on, how fast the feet come down the
+  // picture to either side, and half the back's width.
+  "reed": { hz: .5, feet: [.525, .578, .76, .06] },
   "the-cart-ruts": { hz: .515, clamp: 1 },
   "boulder": { scale: .667, rock: [.15, .32, .45, .595, .157, .235, .548] }, // the depth map's own back edge, as at 40; at 60 the back boulders do not go under; in the gap by the front-left rock, both rocks stay dry to their outlines and the water borders them
   "scree": { shore: [.78, .35] }, // the slope climbs to the ridge: the water lies level and rises up the screen with the level, not up the hill
@@ -16649,7 +16653,7 @@ function fxInit() {
     "uniform float t, aspect, nT, flickOn, wetOn, mistOn, mistPass, handOn, handFlick, cloud, glintOn, flood;",
     "uniform vec3 floodCol, floodLit;",
     "uniform sampler2D snapDepth;",
-    "uniform float hz, floodPull, floodClamp, floodShore, floodEven, floodOwn, floodDim; uniform vec3 floodWedge; uniform vec2 floodStand; uniform vec4 floodWalls; uniform vec4 floodBox; uniform vec4 floodLow; uniform vec2 floodShoreX; uniform vec4 floodRock; uniform vec3 floodRockD;",
+    "uniform float hz, floodPull, floodClamp, floodShore, floodEven, floodOwn, floodDim; uniform vec2 floodStand; uniform vec4 floodWalls; uniform vec4 floodBox; uniform vec4 floodLow; uniform vec2 floodShoreX; uniform vec4 floodRock; uniform vec3 floodRockD; uniform vec4 floodFeet;",
     "uniform vec2 sway;",
     "uniform vec3 torch[" + FX_TORCHES + "];",
     "uniform float flick[" + FX_TORCHES + "];",
@@ -16766,10 +16770,10 @@ function fxInit() {
     "    if (floodRock.w > 0. && v.x > floodRock.x && v.x < floodRock.y && v.y > floodRock.z && v.y < floodRock.w && (v.y < floodRockD.z || d > floodRockD.y || d < floodRockD.x || pl.r - pl.b < .09 * max(pl.r, .05) / .4)) yp = 2.;", // a gap between two rocks whose feet the depth map blurs: the front rock (nearer than its outline), the back rock (further than its foot) and anything not the dry grass between stay dry, and the water borders both rocks
     "    bool rockWet = false;", // set where a ground says this floor takes the water whatever its row
     "    if (floodWalls.y > 0.) { float yf = floodWalls.x + max(abs(v.x - .5) - floodWalls.w, 0.) / floodWalls.y; bool fl = floodWalls.z > .5 && floodWalls.z < 1.5; if (floodWalls.z > 1.5) { float s = 0.; for (int i = -4; i <= 4; i++) s += texture2D(snapDepth, v + vec2(float(i) * .015, 0.)).g; yp = s / 9.; } if (v.y < yf) { if (floodWalls.z > 3.5) yp = max(yp, yf); else if (floodWalls.z > 2.5) { if (yf - v.y < max(flood - .4, 0.) * .15) rockWet = true; else yp = 2.; } else yp = fl ? yf : max(yp, yf); } else if (fl) yp = v.y; else if (floodWalls.z > 3.5) yp = min(yp, v.y); else if (floodWalls.z > 2.5) { yp = min(yp, v.y); rockWet = true; } }", // a corridor's walls stand no further back than their foot line (what the depth map already stands nearer keeps its own footing); flat (1): the floor is its row; smoothed (2): the floor read across a span, so the depth map's coarse levels do not climb the wall in steps
-    "    float wh = floodWedge.x, wy = v.y - wh;", // the reed path: where the depth map is black, the path's own wedge is the floor
-    "    float jag = (n(vec2(v.x * 64., 3.1)) - .5) * .35 + (n(vec2(v.x * 23., 5.3)) - .5) * .4 + (n(vec2(v.x * 7., 7.7)) - .5) * .3;", // an uneven, wavering edge: no spikes, not ruled
-    "    if (wh > 0. && v.y < floodWedge.z && wy > 0. && abs(v.x - .5) < floodWedge.y * wy * (1. + jag)) yp = v.y;",
-    "    float fall = (wh > 0. && v.y < floodWedge.z && yp == v.y ? yp - wh : yp - hz), up = yp - v.y;",
+    // Each stem's foot a hair before or behind its neighbour's: a straight edge that is
+    // not ruled (more than this read as jagged - rome). The path between is its own row.
+    "    if (floodFeet.y > 0.) { float sx = floor(v.x * 264.), yf = floodFeet.y + max(abs(v.x - floodFeet.x) - floodFeet.w, 0.) * floodFeet.z; yf += (yf - hz) * (n(vec2(sx * .9, 2.7)) - .5) * .07; yp = max(yf, v.y); }",
+    "    float fall = yp - hz, up = yp - v.y;",
     "    float lvl = flood * .5 * (floodClamp > 1.5 && floodClamp < 2.5 ? min(fall, v.y - hz) : fall);", // boulder: a rock's water from its own row
     "    if (floodLow.x > 0.) lvl *= mix(1., floodLow.x, (1. - smoothstep(floodLow.y, floodLow.z, v.x)) * (1. - smoothstep(floodLow.w, floodLow.w + .06, v.y)));", // a back corner that stands lower, eased in both ways: the depth's shape kept, no step, the near ground as it was
     "    if (floodWalls.z > 3.5) lvl = flood * .012;", // one waterline for the whole room: it stands as high on the near benches as on the far ones
@@ -16817,7 +16821,7 @@ function fxInit() {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   var ap = gl.getAttribLocation(fxProg, "p"); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
-  ["plate", "depth", "mob0", "mob1", "mob2", "mob3", "t", "aspect", "nT", "flickOn", "wetOn", "mistOn", "mistPass", "handOn", "handFlick", "cloud", "glintOn", "flood", "floodCol", "floodLit", "snapDepth", "hz", "floodPull", "floodClamp", "floodShore", "floodShoreX", "floodEven", "floodOwn", "floodDim", "floodWedge", "floodStand", "floodWalls", "floodBox", "floodLow", "floodRock", "floodRockD",
+  ["plate", "depth", "mob0", "mob1", "mob2", "mob3", "t", "aspect", "nT", "flickOn", "wetOn", "mistOn", "mistPass", "handOn", "handFlick", "cloud", "glintOn", "flood", "floodCol", "floodLit", "snapDepth", "hz", "floodPull", "floodClamp", "floodShore", "floodShoreX", "floodEven", "floodOwn", "floodDim", "floodStand", "floodWalls", "floodBox", "floodLow", "floodRock", "floodRockD", "floodFeet",
    "sway", "torch", "flick", "mobRect", "mobFrame"].forEach(function (k) { fxU[k] = gl.getUniformLocation(fxProg, k); });
   gl.uniform1i(fxU.plate, 0); gl.uniform1i(fxU.depth, 1);
   gl.uniform1i(fxU.mob0, 2); gl.uniform1i(fxU.mob1, 3); gl.uniform1i(fxU.mob2, 4); gl.uniform1i(fxU.mob3, 5);
@@ -17050,6 +17054,38 @@ function fxPrepare(scene, tint, done, lamps) {
     .then(function (images) { finish({ name: name, key: key, entry: entry, images: images, degraded: !!(wantsRef && !images[2]) }); })
     .catch(function () { finish(null); });
 }
+// THE WATER FITTED TO THE PICTURE, the first time there is water in it (2026-12-26).
+// It was done for every torch and snow picture that went up, dry or not.
+function fxFloodFit() {
+  // (the floor table rides in the snapped depth's second channel: texture unit
+  // 6 is where creature strips are uploaded, and a table kept there was
+  // overwritten the moment a creature came on screen)
+  var name = fxTex.fit.name, fitTo = fxTex.fit.to, img = fxTex.fit.depth, hg = floodGround(name), fl = fxFloorLut(img, fitTo, hg && !hg.keepLut && hg.hz), gl2 = fxGl;
+  // THE CAUSEWAY KEEPS ITS OWN HORIZON (the depth map's, pulled back a hair so
+  // the far landscape stays dry - rome, 2026-11-10); every other ground's water
+  // runs to the picture's skyline, and down there nothing on the floor can be
+  // farther than its own row (the shader's floor clamp).
+  var sl = FLOOD_SKYLINE_GROUNDS.test(name) && fl.sky > 0;
+  fxTex.hz = sl ? fl.sky : fl.hz;
+  fxTex.pull = sl ? 0 : FLOOD_PULL_GROUNDS.test(name) ? .015 : 0;
+  // THE BOULDER FIELD (rome, 2026-11-11: the water stood higher at the back
+  // than the front): the depth map reads the far rocks nearer than they are,
+  // so a rock there took the deep water of the near ground. On this ground a
+  // rock's water is measured from its own row, which is never deeper.
+  fxTex.clamp = sl ? (/^boulder-/.test(name) ? 2 : 1) : 0;
+  if (hg && (hg.hz || hg.flat || hg.clamp)) { if (hg.hz) fxTex.hz = hg.hz; fxTex.pull = 0; fxTex.clamp = hg.flat ? 3 : hg.clamp || 0; }
+  fxTex.even = hg && hg.even || 0; fxTex.stand = hg && hg.stand || null; fxTex.walls = hg && hg.walls || null; fxTex.feet = hg && hg.feet || null; fxTex.box = hg && hg.box || null; fxTex.dim = hg && hg.dim ? 1 : 0;
+  fxTex.shore = hg && hg.shore || null; fxTex.most = hg && hg.most || 0; fxTex.scale = hg && hg.scale || 0; fxTex.low = hg && hg.low || null; fxTex.rock = hg && hg.rock || null;
+  var sd = fxSnapDepth(fitTo, img, fl.lut);
+  fxTex.snap = gl2.createTexture(); gl2.activeTexture(gl2.TEXTURE0 + 7); gl2.bindTexture(gl2.TEXTURE_2D, fxTex.snap);
+  gl2.texImage2D(gl2.TEXTURE_2D, 0, gl2.RGBA, sd.w, sd.h, 0, gl2.RGBA, gl2.UNSIGNED_BYTE, sd.data);
+  gl2.texParameteri(gl2.TEXTURE_2D, gl2.TEXTURE_MIN_FILTER, gl2.NEAREST); gl2.texParameteri(gl2.TEXTURE_2D, gl2.TEXTURE_MAG_FILTER, gl2.NEAREST);
+  gl2.texParameteri(gl2.TEXTURE_2D, gl2.TEXTURE_WRAP_S, gl2.CLAMP_TO_EDGE); gl2.texParameteri(gl2.TEXTURE_2D, gl2.TEXTURE_WRAP_T, gl2.CLAMP_TO_EDGE);
+  // ON THE CROSSING THE WATER STOPS A HAIR SHORT OF THE HORIZON (rome,
+  // 2026-11-10), so the land painted along it is not drowned with the road.
+  fxGl.uniform1f(fxU.floodPull, fxTex.pull); fxGl.uniform1f(fxU.floodClamp, fxTex.clamp);
+  fxTex.fit = null; // the pictures are let go
+}
 // Commit only prepared assets, synchronously with their room image. No network
 // callback is allowed to replace the visible effects after this point.
 function fxScene(scene, tint, prepared, cloud) {
@@ -17065,31 +17101,11 @@ function fxScene(scene, tint, prepared, cloud) {
     if (fxTex.plate) fxGl.deleteTexture(fxTex.plate);
     if (fxTex.depth) fxGl.deleteTexture(fxTex.depth);
     fxTex.plate = fxUpload(0, im[0], false); fxTex.depth = fxUpload(1, im[1], true);
-    // (the floor table rides in the snapped depth's second channel: texture unit
-    // 6 is where creature strips are uploaded, and a table kept there was
-    // overwritten the moment a creature came on screen)
-    var fitTo = im[2] || im[0], hg = floodGround(name), fl = fxFloorLut(im[1], fitTo, hg && !hg.wedge && !hg.keepLut && hg.hz), gl2 = fxGl;
-    // THE CAUSEWAY KEEPS ITS OWN HORIZON (the depth map's, pulled back a hair so
-    // the far landscape stays dry - rome, 2026-11-10); every other ground's water
-    // runs to the picture's skyline, and down there nothing on the floor can be
-    // farther than its own row (the shader's floor clamp).
-    var sl = FLOOD_SKYLINE_GROUNDS.test(name) && fl.sky > 0;
-    fxTex.hz = sl ? fl.sky : fl.hz;
-    fxTex.pull = sl ? 0 : FLOOD_PULL_GROUNDS.test(name) ? .015 : 0;
-    // THE BOULDER FIELD (rome, 2026-11-11: the water stood higher at the back
-    // than the front): the depth map reads the far rocks nearer than they are,
-    // so a rock there took the deep water of the near ground. On this ground a
-    // rock's water is measured from its own row, which is never deeper.
-    fxTex.clamp = sl ? (/^boulder-/.test(name) ? 2 : 1) : 0;
-    if (hg && (hg.hz || hg.flat || hg.clamp)) { if (hg.hz) fxTex.hz = hg.hz; fxTex.pull = 0; fxTex.clamp = hg.flat ? 3 : hg.clamp || 0; }
-    fxTex.even = hg && hg.even || 0; fxTex.wedge = hg && hg.wedge || null; fxTex.stand = hg && hg.stand || null; fxTex.walls = hg && hg.walls || null; fxTex.box = hg && hg.box || null; fxTex.dim = hg && hg.dim ? 1 : 0;
-    fxTex.shore = hg && hg.shore || null; fxTex.most = hg && hg.most || 0; fxTex.scale = hg && hg.scale || 0; fxTex.low = hg && hg.low || null; fxTex.rock = hg && hg.rock || null;
-    if (fxTex.snap) gl2.deleteTexture(fxTex.snap);
-    var sd = fxSnapDepth(fitTo, im[1], fl.lut);
-    fxTex.snap = gl2.createTexture(); gl2.activeTexture(gl2.TEXTURE0 + 7); gl2.bindTexture(gl2.TEXTURE_2D, fxTex.snap);
-    gl2.texImage2D(gl2.TEXTURE_2D, 0, gl2.RGBA, sd.w, sd.h, 0, gl2.RGBA, gl2.UNSIGNED_BYTE, sd.data);
-    gl2.texParameteri(gl2.TEXTURE_2D, gl2.TEXTURE_MIN_FILTER, gl2.NEAREST); gl2.texParameteri(gl2.TEXTURE_2D, gl2.TEXTURE_MAG_FILTER, gl2.NEAREST);
-    gl2.texParameteri(gl2.TEXTURE_2D, gl2.TEXTURE_WRAP_S, gl2.CLAMP_TO_EDGE); gl2.texParameteri(gl2.TEXTURE_2D, gl2.TEXTURE_WRAP_T, gl2.CLAMP_TO_EDGE);
+    // the water is fitted to the picture when there is water (fxFloodFit); dry, the
+    // slot holds the depth map, as an empty creature slot does
+    if (fxTex.snap) { fxGl.deleteTexture(fxTex.snap); fxTex.snap = null; }
+    fxTex.fit = { name: name, to: im[2] || im[0], depth: im[1] };
+    fxGl.activeTexture(fxGl.TEXTURE0 + 7); fxGl.bindTexture(fxGl.TEXTURE_2D, fxTex.depth);
     fxTex.aspect = im[0].width / im[0].height;
     var t = entry.t || [], flat = new Float32Array(FX_TORCHES * 3);
     for (var i = 0; i < t.length && i < FX_TORCHES; i++) { flat[i * 3] = t[i][0]; flat[i * 3 + 1] = t[i][1]; flat[i * 3 + 2] = t[i][2]; }
@@ -17114,14 +17130,11 @@ function fxScene(scene, tint, prepared, cloud) {
     fxGl.uniform1f(fxU.floodOwn, own ? 1 : 0); fxOwnWater = !!own;
     if (own && hw.lift) own = own.map(function (c) { return Math.min(1, c * hw.lift); });
     if (own) fxGl.uniform3fv(fxU.floodCol, own);
-    // ON THE CROSSING THE WATER STOPS A HAIR SHORT OF THE HORIZON (rome,
-    // 2026-11-10), so the land painted along it is not drowned with the road.
-    fxGl.uniform1f(fxU.floodPull, fxTex.pull); fxGl.uniform1f(fxU.floodClamp, fxTex.clamp);
     if (t.length) for (var k = 0; k < 60; k++) fxDust.push({ x: Math.random(), y: .05 + Math.random() * .7,
       vx: (Math.random() - .5) * .008, vy: (Math.random() - .6) * .005, s: .6 + Math.random(), ph: Math.random() * 6.3 });
     fxReady = true;
     fxDraw(performance.now()); // first mist/flame/reflection frame is part of this commit
-    return true;
+    return fxReady;
   } catch (e) { fxStop(); return false; }
 }
 function fxStop() {
@@ -17240,6 +17253,7 @@ function fxDraw(now) {
   var gl = fxGl, t = fxT, e = fxEntry, tl = (e && e.t) || [];
   gl.viewport(0, 0, rw, rh);
   gl.useProgram(fxProg);
+  if (FX_FLOOD > 0 && fxTex.fit) { try { fxFloodFit(); } catch (err) { fxStop(); return; } }
   // Each flame on its own: a slow swell and a quick flutter, never in step.
   var fl = new Float32Array(FX_TORCHES);
   for (var i = 0; i < tl.length && i < FX_TORCHES; i++) {
@@ -17249,7 +17263,7 @@ function fxDraw(now) {
   var sx = .09 * Math.sin(t * .55) + .03 * Math.sin(t * 1.7 + 2), sy = .04 * Math.sin(t * .8 + 1);
   gl.uniform1f(fxU.t, t); gl.uniform1f(fxU.aspect, fxTex.aspect || 1.6); gl.uniform1f(fxU.cloud, fxCloud);
   gl.uniform1f(fxU.flood, Math.min(FX_FLOOD * (fxTex.scale || 1), fxTex.most || 1)); /* scale and most: how deep a ground is drawn for its level (the boulder beach: 60 draws as 40 did, 40 lower) */ var rk = fxTex.rock || [0, 0, 0, 0, 0, 0]; gl.uniform4f(fxU.floodRock, rk[0], rk[1], rk[2], rk[3]); gl.uniform3f(fxU.floodRockD, rk[4], rk[5], rk[6] || 0); var lw = fxTex.low || [0, 0, 1, 0]; gl.uniform4f(fxU.floodLow, lw[0], lw[1], lw[2], lw[3]); gl.uniform1f(fxU.hz, fxTex.hz || .5);
-  gl.uniform1f(fxU.floodEven, fxTex.even || 0); gl.uniform1f(fxU.floodDim, fxTex.dim || 0); var bx = fxTex.box || [0, 0, 0, 0]; gl.uniform4f(fxU.floodBox, bx[0], bx[1], bx[2], bx[3]); gl.uniform4f(fxU.floodWalls, fxTex.walls ? fxTex.walls[0] : 0, fxTex.walls ? fxTex.walls[1] : 0, fxTex.walls ? fxTex.walls[2] || 0 : 0, fxTex.walls ? fxTex.walls[3] || 0 : 0); gl.uniform2f(fxU.floodStand, fxTex.stand ? fxTex.stand[0] : 0, fxTex.stand ? fxTex.stand[1] : 0); gl.uniform3f(fxU.floodWedge, fxTex.wedge ? fxTex.wedge[0] : 0, fxTex.wedge ? fxTex.wedge[1] : 0, fxTex.wedge ? fxTex.wedge[2] || 0 : 0);
+  gl.uniform1f(fxU.floodEven, fxTex.even || 0); gl.uniform1f(fxU.floodDim, fxTex.dim || 0); var ft = fxTex.feet || [0, 0, 0, 0]; gl.uniform4f(fxU.floodFeet, ft[0], ft[1], ft[2], ft[3]); var bx = fxTex.box || [0, 0, 0, 0]; gl.uniform4f(fxU.floodBox, bx[0], bx[1], bx[2], bx[3]); gl.uniform4f(fxU.floodWalls, fxTex.walls ? fxTex.walls[0] : 0, fxTex.walls ? fxTex.walls[1] : 0, fxTex.walls ? fxTex.walls[2] || 0 : 0, fxTex.walls ? fxTex.walls[3] || 0 : 0); gl.uniform2f(fxU.floodStand, fxTex.stand ? fxTex.stand[0] : 0, fxTex.stand ? fxTex.stand[1] : 0);
   gl.uniform1f(fxU.floodShore, fxTex.shore ? fxTex.shore[0] - fxTex.shore[1] * FX_FLOOD : 0); gl.uniform2f(fxU.floodShoreX, fxTex.shore && fxTex.shore[2] || 0, fxTex.shore && fxTex.shore[3] || 0); /* a shore can hold back only a span of columns, eased in and out: one gap, with no step */
   gl.uniform1fv(fxU.flick, fl); gl.uniform2f(fxU.sway, sx, sy);
   gl.uniform1f(fxU.handFlick, 1 + .06 * Math.sin(t * 2.3) + .04 * Math.sin(t * 6.1 + 1.3) + .03 * Math.sin(t * 15.7 + .4));

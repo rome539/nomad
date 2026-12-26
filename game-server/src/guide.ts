@@ -399,9 +399,10 @@ export const GUIDE_PAGE = `<!doctype html>
     piece's traits does before you make it. <code>forge inspect</code> reads your gear in pack, lockbox
     and vault, and what each mend costs.</dd>
     <dt><code>repair &lt;gear&gt;</code> (mend)</dt>
-    <dd>Spend scrap, leather, linen, wood or horn to work out some of the wear. Badly worn
-    gear wants doing more than once. <code>repair mace with spare</code> uses up a second
-    one of the same piece instead: it mends the first all the way, and works anywhere you
+    <dd>Spend scrap, leather, linen, wood or horn to make a piece sound again. The more worn
+    it is, the more it takes, and if you are short it is mended as far as what you have
+    will go. <code>repair mace with spare</code> uses up a second
+    one of the same piece instead, and works anywhere you
     are not fighting. Gear wears with every blow, from sound to
     worn, battered, failing and then gone for good; mend it before it fails. At the
     bench it reaches your pack, lockbox and vault. When copies differ you are asked

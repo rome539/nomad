@@ -29,7 +29,7 @@ import * as trades from "./trades";
 import * as farmWork from "./farm-work";
 import * as lore from "./lore";
 import { cap, shortName, nameMatches, roundTender, rollShopCondition, heartWord, foodWord, isNight, isBloodMoon, isFullMoon, moonPhase, eclipsePhase, skyBand, halfFrac } from "./zone-util";
-import { SCRAP_ID, SMELTS, IRON_ID, salvageYield, repairCost, MEND_GAIN, stuffCount, forgeCost, STUFF_WORD, SMELT_SCRAP_PER_IRON, NO_SALVAGE, PACK_CAP, PACK_FOOD_CAP, LOCKBOX_CAP, VAULT_CAP, RICH_TENDER, KEEPER_LEARN_SALES, WORTH_MARK_AT, GEAR_FAILING_AT, JOURNAL_ITEM, SALVAGE_YIELD, REPAIR_COST, MATERIAL_READ, WEAPON_CLASS_READ, WEAPON_CLASS_TRAIT, TRAIT_DOES, TRAIT_COUNTED, materialOf, traitAdj, LANTERN_ITEM, LANTERN_MEND_IRON, isLantern, lumpMs, THROW_TOUGH, DEEP_HEART,
+import { SCRAP_ID, SMELTS, IRON_ID, salvageYield, repairCost, mendFor, stuffCount, forgeCost, STUFF_WORD, SMELT_SCRAP_PER_IRON, NO_SALVAGE, PACK_CAP, PACK_FOOD_CAP, LOCKBOX_CAP, VAULT_CAP, RICH_TENDER, KEEPER_LEARN_SALES, WORTH_MARK_AT, GEAR_FAILING_AT, JOURNAL_ITEM, SALVAGE_YIELD, REPAIR_COST, MATERIAL_READ, WEAPON_CLASS_READ, WEAPON_CLASS_TRAIT, TRAIT_DOES, TRAIT_COUNTED, materialOf, traitAdj, LANTERN_ITEM, LANTERN_MEND_IRON, isLantern, lumpMs, THROW_TOUGH, DEEP_HEART,
   ALTAR_ROOMS, HEART_FRESH_SEC,
   TOLL_STONES, WHETSTONE_ROOMS, WHET_GAIN, WHET_CAP, FORGE_ROOMS, TORCH_BURN_MS,
   FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS, GLUT_FREE, GLUT_FLOOR, GLUT_EASE_MS, GLUT_EASE_SHARE, CIGARETTES, FENCE_LAST_ONE_ODDS, FENCE_CHURN_MIN_MS, FENCE_CHURN_MAX_MS, FENCE_ABSENT_FRACTION, FENCE_ALWAYS, FENCE_MATS, SHOP_LEANS, SHOP_LEAN_OFF_WEIGHT, SHOP_LEAN_MAT_MULT, TORCH_ITEM,
@@ -296,7 +296,9 @@ function benchSheet(z: ZoneDO, c: CarriedItem, where: string, have: (id: string)
   // bare word. This is the half that was missing: itemStat put "reach" among
   // the numbers as a bare tag, which names a trait without telling you a thing.
   const own = traitsRead(t, c.rolledMap);
-  const word = c.condition >= 100 ? "sound" : (z.conditionWord(c.condition) || "little worn");
+  const pays = mendFor(t.id, t.rarity, c.condition, have);
+  const whole = Math.round(c.condition) >= 100; // in whole numbers, as it is shown and priced
+  const word = whole ? "sound" : (z.conditionWord(c.condition) || "little worn");
   return {
     id: c.rowId, name: z.displayName(c), rarity: t.rarity, slot: t.slot, where,
     cond: word, sealed: c.serial !== null, serial: c.serial,
@@ -313,17 +315,17 @@ function benchSheet(z: ZoneDO, c: CarriedItem, where: string, have: (id: string)
     // latch is spent for good, and repairCore refuses it. Offering the mend
     // here and having the vice turn it down is a button that lies.
     // The lantern is mended in forge iron, not scrap (rome, 2026-10-16).
-    mend: c.condition >= 100 || THROW_TOUGH.has(c.itemId) ? ""
-      : isLantern(c.itemId) ? `${LANTERN_MEND_IRON} iron` : stuffList(z, repairCost(t.id, t.rarity)),
+    mend: whole || THROW_TOUGH.has(c.itemId) ? ""
+      : isLantern(c.itemId) ? `${LANTERN_MEND_IRON} iron` : stuffList(z, repairCost(t.id, t.rarity, c.condition)),
     // ...the other way to mend it, whole: a second one of the same (spares.ts)
     spare,
-    // ...and whether one mend is not the whole of it (MEND_GAIN)
-    part: !isLantern(c.itemId) && Math.round(c.condition) + MEND_GAIN < 100,
     // ...and whether you can pay it, so the button is honest before it is
     // pressed rather than refusing afterwards. Counted the way cmdRepair
     // spends: across pack and keeping both.
-    canMend: c.condition < 100 && !THROW_TOUGH.has(c.itemId)
-      && (isLantern(c.itemId) ? iron >= LANTERN_MEND_IRON : repairCost(t.id, t.rarity).every((o) => have(o.id) >= o.n)),
+    canMend: !whole && !THROW_TOUGH.has(c.itemId)
+      && (isLantern(c.itemId) ? iron >= LANTERN_MEND_IRON : pays.cost.length > 0),
+    // ...and, short of the whole price, what a part of the mend would take
+    part: !isLantern(c.itemId) && pays.cost.length && pays.to < 100 ? stuffList(z, pays.cost) : "",
   };
 }
 
@@ -348,7 +350,7 @@ async function benchReadLines(z: ZoneDO, session: Session, want: string): Promis
   for (const [head, items] of places) {
     const rows: string[] = [];
     for (const c of items) {
-      const r = benchSheet(z, c, "", have, iron, spareOf(c)) as null | { spare: string; name: string; slot: string; cond: string; sealed: boolean; serial: number | null; tags: string[]; stat: string; own: { name: string; does: string }[]; damp: string; tell: string; mend: string; part: boolean; canMend: boolean };
+      const r = benchSheet(z, c, "", have, iron, spareOf(c)) as null | { spare: string; name: string; slot: string; cond: string; sealed: boolean; serial: number | null; tags: string[]; stat: string; own: { name: string; does: string }[]; damp: string; tell: string; mend: string; part: string; canMend: boolean };
       if (!r) continue;
       if (want && !nameMatches(r.name, want)) continue;
       const facts = [...r.tags, r.stat].filter(Boolean).join(" · ");
@@ -356,7 +358,7 @@ async function benchReadLines(z: ZoneDO, session: Session, want: string): Promis
       for (const o of r.own) rows.push(`      ${o.name}: ${o.does}`);
       if (r.tell) rows.push(`      ${r.tell}`);
       if (r.damp) rows.push(`      ${r.damp}`);
-      rows.push(r.mend ? `      Mend: ${r.mend}${r.part ? ", for some of the wear" : ""}${r.canMend ? "." : " (you have not got it)."}` : "      Nothing to mend.");
+      rows.push(r.mend ? `      Mend: ${r.mend}${r.part ? ` (you have enough for part of it: ${r.part}).` : r.canMend ? "." : " (you have not got it)."}` : "      Nothing to mend.");
       if (r.spare) rows.push(`      Or use up your ${r.spare}, and it is sound again.`);
     }
     if (rows.length) out.push(head, ...rows);
@@ -1661,7 +1663,7 @@ export async function repairCore(z: ZoneDO, session: Session, carried: CarriedIt
   if (tmpl.slot === "" && !lantern) return `There's nothing to mend in ${tmpl.name}.`;
   // Sealed gear wears now (slowly) — so it can be mended now too. The seal is
   // title, not condition: hammering the wear out doesn't touch the serial.
-  if (carried.condition >= 100) return lantern
+  if (Math.round(carried.condition) >= 100) return lantern
     ? "The tin is tight and the pane is clear — this lantern wants nothing."
     : `${cap(tmpl.name)} is sound already.`;
   if (lantern) {
@@ -1678,16 +1680,16 @@ export async function repairCore(z: ZoneDO, session: Session, carried: CarriedIt
   // of scrap for any iron in it. The vice reaches the pack AND the gate's
   // keeping (lockbox + vault), same as the forge — and loose stuff counts
   // whether or not a stray seal is on it.
-  const cost = repairCost(tmpl.id, tmpl.rarity);
   const pools = await z.gatePools(session);
-  const short = cost.filter((o) => z.countLooseIn(pools, o.id) < o.n);
-  if (short.length) {
+  const { to, cost } = mendFor(tmpl.id, tmpl.rarity, carried.condition, (id) => z.countLooseIn(pools, id));
+  if (!cost.length) {
+    const cost = repairCost(tmpl.id, tmpl.rarity, carried.condition);
     const has = cost.map((o) => z.countLooseIn(pools, o.id));
     return `The mend wants ${stuffList(z, cost)}; you have ${cost.map((o, i) => `${has[i]} ${shortName(z.world!.itemTemplates.get(o.id)?.name ?? o.id)}`).join(" and ")} between pack and keeping.`;
   }
   for (const o of cost) await z.takeLooseAcross(session, o.id, o.n);
   spares.mendedNow.add(session);
-  carried.condition = Math.min(100, Math.round(carried.condition) + MEND_GAIN);
+  carried.condition = to;
   await setItemCondition(z.env.DB, carried.rowId, carried.condition);
   const iron = cost.length > 1 ? ", then set the iron back in" : "";
   const done: Record<string, string> = {
@@ -1697,8 +1699,7 @@ export async function repairCore(z: ZoneDO, session: Session, carried: CarriedIt
     wood: `You pin new wood into ${tmpl.name} and shave it true${iron}`,
     bone: `You set new horn into ${tmpl.name} and bind it fast${iron}`,
   };
-  const left = carried.condition >= 100 ? "Sound again." : z.conditionWord(carried.condition) ? `Better, but still ${z.conditionWord(carried.condition)}. It would take more.` : "Not quite sound yet, but near it.";
-  return `${done[materialOf(tmpl.id)] ?? done.steel}. ${left}`;
+  return `${done[materialOf(tmpl.id)] ?? done.steel}. ${to >= 100 ? "Sound again." : `That is all you had for it (${stuffList(z, cost)}). ${z.conditionWord(to) ? `It is still ${z.conditionWord(to)}` : "It is near sound"}, and wants ${stuffList(z, repairCost(tmpl.id, tmpl.rarity, to))} more.`}`;
 }
 
 // A piece the bench would mend: gear or the lantern, worn below whole, never a
@@ -1728,7 +1729,7 @@ const whettable = (z: ZoneDO, c: CarriedItem): boolean => z.isGear(c.itemId) && 
 export function mendsHere(z: ZoneDO, session: Session, c: CarriedItem, onBody: boolean): boolean {
   if (!z.isGear(c.itemId) || z.inCombat(session)) return false;
   if (WHETSTONE_ROOMS.has(session.roomId) || den.hasWork(z, session, "whet")) return onBody && whettable(z, c) && Math.round(c.condition) < WHET_CAP;
-  return !z.benchGuard(session, "bench work") && !THROW_TOUGH.has(c.itemId) && c.condition < 100;
+  return !z.benchGuard(session, "bench work") && !THROW_TOUGH.has(c.itemId) && Math.round(c.condition) < 100;
 }
 
 export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promise<void> {
@@ -1782,7 +1783,7 @@ export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promi
   // button reached a vault piece and the typed repair never did.
   // Copies that differ are asked about before anything is spent (inspect.ts).
   const chosen = await inspect.choose(z, session, arg, "repair", ["equipped", "pack", "lockbox", "vault"],
-    { prefer: (c) => c.kind === "owned" && z.isGear(c.item.itemId) && !THROW_TOUGH.has(c.item.itemId) && c.item.condition < 100 });
+    { prefer: (c) => c.kind === "owned" && z.isGear(c.item.itemId) && !THROW_TOUGH.has(c.item.itemId) && Math.round(c.item.condition) < 100 });
   if (!chosen) return;
   if (chosen === "none" || chosen.kind !== "owned") return z.send(session, "You have nothing like that to mend.");
   const carried = chosen.item;
@@ -2381,7 +2382,7 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
         salv: gear && !!t?.slot && salvageYield(c.itemId, t.rarity).length > 0,
         equipped: !!c.equipped,
         cond: gear ? c.condition : null,
-        spare: gear && c.condition < 100 ? spareOf(c) : "",
+        spare: gear && Math.round(c.condition) < 100 ? spareOf(c) : "",
         condWord: gear ? (z.conditionWord(c.condition) || "sound") : "",
         // The heart rots on the shelf like it rots in your hand - the vault is
         // cold storage for steel, not for meat. A banked heart reads as the

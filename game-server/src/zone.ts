@@ -58,6 +58,7 @@ import {
   setItemCondition, setItemConditions,
   insertLoot,
   removeItemRow,
+  removeItemRows,
   clearCarriedInventory,
   voidMint,
   deedsBump,
@@ -4088,23 +4089,17 @@ export class ZoneDO implements DurableObject {
   public async takeLooseAcross(session: Session, itemId: string, n: number): Promise<void> {
     const fungible = this.stackable(itemId, null);
     const match = (c: CarriedItem) => c.itemId === itemId && (fungible || c.serial === null);
-    let left = n;
-    while (left > 0) {
+    // Picked out first and cleared in one trip: a legendary's mend is up to fifteen of them.
+    const spent: CarriedItem[] = [];
+    while (spent.length < n) {
       const idx = session.items.findIndex(match);
       if (idx === -1) break;
-      const [row] = session.items.splice(idx, 1);
-      if (row.serial !== null) await voidMint(this.env.DB, row.serial);
-      await removeItemRow(this.env.DB, row.rowId);
-      left--;
+      spent.push(...session.items.splice(idx, 1));
     }
-    for (const key of ["lockbox", "vault"] as const) {
-      if (left <= 0) break;
-      for (const c of await kindRows(this, session.pubkey, key, itemId, left)) {
-        if (c.serial !== null) await voidMint(this.env.DB, c.serial);
-        await removeItemRow(this.env.DB, c.rowId);
-        left--;
-      }
-    }
+    for (const key of ["lockbox", "vault"] as const)
+      if (spent.length < n) spent.push(...await kindRows(this, session.pubkey, key, itemId, n - spent.length));
+    for (const c of spent) if (c.serial !== null) await voidMint(this.env.DB, c.serial);
+    await removeItemRows(this.env.DB, spent.map((c) => c.rowId));
   }
 
   // The three keepings within reach at a gate, loaded once (pack is live in

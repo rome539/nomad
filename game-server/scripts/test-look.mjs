@@ -643,13 +643,28 @@ try {
         for (const id of ['scrap-iron', 'iron', 'split-wood', 'leather', 'linen-strip']) if (tmpl(id)) for (let i = 0; i < 30; i++) put(id + i, id, { in: 'vault' }); await load(); };
       for (const how of [cName + ' 857', cName + ' #857', cName + ' mint 857', 'mint 857', 'mint #857']) {
         await stock(); const r = await run(gate.cmdRepair, how);
-        assert.ok(cond('c2') === 45 && me.items.find((c) => c.rowId === 'c1').condition === 80, how + ': ' + r);
+        assert.ok(cond('c2') === 100 && me.items.find((c) => c.rowId === 'c1').condition === 80, how + ': ' + r);
       }
       await stock(); assert.match(await run(gate.cmdRepair, cName), /^Which one\?/, 'repair asks'); assert.equal(cond('c2'), 10, 'and mends nothing yet');
-      await run(gate.cmdRepair, '2'); assert.equal(cond('c2'), 45, 'the one picked is mended');
+      await run(gate.cmdRepair, '2'); assert.equal(cond('c2'), 100, 'the one picked is mended');
       await stock(); await run(gate.cmdRepair, cName + ' 999'); assert.equal(cond('c2'), 10, 'a number that is on no seal mends nothing');
-      await fire(cName); await run(gate.cmdRepair, 'vault ' + cName); assert.equal(cond('c2'), 45, 'the one in the vault that wants it');
-      await run(gate.cmdRepair, cName + ' 857'); await run(gate.cmdRepair, cName + ' 857'); assert.equal(cond('c2'), 100, 'three mends for one that far gone, and never past whole');
+      await fire(cName); await run(gate.cmdRepair, 'vault ' + cName); assert.equal(cond('c2'), 100, 'the one in the vault that wants it');
+      assert.match(await run(gate.cmdRepair, cName + ' 857'), /sound already/, 'one mend is the whole of it');
+      // short of the price: as much of the mend as there is stuff for (2026-12-26)
+      await wipe(); put('c2', C.id, { cond: 5 }); for (const id of ['scrap-iron', 'iron', 'split-wood', 'leather-offcuts', 'linen-strips', 'bone-offcuts']) if (tmpl(id)) put(id + 0, id, { in: 'vault' }); await load();
+      const part = await run(gate.cmdRepair, cName); assert.ok(cond('c2') > 5 && cond('c2') < 100, part); assert.match(part, /That is all you had for it \(.+\)\. It is .+, and wants .+ more\.$/);
+      const got = cond('c2'); assert.match(await run(gate.cmdRepair, cName), /^The mend wants .+; you have 0 /); assert.equal(cond('c2'), got, 'and nothing for nothing');
+      // wear comes in fractions, and 99.6 is sound: it was offered a mend and then refused it (2026-12-26)
+      await stock(); me.items.find((c) => c.rowId === 'c1').condition = 99.6; db.prepare("DELETE FROM player_items WHERE id IN ('c2', 'c3')").run();
+      const stuff = () => db.prepare("SELECT COUNT(*) n FROM player_items WHERE container = 'vault'").get().n, had = stuff();
+      assert.match(await run(gate.cmdRepair, cName), /sound already/, 'a hair off whole is whole'); assert.equal(stuff(), had, 'and takes nothing');
+      // what a mend takes goes in one trip a kind, off the pack first (2026-12-26: it was one trip each)
+      { await wipe(); for (let i = 0; i < 3; i++) put('p' + i, 'scrap-iron'); for (let i = 0; i < 3; i++) put('l' + i, 'scrap-iron', { in: 'lockbox' }); for (let i = 0; i < 9; i++) put('v' + i, 'scrap-iron', { in: 'vault' }); await load();
+        const { prepare } = env.DB; let trips = 0; env.DB.prepare = (q) => { if (/^DELETE FROM player_items/.test(q)) trips++; return prepare(q); };
+        try { await z.takeLooseAcross(me, 'scrap-iron', 10); } finally { env.DB.prepare = prepare; }
+        const left = (c) => db.prepare("SELECT COUNT(*) n FROM player_items WHERE item_id = 'scrap-iron' AND pubkey = ? AND id GLOB ?").get(me.pubkey, c + '*').n;
+        assert.deepEqual([left('p'), left('l'), left('v'), me.items.length, trips], [0, 0, 5, 0, 1]);
+        await z.takeLooseAcross(me, 'scrap-iron', 99); assert.equal(left('v'), 0, 'no more than there is'); }
       // a spare: asked first, whole in one, and the least of them goes (2026-12-26)
       await stock(); const two = cName + ' with spare';
       assert.match(await run(gate.cmdRepair, two), /gone for good/); assert.ok(cond('c1') === 80 && !gone('c2') && !gone('c3'), 'nothing yet');
