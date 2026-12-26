@@ -402,6 +402,9 @@ try {
       const tapSpare=()=>page.evaluate(s=>{const b=[...document.querySelectorAll(s+' button')].filter(x=>x.textContent.startsWith('use spare'));if(b.length!==1)throw Error('spare buttons: '+b.length);b[0].click();return {sent:sent.slice(),wide:b[0].getBoundingClientRect().right-innerWidth}},at?'#forge .mud-reader':'#fread');
       const first=await tapSpare();assert.equal(first.sent.length,0,'one tap only asks, '+layout);assert(first.wide<=0,'and it fits, '+layout);
       const f2=(await tapSpare()).sent.at(-1);assert.deepEqual([f2.action,String(f2.row)],['spare','41'],'the second tap uses it, '+layout);
+      // ...and the mend asks the same way
+      const tapMend=()=>page.evaluate(s=>{sent=[];const b=[...document.querySelectorAll(s+' button')].find(x=>x.textContent.startsWith('mend'));b.disabled=false;b.click();return {n:sent.length,says:b.textContent,last:sent.at(-1)}},at?'#forge .mud-reader':'#fread');
+      const m1=await tapMend();assert.equal(m1.n,0,'one tap does not mend, '+layout);assert.match(m1.says,/sure\?/);assert.equal((await tapMend()).last.action,'mend','the second does, '+layout);
     }
     await page.evaluate(()=>closeForge());
     // the top of the pack window is drawn alike in both layouts
@@ -609,6 +612,11 @@ try {
         if(!b)return null;b.click();const first=sent.length,says=b.textContent,beside=(b.previousElementSibling||{}).textContent;b.click();return {first,says,beside,sent:sent.slice(),wide:b.getBoundingClientRect().right}},{...bench,open:true},atGate);
       assert(r,'the button is there, gate or no gate');if(atGate)assert.equal(r.beside,'repair','right beside repair');assert.equal(r.first,0,'one tap only asks');assert.match(r.says,/sure\?/);
       assert.equal(r.sent.length,1);assert.equal(r.sent[0].action,'spare');assert.deepEqual(r.sent[0].rows,['0']);assert(r.wide<=390,'and it fits');
+    }
+    for(const col of ['bpack','block'])for(const layout of ['compact','classic']){ // repair asks first too, in the pack and in the box
+      const r=await p.evaluate((s,col,layout)=>{modalLayout=layout;syncModalLayout();renderBench({...s,atGate:true,loadouts:[]});listViews.bench.selected=col;refreshListView('bench');if(layout==='compact')document.querySelector('#'+col+' .mud-row').click();sent.length=0;
+        const b=[...document.querySelectorAll(layout==='compact'?'#bench .mud-reader button':'#'+col+' button')].find(x=>x.textContent==='repair');b.click();const first=sent.length,says=b.textContent;b.click();return {first,says,act:(sent.at(-1)||{}).action,risky:!!b.closest('.risks')}},{...bench,open:true},col,layout);
+      assert.deepEqual([r.first,r.act,r.risky],[0,'repair',false],col+' '+layout);assert.match(r.says,/sure\?/);
     }
     await p.close();console.log('PASS a spare is used up in two taps, at a gate or away from one');
   }

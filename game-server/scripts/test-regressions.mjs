@@ -5871,7 +5871,7 @@ try {
     assert.match(gsrc, /inspect\.choose\(z, session, arg, "repair", \["equipped", "pack", "lockbox", "vault"\]/, 'typed repair at the bench reaches the box');
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.match(pub, /if \(place === "lockbox" && it\.slot\) btn1\(it\.slot === "weapon" \? "wield" : "wear", "equip"\);/, 'the lockbox row has wield');
-    assert.match(pub, /if \(\(place === "lockbox" \|\| place === "vault"\) && benchAtGate && it\.fix && it\.cond !== null && it\.cond < 100\) btn1\("repair", "repair"\);/, 'and repair at a gate');
+    assert.match(pub, /if \(\(place === "lockbox" \|\| place === "vault"\) && benchAtGate && it\.fix && it\.cond !== null && it\.cond < 100\) armBtn\("repair", "repair", "spare", true\);/, 'and repair at a gate');
   });
   await checkAsync('the cold and the dead are a shelf in the menu their stow chip opens (2026-11-06)', async () => {
     // A fresh haunch. Ordinary storage now checks spoilage even in an isolated fixture.
@@ -12816,7 +12816,7 @@ try {
     assert.match(g, /inspect\.choose\(z, session, arg, "repair", \["equipped", "pack", "lockbox", "vault"\]/, 'pack, lockbox and vault');
     assert.match(readFileSync(new URL('../scripts/test-look.mjs', import.meta.url), 'utf8'), /repair by the number on the seal/, 'and the world test mends one there by its mint');
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
-    assert.match(pub, /if \(\(place === "lockbox" \|\| place === "vault"\) && benchAtGate && it\.fix && it\.cond !== null && it\.cond < 100\) btn1\("repair", "repair"\);/, 'and the bench window has a repair button on a vault row');
+    assert.match(pub, /if \(\(place === "lockbox" \|\| place === "vault"\) && benchAtGate && it\.fix && it\.cond !== null && it\.cond < 100\) armBtn\("repair", "repair", "spare", true\);/, 'and the bench window has a repair button on a vault row');
     assert.match(g, /export async function benchRepair[^]*?for \(const pool of await z\.gatePools\(session\)\)/, 'which the bench reaches');
   });
 

@@ -8105,7 +8105,7 @@ function benchItemNode(it, place) {
     // slotless lantern gets its oil refill while the hammerstone (wears, but
     // nothing mends stone) never baits a refusal; only slotted steel scraps.
     if (benchAtGate && it.fix) {
-      if (it.cond !== null && it.cond < 100) btn("repair", "repair");
+      if (it.cond !== null && it.cond < 100) armBtn("repair", "repair", "spare"); // it spends: asked first, as the spare is (rome, 2026-12-26)
       if (it.slot && it.salv) armBtn("scrap", "salvage", "scrap");
     }
     // a second one of the same piece mends this one whole, anywhere, and is gone.
@@ -8131,7 +8131,7 @@ function benchItemNode(it, place) {
     // ...and mend a vault piece where it rests (rome, 2026-11-28: the vault had
     // no repair button, though the vice has always reached it, benchRepair).
     if (place === "lockbox" && it.slot) btn1(it.slot === "weapon" ? "wield" : "wear", "equip");
-    if ((place === "lockbox" || place === "vault") && benchAtGate && it.fix && it.cond !== null && it.cond < 100) btn1("repair", "repair");
+    if ((place === "lockbox" || place === "vault") && benchAtGate && it.fix && it.cond !== null && it.cond < 100) armBtn("repair", "repair", "spare", true);
     if ((place === "lockbox" || place === "vault") && benchAtGate && it.spare) armBtn("use " + it.spare, "spare", "spare", true);
     // The vice reaches the keeping too (rome, 2026-10-16): the box's steel can be
     // broken down where it rests, the same scrap button as the pack's.
@@ -9085,22 +9085,23 @@ function forgeSheetNode(it) {
   // the same three places this list came from. Disabled rather than hidden when
   // the scrap is short, so the cost above still explains the refusal.
   if (it.mend) {
-    var mb = document.createElement("button");
-    mb.type = "button";
-    mb.textContent = "mend";
-    mb.disabled = !it.canMend;
-    mb.addEventListener("click", function () { forgeSend("mend", String(it.id)); });
-    acts.insertBefore(mb, acts.firstChild); // the doing comes before the closing
-    // ...or a second one of the same goes into it, and is gone: two taps, as in the pack window
-    if (it.spare) {
-      var sb = document.createElement("button"), sure = false;
-      sb.type = "button"; sb.textContent = "use " + it.spare;
-      sb.addEventListener("click", function () {
-        if (sure) { forgeSend("spare", String(it.id)); return; }
-        sure = true; sb.textContent = "use " + it.spare + " \\u2014 sure?"; sb.classList.add("arm");
-        setTimeout(function () { sure = false; sb.textContent = "use " + it.spare; sb.classList.remove("arm"); }, 3000);
+    // Both of them spend something: the first tap asks, the second does it.
+    var twice = function (label, action) {
+      var b = document.createElement("button"), sure = false;
+      b.type = "button"; b.textContent = label;
+      b.addEventListener("click", function () {
+        if (sure) { forgeSend(action, String(it.id)); return; }
+        sure = true; b.textContent = label + " \\u2014 sure?"; b.classList.add("arm");
+        setTimeout(function () { sure = false; b.textContent = label; b.classList.remove("arm"); }, 3000);
       });
-      mb.after(sb);
+      return b;
+    };
+    var mb = twice("mend", "mend");
+    mb.disabled = !it.canMend;
+    acts.insertBefore(mb, acts.firstChild); // the doing comes before the closing
+    // ...or a second one of the same goes into it, and is gone, as in the pack window
+    if (it.spare) {
+      mb.after(twice("use " + it.spare, "spare"));
       var sl = document.createElement("div");
       sl.className = "cost ok"; sl.textContent = "Your " + it.spare + " would make it sound, and be used up.";
       wrap.appendChild(sl);
