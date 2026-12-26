@@ -135,7 +135,7 @@ export const PACK_RUST_FLOOR = 1; // a piece in the pack rusts down to here and 
 // and one had gone sixteen pieces deep before anybody counted it.
 //
 // The floor is the HARSHEST of the three: nothing here is keeping it dry, put
-// away, or oiled, and nobody is coming back for it. From pristine that is ~25
+// away, and nobody is coming back for it. From pristine that is five
 // hours; the scavenged condition most floor gear actually carries is a good deal
 // less. Long enough to walk back for something you set down, far too short to
 // use a floor as a warehouse — which is what the lockbox, the vault and the den
@@ -147,7 +147,8 @@ export const PACK_RUST_FLOOR = 1; // a piece in the pack rusts down to here and 
 // different animal: it rusts the steel, rots the hide, splits the wood, gnaws
 // and weathers the bone, and buries whatever is left. Gating it on MATERIAL_DAMP
 // would leave bone and stone gear lying at a gate forever, which is most of the
-// pile this exists to drain. One rate, everything, no table.
+// pile this exists to drain. One rate for every material; only how a piece was
+// MADE slows it (tempered, greased, one that never wears: finds.floorHold).
 // WHAT GROWS WHERE IT LIES, AND WHAT SOMEBODY DROPPED (rome, 2026-09-01: give
 // floor loot a purpose, and make most of it roam).
 //
@@ -432,7 +433,10 @@ export const LAST_HAND_END: [string[], string[], string[]] = [
   ],
 ];
 
-export const FLOOR_RUST_PER_HOUR = 4;
+// Gear on a floor is gone sooner than the world puts more out (rome, 2026-12-26; it was 4). Most
+// lies there about three hours, a sound piece five; the refill averages near four.
+// The world's own pieces rust at the same rate as what a hand or a corpse left.
+export const FLOOR_RUST_PER_HOUR = 20;
 export const FLOOR_RUST_STEP_MS = 60_000; // the live tick's sweep cadence: a floor sweep is cheap, but not 30 times a minute
 
 // Wounds are felt, not just counted — on BOTH sides of the blade. Below a
@@ -1614,6 +1618,9 @@ export const FIND_CHEST_KEYS = new Set(["strongbox-key", ""]);   // what the spe
 // clerk's chests, so its epic find was always the cargo plate; the mantle and
 // the glaive from those chests join its draw, and the chests stay the surer way.
 export const FIND_ALSO: Record<string, string[]> = { road: ["chain-lined-mantle", "grave-glaive"] };
+// Never broken down by lying on a floor, whoever left them: the world puts out one or two a day by
+// its own dice, and a hammerstone's condition is the latches left in it, not its wear.
+export const FLOOR_KEEPS = new Set(["hammerstone", "longbrand"]);
 export const RELIABLE_GEAR = new Set(["loose-rock"]); // the starter tool: exempt, always comes back
 // TROPHIES THAT RIDE THE DICE CLOCK. The floor-renewal law keys the gear roll
 // off slot != "" — which is right for GEAR and wrong for a regrowing TROPHY:

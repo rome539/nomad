@@ -170,7 +170,7 @@ import { FORGE_STOCK, SMELTS,
   CACHE_EMPTY_ODDS, ROCK_SMASH_ODDS, HAMMERSTONE_SMASH_ODDS, LATCH_GIVE_STEP, LATCH_GIVE_MAX, ROCK_LATCH_WEAR,
   HAMMERSTONE_HAUNTS, STONE_GROUND_CAP, STONE_ROLL_MIN_MS, STONE_ROLL_MAX_MS, STONE_MINT_ODDS, STONE_WEAR,
   BRAND_ITEM, BRAND_HAUNTS, BRAND_GROUND_CAP, BRAND_ROLL_MIN_MS, BRAND_ROLL_MAX_MS, BRAND_MINT_ODDS,
-  GEAR_ROLL_MIN_MS, GEAR_ROLL_MAX_MS, RELIABLE_GEAR, DICE_REGROW, STRAY_DECAY, WILT_LINES,
+  GEAR_ROLL_MIN_MS, GEAR_ROLL_MAX_MS, RELIABLE_GEAR, FLOOR_KEEPS, DICE_REGROW, STRAY_DECAY, WILT_LINES,
   MAP_ITEMS, JOB_NOTE, JOB_FIND, JOB_PARCEL, JOURNAL_ITEM, RATE_CAPACITY, RATE_REFILL_PER_SEC, REST_REGEN_PER_TICK, FIRE_REST_REGEN_PER_TICK, COLD_REST_SKIP, WIND_HEED_MULT, WIND_CHILL_REST_SKIP, FEVER_MEND_MULT, MOB_BLOODTHIRSTY_FLEE_MULT, MOB_BUTTERFINGERS_MULT, MOB_WEAKGRIP_MULT, MOB_SKITTISH_FLEE_MULT, MOB_MARKED_FLEE_MULT, MOB_KEEPS_DROP_MULT, MOB_SHADOW_DMG_MULT, MOB_PATIENT_MULT, MOB_UNDERTOW_MULT, RUT_NOISE_MASK, FLUSH_INTERVAL_MS, PLAYER_SAVE_MAX_MS, SIM_STEP_MS, CATCHUP_CAP_MS, CATCHUP_MAX_STEPS,
   FOOD_LOCKBOX_STACK, FLOOR_ITEMS_BRIEF,
   CREATURE_HEAL_PER_MIN, HUNGER_MAX, HUNGRY_AT, WANDER_MIN_MS, WANDER_MAX_MS, 
@@ -649,6 +649,7 @@ export class ZoneDO implements DurableObject {
   public roamed = new Set<string>();
   public finds = new Set<string>(); // which of those are rare or epic finds (finds.ts)
   public nextFindAt = 0;
+  public ownUntil = new Map<string, number>(); // "itemId@roomId" -> when a piece the world laid has rusted away (finds.rustOwn)
   // The shrine's kept hearts - pubkeys with a still-cold heart on the stone,
   // one promise per wanderer, cold until they come for it. Persisted with the
   // sim; a sleeping world still keeps what was laid on its altars.
@@ -1188,6 +1189,7 @@ export class ZoneDO implements DurableObject {
         ?? ((saved.roamRocks as string[] | undefined) ?? []).map((r) => `loose-rock@${r}`));
       this.finds = new Set(saved.finds ?? []);
       this.nextFindAt = saved.nextFindAt ?? 0;
+      this.ownUntil = new Map(Object.entries(saved.ownUntil ?? {}));
       this.altarHearts = new Set(saved.altarHearts ?? []);
       this.gibbetCut = saved.gibbetCut ?? false;
       this.arrivals = new Map(Object.entries(saved.arrivals));
@@ -1595,6 +1597,7 @@ export class ZoneDO implements DurableObject {
       W.sweep += this.creatures.size - sweepN;
       this.applyRot(t, true);
       this.sweepSpoiledHearts(t, true);
+      finds.rustOwn(this, t, true); // stepped, not one pass at the end: what goes in the gap must have its chance to come back in it
       counted("regrow", () => this.applyRegrow(t, true));
       counted("arrivals", () => { ai.applyArrivals(this, t, true); standing = ai.scheduleArrivals(this, t); });
       counted("herds", () => herds.tick(this, t, true, standing, lids)); // the herds breed and drift in through the gap too, up to the night's lid
@@ -1678,6 +1681,7 @@ export class ZoneDO implements DurableObject {
       roamedGround: [...this.roamed],
       finds: [...this.finds],
       nextFindAt: this.nextFindAt,
+      ownUntil: Object.fromEntries(this.ownUntil),
       altarHearts: [...this.altarHearts],
       gibbetCut: this.gibbetCut,
       arrivals: saveRecord(this.arrivals),
@@ -1788,6 +1792,7 @@ export class ZoneDO implements DurableObject {
     this.roamed.clear();
     this.finds.clear();
     this.nextFindAt = 0;
+    this.ownUntil.clear();
     this.trail.clear();
     this.altarHearts.clear();
     this.gibbetCut = false;
@@ -7524,48 +7529,30 @@ export class ZoneDO implements DurableObject {
     const elapsed = Math.min(now - this.lastFloorRustAt, CATCHUP_CAP_MS);
     if (elapsed < FLOOR_RUST_STEP_MS) return; // a floor sweep is cheap, but not 30 times a minute
     this.lastFloorRustAt = now;
+    finds.rustOwn(this, now, silent); // the world's own pieces, which owe a refill when they go
     const amount = (elapsed / 3_600_000) * FLOOR_RUST_PER_HOUR;
     if (amount <= 0) return;
-    // THE WORLD'S OWN STOCK IS EXEMPT — every ground_spawns copy, not just
-    // the regrowing ones, which is a harder line than armStrayDecay draws and has
-    // to be. A renewal is only ever armed by a PICKUP (verbs.cmdTake), so seeded
-    // gear that rusted away instead of being taken would never come back: the
-    // regrowing pieces would strip themselves out of the floor-renewal law one
-    // room at a time, and the one-shot placements would delete authored loot out
-    // of rooms no player has walked into yet. Only what a hand or a corpse added
-    // rusts.
-    const kept = new Map<string, number>();
-    for (const g of this.world!.groundSpawns) {
-      const k = `${g.item_id}@${g.room_id}`;
-      kept.set(k, (kept.get(k) ?? 0) + 1);
-    }
-    // A WANDERED PIECE IS THE WORLD'S OWN, at an address with no row for it —
-    // the same exemption armStrayDecay makes, and it has to be made twice
-    // because the two sweeps count their keepers separately. Without it, roaming
-    // walked all 144 floor-gear pieces straight out of the spawn table's
-    // protection and the rust would have drained them out of the world one at a
-    // time, permanently: nothing re-arms a regrow except a player's hand.
-    for (const r of this.roamed) kept.set(r, (kept.get(r) ?? 0) + 1);
+    // THE WORLD'S OWN STOCK IS COUNTED APART: every ground_spawns copy, and
+    // every wandered one. A renewal is armed by a hand taking the piece, or by
+    // finds.rustOwn when it rusts away; drained here it would arm nothing, and
+    // the floors would strip themselves one room at a time.
     const green = worldwork.verdigrisRooms(this); // steel goes green where the verdigris-thing stands (worldwork.ts)
     for (const [roomId, floor] of [...this.ground]) {
       if (roomId === YEW_ROOM) continue; // the tree keeps what is put in it
       if (!floor.length) continue;
-      // SLOT GEAR ONLY — the things whose condition genuinely means wear. This
-      // deliberately does not use isGear(), which is a wider net: the lantern and
-      // the hammerstone answer yes to it and must not come through here, because
-      // their condition is a fuel gauge and a latch counter respectively, not
-      // weathering. Draining those would put out a lamp and quietly un-latch a
-      // stone the world promises survives anything (THROW_TOUGH, "no repairs for
-      // this rock"). Both are capped, dice-placed supplies that look after
-      // themselves; they do not need this drain and they read wrong under it.
+      // SLOT GEAR ONLY — the things whose condition genuinely means wear, which
+      // is narrower than isGear(): a lantern's is a fuel gauge. The hammerstone
+      // and the longbrand do have a slot, so they are left out by name
+      // (FLOOR_KEEPS): the world puts out one or two a day by its own dice, and a
+      // stone's condition is the latches left in it.
       const counts = new Map<string, number>();
       for (const id of floor) {
-        if (!this.world!.itemTemplates.get(id)?.slot) continue;
+        if (!this.world!.itemTemplates.get(id)?.slot || FLOOR_KEEPS.has(id)) continue;
         counts.set(id, (counts.get(id) ?? 0) + 1);
       }
       let changed = false;
       for (const [itemId, n] of counts) {
-        const strays = n - (kept.get(`${itemId}@${roomId}`) ?? 0);
+        const strays = n - finds.ownHere(this, `${itemId}@${roomId}`, itemId, roomId);
         if (strays <= 0) continue;
         const t = this.world!.itemTemplates.get(itemId);
         if (!t) continue;
@@ -7576,9 +7563,8 @@ export class ZoneDO implements DurableObject {
         const before = this.groundCond.get(key) ?? rollGearCondition(t.slot, false);
         // THREE DECIMALS, not the shelf's one. rustShelf can round hard because it
         // charges a whole stay in a single subtraction; this charges a minute at a
-        // time, and a minute is 0.067 — which rounds to 0.1 and bills half again
-        // what the dial says. That also made the two callers disagree, the live
-        // tick running at 6/hour while catchUp's one-pass gap ran at the honest 4.
+        // time, a third of a point and less for a tempered or greased piece, and
+        // rounding that hard would bill well off what the dial says.
         const corroding = green.has(roomId) && materialOf(itemId) === "steel";
         const bite = amount * (corroding ? worldwork.VERDIGRIS_FLOOR_MULT : 1);
         const ruined = (): void => {
@@ -7594,14 +7580,14 @@ export class ZoneDO implements DurableObject {
         let left = strays;
         for (const u of [...floorstamp.under(this, itemId, roomId)]) {
           if (u.c === undefined) continue;
-          u.c = Math.round((u.c - bite) * 1000) / 1000;
+          u.c = Math.round((u.c - bite * finds.floorHold(t, u.r)) * 1000) / 1000;
           if (u.c > 0 || left <= 0) continue;
           floorstamp.dropUnder(this, itemId, roomId, u);
           left--;
           ruined();
         }
         if (left <= 0) continue; // the strays are gone: what is left is the world's own
-        const after = Math.round((before - bite) * 1000) / 1000;
+        const after = Math.round((before - bite * finds.floorHold(t, this.groundRolled.get(key))) * 1000) / 1000;
         if (after > 0) { this.groundCond.set(key, after); continue; }
         // Gone: ONE copy leaves the stones, its own stamp with it, and the next
         // copy's own stamp comes up (floorstamp.ts). A copy here with no stamp of
@@ -7610,14 +7596,9 @@ export class ZoneDO implements DurableObject {
         ruined(); // off the floor first: the lift keeps only what still lies here
         floorstamp.lift(this, itemId, roomId);
         if (left > 1) { if (!this.groundCond.has(key)) this.groundCond.set(key, rollGearCondition(t.slot, false)); }
-        else {
-          // The last stray is out. Its stamps go with it — a stamp with no item
-          // is a ghost, the same one applyRot's freshness fix exists to stop.
-          // Any seeded copy still here re-rolls on pickup, as an un-stamped
-          // world piece always has.
-          floorstamp.clear(this, itemId, roomId);
-          this.groundFreshAt.delete(key);
-        }
+        // The last stray is out. The lift took its stamps, and every stamp here if
+        // nothing is left lying; a world's piece beside it keeps what it rolled.
+        else this.groundFreshAt.delete(key);
       }
       if (!changed) continue;
       if (!floor.length) this.ground.delete(roomId);
@@ -7718,7 +7699,8 @@ export class ZoneDO implements DurableObject {
       // arm a fresh wander instead of ending the stone's life.
       if (wanders) {
         const key = `${g.itemId}@`;
-        this.roamed.delete(`${key}${g.roomId}`);
+        // Its OLD address was struck off when it left. Striking it again here forgot
+        // whatever other copy had wandered into that room since, and that one was never owed back.
         this.roamed.add(`${key}${home}`);
       }
       if (!silent) {

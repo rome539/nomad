@@ -19211,8 +19211,6 @@ function poseAt(a, now) {
   if (a.state && a.state.indexOf("as:") === 0) {
     var fs = a.state.slice(3).split("|"), fn = fs[0], fg = fs[1] ? fs[1].split(":") : null, fx = 0, fa = 0;
     if (fg && t < Number(fg[2]) && f[fg[0]] !== undefined) fn = fg[0];
-    // up on its feet, and at it: the bark comes and goes
-    if (fn === "bark" && Math.floor(t * 3) % 2) fn = "idle";
     // on the way somewhere: a few steps out and back, a stand, and again
     if (fn === "walk") {
       var ft = t % 7.4;

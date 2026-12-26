@@ -3,15 +3,17 @@
 // The town's people, dogs and cats had one line in the look of the room and then nothing: to
 // play it in words you could not tell what anybody was doing. They have all three now.
 //
-//   in the room   every half minute or so one of them does a piece of what they are at, and
-//                 the line carries its sound. Somebody who has just got to their work is next
+//   in the room   now and then one of them does a piece of what they are at, and the line
+//                 carries its sound: as often as a creature is told of, and no oftener
+//                 (ai.mobPresence). Somebody who has just got to their work is next
 //   in the dark   the same, told only by what can be heard
 //   next door     the loud work (LOUD) is heard from the way it comes
 //
 // A sound belongs to a frame (POSE_SOUND), so that the words, the picture and the noise are of
 // the same thing. The page has the same table, and makes the noise between the lines.
 import type { ZoneDO } from "./zone";
-import { randInt } from "./rng";
+import { chance, randInt } from "./rng";
+import { PRESENCE_ODDS, PRESENCE_ROOM_MS } from "./zone-data";
 
 export type TownNoise = "quill" | "tap" | "mug" | "scrape" | "jingle" | "snip" | "mutter" | "cloth" | "pot" | "snore" | "mallet" | "paces"
   | "brush" | "strain" | "loom" | "pour" | "leaves" | "whet" | "anvil" | "sigh" | "glass" | "pant" | "snuffle" | "purr" | "mew" | "spit" | "bark" | "slide" | "flap" | "horn";
@@ -212,7 +214,7 @@ export const BEAST_ACTS: Record<string, string[]> = {
 };
 
 export interface Doer { id: string; name: string; frame: string; lines: string[] }
-interface Clock { seen: number; at: number; told: number; who?: string; last?: string }
+interface Clock { seen: number; told: number; loudAt: number; who?: string; last?: string }
 interface Book { rooms: Map<string, Clock>; loud: Map<string, number>; nth: Map<string, number> }
 const books = new WeakMap<ZoneDO, Book>();
 function book(z: ZoneDO): Book {
@@ -220,10 +222,6 @@ function book(z: ZoneDO): Book {
   if (!b) books.set(z, b = { rooms: new Map(), loud: new Map(), nth: new Map() });
   return b;
 }
-const FIRST_MS = [8_000, 14_000] as const;   // the look has just said what they are at
-const EVERY_MS = [30_000, 50_000] as const;  // ...and then as often as a creature is told of
-const BEGIN_MS = 3_000;                      // somebody has got to their work, and starts
-const APART_MS = 20_000;                     // ...but a houseful of them coming in is told of one at a time
 const LOUD_MS = [70_000, 120_000] as const;
 const AWAY_MS = 10_000;
 
@@ -231,10 +229,18 @@ const AWAY_MS = 10_000;
 export function tell(z: ZoneDO, room: string, line: string, noise: TownNoise, cls = "amb"): void {
   z.roomFeed(room, (s) => z.litFor(s) ? line : HEARD[noise].replace("{dir}", "close by"), undefined, false, `${cls} sfx-${noise}`);
 }
-/** One of them has got where they were going: they are the next to be told of. */
-export function begins(z: ZoneDO, room: string, id: string, now: number): void {
+/** One of them has got where they were going: they are the next to be told of, when there is a next. */
+export function begins(z: ZoneDO, room: string, id: string): void {
   const c = book(z).rooms.get(room);
-  if (c) { c.who = id; c.at = Math.max(Math.min(c.at, now + BEGIN_MS), c.told + APART_MS); }
+  if (c) c.who = id;
+}
+/** Has the room been let alone long enough for one of them to be heard from again? One clock for what they do,
+ *  what they say and what the dogs bark at. */
+export const quiet = (z: ZoneDO, room: string, now: number): boolean => now - (book(z).rooms.get(room)?.told ?? -Infinity) >= PRESENCE_ROOM_MS;
+/** ...and it has just been broken. */
+export function broken(z: ZoneDO, room: string, now: number): void {
+  const c = book(z).rooms.get(room);
+  if (c) c.told = now;
 }
 /** Once every beat of the town. `at` says who is at something in a room, and `theirs` is every room any of them
  *  is ever at anything in: nobody else's is asked about. Where somebody is fighting it is left alone. */
@@ -253,22 +259,26 @@ export function tick(z: ZoneDO, now: number, theirs: ReadonlySet<string>, at: (r
   for (const room of rooms) {
     const here = theirs.has(room) ? there(room) : [];
     let c = b.rooms.get(room);
-    if (!c) b.rooms.set(room, c = { seen: now, at: now + randInt(...FIRST_MS), told: -APART_MS });
+    if (!c) b.rooms.set(room, c = { seen: now, told: now, loudAt: 0 }); // the look has just said what they are at
     c.seen = now;
-    if (here.length && now >= c.at) {
+    // each of them comes up as often as any one creature would (PRESENCE_ODDS), and the room has one at a time
+    if (here.length && quiet(z, room, now) && chance(1 - (1 - PRESENCE_ODDS) ** here.length)) {
       const others = here.filter((d) => d.id !== c!.last), from = others.length ? others : here;
       const d = here.find((x) => x.id === c!.who) ?? from[randInt(0, from.length - 1)];
       const key = d.id + "|" + room, n = b.nth.get(key) ?? 0;
       b.nth.set(key, n + 1);
-      c.at = now + randInt(...EVERY_MS); c.told = now; c.last = d.id; c.who = undefined;
+      c.told = now; c.last = d.id; c.who = undefined;
       tell(z, room, d.lines[n % d.lines.length], soundOf(d.id, d.frame)!);
     }
-    for (const e of z.world!.exits.get(room) ?? []) {
+    if (now >= c.loudAt) for (const e of z.world!.exits.get(room) ?? []) { // one loud thing at a time, whichever way it is
       if (!theirs.has(e.to_room) || now < (b.loud.get(e.to_room) ?? 0)) continue;
       const noise = there(e.to_room).map((d) => soundOf(d.id, d.frame)!).find((k) => LOUD.has(k));
       if (!noise) continue;
-      b.loud.set(e.to_room, now + randInt(...LOUD_MS));
+      const next = now + randInt(...LOUD_MS);
+      b.loud.set(e.to_room, next);
+      for (const [r, o] of b.rooms) if (z.world!.exits.get(r)?.some((x) => x.to_room === e.to_room)) o.loudAt = next; // it goes to every room beside it
       z.roomSound(e.to_room, HEARD[noise], undefined, undefined, false, { act: noise });
+      break;
     }
   }
 }

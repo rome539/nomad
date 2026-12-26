@@ -12,6 +12,7 @@
 // before they act, and a throw takes the copy least worth keeping.
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
+import * as finds from "./finds";
 import { heldRows, isLoose, loadHeld, many } from "./stacks";
 import { type CarriedItem, type ForgeRecipe, parseTraits } from "./world";
 import { nameMatches, heartProse, heartWord, foodProse, foodState, foodWord } from "./zone-util";
@@ -222,7 +223,7 @@ export async function read(z: ZoneDO, s: Session, c: Candidate, inWindow = false
     if (c.inst) return t.description + lies; // the outside of it: what a paper says is for whoever picks it up
     const at = `${c.itemId}@${s.roomId}`, loreId = z.groundLore.get(at);
     return t.description + z.itemStat(t) + z.rolledTell(c.itemId, parseTraits(z.groundRolled.get(at)))
-      + wearClause(z, z.isGear(c.itemId) ? z.groundCond.get(at) ?? 100 : undefined)
+      + wearClause(z, z.isGear(c.itemId) ? z.groundCond.get(at) ?? finds.ownCondition(z, at, z.groundRolled.get(at)) ?? 100 : undefined)
       + (isLantern(c.itemId) ? " " + light.wellWords(z.groundCond.get(light.fuelKey(s.roomId)) ?? 0, c.itemId) : "")
       + lies + (loreId ? await lore.gearLedger(z, loreId) : "")
       + (c.itemId === DEEP_HEART ? " " + heartProse(z.groundHeart.get(at)) : "");
@@ -284,7 +285,7 @@ async function choices(z: ZoneDO, s: Session, found: Candidate[], verb: string):
     const where = c.kind === "owned" ? heading(z, s, c.place, t.slot) : c.kind === "floor" ? "Lying here" : c.kind === "stock" ? "On the keeper's shelf" : "On the bench's slate";
     const at = `${id}@${s.roomId}`;
     const state = c.kind === "owned" ? c.item : c.kind === "floor" && !c.inst
-      ? { condition: z.groundCond.get(at) ?? 100, serial: null, loreId: z.groundLore.get(at), rolledMap: parseTraits(z.groundRolled.get(at)) } : null;
+      ? { condition: z.groundCond.get(at) ?? finds.ownCondition(z, at, z.groundRolled.get(at)) ?? 100, serial: null, loreId: z.groundLore.get(at), rolledMap: parseTraits(z.groundRolled.get(at)) } : null;
     const tags = state ? tagsOf(z, id, state) : [];
     const cond = state && z.isGear(id) ? state.condition : null;
     const n = c.kind === "owned" ? c.rows.length + (c.more ?? 0) : c.kind === "floor" ? c.n : 1;

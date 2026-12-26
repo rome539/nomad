@@ -9765,23 +9765,24 @@ try {
     for (const f of ['lie-and-watch', 'rest', 'sit', 'lie-in-the-sun', 'wait', 'hunt', 'keep-dry']) assert.ok(A.BEAST_ACTS[f].length >= 2 && noises.has(A.soundOf('x', f)), f);
     const { z, s } = wildWorld(['north-unthank', 'north-lake']); z.world.rooms.set('the-town-green', {}); z.dens ??= new Map();
     const fed = [], next = []; z.roomFeed = (r, l, _x, _y, cls) => fed.push([r, typeof l === 'string' ? l : l(s), cls ?? '']); z.roomSound = (r, l, _x, _y, _z, snd) => next.push([r, l, snd.act]);
-    const smith = newFolk.NEW_FOLK.find((p) => p.id === 'the-smith'); let from = FNOON; while (unthank.placeOf(z, smith, from) !== 'the-anvil-yard') from += 60_000;
-    s.roomId = 'the-anvil-yard'; for (let t = 0; t <= 5 * 60_000; t += 2_000) unthank.tick(z, from + t);
-    const his = fed.filter(([r, l]) => r === 'the-anvil-yard' && l.startsWith('The smith'));
-    assert.ok(his.length >= 4 && his.length <= 12, `told ${his.length} times in five minutes`); assert.ok(his.every(([, , c]) => c === 'amb sfx-anvil')); assert.ok(new Set(his.map(([, l]) => l)).size > 1);
-    fed.length = 0; z.litFor = () => false; for (let t = 5 * 60_000; t <= 7 * 60_000; t += 2_000) unthank.tick(z, from + t);
+    const smith = newFolk.NEW_FOLK.find((p) => p.id === 'the-smith'), M = 60_000; let clock = FNOON;
+    const run = (done) => { for (const end = clock + 600 * M; clock < end; clock += 2_000) { unthank.tick(z, clock); if (done()) return; } }; // he comes and goes: till it has happened, however long that is
+    s.roomId = 'the-anvil-yard'; const atIt = () => fed.filter(([r, l, c]) => r === 'the-anvil-yard' && l.startsWith('The smith') && c.startsWith('amb')); run(() => atIt().length >= 5);
+    const his = atIt();
+    assert.equal(his.length, 5); assert.ok(his.every(([, , c]) => c === 'amb sfx-anvil')); assert.ok(new Set(his.map(([, l]) => l)).size > 1);
+    fed.length = 0; z.litFor = () => false; run(() => fed.some(([, , c]) => c === 'amb sfx-anvil'));
     assert.ok(fed.some(([, l]) => l === 'A hammer rings on an anvil close by, slow and even.')); assert.ok(!fed.some(([, l, c]) => c.startsWith('amb') && /smith/.test(l)), 'nobody is seen in the dark');
     z.litFor = () => true; next.length = 0; s.roomId = [...z.world.exits].find(([, es]) => es.some((e) => e.to_room === 'the-anvil-yard'))[0];
-    for (let t = 7 * 60_000; t <= 10 * 60_000; t += 2_000) unthank.tick(z, from + t);
-    const rung = next.filter(([r]) => r === 'the-anvil-yard'); assert.ok(rung.length >= 1 && rung.length <= 3, `heard next door ${rung.length} times`); assert.equal(rung[0][2], 'anvil'); assert.equal(unthank.heardAt(z, 'the-anvil-yard', from).noise, 'anvil');
+    run(() => next.some(([r]) => r === 'the-anvil-yard'));
+    const rung = next.filter(([r]) => r === 'the-anvil-yard'); assert.ok(rung.length === 1, `heard next door ${rung.length} times`); assert.equal(rung[0][2], 'anvil'); assert.equal(unthank.heardAt(z, 'the-anvil-yard', clock).noise, 'anvil');
   });
   check('the town tells one thing at a time, keeps out of a fight, and names nobody in the dark (2026-12-25)', () => {
     const A = T_townActs, { z, s } = wildWorld(['north-unthank', 'north-lake']); z.world.rooms.set('the-town-green', {}); z.dens ??= new Map();
     const fed = []; let clock = 0; z.roomFeed = (r, l, _x, _y, cls) => fed.push([clock, r, typeof l === 'string' ? l : l(s), cls ?? '']);
     // a houseful arriving
     s.roomId = 'the-alehouse'; const theirs = new Set(['the-alehouse']), here = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, name: id, frame: 'sit-with-a-mug', lines: [id] }));
-    for (let i = 0; i <= 60; i++) { clock = i * 2_000; A.tick(z, clock, theirs, () => here); if (i > 8 && i < 40) A.begins(z, 'the-alehouse', here[i % 5].id, clock); }
-    const at = fed.map(([t]) => t); assert.ok(at.length >= 4); for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 20_000, `${at[i] - at[i - 1]} ms apart`);
+    for (let i = 0; i <= 900; i++) { clock = i * 2_000; A.tick(z, clock, theirs, () => here); if (i % 100 < 40) A.begins(z, 'the-alehouse', here[i % 5].id); }
+    const at = fed.map(([t]) => t); assert.ok(at.length >= 4); for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 30_000, `${at[i] - at[i - 1]} ms apart`);
     // a fight
     fed.length = 0; s.target = 'x'; for (let i = 0; i < 60; i++) A.tick(z, 1e6 + i * 2_000, theirs, () => here); assert.equal(fed.length, 0); s.target = null;
     // nowhere near: nobody is asked about
@@ -9823,6 +9824,18 @@ try {
     for (const k of ['MISSED', 'CAUGHT', 'DEAF_STILL']) assert.doesNotMatch(cat.match(new RegExp('const ' + k + ' = .*'))[0], /to nobody|goes on waiting/);
     assert.match(readFileSync(new URL('../src/unthank.ts', import.meta.url), 'utf8'), /find\(\(c\) => !catHunt\.yardOf\(z, c\)\)/, 'no fish turns one that is after a rat');
     for (const c of newFolk.CATS) for (let t = FDUSK, i = 0; i < 100; i++, t += 2_000) { unthank.tick(z, t + 26 * DAY_CYCLE_MS); if (i > 2) assert.equal(T_catHunt.yardOf(z, c), undefined, 'not at dusk'); }
+  });
+  check('the dogs do not bark at one thing after another, a houseful does not talk one on top of the next, and the bark stays drawn (2026-12-26)', () => {
+    const { z, s, put } = wildWorld(['north-unthank', 'north-lake']); z.world.rooms.set('the-town-green', {}); z.dens ??= new Map(); s.roomId = 'the-cats-wall';
+    const barks = []; let clock = FNOON; z.roomFeed = (r, l) => { const x = typeof l === 'string' ? l : l(s); if (/barking at something out|The dogs start up|Both dogs/.test(x)) barks.push(clock); };
+    unthank.tick(z, clock); for (let i = 0; i < 8; i++) put('masterless-dog', 'the-cabbage-ends', { hunger: 100 });
+    for (; clock < FNOON + 20 * 60_000; clock += 2_000) unthank.tick(z, clock);
+    assert.ok(barks.length >= 2 && barks.length <= 11, 'eight strays: ' + barks.length); barks.forEach((t, i) => assert.ok(!i || t - barks[i - 1] >= 2 * 60_000, 'two minutes at the least'));
+    const w = wildWorld(['north-unthank', 'north-lake']); w.z.world.rooms.set('the-town-green', {}); w.z.dens ??= new Map(); w.s.roomId = 'the-alehouse'; w.s.movedAt = FDUSK - 60_000;
+    const heard = []; w.z.send = (_s, _l, cls) => { if (/mutter/.test(cls ?? '')) heard.push(clock); }; w.z.roomFeed = (r, _l, _x, _y, cls) => { if (r === 'the-alehouse' && /^amb/.test(cls ?? '')) heard.push(clock); };
+    for (clock = FDUSK; clock < FDUSK + 6 * 60_000; clock += 2_000) unthank.tick(w.z, clock);
+    assert.ok(heard.length >= 1 && heard.length <= 13, 'the alehouse: ' + heard.length); heard.forEach((t, i) => assert.ok(!i || t - heard[i - 1] >= 30_000, `${t - heard[i - 1]} ms`));
+    assert.doesNotMatch(readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), /fn === "bark" &&/, 'no flicking back to standing');
   });
   check('a bark puts the cats up for a moment, and the picture lets them down again (2026-12-25)', () => {
     const { z, s, put } = wildWorld(['north-unthank', 'north-lake']); z.world.rooms.set('the-town-green', {}); s.roomId = 'the-cats-wall';
@@ -14951,7 +14964,7 @@ try {
         const [id, room] = k.split('@');
         assert.ok(/^w\d+$/.test(room), 'a find lies in its own region, never at a gate or in a safe room: ' + room);
         assert.ok(z.ground.get(room).includes(id), 'it is on that floor');
-        assert.ok(z.roamed.has(k), 'and it is the world own piece, so rust and scavengers leave it');
+        assert.ok(z.roamed.has(k), 'and it is the world own piece, so scavengers leave it');
         assert.equal(z.groundRolled.get(k), 'keen', 'it rolls its traits like any floor piece');
       }
       assert.equal(z.ground.get('w0').filter((i) => i === 'wood-rare').length, 1, 'never laid on a room that already holds that piece');
@@ -14979,6 +14992,49 @@ try {
     assert.equal(odds('rare'), 1 / 8, 'a rare comes back at 1 in 8');
     assert.equal(odds('epic'), 1 / 15, 'an epic at 1 in 15');
     assert.equal(odds('rare', ''), 0.2, 'the dice trophies keep their own odds');
+    // THE WORLD'S OWN GEAR RUSTS, AND ITS GOING ARMS THE REFILL (2026-12-26)
+    {
+      const H = 3_600_000, P = ZoneDO.prototype, said = [];
+      const rows = Array.from({ length: 30 }, (_, i) => ({ item_id: i < 27 ? 'cap' : i === 27 ? 'gift' : i === 28 ? 'loose-rock' : 'tin', room_id: 'r' + i, regrows: i === 27 ? 0 : 1 }));
+      const make = (region) => { const z = Object.create(P); Object.assign(z, { world: { groundSpawns: rows, entryRooms: new Set(), rooms: new Map(Array.from({ length: 200 }, (_, i) => ['r' + i, { id: 'r' + i, region, is_safe: 0 }])),
+        itemTemplates: new Map([['cap', 'helm'], ['gift', 'helm'], ['loose-rock', 'weapon'], ['tin', '']].map(([id, slot]) => [id, { id, name: 'a ' + id, slot, rarity: 'common', traits: '' }])) },
+        ground: new Map(rows.map((g) => [g.room_id, [g.item_id]])), roamed: new Set(), finds: new Set(), regrow: [], ownUntil: new Map(), groundCond: new Map(), groundLore: new Map(), groundRolled: new Map(), groundHeart: new Map(), groundStack: new Map(), groundFreshAt: new Map(),
+        creatures: new Map(), events: new Map(), regionOf: () => region, rollTraits: () => '', roomFeed: (_r, s) => said.push(s), refreshRoomCtx() {} }); return z; };
+      const lying = (z, id) => [...z.ground.values()].flat().filter((i) => i === id).length;
+      let z = make('wood');
+      findsMod.rustOwn(z, 0, false);
+      assert.equal(z.ownUntil.size, 28, 'every piece of gear has its hour; a rock and a tin have none');
+      for (const u of z.ownUntil.values()) assert.ok(u >= 1.5 * H && u <= 5 * H, 'none lasts past five hours');
+      z.ground.get('r0').push('cap'); z.groundCond.set('cap@r0', 90); // one a player set down beside it
+      findsMod.rustOwn(z, 5 * H, false);
+      assert.equal(lying(z, 'cap'), 1); assert.equal(z.groundCond.get('cap@r0'), 90, 'the one set down keeps its own wear'); assert.equal(lying(z, 'gift'), 0, 'a one-time piece goes too');
+      assert.equal(lying(z, 'loose-rock'), 1); assert.equal(lying(z, 'tin'), 1); assert.equal(z.regrow.length, 27, 'one refill for each that comes back, none for the gift'); assert.match(said[0], /has gone to ruin/);
+      findsMod.rustOwn(z, 6 * H, false); assert.equal(z.regrow.length, 27, 'and never two');
+      // left to run, the pieces are out less often than not, the north like anywhere, and none is ever lost or bred
+      const share = (region) => { const y = make(region); let sum = 0, n = 0; for (let h = 0; h < 600; h += 0.5) { findsMod.rustOwn(y, h * H, true); P.applyRegrow.call(y, h * H, true); assert.equal(lying(y, 'cap') + y.regrow.length, 27); assert.equal([...y.ground].filter(([r, f]) => f.includes('cap') && !y.roamed.has('cap@' + r) && !rows.some((g) => g.room_id === r)).length, 0, 'no piece is forgotten'); if (h > 50) { sum += lying(y, 'cap'); n++; } } return sum / n / 27; };
+      const wood = share('wood'), north = share('north');
+      assert.ok(wood > 0.33 && wood < 0.5, 'the old lands: ' + wood); assert.ok(north > 0.33 && north < 0.5, 'the north: ' + north);
+      // a dropped piece rusts at the same rate, in a room the world stocks as anywhere
+      z = make('wood'); z.ground = new Map([['r0', ['cap']], ['r150', ['cap']]]); z.groundCond = new Map([['cap@r0', 100], ['cap@r150', 100]]); z.lastFloorRustAt = 1; z.creatures = new Map(); z.events = new Map();
+      P.rustFloors.call(z, 1 + 4 * H, true); assert.deepEqual([z.groundCond.get('cap@r0'), z.groundCond.get('cap@r150')], [20, 20]);
+      P.rustFloors.call(z, 1 + 5 * H, true); assert.equal(lying(z, 'cap'), 0, 'a new piece is gone in five hours'); assert.equal(z.regrow.length, 27, 'and is not counted: the world owes its own twenty-seven, no more');
+      // the audit of 2026-12-26: what a hyena or the tide took is owed back, and only once
+      z = make('wood'); z.ground.delete('r0'); z.ground.delete('r1'); z.ground.set('r150', ['cap']); z.roamed.add('cap@r1'); z.ownUntil.clear();
+      findsMod.rustOwn(z, 0, true); assert.equal(z.regrow.length, 2, 'two gone, two on their way'); assert.ok(!z.roamed.has('cap@r1'), 'and no address kept for a piece that is not there');
+      findsMod.rustOwn(z, 60_000, true); assert.equal(z.regrow.length, 2);
+      // a piece dropped beside the world's own goes without taking its trait
+      z = make('wood'); z.groundRolled.set('cap@r0', 'tempered'); findsMod.rustOwn(z, 0, true); z.ground.get('r0').push('cap'); T_floorstamp.lay(z, 'cap', 'r0', { c: 5 }); z.lastFloorRustAt = 1;
+      P.rustFloors.call(z, 1 + H / 2, true); assert.deepEqual([z.ground.get('r0'), z.groundRolled.get('cap@r0'), z.groundCond.has('cap@r0')], [['cap'], 'tempered', false]);
+      // a hammerstone and a longbrand lie till somebody finds them
+      z = make('wood'); for (const id of ['hammerstone', 'longbrand']) { z.world.itemTemplates.set(id, { id, name: id, slot: 'weapon', rarity: 'rare', traits: '' }); z.ground.set(id, [id]); z.groundCond.set(id + '@' + id, 40); } z.lastFloorRustAt = 1;
+      P.rustFloors.call(z, 1 + 90 * H, true); assert.deepEqual([z.ground.get('hammerstone'), z.ground.get('longbrand'), z.groundCond.get('hammerstone@hammerstone')], [['hammerstone'], ['longbrand'], 40]);
+      // a trait that slows wear slows it here too, on a dropped piece and on the world's own (2026-12-26)
+      const cap = z.world.itemTemplates.get('cap'), filed = { ...cap, id: 'filed', traitMap: new Map([['sig-unwearing', 1]]) }; z.world.itemTemplates.set('filed', filed);
+      assert.deepEqual([findsMod.floorHold(cap, ''), findsMod.floorHold(cap, 'tempered'), findsMod.floorHold({ ...cap, traitMap: new Map([['tempered', 1]]) }, ''), findsMod.floorHold(cap, 'greased'), findsMod.floorHold(filed, '')], [1, 0.5, 0.5, 0.25, 0]);
+      z.ground = new Map([['r150', ['cap']], ['r151', ['cap']], ['r152', ['filed']]]); z.groundCond = new Map([['cap@r150', 100], ['cap@r151', 100], ['filed@r152', 100]]); z.groundRolled = new Map([['cap@r150', 'tempered'], ['cap@r151', 'greased']]); z.lastFloorRustAt = 1;
+      P.rustFloors.call(z, 1 + 4 * H, true); assert.deepEqual([...z.groundCond.values()], [60, 80, 100]);
+      z = make('wood'); z.groundRolled.set('cap@r0', 'greased'); findsMod.rustOwn(z, 0, true); assert.ok(z.ownUntil.get('cap@r0') >= 6.4 * H); const c = findsMod.ownCondition(z, 'cap@r0', 'greased', 0); assert.ok(c >= 32 && c <= 100, 'and what is left reads true: ' + c);
+    }
     const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
     assert.match(src('zone.ts'), /gear && !chance\(finds\.gearRegrowOdds\(t\)\)/, 'the floor renewal rolls by rarity');
     assert.match(src('verbs.ts'), /const tookFind = finds\.taken\(z, roamKey\);\s*\n\s*if \(!tookFind && \(/, 'a taken find arms no named regrow');

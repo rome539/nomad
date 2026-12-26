@@ -8,16 +8,21 @@
 // until the dice fill it again with something else, somewhere else.
 //
 // A find is the world's own, like any wandered piece: it rides z.roamed, so the
-// rust, the stray sweep and the scavengers leave it alone. z.finds marks which
-// of those are finds, so a hand taking one does not arm a named regrow.
+// stray sweep and the scavengers leave it alone, and it rusts like the rest of
+// the world's own (rustOwn). z.finds marks which of those are finds, so one
+// taken or rusted away does not arm a named regrow.
 
 import type { ZoneDO } from "./zone";
-import type { ItemTemplate, World } from "./world";
+import { hasTrait, parseTraits, type ItemTemplate, type World } from "./world";
+import { SIG } from "./legendary";
 import { chance, randInt } from "./rng";
+import { cap, rollGearCondition } from "./zone-util";
 import * as floorstamp from "./floorstamp";
 import {
   FIND_SLOTS, FIND_ROLL_MIN_MS, FIND_ROLL_MAX_MS, FIND_NEVER, FIND_CHEST_KEYS, FIND_ALSO,
   GEAR_REGROW_ODDS, RARE_REGROW_ODDS, EPIC_REGROW_ODDS,
+  FLOOR_RUST_PER_HOUR, GEAR_ROLL_MIN_MS, GEAR_ROLL_MAX_MS, RELIABLE_GEAR, FLOOR_KEEPS, YEW_ROOM, groundWord,
+  TEMPERED_WEAR_MULT, GREASED_RUST_MULT,
 } from "./zone-data";
 
 type Rank = "rare" | "epic";
@@ -27,6 +32,113 @@ const RANKS: Rank[] = ["rare", "epic"];
 export function gearRegrowOdds(t: ItemTemplate | undefined): number {
   if (!t || t.slot === "") return GEAR_REGROW_ODDS; // the dice trophies and materials keep their odds
   return t.rarity === "epic" ? EPIC_REGROW_ODDS : t.rarity === "rare" ? RARE_REGROW_ODDS : GEAR_REGROW_ODDS;
+}
+
+// THE WORLD'S OWN GEAR RUSTS TOO (rome, 2026-12-26). A piece the world laid used to lie there for
+// ever; now it goes at the floor's one rate, and the refill follows as if a hand had taken
+// it. z.ownUntil holds the hour each is gone, so nothing is counted down or saved by the minute.
+const HOUR = 3_600_000;
+type Row = { key: string; itemId: string; roomId: string; t: ItemTemplate; group: string };
+type Stock = { keys: Set<string>; rows: Row[]; want: Map<string, { n: number; roomId: string }> };
+const regionAt = (world: World, roomId: string): string => world.rooms.get(roomId)?.region ?? "";
+const stocks = new WeakMap<World, Stock>();
+/** The gear the world lays, worked out once: every row's key, the rows that break down, and how many of each a region should have. */
+function stock(world: World): Stock {
+  let s = stocks.get(world);
+  if (s) return s;
+  s = { keys: new Set(), rows: [], want: new Map() };
+  for (const g of world.groundSpawns) {
+    const t = world.itemTemplates.get(g.item_id);
+    if (!t?.slot) continue;
+    const key = `${g.item_id}@${g.room_id}`, group = `${g.item_id}|${regionAt(world, g.room_id)}`;
+    s.keys.add(key);
+    if (RELIABLE_GEAR.has(g.item_id) || FLOOR_KEEPS.has(g.item_id) || g.room_id === YEW_ROOM) continue;
+    s.rows.push({ key, itemId: g.item_id, roomId: g.room_id, t, group });
+    if (g.regrows) s.want.set(group, { n: (s.want.get(group)?.n ?? 0) + 1, roomId: g.room_id });
+  }
+  stocks.set(world, s);
+  return s;
+}
+
+/** Does a piece nobody set down lie here? A copy that was dropped carries its wear (floorstamp.ts); the world's does not. */
+function worldCopy(z: ZoneDO, key: string, itemId: string, roomId: string): boolean {
+  let bare = 0;
+  for (const id of z.ground.get(roomId) ?? []) if (id === itemId) bare++;
+  if (!bare) return false;
+  if (z.groundCond.has(key)) bare--;
+  for (const s of z.groundStack.get(key) ?? []) if (s.c !== undefined) bare--;
+  return bare > 0;
+}
+
+/** How many of the copies here are the world's, for the sweep that ages the rest (zone.rustFloors). */
+export function ownHere(z: ZoneDO, key: string, itemId: string, roomId: string): number {
+  const own = (stock(z.world!).keys.has(key) ? 1 : 0) + (z.roamed.has(key) ? 1 : 0);
+  if (!own || RELIABLE_GEAR.has(itemId)) return own; // rocks come back on a clock and never go where the world laid them
+  return worldCopy(z, key, itemId, roomId) ? 1 : 0;
+}
+
+/** What a piece's making saves it on the ground: tempered takes half, greased a quarter, one that never wears takes none. */
+export function floorHold(t: ItemTemplate, rolled: string | undefined): number {
+  if (hasTrait(t, SIG.unwearing)) return 0;
+  const r = rolled ? parseTraits(rolled) : undefined, has = (tag: string) => hasTrait(t, tag) || (r?.get(tag) ?? 0) > 0;
+  return (has("tempered") ? TEMPERED_WEAR_MULT : 1) * (has("greased") ? GREASED_RUST_MULT : 1);
+}
+
+/** What is left of a piece the world laid, 1 to 100, or nothing if it has not started to go. */
+export function ownCondition(z: ZoneDO, key: string, rolled: string | undefined, now = Date.now()): number | undefined {
+  const until = z.ownUntil.get(key);
+  return until === undefined ? undefined : Math.min(100, Math.max(1, Math.round(((until - now) / HOUR) * FLOOR_RUST_PER_HOUR * floorHold(z.world!.itemTemplates.get(key.slice(0, key.indexOf("@")))!, rolled))));
+}
+
+export function rustOwn(z: ZoneDO, now: number, silent: boolean): void {
+  const world = z.world!, { rows, keys, want } = stock(world), lying = new Set<string>(), have = new Map<string, number>();
+  const one = (key: string, itemId: string, roomId: string, t: ItemTemplate, group: string): void => {
+    if (!worldCopy(z, key, itemId, roomId)) { // dragged off, or the tide had it: it is not here to be counted
+      if (z.roamed.delete(key)) taken(z, key);
+      return;
+    }
+    const until = z.ownUntil.get(key);
+    if (until === undefined || until > now) {
+      lying.add(key);
+      if (!z.finds.has(key)) have.set(group, (have.get(group) ?? 0) + 1);
+      if (until !== undefined) return;
+      const rolled = z.groundCond.has(key) ? floorstamp.under(z, itemId, roomId).find((s) => s.c === undefined)?.r : z.groundRolled.get(key);
+      const hold = floorHold(t, rolled);
+      if (hold) z.ownUntil.set(key, Math.round(now + (rollGearCondition(t.slot, false) / (FLOOR_RUST_PER_HOUR * hold)) * HOUR));
+      return;
+    }
+    const floor = z.ground.get(roomId)!;
+    floor.splice(floor.indexOf(itemId), 1);
+    // its own stamp goes with it, never the wear of one somebody dropped beside it
+    const under = z.groundCond.has(key) ? floorstamp.under(z, itemId, roomId).find((s) => s.c === undefined) : undefined;
+    if (under) floorstamp.dropUnder(z, itemId, roomId, under);
+    else if (!z.groundCond.has(key)) floorstamp.lift(z, itemId, roomId);
+    if (!floor.length) z.ground.delete(roomId);
+    z.roamed.delete(key);
+    taken(z, key);
+    if (silent) return;
+    z.roomFeed(roomId, `${cap(t.name)}, left lying on ${groundWord(z.regionOf(roomId), roomId, true)}, has gone to ruin.`, undefined, false);
+    z.refreshRoomCtx(roomId);
+  };
+  for (const r of rows) one(r.key, r.itemId, r.roomId, r.t, r.group);
+  for (const key of z.roamed) {
+    if (keys.has(key)) continue; // seen above, or a rock
+    const at = key.indexOf("@"), itemId = key.slice(0, at), t = world.itemTemplates.get(itemId);
+    if (!t?.slot || RELIABLE_GEAR.has(itemId) || FLOOR_KEEPS.has(itemId)) continue;
+    const roomId = key.slice(at + 1);
+    if (roomId !== YEW_ROOM) one(key, itemId, roomId, t, `${itemId}|${regionAt(world, roomId)}`);
+  }
+  for (const key of z.ownUntil.keys()) if (!lying.has(key)) z.ownUntil.delete(key); // taken, dragged off, or gone
+  // THE REFILL IS OWED BY THE COUNT, not by how a piece went: whatever a region is short of goes on
+  // its way back, so a hyena or the tide can never take the last one out of the world for good.
+  for (const r of z.regrow) {
+    if (!world.itemTemplates.get(r.itemId)?.slot) continue;
+    const group = `${r.itemId}|${regionAt(world, r.roomId)}`;
+    have.set(group, (have.get(group) ?? 0) + 1);
+  }
+  for (const [group, w] of want) for (let n = have.get(group) ?? 0; n < w.n; n++) {
+    z.regrow.push({ itemId: group.slice(0, group.indexOf("|")), roomId: w.roomId, at: now + randInt(GEAR_ROLL_MIN_MS, GEAR_ROLL_MAX_MS) });
+  }
 }
 
 const pools = new WeakMap<World, Map<string, string[]>>();

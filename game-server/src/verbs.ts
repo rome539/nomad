@@ -2457,9 +2457,11 @@ export async function cmdGet(z: ZoneDO, session: Session, arg: string, fromDive 
   // next copy's own stamp takes its place on the floor (floorstamp.ts).
   const stamp = floorstamp.lift(z, itemId, session.roomId);
   const worldLaid = stamp?.c === undefined;
+  const ownKey = `${itemId}@${session.roomId}`;
   const condition = worldLaid
-    ? rollGearCondition(tmpl.slot, false)
+    ? finds.ownCondition(z, ownKey, stamp?.r) ?? rollGearCondition(tmpl.slot, false)
     : stamp!.c!;
+  if (worldLaid) z.ownUntil.delete(ownKey);
   // An engraved piece keeps its mark through the pickup — the ledger changes
   // hands with the steel (a NEW owner only enters the chain when they SEAL it).
   const loreId = stamp?.l;

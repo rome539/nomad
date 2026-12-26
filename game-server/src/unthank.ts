@@ -20,7 +20,7 @@ import type { Creature, Session } from "./zone-types";
 import type { Exit } from "./world";
 import { cap, isNight, isDusk, nameMatches, fullMoonTonight } from "./zone-util";
 import { chance, pick, randInt } from "./rng";
-import { AGGRESSIVE, STARVE_HUNTERS, THIEVES, STARVING_AT, HOLLOW } from "./zone-data";
+import { AGGRESSIVE, STARVE_HUNTERS, THIEVES, STARVING_AT, HOLLOW, PRESENCE_ROOM_MS } from "./zone-data";
 import { UNTHANK_ROOMS, HOOKMEN, BRIDGE_HOLDER, BRIDGE_ROOMS, GAZE_HOUNDS, TOLL_POST } from "./north-life";
 import { NORTH_GROUND } from "./north-ground";
 import { townRat } from "./north-rats";
@@ -53,7 +53,8 @@ const STEP_MS: [number, number] = [12_000, 24_000];
 const SLOT_MS = 25 * 60_000;        // by day a person changes places about this often
 const TALK_WAIT_MS = 8_000;         // you have stood there this long before anybody speaks
 const TALK_AGAIN_MS = 6 * 60_000;
-const BARK_AGAIN_MS = 6 * 60_000;   // the same animal is not barked at twice in this
+const BARK_AGAIN_MS = 6 * 60_000;   // the same animal is not barked at twice in this, nor anything at all out past the town
+const BARK_IN_MS = 2 * 60_000;      // ...but one that has come right in is, this long after the last bark at anything
 const TALK_MS = 4_000;              // how long each is shown in the picture
 const TURN_MS = 8_000;
 const LOOK_MS = 3_000;
@@ -226,6 +227,7 @@ interface Town {
   said: Map<string, number>;      // "pubkey|person" -> how many of their lines you have had
   talkAt: Map<string, number>;    // "pubkey|person" -> when they would speak again
   barked: Map<string, number>;    // creature -> not again until
+  barkedAt?: number;              // when they last barked at anything
   nextAt: number;
   acts: Map<string, Act>;         // person or dog, or "id|pubkey" for one wanderer's eyes only -> what they are at this moment, in the picture
   alert: { at: number; until: number; way: string } | null; // the dogs are sitting up after a bark
@@ -331,7 +333,7 @@ function walk(z: ZoneDO, id: string, name: string, want: string | null, door: st
   t.at.set(id, e.to_room);
   go(at, `${Name} goes ${e.dir}.`, `${Who} goes ${e.dir}.`, man ? "feed sfx-paces" : "feed sfx-pads");
   go(e.to_room, `${Name} comes along.`, `${Who} comes along.`);
-  if (e.to_room === want) acts.begins(z, want, id, now);
+  if (e.to_room === want) acts.begins(z, want, id);
   z.refreshRoomCtx(at);
   z.refreshRoomCtx(e.to_room);
 }
@@ -411,6 +413,7 @@ function talk(z: ZoneDO, now: number): void {
   for (const s of z.sessions.values()) {
     if (s.hp <= 0 || s.target || !z.reachable(s) || z.outOfWorld(s)) continue;
     if (now - (s.movedAt ?? 0) < TALK_WAIT_MS) continue;
+    if (now < (t.talkAt.get(`${s.pubkey}|in|${s.roomId}`) ?? 0) || (now - (s.movedAt ?? 0) >= PRESENCE_ROOM_MS && !acts.quiet(z, s.roomId, now))) continue; // one of them at a time, and not on the heels of the last
     const here = peopleIn(z, s.roomId);
     if (!here.length) continue;
     if (shunned(z, s.pubkey, now)) {
@@ -427,6 +430,8 @@ function talk(z: ZoneDO, now: number): void {
       const key = s.pubkey + "|" + p.id;
       if (now < (t.talkAt.get(key) ?? 0)) continue;
       t.talkAt.set(key, now + TALK_AGAIN_MS);
+      t.talkAt.set(`${s.pubkey}|in|${s.roomId}`, now + PRESENCE_ROOM_MS);
+      acts.broken(z, s.roomId, now);
       const n = t.said.get(key) ?? 0;
       t.said.set(key, n + 1);
       // every other thing they say is about how matters stand, when there is something to say
@@ -514,12 +519,15 @@ function bark(z: ZoneDO, now: number): void {
   const ears = new Set([...z.sessions.values()].filter((s) => UNTHANK_ROOMS.has(s.roomId) && s.hp > 0).map((s) => s.roomId));
   if (!ears.size) return;
   for (const [id, until] of t.barked) if (until <= now) t.barked.delete(id);
+  const since = now - (t.barkedAt ?? -Infinity);
+  if (since < BARK_IN_MS) return;
   const near = watched(z);
   for (const c of z.creatures.values()) {
     const inside = UNTHANK_ROOMS.has(c.roomId);
     const way = inside ? c.roomId : near.get(c.roomId);
-    if (!way || t.barked.has(c.id) || !barksAt(c)) continue;
+    if (!way || (!inside && since < BARK_AGAIN_MS) || t.barked.has(c.id) || !barksAt(c)) continue;
     t.barked.set(c.id, now + BARK_AGAIN_MS);
+    t.barkedAt = now;
     const where = placeName(z, way);
     for (const room of ears) {
       const dog = dogsIn(z, room)[0];
@@ -529,6 +537,7 @@ function bark(z: ZoneDO, now: number): void {
         : `${cap(dog.name)} is on its feet, barking at something out past ${where}.`;
       const heard = dog ? "A dog is barking, close by, and does not stop." : theDogs; // no light to see which
       z.roomFeed(room, (s) => z.litFor(s) ? seen : heard, undefined, false, dog ? "feed sfx-bark" : undefined, undefined, undefined, dog ? undefined : "dogs");
+      acts.broken(z, room, now);
     }
     t.alert = { at: now, until: now + ALERT_MS, way };
     for (const d of DOGS) t.acts.set(d.id, { frame: "bark", at: now, until: now + BARK_MS });
