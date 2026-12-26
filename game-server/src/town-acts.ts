@@ -14,7 +14,7 @@ import type { ZoneDO } from "./zone";
 import { randInt } from "./rng";
 
 export type TownNoise = "quill" | "tap" | "mug" | "scrape" | "jingle" | "snip" | "mutter" | "cloth" | "pot" | "snore" | "mallet" | "paces"
-  | "brush" | "strain" | "loom" | "pour" | "leaves" | "whet" | "anvil" | "sigh" | "glass" | "pant" | "snuffle" | "purr" | "mew" | "spit" | "bark" | "slide" | "flap";
+  | "brush" | "strain" | "loom" | "pour" | "leaves" | "whet" | "anvil" | "sigh" | "glass" | "pant" | "snuffle" | "purr" | "mew" | "spit" | "bark" | "slide" | "flap" | "horn";
 /** What each is to the ear alone. */
 export const HEARD: Record<TownNoise, string> = {
   quill: "A pen scratches {dir}, and stops, and scratches.",
@@ -46,9 +46,10 @@ export const HEARD: Record<TownNoise, string> = {
   bark: "A dog is barking {dir}.",
   slide: "Something long and wooden slides over stone {dir}, in, and out again.",
   flap: "A big cloth is shaken out {dir}, twice.",
+  horn: "A horn blows two notes {dir}, a low one and a high one.",
 };
 /** Heard from the next room. */
-export const LOUD = new Set<TownNoise>(["anvil", "mallet", "loom", "whet", "scrape", "brush"]);
+export const LOUD = new Set<TownNoise>(["anvil", "mallet", "loom", "whet", "scrape", "brush", "horn"]);
 /** The noise that goes with a frame; "who:frame" where two of them share one and are at different things. */
 export const POSE_SOUND: Record<string, TownNoise> = {
   write: "quill", "pin-the-notice": "tap", "sit-with-a-mug": "mug",
@@ -68,6 +69,8 @@ export const POSE_SOUND: Record<string, TownNoise> = {
   "weed-one-row": "leaves", "scrub-the-step": "brush", "sit-with-room": "strain", "sit-at-supper": "mug",
   "turn-the-pit": "pour", "scrape-her-arms": "scrape", "show-the-leather": "strain",
   "mend-the-axle": "mallet", "punch-the-strap": "tap", "ask-the-trestles": "mutter", "lay-out-the-road": "tap",
+  milk: "pour", "turn-a-cheese": "tap", taste: "sigh", "throw-a-pebble": "tap", "the-goatherd:blow-the-horn": "horn",
+  "tie-the-shell": "jingle", "comb-the-heap": "scrape", "ease-the-shoulders": "strain", "darn-the-strap": "tap",
   idle: "sigh",
   "lie-and-watch": "pant", rest: "snuffle", sit: "pant",
   "lie-in-the-sun": "purr", wait: "mew", hunt: "leaves", "keep-dry": "purr", arch: "spit",
@@ -164,6 +167,23 @@ export const ACTS: Record<string, Record<string, string[]>> = {
     "the-island-landing": ["The islander scrubs at the top step, going round and round one place.", "The islander tips the bucket over the step, watches it run off into the lake, and starts to scrub again."],
     "the-east-point": ["The islander moves along the bench a little, to make room, though there was room.", "The islander pats the empty end of the bench, twice, and puts his hand back in his lap."],
     "the-island-house": ["The islander turns the bowl round in his hand, and eats from the other side of it.", "The islander sets his bowl down, squares it to the edge of the table, and takes it up again."],
+  },
+  "the-goat-wife": {
+    "the-milking-stand": ["The goat-wife milks without looking, two pulls and two pulls, and the pail changes its note as it fills.", "The goat-wife says something short to the goat, and it puts its foot back where it was."],
+    "inside-the-cheese-hut": ["The goat-wife turns a cheese over, wipes it, knocks on it with one knuckle, and listens.", "The goat-wife slides a cheese back into its place on the shelf, and takes down the next."],
+    "inside-the-middle-hut": ["The goat-wife puts a sliver of cheese on her tongue, and stands there with it, and nods.", "The goat-wife wipes the little knife on her apron, one side and then the other."],
+  },
+  "the-goatherd": {
+    "the-lookout-rock": ["The goatherd tosses a pebble underhand down the bank. There is a click, and a goat says something.", "The goatherd picks over the pile of pebbles, and chooses one for some reason of his own."],
+    "the-top-hurdle": ["The goatherd blows two notes on the horn, a low and a high. After a time, a long way up, there is a bell.", "The goatherd takes the horn from his mouth, tips his head, and counts on his fingers."],
+    "inside-the-far-hut": ["The goatherd puts a brown thread through, and beats it down, and there is an ear.", "The goatherd leans back from the loom to look at the goat he has made, and leans in, and gives it a beard."],
+  },
+  "the-ploughwoman": {
+    "the-seed-plots": ["The ploughwoman ties a bit of shell to the string, flicks it, and it chatters.", "The ploughwoman presses the soil flat round a peg with her thumbs, as if it were pastry."],
+    "the-muck-heap": ["The ploughwoman draws the fork down the side of the heap, and stands off to see if it is straight.", "The ploughwoman pats the top of the heap with the back of the fork. It steams."],
+    "the-long-furrow": ["The ploughwoman works her shoulders round, first one way and then the other, and something in there clicks.", "The ploughwoman shuts one eye, and looks along the furrow to the far end, and is satisfied."],
+    "the-shared-house": ["The ploughwoman pushes the needle through the pad with the heel of her hand, and pulls it out on the other side with her teeth.", "The ploughwoman tries the strap on her shoulder, and takes it off, and puts in three more stitches."],
+    "the-alehouse": ["The ploughwoman lifts her mug with the one arm, and then, to be fair, with the other.", "The ploughwoman hums four notes of something, and somebody across the room hums the fifth."],
   },
   "the-tanner": {
     "the-skin-yard": ["The tanner pushes the long pole down into the pit, and a hide rolls over, slowly, and shows its other side.", "The tanner lifts one corner of a hide on the end of the pole, lets it drip, and lets it go back under."],

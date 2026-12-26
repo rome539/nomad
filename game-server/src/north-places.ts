@@ -14,6 +14,11 @@
 //   oaks, downs   all of the forest's trees, and all of the open downs, whatever else each is
 // Nothing that roams settles on farm, lakeside, island, lake, quarry or mine: what lives
 // there was put there, and keeps to it (works-life.ts).
+import {
+  FAR_WATER, FAR_FORAGE, FAR_LEVELS, FAR_RUN, FAR_DRIP, FAR_CREAK, FAR_VANTAGE, FAR_INDOORS, FAR_BECK_FISH, FAR_TARN_FISH, FAR_STILL, FAR_FLOOR,
+  FAR_LANDS, OPEN_WATER, LOWER_LAKE,
+} from "./north-far"; // the four hundred rooms round the edges (2026-12-26)
+import { farVoice, FAR_VOICES, FAR_DARK } from "./far-words";
 const list = (s: string): string[] => s.trim().split(/\s+/).map((r) => "the-" + r);
 
 const HUNTING_OAKS = list(`stub-oak wicket broken-paling road-beeches leaning-hornbeam two-beeches squirrel-oak root-step
@@ -49,8 +54,10 @@ const FARM_YARDS = ["northfold-gate", "nettle-yard", "southfold-gate", ...list(`
   slop-trough wood-stack whetstone`)];
 
 /** The open lake. No exit leads onto it from land but at the landings, and none is walked. */
-export const LAKE_WATER = list(`north-water weed-beds boats-way cold-water lily-water lee-water dark-water drop-off still-water
+const LAKE_MIDDLE = list(`north-water weed-beds boats-way cold-water lily-water lee-water dark-water drop-off still-water
   far-water drowned-timber windy-water rocking-water islands-shadow bright-water deep-hole south-water`);
+/** ...with the rest of it, and the second water below the dam (north-far.ts). */
+export const LAKE_WATER: string[] = [...LAKE_MIDDLE, ...OPEN_WATER, ...LOWER_LAKE];
 const LAKE_ISLAND = list("island-landing island-garden west-rocks island-house east-point bare-rock");
 const LAKE_WET = list("reeded-bay rushes-end moss-shore soft-flats lake-stile flat-shore low-shore mud-flats duck-bay wet-meadow");
 /** Still water, weed, reed and paddled shore: where the ducks live. */
@@ -90,10 +97,10 @@ export const PLACES_GROUND: Record<string, string[]> = {
 export const PLACES_WATER: string[] = [...list(`harts-water crossing-stones cold-dip sunk-stream alder-pool deers-drink chalk-pool
   muddy-ford farm-pond reeded-bay stony-point north-landing boat-hard willow-point sunk-posts heron-shallows kingfisher-bank east-shore
   soft-flats island-landing beckmouth ponies-drinking-place flat-shore west-rocks low-shore washed-stones white-shingle
-  heaped-dam bare-rock duck-bay old-causeway south-landing flooded-cut wet-wall mine-sump pump-court`), ...LAKE_WATER];
+  heaped-dam bare-rock duck-bay old-causeway south-landing flooded-cut wet-wall mine-sump pump-court`), ...LAKE_WATER, ...FAR_WATER];
 
 // Where something grows or washes up: berries, mast, grass, roots, weed.
-export const PLACES_FORAGE: string[] = list(`grown-over-ride bramble-edge road-beeches leaning-hornbeam two-beeches squirrel-oak
+export const PLACES_FORAGE: string[] = [...FAR_FORAGE, ...list(`grown-over-ride bramble-edge road-beeches leaning-hornbeam two-beeches squirrel-oak
   kerb-oaks long-ride harts-water bracken-floor mossed-trunk dyke-wood fallen-ivy bank-oaks doe-lawn long-shadows young-ashes
   hazel-stools nutting-ground hidden-lawn thorn-screen cast-antler twisted-oak green-ride fungus-log soft-leaves last-beeches
   hills-skirt wind-bent-thorn lark-ground cropped-bowl grass-terraces pale-ridge butterfly-bank mound-side hare-forms open-down
@@ -103,44 +110,45 @@ export const PLACES_FORAGE: string[] = list(`grown-over-ride bramble-edge road-b
   rabbit-banks nibbled-green lower-warren turnip-patch kitchen-rows stubble oat-field cabbage-rows pear-trees middle-lane
   lane-turn south-lane drove-stile lake-path reeded-bay willow-point rushes-end east-shore moss-shore ponies-drinking-place
   flat-shore wet-hoofprints low-shore duck-bay felled-willows boat-ribs low-pasture wet-meadow walls-end overgrown-tip rim-path
-  last-cutting cabbage-ends weed-beds lily-water`);
+  last-cutting cabbage-ends weed-beds lily-water`)];
 
 /** Wet ground that sounds as the fen does. */
-export const PLACES_LEVELS: string[] = LAKE_WET;
+export const PLACES_LEVELS: string[] = [...LAKE_WET, ...FAR_LEVELS];
 /** Running water you can hear. */
-export const PLACES_RUN: string[] = [...list("harts-water crossing-stones cold-dip sunk-stream muddy-ford beckmouth"), "below-the-dam"];
+export const PLACES_RUN: string[] = [...list("harts-water crossing-stones cold-dip sunk-stream muddy-ford beckmouth"), "below-the-dam", ...FAR_RUN];
 /** The lake against a shore, a jetty or a boat. */
 export const PLACES_LAP: string[] = [...LAKE_WATER, ...LAKE_ISLAND.filter((r) => r !== "the-island-house"), ...list(`stony-point
   north-landing boat-hard willow-point sunk-posts heron-shallows kingfisher-bank east-shore stony-shore ponies-drinking-place washed-stones
   white-shingle heaped-dam old-causeway south-landing`)];
 /** Water coming through rock. */
-export const PLACES_DRIP: string[] = list("wet-wall dripping-level mine-sump wax-level drowned-tools");
+export const PLACES_DRIP: string[] = [...list("wet-wall dripping-level mine-sump wax-level drowned-tools"), ...FAR_DRIP];
 /** Timber, rope or chain that talks. */
 export const PLACES_CREAK: string[] = ["northfold-barn", "nettle-barn", ...list(`crossed-boughs high-seat hanging-nets hounds-beds
-  hunting-lodge long-barn boat-keepers-house north-landing crane-footing first-props prop-stacks masters-face linen-lines`)];
+  hunting-lodge long-barn boat-keepers-house north-landing crane-footing first-props prop-stacks masters-face linen-lines`), ...FAR_CREAK];
 /** Rooms whose words say you can see from them. */
-export const PLACES_VANTAGE: string[] = list(`high-seat long-view pale-ridge crossing-paths middle-down bald-turf dams-shelf
-  lake-stile rim-path sheer-edge levels-rim upper-bench`);
+export const PLACES_VANTAGE: string[] = [...FAR_VANTAGE, ...list(`high-seat long-view pale-ridge crossing-paths middle-down bald-turf dams-shelf
+  lake-stile rim-path sheer-edge levels-rim upper-bench`)];
 /** Roofed. The mine besides, which is roofed and dark. */
 export const PLACES_INDOORS: string[] = [...FARM_HOUSES, ...FARM_ROOFS, ...TOWN_HOUSES,
-  ...list("hunting-lodge hounds-beds boat-keepers-house island-house tally-hut")];
+  ...list("hunting-lodge hounds-beds boat-keepers-house island-house tally-hut"), ...FAR_INDOORS];
 /** Fished from the bank. What only the deep water holds waits for the boat. */
-export const PLACES_FISH: string[] = [...list("stony-point north-landing kingfisher-bank beckmouth south-landing west-rocks"), ...LAKE_WATER];
+export const PLACES_FISH: string[] = [...list("stony-point north-landing kingfisher-bank beckmouth south-landing west-rocks"), ...LAKE_WATER, ...FAR_BECK_FISH, ...FAR_TARN_FISH];
 /** Out on the water, how much of what bites is the char, which nobody has ever had off the bank. */
 export const LAKE_CHAR_ODDS = 0.55;
 /** ...and which of them is the lake, where nothing runs. The Beckmouth is still the beck. */
-export const LAKE_FISH = new Set(PLACES_FISH.filter((r) => r !== "the-beckmouth"));
+export const LAKE_FISH = new Set(PLACES_FISH.filter((r) => r !== "the-beckmouth" && !FAR_BECK_FISH.includes(r) && !FAR_TARN_FISH.includes(r)));
 export const LAKE_MISS: string[] = [
   "The cork sits on the lake, and the lake sits under the cork, and neither of them moves.",
   "Something long goes by under the line without turning its head.",
   "You bring it in. The bait is gone, and whatever took it was tidy.",
 ];
 /** Water that stands still enough to give a face back. */
-export const PLACES_STILL: string[] = list("alder-pool lee-water still-water flooded-cut");
+export const PLACES_STILL: string[] = [...list("alder-pool lee-water still-water flooded-cut"), ...FAR_STILL];
 
 const floors = (kind: string, rooms: string[]): [string, string][] => rooms.map((r) => [r, kind]);
 /** What a step lands on where the room says it outright, or its ground would say wrong. */
 export const PLACES_FLOOR: Record<string, string> = Object.fromEntries([
+  ...Object.entries(FAR_FLOOR),
   ...floors("wood", [...LAKE_WATER, ...list("threshing-floor north-landing boat-keepers-house hounds-beds")]),
   ...floors("wet", list("muddy-ford heron-shallows")),
   ...floors("scree", ["the-loose-chalk", ...list(`stony-point stony-shore beckmouth washed-stones white-shingle spoil-edge
@@ -153,8 +161,8 @@ export const PLACES_FLOOR: Record<string, string> = Object.fromEntries([
 // WHICH WORDS A PLACE BORROWS (2026-12-22). The road's own are for open ground: turf
 // underfoot, wind, a bird a long way off. Under the oaks they are the wood's; in the mine
 // the bare stone's, which is what the halls have; and in the quarry the hill's rock.
-const FOREST = new Set([...HUNTING_OAKS, ...RIDES, ...BRAKES, ...SETTS, ...DRIVES, ...HIVES]);
-const MINE = new Set(QUARRY_MINE), STONE = new Set([...QUARRY_CRAG, ...QUARRY_FLOOR]);
+const FOREST = new Set([...HUNTING_OAKS, ...RIDES, ...BRAKES, ...SETTS, ...DRIVES, ...HIVES, ...FAR_LANDS.birches!, ...FAR_LANDS.carr!, ...FAR_LANDS.oldpark!]);
+const MINE = new Set(QUARRY_MINE), STONE = new Set([...QUARRY_CRAG, ...QUARRY_FLOOR, ...FAR_LANDS.fells!, ...FAR_LANDS.tarns!]);
 const LAKE = new Set([...LAKE_WATER, ...LAKE_ISLAND, ...LAKE_WET, ...LAKE_GRASS, ...LAKE_BARE]);
 /** Under trees: it sounds as the wood does. */
 export const inForest = (roomId: string): boolean => FOREST.has(roomId);
@@ -167,10 +175,11 @@ export function wordsOf(roomId: string, region: string): string {
 export const restsAs = (roomId: string, region: string): string => STONE.has(roomId) ? region : wordsOf(roomId, region);
 /** Whose passing lines are heard here (PLACE_VOICES), or none and the road's own are. */
 export function voiceOf(roomId: string): string | undefined {
-  return FOREST.has(roomId) ? "north-forest" : MINE.has(roomId) ? "north-mine" : STONE.has(roomId) ? "north-quarry"
-    : LAKE.has(roomId) ? "north-lake" : undefined;
+  return farVoice(roomId) ?? (FOREST.has(roomId) ? "north-forest" : MINE.has(roomId) ? "north-mine" : STONE.has(roomId) ? "north-quarry"
+    : LAKE.has(roomId) ? "north-lake" : undefined);
 }
 export const PLACE_VOICES: Record<string, string[]> = {
+  ...FAR_VOICES,
   "north-forest": [
     "A long way in, wood knocks on wood, three times, and leaves off.",
     "A husk drops from high up and takes its time, from one bough to the next.",
@@ -207,6 +216,7 @@ export const PLACE_VOICES: Record<string, string[]> = {
 };
 /** What there is to go by in the pitch dark, as the wood's quarters have (detail.QUARTER_DARK). */
 export const PLACE_DARK: Record<string, string> = {
+  ...FAR_DARK,
   "north-forest": "There is a trunk an arm's length off, and another behind it, and nothing to say which way you came between them.",
   "north-lake": "The ground is soft on one side of you and softer on the other, and the lake is saying something quietly to one of them.",
   "north-quarry": "It is stone every way you put a hand, and one of the ways has an edge.",

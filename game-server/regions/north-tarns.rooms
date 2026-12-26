@@ -1,0 +1,580 @@
+# THE SUMMER HUTS, THE BLACK TARNS AND THE STANDING STONES.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+
+# The Summer Huts
+
+## the-trodden-green | The Trodden Green
+A green in the middle of the huts, worn bare in a ring by goats going round to see if anything has changed. A stone trough stands on it, and a post for tying. Three big flat stones make a hearth, with iron hooks over it, black, and in use.
+!at 6 -20
+> north the-hay-rick
+> south the-top-hurdle
+> west the-lower-hut
+> east the-milking-stand
+
+## the-lower-hut | The Lower Hut
+A hut built of whatever lay nearest, round at the corners, with a roof of turf that comes down to a goat's reach. It has been grazed. The door is two planks. A row of cheeses is set along the wall on a board, each with a stone on its head.
+!at 5 -20
+> north the-middle-hut
+> south the-lookout-rock
+> west the-kid-pen
+> east the-trodden-green
+
+## the-milking-stand | The Milking Stand
+A platform of slabs, waist high, where the goats walk up by a ramp and stand in a row to be milked, and get down at the other end. They do it without being told. Stools hang on pegs beside it, and a slate, with names and strokes.
+!at 7 -20
+> north the-leaders-post
+> west the-trodden-green
+
+## the-kid-pen | The Kid Pen
+A pen with a wall too high for kids to jump, and stones piled in it for them to jump on instead. The top of the pile is worn to a point. The gate has two latches, and the lower one is only for show, to give them something to work at.
+!at 4 -20
+> north the-cheese-hut
+> south the-stone-pens
+> east the-lower-hut
+
+## the-middle-hut | The Middle Hut
+The largest of the huts, long and low, with its door in the side and a chimney made from a barrel. A bench runs the length of the front. Someone has planted a border along it with great hope, and there are the stalks.
+!at 5 -21
+> north inside-the-middle-hut
+> south the-lower-hut
+> west the-cheese-hut
+> east the-hay-rick
+
+## the-cheese-hut | The Cheese Hut
+This one is half in the hill, to keep it cold. The door stands behind a grating of wood that has had horns through it. Cloths are spread on the turf by the step, held down with pebbles, and the grass has gone sour and white round the drain.
+!at 4 -21
+> north inside-the-cheese-hut
+> south the-kid-pen
+> west the-billy-pen
+> east the-middle-hut
+
+## the-hay-rick | The Hay Rick
+Hay has been cut from all the ledges the goats could not get to, and stacked round a pole, and hedged about with thorn. The thorn is for the goats. They have made a study of it. A path goes round and round the outside, very narrow and very deep.
+!at 6 -21
+> south the-trodden-green
+> west the-middle-hut
+> east the-leaders-post
+
+## the-leaders-post | The Leaders' Post
+A post as thick as a barrel, hung with old horns, each with a name burnt in it. These were the leaders. The newest is called Alderman. Something has been butting at the post from below, always in the one place, and it has begun to lean.
+!at 7 -21
+> south the-milking-stand
+> west the-hay-rick
+> east the-far-hut
+
+## the-far-hut | The Far Hut
+A hut a little apart from the others with its back to them. The turf roof has been kept shaggy, and the smoke hole has a slate on a hinge. A pair of clogs stands outside the door, stuffed with straw, side by side, very straight.
+!at 8 -21
+> north inside-the-far-hut
+> west the-leaders-post
+> east the-salt-stone
+
+## the-salt-stone | The Salt Stone
+A great flat rock where salt is put out for the goats. They have licked it into hills and valleys, all as smooth as soap. From here a bell can be heard from every side of the hill. There is a horn on a hook, for calling in the ones who pretend not to hear.
+!at 9 -21
+> west the-far-hut
+> east the-outfield-wall
+
+## the-outfield-wall | The Outfield Wall
+The last wall of the huts, built up high with turf along the top. Beyond it are stones, and water. Pegs have been driven in all along with a scrap of tin on each, to rattle. The goats could walk round the end of it, and do not.
+!at 10 -21
+> south the-slate-channel
+> west the-salt-stone
+
+## the-billy-pen | The Billy Pen
+A pen fenced with whole birch trunks, bark and all, under the edge of the wood. It is for the sick ones and for the billies. It smells like it. The fence has been bent out from the inside at one corner, and laced up again with withies.
+!at 3 -21
+> west the-goat-fence
+> east the-cheese-hut
+
+## inside-the-cheese-hut | Inside the Cheese Hut
+Cold and dim, and one step down. The wall behind you, on both sides of the door, is all shelves to the roof, slats of ash, with cheeses on them in rows like round white stones. They are turned each day, and wiped. The long shelf at the far end is scrubbed, and kept bare.
+!at 4 -22
+> south the-cheese-hut
+
+## inside-the-middle-hut | Inside the Middle Hut
+One room, with a stone bench, and a shelf that nothing is left on. The bunks are behind you, on both sides of the door, boxed in with boards and filled with heather. A goat has been in, regardless, and has had the end of a blanket.
+!at 5 -22
+> south the-middle-hut
+
+## inside-the-far-hut | Inside the Far Hut
+A small room, very tidy, with a bench for one and a bare shelf. A loom has been fitted in behind you, against the wall by the door, with a strip of brown and white cloth on it. The pattern is of goats, each a little different, and gets better toward this end.
+!at 8 -22
+> south the-far-hut
+
+## the-stone-pens | The Stone Pens
+Six pens built in a block, sharing walls, each just large enough for a goat to turn round. This is where they are combed out. Hair has blown into all the corners and felted there, and the wrens have been carrying it off by the beakful.
+!at 4 -19
+> north the-kid-pen
+> east the-lookout-rock
+
+## the-lookout-rock | The Lookout Rock
+A bare rock on the lip of the bank, with the whole of the town laid out beneath it like something on a tray. A herder sits here to watch the road up. There is a hollow for the elbow, a hollow for the pipe, and a pile of small stones for throwing at goats.
+!at 5 -19
+> north the-lower-hut
+> west the-stone-pens
+
+## the-upper-spring | The Upper Spring
+A spring in a stone box, with a lid on it. The lid takes two hands and is too much for a horn. It has been tried. The overflow goes off down the hill toward the dark pools, in a channel lined with slates, and there is cress all along it.
+!at 9 -19
+> east the-cress-runnel
+
+## the-old-hut-green | The Old Hut Green
+There was a hut here before the huts. The walls of its yard have sunk to a ring of humps, with nettles in. Birches have come up in the middle, and one stands on what was the midden, and is twice as tall as the rest.
+!at 4 -16
+> west the-grown-over-gate
+> east the-old-hut
+
+## the-old-hut | The Old Hut
+The roof is whole, more or less, but behind you, by the door, a birch tree has come up through it. The bench is there, and a shelf with a row of clean round marks where the cheeses stood. A name is cut over the door on the inside, where only the one who lived here would see it.
+!at 5 -16
+> west the-old-hut-green
+
+# The Black Tarns
+
+## the-slate-channel | The Slate Channel
+The overflow from the spring runs along here in its slates, and drops into the first of the pools without a splash. The pool is the size of a cart and as black as a hat. A goat's skull has been set on a stone beside it, looking in.
+!at 10 -20
+> north the-outfield-wall
+> south the-cress-runnel
+> east the-black-lip
+
+## the-cress-runnel | The Cress Runnel
+Cress grows thick in the runnel, dark green, and peppery on the tongue. It has been cut with a knife on the upper side and bitten off on the lower. Below here nobody has cut any. There is a bank of stones, as if to say that the huts end at this line.
+!at 10 -19
+> north the-slate-channel
+> west the-upper-spring
+> east the-two-tarns
+
+## the-hung-pool | The Hung Pool
+A pool sits right on the edge of the hill, held in by a lip of rock no thicker than a wrist. The town is on the other side of the lip and a long way down. The water shakes, now and then, by itself, in rings that begin in the middle.
+!at 10 -17
+> south the-bank-tarn
+> east the-walking-fence
+
+## the-bank-tarn | The Bank Tarn
+The last of the tarns on this side, tucked in under a bank. Its edge is all flat stones, dished with use. Otters have been cracking mussels here. There is a longer mark too, coming up out of the pool, crossing the stones, and going back.
+!at 10 -16
+> north the-hung-pool
+
+## the-black-lip | The Black Lip
+Peat overhangs the water by the length of an arm, and it is all roots beneath. The path goes well back from it. The footprints that did not go well back have a piece of the edge missing at the end of them.
+!at 11 -20
+> south the-two-tarns
+> west the-slate-channel
+
+## the-two-tarns | The Two Tarns
+Two pools lie side by side, with a strip of rock between them no wider than a plank. One is a foot higher than the other. Nothing runs from the one into the other, and there is no saying why. The strip is wet, all along, and has been crossed on a belly.
+!at 11 -19
+> north the-black-lip
+> south the-rod-rest
+> west the-cress-runnel
+> east the-mussel-stones
+
+## the-rod-rest | The Rod Rest
+A forked stick stands at the water's edge, set in stones, for leaning a rod on. The bark has been polished off the fork. Another stands by it, and a third. The third has been snapped clean through at the ground, and there is line round it still.
+!at 11 -18
+> north the-two-tarns
+> south the-walking-fence
+> east the-holt
+
+## the-walking-fence | The Walking Fence
+A fence goes down the bank and walks into the tarn, and its last post shows a hand of wood above the water. There is another fence on the far side coming the other way. It may have been a small field with a wet place in it.
+!at 11 -17
+> north the-rod-rest
+> west the-hung-pool
+> east the-shingle-beach
+
+## the-north-tarn | The North Tarn
+A long narrow pool in the shape of a shoe, with a cliff at the heel. It has no weed and no flies. A stone thrown in goes down white, and then yellow, and then brown, and it can be watched for a good deal longer than one would like.
+!at 12 -21
+> east the-cold-ledges
+
+## the-mussel-stones | The Mussel Stones
+Heaps of blue shells are piled on the rocks, crushed, and the rocks are chalky with them. One heap is fresh. In the older ones there are pearls sometimes, small, crooked and grey, no use to an otter. The nearest heaps have been raked through.
+!at 12 -19
+> south the-holt
+> west the-two-tarns
+> east the-long-tarn
+
+## the-holt | The Holt
+A bank of boulders with a doorway in it, half beneath the water and half out. The stones round it are green and slick, and there is a fishy sort of breath. The bones outside have been stacked. One is a jaw from a pike, propped open, with room in it for a head.
+!at 12 -18
+> north the-mussel-stones
+> south the-shingle-beach
+> west the-rod-rest
+
+## the-shingle-beach | The Shingle Beach
+A small beach, of black pebbles all the size of an egg, slopes down into black water. They click under the feet. There is a ledge a few steps out, pale, and past the ledge there is nothing. A person has left their clothes here, folded.
+!at 12 -17
+> north the-holt
+> west the-walking-fence
+> east the-bogbean-pool
+
+## the-cold-ledges | The Cold Ledges
+Flat ledges go down into the pool like a stair, and it is easy to count six of them. The seventh has something lying along it. It may be a log. It has the bark of a log, and the ends of one, and it was on the fifth before.
+!at 13 -21
+> west the-north-tarn
+> east the-cairned-shore
+
+## the-long-tarn | The Long Tarn
+The largest of the pools, a street of black water between low walls of rock. Nothing is ever reflected in it quite right. An old raft is tied at the near end, four logs and a door. The knots have been undone from beneath, all but one.
+!at 13 -19
+> west the-mussel-stones
+> east the-tarn-bridge
+
+## the-bogbean-pool | The Bogbean Pool
+Thick leaves, three to a stem, stand up all over this pool, and it is so shallow that it hardly counts as one. Newts hang about between the stalks with their hands out. It is the only one of the tarns that has frogs in it.
+!at 13 -17
+> west the-shingle-beach
+> east the-peat-edge
+
+## the-cairned-shore | The Cairned Shore
+Small cairns stand all round the edge of the pool, a pace apart, each of five stones. It must have been a great labour. Wherever one has been knocked down, the path beside it is wet, and the stones have been scattered outward.
+!at 14 -21
+> south the-whirl-tarn
+> west the-cold-ledges
+> east the-hanging-ferns
+
+## the-whirl-tarn | The Whirl Tarn
+The water in this one goes round. It is slow, and takes a leaf the length of a dinner to come about. There is no stream in or out. In the middle is a dimple about as wide as a thumb, and the leaves go past it with some care.
+!at 14 -20
+> north the-cairned-shore
+> south the-tarn-bridge
+> east the-eye
+
+## the-tarn-bridge | The Tarn Bridge
+One stone lies from bank to bank over the narrows between two pools, with its underside a hand above the water. It is safe and broad. Along the edge of it, on both sides, the moss has been rubbed off by something reaching up from below.
+!at 14 -19
+> north the-whirl-tarn
+> south the-otter-ground
+> west the-long-tarn
+> east the-hooked-rock
+
+## the-otter-ground | The Otter Ground
+The turf slopes to the water and has been slid on until it is bare, in five separate places, like the marks of a hand. Prints are everywhere. All of the slides go down to the small pool, the brown one. None go to the other, which is nearer.
+!at 14 -18
+> north the-tarn-bridge
+> south the-peat-edge
+> east the-stained-tarn
+
+## the-peat-edge | The Peat Edge
+Peat comes right to the brink and crumbles into it, so that the edge is never where it was. The skeleton of a pony lies out on a hump, all together. It had got its back legs on to dry land. The marks of its front ones are further along.
+!at 14 -17
+> north the-otter-ground
+> west the-bogbean-pool
+
+## the-hanging-ferns | The Hanging Ferns
+A wall of wet rock stands over the pool, with ferns growing out of it upside down. Water gathers at each tip, and drops. It is a small sound and never stops. The rings go across, and meet, and there is always one ring more than there were drops.
+!at 15 -21
+> south the-eye
+> west the-cairned-shore
+
+## the-eye | The Eye
+A pool as round as a coin, with a pale rim of stone, and black in the middle. It is uncomfortable to stand beside. The hill has no trees or rocks in this part, only the round pool, and paths that come nearly up to it, and think again.
+!at 15 -20
+> north the-hanging-ferns
+> south the-hooked-rock
+> west the-whirl-tarn
+> east the-silent-shore
+
+## the-hooked-rock | The Hooked Rock
+A tooth of rock leans out above deep water, and hooks and lines hang from the end of it in a beard. There is a place to sit. The one who used it last has left a tin of bait, a cushion, and a loop of cord for tying themselves on.
+!at 15 -19
+> north the-eye
+> south the-stained-tarn
+> west the-tarn-bridge
+> east the-reflected-stone
+
+## the-stained-tarn | The Stained Tarn
+Rust has run down into the pool from the rocks on one side and turned it the colour of old blood for a yard out. Then it goes black like the others. There is an iron boat hook lying in the shallows, very long. The end has been straightened.
+!at 15 -18
+> north the-hooked-rock
+> west the-otter-ground
+> east the-deep-tarn
+
+## the-silent-shore | The Silent Shore
+No birds come here. It takes some time to notice. The reeds have no nests in, nor is there a feather on the stones, and the mud is as smooth as a plate. The smoothness begins at the water, and goes up the bank to about the height of a door.
+!at 16 -20
+> south the-reflected-stone
+> west the-eye
+> east the-dark-inlet
+
+## the-reflected-stone | The Reflected Stone
+One grey stone stands on the bank with its picture in the water below. The picture is a little the taller. A ring of bare earth goes round the foot, and someone has laid pebbles there, white ones, brought from a long way off.
+!at 16 -19
+> north the-silent-shore
+> south the-deep-tarn
+> west the-hooked-rock
+> east the-watching-shore
+
+## the-deep-tarn | The Deep Tarn
+A length of rope lies coiled at the edge, marked with knots, and it is a very long rope. The end has been bitten off. The water is as still as a table top. Out toward the middle is a place that is, if anything, more still.
+!at 16 -18
+> north the-reflected-stone
+> west the-stained-tarn
+> east the-drained-tarn
+
+## the-lower-tarn | The Lower Tarn
+The pools come down to this one by a string of small falls, and the falls make a pleasant noise. There are trout, and they rise. It has rushes round it, and a frog. A trodden place on the bank has a bit of plank for a seat, and a clean bottle.
+!at 16 -16
+> east the-quartz-pool
+
+## the-quartz-pool | The Quartz Pool
+White rock lines this pool, and it is the only one with a floor to be seen. It is not deep. Everything the others keep to themselves is lying about on the bottom of it, washed down and stopped, bottles and bones, and an iron ring with a piece of chain.
+!at 17 -16
+> north the-stepped-falls
+> west the-lower-tarn
+
+## the-last-tarn | The Last Tarn
+Hardly a pool, more a crack with water in it, going back beneath the hill. There is a draught out of it. It has been fenced off with thorn by someone from the huts. The thorn is all pushed out from within, and lies in a half circle.
+!at 17 -22
+> south the-slick-rocks
+> east the-stones-in-sight
+
+## the-slick-rocks | The Slick Rocks
+Long backs of rock run down into the tarn side by side, wet to well above the water. There is slime on them, clear, as thick as glue. It has dried at the edges to something like the skin on a pudding, and has hare's fur in it.
+!at 17 -21
+> north the-last-tarn
+> south the-dark-inlet
+
+## the-dark-inlet | The Dark Inlet
+A narrow finger of the tarn pokes in among the stones, and there it has caught a good many things. A paddle, a wicker creel, a boot, another boot. The laces of both have been undone. They have been in the water for quite different lengths of time.
+!at 17 -20
+> north the-slick-rocks
+> south the-watching-shore
+> west the-silent-shore
+
+## the-watching-shore | The Watching Shore
+The path keeps to the top of the bank with the pool below, and it is hard to say what is wrong. A line of bubbles comes along underneath, at a walking pace. When the walking stops, it goes on for a little, and then it stops as well.
+!at 17 -19
+> north the-dark-inlet
+> south the-drained-tarn
+> west the-reflected-stone
+> east the-low-row
+
+## the-drained-tarn | The Drained Tarn
+A pool stood here, and someone dug a channel and let it out, down to the mud. It must have taken weeks. The floor is cracked and grey. There is a groove across it, deep, from the lowest part to the edge, and it goes over the edge and off toward the next one.
+!at 17 -18
+> north the-watching-shore
+> south the-stepped-falls
+> west the-deep-tarn
+> east the-burnt-stone
+
+## the-stepped-falls | The Stepped Falls
+Water comes down from tarn to tarn over a dozen little steps. It is the one lively thing in the place. Someone has jammed a grating of iron bars between the rocks half way, so as to let the water by and nothing else. Two of the bars are bent.
+!at 17 -17
+> north the-drained-tarn
+> south the-quartz-pool
+
+## the-stones-in-sight | The Stones in Sight
+The ground climbs away from the last black water, and against the sky on the hill is a row of shapes, upright and square, all standing. For a moment they look like people who have stopped. There is one fewer than there seemed to be from the tarn.
+!at 18 -22
+> west the-last-tarn
+> east the-west-post
+
+# The Standing Stones
+
+## the-avenue | The Avenue
+The pairs of low stones lead in here, closer and closer together, till one has to go between them sideways. Then they stop. Ahead the hilltop is all short grass with tall grey stones set about on it, and there is not a sound, not even of grass.
+!at 23 -19
+> north the-outer-bank
+> south the-fallen-pillar
+> west the-counting-stones
+> east the-stones-approach
+
+## the-fallen-pillar | The Fallen Pillar
+One of the great stones has come down, and lies along the turf at the length of four men. It broke in the middle. The hole that it stood in is still open. It is far too deep for the stone, and the sides are smooth.
+!at 23 -18
+> north the-avenue
+> west the-rubbed-stone
+
+## the-outer-bank | The Outer Bank
+A bank of turf runs round the hilltop, the height of a table, with a ditch on the inner side and not the outer. So it was not made for keeping things out. Nothing has burrowed in it. The ditch is full of clean black earth.
+!at 23 -20
+> south the-avenue
+> west the-broken-altar
+
+## the-north-stone | The North Stone
+The tallest stands by itself at the far edge. It is twice as high as it has any need to be. The rock is of a sort not found on this hill, nor on any that can be seen from it, and there are blue specks in it, deep in.
+!at 23 -22
+> west the-lichen-face
+
+## the-lichen-face | The Lichen Face
+The stone has a crust of lichen on it, in rings, gold and black, and from a few paces the rings make a face. From any closer they do not. It has been scrubbed off at some time by someone, with sand. It has come back in just the same places.
+!at 22 -22
+> south the-shorn-grass
+> west the-grave-slab
+> east the-north-stone
+
+## the-grave-slab | The Grave Slab
+A flat slab is let into the turf, big as a barn door, with a hundred small cups pecked all over it. A stone ball sits in one, and would fit into any of them. It has been moved on lately. There is a clean cup, three along.
+!at 21 -22
+> south the-cracked-stone
+> west the-leaning-pair
+> east the-lichen-face
+
+## the-leaning-pair | The Leaning Pair
+Two stones lean toward one another with their heads almost touching. It is possible to walk between, stooping. The turf there is not worn. There is a hum in them, very low, that is felt in the teeth before it is heard, and stops when one of them is touched.
+!at 20 -22
+> west the-west-post
+> east the-grave-slab
+
+## the-west-post | The West Post
+A stone at the edge of the hill, short and thick, like a post for tying some very large animal to. A groove goes round it at the top of a man's leg. The groove is a hand deep, and glassy. It is the work of a chain, or something as patient as one.
+!at 19 -22
+> south the-offering-ground
+> west the-stones-in-sight
+> east the-leaning-pair
+
+## the-offering-ground | The Offering Ground
+Things have been left at the foot of the stone, out of the wet. There are bowls, buckles, a very small shoe, a crust as hard as wood. None has been taken by bird or mouse. The oldest have sunk in the grass until only their rims show.
+!at 19 -21
+> north the-west-post
+> south the-hollow-stone
+
+## the-hollow-stone | The Hollow Stone
+There is a hole through the stone at the height of the chest, wide enough for an arm. The edge of it has been worn as smooth as a plate. Through it a piece of the hill beyond can be seen, and another stone, that is not to be found by walking round.
+!at 19 -20
+> north the-offering-ground
+
+## the-low-row | The Low Row
+Small stones, no higher than a knee, go off down the slope in a curved line toward the black water. They get smaller as they go. The last is the size of a fist, and there is a wet mark round it, and there the line leaves off.
+!at 18 -19
+> south the-burnt-stone
+> west the-watching-shore
+
+## the-burnt-stone | The Burnt Stone
+This one has been through a fire. It is red on one side and has shed its skin in flakes. The flakes are piled up neatly at the bottom. All round it the turf is thin, and black an inch down, over a space large enough for a very big fire indeed.
+!at 18 -18
+> north the-low-row
+> west the-drained-tarn
+> east the-trodden-ring
+
+## the-trodden-ring | The Trodden Ring
+A path goes round inside the stones, worn down to the rock. There is no path that leads to it. By the depth of it, it has been walked for longer than there has been a town, and by the width it was walked by one, not two.
+!at 19 -18
+> south the-beast-backed-stones
+> west the-burnt-stone
+> east the-marked-turf
+
+## the-marked-turf | The Marked Turf
+The turf has been pressed in here in a print as long as an arm. It is not clear what of. Another is some way ahead, and then a third, going in between the stones. The grass has begun to grow again in the first and not in the last.
+!at 20 -18
+> north the-inner-stones
+> south the-heel-stone
+> west the-trodden-ring
+> east the-long-lying-stone
+
+## the-inner-stones | The Inner Stones
+The inside row stands closer, shoulder to shoulder, and taller, and the backs of them are rough where the fronts are smooth. They all face in. There is one gap. The grass in the gap is flattened toward the middle, not away from it.
+!at 20 -19
+> south the-marked-turf
+> east the-rings-mouth
+
+## the-rings-mouth | The Ring's Mouth
+Two stones with a third laid over them make a door in the ring. It has no wall either side of it, and could as well be walked round. Nobody seems to have done so. The top stone has a chip off its lower edge, fresh, and white, higher than a man could reach.
+!at 21 -19
+> north the-middle-of-the-ring
+> south the-long-lying-stone
+> west the-inner-stones
+> east the-counting-stones
+
+## the-middle-of-the-ring | The Middle of the Ring
+A circle of grass inside a circle of stones. The ground is a little dished. In the middle the turf has been scuffed to nothing, and there are deep gouges in the clay, and beside them a scatter of splintered bone, large, and none of it old.
+!at 21 -20
+> north the-cracked-stone
+> south the-rings-mouth
+> east the-broken-altar
+
+## the-broken-altar | The Broken Altar
+A block, waist high, that was level once. It has been hit by something and is in two pieces, with one end up in the air. There is a channel cut round the top with a spout at the corner. The spout has a stain below it that goes down into the grass.
+!at 22 -20
+> north the-shorn-grass
+> south the-counting-stones
+> west the-middle-of-the-ring
+> east the-outer-bank
+
+## the-cracked-stone | The Cracked Stone
+A crack goes up the stone from the bottom like a branch. A wedge of oak has been driven in, soaked and driven again, by someone trying to split it. They got a third of the way. Their mallet is here, and a ladder, broken in a number of places.
+!at 21 -21
+> north the-grave-slab
+> south the-middle-of-the-ring
+> east the-shorn-grass
+
+## the-shorn-grass | The Shorn Grass
+The grass is as even as cloth all over this part, and there is nothing here to eat it. No beast's dung is on it, nor any track. It has just been told to stop at that height. A spoon laid on it stays on the top.
+!at 22 -21
+> north the-lichen-face
+> south the-broken-altar
+> west the-cracked-stone
+
+## the-counting-stones | The Counting Stones
+Nine stones stand in a cluster. Or ten. There are strokes scratched on the nearest, where somebody has counted them each time they passed. Nine, ten, nine, nine, ten, ten, ten. The last of them did not finish the stroke.
+!at 22 -19
+> north the-broken-altar
+> south the-rubbed-stone
+> west the-rings-mouth
+> east the-avenue
+
+## the-rubbed-stone | The Rubbed Stone
+A stone with one corner taken off by rubbing, higher than anyone could reach. The lower part is rough and has moss on it. The rubbed part shines. There is a flat space beneath, beaten hard, and some coarse dark dust that has come off whatever it was.
+!at 22 -18
+> north the-counting-stones
+> west the-long-lying-stone
+> east the-fallen-pillar
+
+## the-long-lying-stone | The Long Lying Stone
+A stone that was never put up. It lies on its rollers yet, three round logs gone to brown crumbs, with a sledge rail beside it. It has been dressed on three sides, and the fourth begun. The tools are of horn. They are worn down and laid in order.
+!at 21 -18
+> north the-rings-mouth
+> west the-marked-turf
+> east the-rubbed-stone
+
+## the-beast-backed-stones | The Beast-Backed Stones
+The hill eases down between a few scattered stones, more like the backs of beasts than anything that has been set. One has been pushed over recently. The underside is pale and damp, with white roots flat against it, and a hollow full of blind things.
+!at 19 -17
+> north the-trodden-ring
+> south the-buried-stone
+> east the-heel-stone
+
+## the-heel-stone | The Heel Stone
+One rough stone stands well outside the ring, in line with the door of it, bending forward. It has never been shaped. It has an overhang on the inner side with room for one person to stand unseen, and somebody has stood there, for the turf is worn in two foot-shaped holes.
+!at 20 -17
+> north the-marked-turf
+> south the-stone-quarry
+> west the-beast-backed-stones
+
+## the-buried-stone | The Buried Stone
+Only the top of it shows, a grey hump like a whale's. An attempt was made to dig round, and the digging went down six feet, and was given up. It was getting wider. The spade is standing in the trench with an ant hill round the blade.
+!at 19 -16
+> north the-beast-backed-stones
+> east the-stone-quarry
+
+## the-stone-quarry | The Stone Quarry
+There are three beds in the rock here where three stones were cut out. They were cut with fire, water, and pounding. The hollows are the shape of the stones that stand on the hill, lying on their backs. There is a fourth hollow, and it is a different shape.
+!at 20 -16
+> north the-heel-stone
+> west the-buried-stone
+> east the-lower-bank
+
+## the-lower-bank | The Lower Bank
+The turf bank is broken here on its south side. It was not a gate. The earth has been thrown out down the slope, clods as big as barrels, now grassed on the one side and raw on the other. The gap has been made by more than one going out.
+!at 21 -16
+> west the-stone-quarry
+> east the-ravens-crack
+
+## the-ravens-crack | The Raven's Crack
+A single stone below the bank, streaked white on the top. A raven is the one creature that comes up here, and it comes only as far as this. There is a heap of its bits and pieces in a crack. A thimble, a lens, the pin of a brooch.
+!at 22 -16
+> west the-lower-bank
+> east the-robbed-ground
+
+## the-robbed-ground | The Robbed Ground
+Slabs and pits and heaps, all grassed over, where the hill has been robbed for building stone. It was tried once. A cart is still here, loaded, down on its axles. The wheels have burst outward beneath one piece of stone no larger than a trunk.
+!at 23 -16
+> west the-ravens-crack

@@ -78,7 +78,8 @@ def snow_light(torch):
 # UNTHANK'S TORCHLIGHT ON THE BLOOD MOON (rome, 2026-12-25). The red grade reddens the whole
 # night picture, and grass lit by a torch came out pink. This is where the town's own
 # torches light the night picture, so the client can leave that ground as it was painted.
-TOWN_LAMPS = ["unthank-street", "unthank-yards", "unthank-churchyard", "gate-unthank-gatehouse"]
+TOWN_LAMPS = ["unthank-street", "unthank-yards", "unthank-churchyard", "gate-unthank-gatehouse",
+              "gate-the-broom-house", "gate-the-carriage-house", "gate-the-bridge-house"]
 
 def town_lamps(night):
     rgba = night.convert("RGBA")

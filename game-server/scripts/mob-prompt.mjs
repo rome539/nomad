@@ -469,6 +469,57 @@ const LINES = {
   "attack": "Lunging forward on a bent front knee, the rough stone still in the same RIGHT hand and smashed down in front of him at full reach, his LEFT hand empty and pulled back, the whole body thrown after it",
   "death": "Dead, lying limp on his back, one knee fallen sideways, the stone beside him, no gore and no effects",
 },
+"the-stander": {
+  "idle": "Pretending to be a stone: standing bolt upright and narrow, both legs together, the wings clamped to its sides, the neck straight up and the long beak pointing straight up at the top of the cell, eye half shut",
+  "come-down": "The same upright body, the neck just beginning to fold and the beak come down level, the head turned to look at the viewer with one dark eye",
+  "alert": "Side-on and coiled to strike: body leaning a little forward over bent legs, the neck drawn right back into a tight S, the beak level and aimed out to the right",
+  "attack": "The beak driven down and out to the right at the full reach of the neck, the neck one straight line, the body tipped after it, both feet planted",
+  "sweep": "Balanced on one leg, the other leg kicked out straight in front to the right at the height of its belly, toes spread, the wings still shut",
+  "death": "Dead, lying on its side at full length, the neck stretched out along the ground, the legs together, no gore and no effects",
+},
+"the-waller": {
+  "idle": "Standing square and heavy, both thumbs in his belt either side of the hammer, looking the viewer up and down as if for size",
+  "weigh-a-stone": "Standing, one rough flat grey stone as big as a loaf held in front of his belly in both hands, turning it over, his head bent to look at the underneath of it. The stone IS drawn, whole. The hammer is through his belt",
+  "whistle": "Side-on, head up, two fingers of his LEFT hand in his mouth, whistling hard, the cheeks full, the hammer hanging at his side in his RIGHT hand",
+  "alert": "Has seen you and decided about it: a coiled fighting stance, the body turned three-quarters toward the right of the picture, the head up and fixed on what is in front of him, feet planted wide, both knees bent deep, the weight sunk low and ready to spring, the long hammer in his RIGHT hand, the one nearer the left edge of the picture, cocked back beside his right shoulder with the head of it no higher than his own head, his LEFT hand empty and held out low in front of him, about to swing",
+  "attack": "Lunging forward on a bent front knee, the long hammer still in the same RIGHT hand and swung round level in front of him at full reach at chest height, his LEFT hand empty and pulled back, his whole weight behind it",
+  "death": "Dead, lying limp on his back, one knee fallen sideways, the hammer on the ground beside his open hand, no gore and no effects",
+},
+"lace-picker": {
+  "idle": "The long body lying in one low loose S, the front third raised, the flat face turned to the viewer, both thin arms held up in front of its chest with the long fingers spread and bent",
+  "untie": "Side-on, the front of the body bent low, both hands together close in front of its face, all the long fingers crossed and busy at something small, the face pushed close to watch them. What it works at is NOT drawn",
+  "come-up": "Rearing straight up on the thick coil of its own body, as tall as it ever gets, both thin arms reaching up and out to the right with every finger spread, the wide mouth just open",
+  "alert": "Side-on and coiled to strike: the back of the body gathered in one thick S, the front drawn back over it, the flat head low and aimed out to the right, both arms folded in tight with the fingers hooked",
+  "move-a": "Dragging itself along the ground toward the right of the picture, side-on, no legs. THE REACH: both arms stretched straight out in front of the face, side by side, both hands flat on the ground at the right end of the picture, palms down, every long finger pointing right. The flat face is low between the arms. The body lies long and low behind it, almost straight",
+  "move-b": "The same drag, one moment later, side-on toward the right of the picture. THE PULL: both hands are still flat on the ground side by side, palms down, every long finger pointing right, but now they are directly under the chin, because the body has come up to them. Both arms are bent, with the elbows sticking up. The body behind is bunched into one low hump. The same length and thickness of body",
+  "attack": "Launched out to the right at full reach, the body one long line from the coil at the back, both arms thrown forward with the long fingers closing, the wide mouth open",
+  "death": "Dead, lying at full length in one slack curve, its pale belly half turned up, both arms loose on the ground with the fingers open, no gore and no effects",
+},
+"the-ploughwoman": {
+  "idle": "Standing with her feet well apart and her arms hanging, patient, a little bent forward as if there were still a weight behind her, looking at the viewer with a broad smile",
+  "talk": "Facing the viewer, one big hand held out flat to the side counting along a row of people who are not there, the other thumb pointing at herself",
+  "tie-the-shell": "Down on one knee, side-on, both hands held up close together at the height of her chin, tying something very small to a string. The string and the shell are NOT drawn",
+  "comb-the-heap": "Side-on, leaning in, a long four-tined fork held in both hands and drawn downward in front of her, the tines at the height of her knee. The fork IS drawn, whole. The heap is NOT drawn",
+  "ease-the-shoulders": "Standing, each hand on the opposite shoulder, elbows forward, her head tipped back and her eyes shut, working the ache out",
+  "darn-the-strap": "Sitting on her own chair, both boots flat on the ground, one wide padded leather strap across her knees, held in one hand while the other draws a needle up from it. The chair and the strap ARE drawn, whole",
+  "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
+},
+"the-goat-wife": {
+  "idle": "Standing square with her sleeves rolled, wiping both hands down her apron, looking at the viewer with her chin up",
+  "talk": "Facing the viewer, one palm held up flat to stop them, the other hand pointing back over her own shoulder",
+  "turn-a-cheese": "Side-on, both arms out at chest height, turning one round white cheese as big as a loaf between her two flat hands. The cheese IS drawn, and the shelf is NOT",
+  "milk": "Sitting forward on her own stool, knees apart, both hands out in front of her at knee height, closed and working, her cheek turned as if laid against something. The stool IS drawn, whole, under her. The goat and the pail are NOT drawn",
+  "taste": "Standing, a small knife in one hand, a sliver of cheese at her lips in the other, her eyes shut, judging it",
+  "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
+},
+"the-goatherd": {
+  "idle": "Standing easily with his weight on one leg and both hands round the top of his crook, looking a long way off over the viewer's head",
+  "talk": "Facing the viewer, the crook in the bend of one arm, holding the other hand out low, palm down, showing how high something small stands",
+  "blow-the-horn": "Side-on, head back, blowing a curved goat's horn held up to his mouth in one hand, the crook upright in the other",
+  "throw-a-pebble": "Side-on, one arm swung forward and up after tossing a small stone underhand, the hand open, the crook held out behind him for balance. The stone is NOT drawn",
+  "work-the-loom": "Sitting upright on his own stool, both boots flat on the ground, both arms reached out in front at chest height, hands apart, working a loom. The stool IS drawn, whole, under him. The loom is NOT drawn, and the crook is not in this cell",
+  "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
+},
 "the-quarry-master": {
   "idle": "Standing heavily with the long bar grounded beside him in one fist and the folding rule in the other hand, considering the viewer's height and breadth",
   "sight-along-the-wall": "Side-on, bent a little forward with one eye shut, the rule held out straight at arm's length to look along it, the bar in the crook of his other arm. The wall is NOT drawn",
@@ -1664,6 +1715,13 @@ const REDRAW = {
   "hauler": ["idle", "carry-the-block", "show-the-palms", "alert", "move-a", "move-b", "attack", "death"],
   "head-hauler": ["idle", "carry-the-block", "cut-himself-out", "alert", "move-a", "move-b", "attack", "death"],
   "bench-man": ["idle", "choose-a-stone", "let-it-go", "alert", "move-a", "move-b", "attack", "death"],
+  // the further north (2026-12-26)
+  "the-stander": ["idle", "come-down", "alert", "move-a", "move-b", "attack", "sweep", "death"],
+  "the-goat-wife": ["idle", "talk", "move-a", "move-b", "turn-a-cheese", "milk", "taste", "turn-the-back"],
+  "the-goatherd": ["idle", "talk", "move-a", "move-b", "blow-the-horn", "throw-a-pebble", "work-the-loom", "turn-the-back"],
+  "the-ploughwoman": ["idle", "talk", "move-a", "move-b", "tie-the-shell", "comb-the-heap", "ease-the-shoulders", "darn-the-strap", "turn-the-back"],
+  "the-waller": ["idle", "weigh-a-stone", "whistle", "alert", "move-a", "move-b", "attack", "death"],
+  "lace-picker": ["idle", "untie", "come-up", "alert", "move-a", "move-b", "attack", "death"],
   "the-quarry-master": ["idle", "sight-along-the-wall", "rise", "alert", "move-a", "move-b", "attack", "death"],
   "the-old-farmer": ["idle", "talk", "move-a", "move-b", "brush-a-pig", "count-the-jaws", "shake-the-blanket", "sit-at-the-table", "turn-the-back"],
   "the-weaver": ["idle", "talk", "move-a", "move-b", "cut-the-nettles", "work-the-loom", "set-out-acorns", "turn-the-back"],
@@ -1923,9 +1981,16 @@ try { cache = JSON.parse(fs.readFileSync(CACHE, "utf8")); } catch {}
 //
 // So an entry here wins over D1 until its migration ships. DELETE THE ENTRY the
 // moment it does, or this quietly becomes the thing that overrides live prose.
-const NOT_ON_PROD = new Set(["thorn-man", "blossomed-thornback", "tallow-back", "bell-slough", "saddled-pony", "the-seamstress", "the-reeve", "the-skinner", "the-bonesetter", "the-alewife", "the-old-drover", "the-wright", "the-grey-dog", "the-black-dog", "gaze-hound", "the-pale-courser", "hookman", "the-old-hookman", "the-bridge-holder", "lodger", "the-landlord", "door-tier", "the-first-tier", "the-bellman", "the-alderman",
+const NOT_ON_PROD = new Set(["the-stander", "the-waller", "lace-picker", "the-ploughwoman", "the-goat-wife", "the-goatherd", "thorn-man", "blossomed-thornback", "tallow-back", "bell-slough", "saddled-pony", "the-seamstress", "the-reeve", "the-skinner", "the-bonesetter", "the-alewife", "the-old-drover", "the-wright", "the-grey-dog", "the-black-dog", "gaze-hound", "the-pale-courser", "hookman", "the-old-hookman", "the-bridge-holder", "lodger", "the-landlord", "door-tier", "the-first-tier", "the-bellman", "the-alderman",
   "fallow-doe", "white-doe", "red-squirrel", "thornback", "long-hare", "the-chalk-man", "slough", "heaper", "under-rower", "candle-eater", "badger", "old-badger", "the-tall-stag", "down-pony", "rabbit", "buzzard", "the-grey-dam", "farm-pig", "lake-duck", "wet-pony", "beater", "master-beater", "netman", "the-huntsman", "mound-keeper", "black-mound-keeper", "hauler", "head-hauler", "bench-man", "the-quarry-master", "the-old-farmer", "the-weaver", "the-young-farmer", "the-widow", "the-smith", "the-baker", "the-lamplighter", "the-tanner", "the-carter", "the-boat-keeper", "the-islander", "the-ginger-cat", "the-tabby", "the-white-cat", "reiver", "straw-man"]); // until migration 437
 const PENDING_DESC = {
+  // the further north, not built yet (2026-12-26)
+  "the-stander": "A grey bird as tall as the stones, standing among them with its legs together and its beak straight up, so that you have walked past it once already. Its feathers lie one over another like slates, and there is lichen on them. The eye has moved.",
+  "the-waller": "A wide, slow man in a goatskin with the wool turned in, white to the elbow with stone dust, and a hammer with a long handle through his belt. He has a stone in his hands. He is looking at you to see whether you would fit.",
+  "lace-picker": "A thick black body as smooth as an eel's and as long as a cart, with a flat face at the end of it that is mostly mouth. It has two thin arms. At the ends of them are the longest and cleverest fingers you have ever seen, and they do not keep still.",
+  "the-ploughwoman": "A big, cheerful woman, red in the neck, with a groove across each shoulder that her shirt has taken the shape of. Her boots are twice the size of her feet with earth. She stands as if she were waiting for four other people to be ready.",
+  "the-goat-wife": "A short, solid woman with forearms like a smith's and a very clean apron. She smells of smoke and sour milk. There is a small knife hung at her waist, and she looks at your hands before she looks at the rest of you.",
+  "the-goatherd": "A long, quiet man in a coat of goat hair, brown and white, that he plainly made himself, and made well. He has a crook and a horn. He takes some time to start talking, like a person getting out something they do not often use.",
   // six rare forms, not built yet (2026-12-25)
   "thorn-man": "A coat stuffed with blackthorn, buttoned up wrong, with sacking for a face. The thorns have come out through every seam, and through the sacking. Somebody wanted this field left alone more than most.",
   "blossomed-thornback": "A boar as big as a bullock, with a whole hawthorn grown up out of its back, and the hawthorn is in flower, white from end to end. You can smell it from here. The thorns are still there, underneath.",
@@ -2083,6 +2148,7 @@ const PENDING_NAME = {
   "hauler": ["a hauler", "quarry"],
   "head-hauler": ["a head hauler", "quarry"],
   "bench-man": ["a bench-man", "quarry"],
+  "the-stander": ["the Stander", "standing stones"], "the-goat-wife": ["the goat-wife", "summer huts"], "the-goatherd": ["the goatherd", "summer huts"], "the-ploughwoman": ["the ploughwoman", "ox fields"], "the-waller": ["the Waller", "walled hill"], "lace-picker": ["a lace-picker", "black tarns"],
   "the-quarry-master": ["the Quarry Master", "quarry"],
   "the-old-farmer": ["the old farmer", "farms"],
   "the-weaver": ["the weaver", "farms"],
@@ -2390,6 +2456,8 @@ const CONSTANT = {
   "red-squirrel": "\nIT IS A RED SQUIRREL: brick red-brown on top, dirty white below, a tail as long as the rest of it, bushy, and a tall tuft of hair on the tip of each ear in every cell. Small hands with separate fingers. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
   "thornback": "\nIT IS A VERY OLD WILD BOAR WITH A HAWTHORN BUSH GROWN OUT OF ITS BACK. The boar: high in the shoulder, heavy in the neck, dark grey-brown bristle, a long snout, two short worn yellow tusks. The bush: one low dense dome of bare black twigs and long pale thorns with a few small dull leaves, rooted along the spine from the shoulders to the hips, about as high again as the body is deep. The bush is part of the animal and moves with it. ONE SOLID BODY, the same shape in every cell. The same bush, the same outline, in every cell. No flowers, no berries, no bird. No thorn is loose in the air. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
   "long-hare": "\nIT IS A GAUNT GREY HARE AS TALL AS A MAN, AND IT STANDS UPRIGHT ON ITS HIND LEGS. A true hare's head with a long face, wide-set dark eyes that are ordinary eyes and never lit, and two very long black-tipped ears. A narrow starved body with the ribs showing, very long hind legs and feet, thin arms ending in a hare's forepaws that hang like hands. Thin grey fur, paler down the front, a short tail. ONE SOLID BODY, the same shape in every cell. It never goes on all fours. No clothes, nothing carried, not a man in a mask, not a cartoon rabbit. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "the-stander": "\nIT IS A BIRD THREE TIMES AS TALL AS A MAN, BUILT LIKE A STANDING STONE. One heavy narrow body, long and upright, square at the shoulders, no wider at any point than a door, on two long straight legs as thick as gateposts with big flat three-toed feet. A long strong neck, a narrow head with no crest, and ONE LONG STRAIGHT BEAK, thick at the root, as long as the neck, stone-grey and blunt. ITS FEATHERS ARE LIKE OVERLAPPING SLATES: broad, flat, hard-edged, pale and dark grey in rows down the body, with a few dull patches of gold and grey lichen on the shoulders and back, the SAME patches in the same places in every cell. A small dark ordinary eye, never lit. ONE SOLID BODY: the wings are shut flat against its sides IN EVERY CELL and are never opened. It is a living bird and not a statue: no carving, no cracks, no moss hanging. It is not a heron, a stork or an ostrich. It does not fly. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
+  "lace-picker": "\nIT IS A LONG BLACK WATER ANIMAL WITH TWO ARMS, AS LONG AS A CART. One smooth thick body like a giant eel, as thick as a man's thigh, the same thickness for most of its length and tapering only at the end, wet-black with a dull slate-grey belly, no scales, no fins, no hair and no hind legs. A BROAD FLAT FACE with a very wide mouth right across it, thin dark lips, no teeth showing, the inside of the mouth dull dark grey, two small ordinary dark eyes set wide apart and never lit. Just behind the head, TWO THIN ARMS, only two, each about as long as a man's, each ending in FIVE EXTREMELY LONG THIN JOINTED FINGERS, longer than the forearm, with blunt tips and no claws. ONE SOLID BODY: the same length, the same thickness and the same two arms in every cell. To fit it in, the body lies in loose curves; it is never cut off by the edge of the cell. No water, no drips, no boots, no laces, no weed on it. It is not a snake, not a mermaid and not a person. Camera: low, near its own level, a little toward the viewer's right.\n",
   "slough": "\nIT IS A TOAD THE SIZE OF A COW, CAKED IN GREY MUD. Very wide and low, the mud dried and cracked over lumpy olive-brown skin, two big round eyes standing up on top of the head like wet stones, dull and never lit, a mouth so wide that it goes nearly all the way round the head, no teeth, short thick arms with blunt fingers. The tongue is dull pink, as thick as a man's leg, and is SEEN ONLY IN THE ONE CELL THAT NAMES IT. ONE SOLID BODY, the same shape in every cell. No loose mud, no puddle, no drips, no plants on its back. Camera: low, near its own level, a little toward the viewer's right.\n",
   "heaper": "\nIT IS A GREAT HUNCHED BEAST MADE OF LAKE MUD AND DROWNED BLACK ROOTS, PACKED INTO ONE SOLID BODY. A high humped back, two enormous arms as thick as tree trunks that reach the ground, big blunt four-fingered fists, two short thick legs, and hardly any head: a low lump between the shoulders with two shallow dents where eyes would be and nothing in them. Dark wet brown mud, with black roots lying in it like sinew along the arms and back. ONE SOLID BODY, the same shape in every cell. The same roots in the same places in every cell. It holds nothing. No timber, no loose lumps, no dripping mud, no leaves. Not a man, not an ape, not a rock golem. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
   "candle-eater": "\nIT IS A PALE BALD ANIMAL AS BIG AS A DOG, WITH NO EYES. Low and thick-bodied, tallow-white wrinkled skin with no hair anywhere, a blunt face with a wet nose and a wide soft mouth, SMOOTH SKIN WHERE THE EYES WOULD GO: no eyes, no sockets, no slits. Small folded ears. Its two front hands are great flat shovels, each as wide as its head, with five broad blunt claws; its hind feet are small. A crust of old yellow tallow round the mouth and down the chin. ONE SOLID BODY, the same shape in every cell. Not a rat, not a dog, and much bigger than a mole. Camera: eye-level three-quarter view, facing slightly toward the viewer's right.\n",
@@ -2559,6 +2627,10 @@ const CARRIES = {
   "the-chalk-man": "HE HAS NOTHING IN HIS HANDS. No club, no staff. The flints are part of his knuckles, not something he holds.",
   "straw-man": "IT HAS NOTHING IN ITS CUFFS BUT STRAW. No hands, no tool, no hay-fork. In the blow a few black thorn twigs stick out of the cuff with the straw.",
   "the-boat-keeper": "SHE HAS TWO IRON ROWLOCKS AT HER BELT: the plain iron forks that hold an oar on the side of a boat, each one a U as wide as her palm on a short straight pin, dark and worn. They hang side by side, close together, on her hip, flat against the coat, never in her hands: the same two, on the same hip, the same size, in every cell where that hip is seen. Nothing else hangs from the belt.",
+  "the-waller": "HE HAS ONE LONG-HANDLED HAMMER: a plain ash handle as long as his arm and one square iron head, dull and dark, the SAME hammer in every cell. It is pushed through his belt at his RIGHT hip, head up, in the cells where it is not named in his hand, and in his RIGHT hand in the cells where it is. HE HAS ONE FLAT STONE, and it is in the ONE cell that names it and in no other. No sword, no shield, no pack.",
+  "the-ploughwoman": "SHE HAS NOTHING IN HER HANDS except in the cells that name something: the long fork is in one cell only, and the padded strap is in one cell only.",
+  "the-goat-wife": "SHE HAS A SMALL KNIFE AT HER WAIST: short, plain, wooden-handled, hanging flat against the apron on the same side in every cell, except the one cell where it is in her hand.",
+  "the-goatherd": "HE HAS A CROOK AND A HORN. The crook is a plain ash staff as tall as his shoulder with one open curl at the top, the SAME crook in every cell but the one that leaves it out. The horn is one short curved goat's horn, dark and plain, at his hip in every cell but the one where he blows it.",
   "the-old-drover": "HE HAS HIS STICK: a plain hazel stick to his waist, worn smooth at the grip, in his hand or in the crook of his arm in every cell. The harmonica is a small plain mouth-organ with pearwood sides, and is seen only in the two frames that name it.",
   "hookman": "HE IS ARMED WITH A HOOKED POLE. A plain wooden boatman's pole with one iron hook at its end, about twice as long as he is tall. It is in his hands in every cell and MOVES WITH THE POSE. TO FIT IT IN, hold it slanting or level and coming forward toward the viewer so that it is foreshortened: the whole pole and its hook stay inside the cell, and the man stays a good size. One pole, one hook, the same in every cell. He never punches.",
   "the-old-hookman": "HE IS ARMED WITH A HOOKED POLE. An old wooden boatman's pole, dark with handling, with one iron hook at its end worn bright along the inside of its curve, about twice as long as he is tall. It is in his hands in every cell and MOVES WITH THE POSE. TO FIT IT IN, hold it slanting or level and coming forward toward the viewer so that it is foreshortened: the whole pole and its hook stay inside the cell, and the man stays a good size. One pole, one hook, the same in every cell. He never punches.",
@@ -2631,6 +2703,7 @@ const PEOPLE = new Set([
   "the-reeve", "the-skinner", "the-bonesetter", "the-alewife", "the-old-drover", "the-wright",   // Unthank (2026-12-22)
   "hookman", "the-old-hookman", "the-bridge-holder",   // the men on the bridge (2026-12-22)
   "the-old-farmer", "the-weaver", "the-young-farmer", "the-widow", "the-smith", "the-baker", "the-lamplighter", "the-tanner", "the-carter", "the-boat-keeper", "the-islander", "reiver",   // (2026-12-23)
+  "the-goat-wife", "the-goatherd", "the-ploughwoman", "the-waller",   // the huts, the Ox Fields, the Walled Hill (2026-12-26)
 ]);
 // A carrier holds its thing in its hands, so it is drawn as a body at work, not an animal.
 const worked = () => inSet("HOLLOW") || PEOPLE.has(id) || !!CARRIES[id];
@@ -2650,14 +2723,18 @@ const LIVING_MEN = { has: (x) => PEOPLE.has(x) && !(x === id && inSet("HOLLOW"))
 // hung on them - never a different kind of clothing. A NEW living person goes
 // into PEOPLE (and WOMEN if she is one) with a LIVING_LOOK of their own; the tool
 // will not write one without it.
-const WOMEN = new Set(["the-seamstress", "the-reeve", "the-alewife", "the-wright", "the-milker", "the-butter-wife", "the-weaver", "the-widow", "the-baker", "the-tanner", "the-boat-keeper"]);
+const WOMEN = new Set(["the-goat-wife", "the-ploughwoman", "the-seamstress", "the-reeve", "the-alewife", "the-wright", "the-milker", "the-butter-wife", "the-weaver", "the-widow", "the-baker", "the-tanner", "the-boat-keeper"]);
 // whose description puts them in their own clothes, so the strand rags are left off
 // The carrier too (rome, 2026-10-29): his description puts him in a coat the
 // colour of the road, tall and walking upright, and the rags and the crouch
 // had drawn a different man.
-const OWN_CLOTHES = new Set(["the-seamstress", "the-wrecker", "road-carrier", "the-reeve", "the-skinner", "the-bonesetter", "the-alewife", "the-old-drover", "the-wright", "hookman", "the-old-hookman", "the-bridge-holder", "the-old-farmer", "the-weaver", "the-young-farmer", "the-widow", "the-smith", "the-baker", "the-lamplighter", "the-tanner", "the-carter", "the-boat-keeper", "the-islander", "reiver"]);
+const OWN_CLOTHES = new Set(["the-ploughwoman", "the-waller", "the-goat-wife", "the-goatherd", "the-seamstress", "the-wrecker", "road-carrier", "the-reeve", "the-skinner", "the-bonesetter", "the-alewife", "the-old-drover", "the-wright", "hookman", "the-old-hookman", "the-bridge-holder", "the-old-farmer", "the-weaver", "the-young-farmer", "the-widow", "the-smith", "the-baker", "the-lamplighter", "the-tanner", "the-carter", "the-boat-keeper", "the-islander", "reiver"]);
 const COMES_AT_YOU = new Set(["cutthroat", "strand-thief", "the-wrecker"]);
 const LIVING_LOOK = {
+  "the-ploughwoman": "Big, broad and strong, about thirty-five, red in the face and neck. A loose undyed shirt with the sleeves rolled, WORN IN A DARK SMOOTH GROOVE ACROSS THE TOP OF EACH SHOULDER, a plain sleeveless brown leather jerkin over it, a thick brown skirt kilted up to the knee over grey stockings, a plain short brown hood, great heavy boots caked in earth to twice their size.",
+  "the-waller": "Wide, slow and very strong, about fifty, with a short grey beard. A SLEEVELESS GOATSKIN COAT TO THE THIGH with the hair turned inward and showing only at the edges, a dull brown wool shirt rolled above the elbow, a plain brown hood, a broad leather belt, dark breeches, heavy square-toed boots. HANDS AND FOREARMS WHITE WITH STONE DUST UP TO THE ELBOW, the same in every cell.",
+  "the-goat-wife": "Short, solid and strong, about fifty, with thick bare forearms. A plain dark brown dress with the sleeves rolled above the elbow, a square-cut pale apron down to the shin, very clean, tied at the waist, a short brown hooded cape over her shoulders, wooden-soled boots.",
+  "the-goatherd": "Tall, long-limbed and spare, about forty, with a short dark beard. A KNEE-LENGTH HOODED COAT WOVEN OF GOAT HAIR in broad bands of dull brown and dirty white, neat and well made, the same bands in the same places in every cell, a wide leather belt, dark breeches, legs wrapped to the knee, stout boots.",
   "the-seamstress": "Thin, hard and quick, all sinew, about forty. A dark quilted jack to the hip, COVERED ALL OVER IN SMALL SQUARE PATCHES of olive, brown and bone cloth, each one sewn on straight with small even stitches, the same patches in the same places in every cell. Dark hose, patched the same way at both knees, boots bound round and round with rags so that they make no sound. A wide plain leather belt. Her hood is bare: no cap and no helmet over it.",
   "the-old-farmer": "Old, thick and bow-legged. THREE WAISTCOATS one over another, brown, grey and dull green, the hems showing one below the next, a coarse shirt, breeches, old boots. A short grizzled beard shows under the hood with one pale bristle caught in it. MOST OF HIS LEFT EAR IS GONE, long healed; the edge of the hood is pushed back off it on that side.",
   "the-weaver": "Narrow and upright. One long plain dress from the neck to the ankle and a short hooded cape of the same stuff, a very fine soft grey-green cloth that hangs in many small folds. Both hands stained dark green-brown to the wrist, the same in every cell. Bare forearms in the cutting frame.",
@@ -2739,6 +2816,7 @@ const OWN_SEAT = {
   "the-old-drover": [["stool", STOOL, "sit-hat-down", "tell-him-wrong", "turn-the-harmonica", "play"]],
   "the-baker": [["stool", STOOL, "sit-shoes-off"]], "the-tanner": [["stool", STOOL, "scrape-her-arms", "sit-with-a-mug"]],
   "the-carter": [["stool", STOOL, "punch-the-strap", "lay-out-the-road"]], "the-boat-keeper": [["stool", STOOL, "splice-a-rope", "scrape-an-oar"]],
+  "the-goat-wife": [["stool", STOOL, "milk"]], "the-goatherd": [["stool", STOOL, "work-the-loom"]], "the-ploughwoman": [["chair", CHAIR, "darn-the-strap"]],
   "the-islander": [["bench", BENCH, "sit-with-room"], ["chair", CHAIR, "sit-at-supper"]],
 };
 // A HAULER WITH NOTHING TO HAUL IS A MAN LEANING ON AIR (2026-12-24): his work is a block in his arms.
@@ -2746,9 +2824,11 @@ const OWN_BLOCK = new Set(["hauler", "head-hauler"]);
 const withChair = (text) => {
   if (OWN_BLOCK.has(id)) return text.replace("NOTHING IS IN THE CELL BUT THE CREATURE.", `NOTHING IS IN THE CELL BUT THE CREATURE, AND IN CELL ${poses.indexOf("carry-the-block") + 1} THE ONE BLOCK OF STONE IN HIS ARMS. It is held clear of the ground, and it is in no other cell.`)
     .replace("no stone,", "no stone but that one block,").replace("Do NOT draw the thing it is working on", "Apart from that block, do NOT draw the thing it is working on");
+  if (id === "the-waller") return text.replace("NOTHING IS IN THE CELL BUT THE CREATURE.", `NOTHING IS IN THE CELL BUT THE CREATURE, AND IN CELL ${poses.indexOf("weigh-a-stone") + 1} THE ONE STONE IN HIS HANDS. It is held clear of the ground, and it is in no other cell.`)
+    .replace("no stone,", "no stone but that one,").replace("Do NOT draw the thing it is working on", "Apart from that stone, do NOT draw the thing it is working on");
   const own = OWN_SEAT[id];
   if (!own) return text;
-  const woman = ["the-reeve", "the-wright", "the-weaver", "the-baker", "the-tanner", "the-boat-keeper"].includes(id);
+  const woman = ["the-ploughwoman", "the-goat-wife", "the-reeve", "the-wright", "the-weaver", "the-baker", "the-tanner", "the-boat-keeper"].includes(id);
   const [she, her, one] = woman ? ["she", "her", "woman"] : ["he", "his", "man"], list = (a) => (a.length < 3 ? a.join(" and ") : a.slice(0, -1).join(", ") + " and " + a.at(-1));
   const said = own.map(([seat, what, ...at]) => {
     const n = at.map((p) => poses.indexOf(p) + 1), legs = seat === "stool" ? "three" : "four";
@@ -2773,7 +2853,7 @@ Every pose is the BODY making the shape of what it is doing, alone in empty mage
 // A two-legged walk: the contact frame has the legs apart, and
 // the passing frame has them together. The old "opposite leg phase" line came
 // back as two near-identical spread strides.
-const TWO_LEGS = worked() || ["cutthroat", "cutpurse", "footpad", "wayman", "road-carrier", "the-keeper-of-the-holding", "the-drowned", "drowned-hulk", "long-hare", "the-chalk-man"].includes(id);
+const TWO_LEGS = worked() || ["cutthroat", "cutpurse", "footpad", "wayman", "road-carrier", "the-keeper-of-the-holding", "the-drowned", "drowned-hulk", "long-hare", "the-chalk-man", "the-stander"].includes(id);
 // EVERY ANIMAL WALKS ON THE TWO SHORT LINES (rome, 2026-11-26), the bear, the
 // sloth and the hedgehog included: hand-written leg wording came out worse every
 // time it was tried (mob-sprites.md, "Walking frames").

@@ -144,6 +144,7 @@ export const CREATURE_ENDURANCE: Record<string, readonly [number, number, number
   // the farms, the lake and the quarry (works-life.ts)
   "lake-duck": [0, 0, 0, 0], "farm-pig": [0, 0, 0, 0], "straw-man": [0, 0, 0, 0],
   "slough": [16, 3, 40, 0], "candle-eater": [28, 3, 32, 0], "heaper": [0, 0, 0, 0], "under-rower": [0, 0, 0, 0], "wet-pony": [0, 0, 0, 0], "reiver": [28, 3, 36, 0],
+  "the-waller": [24, 4, 44, 0], "lace-picker": [20, 3, 36, 0], "the-stander": [18, 4, 60, 0], // the lands round the edges (far-life.ts)
   "hauler": [0, 0, 0, 0], "head-hauler": [0, 0, 0, 0], "bench-man": [0, 0, 0, 0], "the-quarry-master": [0, 0, 0, 0],
   // the hunting forest and the downs (places-life.ts)
   "fallow-doe": [0, 0, 0, 0], "white-doe": [0, 0, 0, 0], "red-squirrel": [0, 0, 0, 0], "rabbit": [0, 0, 0, 0],

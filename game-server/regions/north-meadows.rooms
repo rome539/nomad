@@ -1,0 +1,182 @@
+# THE ALDER CARR AND THE BECK MEADOWS, down the valley of the beck.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+
+## the-willow-stubs | attachment
+!existing
+> north the-carr-gate
+
+## the-long-pasture | attachment
+!existing
+> east the-wet-edge
+
+## the-sheltered-hollow | attachment
+!existing
+> east the-meadow-hatch
+
+## the-levels-pool | attachment
+!existing
+> south the-reed-margin
+
+# The Alder Carr
+
+## the-wet-edge | The Wet Edge
+The pasture goes soft, and then there are trees, all standing in it. The beck has split up into a dozen and lost itself. A log has been laid for the first step. There is a second log, and after that it is a matter of roots.
+!at 29 -6
+> west the-long-pasture
+> east the-stilt-roots
+
+## the-stilt-roots | The Stilt Roots
+The alders stand clear of the mud on their own roots, like tables, with a black space under each. The roots are red where they have been scraped. Things live in the spaces, to judge by the doorsteps, and most of them are small.
+!at 30 -6
+> north the-snapped-alder
+> south the-mud-steps
+> west the-wet-edge
+
+## the-snapped-alder | The Snapped Alder
+An old alder has come down across three others, and all four of them have gone on growing. The bark has come away in sheets. Wood lies about for the taking, orange inside, light, and wet as a cloth.
+!at 30 -7
+> south the-stilt-roots
+> east the-burners-platform
+
+## the-burners-platform | The Burners' Platform
+The one dry place in the carr is a round platform of black earth. Alder makes the best charcoal, and the burners who stayed here knew it. They have left a shelter of poles with no roof on, and a neat stack of billets that was never lit.
+!at 31 -7
+> west the-snapped-alder
+> east the-leaning-trunks
+
+## the-leaning-trunks | The Leaning Trunks
+Every tree leans on another. It would be hard to say which of them is holding the rest. Moss has run across from trunk to trunk, and hangs beneath in beards, and the ground under it is all ribs and puddles.
+!at 32 -7
+> south the-rooted-mud
+> west the-burners-platform
+
+## the-rooted-mud | The Rooted Mud
+The mud has been turned over from one side of the clearing to the other, deep, in long curved furrows. It is recent. Roots as thick as a wrist have been bitten through and left. There is a rubbed tree in the middle, plastered to the height of a hip.
+!at 32 -6
+> north the-leaning-trunks
+> east the-boars-trough
+
+## the-boars-trough | The Boar's Trough
+A trough of grey mud the length of a door and the shape of a pig. The sides of it are combed with bristle marks. A tooth has been broken off in the root across the end, curved, yellow, and as long as a finger.
+!at 33 -6
+> south the-sows-bank
+> west the-rooted-mud
+
+## the-sows-bank | The Sow's Bank
+A dry bank at the edge of the wet with a great heap of bracken and rushes on it, bitten off and carried here in the mouth. The heap has a hollow in the side. It is lined, and it is warm, and there is a trampled ring round it.
+!at 33 -5
+> north the-boars-trough
+
+## the-mud-steps | The Mud Steps
+Rounds of alder have been sunk in the mud a pace apart to make a way for someone carrying wood. They tip. Beside them runs another way, of deep split hoof marks, with none of the same trouble about it.
+!at 30 -5
+> north the-stilt-roots
+> east the-black-channel
+
+## the-black-channel | The Black Channel
+A gut of still water goes winding between the trunks, too wide to step across and roofed over with branches. Alder leaves lie on the top without moving. One of the fallen trees has been smoothed on its upper side to make a bridge.
+!at 31 -5
+> south the-tussock-sedge
+> west the-mud-steps
+
+## the-tussock-sedge | The Tussock Sedge
+Sedge grows here in pillars, waist high, each with a mop of leaf hanging over it. They stand about like people at a sale. It is possible to pass between them, and not possible to see who else is doing so.
+!at 31 -4
+> north the-black-channel
+> east the-carr-gate
+
+## the-carr-gate | The Carr Gate
+The wet wood stops at a drain with a plank over, and the willow stubs are on the other side. A stack of cut alder is waiting to be fetched away. The tally on the end log is up to forty, and something has eaten the chalk.
+!at 32 -4
+> south the-willow-stubs
+> west the-tussock-sedge
+
+# The Beck Meadows
+
+## the-meadow-hatch | The Meadow Hatch
+A little gate in a low wall opens on long grass going down to the beck. The latch is a bent spoon. Grass has been trodden in a line as far as the water, and by the line, here and there, a flower has been picked.
+!at 31 -1
+> south the-old-withy
+> west the-sheltered-hollow
+> east the-deep-grass
+
+## the-deep-grass | The Deep Grass
+Grass to the waist, thick at the bottom and feathery at the top, that closes up again behind whoever comes through it. There is a second meadow under the first, all runs and tunnels, with the clippings laid neatly in heaps.
+!at 32 -1
+> north the-vole-runs
+> west the-meadow-hatch
+
+## the-vole-runs | The Vole Runs
+The bank is drilled with holes at the water's edge, each with a nibbled lawn at its door. Small round droppings are laid on one flat stone and nowhere else. There is a plop from further up, and then another, further.
+!at 32 -2
+> south the-deep-grass
+> east the-trout-bend
+
+## the-trout-bend | The Trout Bend
+The beck comes round a bend, and has dug itself a brown pool under the far bank, with roots hanging over it. Rings open on the top without any sound. The grass at the best place for sitting has given up growing.
+!at 33 -2
+> west the-vole-runs
+> east the-hay-meadow
+
+## the-hay-meadow | The Hay Meadow
+A flat wide meadow, mown by somebody with a scythe and a good eye, in curves that fit together like scales. The hay is up on tripods to dry. Under one is a loaf in a cloth, a stone on the cloth, and ants on the stone.
+!at 34 -2
+> south the-slow-bend
+> west the-trout-bend
+
+## the-slow-bend | The Slow Bend
+The water hardly goes here. It has made up its mind to a wide loop and is in no hurry to be out of it. Lily pads cover the inside of the bend, and something goes beneath them that lifts them one at a time.
+!at 34 -1
+> north the-hay-meadow
+> south the-watermint
+> east the-polished-bank
+
+## the-polished-bank | The Polished Bank
+A groove runs down the bank to the water, wet, as wide as a bolster. It is of no use for anything. The otters climb up and go down it again, and the clay has been polished like the banister of a school.
+!at 35 -1
+> west the-slow-bend
+> east the-yellow-bank
+
+## the-yellow-bank | The Yellow Bank
+A cut bank of yellow earth, straight up and down, with one round hole in the middle at the height of a hand. Fish bones have been pushed out of it and lie below in a small white slope. A dead branch leans over the pool, and its tip is bare.
+!at 36 -1
+> north the-reed-margin
+> south the-backwater
+> west the-polished-bank
+> east the-island-thorn
+
+## the-reed-margin | The Reed Margin
+The beck comes out toward the pool in a fringe of reeds and flat wet turf. Planks from some old boat have been put down for the ones who fish. There are scales between them, and a tin box of dry worms.
+!at 36 -2
+> north the-levels-pool
+> south the-yellow-bank
+
+## the-island-thorn | The Island Thorn
+The beck divides round a scrap of island no bigger than a cart, with one thorn on it, and the thorn is full of nests. Something has been landed there and eaten from the head down. The tail is left, always the tail.
+!at 37 -1
+> west the-yellow-bank
+
+## the-backwater | The Backwater
+An arm of the beck that goes nowhere, warm and green and thick with weed. The bottom is all soft silt with the lines of mussels wandering over it. A heap of empty shells is on the bank, shut up in pairs by some tidy animal.
+!at 36 0
+> north the-yellow-bank
+
+## the-old-withy | The Old Withy
+A willow has split in three and lain down, and each of the three has rooted and gone up again. There is a sort of room in the middle, with a floor of leaves. The bark has been carved with hearts, the letters now a foot wide.
+!at 31 0
+> north the-meadow-hatch
+
+## the-stepping-place | The Stepping Place
+Flat stones cross the beck with the water sliding smooth between. They were set for someone with a short stride. On the largest, in the middle, small heaps of scales and crayfish legs have been left to dry.
+!at 33 0
+> east the-watermint
+
+## the-watermint | The Watermint
+The path goes down close to the water through mint, and every step of it is noticed for some way off. The beck is shallow here and talks. Minnows hang in the clear of it with their noses all one way.
+!at 34 0
+> north the-slow-bend
+> west the-stepping-place

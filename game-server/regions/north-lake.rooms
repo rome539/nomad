@@ -329,7 +329,7 @@ A round bay, sheltered, thick with floating down and small curled feathers. The 
 > south the-felled-willows
 
 ## below-the-dam | Below the Dam
-The old bed of the river that let the lake out, with the great untidy wall of sticks standing over it and weeping at every joint. Boulders lie about in it, still smooth. It would not do to be standing here if the thing went.
+The old bed of the river that let the lake out, with the great untidy wall of sticks standing over it and weeping at every joint. Boulders lie about in it, still smooth. It would not do to be standing here if the thing went. A little way on, the old bed goes under another lake.
 !at 20 1
 > north the-heaped-dam
 > east the-sunken-path
@@ -372,7 +372,7 @@ Big square stones, set two by two, lead along the shore and then straight down i
 > east the-south-landing
 
 ## the-south-landing | The South Landing
-A stone quay with a slope beside it for hauling out, worn in a long groove. The mooring post was a gate pier, and still has the hinge in it. Someone has painted a line on the stone at the level of the lake, and dated it, and painted another, lower.
+A stone quay with a slope beside it for hauling out, worn in a long groove. The mooring post was a gate pier, and still has the hinge in it. Someone has painted a line on the stone at the level of the lake, and dated it, and painted another, lower. On the other side the stones go down again, into a second water.
 !at 23 2
 > north the-south-water
 > west the-old-causeway

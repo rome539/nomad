@@ -1,0 +1,360 @@
+# THE WALLED HILL AND THE OLD PARK. Stone fields above the wood, and the deer park of Goodleave.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+
+## the-sheepwalk | attachment
+!existing
+> south the-gap-in-the-wall
+> north the-park-gate
+
+## the-wood-bank | attachment
+!existing
+> east the-bank-field
+
+## the-blackthorn-lane | attachment
+!existing
+> west the-lane-gap
+
+## the-first-chalk | attachment
+!existing
+> south the-broken-pale
+
+# The Walled Hill
+
+## the-gap-in-the-wall | The Gap in the Wall
+The grazing ends at a wall higher than a hat, and there is one gap in it, left for a gate that was never hung. Beyond are more walls. They go away over the hill in every direction, grey on grey, and nothing shows of what is between them.
+!at -18 -3
+> north the-sheepwalk
+> south the-nettle-field
+> west the-first-field
+
+## the-first-field | The First Field
+A field about the size of a barn floor, walled on every side. The grass is good. A heap of picked stones stands in the middle, since there was no more wall to put them in, and something has made a bed on the far side of the heap.
+!at -19 -3
+> south the-through-stones
+> east the-gap-in-the-wall
+
+## the-corner-field | The Corner Field
+Two walls come together here and were built by two men who did not agree. One is laid flat and the other on edge. They meet in a crack an arm could go into, and an arm has, for there is a bottle in it, empty.
+!at -21 -3
+> south the-cripple-hole
+
+## the-cripple-hole | The Cripple Hole
+A square hole goes through the foot of the wall, with a lintel over it, for letting small beasts from one field to the next. It has been made larger lately. The new stones lie in the grass, and the edges of the hole are greasy at the height of a shoulder.
+!at -21 -2
+> north the-corner-field
+> south the-bracken-field
+> east the-leaning-wall
+
+## the-leaning-wall | The Leaning Wall
+The wall on the downhill side has leaned out over the grass for so long that it has grown moss on its underneath. It hums a little if it is touched. The path goes by on the other side of the field, close to the other wall, in single file.
+!at -20 -2
+> south the-two-gateways
+> west the-cripple-hole
+> east the-through-stones
+
+## the-through-stones | The Through-Stones
+Long stones stick out from both faces of the wall, one above another, to make a ladder. Their tops are polished. From the highest it is possible to look into four fields at once, and somebody has left a folded sack up there to sit on.
+!at -19 -2
+> north the-first-field
+> west the-leaning-wall
+> east the-nettle-field
+
+## the-nettle-field | The Nettle Field
+Nettles from wall to wall, chest high, where beasts were kept close for many years. One way has been trodden through them. It bends twice for no reason that can be seen, and the nettles at the bends have been propped back up with sticks.
+!at -18 -2
+> north the-gap-in-the-wall
+> south the-shut-field
+> west the-through-stones
+
+## the-shut-field | The Shut Field
+Four walls and one way in. There is a ring of trampled grass, some crusts, and the feathers of a hen. The wall at the back has been raised with loose stones along the top, laid with gaps between them, each as wide as a face.
+!at -18 -1
+> north the-nettle-field
+
+## the-bracken-field | The Bracken Field
+Bracken has come over the wall from the wood and taken the whole field, brown stems standing in a crowd. Low tunnels run through it. The mouth of each is hung with a few red hairs, and the smell of fox is strong enough to lean on.
+!at -21 -1
+> north the-cripple-hole
+> south the-narrow-field
+> east the-two-gateways
+
+## the-two-gateways | The Two Gateways
+One gateway in and one out, set opposite each other so that a cart might go straight through. Stones have been rolled into the second, not to block it, only to make it slow. There is a very clear view of it from behind the wall.
+!at -20 -1
+> north the-leaning-wall
+> south the-clearance-heap
+> west the-bracken-field
+
+## the-narrow-field | The Narrow Field
+Hardly a field. The walls run side by side three paces apart, like a street with no doors in it, and the grass between has grown long and pale from want of light. Each step sounds as if there were another just behind it.
+!at -21 0
+> north the-bracken-field
+> south the-bank-field
+> east the-clearance-heap
+
+## the-clearance-heap | The Clearance Heap
+Every stone from six fields has been carried here and thrown down, and the heap is as large as a house. It is hollow. A crawling way goes in at the bottom between two slabs, and the hares have it, by the droppings.
+!at -20 0
+> north the-two-gateways
+> west the-narrow-field
+> east the-tumbled-corner
+
+## the-tumbled-corner | The Tumbled Corner
+The wall has come down at the corner in a long spill, and the field has run out through the gap into the next. Hart's-tongue grows in the cracks. A clean footprint is pressed in the soft earth under the stones, and only the one.
+!at -19 0
+> south the-crab-tree
+> west the-clearance-heap
+
+## the-bank-field | The Bank Field
+The first field over the wood bank, with the trees at its back. The wall is lower on this side, and its cope has been knocked off in three places by things with long legs. Beech mast has been carried up here in handfuls and hidden under the stones.
+!at -21 1
+> north the-narrow-field
+> south the-moss-topped-wall
+> west the-wood-bank
+
+## the-crab-tree | The Crab Tree
+A crab apple stands in the angle of two walls, which is the only reason that it stands. The fruit lies about as hard as musket balls. Each has had one bite taken, by the same small mouth, in hope of a better one.
+!at -19 1
+> north the-tumbled-corner
+> south the-fold
+> east the-hare-smoot
+
+## the-hare-smoot | The Hare Smoot
+A little door for hares has been built into the bottom of the wall, neatly, with two slabs and a cap. There is a loop of wire on a peg beside it. The wire has been bent flat, and a good deal of fur is stuck to it.
+!at -18 1
+> south the-slab-stile
+> west the-crab-tree
+
+## the-moss-topped-wall | The Moss-Topped Wall
+The wall here is so thick with moss that it looks upholstered. Pellets of owl and dropping of marten are laid along it like goods upon a counter. Down in the grass on the far side is a boot, stood upright, with a stone in it.
+!at -21 2
+> north the-bank-field
+> south the-fern-wall
+> east the-middle-field
+
+## the-middle-field | The Middle Field
+There are walls beyond the walls on every hand. A pole has been wedged in a heap of stones with a tin plate nailed on top, for finding the way back to it. Someone has knocked the plate round to face the other way.
+!at -20 2
+> south the-bitten-turf
+> west the-moss-topped-wall
+> east the-fold
+
+## the-fold | The Fold
+A small round pen of high walls with one narrow mouth, built for holding beasts till they were counted. The count is there, in scratches, on the stone by the entrance. The last of the scratches are not in fives, and are not very old.
+!at -19 2
+> north the-crab-tree
+> south the-raised-wall
+> west the-middle-field
+> east the-slab-stile
+
+## the-slab-stile | The Slab Stile
+Three slabs stand upright in the wall with slits between them, just wide enough for one leg at a time. It takes a while to get through, and both hands. The turf on the other side is worn in two places, one to the left and one to the right.
+!at -18 2
+> north the-hare-smoot
+> south the-thorn-field
+> west the-fold
+
+## the-fern-wall | The Fern Wall
+Ferns hang from every joint of the wall, so that it looks like a hedge until it is leaned on. A wren has gone in and out of the same hole until it shines. The field smells of cold stone and mushrooms.
+!at -21 3
+> north the-moss-topped-wall
+> east the-bitten-turf
+
+## the-bitten-turf | The Bitten Turf
+The grass is cropped so close that the bones of the hill show through it. Hares have been here in numbers. In one place all the runs stop short in a circle, and in the circle is a patch of fluff and one long foot.
+!at -20 3
+> north the-middle-field
+> south the-long-slab
+> west the-fern-wall
+> east the-raised-wall
+
+## the-raised-wall | The Raised Wall
+This wall was made twice. The bottom half is old and grey, and the top is stones of every colour, piled in haste, with straw stuffed in the chinks. Behind it are the black rings of three fires and a neat stack of dry thorn.
+!at -19 3
+> north the-fold
+> west the-bitten-turf
+> east the-thorn-field
+
+## the-thorn-field | The Thorn Field
+Blackthorn suckers have come under the wall and are taking the field, a yard further out in each rank. Between them go little paths, too low for a person. The thorns have been snipped off along one, at the height of somebody crawling.
+!at -18 3
+> north the-slab-stile
+> south the-lane-gap
+> west the-raised-wall
+
+## the-long-slab | The Long Slab
+A single slab bridges a wet place between two walls, scored across to stop feet from slipping. Beneath it is a dry shelf, and on the shelf a candle end, a spoon, and half of a pack of cards. It is the half with no kings.
+!at -20 4
+> north the-bitten-turf
+> south the-walled-thorn
+
+## the-lane-gap | The Lane Gap
+The lane shows through a gap where the wall has been let fall, and a hurdle leans across it with thorns woven in. It lifts aside quite easily. On this side it has a leather hinge, and grease on the hinge.
+!at -18 4
+> north the-thorn-field
+> east the-blackthorn-lane
+
+## the-badger-wall | The Badger Wall
+Badgers have dug beneath the wall and it has sat down on top of them, stone by stone, and kept its line. The earth thrown out is yellow and as high as a table. A rib has come out with it, too long to be a badger's.
+!at -21 5
+> south the-sinking-wall
+> east the-walled-thorn
+
+## the-walled-thorn | The Walled Thorn
+One old hawthorn grows in the middle, with a wall of its own built round its foot in a ring. It had some meaning once. Now there are pegs driven in the trunk, with a coat hung from one of them, buttoned up, to give the look of a man.
+!at -20 5
+> north the-long-slab
+> south the-picked-field
+> west the-badger-wall
+> east the-field-with-no-gate
+
+## the-field-with-no-gate | The Field with No Gate
+The walls go round it with no gate at all, only a couple of low holes, each with a round stone that rolls across. The stones roll easily. The grass is waist deep, and has a hollow in it, and the hollow is warm.
+!at -19 5
+> south the-robbers-stack
+> west the-walled-thorn
+
+## the-sinking-wall | The Sinking Wall
+A wet field, rushes and black mud, and the wall across the bottom has gone down in it until only the cope is left, like a row of loaves. It is safer to walk on the wall than the field. The top is well scuffed.
+!at -21 6
+> north the-badger-wall
+> south the-wet-trough
+> east the-picked-field
+
+## the-picked-field | The Picked Field
+Not one stone lies in this field. All were taken out by hand, down to the size of an egg, over what must have been several lifetimes, and the soil is brown and deep and quite forgotten. Three thistles have it now.
+!at -20 6
+> north the-walled-thorn
+> south the-upright-stones
+> west the-sinking-wall
+> east the-robbers-stack
+
+## the-robbers-stack | The Robbers' Stack
+Slabs lean together against the wall to make a roof, with turf thrown over, and the front of it cannot be told from a heap of stones until it is close. Inside is flattened bracken, still springy. Things have been dragged in and out of here, heavy ones.
+!at -19 6
+> north the-field-with-no-gate
+> south the-walls-core
+> west the-picked-field
+> east the-waiting-corner
+
+## the-waiting-corner | The Waiting Corner
+The way turns sharp between two walls and there is no seeing round it. The stone at the corner is worn away in a smooth hollow, at the height of a shoulder, where somebody has stood and waited. There are apple cores.
+!at -18 6
+> south the-last-pen
+> west the-robbers-stack
+
+## the-wet-trough | The Wet Trough
+A trough cut from one block, fed by a trickle that comes through the wall itself. The water is good. On its lip a line of small dirty prints goes along, fox, and doubles back, and sits, and goes along again.
+!at -21 7
+> north the-sinking-wall
+> south the-walls-end-field
+> east the-upright-stones
+
+## the-upright-stones | The Upright Stones
+Slabs taller than a man are set on end side by side for a wall, since the ground here gives nothing smaller. They ring when they are knocked. A few have been knocked often, in one spot, and the mark is bright.
+!at -20 7
+> north the-picked-field
+> west the-wet-trough
+> east the-walls-core
+
+## the-walls-core | The Wall's Core
+The wall has split and shows its inside, two skins of good stone with rubble poured between. Mice live in it from end to end. A purse has been pulled out from among the stones and turned inside out and left hanging.
+!at -19 7
+> north the-robbers-stack
+> west the-upright-stones
+> east the-last-pen
+
+## the-last-pen | The Last Pen
+The furthest of the fields on this side, no larger than a room. Hazel has grown up in the four corners until it meets, and makes a sort of ceiling. The nuts have all been opened, some by teeth and some with a knife.
+!at -18 7
+> north the-waiting-corner
+> west the-walls-core
+
+## the-walls-end-field | The Wall's End Field
+The walls stop. The last has been left with its stones stepped down one at a time to the ground, so that it might be gone on with. A hammer lies beside it. The shaft has rotted off, and an ant hill has gone up round the head.
+!at -21 8
+> north the-wet-trough
+
+# The Old Park
+
+## the-broken-pale | The Broken Pale
+A fence of split oak, twice as high as a man, with every pale pointed. It has fallen inward for a hundred yards. This was a park for deer, made to keep them in, and the deer go back and forth over it now without looking down.
+!at -19 -9
+> north the-first-chalk
+> south the-salters-leap
+> east the-pollards
+
+## the-pollards | The Pollards
+Oaks cut off at the height of a raised arm, again and again, for so long that each is all fist and no hand. They are hollow. The deer have gone round every one until the roots stand clear of the ground like knuckles.
+!at -18 -9
+> west the-broken-pale
+> east the-browsing-line
+
+## the-browsing-line | The Browsing Line
+Every tree in this part has been eaten level along its underside, as if by a ruler, at the reach of a stag on its hind legs. Beneath there is only leaf and air. A thing with long legs would be seen here at a great distance, and would see.
+!at -17 -9
+> south the-antler-tree
+> west the-pollards
+
+## the-salters-leap | The Salter's Leap
+A bank with a ditch inside it, so made that a deer could jump into the park and never out again. It was thought very clever. The ditch has filled with leaves, right up, and the slots of hooves go over it both ways.
+!at -19 -8
+> north the-broken-pale
+> south the-plane-lawn
+
+## the-antler-tree | The Antler Tree
+A dead oak with cast antlers hung all over it, some on nails and some on the stubs of the branches. The lowest are green and cracked. The bark is gone up to a tall man's shoulder, where the living deer have used it to clean their own.
+!at -17 -8
+> north the-browsing-line
+
+## the-park-pond | The Park Pond
+A square pond in the grass, with a stone kerb, the work of someone who liked things square. The deer have broken the kerb on one side to get down. Their slots go in at the edge, neat as stitching, and there is a pad mark among them.
+!at -20 -7
+> east the-plane-lawn
+
+## the-plane-lawn | The Plane Lawn
+Fine turf, quite flat, in the shape of a long tongue between the trees. Ladies stood at the end of it to see the deer driven past. The stand they stood in has come down, all but the steps, which go up four and stop.
+!at -19 -7
+> north the-salters-leap
+> west the-park-pond
+> east the-fern-lawn
+
+## the-fern-lawn | The Fern Lawn
+Bracken grows to the chest on both sides, and a broad green way is kept through it by hooves alone. Here and there it opens to a pressed place, oval, where something large folded its legs. The stalks at the edge are bitten, not broken.
+!at -18 -7
+> south the-roaring-stand
+> west the-plane-lawn
+
+## the-roaring-stand | The Roaring Stand
+The turf has been torn up over a wide patch and trodden to mud, and the mud smells of stag, rank as an old boot. Clods hang in the branches. A length of antler as thick as a wrist has been snapped off and driven into the ground.
+!at -18 -6
+> north the-fern-lawn
+> south the-park-gate
+> east the-kennel-court
+
+## the-kennel-court | The Kennel Court
+Four low stone rooms round a yard, with a drain down the middle and a bone trough along the wall. The doors have been gone a long time. Whatever sleeps here now has no need of doors, and has worn a groove in the sill coming and going.
+!at -17 -6
+> west the-roaring-stand
+
+## the-fallen-lodge | The Fallen Lodge
+The parker's lodge has dropped into its own cellar and left a chimney standing. Ivy has got it. On the hearth stone is cut a stag, and over it in smaller letters a tally of how many, which breaks off at a number that seems like enough.
+!at -20 -5
+> east the-long-chase
+
+## the-long-chase | The Long Chase
+A straight grass ride with trees pressed up on either side. A deer going down it would have nowhere to turn. There are marks of that, deep at the toe and far apart, and beside them longer marks, further apart still.
+!at -19 -5
+> west the-fallen-lodge
+> east the-park-gate
+
+## the-park-gate | The Park Gate
+Two posts of black oak, carved with acorns, at the edge of the hill grazing. The gate lies in the grass between them, and has been lying there long enough to be walked on by habit. There are teeth marks in the lowest acorn.
+!at -18 -5
+> north the-roaring-stand
+> south the-sheepwalk
+> west the-long-chase

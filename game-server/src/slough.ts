@@ -17,6 +17,7 @@ import { markHunger } from "./hungerlog";
 import { starves } from "./starve";
 import { iced } from "./lake-ice";
 import { drowned, goUp } from "./lake";
+import { MOSS } from "./north-far";
 import { DUCK, HOUSES, LAKE_COUNTRY, LAKE_ROOMS, MUD, SLOUGH, SLOUGH_EATS } from "./works-life";
 import { free, kin, mind, nameOf, offMap, onMap, people, stepNear, tellRoom, waysOut } from "./wild-step";
 
@@ -28,13 +29,18 @@ export const DRAG_MS = 20_000;              // from one room of the shore to the
 export const GULP_MS = 12_000;              // up to its elbows, swallowing
 const GAP_MS = 60_000;                      // longer between two beats than this, and the server was off
 
+/** The lake's own mud is under the ice when the lake is. The moss does not freeze: it is never still enough. */
+export const shut = (z: ZoneDO, room: string): boolean => !MOSS.has(room) && iced(z);
+/** All the ground one of them goes about on: the lake's country, or the moss. */
+const country = (room: string): Set<string> => MOSS.has(room) ? MOSS : LAKE_COUNTRY;
+
 /** Fed. Whole, so it is as full as it can be. */
 export function fed(c: Creature): void { c.hunger = HUNGER_FLOOR; c.fullSince = undefined; }
 
 /** What it has got hungrier by, lying there. Not while the server was off, and not under the ice.
  *  True when it has starved. */
 export function hungers(z: ZoneDO, c: Creature, from: number | undefined, now: number): boolean {
-  if (from === undefined || now <= from || now - from > GAP_MS || iced(z)) return false;
+  if (from === undefined || now <= from || now - from > GAP_MS || shut(z, c.roomId)) return false;
   const before = c.hunger, added = hungerRate(z, c, true, from, now) * (now - from) / 60_000;
   c.hunger = Math.min(HUNGER_MAX, before + added);
   markHunger(c, before, added, from, now);
@@ -56,7 +62,7 @@ function inReach(z: ZoneDO, c: Creature): Creature | undefined {
 
 /** Everything small in the room goes, when the mud opens. */
 export async function scatter(z: ZoneDO, c: Creature, now: number): Promise<void> {
-  goUp(z, c.roomId, now);
+  if (!MOSS.has(c.roomId)) goUp(z, c.roomId, now);
   for (const p of [...z.creaturesInRoom(c.roomId)]) if (p !== c && p.templateId !== DUCK && eats(z, p) && free(p)) await creatureMoves(z, p, now, "flee", false);
 }
 
@@ -84,7 +90,7 @@ export async function gulps(z: ZoneDO, c: Creature, now: number): Promise<boolea
 function shore(z: ZoneDO, from: string): Map<string, string> {
   const first = new Map<string, string>([[from, from]]), q = [from];
   for (const r of q) for (const to of waysOut(z, r)) {
-    if (first.has(to) || !LAKE_COUNTRY.has(to) || LAKE_ROOMS.has(to) || HOUSES.has(to) || drowned(z, to)) continue;
+    if (first.has(to) || !country(from).has(to) || LAKE_ROOMS.has(to) || HOUSES.has(to) || drowned(z, to)) continue;
     first.set(to, r === from ? to : first.get(r)!);
     q.push(to);
   }
@@ -94,7 +100,7 @@ function shore(z: ZoneDO, from: string): Map<string, string> {
 export function bestMud(z: ZoneDO, c: Creature): string | undefined {
   const ways = shore(z, c.roomId), others = kin(z, SLOUGH).filter((o) => o !== c);
   const food = new Map<string, number>();
-  for (const p of z.creatures.values()) if (p.hp > 0 && LAKE_COUNTRY.has(p.roomId) && eats(z, p)) food.set(p.roomId, (food.get(p.roomId) ?? 0) + 1);
+  for (const p of z.creatures.values()) if (p.hp > 0 && country(c.roomId).has(p.roomId) && eats(z, p)) food.set(p.roomId, (food.get(p.roomId) ?? 0) + 1);
   let most = -1, best: string[] = [];
   for (const r of MUD) {
     if (r === c.roomId || !ways.has(r) || others.some((o) => o.roomId === r || o.wild?.to === r)) continue;

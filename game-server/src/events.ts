@@ -1,5 +1,6 @@
 import { WOOD_GROUND } from "./wood-ground";
 import { LAKE_FISH } from "./north-places";
+import { MOSS } from "./north-far";
 import * as lakeIce from "./lake-ice";
 import * as lore from "./lore";
 import * as chronicle from "./chronicle";
@@ -1886,9 +1887,10 @@ export function quicksandTakes(z: ZoneDO, session: Session): void {
   session.miredUntil = Date.now() + HOBBLE_FLEE_MS;
   session.hobbled = true;
   session.limpingSince = undefined;
-  z.send(session, "The ground goes out from under one foot and closes over it — the sand has your leg to the knee, and it does not mean to give it back.", "dmgin");
+  const bog = MOSS.has(session.roomId);
+  z.send(session, bog ? "There was moss there, and now there is your leg, down to the thigh in something cold. It does not mean to give it back." : "The ground goes out from under one foot and closes over it — the sand has your leg to the knee, and it does not mean to give it back.", "dmgin");
   z.sendStatus(session); // light the 'hobbled' pill the instant the leg goes
-  z.roomFeed(session.roomId, `${session.name} sinks to the knee in the flat.`, session.pubkey, false);
+  z.roomFeed(session.roomId, bog ? `${session.name} goes through the moss with one leg.` : `${session.name} sinks to the knee in the flat.`, session.pubkey, false);
 }
 // ...and while it has you, you are not walking anywhere. True = the step was
 // refused and the player was told.
@@ -1898,7 +1900,7 @@ export function quicksandHolds(z: ZoneDO, session: Session): boolean {
     session.miredUntil = undefined;
     return false;
   }
-  z.send(session, "You haul at your leg. The sand gives a little, and takes it back.", "dmgin");
+  z.send(session, MOSS.has(session.roomId) ? "You haul at your leg. It comes up an inch, with a noise, and goes down again." : "You haul at your leg. The sand gives a little, and takes it back.", "dmgin");
   return true;
 }
 

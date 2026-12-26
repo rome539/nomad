@@ -66,6 +66,8 @@ export function creatureBlow(z: ZoneDO, creature: Creature, tmpl: MobTemplate, v
 
   out.mult *= tollmen.angry(creature); // the Bridge-Holder, for the men he has lost
 
+  out.mult *= wildPlaces.blowMult(z, creature); // the Waller, by who is in front of him
+
   if (HEAVIES.has(id)) {
     out.knock = !exhaustion.heavyTired(creature) && chance(HEAVY_KNOCK_ODDS * (victim.stance === "guarded" ? 0.5 : 1));
   }

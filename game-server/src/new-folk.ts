@@ -7,6 +7,7 @@
 // The cats go by the hour and the weather, as the dogs do. They come to anybody with a
 // raw fish on them, and get up on something when the dogs bark.
 import type { Person } from "./unthank";
+import { HILL_FOLK } from "./hill-folk";
 
 export const SMITH = "the-smith", BAKER = "the-baker", LAMPLIGHTER = "the-lamplighter", BOATWOMAN = "the-boat-keeper", ISLANDER = "the-islander";
 /** ...and two who only come when the town has grown enough to want them (town.ts). */
@@ -137,6 +138,7 @@ export const NEW_FOLK: Person[] = [
       "\"I don't carry people,\" the carter says. \"I did once. They talk to you.\"",
     ],
   },
+  ...HILL_FOLK, // the goats, and the plough (hill-folk.ts)
 ];
 export const NEW_IDS = new Set(NEW_FOLK.map((p) => p.id));
 

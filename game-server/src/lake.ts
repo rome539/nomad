@@ -16,7 +16,8 @@ import type { ItemTemplate, MobTemplate } from "./world";
 import { chance, pick, randInt } from "./rng";
 import { hpLabel } from "./util";
 import { allCrouched } from "./ai";
-import { boat } from "./boat";
+import { boat, lakeOf } from "./boat";
+import { FAR_GROUND, landOf } from "./north-far";
 import { CREATURE_HEAL_PER_MIN } from "./zone-data";
 import { swallowedWater } from "./cough";
 import { iced, icedAt } from "./lake-ice";
@@ -29,6 +30,7 @@ const lookedAt = new WeakMap<ZoneDO, { ducks: number; dam: number }>();
 const st = (z: ZoneDO) => { let s = lookedAt.get(z); if (!s) { s = { ducks: 0, dam: 0 }; lookedAt.set(z, s); } return s; };
 
 // ---- the ducks ---------------------------------------------------------------------------------
+const LOW_DUCKS = FAR_GROUND.ducks!.filter((r) => landOf(r) === "lowerlake"); // the second water's own few keep to it
 const UP_AGAIN_MS = 90_000, BLUNDER_MS = 2_000;
 function loudBy(z: ZoneDO, room: string, now: number): boolean {
   if (people(z, room).some((s) => now - (s.movedAt ?? 0) < BLUNDER_MS) && !allCrouched(z, room)) return true;
@@ -42,13 +44,13 @@ function duckTick(z: ZoneDO, c: Creature, now: number): void {
 }
 export function goUp(z: ZoneDO, from: string, now: number): void {
   const raft = z.creaturesInRoom(from).filter((d) => d.templateId === DUCK && free(d));
-  const quiet = DUCK_PLACES.filter((r) => r !== from && z.world!.rooms?.has(r) && !icedAt(z, r) && !people(z, r).length);
+  const quiet = (landOf(from) === "lowerlake" ? LOW_DUCKS : DUCK_PLACES).filter((r) => r !== from && z.world!.rooms?.has(r) && !icedAt(z, r) && !people(z, r).length);
   if (!raft.length || !quiet.length) return;
   const to = pick(quiet), name = z.world!.rooms.get(from)?.name.replace(/^The /, "the ") ?? "the water";
   tellRoom(z, from, "Every duck on the water goes up at once, with a noise like a sheet being torn, and goes round over your head telling everybody.", "Every duck on the water goes up at once, all round you, and they do not do it quietly.");
   for (const d of raft) rush(z, d, to, now);
   for (const s of z.sessions.values()) if (s.roomId !== from && LAKE_COUNTRY.has(s.roomId) && !z.outOfWorld(s)) z.send(s, `Ducks go up, a whole raft of them, over by ${name}. Something is there.`, "evt");
-  if (LAKE_ROOMS.has(from) && !iced(z)) for (const p of kin(z, UNDER_ROWER)) if (!p.wild?.up && !p.wild?.has) { rush(z, p, from, now); break; } // and somebody comes along the bottom to see
+  if (LAKE_ROOMS.has(from) && !iced(z)) for (const p of kin(z, UNDER_ROWER)) if (landOf(p.roomId) === landOf(from) && !p.wild?.up && !p.wild?.has) { rush(z, p, from, now); break; } // and somebody comes along the bottom to see
 }
 
 // ---- the dam --------------------------------------------------------------------------------------
@@ -94,7 +96,7 @@ export function breaks(z: ZoneDO, s: Session, arg: string, now = Date.now()): bo
 }
 async function heaperTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   const d = dam(z), m = mind(c);
-  if (!d.open || !free(c)) return;
+  if (!d.open || !free(c) || !LAKE_COUNTRY.has(c.home ?? c.roomId)) return; // the ones on the moss have a bog to keep, and no dam
   if (c.roomId !== DAM) {
     if (now < (m.stepAt ?? 0)) return;
     m.stepAt = now + 8_000;
@@ -111,7 +113,7 @@ async function heaperTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
     return;
   }
   keepDam(z, {});
-  for (const b of kin(z, HEAPER)) if (b.wild) b.wild.until = undefined;
+  for (const b of kin(z, HEAPER)) if (b.wild && LAKE_COUNTRY.has(b.home ?? b.roomId)) b.wild.until = undefined;
   tellRoom(z, DAM, "The last of the gap is stopped with a stone, and a heaper leans on it. Behind the dam the lake begins to come up.", "The last of the running water stops. Behind the dam the lake begins to come up.");
   for (const r of [DAM, ...DAM_DROWNS]) z.refreshRoomCtx(r);
 }
@@ -155,7 +157,7 @@ async function rowerTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   }
   mends(z, c, now);
   if (iced(z)) { m.has = undefined; return; }
-  const here = people(z, c.roomId), afloat = boat(z).at === c.roomId && here.length > 0;
+  const here = people(z, c.roomId), afloat = boat(z, lakeOf(c.roomId)).at === c.roomId && here.length > 0;
   if (m.has) {
     if (afloat && now < (m.until ?? 0)) return;
     return under(z, c, afloat ? "The boat lifts an inch, all along, and begins to drift. Whoever it was has let go." : undefined, "The boat lifts an inch, all along, and begins to drift.");
@@ -164,7 +166,7 @@ async function rowerTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   if (afloat && !hurt && here.some((s) => now - (s.movedAt ?? 0) >= BOARDED_MS)) return takesKeel(z, c, now, "The boat stops. It does not slow down first. There is a white hand on the edge of the lowest board, with four fingers showing, and an arm going down from it.", "The boat stops. It does not slow down first. Something knocks on the bottom of it, once.");
   if (now < (m.stepAt ?? 0)) return;
   m.stepAt = now + randInt(...PROWL_MS);
-  const at = boat(z).at;
+  const at = boat(z, lakeOf(c.roomId)).at;
   if (now >= (m.until ?? 0) && !hurt && LAKE_ROOMS.has(at) && at !== c.roomId && people(z, at).length && z.roomDist(c.roomId, at) <= FOLLOWS) {
     const on = waysOut(z, c.roomId).find((r) => LAKE_ROOMS.has(r) && z.roomDist(r, at) < z.roomDist(c.roomId, at));
     m.stepAt = now + 6_000; // no faster than a boat is rowed
@@ -188,7 +190,7 @@ function comesUp(z: ZoneDO, c: Creature, s: Session, line: string, dark: string,
 }
 /** A pull on the oars, with his hand on the keel. True: you are going nowhere. The second pull brings him up. */
 export function keelHeld(z: ZoneDO, s: Session, to: string, now = Date.now()): boolean {
-  if (!LAKE_ROOMS.has(s.roomId) || iced(z) || boat(z).at !== s.roomId || !(z.world!.exits.get(s.roomId) ?? []).some((e) => e.to_room === to)) return false;
+  if (!LAKE_ROOMS.has(s.roomId) || iced(z) || boat(z, lakeOf(s.roomId)).at !== s.roomId || !(z.world!.exits.get(s.roomId) ?? []).some((e) => e.to_room === to)) return false;
   const c = rowerIn(z, s.roomId);
   if (!c?.wild?.has) return false;
   if (c.wild.up) { z.send(s, "You lean on the oars. The boat does not move. He has the side of it, and he is not going anywhere.", "dmgin"); return true; }
@@ -206,7 +208,7 @@ export function takesCatch(z: ZoneDO, s: Session, fish: string, now = Date.now()
   const c = rowerIn(z, s.roomId);
   if (!c || c.wild?.up || iced(z) || !chance(TAKES_ODDS)) return false;
   z.send(s, z.litFor(s) ? `${fish.replace(/^an? /, "The ")} is on the line, and coming, and then a white hand comes up beside it, takes it off the hook, quite neatly, and goes down again.` : "Something is on the line, and coming, and then it is not. The hook has been taken out of it, quite neatly. You can feel that.", "dmgin");
-  if (!c.wild?.has && boat(z).at === s.roomId) takesKeel(z, c, now, "Then the boat stops. There are four white fingers over the edge of the lowest board.", "Then the boat stops.");
+  if (!c.wild?.has && boat(z, lakeOf(s.roomId)).at === s.roomId) takesKeel(z, c, now, "Then the boat stops. There are four white fingers over the edge of the lowest board.", "Then the boat stops.");
   return true;
 }
 /** A hand in the water, or all of you. True when there was somebody there to take it. */
@@ -257,7 +259,7 @@ async function sloughTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
     const from = mended.get(c);
     mends(z, c, now);
     if (slough.hungers(z, c, from, now)) return; // starved
-    if (iced(z) || now < (m.stepAt ?? 0)) return;
+    if (slough.shut(z, c.roomId) || now < (m.stepAt ?? 0)) return;
     const s = allCrouched(z, c.roomId) ? undefined : people(z, c.roomId).find((p) => now - (p.movedAt ?? 0) >= STILL_MS && !p.seizedBy);
     if (!s) { if (await slough.gulps(z, c, now) || await slough.leaves(z, c, now)) mended.delete(c); return; }
     onMap(z, c);
@@ -284,7 +286,7 @@ async function sloughTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
 /** One is lying here, in the mud. */
 const buried = (z: ZoneDO, room: string): boolean => MUD.has(room) && kin(z, SLOUGH).some((c) => c.roomId === room && c.aloft !== undefined);
 /** The one lying here, for the picture (chips.ts). */
-export const inTheMud = (z: ZoneDO, room: string): Creature | undefined => MUD.has(room) && !iced(z) ? kin(z, SLOUGH).find((c) => c.roomId === room && c.aloft !== undefined) : undefined;
+export const inTheMud = (z: ZoneDO, room: string): Creature | undefined => MUD.has(room) && !slough.shut(z, room) ? kin(z, SLOUGH).find((c) => c.roomId === room && c.aloft !== undefined) : undefined;
 function tongue(z: ZoneDO, c: Creature, s: Session, now: number, again = false): void {
   s.seizedBy = c.id;
   s.resting = false;
@@ -366,7 +368,7 @@ export function lookLines(z: ZoneDO, room: string): string[] {
     if (iced(z)) return ["A man goes by under the ice, at a walk, a long way down, with his face turned up. He does not stop."];
     return [p.wild?.has ? "There is a white hand on the edge of the lowest board, with four fingers showing." : "Somebody is walking about on the bottom of the lake, a long way down, with his face turned up."];
   }
-  if (!iced(z) && buried(z, room)) return [`${MUD_LIES[room] ?? "Out in the mud"} two wet round things stand up side by side, a foot apart. One of them shuts, and opens.`];
+  if (MUD.has(room) && !slough.shut(z, room) && buried(z, room)) return [`${MUD_LIES[room] ?? "Out in the mud"} two wet round things stand up side by side, a foot apart. One of them shuts, and opens.`];
   if (!damThere(z)) return [];
   const d = dam(z);
   if (room === DAM) return d.open ? ["There is a gap torn in the middle of the dam, and the lake is pouring out by it."] : ["The lake is brim full behind the dam, brown and deep and quite still."];

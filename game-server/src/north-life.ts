@@ -33,21 +33,21 @@ export const NORTH_GROUPS = new Map<string, Group>([
 // own list there (mountain-ground.ts SETTLES_ON): the wood has heath too, and its wolves
 // do not den on it.
 export const NORTH_SETTLES = new Map<string, string[]>([
-  ["mountain-hare", ["green", "heath", "field"]],
-  ["roe-deer", ["wood", "thicket", "field", "heath", "green"]],
+  ["mountain-hare", ["green", "heath", "field", "fell", "birch", "furze"]],
+  ["roe-deer", ["wood", "thicket", "field", "heath", "green", "fell", "birch"]],
   ["rat", ["field", "heath", "wet", "shore", "lane"]],
-  ["red-hind", ["green"]],
-  ["feral-goat", ["green", "crag", "lane"]],
+  ["red-hind", ["green", "birch"]],
+  ["feral-goat", ["green", "crag", "lane", "fell"]],
   ["wild-boar", ["wet", "wood", "thicket"]],
   ["water-vole", ["wet", "reed"]],
   ["oystercatcher", ["shore"]],
-  ["grey-wolf", ["heath", "thicket", "wood", "earth"]],
+  ["grey-wolf", ["heath", "thicket", "wood", "earth", "fell"]],
   ["hill-fox", ["heath", "green", "field", "thicket", "earth"]],
   ["tawny-owl", ["wood"]],
-  ["gaze-hound", ["green", "lair"]],
+  ["gaze-hound", ["green", "lair", "park"]],
   ["masterless-dog", ["green", "lane", "thicket"]],
   ["scarp-raven", ["crag", "perch"]],
-  ["carrion-vulture", ["crag", "downs", "heath"]], // open ground it can get up off; the crags alone leave half the country out of its reach
+  ["carrion-vulture", ["crag", "downs", "heath", "fell", "walls", "furze", "stonesedge"]], // open ground it can get up off; the crags alone leave half the country out of its reach
   ["marsh-hound", ["wet", "reed", "earth", "dune"]],
   ["otter", ["water"]],
   ["fen-viper", ["wet", "reed", "dune"]],
@@ -64,6 +64,7 @@ export function northKinds(line: string, room: string): string[] | undefined {
 export const NORTH_MOUTHS = [
   "the-heath-hollow", "the-fallen-coping", "the-broom-slope", "the-thorn-elbow",
   "the-sheltered-hollow", "the-deer-wallow", "the-boar-wallow", "the-reed-bank",
+  "the-fox-rocks", "the-leaf-drift", "the-bracken-field", "the-beasts-bed", "the-black-channel", "the-boulder-garden", // the far north
   ...PLACES_MOUTHS,
 ];
 

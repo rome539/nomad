@@ -1,0 +1,42 @@
+# THREE MORE GATES IN THE NORTH: the heath, the lake, the far bank. Each stands
+# one step off its road, a dead end, with a keeper behind the hatch.
+#
+# The plan is new-countries-plan.md at the repo root.
+
+!region north
+
+## the-road-pond | attachment
+!existing
+> north the-broom-house
+
+## the-lake-path | attachment
+!existing
+> east the-carriage-house
+
+## the-far-bank | attachment
+!existing
+> north the-bridge-house
+
+## the-broom-house | The Broom House
+A long low house behind the pond, thatched with heather, where the broom-squires brought what they had cut. Brooms are stacked to the rafters, and there is a bench for binding them. A lamp is lit over a hatch in the end wall. The keeper has swept the floor, and by the look of it, twice.
+!at -22 -11
+!entry
+!spawn
+!safe
+> south the-road-pond
+
+## the-carriage-house | The Carriage House
+Built to put up six good carriages while the people out of them went to look at the lake. The tall doors have been nailed shut, all but one leaf. One carriage is still here, without its wheels, and somebody uses it for sleeping in. A lamp burns above a hatch at the back, where the harness was given out.
+!at 25 -8
+!entry
+!spawn
+!safe
+> west the-lake-path
+
+## the-bridge-house | The Bridge House
+The toll-house for a bridge that has fallen in the river. The board of charges is up on the wall, so much for a cart and so much for a coffin, and the bar has been taken off its pin and leaned in the corner. A lamp is lit at the hatch. The keeper has never been told that there is nothing to charge for, or has, and is still here.
+!at 41 -8
+!entry
+!spawn
+!safe
+> south the-far-bank

@@ -1,0 +1,546 @@
+# THE MOSS, THE FURZE AND THE OX FIELDS. Bog with planks across it, a gorse maze, and Unthank's ploughland.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+
+## the-turbary | attachment
+!existing
+> east the-turbary-gate
+
+## the-broad-drove | attachment
+!existing
+> east the-first-plank
+
+## the-old-bounds | attachment
+!existing
+> south the-causeway-end
+
+## the-split-boulder | attachment
+!existing
+> west the-boulder-planks
+
+## the-stone-row | attachment
+!existing
+> north the-drove-edge
+
+## the-three-trods | attachment
+!existing
+> north the-mended-planks
+
+## the-heel-notch | attachment
+!existing
+> south the-furze-door
+
+## the-high-common | attachment
+!existing
+> north the-way-out
+
+## the-worn-bank | attachment
+!existing
+> east the-drove-gap
+
+## the-swept-stone | attachment
+!existing
+> south the-swept-way
+
+# The Moss
+
+## the-first-plank | The First Plank
+The drove gives up its edge to black ground, and a plank has been laid out from it, then another. They are bog oak, and older than whatever is written on them. A pole stands at the start for testing what is not plank.
+!at 11 0
+> north the-ash-poles
+> south the-rushes
+> west the-broad-drove
+
+## the-ash-poles | The Ash Poles
+The planks go forward between tall ash poles, set in pairs, so that the way can be found when the water is over it. A tide line of black goes round each of them. It is a good deal higher than the planks.
+!at 11 -1
+> north the-sag
+> south the-first-plank
+> east the-butter-hole
+
+## the-sag | The Sag
+The planks dip in the middle here and the bog comes up between them in brown beads. They should be crossed one person at a time. Somebody very heavy has gone before, and the marks of the ends stand a hand's breadth away from where the ends are now.
+!at 11 -2
+> south the-ash-poles
+> east the-cotton-heads
+
+## the-cotton-heads | The Cotton Heads
+White tufts nod all over the bog on thin red stems, acres of them. It looks like firm meadow, and is not. The plank way goes through it quite plain and narrow, with a groove worn down the middle by one wheel.
+!at 12 -2
+> south the-butter-hole
+> west the-sag
+> east the-log-raft
+
+## the-log-raft | The Log Raft
+Three plank ways come together on a raft of logs. The raft floats. There is a bench on it for changing a load from one shoulder to the other, and beneath the bench hangs a row of dried frogs, for a reason, it is to be hoped.
+!at 13 -2
+> north the-black-pools
+> west the-cotton-heads
+> east the-bog-oak
+
+## the-black-pools | The Black Pools
+Small round pools stand open on both sides of the planks, black to the brim, without a ripple. No bottom is to be seen, nor any sides. A stick has been pushed down in one of them until only the last inch shows, and that inch has a rag on.
+!at 13 -3
+> north the-forked-plank
+> south the-log-raft
+> east the-trembling-ground
+
+## the-forked-plank | The Forked Plank
+The planks divide, one way toward the old bounds and one toward the rocks. The fork is pegged with an elk's horn, brown as a boot, that came up out of the peat. Hands have rubbed one of the tines pale in passing.
+!at 13 -4
+> north the-peat-islands
+> south the-black-pools
+> east the-pole-markers
+
+## the-peat-islands | The Peat Islands
+Old cuttings have left islands of peat standing up out of the wet, each with a wig of heather on it. The planks go round between them. In the black sides are layers, like the pages of a shut book, and hair sticks out of one of them.
+!at 13 -5
+> south the-forked-plank
+> west the-causeway-end
+> east the-swallowed-fence
+
+## the-causeway-end | The Causeway End
+The common stops at a step down, and the plank way begins with a proper kerb and two stone posts. Between the posts the wood is worn into a dish. There is a notice on one of them that has been scratched out, all but the word 'slowly'.
+!at 12 -5
+> north the-old-bounds
+> west the-brushwood-road
+> east the-peat-islands
+
+## the-brushwood-road | The Brushwood Road
+Bundles of birch have been trodden down in the bog for a road, with planks laid over. It gives like a mattress, and creaks. New bundles are stacked beside it. The old ones, underneath, go down further than anybody has dug.
+!at 11 -5
+> south the-sundew-bed
+> west the-bloodwort-bed
+> east the-causeway-end
+
+## the-sundew-bed | The Sundew Bed
+Red moss grows up both sides of the planks, set thick with tiny glistening spoons. Midges are stuck to every one of them, and a dragonfly to several. The whole bank of it leans very faintly toward the way.
+!at 11 -4
+> north the-brushwood-road
+> west the-handrail
+
+## the-handrail | The Handrail
+Someone has run a rail along one side here, birch poles on forked sticks, for a length of twenty paces. Then it ends. The bog looks no worse at this place than at any other, but whoever built it knew something.
+!at 10 -4
+> north the-bloodwort-bed
+> south the-laid-trunk
+> east the-sundew-bed
+
+## the-laid-trunk | The Laid Trunk
+One whole pine, squared on the top side, goes across a black gut of water. It came out of the peat, and is sound enough to ring. Small notches have been cut along it at each pace, and the ninth is missing where the trunk has been mended.
+!at 10 -3
+> north the-handrail
+> west the-drove-edge
+
+## the-drove-edge | The Drove Edge
+The turf of the drove ends in a lip and the planks take over. Beasts were driven round by the long way for a hundred years to keep them out of this. Their bones are along the edge even so, sunk to the backs, in a row, facing out.
+!at 9 -3
+> south the-stone-row
+> east the-laid-trunk
+
+## the-bog-oak | The Bog Oak
+A great tree lies half out of the bog, black, with its roots in the air. The planks go under the roots as if beneath an arch. All of the branches point one way. Whatever pushed the forest over did so in one go.
+!at 14 -2
+> north the-trembling-ground
+> south the-wet-stair
+> west the-log-raft
+> east the-drowned-birches
+
+## the-wet-stair | The Wet Stair
+The planks go down by three steps to a lower part of the moss, and water comes down the steps with them, a skin of it, brown. The treads are set with nails for grip. Every one of the nail heads has been polished.
+!at 14 -1
+> north the-bog-oak
+> south the-sounding-boards
+
+## the-sounding-boards | The Sounding Boards
+There is nothing under the planks here. They ring hollow, and the sound goes away beneath the moss on both sides and is a long time in coming back. It is considered bad manners to stamp, going by a carving of a finger on a lip.
+!at 14 0
+> north the-wet-stair
+> south the-turf-raft
+> west the-sucking-pools
+> east the-sunk-cart
+
+## the-turf-raft | The Turf Raft
+A piece of the bog has come loose and floats, with rushes growing on it and one small birch. The planks are fastened to it at both ends by iron rings, with slack left in. It has moved lately, by the bright part of the chain.
+!at 14 1
+> north the-sounding-boards
+> east the-mended-planks
+
+## the-mended-planks | The Mended Planks
+The end of the plank way, where it comes off the moss to the three trods. It has been mended so often that nothing is left of it but the mending. There is a barrel of pegs by the last post, and a mallet chained to the barrel.
+!at 15 1
+> north the-sunk-cart
+> south the-three-trods
+> west the-turf-raft
+> east the-iron-pan
+
+## the-pole-markers | The Pole Markers
+The line of the planks is marked by tall poles with a bundle of heather tied to the head of each. From here they can be counted going away, nine, ten, eleven. The twelfth is a yard out of the line and has nothing on it.
+!at 14 -4
+> north the-swallowed-fence
+> south the-trembling-ground
+> west the-forked-plank
+> east the-old-cutting
+
+## the-old-cutting | The Old Cutting
+Peat was dug here, in the time of somebody's great-grandfather, and the holes have healed over with a green skin as bright as paint. The planks keep strictly to the walls left between them. A spade stands in one of the holes, up to the handle.
+!at 15 -4
+> west the-pole-markers
+> east the-tar-pot
+
+## the-tar-pot | The Tar Pot
+An iron pot hangs from three poles over a dead fire, half full of tar as hard as glass. Planks are laid by to be painted. The brush has set upright in the middle, and has been left there, since there is no other place that it is wanted.
+!at 16 -4
+> north the-rust-springs
+> south the-midge-water
+> west the-old-cutting
+> east the-green-lawn
+
+## the-midge-water | The Midge Water
+The planks go along the side of a long brown pool in which things hang head down and wriggle. The skin of it is never still. Where a post goes in, the water has eaten it to a waist, and a collar of iron has been put on to hold it.
+!at 16 -3
+> north the-tar-pot
+> east the-moors-shoulder
+
+## the-moors-shoulder | The Moor's Shoulder
+The planks begin to climb, and there is a feel of stone under them. Heather takes over from moss a handful at a time. Looking back, there is no sign of a way across at all, only flat brown and the odd gleam.
+!at 17 -3
+> north the-green-lawn
+> south the-boulder-planks
+> west the-midge-water
+
+## the-boulder-planks | The Boulder Planks
+The last plank rests its end on rock, close by the split boulder. It has a hole at the corner with a peg through it, so that it may be pulled up. Someone has practised. The peg slides out like a drawer in a good house.
+!at 17 -2
+> north the-moors-shoulder
+> south the-heather-tussocks
+> east the-split-boulder
+
+## the-sour-corner | The Sour Corner
+A corner of the moss where the water lies orange, with a skin on it in colours. It is over the ankle and then it is over the knee. Bloodwort grows here in a dense red mat, for nobody comes to pick it, and the reason is soft and has no bottom.
+!at 9 -5
+> east the-bloodwort-bed
+
+## the-bloodwort-bed | The Bloodwort Bed
+Bloodwort, more than could be carried, fat-leaved and dark, growing on something that trembles. Each step sends a slow swelling out through it to the far side. There are old baskets sunk in among the leaves, with the handles up.
+!at 10 -5
+> south the-handrail
+> west the-sour-corner
+> east the-brushwood-road
+
+## the-swallowed-fence | The Swallowed Fence
+A line of fence goes out from the edge into the bog, post after post, each lower than the last, until there is only a ripple in the moss where the next would be. The ground shivers. It lets go of a boot with a noise like a kiss.
+!at 14 -5
+> south the-pole-markers
+> west the-peat-islands
+
+## the-rust-springs | The Rust Springs
+Springs come up through the peat, as red as rust, and spread out into soup. A crust has formed round each like a lip. It would bear a bird, and there is a bird on it, or the neat bones of one, just as it stood.
+!at 16 -5
+> south the-tar-pot
+> east the-bog-edge
+
+## the-bog-edge | The Bog Edge
+The moss creeps up here against stony ground, and has eaten into it in long green bites. It is deepest at the very edge, where it would be natural to step. A row of stones has been thrown in, one on another, and gone.
+!at 17 -5
+> south the-green-lawn
+> west the-rust-springs
+
+## the-green-lawn | The Green Lawn
+A smooth level lawn, so green that it hurts, the prettiest spot for a mile. There is not a track on it. Moss grows right over the top of the water, a hand deep, and beneath that is a brown dark that goes on down.
+!at 17 -4
+> north the-bog-edge
+> south the-moors-shoulder
+> west the-tar-pot
+
+## the-trembling-ground | The Trembling Ground
+The whole floor moves, not much, like the side of something asleep. Heather roots hold it together. Cracks have opened between the tufts, and in the cracks is black water, and it rises a little when it is stood beside.
+!at 14 -3
+> north the-pole-markers
+> south the-bog-oak
+> west the-black-pools
+
+## the-drowned-birches | The Drowned Birches
+Birches came out on the bog, and got so far, and died standing. They are white, and soft all through. Brackets of fungus go up them like steps. The mud beneath is laced with roots that seem, now and then, to give.
+!at 15 -2
+> west the-bog-oak
+
+## the-butter-hole | The Butter Hole
+A pit where somebody has been digging in the wet for something they put there. It is what was done with butter once. A tub has been left on the edge with its lid off. What is inside is grey, and hard, and has a thumbprint in it.
+!at 12 -1
+> north the-cotton-heads
+> west the-ash-poles
+
+## the-heather-tussocks | The Heather Tussocks
+Tussocks as big as heads stand up out of the slop, with a gap between each a little longer than is comfortable. Some of them hold. There is a stick here, and a hat, and the stick has gone in as far as the hat.
+!at 17 -1
+> north the-boulder-planks
+> west the-peat-face
+
+## the-peat-face | The Peat Face
+A bank of peat has slumped and shows its raw black side, and an arm. It is a carved one, wooden, with the fingers together and a hole through the palm. The rest is further in. The ground in front of it is like porridge.
+!at 16 -1
+> south the-slough-hole
+> east the-heather-tussocks
+
+## the-slough-hole | The Slough Hole
+A wide wallow, stirred to cream, with a rim pushed up all the way round it. No beast that wallows has feet like these. The rushes on one side have been flattened in a broad smear that begins at the edge and comes this way.
+!at 16 0
+> north the-peat-face
+> south the-iron-pan
+> west the-sunk-cart
+
+## the-sunk-cart | The Sunk Cart
+A cart went off the way here. The tips of the shafts are still showing, a yard of one and a foot of the other, and a wheel lies flat beneath the moss like a face under a sheet. The planks are quite near. It was turning round.
+!at 15 0
+> south the-mended-planks
+> west the-sounding-boards
+> east the-slough-hole
+
+## the-sucking-pools | The Sucking Pools
+Mud, moss, mud. The pools join and part again as weight comes on the ground between them. Bubbles rise in a line across the largest, in no hurry, one after another, and the line has a bend in it.
+!at 13 0
+> east the-sounding-boards
+
+## the-rushes | The Rushes
+Rushes grow to the waist in thick dark clumps, with water standing between. It is slow going, a leg at a time. Something goes through here on its belly often enough to have made a road, wide, smooth, and always wet.
+!at 11 1
+> north the-first-plank
+> east the-leather-shoes
+
+## the-leather-shoes | The Leather Shoes
+Shoes come up here. There are eleven laid out on a hummock, soft black leather with the stitches perfect, small, all for the left foot. The water stands round the hummock in a ring, thick as oil, and it is not shallow.
+!at 12 1
+> west the-rushes
+
+## the-iron-pan | The Iron Pan
+A crust of ironstone lies under the bog at this place, knee deep, and can be stood on. It is not wide. On every side the mud begins again, and in it, just off the edge, somebody has pushed a sword down to the hilt and not come back.
+!at 16 1
+> north the-slough-hole
+> west the-mended-planks
+> east the-dark-seep
+
+## the-dark-seep | The Dark Seep
+All the wet of the moss works down to this corner and stands there, black, with nowhere to go. It has the cold smell of a cellar. Leaves that have fallen in are leaves still, every vein, and some are of trees that do not grow here.
+!at 17 1
+> west the-iron-pan
+
+# The Furze
+
+## the-furze-door | The Furze Door
+Gorse has shut across the foot of the bank, higher than a man and thick as a wall, all thorn. There is one way in, and stooping helps. A red rag is tied over it. A second hangs a little lower on the left, tied by someone else.
+!at 17 3
+> north the-heel-notch
+> south the-first-turning
+
+## the-first-turning | The First Turning
+The path turns hard, straight away, with a rag to say so. There was another way on from here, the same width and the same height. It has been stuffed with cut gorse, and a twig beside it has a knot of red thread still on it.
+!at 17 4
+> north the-furze-door
+> west the-prickled-bend
+
+## the-prickled-bend | The Prickled Bend
+The gorse has met overhead and dropped its needles, and the floor is deep and brown and makes no noise. All that can be heard is one's own sleeves. A bend goes round so gently that it is hard to say which way it has faced.
+!at 16 4
+> south the-three-mouths
+> east the-first-turning
+
+## the-three-mouths | The Three Mouths
+Three openings side by side, like the doors in a fable. The thorns round the middle one have been trimmed. A rag hangs over the widest. It is clean, and the others on this side are all faded nearly to white.
+!at 16 5
+> north the-prickled-bend
+> south the-common-side
+> west the-blind-gorse
+
+## the-blind-gorse | The Blind Gorse
+The way goes in, and narrows, and stops. It takes some time to be sure. There are a good many footprints, all muddled at the end where people have turned, and one set goes right up against the thorn and has no return.
+!at 15 5
+> east the-three-mouths
+
+## the-common-side | The Common Side
+The gorse is thinner on one side here, and there is open ground beyond it, somewhere not far off. It is no help. The path runs alongside for thirty paces and then turns its back. Tawny hair is caught on the thorns, low down, on both sides.
+!at 16 6
+> north the-three-mouths
+> south the-way-out
+> east the-scorched-gorse
+
+## the-scorched-gorse | The Scorched Gorse
+Somebody tried to burn a straight way through, and got about ten yards. The stems stand up black and bent like a crowd of old men. Young gorse has come from the roots, twice as thick, and has better thorns.
+!at 17 6
+> west the-common-side
+
+## the-way-out | The Way Out
+The furze thins and there is grass between the bushes, and beyond them the high common. A stake has been set up with a rag on it as big as a shirt. It is a shirt. It has been here for longer than the gorse has.
+!at 16 7
+> north the-common-side
+> south the-high-common
+
+## the-swept-way | The Swept Way
+A path as clean as a passage in a house. The needles have been brushed to each side, and the marks of the broom are in the dust, quite fresh, going in. They do not come out again, or not by this way.
+!at 12 3
+> north the-swept-stone
+> south the-red-rag
+> west the-seed-tick
+
+## the-seed-tick | The Seed Tick
+The gorse pods crack open here by themselves with small dry snaps, now on one side and now the other. It sounds exactly like somebody trying not to be heard. There is a scatter of black seed all over the path.
+!at 11 3
+> east the-swept-way
+
+## the-red-rag | The Red Rag
+One rag, very red, on a branch at the height of the eyes, where the path bends. The bark beneath it is green and fresh. A few steps back is a branch with a pale worn ring round it, and nothing tied there at all.
+!at 12 4
+> north the-swept-way
+> east the-low-tunnel
+
+## the-low-tunnel | The Low Tunnel
+The roof comes down and it has to be done on hands and knees. The floor is packed as hard as a plate by others doing the same. A comb has been dropped, and a tooth from it, and further on the button off a cuff.
+!at 13 4
+> south the-same-place
+> west the-red-rag
+> east the-turned-rag
+
+## the-turned-rag | The Turned Rag
+Two rags hang one above another, and point, as much as rags can, in opposite directions. The upper one has been tied with a sailor's knot and the lower one with a granny. There is a gap in the gorse that neither of them points to.
+!at 14 4
+> north the-long-crawl
+> south the-yellow-room
+> west the-low-tunnel
+
+## the-long-crawl | The Long Crawl
+A run no wider than a badger goes in under the stems and bends out of sight. The thorns along the top have been cut and the cut ends rubbed with mud, so as not to be noticed. It goes on for much further than a badger would trouble to.
+!at 14 3
+> south the-turned-rag
+> east the-hidden-floor
+
+## the-hidden-floor | The Hidden Floor
+A round room, all gorse, with a floor of needles a foot deep and a hole in the roof the size of a hat. It has been lived in with great neatness. A chest has been let into the ground up to its lid, and the lid swept clean.
+!at 15 3
+> west the-long-crawl
+
+## the-same-place | The Same Place
+Two paths cross at a dead bush with a nail in it. It is a place one has been before. The nail has a scrap of red on it, or did, or that was the last one. All the ways on have footprints in, and a number of them match.
+!at 13 5
+> north the-low-tunnel
+> south the-thorn-gate
+> east the-yellow-room
+
+## the-yellow-room | The Yellow Room
+The path widens by a yard or so on every side, and the bushes are thick with yellow flower, and smell of coconut and warm bread. Bees have a hole in the ground here. A person could sit down, and the shape of one who did is still in the needles.
+!at 14 5
+> north the-turned-rag
+> west the-same-place
+
+## the-thorn-gate | The Thorn Gate
+Two old gorse trunks as thick as thighs lean together over the path. A cord has been strung across between them at the shin, and painted brown. It has been cut, and tied again a little higher, and cut again.
+!at 13 6
+> north the-same-place
+> west the-dropped-pack
+
+## the-dropped-pack | The Dropped Pack
+The path squeezes between two bushes. A pack frame has stuck there, been struggled with, and been left behind, straps and all. It is empty. The needles are heaped against it on one side as if things often went by in a hurry.
+!at 12 6
+> west the-hollow-bush
+> east the-thorn-gate
+
+## the-hollow-bush | The Hollow Bush
+From outside it is a bush like the rest. The middle has died out and left a small brown chamber with a stool in it, and a slit through the thorn that looks at the path. The stool has three legs, all of them new.
+!at 11 6
+> south the-dead-rags
+> west the-crooked-path
+> east the-dropped-pack
+
+## the-dead-rags | The Dead Rags
+A blind end, and all over it are rags. They are tied to every twig, dozens, bleached and rotten, in every sort of cloth. Somebody has gathered them from all the turnings where they were of use, and hung them up here for the look of it.
+!at 11 7
+> north the-hollow-bush
+
+## the-crooked-path | The Crooked Path
+The path goes left, and right, and left, at every few steps, following some line that was sensible to a goat. The thorns on the outside of each bend are furred with threads. Most of these are red.
+!at 10 6
+> west the-rabbit-doors
+> east the-hollow-bush
+
+## the-rabbit-doors | The Rabbit Doors
+The foot of the gorse is all small round doors, dozens, polished by going in and out. Rabbits need no rags. Their paths go straight through the thickest of it, and can be seen for a little way, going very directly somewhere.
+!at 9 6
+> north the-drove-gap
+> east the-crooked-path
+
+## the-drove-gap | The Drove Gap
+The gorse stands back a little from the worn bank, and there is a gap, trampled wide by beasts that strayed in off the drove. The hedge of thorn has closed after them. Two lots of horns are lying just inside.
+!at 9 5
+> north the-beasts-bed
+> south the-rabbit-doors
+> west the-worn-bank
+
+## the-beasts-bed | The Beast's Bed
+A pocket in the thorn, out of the way of everything, trodden round and round until it is as smooth as a bowl. A bullock wintered here once by itself. It ate the bark as high as it could reach, and then a little higher.
+!at 9 4
+> south the-drove-gap
+
+# The Ox Fields
+
+## the-turbary-gate | The Turbary Gate
+A field gate made from half a cart, lifting on a leather hinge at the end of the peat cuttings. Behind it is ploughland, brown and combed. A slate hangs on the post with the names of the fields and who has which, and the chalk is fresh.
+!at 15 -8
+> north the-barley-piece
+> south the-ox-ground
+> west the-turbary
+> east the-long-furrow
+
+## the-long-furrow | The Long Furrow
+The furrows run from end to end of the field without a bend, two hundred paces, and curl a little at the finish like the tail of a letter. The plough stands at the end of the last. It has a yoke made to fit five people.
+!at 16 -8
+> north the-stone-boat
+> south the-seed-plots
+> west the-turbary-gate
+> east the-turning-strip
+
+## the-turning-strip | The Turning Strip
+A strip along the top of the ploughland left rough for turning on. The tools are here, under a hurdle, all with their handles pointing the same way. There is a jug in the ditch with a wet cloth round it, and a wooden cup on a string.
+!at 17 -8
+> north the-bean-stooks
+> south the-muck-heap
+> west the-long-furrow
+
+## the-barley-piece | The Barley Piece
+Barley goes from hedge to hedge, whiskered, all leaning on itself. A narrow way is kept clear round the edge by someone who walks it daily. The corner nearest to the town has been cut already, very short, with a small sickle.
+!at 15 -9
+> south the-turbary-gate
+> east the-stone-boat
+
+## the-stone-boat | The Stone Boat
+A flat sledge of planks lies in the furrow, half loaded with stones. It has no wheels, for wheels sink. Every spring there is a new crop of stones, and it is always as good as the last, whatever else fails.
+!at 16 -9
+> south the-long-furrow
+> west the-barley-piece
+> east the-bean-stooks
+
+## the-bean-stooks | The Bean Stooks
+Beans have been cut and stood up to dry in stooks, black as coal and rattling. They are set in two straight rows with a road between. At the root of each one is a little door, chewed, and a drift of empty husks.
+!at 17 -9
+> south the-turning-strip
+> west the-stone-boat
+
+## the-ox-ground | The Ox Ground
+The best of the grass, kept by itself inside a good hedge for the oxen that ploughed here. There are none now. Seven names are cut on the rail, each with a pair of horns over it, and the grass is still mown and carried and kept.
+!at 15 -7
+> north the-turbary-gate
+> east the-seed-plots
+
+## the-seed-plots | The Seed Plots
+Small square beds, dug fine as flour and pegged out with twigs, each twig with a pod or an ear tied on to say what is under it. String has been run across, and hung with bits of shell. No foot has gone between the pegs but one, and that a careful one.
+!at 16 -7
+> north the-long-furrow
+> west the-ox-ground
+> east the-muck-heap
+
+## the-muck-heap | The Muck Heap
+The town's muck comes up here by barrow and is built into a square stack, combed down the sides. It steams quietly. A great deal of thought has gone into it. The fork stands in the top at a slant, and the handle is warm.
+!at 17 -7
+> north the-turning-strip
+> west the-seed-plots

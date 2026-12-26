@@ -4032,14 +4032,14 @@ var VOICE_FAMILY = {
   oystercatcher: "oystercatcher",
   chough: "mountain-chough",
   ptarmigan: "ptarmigan capercaillie",
-  heron: "grey-heron lake-duck",
+  heron: "grey-heron lake-duck the-stander",
   crow: "gibbet-crow scarp-raven the-old-raven",
   eagle: "hill-eagle eyrie-holder buzzard",
   vulture: "brooding-vulture carrion-vulture great-vulture bone-breaker the-bone-dropper",
   owl: "eagle-owl tawny-owl",
   bittern: "bittern slough",
   adder: "fen-viper gill-adder stone-adder the-gravid-adder",
-  eel: "silver-eel ford-eel conger old-conger",
+  eel: "silver-eel ford-eel conger old-conger lace-picker",
   crab: "wrack-crab devil-crab",
   greatcrab: "the-great-crab",
   greatdevilcrab: "the-great-devil-crab",
@@ -4056,7 +4056,7 @@ var VOICE_FAMILY = {
   bear: "the-baited-bear the-chain-breaker brown-bear",
   hare: "mountain-hare snow-hare rabbit long-hare",
   sloth: "wood-sloth",
-  human: "cutthroat cutpurse footpad wayman strand-thief the-wrecker the-chainman the-bellfounder the-butter-wife the-milker the-herd the-one-who-stayed road-carrier unthank-man hookman the-old-hookman the-bridge-holder reiver",
+  human: "cutthroat cutpurse footpad wayman strand-thief the-wrecker the-chainman the-bellfounder the-butter-wife the-milker the-herd the-one-who-stayed road-carrier unthank-man hookman the-old-hookman the-bridge-holder reiver the-waller",
   mason: "the-bridge-mason",
   drover: "the-drover",
   eelcutter: "the-eel-cutter",
@@ -4127,7 +4127,9 @@ var VOICE_PITCH_SET = { "cutpurse": 1, "the-drove-master": 1, "the-milker": 1.3,
   "masterless-dog": 1.106, "lead-dog": 0.957, "drove-dog": 1, "a-fold-dog": 1.106, "marsh-hound": 1, "a-lymer": 1,
   "the-last-dog": 0.957, "grey-wolf": 1.038, "dire-wolf": 0.882, "hill-wolf": 1.038, "lead-wolf": 1, "the-old-grey": 0.764,
   "grey-heron": 1, "hill-eagle": 1.4, "eyrie-holder": 1, "bittern": 1, "wild-boar": 1, "old-boar": 0.926,
-  "stone-hog": 1.225, "the-wrecker": 1, "pale-crawler": 1 };
+  "stone-hog": 1.225, "the-wrecker": 1, "pale-crawler": 1,
+  // ...and two big ones of 2026-12-26: a bird as tall as a standing stone, and an eel as long as a cart.
+  "the-stander": 0.7, "lace-picker": 0.75 };
 var VOICE_PITCH = null;
 // Worked out on first use: MOB_SPRITE is further down the page than this.
 function voicePitch(id) {
@@ -4393,6 +4395,7 @@ var ACTION_SOUNDS = {
   spit: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 3400, sw: 2600, q: .9, d: .5, g: .34, a: .01 }, o); },
   slide: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 520, sw: 700, q: 1, d: .6, g: .2, a: .1 }, o); VOX.clicks(t + .66, { f: 520, k: 1, q: 1.3, d: .05, g: .1 }, o); VOX.hiss(t + 1, { type: "bandpass", f: 700, sw: 480, q: 1, d: .6, g: .18, a: .1 }, o); },
   flap: function (t, o) { for (var i = 0; i < 2; i++) VOX.hiss(t + i * .55, { type: "lowpass", f: 900, sw: 260, q: .7, d: .22, g: .34, a: .012 }, o); },
+  horn: function (t, o) { [[0, 196, .7], [.85, 294, 1.3]].forEach(function (n) { VOX.voc(t + n[0], { w: "sawtooth", f: [[0, n[1] * .95], [.1, n[1]], [n[2], n[1] * .99]], d: n[2], fm: [[620, 1.6], [1350, 2]], n: .12, g: .3, a: .07 }, o); }); },
   bark: function (t, o) { for (var i = 0; i < 4; i++) VOICES.dog(t + i * .75, 0, o); },
   dice: function (t, o) { VOX.clicks(t, { f: 1100, k: 7, gap: 0.035, slow: 1.3, q: 1.2, d: 0.035, g: 0.09 }, o); },
   handle: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 850, q: 0.7, d: 0.3, g: 0.18, a: 0.035 }, o); VOX.blip(t + 0.18, 110, 60, 0.09, 0.12, o); },
@@ -4993,12 +4996,12 @@ function mobsCameIn(ids, rid, doing) {
 var TOWN_SOUND = {};
 var TOWN_NOISES = {
   quill: "write",
-  tap: "pin-the-notice turn-the-fish lean-and-watch turn-the-harmonica bend-to-the-model set-out-acorns lay-out-the-road punch-the-strap",
+  tap: "pin-the-notice turn-the-fish lean-and-watch turn-the-harmonica bend-to-the-model set-out-acorns lay-out-the-road punch-the-strap turn-a-cheese throw-a-pebble darn-the-strap",
   mug: "sit-with-a-mug draw-in-the-ale sit-at-supper",
   slide: "work-the-peel",
   flap: "shake-the-blanket",
-  scrape: "scrape-the-hide scrape-an-oar scrape-her-arms",
-  jingle: "sell-the-wire choose-a-knife oil-the-tongs hold-the-tray",
+  scrape: "scrape-the-hide scrape-an-oar scrape-her-arms comb-the-heap",
+  jingle: "sell-the-wire choose-a-knife oil-the-tongs hold-the-tray tie-the-shell",
   snip: "kneel-in-the-beds cut-the-nettles trim-the-wick",
   mutter: "look-down-a-throat feel-a-wrist tell-him-wrong sell-the-loaves ask-after-lamps ask-the-trestles",
   cloth: "wipe-the-table",
@@ -5007,11 +5010,12 @@ var TOWN_NOISES = {
   mallet: "peg-the-trestle swing-the-mallet mend-the-axle",
   paces: "pace-it-out",
   brush: "brush-a-pig scrub-the-step",
-  strain: "count-the-jaws sit-at-the-table sit-with-room show-the-leather",
+  strain: "count-the-jaws sit-at-the-table sit-with-room show-the-leather ease-the-shoulders",
   loom: "work-the-loom",
-  pour: "fill-the-bucket change-the-flowers set-the-pans turn-the-pit",
+  pour: "fill-the-bucket change-the-flowers set-the-pans turn-the-pit milk",
   leaves: "up-the-ladder pick-the-grubs prop-the-flower weed-one-row hunt",
-  sigh: "watch-the-window stand-cap-in-hand sit-shoes-off splice-a-rope look-out-over-it idle",
+  sigh: "watch-the-window stand-cap-in-hand sit-shoes-off splice-a-rope look-out-over-it taste idle",
+  horn: "the-goatherd:blow-the-horn",
   whet: "grind-the-billhook",
   anvil: "turn-a-shoe",
   glass: "the-lamplighter:up-the-ladder",
@@ -9643,6 +9647,22 @@ var MAP_REGION_LABELS = {
   riverbridge: "THE RIVER BRIDGE",
   quarry: "THE QUARRY",
   mine: "THE MINE",
+  moss: "THE MOSS",
+  furze: "THE FURZE",
+  oxfields: "THE OX FIELDS",
+  walledhill: "THE WALLED HILL",
+  oldpark: "THE OLD PARK",
+  carr: "THE ALDER CARR",
+  meadows: "THE BECK MEADOWS",
+  lowerlake: "THE LOWER LAKE",
+  sandclimb: "THE SAND CLIMB",
+  valleyclimb: "THE VALLEY CLIMB",
+  goatroad: "THE GOAT ROAD",
+  fells: "THE GREY FELLS",
+  birches: "THE BIRCH WOOD",
+  huts: "THE SUMMER HUTS",
+  tarns: "THE BLACK TARNS",
+  stones: "THE STANDING STONES",
 };
 function buildMapGraph(f) {
   var nodes = {}, order = [];
@@ -11974,13 +11994,13 @@ var thrKnown = localStorage.getItem("nomad_name");
 // the plates and the skies are untouched. BUMP THE ONE YOU REPLACED - and only
 // when a filename that already exists gets new content, since a new filename
 // needs no bust at all.
-var MOB_V  = "149";      // /mob/      strips and their eye layers
+var MOB_V  = "150";      // /mob/      strips and their eye layers
 var LOOT_V = "2";       // /loot/     the four floor bags and the four chests
 var BG_V   = "96";      // /room-bg/  the room plates - 91MB, the expensive one
 var SKY_V  = "76";      // /sky/      the ten skies
 var CARD_V = "30";      // /card-bg/ and /door-bg/  the threshold paintings
-var FOG_V  = "51";        // /room-fog/ fog masks by distance (scripts/plate-fog.py)
-var FX_V   = "91";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
+var FOG_V  = "53";        // /room-fog/ fog masks by distance (scripts/plate-fog.py)
+var FX_V   = "93";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
 var BUILD = "__BUILD__";        // stamped at serve time; compared against the world's
 
 // ---------------------------------------------------------------------------
@@ -12144,6 +12164,8 @@ var TERRAIN_PLATE = {
   "quarry-bench": ["quarry-bench"], quarry: ["quarry"], "goodleave-gate": ["goodleave-gate"], "goodleave-street": ["goodleave-street"],
   "goodleave-house": ["goodleave-house"], "goodleave-market": ["goodleave-market"], "goodleave-church": ["goodleave-church"], "goodleave-bell": ["goodleave-bell"],
   "goodleave-loft": ["goodleave-loft"], "goodleave-lock-up": ["goodleave-lock-up"], "quarry-mine": ["quarry-mine"], "masters-face": ["masters-face"],
+  // the lands round it (2026-12-26)
+  furze: ["furze"], "walled-hill": ["walled-hill"], "grey-fells": ["grey-fells"], "summer-huts": ["summer-huts"], "black-tarns": ["black-tarns"], "standing-stones": ["standing-stones"],
 };
 // THE GATEHOUSE KEEPS THE YEAR (rome, 2026-09-27). Four dressings of the same
 // room, painted over the same picture, each hung for a stretch of the real
@@ -12694,6 +12716,7 @@ var ROOM_PLATE = {
   "the-boat-keepers-house": "day night night-torch",
   "the-island-house": "day night night-torch",
   "the-tally-hut": "day night night-torch snow",
+  "inside-the-cheese-hut": "day night night-torch", "inside-the-middle-hut": "day night night-torch", "inside-the-far-hut": "day night night-torch", "the-old-hut": "day night night-torch", // the summer huts, 2026-12-26
 };
 // A PLATE MAY BE SHARED (rome, 2026-09-09). A room plate's file stem has always
 // been the room id, so two rooms that look the same meant two copies of six
@@ -12998,6 +13021,7 @@ var PLATE_OF = {
   "the-boat-keepers-house": "boat-keepers-house",
   "the-island-house": "island-house",
   "the-tally-hut": "quarry",
+  "inside-the-cheese-hut": "hut-inside", "inside-the-middle-hut": "hut-inside", "inside-the-far-hut": "hut-inside", "the-old-hut": "hut-inside",
 };
 // AND WHICH OF THEM THE WEATHER DOES NOT REACH (rome, 2026-09-08).
 //
@@ -13240,6 +13264,7 @@ var SHELTERED = {
   "the-north-sty": 1, "nettle-sty": 1, "southfold-sty": 1, "endacre-sty": 1,
   "the-boat-keepers-house": 1,
   "the-island-house": 1,
+  "inside-the-cheese-hut": 1, "inside-the-middle-hut": 1, "inside-the-far-hut": 1, "the-old-hut": 1,
 };
 // AND WHAT WEATHER LOOKS LIKE FROM UNDER ONE (rome, 2026-09-08). A sheltered
 // room takes no weather plate, but that does not mean weather changes nothing:
@@ -13295,6 +13320,9 @@ var GATE_PLATE = {
   "the-timber-stack":    "day night night-torch fog rain snow",
   "the-withy-hut":       "day night night-torch fog rain snow",
   "unthank-gatehouse":   "day night night-torch snow", // 2026-12-24
+  "the-broom-house":     "day night night-torch snow", // 2026-12-26, and the two under it
+  "the-carriage-house":  "day night night-torch snow",
+  "the-bridge-house":    "day night night-torch snow",
 };
 // The nine skies, painted once, shared by every scene in the game. A sky that
 // has not been painted yet leaves the scene on the flat ground colour and takes
@@ -13505,6 +13533,12 @@ var TERRAIN_SCENES = {
   "quarry-rim": "day night night-torch snow",
   "quarry-bench": "day night night-torch snow",
   quarry: "day night night-torch snow",
+  furze: "day night night-torch snow",
+  "walled-hill": "day night night-torch snow",
+  "grey-fells": "day night night-torch snow",
+  "summer-huts": "day night night-torch snow",
+  "black-tarns": "day night night-torch snow",
+  "standing-stones": "day night night-torch snow",
   "goodleave-gate": "night night-torch",
   "goodleave-street": "night night-torch",
   "goodleave-house": "night night-torch",
@@ -13803,7 +13837,8 @@ var MOB_LINE_GATE = 63;
 // Its alcove walls intrude into the outer edges of every room using this image.
 var MOB_FLOOR = { "keep-passage": [14, 86],
   // the workbench, the alehouse benches, the kneading table, the lantern shelves and the rails of the hounds' beds come into the near floor (2026-12-24)
-  workshop: [12, 78], alehouse: [18, 84], bakehouse: [26, 92], "lamplighters-house": [20, 80], "hounds-beds": [15, 85] };
+  workshop: [12, 78], alehouse: [18, 84], bakehouse: [26, 92], "lamplighters-house": [20, 80], "hounds-beds": [15, 85],
+  "hut-inside": [10, 86] }; // the stone bench along the right wall (2026-12-26)
 // THE OVERWORKS' BODIES LIE ON THE PAVING (rome, 2026-12-15: dead mobs on the
 // overworks were not fitting). A thing that falls where it stood lies at its
 // standing depth, and here that is the foot of the battlements: the body read
@@ -14080,6 +14115,8 @@ var MOB_LINE = {
   "goodleave-church": 70, "goodleave-bell": 67, "goodleave-loft": 63, "goodleave-lock-up": 65, "quarry-mine": 64, "masters-face": 66, "lamplighters-house": 68,
   "shared-house": 62, "lodge-hall": 68, "hounds-beds": 68, "farm-barn": 63, "farm-sty": 66, "boat-keepers-house": 67, "island-house": 71,
   "lake-shore-frozen": 72, "lake-landing-frozen": 71, "lake-water-frozen": 62, "lake-island-frozen": 64, "bare-rock-frozen": 66,
+  // the lands round it (2026-12-26): on the flat stone short of the tarn, out on the green, and clear of the hut's bench
+  "grey-fells": 61, "summer-huts": 63, "black-tarns": 71, "standing-stones": 64, furze: 64, "walled-hill": 61, "hut-inside": 67,
 };
 // THE KING SITS IN HIS THRONE (rome, 2026-09-26). A king's "keep-the-seat" frame
 // is drawn sitting on nothing, and every creature stands on the one foot line -
@@ -17602,6 +17639,8 @@ var MOB_SPRITE = {
   "hauler": 31, "head-hauler": 33, "bench-man": 28, "candle-eater": 16, "the-quarry-master": 36,
   // the people
   "the-old-farmer": 29, "the-weaver": 27, "the-young-farmer": 32, "the-widow": 27, "the-smith": 33, "the-baker": 29, "the-lamplighter": 27, "the-boat-keeper": 29, "the-islander": 26, "the-tanner": 28, "the-carter": 30,
+  // the lands round it (2026-12-26): the Stander is as tall as the stones, and the lace-picker reared up is over a man's head
+  "the-waller": 29, "the-ploughwoman": 31, "the-goat-wife": 25, "the-goatherd": 30, "lace-picker": 36, "the-stander": 60,
   // the cats
   "the-ginger-cat": 4, "the-tabby": 3, "the-white-cat": 3,
   "wayman": 28,               // 1.75
@@ -17878,6 +17917,12 @@ var MOB_SPRITE = {
 // studies were generated with - idle, move-a, move-b, up, down, glide, landing -
 // and each creature simply has the ones it was drawn with.
 var MOB_ANIM = {
+  "the-waller":        { n: 8, aspect: 1.133, f: {"idle":0,"weigh-a-stone":1,"whistle":2,"alert":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
+  "the-stander":       { n: 8, aspect: 1.014, f: {"idle":0,"come-down":1,"alert":2,"move-a":3,"move-b":4,"attack":5,"sweep":6,"death":7} },
+  "the-ploughwoman":   { n: 9, aspect: 0.734, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"tie-the-shell":4,"comb-the-heap":5,"ease-the-shoulders":6,"darn-the-strap":7,"turn-the-back":8} },
+  "the-goatherd":      { n: 8, aspect: 0.806, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"blow-the-horn":4,"throw-a-pebble":5,"work-the-loom":6,"turn-the-back":7} },
+  "the-goat-wife":     { n: 8, aspect: 0.663, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"turn-a-cheese":4,"milk":5,"taste":6,"turn-the-back":7} },
+  "lace-picker":       { n: 8, aspect: 1.067, f: {"idle":0,"untie":1,"come-up":2,"alert":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "white-doe":            { n: 8, aspect: 1.028, f: {"idle":0,"alert":1,"rest":2,"graze":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "wet-pony":             { n: 8, aspect: 1.144, f: {"idle":0,"look-round":1,"alert":2,"move-a":3,"move-b":4,"attack":5,"sweep":6,"death":7} },
   "under-rower":          { n: 8, aspect: 1.005, f: {"idle":0,"look-up":1,"hold":2,"alert":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
@@ -18353,7 +18398,8 @@ var EVENT_POSES = ["hold-the-salute", "rise", "take-hold", "lift-you-clear", "ta
                    "tie-the-way", "pay-out-the-cord", "ring",
                    // THE REST OF THE NORTH (2026-12-24), each sent where its words are.
                    "ask-the-toll", "throw-the-net", "blow-the-horn", "stand-at-bay", "bury", "thump",
-                   "shoulder-the-pig", "drag-him-off", "cut-himself-out", "let-it-go"];
+                   "shoulder-the-pig", "drag-him-off", "cut-himself-out", "let-it-go",
+                   "whistle", "come-up", "come-down"]; // the Waller, the lace-picker and the Stander (2026-12-26)
 // DONE ON THE WAY OUT: the one doing it leaves the room in the same breath, so the
 // picture keeps the room as it was this long, or nobody ever sees it done.
 var LEAVING_POSES = ["drag-him-off", "thump", "knock"], LEAVING_S = 1.5;
@@ -18755,7 +18801,7 @@ function paintMobs(ids, doing, dead) {
     // in the game since the day it shipped.
     var strikes = [];
     for (var z3 = 0; z3 < STRIKE_POSES.length; z3++)
-      if (spec.f[STRIKE_POSES[z3]] !== undefined) strikes.push(STRIKE_POSES[z3]);
+      if (spec.f[STRIKE_POSES[z3]] !== undefined && !(typeof NOT_A_SWING !== "undefined" && NOT_A_SWING[id] === STRIKE_POSES[z3])) strikes.push(STRIKE_POSES[z3]);
     strike = strikes[0] || "";
     for (var z4 = 0; z4 < HIT_POSES.length; z4++)
       if (spec.f[HIT_POSES[z4]] !== undefined) { recoil = HIT_POSES[z4]; break; }
@@ -19516,6 +19562,8 @@ var SLEEP_POSES = ["rest", "bask", "hold-warm-ground", "hold-ground", "feed"];
 // head-down over a kill, and a sleeping one must not look as if it were eating (2026-11-19).
 var NO_FEED_SLEEP = { "the-hush": 1 };
 var STRIKE_POSES = ["attack", "bite", "sweep", "breath"];
+// ...but the Stander's leg goes round at everybody at once, and is shown when it does (far-north.ts).
+var NOT_A_SWING = { "the-stander": "sweep" };
 var HIT_POSES = ["hit"];
 // DRAWN WITH NO HIT FRAME, A BLOW SHOWS THIS ONE instead of the idle profile
 // (rome, 2026-11-08: the hill wolf turned to its idle side-on frame every time it

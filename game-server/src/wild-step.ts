@@ -3,6 +3,7 @@ import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
 import { PLACES_DEAD, STAG, type Wild } from "./places-life";
 import { PIG, REIVER, SLOUGH } from "./works-life";
+import { STANDER } from "./far-life";
 import { cap } from "./zone-util";
 import { markArrived, releaseHold } from "./ai";
 import { stepTo } from "./goodleave";
@@ -96,15 +97,15 @@ export function fightIn(z: ZoneDO, room: string, but?: Creature): boolean {
   return z.creaturesInRoom(room).some((c) => c !== but && (!!c.target || !!c.holding)) || people(z, room).some((s) => z.inCombat(s) && s.target !== but?.id);
 }
 /** Told to a room, in one set of words for whoever can see and another for whoever can only hear. */
-export function tellRoom(z: ZoneDO, room: string, seen: string, dark: string, except?: string): void {
-  z.roomFeed(room, (s) => z.litFor(s) ? seen : dark, except, false);
+export function tellRoom(z: ZoneDO, room: string, seen: string, dark: string, except?: string, sound?: string): void {
+  z.roomFeed(room, (s) => z.litFor(s) ? seen : dark, except, false, sound);
 }
 
 // WHO THERE IS OF A KIND. A line of beaters, a gang on a rope and a band of reivers each want
 // to know every beat where the others are, and each used to go through every creature in the
 // world to find out. One pass a second is kept for all of them, and gone over again as soon as
 // the count of the living changes.
-const KEPT = new Set([...PLACES_DEAD, PIG, REIVER, SLOUGH, STAG]);
+const KEPT = new Set([...PLACES_DEAD, PIG, REIVER, SLOUGH, STAG, STANDER]);
 const kept = new WeakMap<ZoneDO, { of: Map<string, Creature>; size: number; at: number; by: Map<string, Creature[]> }>();
 export function kin(z: ZoneDO, ids: string | Iterable<string>): Creature[] {
   const now = Date.now();

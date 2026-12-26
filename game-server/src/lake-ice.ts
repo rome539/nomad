@@ -16,14 +16,17 @@ import { pick } from "./rng";
 import { soak } from "./cough";
 import { arc, feedRooms, over, phase } from "./arcs";
 import { rush } from "./wild-step";
-import { boat, inks } from "./boat";
+import { boat, inks, LOWER } from "./boat";
+import { FAR_ICE } from "./far-ice";
 
 export const SNOW_LIES_MS = 90 * 60_000;     // before there is any ice on it
 export const SKIN_MS = 10 * 60_000;           // from the first skin to a floor
 export const ROTTEN_MS = 10 * 60_000;         // from the last of the snow to open water
 export const STANDS_MS = 7_000;                // how long it takes to give, under somebody it will not hold
 export const UNDER_COST = 0.3;                  // of your whole health, and never the last of it
-const LANDINGS = ["the-north-landing", "the-south-landing", "the-island-landing", "the-bare-rock"];
+const LANDINGS = ["the-north-landing", "the-south-landing", "the-island-landing", "the-bare-rock", "the-walls-end"];
+/** The two boats, which are something to stand in. */
+const boats = (z: ZoneDO): Set<string> => new Set([boat(z).at, boat(z, LOWER).at]);
 const HOLE_MS = 10 * 60_000;
 
 /** There is ice from shore to shore: good, or going. */
@@ -76,9 +79,9 @@ function freezes(z: ZoneDO, now: number): void {
 const bends = new WeakMap<Session, { room: string; at: number }>();
 const holes = new WeakMap<ZoneDO, Map<string, number>>();
 function under(z: ZoneDO, now: number): void {
-  const dry = boat(z).at; // whoever is by the boat has something to stand in
+  const dry = boats(z); // whoever is by the boat has something to stand in
   for (const s of [...z.sessions.values()]) {
-    if (!LAKE_ROOMS.has(s.roomId) || s.roomId === dry || s.hp <= 0 || z.outOfWorld(s) || (!rotten(z) && z.loadOf(s) <= NOISY_LOAD)) { bends.delete(s); continue; }
+    if (!LAKE_ROOMS.has(s.roomId) || dry.has(s.roomId) || s.hp <= 0 || z.outOfWorld(s) || (!rotten(z) && z.loadOf(s) <= NOISY_LOAD)) { bends.delete(s); continue; }
     const b = bends.get(s);
     if (b?.room !== s.roomId) {
       bends.set(s, { room: s.roomId, at: now });
@@ -116,8 +119,8 @@ function through(z: ZoneDO, s: Session, now: number): void {
 }
 /** Open water again. Whoever is still on it is in it; and nothing that cannot swim is left out there. */
 function opens(z: ZoneDO, now: number): void {
-  const dry = boat(z).at;
-  for (const s of [...z.sessions.values()]) if (LAKE_ROOMS.has(s.roomId) && s.roomId !== dry && s.hp > 0 && !z.outOfWorld(s)) through(z, s, now);
+  const dry = boats(z);
+  for (const s of [...z.sessions.values()]) if (LAKE_ROOMS.has(s.roomId) && !dry.has(s.roomId) && s.hp > 0 && !z.outOfWorld(s)) through(z, s, now);
   for (const c of [...z.creatures.values()]) {
     if (!LAKE_ROOMS.has(c.roomId) || SWIMS.has(c.templateId)) continue;
     c.target = null;
@@ -133,6 +136,7 @@ export function lookLines(z: ZoneDO, room: string, now = Date.now()): string[] {
 }
 /** The open water's own words are about a boat. These are the same places, walked over. */
 export const ON_THE_ICE: Record<string, string> = {
+  ...FAR_ICE,
   "the-north-water": "Ice, out past the end of the jetty, grey and thick as a step. Through it the bottom goes down in three, green, then brown, then nothing. From here the shore looks very tidy, like something put out on a shelf.",
   "the-weed-beds": "Long weed is standing up inside the ice, all combed one way, with every bubble that was going up through it stopped where it was. Between the stems there is a dim brown place like the inside of a barn, and you are on its roof.",
   "the-boats-way": "The deep line between the shore and the island. The ice is darker here, a road's width of it, where the boat has gone up and down all year. The island is ahead with its one roof. Something goes by underneath, a good way down, and takes its time.",

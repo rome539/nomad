@@ -1,7 +1,10 @@
 // THE CLOSE LOOKS OF THE SIX PLACES (2026-12-22): one to a room, as everywhere, and the
 // same law as north-looks.ts: only what is already true, nothing to take, no way out
 // named, and the first word of every key is one the room's own words put there.
+import { FAR_COMMON } from "./far-words";
+import { FAR_LOOKS } from "./far-looks";
 export const PLACES_LOOKS: Record<string, Record<string, string>> = {
+  ...FAR_LOOKS, // the lands round the north (far-looks.ts)
   "the-stub-oak": {
     "bark|arms|cut":
       "It is not only smooth, it is dished, at the height of a hip, where horses were brought round close. A little higher is a second worn place, for the riders' hands. The cut the arms grow from was made with one saw and a great deal of patience.",
@@ -1339,6 +1342,7 @@ export const PLACES_LOOKS: Record<string, Record<string, string>> = {
 // What holds anywhere in the forest, by the lake, in the quarry or in the mine, read in
 // place of the north road's own (detail.REGION_FEATURES), which are about open country.
 export const PLACES_COMMON: Record<string, Record<string, string>> = {
+  ...FAR_COMMON, // the lands round the edges (far-words.ts)
   "north-forest": {
     "tree|trees|trunk|trunks|oak|oaks|beech|beeches":
       "Oak and beech, tall and well apart. They were let grow for the look of it, and so that a horse could go between. A good many have been knocked on, all at one height.",

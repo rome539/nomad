@@ -4,6 +4,7 @@
 //
 // It is seen coming, at dusk. If it is morning, or there is nobody left of either band, and no
 // pig went over the wall and no rick was burnt, then every farm pays better for two days.
+import { robber } from "./north-far";
 import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
 import { mintCreature } from "./ai";
@@ -55,7 +56,7 @@ export function tick(z: ZoneDO, now: number): void {
       return;
     case "active": {
       const rick = farms.ricks(z), going = isNight(now) && [0, 1].some((b) => !farms.beaten(z, b));
-      if (going || rick.fire || kin(z, REIVER).some((c) => c.aloft === undefined && !c.wild?.squat)) return; // not while one of them is in it still
+      if (going || rick.fire || kin(z, REIVER).some((c) => c.aloft === undefined && !c.wild?.squat && !robber(c))) return; // not while one of them is in it still
       const lost = farms.carriedOff(z, 0) + farms.carriedOff(z, 1), burnt = rick.left < Number(st.data);
       goes(z);
       st.phase = "aftermath";

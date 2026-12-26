@@ -1,0 +1,258 @@
+# THE THREE LONG WAYS UP to the further north: from the heath, from the valley, from Unthank.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+
+## the-white-sand | attachment
+!existing
+> north the-slipping-sand
+
+## the-east-shoulder | attachment
+!existing
+> north the-upper-shoulder
+
+## the-herb-gate | attachment
+!existing
+> north the-goat-gate
+
+# The Sand Climb
+
+## the-slipping-sand | The Slipping Sand
+The sand goes up at a slant and comes down again with every foot that is put on it. Two steps make one. A line of flat stones has been laid beside the worst part, and the sand has been over them and gone on, and left the tops showing.
+!at -25 -14
+> north the-marram-hold
+> south the-white-sand
+
+## the-marram-hold | The Marram Hold
+Stiff grey grass has got its roots in the slope and holds it, in handfuls. Between the tufts the sand is running still. It makes a thin dry hiss. Someone has pushed whole thorn bushes in, heads down, to give the grass an ally.
+!at -25 -15
+> north the-sand-brow
+> south the-slipping-sand
+
+## the-sand-brow | The Sand Brow
+The top of the sand curls over like a lip, and there is turf on it, hanging by its threads. A person can stand here and see their own footprints all the way up. There is another set, much larger, that begins half way.
+!at -25 -16
+> south the-marram-hold
+> east the-buried-pines
+
+## the-buried-pines | The Buried Pines
+The sand has gone over a row of pines to the shoulders, and they are getting on with it. What look like bushes are the tops of trees. The cones lie in a drift against them, stripped to the core, each stripped by the same neat method.
+!at -24 -16
+> west the-sand-brow
+> east the-fire-black-heath
+
+## the-fire-black-heath | The Fire-Black Heath
+Heather was burnt off here in a broad strip and has come back in small green pins. The black gets on everything. An old cooking pot is sitting in the middle with a hole in the bottom, and a heather plant growing out through the hole.
+!at -23 -16
+> west the-buried-pines
+> east the-lizard-wall
+
+## the-lizard-wall | The Lizard Wall
+One length of dry wall, knee high, that begins and ends for no reason. The stones are loose and full of flat dark gaps. Tails lie about on the top of it, thin as string, dropped by owners who had to choose.
+!at -22 -16
+> north the-rowan-turn
+> west the-fire-black-heath
+
+## the-rowan-turn | The Rowan Turn
+A rowan holds on to a rock at the corner, and the path goes round behind it and turns uphill. A nail has been driven in it, and there are horse shoes on the nail, five, one inside another. None of the horses could have been much of a size.
+!at -22 -17
+> north the-gravel-chute
+> south the-lizard-wall
+
+## the-gravel-chute | The Gravel Chute
+Water made this and feet have kept it. It is a steep gutter of loose stones between banks of heather, and the stones go down past the ankles in company. At the top somebody has laid a branch across to hold on by, worn as smooth as an oar.
+!at -22 -18
+> south the-rowan-turn
+> east the-slate-steps
+
+## the-slate-steps | The Slate Steps
+Broken slates have been stood on edge in the slope for treads. There are forty or so. They ring, each a different note, and a person who came this way often would know who was behind them, and how heavy, and in how much of a hurry.
+!at -21 -18
+> west the-gravel-chute
+> east the-dry-fall
+
+## the-dry-fall | The Dry Fall
+A stream came down over this step of rock once, and has found something else to do. The bowl beneath it is as clean as if it had been scoured. A cup hangs from a wire at the side where the water was, quite rusted through.
+!at -20 -18
+> west the-slate-steps
+> east the-resting-stone
+
+## the-resting-stone | The Resting Stone
+A boulder with a seat worn in it and a ledge behind at the height of a pack, so that the load can be put down without being taken off. Everyone does. The names on it are cut one over another until none of them can be read.
+!at -19 -18
+> west the-dry-fall
+> east the-bilberry-slope
+
+## the-bilberry-slope | The Bilberry Slope
+Bilberry covers the hillside, knee high, wiry, and every bush has been stripped by the handful. The stones among them are stained purple. So are the droppings, and there are a good many of those, of three or four different makes.
+!at -18 -18
+> west the-resting-stone
+> east the-rock-ribs
+
+## the-rock-ribs | The Rock Ribs
+The hill comes through its coat here. Ribs of grey rock show, with a little turf left between them like the stuffing of a chair. The path is only a paleness on the stone. Little heaps have been set along it, three pebbles to each.
+!at -17 -18
+> west the-bilberry-slope
+> east the-echo-cut
+
+## the-echo-cut | The Echo Cut
+The path goes through a notch between two faces of rock. Any noise made in it is given back, late, and a little lower. There is a shelf up on one side with old straw on it, which would be a poor place for keeping a secret.
+!at -16 -18
+> west the-rock-ribs
+> east the-harebell-crag
+
+## the-harebell-crag | The Harebell Crag
+A crag stands up beside the path, not high, but quite straight, and all its broken pieces lie at the bottom. Fox dung has been left on the topmost of them, twisted to a point. Out of a crack higher up leans one harebell.
+!at -15 -18
+> west the-echo-cut
+> east the-fell-edge
+
+## the-fell-edge | The Fell Edge
+The climb is over all at once. The ground goes back flat and stony and pale, with grass in it as thin as an old man's hair, and there is no end to it. The heath is a brown cloth a long way down. A cairn says that this is the place.
+!at -14 -18
+> west the-harebell-crag
+> east the-lying-thorns
+
+# The Valley Climb
+
+## the-upper-shoulder | The Upper Shoulder
+The path leaves the corner stone and goes on up the back of the shoulder, narrower, with a drop on the one hand. The beck can still be heard down there. Some stones have been set along the edge, and one is gone, and the gap has been marked.
+!at 30 -15
+> north the-hand-cut-path
+> south the-east-shoulder
+
+## the-hand-cut-path | The Hand-Cut Path
+It crosses the hillside at a slant, cut in a hand's breadth on the upper side and built up a hand's breadth on the lower. Whoever made it was never going to be thanked. Grass has gone over most, but the feet still find it.
+!at 30 -16
+> north the-juniper-bend
+> south the-upper-shoulder
+
+## the-juniper-bend | The Juniper Bend
+Junipers stand at the bend, dark and close, like a small group that has stopped talking. The berries are blue and taste of medicine. The bark is stripped from the nearest in long threads, and there is a bird's nest made entirely of them.
+!at 30 -17
+> south the-hand-cut-path
+> west the-stream-head
+
+## the-stream-head | The Stream Head
+Water begins here, under a stone, with no more noise than a person drinking. It is the start of the beck. The stone has a face scratched on it, two dots and a line, and there are pins dropped in the first pool, bent, every one.
+!at 29 -17
+> west the-boulder-garden
+> east the-juniper-bend
+
+## the-boulder-garden | The Boulder Garden
+Rocks as big as huts have come down and lodged against one another, and the path finds its way through as it can. Ferns fill all the gaps. There is a dry space beneath the largest, with a floor of twigs and small white bones.
+!at 28 -17
+> north the-steep-turf
+> east the-stream-head
+
+## the-steep-turf | The Steep Turf
+There is nothing for it but the hill. Toe holds have been kicked in the turf, one above another, by so many that they have become a sort of ladder. The grass on each side is as slippery as hair. It is best not to look round.
+!at 28 -18
+> south the-boulder-garden
+> west the-leaning-stone
+
+## the-leaning-stone | The Leaning Stone
+One tall grey stone by the path, leaning out over the valley. It did not grow there. The foot is packed with smaller ones, and has been packed again since. The path goes by it on the upper side, though the lower one is wider.
+!at 27 -18
+> west the-shelf-of-bones
+> east the-steep-turf
+
+## the-shelf-of-bones | The Shelf of Bones
+A ledge runs under a face of rock, and the big birds have used it for dropping things. Hedgehogs and joints of deer lie smashed on the slab below. Some of it is old enough to have moss in the hollows, and some is still pink.
+!at 26 -18
+> north the-second-stone
+> east the-leaning-stone
+
+## the-second-stone | The Second Stone
+Another stone, broader, and set square across the way. The path splits and goes round it on both sides and meets again behind. There is a shallow cup cut in each of its faces. They have been filled with small white pebbles, to the brim.
+!at 26 -19
+> south the-shelf-of-bones
+> west the-bare-neck
+
+## the-bare-neck | The Bare Neck
+The hill narrows to a neck of naked rock with a long fall on each hand. It is wide enough. Nothing lives on it, not a tuft, not a snail. Halfway over, a line has been cut across from edge to edge, as if to say that from here on it is something else.
+!at 25 -19
+> west the-stones-approach
+> east the-second-stone
+
+## the-stones-approach | The Stone's Approach
+The rock widens again to turf, very short, very green, with two rows of low stones going forward through it. They stand in pairs, near enough to touch both. No rabbit has been here. There are no droppings of any kind, nor a feather.
+!at 24 -19
+> west the-avenue
+> east the-bare-neck
+
+# The Goat Road
+
+## the-goat-gate | The Goat Gate
+Behind the physic garden the bank goes up like the side of a house, and there is a hurdle across the foot of the path with a bell on it. The hurdle is to keep goats out of the herbs. It has been eaten along the top, as far as a neck can stretch.
+!at 6 -16
+> south the-herb-gate
+> east the-first-leg
+
+## the-first-leg | The First Leg
+The path sets off along the bank, hardly climbing, in the manner of someone who does not mean to alarm anybody. It is two goats wide. The turf on the upper side has been bitten off to the root, and the lower has not been touched.
+!at 7 -16
+> west the-goat-gate
+> east the-low-bend
+
+## the-low-bend | The Low Bend
+The path turns on itself round a post with a ring in it. The post has been rubbed as thin as a waist by things going by on the inside. The roofs of the town are already below, and somebody's washing, and somebody's dinner, by the smell.
+!at 8 -16
+> north the-built-corner
+> west the-first-leg
+
+## the-built-corner | The Built Corner
+The corner is held up with a wall of dry stone, very well done, with a date on it, and goat droppings along the top like a string of beads. A thorn has been planted at the outer edge for a railing. It has been eaten to a stump.
+!at 8 -17
+> south the-low-bend
+> west the-hurdle-rest
+
+## the-hurdle-rest | The Hurdle Rest
+There is a wide place where goats coming down can be stood aside for goats going up. Hurdles lean on the bank. A slab has been laid over two stones for a seat, and the ground before it is worn by heels, not feet.
+!at 7 -17
+> west the-drip-bend
+> east the-built-corner
+
+## the-drip-bend | The Drip Bend
+Water comes out of the bank at the turn and has been led into half of a hollow log. The log is green, and always full. Hoof marks climb straight up the wall of rock beside it to a ledge no wider than a loaf, and there is a tuft of white hair on the ledge.
+!at 6 -17
+> north the-steep-leg
+> east the-hurdle-rest
+
+## the-steep-leg | The Steep Leg
+The road loses patience and goes up. Bars of wood have been pegged across to stop loads from sliding. In between them the ground is all small sharp prints, thousands, and a groove at each side from the ends of a dragged pole.
+!at 6 -18
+> south the-drip-bend
+> east the-milk-stone
+
+## the-milk-stone | The Milk Stone
+A flat stone at the wayside with four round hollows in the top, for standing the pails in. Milk has been slopped here for longer than anyone could say, and the stone has gone yellow with it, and greasy. A hedgehog knows of the place.
+!at 7 -18
+> west the-steep-leg
+> east the-high-bend
+
+## the-high-bend | The High Bend
+A rock stands out from the hill at the turn like the front of a ship. The path goes round it on a ledge with a chain to hold. All the links of the chain are bright, except for one, low down, that is hung with a baby's sock.
+!at 8 -18
+> north the-gorse-leg
+> west the-milk-stone
+
+## the-gorse-leg | The Gorse Leg
+Gorse lines the upper side, nibbled into round hard cushions, every one with a thorn for each leaf. There is a smell of goat that has settled in for good. A stick has been dropped, with a notch cut for each day of some summer, and seventy notches.
+!at 8 -19
+> south the-high-bend
+> west the-last-pull
+
+## the-last-pull | The Last Pull
+This is the part where nobody speaks. The road goes up between two banks worn deep by it, and all that can be seen is the next few yards. Halfway there is a sort of niche with a stone in it to sit on, and scratched above it, 'nearly'.
+!at 7 -19
+> west the-top-hurdle
+> east the-gorse-leg
+
+## the-top-hurdle | The Top Hurdle
+The bank ends in a lip of turf with a hurdle on it, and the hurdle stands open, tied back. Bells can be heard. The ground beyond is flat and green and trodden, with low grey roofs, and everything on it that has a face has turned to look.
+!at 6 -19
+> north the-trodden-green
+> east the-last-pull

@@ -20,6 +20,7 @@
 import {
   PLACES_GROUND, PLACES_WATER, PLACES_FORAGE, PLACES_LEVELS, PLACES_RUN, PLACES_DRIP, PLACES_CREAK, PLACES_VANTAGE, PLACES_FLOOR,
 } from "./north-places";
+import { FAR_GROUND } from "./north-far"; // the lands round the edges (2026-12-26)
 const ROAD_COUNTRY: Record<string, string[]> = {
   green: [
     "the-dry-verge", "the-trampled-down", "the-dropped-shot", "the-armys-wait", "the-supply-halt",
@@ -137,8 +138,8 @@ const ROAD_COUNTRY: Record<string, string[]> = {
 };
 /** The road's country and the six places off it (north-places.ts), kind by kind. */
 export const NORTH_GROUND: Record<string, string[]> = Object.fromEntries(
-  [...new Set([...Object.keys(ROAD_COUNTRY), ...Object.keys(PLACES_GROUND)])]
-    .map((k) => [k, [...(ROAD_COUNTRY[k] ?? []), ...(PLACES_GROUND[k] ?? [])]]));
+  [...new Set([...Object.keys(ROAD_COUNTRY), ...Object.keys(PLACES_GROUND), ...Object.keys(FAR_GROUND)])]
+    .map((k) => [k, [...(ROAD_COUNTRY[k] ?? []), ...(PLACES_GROUND[k] ?? []), ...(FAR_GROUND[k] ?? [])]]));
 
 // Goodleave has no beast but its rats, and theirs is a short list (north-rats.ts), so nothing
 // settles here by its ground: these are only what each room is.

@@ -1,0 +1,372 @@
+# THE OPEN WATER AND THE LOWER LAKE. Water meets land only at the landings.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+
+## below-the-dam | attachment
+!existing
+> south the-boulder-water
+
+## the-south-landing | attachment
+!existing
+> south the-quay-water
+
+## the-walls-end | attachment
+!existing
+> south the-pastures-drowned-end
+
+## the-dark-water | attachment
+!existing
+> west the-peat-water
+
+## the-drowned-timber | attachment
+!existing
+> west the-snag-water
+> south the-shoal-water
+> east the-turning-water
+
+## the-drop-off | attachment
+!existing
+> north the-pad-water
+
+## the-weed-beds | attachment
+!existing
+> west the-pad-water
+> north the-jettys-reach
+
+## the-rocking-water | attachment
+!existing
+> west the-shoal-water
+> north the-turning-water
+> south the-barrel-water
+
+## the-north-water | attachment
+!existing
+> west the-jettys-reach
+
+## the-deep-hole | attachment
+!existing
+> west the-barrel-water
+
+## the-south-water | attachment
+!existing
+> west the-dams-slack
+> east the-hedge-water
+
+## the-bright-water | attachment
+!existing
+> north the-islands-back
+> east the-pike-water
+
+## the-windy-water | attachment
+!existing
+> west the-islands-back
+> south the-pike-water
+> east the-gatepost-water
+
+## the-still-water | attachment
+!existing
+> north the-shelving-water
+
+## the-cold-water | attachment
+!existing
+> east the-shelving-water
+
+## the-far-water | attachment
+!existing
+> east the-pasture-water
+
+# The Open Water
+
+## the-peat-water | The Peat Water
+The bog leaks into the lake along this side and the water is the brown of a saddle. An oar goes in and is gone at the wrist. Clots of peat float about like small islands, and one has a frog on it, travelling.
+!at 20 -3
+> south the-snag-water
+> east the-dark-water
+
+## the-snag-water | The Snag Water
+Whole trees lie sunk here with one or two fingers above the top. They turn over from time to time, slowly, and come up in a different place. Fishing line is wound round every finger, years of it, with the hooks still on.
+!at 20 -2
+> north the-peat-water
+> east the-drowned-timber
+
+## the-pad-water | The Pad Water
+Lily pads lie edge to edge, so close that the boat has to be pushed through them, and shut behind it like a door. The stems go down out of sight, all at one slant. Something underneath is moving about between them and the pads tip.
+!at 21 -5
+> south the-drop-off
+> east the-weed-beds
+
+## the-jettys-reach | The Jetty's Reach
+The water is flat and green, and holds the point and its cone of stones upside down. A line of cork floats goes across it, each with a mark burnt in. One of them is under, and stays under, and has a steady pull on it.
+!at 22 -6
+> south the-weed-beds
+> east the-north-water
+
+## the-shelving-water | The Shelving Water
+The bottom slants away from the bank in a long slope of small grey stones, neat as a roof. Things have slid down it. There is a cartwheel part of the way, and a trough, and a groove going on past them both.
+!at 25 -5
+> south the-still-water
+> west the-cold-water
+
+## the-pasture-water | The Pasture Water
+The shore is a stone's throw off, low and green, with a wall running down to it. The bed is grass under here. It has gone brown, but it is grass, all combed over, and a gate stands shut in the middle of it.
+!at 26 -3
+> south the-gatepost-water
+> west the-far-water
+
+## the-gatepost-water | The Gatepost Water
+Two stone gateposts stand up out of the lake to the height of a hand. The boat goes between them, since that is where the way was. Rings of rust run down from the hinges, and on top of the left one is a very old nest.
+!at 26 -2
+> north the-pasture-water
+> west the-windy-water
+
+## the-islands-back | The Island's Back
+The island goes straight up out of the water on this side, all rock and ivy, with no place to put a foot. Birds have whitened it. At the water line is a slot in the rock like a letter box, and the lake goes in and out of it with a gulp.
+!at 24 -2
+> south the-bright-water
+> east the-windy-water
+
+## the-turning-water | The Turning Water
+The boat swings here without being asked. A slow wheel of water goes round, twenty paces across, carrying a rim of twigs and froth and one bottle. The bottle has a paper in it. It is always on the other side of the wheel.
+!at 22 -2
+> south the-rocking-water
+> west the-drowned-timber
+
+## the-pike-water | The Pike Water
+A shelf of weed hangs over a drop, and pike lie along the edge of it like knives in a drawer. They do not trouble to move. The biggest has a bright spoon in the corner of its jaw, and has had it long enough for the flesh to grow round.
+!at 25 -1
+> north the-windy-water
+> south the-quiet-reach
+> west the-bright-water
+
+## the-quiet-reach | The Quiet Reach
+A corner of the lake that all the currents miss. Everything lost on it ends up here at last. Feathers, corks, a child's boat with a rag for its sail, an oar, half of another, all lie together and nudge one another with a small wooden noise.
+!at 25 0
+> north the-pike-water
+
+## the-shoal-water | The Shoal Water
+Sand and small stones come up near enough to touch with a hand. The keel says so. Little fish go off in a cloud, all in one piece, and turn, and come back to see what it was.
+!at 21 -1
+> north the-drowned-timber
+> south the-beaver-water
+> east the-rocking-water
+
+## the-beaver-water | The Beaver Water
+Sticks go by, peeled white, every one cut slantwise at both ends. They are all going the same way, toward the dam. A long low ripple crosses in front of the boat with something square and brown at the point of it.
+!at 21 0
+> north the-shoal-water
+> east the-barrel-water
+
+## the-barrel-water | The Barrel Water
+A barrel floats upright, chained to the bottom. It is painted with a white band, and has been kept painted. It marks the edge of the deep, and the chain hangs quite straight down from it, link after link after link.
+!at 22 0
+> north the-rocking-water
+> south the-dams-slack
+> west the-beaver-water
+> east the-deep-hole
+
+## the-dams-slack | The Dam's Slack
+The lake is pushed up against the dam here and has gone dull and thick. A scum of bark lies on it. From the far side of the wall of sticks comes the sound of water getting out, not a great deal, but at a good many places.
+!at 22 1
+> north the-barrel-water
+> east the-south-water
+
+## the-hedge-water | The Hedge Water
+A hedge stands on the lake bed, complete, still holding its twigs out. The boat passes over the top of it with a scratching sound all along the planks. On the one side is what was a road, and on the other a field, and there are fish in both.
+!at 24 1
+> west the-south-water
+
+# The Lower Lake
+
+## the-boulder-water | The Boulder Water
+Below the dam the river spread out over everything it had been carrying. Round boulders stand up through shallow water, bearded with green, and there is just room for a boat to go in and out of them. All of them are scraped, with tar in the scrapes.
+!at 20 2
+> north below-the-dam
+> south the-silt-fan
+
+## the-silt-fan | The Silt Fan
+The bed comes up here in a great smooth fan of silt, pale as flour, spread by the old river when it let go. The oars leave holes in it that smoke. A road's worth of milestones lies in a heap at one edge, with all the numbers on them.
+!at 20 3
+> north the-boulder-water
+> south the-carried-gate
+
+## the-drift-pile | The Drift Pile
+Everything that would float has fetched up on this side and stayed. Trees, doors, hurdles, the roof of a hen house, all jammed together and gone silver. It is as big as a barn and creaks. Willow has rooted along the top.
+!at 19 4
+> south the-root-water
+> east the-carried-gate
+
+## the-carried-gate | The Carried Gate
+A gate lies flat on the bottom, five bars and a latch, a long way from any wall. The latch is shut. An eel has got itself round the middle bar and moves only its head, to keep the boat in view.
+!at 20 4
+> north the-silt-fan
+> south the-sunk-orchard
+> west the-drift-pile
+> east the-red-shallows
+
+## the-red-shallows | The Red Shallows
+The water is thin here, over red clay, and the boat drags a cloud after it as if it had been hurt. There are ruts in the clay. They come up from the deeper part in a pair, and at a certain place one of them stops.
+!at 21 4
+> west the-carried-gate
+> east the-kettle-hole
+
+## the-long-sill | The Long Sill
+A ledge of rock crosses the bed from side to side, and the lake goes over it from a hand deep to no bottom at all. The change can be felt through the planks. Mussels grow along the lip of it, packed like slates.
+!at 22 3
+> south the-kettle-hole
+> east the-quay-water
+
+## the-kettle-hole | The Kettle Hole
+A round hole, blacker than the rest, so exactly round that it might have been drilled. The river did it, with one stone, turning. The stone must still be down there. Bubbles come up from time to time, in threes.
+!at 22 4
+> north the-long-sill
+> south the-gravel-bars
+> west the-red-shallows
+
+## the-quay-water | The Quay Water
+The stone slope of the landing goes on down under the boat, step after step, much further than anybody would need it to. A second row of mooring rings is on the bottom, for some lower lake. An eel lies through one of them.
+!at 23 3
+> north the-south-landing
+> west the-long-sill
+> east the-wall-tops
+
+## the-wall-tops | The Wall Tops
+Field walls run about beneath the water, with their copes a foot down. It is possible to follow the lanes. The boat goes along between two of them, turns at the corner with a bump, and is in someone's yard.
+!at 24 3
+> south the-sunk-yard
+> west the-quay-water
+
+## the-sunk-yard | The Sunk Yard
+Cobbles lie on the bottom, clean, set in a pattern of half circles. A mounting block stands at one side with weed on it like a mat. The pump comes up to within an inch of the top, and has a perch asleep in the spout.
+!at 24 4
+> north the-wall-tops
+
+## the-root-water | The Root Water
+Banks of tree root have been laid bare all along the edge, red and fine as hair, waving in the water. Crayfish live in them by the hundred. There is no landing. The bank above is all overhang, and drops a crumb now and then with a plop.
+!at 19 5
+> north the-drift-pile
+> east the-sunk-orchard
+
+## the-sunk-orchard | The Sunk Orchard
+Apple trees stand on the bottom in rows, black, and pruned by someone who knew how. The rows go away on each side into brown. There are no leaves on them but weed, though weed has done it so well that it takes a moment.
+!at 20 5
+> north the-carried-gate
+> south the-bottle-bank
+> west the-root-water
+
+## the-bottle-bank | The Bottle Bank
+The current dropped its glass here, and laid it out by weight. Bottles lie in a long curve on the sand, green, brown and clear, with their necks all upstream. Small fish live in most of them. A few have grown too large to leave.
+!at 20 6
+> north the-sunk-orchard
+> east the-still-arm
+
+## the-still-arm | The Still Arm
+The lake pushes a narrow arm in between two low banks and there is no movement in it. Duckweed has closed over the top like a lid. The boat cuts a black road through, and the road has healed up again before the end of it is reached.
+!at 21 6
+> south the-reed-end
+> west the-bottle-bank
+> east the-millwheel
+
+## the-gravel-bars | The Gravel Bars
+Bars of gravel lie just under the water, long, with sharp edges, and the boat has to feel for the way between. Some of the stones are bricks, worn as round as loaves. One is not a stone or a brick. It has an ear.
+!at 22 5
+> north the-kettle-hole
+> south the-millwheel
+> east the-heron-post
+
+## the-millwheel | The Millwheel
+A mill wheel lies on its side on the bed, all its paddles on, forty feet from any mill. Weed streams from it. As the boat goes over, the wheel moves a little, a hand's breadth round and a hand's breadth back.
+!at 22 6
+> north the-gravel-bars
+> west the-still-arm
+> east the-long-brown-water
+
+## the-heron-post | The Heron Post
+One gatepost sticks up from the middle of the open water. A heron uses it, and has whitened it from head to foot. There is a bell hung on the other side, the size of an egg, such as is put on something liable to stray.
+!at 23 5
+> south the-long-brown-water
+> west the-gravel-bars
+
+## the-long-brown-water | The Long Brown Water
+Nothing but water, brown and level, with a band of green for an edge. The oars go in and out. After a while it is hard to believe that the boat is moving, and there is a stick floating alongside that agrees.
+!at 23 6
+> north the-heron-post
+> south the-south-shoal
+> west the-millwheel
+> east the-chapel-water
+
+## the-reed-end | The Reed End
+The reeds have closed in on both sides and there is just a lane of water left, with their feathery heads leaning over. It ends in more of them. A nest as big as a wash tub rides at the finish, tied by its corners, going up and down.
+!at 21 7
+> north the-still-arm
+
+## the-south-shoal | The South Shoal
+The lake thins out toward its end over flat wet mud, and there are bird prints on the mud under a foot of water. The oars can stand up by themselves. An old punt lies here on the bottom with a neat square hole cut in it.
+!at 23 7
+> north the-long-brown-water
+> east the-foot-of-the-lake
+
+## the-chapel-water | The Chapel Water
+Four walls, with the roof off, stand on the bottom, and a pointed window at the end of them with nothing in it. The boat can look straight in. There are benches. Fish hang in a row over one of them with every appearance of attention.
+!at 24 6
+> south the-foot-of-the-lake
+> west the-long-brown-water
+> east the-eel-beds
+
+## the-foot-of-the-lake | The Foot of the Lake
+The end of it. The water leans on a long bar of stones that the river piled up there, and goes through between them, and away underground. There is a sucking noise. Small sticks stand on end at the gaps, nodding, waiting to go.
+!at 24 7
+> north the-chapel-water
+> west the-south-shoal
+
+## the-plank-drift | The Plank Drift
+Planks go by, sawn, planed, and with nails in, from something that was a house or a boat. They have been going round this part for a long time. Each has a bald place in the slime where somebody has caught hold of it and let it go.
+!at 25 5
+> south the-eel-beds
+> east the-spoon-springs
+
+## the-eel-beds | The Eel Beds
+The mud is soft and deep and full of round holes, and out of every hole there is a small face. They draw in as the boat comes over, whole streets of them, and come out again when it has gone. Baskets lie among them, long, with their lids off.
+!at 25 6
+> north the-plank-drift
+> west the-chapel-water
+> east the-overhang-water
+
+## the-wall-water | The Wall Water
+The field wall that gave up at the shore did not give up. It goes on down here, green and furry, quite straight, with a stile in it. The stile has been used by something with a belly, and the step is clean.
+!at 26 3
+> south the-trough-water
+> east the-pastures-drowned-end
+
+## the-trough-water | The Trough Water
+A row of stone troughs stands on the lake bed, brim full, which cannot be helped. They are in a line along what was a farm track. The boat's keel has scored the rims of all but the third, which has something lying in it.
+!at 26 4
+> north the-wall-water
+> south the-spoon-springs
+
+## the-spoon-springs | The Spoon Springs
+Springs come up here from beneath the hill, and the lake is as cold as iron and perfectly clear. The bottom is white sand, always boiling, a little, in small round places. A spoon and a ring go up and down in one of them.
+!at 26 5
+> north the-trough-water
+> south the-overhang-water
+> west the-plank-drift
+> east the-sheltered-water
+
+## the-overhang-water | The Overhang Water
+Rock leans out above the water, low, and the boat has to go in under it with heads down. Drips fall from the roof, each on its own spot. There are shelves at the back that are dry, and scales on them, and the end of a fish.
+!at 26 6
+> north the-spoon-springs
+> west the-eel-beds
+
+## the-pastures-drowned-end | The Pasture's Drowned End
+Grass slopes down into the lake, and carries on being a slope. The boat floats over tussocks, thistles, and a scratching post with the hair on it yet. It was a good field. The best of it is always the part that goes under.
+!at 27 3
+> north the-walls-end
+> west the-wall-water
+
+## the-sheltered-water | The Sheltered Water
+The hill comes down close, and the lake lies in under it as in the crook of an arm. A boat has been kept here. There is a ring let into the rock, and the green on the rock has been rubbed off in the shape of a side.
+!at 27 5
+> west the-spoon-springs

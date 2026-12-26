@@ -40,6 +40,8 @@ import * as acts from "./town-acts";
 import { FARM_ROOMS, HOUSES } from "./works-life";
 import { NEW_FOLK, BAKER, LAMPLIGHTER, BOATWOMAN, CATS, CAT_DOING, CAT_COMES, RAW_FISH, LAMP_COURT, BAKEHOUSE, LAMP_LIT, OVEN_LIT } from "./new-folk";
 import type { Cat, CatFrame } from "./new-folk";
+import { HUT_ROOMS, OX_WAY } from "./hill-folk";
+import { FAR_INDOORS } from "./north-far";
 import * as boat from "./boat";
 import * as farms from "./farms";
 import { PLACES_GROUND } from "./north-places";
@@ -252,7 +254,7 @@ export const shut = (z: ZoneDO, now: number): boolean => now < town(z).shutUntil
 export function placeOf(z: ZoneDO, p: Person, now: number): string | null {
   if (now < town(z).shutUntil || !town_.lives(z, p.id)) return null;
   if (steading.burnt(z, p.id)) return isNight(now) ? null : "the-alehouse";
-  if (isNight(now)) return p.night && fullMoonTonight(now) !== "blood" ? p.night : null;
+  if (isNight(now)) return p.night && (HUT_ROOMS.has(p.night) || fullMoonTonight(now) !== "blood") ? p.night : null; // one room to a hut: there is nowhere further in to go
   const out = p.id === "the-wright" ? bridge.calls(z) : null; // she has gone out to the bridge (bridge.ts)
   if (out) return out;
   if (isDusk(now) && p.id === LAMPLIGHTER && town_.lampsOut(z)) return p.home; // there is nobody to light it for
@@ -262,7 +264,7 @@ export function placeOf(z: ZoneDO, p: Person, now: number): string | null {
   const room = p.day[slot % p.day.length];
   return !roofed(room) && events.raining(z, room) ? p.dry : room;
 }
-const ROOFED = new Set(NORTH_GROUND.built);
+const ROOFED = new Set([...NORTH_GROUND.built!, ...FAR_INDOORS]);
 const roofed = (room: string): boolean => ROOFED.has(room);
 /** A cat's day (2026-12-25): it sleeps under the wall, and gets up, and goes and sits about, and sleeps, and goes
  *  after something. No two of them keep time, so they are never all three asleep there together. */
@@ -277,10 +279,11 @@ function dogPlace(d: Dog, now: number): string {
 
 // The wright's way to the bridge and back: the town, the road, and the bridge itself.
 const ISLE = new Set(PLACES_GROUND.island), SHORE = new Set(PLACES_GROUND.lakeside);
+const FIELDS = new Set([...UNTHANK_ROOMS, ...OX_WAY]);
 const TRIP = new Set([...UNTHANK_ROOMS, ...NORTH_GROUND.road, ...BRIDGE_ROOMS]);
 /** One step of the way from `a` to `b`, by the town's own rooms, or by the road if either end is out on it. */
 function stepToward(z: ZoneDO, a: string, b: string): Exit | undefined {
-  const world = z.world!, by = [FARM_ROOMS, ISLE, SHORE, UNTHANK_ROOMS].find((set) => set.has(a) && set.has(b)) ?? TRIP;
+  const world = z.world!, by = [FARM_ROOMS, ISLE, SHORE, UNTHANK_ROOMS, HUT_ROOMS, FIELDS].find((set) => set.has(a) && set.has(b)) ?? TRIP;
   const from = new Map<string, Exit | null>([[a, null]]);
   const queue = [a];
   for (const r of queue) {
@@ -622,7 +625,7 @@ export function roomLines(z: ZoneDO, room: string, now = Date.now()): string[] {
   for (const c of catsIn(z, room, now)) out.push(`${cap(c.name)} is here, ${catWords(c, catDoing(z, c, room, now))}.`);
   if (lampLit(z, room, now)) out.unshift(LAMP_LIT);
   if (room === BAKEHOUSE && lit(z, room, now)) out.unshift(OVEN_LIT);
-  if (isNight(now) && roofed(room) && about(z).some((p) => homeOf(z, p) === room && whereIs(z, p.id, now) === null)) {
+  if (isNight(now) && roofed(room) && !HUT_ROOMS.has(room) && about(z).some((p) => homeOf(z, p) === room && whereIs(z, p.id, now) === null)) {
     out.push(fullMoonTonight(now) === "blood" ? MOON_NIGHT : BARRED_NIGHT);
   }
   const bar = isNight(now) ? town_.barLine(z, room) ?? lamps.barLine(z, room, now) : null;

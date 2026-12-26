@@ -7,6 +7,7 @@
 // its gates behind them. The mound-keepers are older than either town. All of those are
 // dead, and do not feed, and no more does the Chalk Man, who was cut in a hill. Everything
 // else here is alive: the thornback and the long hare too, whatever they look like.
+import { FAR_GROUND } from "./north-far";
 import { PLACES_GROUND } from "./north-places";
 import {
   CANDLE_EATER, DUCK, HEAPER, QUARRYMEN, STRAW_MAN, UNDER_ROWER, WORKS_ALL, WORKS_ALSO_EATS, WORKS_HIT, WORKS_HURT, WORKS_LOOKS, WORKS_MORPHS, WORKS_MOVE,
@@ -38,7 +39,7 @@ const ground = (kind: string): string[] => PLACES_GROUND[kind] ?? [];
 export const FOREST_ROOMS = new Set([...ground("oaks"), ...ground("sett"), ...ground("drive"), ...ground("hive"), ...ground("lodge")]);
 export const DOWN_ROOMS = new Set([...ground("downs"), ...ground("warren"), ...ground("mound"), ...ground("lair")]);
 export const SETT_ROOMS = new Set(ground("sett"));
-export const WARREN_ROOMS = new Set(ground("warren"));
+export const WARREN_ROOMS = new Set([...ground("warren"), ...FAR_GROUND.burrow!]); // and the new lands' burrows (2026-12-26)
 export const LAIR_ROOMS = new Set(ground("lair"));
 /** Water a trail ends at. */
 export const FOREST_WATER = new Set(["the-harts-water", "the-crossing-stones", "the-cold-dip", "the-sunk-stream", "the-alder-pool", "the-deers-drink"]);
@@ -68,8 +69,8 @@ export const PLACES_GROUPS: [string, { min: number; max: number; lone: number; n
   ["rabbit", { min: 2, max: 2, lone: 1, near: 1 }], [CANDLE_EATER, { min: 2, max: 2, lone: 1, near: 1 }], // each to itself
 ];
 export const PLACES_SETTLES: [string, string[]][] = [
-  ["fallow-doe", ["oaks"]], ["red-squirrel", ["oaks"]], [THORNBACK, ["oaks"]], [LONG_HARE, ["oaks"]],
-  ["down-pony", ["downs"]], ["rabbit", ["warren", "burrow"]], ["buzzard", ["downs"]],
+  ["fallow-doe", ["oaks", "park"]], ["red-squirrel", ["oaks"]], [THORNBACK, ["oaks", "furze"]], [LONG_HARE, ["oaks", "fell"]],
+  ["down-pony", ["downs"]], ["rabbit", ["warren", "burrow"]], ["buzzard", ["downs", "park", "beckside"]],
   [DUCK, ["ducks"]], [CANDLE_EATER, ["niches"]],
 ];
 /** The way the Chalk Man goes from his hill to the downs, along the army's track. */

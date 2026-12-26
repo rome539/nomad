@@ -4,6 +4,7 @@
 //              Drop one and the next man carries him off, and that leaves one to fight
 //   straw men  on their poles by day. At night they walk toward people, unless there is a
 //              light on them. There is nothing in one to stick a point in, and all of it burns
+import { robber } from "./north-far";
 import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
 import type { ItemTemplate } from "./world";
@@ -105,7 +106,7 @@ export const carriedOff = (z: ZoneDO, band: number): number => raid(z, band).los
 /** One number to a night: night is the second half of the world's day (zone-util isNight). */
 export const nightOf = (now: number): number => Math.floor(now / DAY_CYCLE_MS);
 const dawnOf = (now: number): number => (nightOf(now) + 1) * DAY_CYCLE_MS;
-export const men = (z: ZoneDO, band = 0): Creature[] => kin(z, REIVER).filter((c) => bandOf(c) === band && !steading.lodged(c)).sort((a, b) => (a.id < b.id ? -1 : 1));
+export const men = (z: ZoneDO, band = 0): Creature[] => kin(z, REIVER).filter((c) => bandOf(c) === band && !steading.lodged(c) && !robber(c)).sort((a, b) => (a.id < b.id ? -1 : 1));
 const out = (c: Creature): boolean => c.aloft === undefined;
 const pigIn = (z: ZoneDO, room: string): Creature | undefined => z.creaturesInRoom(room).find((c) => c.templateId === PIG && c.hp > 0 && !c.target);
 
@@ -306,7 +307,7 @@ export function beat(z: ZoneDO, now: number): void {
   farmWork.beat(z, now);
   steading.beat(z, now);
 }
-export function fell(z: ZoneDO, c: Creature, killer: Session | undefined, now: number): void { if (c.templateId === REIVER) reiverFell(z, c, killer, now); else if (steading.lodged(c)) steading.squatterFell(z, c, killer); }
+export function fell(z: ZoneDO, c: Creature, killer: Session | undefined, now: number): void { if (robber(c)) return; if (c.templateId === REIVER) reiverFell(z, c, killer, now); else if (steading.lodged(c)) steading.squatterFell(z, c, killer); }
 /** Nobody's to hurt. */
 export const spared = (c: Creature): string | null => c.templateId === PIG ? "The pig looks up at you with its whole face. You find you have put your hand down again. It belongs to somebody, and there is not a door in Unthank that would open to you after." : null;
 export const beforeAttack = (z: ZoneDO, c: Creature): boolean => c.templateId === STRAW_MAN && seenByLight(z, c.roomId); // it stands, the way it was told to
@@ -321,6 +322,7 @@ export const posed = (z: ZoneDO, c: Creature): string | null => c.templateId ===
 export function tell(z: ZoneDO, c: Creature): string | null {
   if (c.templateId === STRAW_MAN) return c.target ? null : seenByLight(z, c.roomId) ? "standing with its arms straight out and its head down, quite still" : "standing closer than a scarecrow has any reason to";
   if (steading.lodged(c) && c.templateId === REIVER) return steading.lodgerTell(c);
+  if (robber(c)) return null; // the Walled Hill's own, and on nobody's farm (far-north.ts)
   if (c.templateId === REIVER && !c.target && raid(z, bandOf(c)).road) return "down beside the road, watching it";
   if (c.templateId === REIVER && !c.target) return real(raid(z, bandOf(c))).length ? "bent low, with a pig between him and the next man" : "crouched low, with a finger to his lips";
   return null;

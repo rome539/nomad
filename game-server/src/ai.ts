@@ -8,6 +8,8 @@ import * as lamps from "./goodleave-lamps";
 import * as wildPlaces from "./wild-places";
 import { ALDERMAN } from "./goodleave-life";
 import { GREY_DAM, HUNTSMAN } from "./places-life";
+import * as farNorth from "./far-north";
+import { STANDER } from "./far-life";
 import { FED_APART, WORKS_FEEDS } from "./works-life";
 import { BRIDGE_HOLDER } from "./north-life";
 import { ratHole, ratMeal, ratScraps, ratWays } from "./north-rats";
@@ -1168,7 +1170,7 @@ export async function provokeGrudges(z: ZoneDO, session: Session, ambush: boolea
       const cave = defendsCave(creature);
       if (tollmen.spares(z, creature, session)) continue; // paid at the bridge (tollmen.ts)
       if (ratking.spares(z, creature, session)) continue;
-      const hostile = AGGRESSIVE.has(creature.templateId) || bloodWake || ratking.bold(z, creature) || events.crabMarching(z, creature) || cave; // a crab on the march goes for whoever is in its way
+      const hostile = AGGRESSIVE.has(creature.templateId) || bloodWake || ratking.bold(z, creature) || events.crabMarching(z, creature) || cave || farNorth.onSight(creature); // the robbers on the Walled Hill; a crab on the march goes for whoever is in its way
       // A king with no quarrel with you speaks as you come in (KING_WORDS); the
       // Drowned God speaks in its own pause before it rises (zone.ts).
       if (ambush && !holdsGrudge && !hostile && KING_WORDS[creature.templateId] && creature.templateId !== DROWNED_GOD) {
@@ -3862,7 +3864,7 @@ export function waters(z: ZoneDO, creature: Creature, now: number, span = 0, she
     // 34 tiny ones; at 10 each covers a few hundred rooms, and this runs on the
     // single thread the whole zone shares.
     const near = z.nearby(home, THIRST_RADIUS);
-    const dest = [...WATER_ROOMS].find((r) => z.world!.rooms.has(r) && near.has(r) && r !== creature.refusedWater);
+    const dest = wildPlaces.drinksAt(home, near, WATER_ROOMS, (r) => near.has(r) && z.world!.rooms.has(r) && r !== creature.refusedWater);
     if (!dest) {
       creature.thirstAt = now + randInt(THIRST_MIN_MS, THIRST_MAX_MS);
       return;
@@ -5307,6 +5309,9 @@ export function applyArrivals(z: ZoneDO, now: number, silent: boolean): void {
         z.refreshRoomCtx(roomId);
       } else if (tmpl.id === HUNTSMAN) {
         if (!silent) z.roomFeedBands(new Set(["north"]), "Somebody under the trees tries a horn, twice, to see whether it still blows. It does.", undefined, false, "thud");
+        z.refreshRoomCtx(roomId);
+      } else if (tmpl.id === STANDER) {
+        if (!silent) z.roomFeedBands(new Set(["north"]), "Up on the hill beyond the tarns there are as many stones as there were.", undefined, false);
         z.refreshRoomCtx(roomId);
       } else if (tmpl.id === ALDERMAN) { // told in his own town and nowhere else
         if (!silent) z.roomFeedBands(new Set(["goodleave"]), "Up on the High Floor nailed boots walk out to the middle of the deck and stop, and the lead creaks under them. The town is closed.", undefined, false, "thud");

@@ -8,6 +8,7 @@
 // somewhere else. Hunger moves them too: a group, or a loner, that has been hungry
 // for GROUP_LEAN_MS gives up its ground and picks again. It walks there by the
 // ordinary territory walk; nothing teleports.
+import { landOf } from "./north-far";
 import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
 import { chance, randInt, uuid } from "./rng";
@@ -87,7 +88,7 @@ export function keepsOff(z: ZoneDO, owner: string, other: string): boolean {
 }
 
 /** A home drawn at random across every fit room, each counting for more the more food is in reach of it. */
-export function pickHome(z: ZoneDO, line: string, now: number, leaving?: string, inRegion?: string): string | undefined {
+export function pickHome(z: ZoneDO, line: string, now: number, leaving?: string, inRegion?: string, land = leaving === undefined ? undefined : landOf(leaving)): string | undefined {
   const state = z.groups;
   // A LINE MAY LIVE IN MORE THAN ONE REGION (2026-11-13: the goat and the raven on
   // the road as well as the mountain). The caller says which; with none, the first.
@@ -119,7 +120,10 @@ export function pickHome(z: ZoneDO, line: string, now: number, leaving?: string,
     for (const r of z.nearby(room, TERRITORY_RADIUS).keys()) barred.add(r);
   }
   if (leaving) for (const r of z.nearby(leaving, TERRITORY_RADIUS).keys()) barred.add(r);
-  const all = livingHomes(z, line, region);
+  // THE NORTH IS A GOOD MANY LANDS (2026-12-26): a line of the Fells takes its next home on the
+  // Fells, though the road's heath would do as well (north-far.ts).
+  const fits = livingHomes(z, line, region), own = land === undefined || region !== "north" ? fits : fits.filter((r) => landOf(r) === land);
+  const all = own.length ? own : fits;
   // HERDS KEEP APART (rome, 2026-11-08: every herd of a line ended up packed into
   // two or three homes at the foot). A group's home is drawn at least 4 rooms from
   // every other group of its line, as hunters keep their land, while there is
@@ -166,27 +170,60 @@ function memberCounts(z: ZoneDO): Map<string, number> {
   return counts;
 }
 
+/** How many of a line the spawn rows put in each land of the north: gone through once for as long as the rows are the same. */
+const landRows = new WeakMap<object, Map<string, Map<string, number>>>();
+function rowsByLand(z: ZoneDO, line: string): ReadonlyMap<string, number> {
+  const spawns = z.world!.mobSpawns;
+  let all = landRows.get(spawns);
+  if (!all) {
+    landRows.set(spawns, all = new Map());
+    for (const s of spawns) {
+      if (z.regionOf(s.room_id) !== "north") continue;
+      let of = all.get(s.template_id);
+      if (!of) all.set(s.template_id, of = new Map());
+      const l = landOf(s.room_id);
+      of.set(l, (of.get(l) ?? 0) + 1);
+    }
+  }
+  return all.get(line) ?? new Map();
+}
+
+/** The land of the north a newcomer of this line is for: the one furthest short of what its spawn rows put there. */
+export function shortLand(z: ZoneDO, line: string): string {
+  const rows = rowsByLand(z, line), short = new Map(rows);
+  if (short.size < 2) return short.keys().next().value ?? "";
+  for (const c of z.creatures.values()) {
+    if (c.arc || lineOf(z, c.templateId) !== line) continue;
+    const at = c.home ?? c.roomId;
+    if (z.regionOf(at) === "north") { const l = landOf(at); if (short.has(l)) short.set(l, short.get(l)! - 1); }
+  }
+  let best = "", most = -Infinity;
+  for (const [l, n] of short) { const share = n / rows.get(l)!; if (share > most) { most = share; best = l; } }
+  return best;
+}
+
 /** Decide where a new animal of this line goes: alone, into a group with room, or starting one. */
-export function plan(z: ZoneDO, line: string, now: number, inRegion?: string): Plan | undefined {
+export function plan(z: ZoneDO, line: string, now: number, inRegion?: string, inLand?: string): Plan | undefined {
   const region = inRegion ?? roamsIn(line) ?? "mountain";
+  const land = region === "north" ? inLand ?? shortLand(z, line) : undefined;
   const cfg = groupOf(line, region);
   if (cfg && !chance(cfg.lone)) {
     const counts = memberCounts(z);
     // A herd with one place left takes no more newcomers: the next starts a herd of
     // its own on fresh ground (rome, 2026-11-08). A pack still fills to its size.
     const spare = PREYS_ON.has(line) && !FLOCKS.has(line) ? 0 : 1;
-    const open = Object.entries(z.groups.packs).filter(([id, g]) => g.line === line && groupRegion(g) === region && (counts.get(id) ?? 0) < g.size - spare);
+    const open = Object.entries(z.groups.packs).filter(([id, g]) => g.line === line && groupRegion(g) === region && (land === undefined || landOf(g.home) === land) && (counts.get(id) ?? 0) < g.size - spare);
     if (open.length) {
       const [id, g] = open[randInt(0, open.length - 1)];
       return { home: g.home, group: id };
     }
-    const home = pickHome(z, line, now, undefined, region);
+    const home = pickHome(z, line, now, undefined, region, land);
     if (!home) return undefined;
     const id = uuid();
     z.groups.packs[id] = { line, region, home, size: randInt(cfg.min, cfg.max), peak: 0 };
     return { home, group: id };
   }
-  const home = pickHome(z, line, now, undefined, region);
+  const home = pickHome(z, line, now, undefined, region, land);
   return home ? { home, lone: cfg ? true : undefined } : undefined;
 }
 
@@ -253,7 +290,8 @@ export function tick(z: ZoneDO, now: number): void {
   // Animals alive from before there were groups take their place one at a time,
   // so the mountain does not get up and walk all at once.
   if (undecided) {
-    const p = plan(z, lineOf(z, undecided.templateId), now, z.regionOf(undecided.home ?? undecided.roomId));
+    const at = undecided.home ?? undecided.roomId;
+    const p = plan(z, lineOf(z, undecided.templateId), now, z.regionOf(at), landOf(at));
     if (p) join(undecided, p);
   }
 }
@@ -356,7 +394,7 @@ export async function holdGround(
   rival.huntFor = undefined;
   if (onGround && (rival.drivenOff = (rival.drivenOff ?? 0) + 1) >= GROUND_DRIVEN_LEAVES) {
     rival.drivenOff = undefined;
-    const home = pickHome(z, lineOf(z, rival.templateId), now, group!.home, z.regionOf(rival.home ?? rival.roomId));
+    const home = pickHome(z, lineOf(z, rival.templateId), now, group!.home, z.regionOf(rival.home ?? rival.roomId), landOf(rival.home ?? rival.roomId));
     if (home) { rehome(z, rival, home); beasts.note(z, "moved", now); }
   }
   await flee(rival);
@@ -553,7 +591,7 @@ async function driveOffLand(
   const livesHere = !!rival.home && z.withinRadius(rival.home, holder.home!, TERRITORY_RADIUS);
   if (livesHere && (rival.drivenOff = (rival.drivenOff ?? 0) + 1) >= GROUND_DRIVEN_LEAVES) {
     rival.drivenOff = undefined;
-    const home = pickHome(z, lineOf(z, rival.templateId), now, holder.home, z.regionOf(rival.home ?? rival.roomId));
+    const home = pickHome(z, lineOf(z, rival.templateId), now, holder.home, z.regionOf(rival.home ?? rival.roomId), landOf(rival.home ?? rival.roomId));
     if (home) { rehome(z, rival, home); beasts.note(z, "moved", now); }
   }
   await flee(rival);

@@ -135,6 +135,7 @@ import * as tollmen from "./tollmen";
 import * as goodleave from "./goodleave";
 import * as lamps from "./goodleave-lamps";
 import { groundNow, groundTurn } from "./ground-now";
+import { STANDER } from "./far-life";
 import * as wildPlaces from "./wild-places";
 import * as notBone from "./not-bone";
 import { LAKE_ROOMS } from "./works-life";
@@ -8114,6 +8115,8 @@ export class ZoneDO implements DurableObject {
         this.roomFeedBands(MOUNTAIN_HEARD_BANDS, `High up, something stops — a sound the mountain has always made ends, and the quiet that comes after it is a different quiet: ${tmpl.name} has fallen.`, undefined, false);
       } else if (creature.templateId === HUNTSMAN) {
         this.roomFeedBands(new Set(["north"]), `Away under the trees a horn starts, and stops in the middle: ${tmpl.name} has fallen.`, undefined, false, "fall");
+      } else if (creature.templateId === STANDER) {
+        this.roomFeedBands(new Set(["north"]), `Something very tall comes down, a long way off over the fells, and takes its time about it: ${tmpl.name} has fallen.`, undefined, false, "fall");
       } else if (band === "north") {
         this.roomFeedBands(new Set(["north"]), `Down at the river somebody shouts, and then nobody does: ${tmpl.name} has fallen.`, undefined, false, "fall");
       } else if (band === "goodleave") {

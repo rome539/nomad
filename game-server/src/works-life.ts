@@ -6,6 +6,8 @@
 // The quarrymen were down the hole on the day Goodleave tied its gates, and went on working.
 // They are dead, and so is the straw a sort of dead. The reivers are living men.
 import { LAKE_WATER, PLACES_GROUND, QUARRY_MINE } from "./north-places";
+import { MOSS_MUD } from "./north-far";
+import { FAR_HIT, FAR_HURT, FAR_LOOKS, FAR_MOVE, FAR_NEW, FAR_PRINTS, FAR_STILL, FAR_VITALS, FAR_WITNESSED } from "./far-life"; // the lands round the edges
 
 const ground = (kind: string): string[] => PLACES_GROUND[kind] ?? [];
 export const FARM_ROOMS = new Set([...ground("field"), ...ground("farm")]);
@@ -13,9 +15,10 @@ export const LAKE_ROOMS = new Set(LAKE_WATER);
 /** All of the lake's country, water, shore and island. */
 export const LAKE_COUNTRY = new Set([...LAKE_WATER, ...ground("island"), ...ground("lakeside"), ...ground("wet"), ...ground("water"),
   "the-east-shore", "the-low-pasture", "the-ponies-drinking-place", "the-wet-hoofprints", "the-walls-end"]);
-/** Where the farmers, the boat-keeper and the islander live. Nothing wild walks in, not even
+/** Where the farmers, the boat-keeper, the islander and the goat people live. Nothing wild walks in, not even
  *  starving, and no walk is planned through them (unthank.wildWays, routes.ts). 2026-12-24. */
-export const HOUSES = new Set(["northfold-house", "nettle-house", "southfold-house", "endacre-house", "the-boat-keepers-house", "the-island-house"]);
+export const HOUSES = new Set(["northfold-house", "nettle-house", "southfold-house", "endacre-house", "the-boat-keepers-house", "the-island-house",
+  "inside-the-cheese-hut", "inside-the-middle-hut", "inside-the-far-hut"]); // the goat people's, 2026-12-26
 export const QUARRY_ROOMS = new Set([...ground("crag"), ...ground("quarry"), ...QUARRY_MINE]);
 
 export const PIG = "farm-pig", REIVER = "reiver", STRAW_MAN = "straw-man";
@@ -27,9 +30,9 @@ export const HAULERS = ["hauler", "head-hauler"], BENCH_MAN = "bench-man", QUARR
 export const QUARRYMEN = [...HAULERS, BENCH_MAN, QUARRY_MASTER];
 /** Animals as animals are: they sleep, and keep away from a flame. */
 export const WORKS_ANIMALS = [PIG, DUCK];
-export const WORKS_ALL = [...WORKS_ANIMALS, SLOUGH, CANDLE_EATER, HEAPER, UNDER_ROWER, WET_PONY, REIVER, STRAW_MAN, ...QUARRYMEN];
+export const WORKS_ALL = [...WORKS_ANIMALS, SLOUGH, CANDLE_EATER, HEAPER, UNDER_ROWER, WET_PONY, REIVER, STRAW_MAN, ...QUARRYMEN, ...FAR_NEW];
 /** Once in a long while, on nothing, or on somebody else's pig: not by anything the world counts. */
-export const FED_APART = [WET_PONY, REIVER];
+export const FED_APART = [WET_PONY, REIVER, ...FAR_NEW];
 /** What a slough takes from the mud, whole (slough.ts). It is on nobody's list of hunters: it does not go after
  *  anything, so none of what a hunter does (stalking, chasing, coming at a camp) is for it. */
 export const SLOUGH_EATS = new Set([DUCK, "water-vole", "rat", "fleet-rat", "otter", "grey-heron", "bittern", "oystercatcher"]);
@@ -54,10 +57,13 @@ export const STIES = ["the-north-sty", "nettle-sty", "southfold-sty", "endacre-s
 export const RICK_YARD = "the-rick-yard";
 export const FARM_DOORS = ["the-track-gate", "the-drove-stile"];
 /** Ground soft enough to lie in, by the rooms' own words. */
-export const MUD = new Set(["the-soft-flats", "the-reeded-bay", "the-mud-flats", "the-moss-shore", "the-flat-shore", "the-low-shore", "the-duck-bay", "the-wet-meadow"]);
+export const MUD = new Set(["the-soft-flats", "the-reeded-bay", "the-mud-flats", "the-moss-shore", "the-flat-shore", "the-low-shore", "the-duck-bay", "the-wet-meadow",
+  ...MOSS_MUD]); // ...and off the planks of the moss (2026-12-26)
 /** ...and where in it the eyes are, when it is not plain mud. */
 export const MUD_LIES: Record<string, string> = {
   "the-reeded-bay": "In the mud under the reeds", "the-moss-shore": "Out in the wet moss", "the-low-shore": "In one of the round holes full of water",
+  "the-green-lawn": "In the middle of the lawn, where the green is thinnest,", "the-slough-hole": "In the cream-coloured mud of the wallow", "the-rushes": "In the wet between two clumps of rushes",
+  "the-sunk-cart": "Close by the wheel, in the moss,", "the-dark-seep": "In the black water",
   "the-duck-bay": "In the paddled mud at the edge", "the-wet-meadow": "Down in the wet, between two hummocks,",
 };
 export const DUCK_PLACES = ["the-duck-bay", "the-weed-beds", "the-lily-water", "the-lee-water", "the-reeded-bay", "the-low-shore"];
@@ -84,6 +90,7 @@ export const WORKS_ALSO_EATS: Record<string, string[]> = {
 const all = <T>(ids: string[], v: T): Record<string, T> => Object.fromEntries(ids.map((id) => [id, v]));
 
 export const WORKS_MOVE: Record<string, string> = {
+  ...FAR_MOVE,
   [PIG]: "Trotters go {dir} at a busy little run, with grunting.",
   [REIVER]: "Somebody runs {dir}, bent over, in rag boots.",
   [STRAW_MAN]: "Something rustles {dir}, a step at a time, like a mattress being dragged.",
@@ -98,6 +105,7 @@ export const WORKS_MOVE: Record<string, string> = {
   [QUARRY_MASTER]: "An iron bar taps the wall {dir}, and stops, and taps.",
 };
 export const WORKS_STILL: Record<string, string> = {
+  ...FAR_STILL,
   [PIG]: "a long contented grunt, with a question at the end of it",
   [REIVER]: "a man breathing through his mouth, so as to be quiet",
   [STRAW_MAN]: "straw settling, though nothing has leaned on it",
@@ -117,6 +125,7 @@ export const WORKS_REST: Record<string, string> = {
   [CANDLE_EATER]: "curled up on the rock with its big hands folded over its nose",
 };
 export const WORKS_PRINTS: Record<string, string> = {
+  ...FAR_PRINTS,
   [PIG]: "short cloven prints, all over one another, and every one of them deep",
   [REIVER]: "a man's feet, soft at the edges, as if they had been wrapped",
   [STRAW_MAN]: "no feet at all, only two scraped lines with bits of straw in them",
@@ -131,6 +140,7 @@ export const WORKS_PRINTS: Record<string, string> = {
   [QUARRY_MASTER]: "square-toed boots, white with dust, each exactly a yard from the last",
 };
 export const WORKS_HURT: Record<string, { out: string; in_: string }> = {
+  ...FAR_HURT,
   [PIG]: { out: "goes {dir} at a scream.", in_: "comes in squealing, sees you, and is pleased." },
   [DUCK]: { out: "goes off the water {dir}, low, with its feet running.", in_: "comes in on its heels and skids." },
   [SLOUGH]: { out: "heaves itself off {dir} on its belly.", in_: "comes in on its belly, pushing the mud in front of it." },
@@ -138,6 +148,7 @@ export const WORKS_HURT: Record<string, { out: string; in_: string }> = {
   [REIVER]: { out: "breaks off and runs {dir}, bent double.", in_: "comes in at a run and ducks down." },
 };
 export const WORKS_HIT: Record<string, string[]> = {
+  ...FAR_HIT,
   [PIG]: ["butts you behind the knee"],
   [REIVER]: ["cuts at you with a short bent blade", "swings the knotted end of the rope into you", "gets his shoulder under your ribs and shoves"],
   [STRAW_MAN]: ["puts both arms round you, and there is a hay-fork somewhere in there", "drags a sleeve full of thorn across you", "falls on you, and it weighs a great deal more than straw"],
@@ -151,6 +162,7 @@ export const WORKS_HIT: Record<string, string[]> = {
   [QUARRY_MASTER]: ["brings the iron bar round flat, at the height he has measured", "drives the end of the bar into you as if he were starting a hole", "sets you against the wall with one hand and hits what sticks out", "strikes once, and you hear the place ring"],
 };
 export const WORKS_VITALS: Record<string, string[]> = {
+  ...FAR_VITALS,
   [REIVER]: ["gets the rope over your head and puts his knee in your back"],
   [STRAW_MAN]: ["holds you in against its coat until you have breathed in all the chaff there is"],
   [SLOUGH]: ["swallows, and there is no more of you than a boot"],
@@ -163,6 +175,7 @@ export const WORKS_VITALS: Record<string, string[]> = {
   [QUARRY_MASTER]: ["finds the seam in you with his thumb, and strikes there"],
 };
 export const WORKS_WITNESSED: Record<string, string[]> = {
+  ...FAR_WITNESSED,
   [PIG]: ["The pig puts its nose in your hand, finds nothing in it, and gives you time to think again.", "The pig scratches its side on a post, slowly, up and down, with its eyes shut."],
   [REIVER]: ["The reiver holds a wet finger up to see where the smoke would go."],
   [STRAW_MAN]: ["A handful of straw works its way out of the straw man's cuff, and falls."],
@@ -188,6 +201,7 @@ export const WORKS_MORPHS: Record<string, string[]> = {
 
 // ---- a close look --------------------------------------------------------------------------------
 export const WORKS_LOOKS: Record<string, string> = {
+  ...FAR_LOOKS,
   [PIG]: "The notch in the ear is one of four, and every child in Unthank can read them. It has been scratched behind that ear so regularly that it holds its head ready. Nobody up here would hurt it, and you find that you would not know how to begin.",
   [REIVER]: "He has a wife, or somebody, who sews: the patches are small and square. What he has not got is a pig. There will be two more like him close by, and the one to look at first is whichever of them is carrying fire. If he falls the others will not leave him lying here.",
   [STRAW_MAN]: "It was made to keep things off a field by standing still, and it was put up by people who wanted it to look alive. There is no one thing in it to stick a point into. It does not like to be looked at with a light: it stands, then, the way it was told to. And it is made of straw.",

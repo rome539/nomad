@@ -1,9 +1,12 @@
+import { FAR_LANDS, OPEN_WATER } from "./north-far";
 // THE NAMES OF THE NORTH'S PLACES ON THE MAP (2026-12-25). The whole country wore
 // one name, THE NORTH ROAD, so coming in close told you nothing of the town, the
 // forest or the lake. Caption only, joined into zone-data.HAMLET_CAPTIONS: no
 // sound, no weather and no animal reads this. The road itself is in none of
 // these and keeps the country's name. A test checks every room exists.
+const { openwater: _same, ...FAR } = FAR_LANDS; // the open water is the lake
 export const NORTH_CAPTION_ROOMS: Record<string, string[]> = {
+  ...FAR, // the lands round the edges, each under its own name (2026-12-26)
   unthank: [
     "the-church-walk",
     "the-west-street", "unthank-pound", "the-shut-shops", "the-town-green", "unthank-gatehouse", "the-drove-corner",
@@ -35,7 +38,7 @@ export const NORTH_CAPTION_ROOMS: Record<string, string[]> = {
   lingheath: [
     "the-ling-edge", "the-burnt-ling", "the-honey-stand", "the-heath-hollow", "the-turf-seat", "the-white-sand",
     "the-birch-scrub", "the-dry-pan", "the-heath-pool", "the-heath-foot",
-    "the-ling-trod", "the-cone-ground",
+    "the-ling-trod", "the-cone-ground", "the-broom-house",
   ],
   highdowns: [
     "the-north-slope", "the-old-mound", "the-downs-top", "the-sky-edge", "the-downs-pond", "the-cut-figure",
@@ -97,7 +100,7 @@ export const NORTH_CAPTION_ROOMS: Record<string, string[]> = {
     "the-white-shingle", "the-heaped-dam", "the-deep-hole", "the-bare-rock", "the-duck-bay", "below-the-dam",
     "the-sunken-path", "the-south-water", "the-boat-ribs", "the-felled-willows", "the-mud-flats", "the-old-causeway",
     "the-south-landing", "the-bell-post", "the-low-pasture", "the-wet-meadow", "the-walls-end",
-    "the-boat-hard",
+    "the-boat-hard", "the-carriage-house", ...OPEN_WATER,
   ],
   pastures: [
     "the-herds-way", "the-worn-step", "the-hill-pasture", "the-pasture-wall", "the-wall-stile", "the-bare-shoulder",

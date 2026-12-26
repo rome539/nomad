@@ -19,7 +19,7 @@ export const OPEN_MS = 20 * 60_000;       // and there is a good deal of night l
 const STEP_MS = 7_000;
 const LOOKS_MS = 8_000, TURNS_MS = 16_000;  // stand among them this long, and then this long
 export const open = (z: ZoneDO): boolean => phase(z, "moundsopen") === "active";
-const keepers = (z: ZoneDO): Creature[] => kin(z, KEEPER).filter((c) => !!c.home);
+const keepers = (z: ZoneDO): Creature[] => kin(z, KEEPER).filter((c) => !!c.home && DOWN_ROOMS.has(c.home)); // and not the Standing Stones' own
 const noticed = new WeakMap<ZoneDO, string>(); // who they have turned round to look at
 
 export function tick(z: ZoneDO, now: number): void {

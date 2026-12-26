@@ -1,0 +1,515 @@
+# THE GREY FELLS AND THE BIRCH WOOD.
+#
+# The plan is new-countries-plan.md at the repo root. Exits are written by a
+# generator from the map, so every door agrees with its square.
+
+!region north
+
+## the-downs-top | attachment
+!existing
+> north the-downs-last-turf
+
+## the-wind-corner | attachment
+!existing
+> north the-lee-rock
+
+# The Grey Fells
+
+## the-downs-last-turf | The Downs' Last Turf
+The chalk gives out here, and the good turf with it. Grey rock comes up through the grass like something surfacing. A line of stakes was set along the join once, by whoever owned the grass, and they are all lying down now, pointing the same way.
+!at -10 -15
+> north the-limestone-stair
+> south the-downs-top
+
+## the-lee-rock | The Lee Rock
+Beyond the corner is a rock the size of a barn, and behind it is a space where a candle would burn. Every traveller has used it. So have foxes and a number of hares, though not together, and the droppings of each are set neatly on the other's.
+!at -5 -15
+> north the-corner-crag
+> south the-wind-corner
+
+## the-farthest-cairn | The Farthest Cairn
+A cairn stands on the last of the high ground, taller than a person, built with care. There is nothing beyond it but more of the same, going down, and going grey. A hole has been left in the side, and there is a pair of spectacles in it.
+!at -13 -21
+> south the-bog-cotton-dip
+> east the-clint-field
+
+## the-clint-field | The Clint Field
+Flat grey pavement, cut up by deep cracks into blocks like loaves. A whole garden grows down in the cracks, fern and lily and little ash trees that have never once put their heads out. It has to be crossed by looking at each step.
+!at -12 -21
+> south the-split-pavement
+> west the-farthest-cairn
+> east the-threaded-scree
+
+## the-threaded-scree | The Threaded Scree
+The hill has shed a slope of broken stone, and it lies at the steepest slant that stone will lie at. One pebble sets off a hundred. A line goes across the middle, as thin as a thread, where the hares have found a way that does not move.
+!at -11 -21
+> south the-buzzard-crag
+> west the-clint-field
+
+## the-table-rock | The Table Rock
+One slab on four small stones. Ice set it there, or a very determined person. A grown man could lie down on it, and by the scratches many have. Under the slab it is dry, with a nest of grass, and the grass is still turned to fit.
+!at -9 -21
+> south the-middle-fell
+> east the-bleached-ledges
+
+## the-bleached-ledges | The Bleached Ledges
+Long low steps of white rock with a grass path along each, like the seats round a stage. There is nothing on the stage. A great many small bones are scattered on the front row, and the pellets they came in.
+!at -8 -21
+> south the-whin-sill
+> west the-table-rock
+> east the-hare-flat
+
+## the-hare-flat | The Hare Flat
+Flat ground, stony, and grey, with grey tufts on it. One tuft has eyes. It stays exactly as it was until it is looked at, and then there is only a hollow, warm, and a drumming that goes off across the fell.
+!at -7 -21
+> north the-ash-tree-cliff
+> south the-rock-basin
+> west the-bleached-ledges
+> east the-scraped-boulder
+
+## the-scraped-boulder | The Scraped Boulder
+Boulders lie about in hundreds, and all of them are furred over in grey and yellow and a sort of sour green. It comes off on the hands. One has had a square patch scraped bare, and the lichen has been a century about closing it, and has a thumb's width to go.
+!at -6 -21
+> south the-fox-rocks
+> west the-hare-flat
+
+## the-ash-tree-cliff | The Ash Tree Cliff
+The fell stops. There is a lip of turf, and after that a good deal of air, with the backs of birds in it. The rock goes down in columns. Halfway, on a ledge, is a stout ash tree, and in the ash tree is a hat.
+!at -7 -22
+> south the-hare-flat
+
+## the-bog-cotton-dip | The Bog Cotton Dip
+Wet gathers in a dip among the rocks, and there is a small black pool with white tufts round it. It is the only soft thing for a long way. The prints at the edge are of everything that lives here, all polite, all at different places.
+!at -13 -20
+> north the-farthest-cairn
+> east the-split-pavement
+
+## the-split-pavement | The Split Pavement
+The bare rock has opened in one long crack, too wide to step and too deep to see down. A slab has been dragged over it for a bridge. There is a cold breath from below. Pebbles have been lined up on the slab, for dropping, and counting.
+!at -12 -20
+> north the-clint-field
+> west the-bog-cotton-dip
+> east the-buzzard-crag
+
+## the-buzzard-crag | The Buzzard Crag
+A stump of rock with a flat top, and a heap of sticks on the top as wide as a cart. The stone beneath is painted white. Rabbits' feet lie all about, and the leg of a small deer, with the hoof still on.
+!at -11 -20
+> north the-threaded-scree
+> south the-pebble-fish
+> west the-split-pavement
+
+## the-middle-fell | The Middle Fell
+It looks the same from here in all directions, and the paths have given up. There is a stone with an arrow cut into it. Some later person has cut a second arrow, and some person after that has cut a question mark.
+!at -9 -20
+> north the-table-rock
+> south the-windbreak
+> east the-whin-sill
+
+## the-whin-sill | The Whin Sill
+A dark band of harder rock runs across the fell like a kerb. On the one side the grass is thin and on the other it is thinner. The path has worn a notch in it a hand deep, which must have taken a great deal of time and boots.
+!at -8 -20
+> north the-bleached-ledges
+> south the-thin-grass
+> west the-middle-fell
+> east the-rock-basin
+
+## the-rock-basin | The Rock Basin
+A basin in the rock with water in it, clear, and nothing living there but one long-legged fly. It is no deeper than a plate. Hares have worn a ring round it. The ring is broken at one side, where a larger animal has always come in.
+!at -7 -20
+> north the-hare-flat
+> west the-whin-sill
+> east the-fox-rocks
+
+## the-fox-rocks | The Fox Rocks
+Slabs have fallen together to make a warren of gaps, and each gap has a well-worn sill. A pheasant's wing is sticking out of one like an umbrella out of a stand. The smell is very strong. There is a ball of chewed leather, well loved.
+!at -6 -20
+> north the-scraped-boulder
+> west the-rock-basin
+> east the-woods-grey-edge
+
+## the-pebble-fish | The Pebble Fish
+A shallow mere lies on the rock with no way in and no way out. The edge of it is a white line. Pebbles have been laid beneath in the shape of a fish, longer than a man, and the shape can only be made out from one side.
+!at -11 -19
+> north the-buzzard-crag
+> south the-sleepers
+> east the-bare-mile
+
+## the-bare-mile | The Bare Mile
+Rock and grass and rock. Whatever is out there can be seen for a mile, and has seen. There is a comfort in it. The path is a string of pale scuffs, and beside it are the marks of a second person, who had a stick, and leaned on it more and more.
+!at -10 -19
+> south the-fell-crossroads
+> west the-pebble-fish
+> east the-windbreak
+
+## the-windbreak | The Windbreak
+A curved wall, chest high, open on one side, just the size for a person and a dog. There are several like it over the fell, all facing different ways, and the trick is to pick the right one. This has a good deep bed of heather in it.
+!at -9 -19
+> north the-middle-fell
+> south the-gryke-garden
+> west the-bare-mile
+> east the-thin-grass
+
+## the-thin-grass | The Thin Grass
+The grass grows in single blades here, with a clear space round each. Something has come along and eaten every third one. There is a flat rock with a scatter of hare droppings and a flint knife, so small that it must have been made for show.
+!at -8 -19
+> north the-whin-sill
+> west the-windbreak
+
+## the-lying-thorns | The Lying Thorns
+The first of the fell to look out over the heath, with a long brow of rock like a forehead. Small twisted thorns have got a footing in the cracks. All of them grow lying down. A person who lies down beside them soon sees why.
+!at -13 -18
+> south the-overhung-ledge
+> west the-fell-edge
+> east the-turf-stripes
+
+## the-turf-stripes | The Turf Stripes
+The grass has arranged itself in stripes, a yard of green, a yard of stone, all the way across the slope and as straight as ploughing. No one did it. There is a path that runs along one of the green ones, for as long as it suits.
+!at -12 -18
+> west the-lying-thorns
+> east the-sleepers
+
+## the-sleepers | The Sleepers
+Four long humps lie side by side in the grass with a stone at the head of each. The stones have no names. Someone comes by, for the turf has been clipped, and there is a clay pipe on the end one, laid across, and it has been filled.
+!at -11 -18
+> north the-pebble-fish
+> south the-stone-rings
+> west the-turf-stripes
+> east the-fell-crossroads
+
+## the-fell-crossroads | The Fell Crossroads
+Two faint tracks cross on a bald patch. One goes between the downs and the north, and one between the sand and the birches. A post stood here. The hole is still very sharp and square, and holds water, and a beetle going round.
+!at -10 -18
+> north the-bare-mile
+> south the-slab-path
+> west the-sleepers
+> east the-gryke-garden
+
+## the-gryke-garden | The Gryke Garden
+The cracks in the pavement are deep and narrow and full of green. Hands have gone down them after the ferns, and come back with them. In one there is a glove, just out of reach. In another there is another, for the same hand.
+!at -9 -18
+> north the-windbreak
+> south the-mossy-cleft
+> west the-fell-crossroads
+
+## the-overhung-ledge | The Overhung Ledge
+A roof of rock juts over a strip of dry earth, with a wall of loose stones begun along the front of it. The start of a good place. There are the black marks of a fire on the ceiling, and a handprint in the black, with all of its fingers spread.
+!at -13 -17
+> north the-lying-thorns
+
+## the-stone-rings | The Stone Rings
+Circles of stones, one inside another, lie flat in the turf like the rings on a pond. The ground has done it by itself, by heaving. Even so there is something put in the middle of the best one, a white quartz lump, rubbed clean.
+!at -11 -17
+> north the-sleepers
+> south the-grit-slope
+> east the-slab-path
+
+## the-slab-path | The Slab Path
+Slabs have been laid end to end over a soft stretch, and they rock. Each has its own note. Under the fifth is a toad of great age, and it does not move over for anyone.
+!at -10 -17
+> north the-fell-crossroads
+> south the-limestone-stair
+> west the-stone-rings
+> east the-mossy-cleft
+
+## the-mossy-cleft | The Mossy Cleft
+A cleft goes down between two walls of rock into a green gloom, all moss, dripping. It is ten steps deep. The floor is soft, and has been scratched up into a kind of couch. Bits of eggshell are pressed into the moss, blue and brown.
+!at -9 -17
+> north the-gryke-garden
+> west the-slab-path
+> east the-long-boulder
+
+## the-long-boulder | The Long Boulder
+A boulder as long as a boat, lying keel upward. One side is worn and shining from the backs of animals. The other has a row of small square holes cut in it, a hand apart, with a wedge of rotten wood in the last, and has not split.
+!at -8 -17
+> south the-ringing-rock
+> west the-mossy-cleft
+> east the-curlew-ground
+
+## the-curlew-ground | The Curlew Ground
+Rough grass with wet places in it, and a long bubbling call that goes over and does not seem to come from anywhere. The eggs, when there are eggs, look like stones. There are stones that look like eggs. Two are in a nest, being sat on.
+!at -7 -17
+> west the-long-boulder
+> east the-pale-stones
+
+## the-pale-stones | The Pale Stones
+White boulders lie scattered over the grass, clean as if they had been washed that minute. From a distance they look like goats lying down. From near by too, for a moment. One has had eyes chipped into it, by some person of the same mind.
+!at -6 -17
+> west the-curlew-ground
+> east the-birch-side
+
+## the-birch-side | The Birch Side
+The first birches have come out from the wood on to the stones and stopped there, no higher than a knee, though they are thick in the trunk and very old. The bark has been taken off round the foot of each by hares, as high as a hare can reach.
+!at -5 -17
+> south the-corner-crag
+> west the-pale-stones
+> east the-hinds-bed
+
+## the-hare-gap | The Hare Gap
+Two rocks lean together with a gap beneath, and all of the runs from the fell come down to it. It is the only easy way through. That is known to everyone. Red hairs are on the rock on either side, where someone sits.
+!at -12 -16
+> east the-grit-slope
+
+## the-grit-slope | The Grit Slope
+The rock has rotted to coarse yellow grit and lies on the slope in drifts. It takes a print beautifully. There is hare, and stoat, and buzzard with both wings spread, and hare again as far as that, and then no hare.
+!at -11 -16
+> north the-stone-rings
+> west the-hare-gap
+> east the-limestone-stair
+
+## the-limestone-stair | The Limestone Stair
+The rock goes up in broad low steps, each with a lip of turf, as though to the door of some great house. The house is more fell. On the seventh step is the print of a shell, as large as a plate, that has been there since before there were steps.
+!at -10 -16
+> north the-slab-path
+> south the-downs-last-turf
+> west the-grit-slope
+
+## the-ringing-rock | The Ringing Rock
+One dark block among all the grey ones, pocked over with small round dents. It rings like an anvil when it is hit. A stone is kept on the top of it for the purpose. It can be heard on the downs, and there are some that will come to it.
+!at -8 -16
+> north the-long-boulder
+
+## the-corner-crag | The Corner Crag
+The fell comes down to the downs here in a crag as high as three men. Ivy has gone up one side of it, with a trunk like a leg. There is a scrape at the bottom, packed hard, and scraps of feather, and one bright brass button.
+!at -5 -16
+> north the-birch-side
+> south the-lee-rock
+
+## the-bent-birches | The Bent Birches
+Birches stand here in ones and twos, all leaning, their tops brushing the stone. Where they touch it they have rubbed it smooth. Lichen hangs from the twigs in grey beards. Between two of them somebody has woven a seat, and it still holds.
+!at -5 -19
+> north the-woods-grey-edge
+> east the-rock-birches
+
+# The Birch Wood
+
+## the-woods-grey-edge | The Wood's Grey Edge
+Rock and roots have come to terms, and the birches begin. They are thin, white, and a good way apart. Leaves make a small dry noise overhead. The path goes in without any ceremony, by a trunk with a claw mark down it from top to bottom.
+!at -5 -20
+> south the-bent-birches
+> west the-fox-rocks
+> east the-bowing-ferns
+
+## the-white-stand | The White Stand
+Nothing but birches, all of an age and all of a width, so that a person walking has the feeling that it is the trees that go by. Black marks on the bark look like eyes. Some of them have been given eyebrows with a burnt stick.
+!at -4 -22
+> south the-lynx-log
+> east the-pine-crown
+
+## the-pine-crown | The Pine Crown
+Seven tall pines stand together on a rise, red in the trunk, with the birches keeping back from them. The needles have made a floor as soft as a bed. High up is a platform of sticks. Fish bones have dropped from it, and the nearest fish is an hour off.
+!at -3 -22
+> south the-peeled-birches
+> west the-white-stand
+
+## the-quiet-end | The Quiet End
+The wood stops going anywhere. It is all moss, over the ground and the stones and the logs, so that everything has the same soft edge. Sounds do not travel. A person hears their own blood, and a beetle, several trees away.
+!at -1 -22
+> south the-root-lane
+> east the-beard-lichens
+
+## the-beard-lichens | The Beard Lichens
+Grey lichen hangs from each branch in hanks as long as an arm. It would do for stuffing a pillow, and has done, for there is a bald tree, with a sack left at its foot. Deer have pulled off all that was within reach, and stood up for more.
+!at 0 -22
+> south the-split-boulder-birch
+> west the-quiet-end
+
+## the-lynx-log | The Lynx Log
+A big fallen trunk, with the bark worn away along the top in one place, where something lies. It has a very good view of the deer path. The wood is pricked all over with claws. A tuft of black hair, straight and stiff, is stuck in a crack.
+!at -4 -21
+> north the-white-stand
+> south the-bowing-ferns
+> east the-peeled-birches
+
+## the-peeled-birches | The Peeled Birches
+Squares of bark have been taken off, as neat as pages, for making boats and boxes and letters. It was done well, and the trees have not minded. The older squares have healed over black. On one a few words have been written, and have stretched past reading.
+!at -3 -21
+> north the-pine-crown
+> west the-lynx-log
+> east the-mushroom-rings
+
+## the-mushroom-rings | The Mushroom Rings
+Toadstools stand about in circles, red with white crumbs on, exactly as in pictures. No beast has touched any. There is a trail of slime right through the best of them, and a very large slug at the end of it, not feeling well.
+!at -2 -21
+> south the-calving-lawn
+> west the-peeled-birches
+> east the-root-lane
+
+## the-root-lane | The Root Lane
+The path has worn down between its banks until the roots stick out on each side like rafters. Little chambers have been dug in beneath them. Most have a leaf pulled over the door. In the soft floor are the slots of a hind, and behind, a smaller set, dancing about.
+!at -1 -21
+> north the-quiet-end
+> south the-ant-city
+> west the-mushroom-rings
+> east the-split-boulder-birch
+
+## the-split-boulder-birch | The Split Boulder Birch
+A birch seed got into a crack in a rock, and has been opening it ever since. The two halves lie well apart now, with the trunk between them. It is not a big tree. Coins have been pushed into the cleft on both sides, and it has begun to swallow them.
+!at 0 -21
+> north the-beard-lichens
+> south the-heart-of-the-birches
+> west the-root-lane
+
+## the-goat-fence | The Goat Fence
+A fence of birch poles shuts off the wood from the huts. It has been mended in every part, always from the one side. Behind it no leaf grows below the height of a goat on its hind legs. There is hair in the gap at the bottom, white, and a bell.
+!at 2 -21
+> south the-cut-clearing
+> east the-billy-pen
+
+## the-bowing-ferns | The Bowing Ferns
+Ferns stand waist high under the white trunks, all bowing outward from their middles. They hide the ground completely. The path must be felt for. Something small goes away through them without any sound, and can be followed for some time by the tips.
+!at -4 -20
+> north the-lynx-log
+> south the-rock-birches
+> west the-woods-grey-edge
+
+## the-calving-lawn | The Calving Lawn
+The trees stand back round a patch of fine grass that has been cropped as short as moss. Hinds bring their calves here. There are pressed places all round the edge, large and small in pairs, and the droppings are in the middle, for manners.
+!at -2 -20
+> north the-mushroom-rings
+> south the-slots
+> east the-ant-city
+
+## the-ant-city | The Ant City
+A mound of pine needles, taller than a man's belt, that seethes. Roads run out from it across the floor of the wood, bare and clean, going to certain trees and nowhere else. A stick has been put in it. It has been carried off, bit by bit, as far as the bark.
+!at -1 -20
+> north the-root-lane
+> south the-fallen-pine
+> west the-calving-lawn
+> east the-heart-of-the-birches
+
+## the-heart-of-the-birches | The Heart of the Birches
+The trunks go off in every direction, white, white, white, and then only paleness. There is a stump here, broad, with a hundred and forty rings and an axe left in it. The axe has a birch bark grip, sewn on. It comes out with a sigh.
+!at 0 -20
+> north the-split-boulder-birch
+> south the-whispering-stand
+> west the-ant-city
+> east the-low-branches
+
+## the-low-branches | The Low Branches
+The birches were bent when they were small, and have grown along the ground and up. It is all arches. They were bent by hand, to mark a way, and the way goes under them. It is a bit low for the people there are now.
+!at 1 -20
+> west the-heart-of-the-birches
+> east the-cut-clearing
+
+## the-cut-clearing | The Cut Clearing
+An acre of stumps, cleanly cut, with the trunks laid up in a stack at the side and the brushwood in another. Each stump has a fresh whip or two growing out of it. A tally is chalked on the end of the stack, with half of it smeared by a sleeve.
+!at 2 -20
+> north the-goat-fence
+> west the-low-branches
+
+## the-rock-birches | The Rock Birches
+Boulders lie about under the trees in green coats. A birch has sat down on one of them with a root on each side, like a rider. In the space beneath are hazel nuts, hundreds, put away by a party who has forgotten all about it.
+!at -4 -19
+> north the-bowing-ferns
+> west the-bent-birches
+> east the-woodpeckers-tree
+
+## the-woodpeckers-tree | The Woodpecker's Tree
+A dead pine, drilled from top to bottom until there is more hole than tree. The chips lie round it in a skirt. Each hole has had some later tenant. The lowest has a mouse in it, a middle one bees, and from the topmost a pair of round eyes looks out.
+!at -3 -19
+> south the-bark-pit
+> west the-rock-birches
+> east the-slots
+
+## the-slots | The Slots
+Mud, for a few yards, where a trickle crosses, and it has kept a record of everyone. Red deer, roe deer, marten, a barefooted child or something like one. And a round pad, wide as a saucer, with no claws to it, on top of all the others.
+!at -2 -19
+> north the-calving-lawn
+> west the-woodpeckers-tree
+> east the-fallen-pine
+
+## the-fallen-pine | The Fallen Pine
+A pine lies across the path with its plate of roots standing up on edge, higher than a door. There is a pit where it stood, half full of leaves. The path has gone round both ends, and there are two paths now, and some rivalry.
+!at -1 -19
+> north the-ant-city
+> west the-slots
+> east the-whispering-stand
+
+## the-whispering-stand | The Whispering Stand
+The leaves here are never quite still, even when they are, and it sounds as though there were people in the next room. Benches have been made from split logs, in a square, facing in. The moss on them is thick, except in four places.
+!at 0 -19
+> north the-heart-of-the-birches
+> south the-brown-stream
+> west the-fallen-pine
+
+## the-bark-pit | The Bark Pit
+A square pit with a wooden lining, where hides were laid with birch bark to make leather. It still has a foot of black in it. The smell has never gone, though the tanner has. A frame leans on a tree with one skin stretched on it, gone to parchment.
+!at -3 -18
+> north the-woodpeckers-tree
+
+## the-brown-stream | The Brown Stream
+A stream goes across the path in no depth at all, the colour of tea, over a bed of gold sand. The sand has been washed by someone with a pan. There is the pan, with nothing in it, thrown rather than put down.
+!at 0 -18
+> north the-whispering-stand
+> south the-timber-slide
+> east the-sap-trees
+
+## the-sap-trees | The Sap Trees
+Little spouts of elder have been let into the trunks at knee height, with a bowl hung under each. The bowls are of bark. Sap has run over and dried in a glaze, and it is full of ants, all of them very happy and quite unable to leave.
+!at 1 -18
+> south the-thrush-stone
+> west the-brown-stream
+
+## the-hinds-bed | The Hind's Bed
+A thicket of young pine, planted by nobody, so close that it can only be got into from beneath. In the middle is a bed of needles pressed to a long oval. A sound of breathing would not carry two yards here. Whoever made it sleeps with their back to the fell.
+!at -4 -17
+> west the-birch-side
+
+## the-bilberry-floor | The Bilberry Floor
+Bilberries grow all over the floor of the wood and up on to the stumps. The way through has a purple stain along it. A basket hangs on a branch, small, half full, and the fruit in it has shrunk to seeds.
+!at -2 -17
+> east the-stags-rub
+
+## the-stags-rub | The Stag's Rub
+Young pines have been thrashed to rags by a pair of antlers. The bark hangs down in ribbons and the sap has run. It was done from a standing start, by the hooves, and at some height. The next tree on has not been touched yet, and is trembling a bit.
+!at -1 -17
+> south the-lower-birches
+> west the-bilberry-floor
+> east the-timber-slide
+
+## the-timber-slide | The Timber Slide
+A trough has been worn straight down the hill by dragging trunks. The bottom of it is polished clay. It goes toward the town and stops short at the top of the steep, where there are the marks of a great deal of discussion and a broken block.
+!at 0 -17
+> north the-brown-stream
+> south the-elbow-birches
+> west the-stags-rub
+> east the-thrush-stone
+
+## the-thrush-stone | The Thrush Stone
+A flat stone with a ring of smashed snails about it, thousands deep, striped yellow and brown. It has been in use a long time. The stone has a hollow in it. Up in the birch above a thrush says something twice, and waits, and says it twice.
+!at 1 -17
+> north the-sap-trees
+> south the-leaf-drift
+> west the-timber-slide
+
+## the-lower-birches | The Lower Birches
+The trees come to the brow of the hill and look over. They are shorter here, and stouter, with moss on one side. A swing has been hung from a bough and the bough has since gone up in the world, and the seat hangs well out of anybody's reach.
+!at -1 -16
+> north the-stags-rub
+> east the-elbow-birches
+
+## the-elbow-birches | The Elbow Birches
+The hill is steep, and the birches grow straight out of it and turn upward, each with an elbow. A person can go along by holding on to one after another. The elbows are all shiny. It is a wonder how many have been this way.
+!at 0 -16
+> north the-timber-slide
+> west the-lower-birches
+> east the-leaf-drift
+
+## the-leaf-drift | The Leaf Drift
+All of the leaves off the hill end up here. They lie to the thigh in a hollow, yellow over brown over black, and have to be waded. Down at the bottom they are warm. Something has a tunnel in them that opens at both ends.
+!at 1 -16
+> north the-thrush-stone
+> west the-elbow-birches
+> east the-bracket-tree
+
+## the-bracket-tree | The Bracket Tree
+One huge dead birch, standing up from habit, with fungus growing out of it in shelves as big as stools. They go all the way round like a stair. A piece has been cut from the lowest with a saw, for carrying fire in, and there is a scorch mark on the bark.
+!at 2 -16
+> west the-leaf-drift
+> east the-grown-over-gate
+
+## the-grown-over-gate | The Grown-Over Gate
+There is a gateway in a bank, with birches in it. The trees have come up as thick as teeth in the one place where there was a way through. They are twenty years old at most. The bank on both sides has quite old trees, and no way.
+!at 3 -16
+> west the-bracket-tree
+> east the-old-hut-green
