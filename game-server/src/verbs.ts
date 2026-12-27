@@ -915,7 +915,7 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   }
 
   const bodies = house ? null : goodleave.lookBodies(z, session, arg); // Goodleave's dead, and who lies among them
-  if (bodies) return z.send(session, bodies, "lore");
+  if (bodies) { z.send(session, bodies, "lore"); return z.sendCtx(session); } // one found lying among them can be struck: its button now
   const sign = house || blind ? null : wildPlaces.look(z, session, arg); // the stag's signs, a squirrel's store (wild-places.ts)
   if (sign) return z.send(session, sign, "lore");
 
@@ -2867,7 +2867,7 @@ export async function cmdRemove(z: ZoneDO, session: Session, arg: string): Promi
 
 export function itemLine(z: ZoneDO, c: CarriedItem, holder?: Session, counts?: Map<string, string>): string {
   const t = z.world!.itemTemplates.get(c.itemId);
-  let s = `  ${z.gearName(c.itemId, z.displayName(c))}${counts?.get(c.rowId) ?? ""} [${t?.rarity ?? "?"}]${z.itemStat(t)}`;
+  let s = `  ${z.gearName(c.itemId, z.displayName(c))}${counts?.get(c.rowId) ?? ""} [${t?.rarity ?? "?"}]${z.heldStat(c)}`; // every trait together, its rolls too
   const tags: string[] = [];
   if (t?.slot && SLOT_WORD[t.slot]) tags.push(SLOT_WORD[t.slot]);   // what it IS, first - the pack window says the same
   if (c.equipped) tags.push(t?.slot === "weapon" ? "wielded" : "worn");
@@ -2888,14 +2888,6 @@ export function itemLine(z: ZoneDO, c: CarriedItem, holder?: Session, counts?: M
   // list isn't cluttered with "— fresh" on every ration.
   if (c.itemId === DEEP_HEART) tags.push(heartWord(c.acquiredAt));
   else if (t?.edible && !FOOD_KEEPS.has(c.itemId)) { const w = foodWord(c.acquiredAt, c.itemId); if (w) tags.push(w); }
-  // WHAT IT ROLLED, SAID OUT LOUD (rome, 2026-08-13: he had never knowingly seen
-  // a rolled trait). The roll has only ever surfaced as an ADJECTIVE folded into
-  // the name — "a muffled scavenger's coat" — which asks a player to know the
-  // plain name well enough to spot a word that was not there before, and which
-  // shows the FIRST tag only, so a second one was invisible outside `look`.
-  // Naming them here costs one tag and makes the whole lottery legible: the
-  // flaws especially, which a player has every right to see before they carry it.
-  for (const tag of c.rolledMap?.keys() ?? []) tags.push(tag);
   // A lantern put away in a keeping still says its fat, as the window does
   // (rome, 2026-10-31); one in hand says it below with its light word.
   if (!holder && isLantern(c.itemId)) tags.push(light.wellCount(c.fuel ?? 0, c.itemId));

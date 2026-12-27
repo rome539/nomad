@@ -264,8 +264,7 @@ export function sendCtx(z: ZoneDO, session: Session): void {
   suggest.push(...wildPlaces.chips(z, session)); // the boat, a burning rick, chalk in your eyes (wild-places.ts)
   if (!fighting) suggest.push(...drover.chips(z, session)); // the old drover's tune (drover.ts)
   for (const d of goodleave.tiedWays(z, session.roomId)) suggest.push(`cut ${d}`); // goodleave.ts
-  const lain = goodleave.bodiesHere(z, session);
-  if (lain.any) suggest.push(lain.found ? "attack body" : "look bodies");
+  if (goodleave.foundLying(z, session)) suggest.push("attack body"); // one you found yourself: that some of them get up is never offered
   for (const creature of z.creaturesInRoom(session.roomId)) {
     // Torchlight reveals a waiting lurker — so it also gets its attack chip.
     // GLINTING gear does the same by daylight (2026-08-20): the polish leaves

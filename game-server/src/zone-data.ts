@@ -10413,12 +10413,12 @@ export const NORTH_RULES: [string, RegExp][] = [
 export const GOODLEAVE_RULES: [string, RegExp][] = [
   ["goodleave-gate", /^the-(town-gate|gate-passage|porters-arch|crouching-arch|inner-gate|winch-room)$/],
   ["goodleave-street", /^the-(high-street|tanners-turn|shuttered-row|market-foot|market-stair|lamp-brackets|chained-shop|squeezed-shops|ladder-turn|blind-end|coopers-door|crooked-stair|coopers-row|lanes-meeting|wall-lane|pinch-lane|leaning-fronts|corded-doors|dripping-arch|short-steps|north-passage|wall-corner|back-stair)$/],
-  ["goodleave-house", /^the-(ladder-window|poors-row|wash-house|tanners-hole|hide-room|bakers-oven|flour-room|wall-houses|long-room|sleepers-row|weavers-room|broken-loom|bricked-window|corner-tower|guard-room|arrow-slits)$/],
+  ["goodleave-house", /^the-(ladder-window|poors-row|wash-house|tanners-hole|hide-room|bakers-oven|flour-room|wall-houses|long-room|sleepers-row|weavers-room|broken-loom|bricked-window|corner-tower|guard-room|arrow-slits|belfry-hatch)$/],
   ["goodleave-market", /^the-(north-stalls|stairhead|charter-stone|corn-side|market-cross|weighing-beam|loft-stair|butter-side|empty-stalls|arcade|notice-wall|coopers-stair)$/],
   ["goodleave-church", /^the-(church-door|nave|ringers-arch|ringers-stair|vestry)$/],
-  ["goodleave-bell", /^the-(great-bell|tower-ladder|belfry-hatch)$/],
+  ["goodleave-bell", /^the-(great-bell)$/],
   ["goodleave-lock-up", /^the-(gaolers-loft|lock-up)$/],
-  ["goodleave-loft", /^the-(roof-stair|crossed-beams|pigeon-loft|drying-loft|loft-head|low-rafters|plank-walk|store-loft|loft-door|grain-store|far-grain|thatch-space|belfry-step|lead-valley|chimney-stacks|cold-flue|swallows-loft|attic-beds|rope-loft|slipped-tiles|deck-ladder|skylight|knocked-through-wall|hoist-walk|sack-loft|hoist-beam|long-drop|hoist-door)$/],
+  ["goodleave-loft", /^the-(tower-ladder|roof-stair|crossed-beams|pigeon-loft|drying-loft|loft-head|low-rafters|plank-walk|store-loft|loft-door|grain-store|far-grain|thatch-space|belfry-step|lead-valley|chimney-stacks|cold-flue|swallows-loft|attic-beds|rope-loft|slipped-tiles|deck-ladder|skylight|knocked-through-wall|hoist-walk|sack-loft|hoist-beam|long-drop|hoist-door)$/],
   ["goodleave-chair", /^the-(aldermans-chair)$/],
   ["goodleave-deck", /^(the-(west-beacon|cracked-lead|lock-up-hatch|flagstaff|long-view-north|roof-stairhead|cold-chimneys|north-walk|rain-butts|road-side|west-walk|aldermans-table|town-chest|east-walk|downs-side|gallery-rail|south-walk|burnt-signals|south-corner|loose-boards|old-banner|rook-stacks|deck-stairhead)|unthank-side)$/],
 ];
@@ -12966,6 +12966,12 @@ export const TRAIT_DOES: Record<string, string> = {
   brittle: "wears fast", cumbersome: "heavier to carry",
   pitted: "the damp eats it", sodden: "cold ruins your rest",
 };
+// What itemStat has already said of a make's own traits (zone.ts heldStat adds the rest):
+// "piercing" is only the flag of the pierce class.
+export const STAT_SAYS = new Set(["reach", "pierce", "piercing", "two-handed", "wall", "padded", "wardhide", "mailward", "staunched", "hooded",
+  "quiet", "slick", "strapped", "thorns", "riposte", "mancatcher"]);
+// ...and the words it uses for the ones it does not call by their tag.
+export const STAT_WORD: Record<string, string> = { padded: "wards stun", wardhide: "wards wounds", mailward: "wards bleeds", strapped: "strapped-down" };
 // Traits whose number is the point: show it even when it is 1, because "pierce"
 // beside "ignores that much armour" names no amount at all. Every other trait
 // carries 1 as a plain flag and reads as a word.

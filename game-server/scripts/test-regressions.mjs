@@ -982,6 +982,10 @@ try {
       for (const f of readdirSync(new URL('../migrations/', import.meta.url)).filter((f) => f.endsWith('.sql')).sort()) bossDb.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
       const walls = bossDb.prepare('SELECT id FROM mob_templates WHERE is_boss = 1').all().map((b) => b.id).filter((id) => !BIG_VITALS[id]);
       assert.deepEqual(walls, ['drowned-god'], 'a boss with no lucky blow of its own can never be ended by one');
+      // the rooms on top of the walls are drawn over the fortress, not hard up against Goodleave (454)
+      const sq = (id) => { const s = bossDb.prepare('SELECT map_x x, map_y y, map_z z FROM rooms WHERE id = ?').get(id); return [s.x, s.y, s.z]; };
+      assert.deepEqual([sq('the-broken-battlement'), sq('the-wall-breach')], [[2, 6, 1], [2, 6, 0]], 'the battlement is over the breach it climbs down to');
+      assert.equal(bossDb.prepare("SELECT count(*) n FROM rooms a JOIN rooms b ON b.region = 'goodleave' AND b.map_z = a.map_z AND abs(a.map_x - b.map_x) < 5 AND abs(a.map_y - b.map_y) < 5 WHERE a.id IN ('the-wall-walk','the-watch-turret','the-bell-cote','the-broken-battlement','the-leaning-spire','the-rotted-scaffold','the-weepers-crown')").get().n, 0);
       bossDb.close();
     }
     assert.equal(rolls('drowned-god', spear, 20000) + rolls('drowned-god', blade, 20000) + rolls('drowned-god', maul, 20000), 0);
@@ -2449,7 +2453,7 @@ try {
     const T = { 'hooded-lantern': { id: 'hooded-lantern', name: 'a hooded lantern', rarity: 'common', slot: '' },
                 'torch': { id: 'torch', name: 'a pitch-soaked torch', rarity: 'common', slot: '' } };
     const z = { world: { itemTemplates: new Map(Object.entries(T)) },
-      gearName: (id, n) => n, displayName: (c) => T[c.itemId].name, itemStat: () => '', conditionWord: () => '', carriesLight: () => false,
+      gearName: (id, n) => n, displayName: (c) => T[c.itemId].name, itemStat: () => '', heldStat: () => '', conditionWord: () => '', carriesLight: () => false,
       stackable: (id) => id === 'torch', isGear: () => false, isKey: () => false, isTrophy: () => false };
     const lantern = { rowId: 'L1', itemId: 'hooded-lantern', serial: null, condition: 100 };
     const torches = [{ rowId: 'T1', itemId: 'torch', serial: null }, { rowId: 'T2', itemId: 'torch', serial: null }];
@@ -3512,10 +3516,24 @@ try {
       assert.ok(!/bilberr/i.test(body), r + ' names no other berry');
     }
   });
-  check('the hill wolf faces you when hit, not its idle profile', () => {
+  check('a creature struck or stunned holds the pose it fights in, never its idle (2026-12-27)', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
-    assert.match(pub, /var HIT_AS = \{ "hill-wolf": "alert", "thornback": "bristle" \};/, 'the wolf is hit in its front-facing frame');
-    assert.ok(pub.includes('if (recoil === "idle" && typeof HIT_AS !== "undefined" && HIT_AS[id] && spec.f[HIT_AS[id]] !== undefined) recoil = HIT_AS[id];'), 'and the paint uses it');
+    // the page's own picking of frames, run for every creature drawn
+    const from = pub.indexOf('    for (var z4 = 0; z4 < HIT_POSES.length'), to = pub.indexOf('    // THE POSE IT EATS IN', from);
+    assert.ok(from > 0 && to > from);
+    const list = (n) => pub.match(new RegExp('^var ' + n + ' = [\\[{][^;]*;', 'm'))[0];
+    const pick = new Function('id', 'spec', ['HIT_POSES', 'HIT_AS', 'WATCH_AS', 'WATCH_POSES'].map(list).join('\n')
+      + '\nvar recoil = "";\n' + pub.slice(from, to) + '\nreturn { recoil: recoil, watch: watch };');
+    let alert = 0;
+    for (const m of pub.matchAll(/^ *"([\w-]+)": *\{ n: \d+, aspect: [\d.]+, f: (\{.*?\}) \}/gm)) {
+      const f = JSON.parse(m[2]), got = pick(m[1], { f });
+      assert.equal(got.recoil, m[1] === 'thornback' ? 'bristle' : f.hit !== undefined ? 'hit' : got.watch, m[1]);
+      if (f.alert !== undefined && m[1] !== 'thornback') { assert.equal(got.recoil, 'alert', m[1]); alert++; }
+    }
+    assert.ok(alert > 150, 'found ' + alert);
+    for (const at of ['a.phase === "hit"', 'a.state === "reel" || a.state === "downed"']) {
+      const i = pub.indexOf('} else if (' + at + ') {'); assert.ok(i > 0 && /name = a\.recoil;/.test(pub.slice(i, i + 200)), at);
+    }
   });
   check('a kill goes down where it stands, and its body stays there until more come in', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
@@ -21334,7 +21352,9 @@ try {
         assert.ok(at, id + ' on ' + g); own.add(at); made(plates.get(at), scenes.get(at), id);
       }
     assert.ok(own.size > 25, String(own.size));
-    assert.ok(own.has('goodleave-bell')); for (const r of ['the-north-sty', 'nettle-sty', 'southfold-sty', 'endacre-sty']) assert.equal(stems.get(r), 'farm-sty', r + ' is a sty, not the barn');
+    assert.ok(own.has('goodleave-bell')); // one bell, and one room with it in the picture
+    for (const [id, g] of [['the-great-bell', 'goodleave-bell'], ['the-tower-ladder', 'goodleave-loft'], ['the-belfry-hatch', 'goodleave-house']]) assert.equal(terrainOf(id, '', 'goodleave'), g, id);
+    for (const r of ['the-north-sty', 'nettle-sty', 'southfold-sty', 'endacre-sty']) assert.equal(stems.get(r), 'farm-sty', r + ' is a sty, not the barn');
     for (const g of ['lake-shore', 'lake-landing', 'lake-water', 'lake-island', 'bare-rock']) made(plates.get(g + '-frozen'), scenes.get(g + '-frozen'), g);
     made(plates.get('mended-bridge'), scenes.get('mended-bridge'), 'the bridge');
     const dry = new RegExp(pub.match(/fxMist = !!\(t\.length && !\/(.+?)\/\.test\(name\)\);/)[1]);
@@ -21777,6 +21797,61 @@ try {
     const i = zd.indexOf('export const INDOOR_ROOMS'), indoor = new Set([...zd.slice(i, zd.indexOf(']);', i)).matchAll(/"([a-z-]+)"/g)].map((m) => m[1]));
     const norths = readdirSync(new URL('../regions', import.meta.url)).filter((f) => /^(the-)?north-/.test(f)).flatMap((f) => [...readFileSync(new URL('../regions/' + f, import.meta.url), 'utf8').matchAll(/^## ([a-z-]+) \|/gm)].map((m) => m[1]));
     for (const id of norths) if (indoor.has(id) && !shut.has(id)) assert.ok(say('dawn', id) === '', id + ' is dark in the words at dawn and light in the picture');
+  });
+
+  await checkAsync("a held piece says every trait in one place, its rolls and a legendary's own with the rest (2026-12-27)", async () => {
+    const at = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+    const T = (o) => ({ dmg: 0, speed: 1, sweep: 1, bleed: 0, stun: 0, block: 0, armor: 2, weight: 1, traits: '', slot: 'cloak', ...o,
+      traitMap: new Map((o.traits ?? '').split(',').filter(Boolean).map((k) => [k, 1])) });
+    const z = Object.create(ZoneDO.prototype);
+    z.world = { itemTemplates: new Map([['wrap', T({ id: 'wrap', weight: 2, traits: 'staunched,hooded' })], ['tread', T({ id: 'tread', traits: 'sig-silent' })],
+      ['hat', T({ id: 'hat', traits: 'sig-one-at-a-time' })], ['torch', T({ id: 'torch', armor: 0, weight: 0, slot: '' })]]) };
+    const say = (itemId, ...rolls) => z.heldStat({ itemId, rolledMap: new Map(rolls.map((r) => [r, 1])) });
+    assert.equal(say('wrap', 'quiet'), ' (2 armor, 2 kg, staunched, hooded, quiet)');
+    assert.equal(say('tread', 'balanced'), ' (2 armor, 1 kg, silent, balanced)');
+    assert.equal(say('hat'), ' (2 armor, 1 kg, one at a time)');
+    assert.equal(say('wrap', 'padded', 'hooded'), ' (2 armor, 2 kg, staunched, hooded, wards stun)', 'the same words as a made one, and none twice');
+    assert.equal(say('torch'), '');
+    // what a piece was made with is said too, whichever trait it is (the fix: 81 pieces kept one back)
+    const { DatabaseSync } = await import('node:sqlite'), db = new DatabaseSync(':memory:');
+    db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+    for (const f of readdirSync(new URL('../migrations/', import.meta.url)).filter((f) => f.endsWith('.sql')).sort()) db.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
+    let made = 0;
+    for (const r of db.prepare("SELECT * FROM item_templates WHERE slot <> '' AND traits <> ''").all()) {
+      const tm = new Map(r.traits.split(',').map((x) => x.trim().split(':')).map(([k, n]) => [k, Number(n ?? 1)]));
+      z.world.itemTemplates.set(r.id, { ...r, traitMap: tm });
+      const words = say(r.id);
+      for (const [k, n] of tm) {
+        if (k === 'piercing') continue;
+        const w = { padded: 'wards stun', wardhide: 'wards wounds', mailward: 'wards bleeds', strapped: 'strapped-down', wall: 'a wall', thorns: 'spiked ' + n, spiked: 'spiked ' + n, pierce: 'pierces ' + n }[k]
+          ?? (k.startsWith('sig-') ? k.slice(4).replaceAll('-', ' ') : k);
+        assert.ok(words.includes(w), r.id + ' does not say ' + w + ':' + words); made++;
+      }
+    }
+    db.close(); assert.ok(made > 200, String(made));
+    // a deal between two wanderers says it the same way, and its wear apart from it
+    assert.ok(at('trade.ts').includes('tagsOf(z, c.itemId, c, false).join(", "), stat: statOf(z, c)') && at('trade.ts').includes('stat: o.stat ?? '));
+    // red is for damage only
+    const cls = new Function('tok', at('public.ts').match(/function statTokenClass\(tok\) \{([\s\S]*?)\n\}/)[1]);
+    for (const w of ['+4 dmg', 'x2 swings', 'sweeps 3', 'bleeds 1', '20% stun', 'pierces 2']) assert.equal(cls(w), 'st-atk', w);
+    for (const w of ['wards stun', 'wards bleeds', 'quiet']) assert.equal(cls(w), 'st-gain', w);
+    for (const w of ['sure swing', 'long bleed', 'silent']) assert.equal(cls(w), 'st-dim', w);
+    // the window and every typed list of what is held print that, and nothing prints the rolls apart
+    assert.ok(at('gate.ts').includes('stat: z.heldStat(c)') && at('gate.ts').includes('z.heldStat(c)}${tag}'));
+    assert.ok(at('verbs.ts').includes('z.heldStat(c)}`') && at('den.ts').includes('z.heldStat(c)}'));
+    assert.ok(!at('public.ts').includes('it.traits') && !at('verbs.ts').includes('of c.rolledMap?.keys() ?? []) tags.push'));
+  });
+
+  check('no button says to look at the bodies in Goodleave, only to strike one you found (2026-12-27)', () => {
+    const at = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+    assert.ok(!at('chips.ts').includes('look bodies'));
+    assert.ok(at('chips.ts').includes('if (goodleave.foundLying(z, session)) suggest.push("attack body");'));
+    assert.ok(at('verbs.ts').includes('if (bodies) { z.send(session, bodies, "lore"); return z.sendCtx(session); }'), 'and it is there as soon as you have looked');
+    const fn = at('goodleave.ts').match(/export function foundLying\(z: ZoneDO, s: Session\): boolean \{([\s\S]*?)\n\}/)[1];
+    const found = ({ lit = true, looked = 'r', lying = 1, room = 'r' } = {}) => new Function('z', 's', 'TOWN_ROOMS', 'st', 'lodgersLying', fn)(
+      { litFor: () => lit }, { pubkey: 'p', roomId: room }, new Set(['r']), () => ({ looked: new Map([['p', looked]]) }), () => Array(lying).fill({}));
+    assert.equal(found(), true);
+    for (const o of [{ lit: false }, { looked: 'another' }, { lying: 0 }, { room: 'elsewhere' }]) assert.equal(found(o), false, JSON.stringify(o));
   });
 
   function rowsOf(rig, table) { return rig.one('SELECT count(*) AS n FROM ' + table).n; }

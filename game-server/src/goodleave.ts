@@ -345,9 +345,9 @@ export function strikeBody(z: ZoneDO, s: Session, arg: string, now = Date.now())
   for (const c of lying) rise(z, c, now, s.pubkey);
   return "The blow goes into something that has been dead a very long time, and the dust comes up and hangs.";
 }
-export function bodiesHere(z: ZoneDO, s: Session): { any: boolean; found: boolean } {
-  const any = roomLines(z, s.roomId).length > 0 && z.litFor(s);
-  return { any, found: any && st(z).looked.get(s.pubkey) === s.roomId && lodgersLying(z, s.roomId).length > 0 };
+/** They went along the bodies in this room with a light, and one of them is a lodger lying down. */
+export function foundLying(z: ZoneDO, s: Session): boolean {
+  return TOWN_ROOMS.has(s.roomId) && z.litFor(s) && st(z).looked.get(s.pubkey) === s.roomId && lodgersLying(z, s.roomId).length > 0;
 }
 
 // ---- cord ---------------------------------------------------------------------------------

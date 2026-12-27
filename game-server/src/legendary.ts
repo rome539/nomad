@@ -115,6 +115,11 @@ export const SIG_DOES: Record<string, string> = Object.fromEntries(
 // The gear sheet names a trait by its tag; a signature's tag is code, so it shows this.
 export const SIG_NAME = "its own";
 
+// ...and in a list of traits, its own word: "silent", "leg taker", "one at a time".
+export const SIG_WORD: Record<string, string> = Object.fromEntries(
+  Object.entries(SIG).map(([k, tag]) => [tag, k.replace(/[A-Z]/g, (c) => " " + c.toLowerCase())]),
+);
+
 // A ROLL A SIGNATURE MAKES POINTLESS is never drawn for that item (rollTraits),
 // as a trait its material cannot carry is never drawn: every roll does something.
 export const SIG_DEAD_ROLLS: Record<string, string[]> = {

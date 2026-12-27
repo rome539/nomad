@@ -2389,11 +2389,9 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
         // slime it is, instead of pretending to still be a key (rome, 2026-07-13).
         heart: c.itemId === DEEP_HEART ? heartWord(c.acquiredAt) : "",
         fresh: (t?.edible && !FOOD_KEEPS.has(c.itemId)) ? foodWord(c.acquiredAt, c.itemId) : "", // perishable food's age, "" while fresh (flavor)
-        stat: z.itemStat(t).replace(/^ \(|\)$/g, ""),
-        // What this COPY rolled (099). The name folds only the FIRST tag in, as
-        // an adjective - which asks a player to notice a word that was not there
-        // before, and hides a second tag entirely. The modal names them plainly.
-        traits: [...(c.rolledMap?.keys() ?? [])],
+        // The numbers and every trait, this copy's rolls (099) with the rest: the
+        // name folds in only the FIRST of them, as an adjective.
+        stat: z.heldStat(c).replace(/^ \(|\)$/g, ""),
         // A light in the pack can be lit or put out from the window, the same
         // words the typed list prints (light.lightOffer). Pack only. A lantern put
         // away still says how much fat is in it (rome, 2026-10-31).
@@ -2520,7 +2518,7 @@ export async function cmdStore(z: ZoneDO, session: Session, arg: string, key: "l
         if (c.serial !== null) bits.push(`sealed #${c.serial}`);
         if (t && t.slot !== "") bits.push(z.conditionWord(c.condition) || "sound");
         const tag = bits.length ? ` — ${bits.join(", ")}` : "";
-        gearLines.push(`  ${t ? t.name : c.itemId}${z.itemStat(t)}${tag}`);
+        gearLines.push(`  ${t ? t.name : c.itemId}${z.heldStat(c)}${tag}`);
       }
       // In the vault the trophies settle to the BOTTOM (they cost it no slot);
       // everything else — sealed gear, food, keys, tender — reads first.

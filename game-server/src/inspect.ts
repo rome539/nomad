@@ -251,9 +251,10 @@ export async function read(z: ZoneDO, s: Session, c: Candidate, inWindow = false
 }
 
 /** What tells one copy from another in a list: what else it rolled, its wear, its seal, how far food has gone. */
-export function tagsOf(z: ZoneDO, itemId: string, i: { rolledMap?: Map<string, number>; condition: number; serial: number | null; loreId?: string; acquiredAt?: number }): string[] {
-  // the name carries the first thing it rolled; the rest are named here
-  const tags = [...(i.rolledMap?.keys() ?? [])].slice(1).map((r) => traitAdj(r, itemId)).filter(Boolean);
+export function tagsOf(z: ZoneDO, itemId: string, i: { rolledMap?: Map<string, number>; condition: number; serial: number | null; loreId?: string; acquiredAt?: number }, rolls = true): string[] {
+  // the name carries the first thing it rolled; the rest are named here, unless its
+  // traits are listed beside this (rolls: false)
+  const tags = [...(rolls ? i.rolledMap?.keys() ?? [] : [])].slice(1).map((r) => traitAdj(r, itemId)).filter(Boolean);
   if (z.isGear(itemId)) tags.push(z.conditionWord(i.condition) || "sound");
   if (i.serial !== null) tags.push(`mint #${i.serial}`);
   else if (i.loreId && z.isGear(itemId)) tags.push("engraved");

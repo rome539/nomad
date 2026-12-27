@@ -115,7 +115,7 @@ new Function("box", "document", [
   // hard-coded to "idle" this check called the drakes' alert frame dead, when
   // the client takes it first out of WATCH_POSES.
   "box.poseAt = poseAt; box.STRIKE_POSES = STRIKE_POSES; box.CALM = CALM_POSES;",
-  "box.SLEEP = SLEEP_POSES; box.WATCH = WATCH_POSES; box.HIT = HIT_POSES; box.HIT_AS = HIT_AS;",
+  "box.SLEEP = SLEEP_POSES; box.WATCH = WATCH_POSES; box.HIT = HIT_POSES; box.HIT_AS = HIT_AS; box.WATCH_AS = WATCH_AS;",
   "box.EAT = EAT_POSES; box.EVENT = EVENT_POSES;",
 ].join("\n"))(box, { getElementById: () => null });
 
@@ -125,6 +125,7 @@ for (const [id, { f }] of Object.entries(anim)) {
   const seen = new Set();
   const first = (list, dflt) => list.find((k) => f[k] !== undefined) || dflt;
   const acts = Object.keys(f).filter((k) => k !== "idle");
+  const watch = f[box.WATCH_AS[id]] !== undefined ? box.WATCH_AS[id] : first(box.WATCH, "idle");
   const mk = (o) => Object.assign({
     spec: { f, acts: acts.length ? acts : ["idle"] },
     id, phase: "idle", t: 0, state: "",
@@ -133,7 +134,7 @@ for (const [id, { f }] of Object.entries(anim)) {
     calm: first(box.CALM, ""), calms: box.CALM.filter((k) => f[k] !== undefined),
     sleep: first(box.SLEEP, "idle"),
     strike: blows[0], strikes: blows, blow: blows[0],
-    recoil: first(box.HIT, f[box.HIT_AS?.[id]] !== undefined ? box.HIT_AS[id] : "idle"), watch: first(box.WATCH, "idle"),
+    recoil: first(box.HIT, f[box.HIT_AS[id]] !== undefined ? box.HIT_AS[id] : watch), watch,
     // The eating frame the client resolves. Without this the feed phase falls
     // back to the literal name "feed" and every grazer's `graze` reads as dead.
     eat: f["feed"] !== undefined ? "feed" : first(box.EAT, ""),

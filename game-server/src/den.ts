@@ -1359,7 +1359,7 @@ function shelfList(z: ZoneDO, den: Den | undefined, held: CarriedItem[]): string
     const bits: string[] = [];
     if (c.serial !== null) bits.push(`sealed #${c.serial}`);
     if (t && t.slot !== "") bits.push(z.conditionWord(c.condition) || "sound");
-    lines.push(`  ${t ? t.name : c.itemId}${z.itemStat(t)}${bits.length ? ` — ${bits.join(", ")}` : ""}`);
+    lines.push(`  ${t ? t.name : c.itemId}${z.heldStat(c)}${bits.length ? ` — ${bits.join(", ")}` : ""}`);
   }
   if (den) {
     const worst = held.filter((c) => z.isGear(c.itemId)).reduce((n, c) => Math.min(n, c.condition), 100);

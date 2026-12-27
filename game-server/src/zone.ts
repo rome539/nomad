@@ -201,7 +201,7 @@ import { FORGE_STOCK, SMELTS,
   DEEP_HEART, DEEP_DOOR_KEY, SURFACE_INTERVAL_MS, HEART_ROT_SEC, ALTAR_ROOMS,
   SIM_RADIUS, SLOW_ECOLOGY_MS, ESCAPE_TMPL,
   LB_GENRES, LB_BOSS_PTS, LB_PVP_PTS, LB_ACCOUNT_PTS, LB_CHART_PTS,
-  TRAIT_POOL, TRAIT_ROLL_ODDS, KEEN_BARE_BLEED_ODDS, WEAPON_CLASS_TRAIT, TRAIT_MATERIAL, materialOf, traitAdj, traitTell, playerBleedOdds,
+  TRAIT_POOL, STAT_SAYS, STAT_WORD, TRAIT_COUNTED, TRAIT_ROLL_ODDS, KEEN_BARE_BLEED_ODDS, WEAPON_CLASS_TRAIT, TRAIT_MATERIAL, materialOf, traitAdj, traitTell, playerBleedOdds,
   poseAtRoom, GUARD_SPOIL_ODDS, GUARD_SPOIL,
   STARVING_AT, WHITE_ROE, WALKING_DEAD, FEVER_RAT, bossStands, drakeSky, DARK_ROOMS, seesArt, ART_ROOMS, OUTDOOR_ROOMS, OUTDOOR_REGIONS, INDOOR_ROOMS, ROOF_SHOWS_OUTSIDE, CAVE_MOUTHS, MOUTH_WEATHER, FORAGE_ROOMS, FORAGE_REGIONS, FORTRESS_BANDS, SURFACE_BANDS, MOUNTAIN_HEARD_BANDS, DARK_TOUCH, PATROLS, CURE_RECIPES, COOK_RECIPES, SMOKEHOUSE_ROOM, FOOD_KEEPS, SCRAP_ID, SMELT_SCRAP_PER_IRON,
   SMOKE_TORCH_ROLL_MIN_MS, SMOKE_TORCH_ROLL_MAX_MS, SMOKE_TORCH_MINT_ODDS, SMOKE_TORCH_GROUND_CAP,
@@ -4330,6 +4330,21 @@ export class ZoneDO implements DurableObject {
     if (hasTrait(t, "riposte")) bits.push("riposte");
     if (hasTrait(t, "mancatcher")) bits.push("mancatcher");
     if (isLantern(t.id)) bits.push("long steady light — a tame flame, nothing fears it");
+    return bits.length ? ` (${bits.join(", ")})` : "";
+  }
+
+  // A PIECE YOU HOLD, ALL ITS TRAITS IN ONE PLACE (2026-12-27). What every one of its
+  // make has, a legendary's own trait, and what this copy rolled: the rolled ones used
+  // to be printed apart, after the wear, and read as a second list of the same thing.
+  // The pack window and the typed lists both print this.
+  public heldStat(c: CarriedItem): string {
+    const t = this.world!.itemTemplates.get(c.itemId);
+    const bits = this.itemStat(t).replace(/^ \(|\)$/g, "").split(", ").filter(Boolean);
+    const more = [...(t?.traitMap ?? [])].filter(([k]) => !STAT_SAYS.has(k) && !k.startsWith("sig-")).map(([k, n]) => TRAIT_COUNTED.has(k) ? `${k} ${n}` : k);
+    const sig = sigOf(t?.traits);
+    if (sig) more.push(legendary.SIG_WORD[sig]!);
+    for (const k of c.rolledMap?.keys() ?? []) more.push(STAT_WORD[k] ?? k);
+    for (const w of more) if (!bits.includes(w)) bits.push(w);
     return bits.length ? ` (${bits.join(", ")})` : "";
   }
 

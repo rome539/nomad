@@ -625,10 +625,11 @@ function mkAnim(id,a,el){
   var acts=mobActs(a.f); a.acts=acts.length?acts:["idle"];
   var sleep="idle"; for(var z=0;z<SLEEP_POSES.length;z++) if(a.f[SLEEP_POSES[z]]!==undefined){sleep=SLEEP_POSES[z];break;}
   var watch="idle"; for(var z9=0;z9<WATCH_POSES.length;z9++) if(a.f[WATCH_POSES[z9]]!==undefined){watch=WATCH_POSES[z9];break;}
+  if(a.f[WATCH_AS[id]]!==undefined) watch=WATCH_AS[id];
   // every blow too: the drakes have three, and keeping the first would show two
   // frames the page then cannot draw
   var strikes=[]; for(var y=0;y<STRIKE_POSES.length;y++) if(a.f[STRIKE_POSES[y]]!==undefined) strikes.push(STRIKE_POSES[y]);
-  var recoil="idle"; for(var v=0;v<HIT_POSES.length;v++) if(a.f[HIT_POSES[v]]!==undefined){recoil=HIT_POSES[v];break;}
+  var recoil=a.f[HIT_AS[id]]!==undefined?HIT_AS[id]:watch; for(var v=0;v<HIT_POSES.length;v++) if(a.f[HIT_POSES[v]]!==undefined){recoil=HIT_POSES[v];break;}
   // the two frames a creature eats in, resolved as paintMobs resolves them
   var eat="", grazeAt="";
   for(var z6=0;z6<EAT_POSES.length;z6++) if(a.f[EAT_POSES[z6]]!==undefined){eat=EAT_POSES[z6];break;}

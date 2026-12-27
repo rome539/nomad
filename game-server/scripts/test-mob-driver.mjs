@@ -48,8 +48,9 @@ function mk(id, slot) {
   let calm = "";     for (const p of ctx.CALM)        if (spec.f[p] !== undefined && !calm) calm = p;
   const strikes = ctx.STRIKE_POSES.filter((p) => spec.f[p] !== undefined);
   const strike = strikes[0] || "";
-  let recoil = "idle"; for (const p of ctx.HIT_POSES) if (spec.f[p] !== undefined) { recoil = p; break; }
+  let recoil = ""; for (const p of ctx.HIT_POSES) if (spec.f[p] !== undefined) { recoil = p; break; }
   let watch = "idle"; for (const p of ctx.WATCH_POSES) if (spec.f[p] !== undefined) { watch = p; break; }
+  recoil = recoil || watch;
   // The eating frame, resolved the same way the client resolves it. A grazer's
   // pose is called `graze`, not `feed`, so the fed beat has to go through the
   // list rather than the literal name.
@@ -142,7 +143,7 @@ t("no death frame drawn = it just goes, no hold",a.phase!=="death"&&!(ctx.hold()
 
 a=mk("red-hind");ctx.set([a]);ctx.mobBeat(null,["red-hind"],null);
 const p=ctx.poseAt(a,Date.now());
-t("hit recoils on the idle pose",a.phase==="hit"&&inv["red-hind"][p.k]==="idle");
+t("hit recoils in the pose it fights in",a.phase==="hit"&&inv["red-hind"][p.k]==="alert");
 t("a blow lands the instant it happens, not on the spread",a.t===0);
 t("...and it is big enough to see",Math.abs(p.x)>0.05,"knocked back "+(Math.abs(p.x)*100).toFixed(1)+"% of its width");
 t("...and twists with it",Math.abs(a.rot)>0.02,(Math.abs(a.rot)*57.3).toFixed(1)+" degrees");
@@ -254,7 +255,7 @@ t("the killing blow reads as death, not a flinch",a.phase==="death");ctx.clr();
 a=mk("the-pale-drake");ctx.set([a]);ctx.mobBeat(null,["the-pale-drake"],null);into(a,0.1);
 t("the drake, with no hit drawn, recoils on its alert",a.phase==="hit"&&inv["the-pale-drake"][ctx.poseAt(a,Date.now()).k]==="alert","pose="+inv["the-pale-drake"][ctx.poseAt(a,Date.now()).k]);
 a=mk("hill-wolf");ctx.set([a]);ctx.mobBeat(null,["hill-wolf"],null);into(a,0.1);
-t("everything else still flinches on idle",inv["hill-wolf"][ctx.poseAt(a,Date.now()).k]==="idle");
+t("and so does everything else",inv["hill-wolf"][ctx.poseAt(a,Date.now()).k]==="alert");
 
 a=mk("great-vulture");ctx.set([a]);ctx.mobBeat(null,null,null,["great-vulture"]);
 t("a scavenger drops its head to the body",a.phase==="feed"&&inv["great-vulture"][ctx.poseAt(a,Date.now()).k]==="feed");

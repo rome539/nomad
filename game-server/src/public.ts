@@ -8014,9 +8014,6 @@ function benchItemNode(it, place) {
   // Gear shows its wear whether sealed or not (sealed just wears slower) - comma after the seal, em-dash on its own.
   if (it.condWord) { var cw = document.createElement("span"); cw.className = "cond"; cw.textContent = (it.sealed ? ", " : " \\u2014 ") + it.condWord; nm.appendChild(cw); }
   // The heart rots on the shelf too - a banked one must never read as a key.
-  // What the piece rolled, NAMED rather than merely implied: the adjective in
-  // the name is easy to miss and only ever carries the first tag.
-  if (it.traits && it.traits.length) { var tw = document.createElement("span"); tw.className = "cond"; tw.textContent = " \\u2014 " + it.traits.join(", "); nm.appendChild(tw); }
   if (it.heart) { var hw = document.createElement("span"); hw.className = "cond"; hw.textContent = " \\u2014 " + it.heart; nm.appendChild(hw); }
   // Perishable food shows its age once it's past fresh (flavor - it still feeds you).
   if (it.fresh) { var fw = document.createElement("span"); fw.className = "cond"; fw.textContent = " \\u2014 " + it.fresh; nm.appendChild(fw); }
@@ -8538,7 +8535,8 @@ function renderJobs(state) {
 // A stat token wears the chip colours: red bites, steel guards, gold gains,
 // dim weighs. The shop teaches kit-building the same way the chips taught verbs.
 function statTokenClass(tok) {
-  if (/dmg|bleed|stun|swing|sweep|pierce/.test(tok)) return "st-atk";
+  // by the whole word a number comes with: "wards stun" and "sure swing" are no damage
+  if (/dmg|bleeds |% stun|swings|your swing|sweeps|pierces/.test(tok)) return "st-atk";
   if (/armor|block/.test(tok)) return "st-def";
   if (/wards|quiet|slick|strapped|spiked|reach/.test(tok)) return "st-gain";
   return "st-dim"; // heavy, light, two-handed
@@ -18857,7 +18855,7 @@ function paintMobs(ids, doing, dead) {
     var calm = calms[0] || "";
     acts = mobActs(spec.f);
     spec.acts = acts.length ? acts : ["idle"];
-    var sleep = "idle", strike = "", recoil = "idle";
+    var sleep = "idle", strike = "", recoil = "";
     for (var z2 = 0; z2 < SLEEP_POSES.length; z2++)
       if (spec.f[SLEEP_POSES[z2]] !== undefined && !(SLEEP_POSES[z2] === "feed" && NO_FEED_SLEEP[id])) { sleep = SLEEP_POSES[z2]; break; }
     // EVERY BLOW IT WAS DRAWN WITH, not the first one found. This broke on the
@@ -18872,13 +18870,14 @@ function paintMobs(ids, doing, dead) {
     strike = strikes[0] || "";
     for (var z4 = 0; z4 < HIT_POSES.length; z4++)
       if (spec.f[HIT_POSES[z4]] !== undefined) { recoil = HIT_POSES[z4]; break; }
-    if (recoil === "idle" && typeof HIT_AS !== "undefined" && HIT_AS[id] && spec.f[HIT_AS[id]] !== undefined) recoil = HIT_AS[id];
+    if (!recoil && typeof HIT_AS !== "undefined" && HIT_AS[id] && spec.f[HIT_AS[id]] !== undefined) recoil = HIT_AS[id];
     // The pose it fixes you with, and how restless it is. A thing with a gait
     // shifts often; a thing drawn sitting on a nest hardly ever does.
     var watch = "idle";
     for (var z5 = 0; z5 < WATCH_POSES.length; z5++)
       if (spec.f[WATCH_POSES[z5]] !== undefined) { watch = WATCH_POSES[z5]; break; }
     if (typeof WATCH_AS !== "undefined" && WATCH_AS[id] && spec.f[WATCH_AS[id]] !== undefined) watch = WATCH_AS[id];
+    if (!recoil) recoil = watch; // struck or stunned, it is still in the fight (see HIT_AS)
     // THE POSE IT EATS IN, which is not always called "feed". The fed beat used
     // to name that frame literally, so an animal drawn with its head down in the
     // ground could be sent the signal and had nothing to answer it with - and
@@ -19630,10 +19629,11 @@ var STRIKE_POSES = ["attack", "bite", "sweep", "breath"];
 // ...but the Stander's leg goes round at everybody at once, and is shown when it does (far-north.ts).
 var NOT_A_SWING = { "the-stander": "sweep" };
 var HIT_POSES = ["hit"];
-// DRAWN WITH NO HIT FRAME, A BLOW SHOWS THIS ONE instead of the idle profile
-// (rome, 2026-11-08: the hill wolf turned to its idle side-on frame every time it
-// was hit; in a fight it keeps facing you).
-var HIT_AS = { "hill-wolf": "alert", "thornback": "bristle" };
+// STRUCK OR STUNNED, IT STAYS IN THE FIGHT (2026-12-27). Nothing is drawn with a hit
+// frame, and the fallback was the idle one, so every creature dropped its guard each
+// time a blow landed and stood easy for as long as it was stunned. It shudders in the
+// pose it fights in now (WATCH_POSES, its alert), unless one is named for it here.
+var HIT_AS = { "thornback": "bristle" };
 // ...AND THE POSE IT FIXES YOU WITH, where the list above would pick the wrong one
 // (2026-11-19): the capercaillie's first match was its call, beak open, so it
 // called between every blow of a fight. It faces you in its idle; the call frame
