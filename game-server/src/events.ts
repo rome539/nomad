@@ -103,7 +103,7 @@ import {
   DAY_CYCLE_MS, BUGLE_EVERY_DAYS, BUGLE_SALUTERS, BUGLE_REVEILLE, BUGLE_TAPS, BUGLE_FAR, BUGLE_SALUTE_ONE, BUGLE_SALUTE_MANY,
   WARM_ROOMS,
   PALE_DRAKE, PALE_SNOW_HOLD_MS, CAVE_STANDING_WATER,
-  PACK_CALLERS, MOON_HOWL_ODDS, HOWL_BANDS,
+  WOLVES, MOON_HOWL_REACH, MOON_HOWL_ODDS, HOWL_BANDS,
 } from "./zone-data";
 
 // An idle arc waits here until the roll (or the bell's hours) wakes it.
@@ -491,27 +491,41 @@ export function tickBugle(z: ZoneDO, now: number): void {
   }
 }
 
-// THE FULL MOON'S HOWL: at moonrise the wood answers it, only from things with a
-// voice, and it changes nothing at all (player hearing only: roomSound and the
-// band line move no creature, wake none, and draw none). The zone's tick calls it
-// once, on the night a full moon rises.
+// THE FULL MOON'S HOWL: at moonrise the wolves howl, and it changes nothing at all
+// (player hearing only: it moves no creature, wakes none, and draws none). The
+// zone's tick calls it once, on the night a full moon rises. Heard only where there
+// are wolves: in the howler's own country, within MOON_HOWL_REACH of it.
 // NONE OF IT INSIDE THE FORTRESS (2026-12-14): a caller standing in it does not
 // howl, and a howl out on the ground does not carry in through a gate.
 export function moonHowl(z: ZoneDO): void {
-  const howlGround = (roomId: string) => HOWL_BANDS.has(z.bandOf(roomId));
-  const sang = new Set<string>();
+  const rooms = z.world!.rooms;
+  const sang = new Map<string, string>();
+  let woodCount = 0;
+  const inReach = (from: string, id: string): boolean => {
+    if (from === id) return true;
+    const at = rooms.get(id), f = rooms.get(from);
+    return at?.map_x != null && at.map_y != null && f?.map_x != null && f.map_y != null
+      && Math.max(Math.abs(at.map_x - f.map_x), Math.abs(at.map_y - f.map_y)) <= MOON_HOWL_REACH;
+  };
   for (const c of z.creatures.values()) {
-    if (!PACK_CALLERS.has(c.templateId) || c.asleep || c.target) continue;
-    if (!howlGround(c.roomId) || sang.has(c.roomId) || !chance(MOON_HOWL_ODDS)) continue;
-    sang.add(c.roomId);
+    if (!WOLVES.has(c.templateId) || c.asleep || c.target) continue;
+    const band = z.bandOf(c.roomId);
+    if (!HOWL_BANDS.has(band) || sang.has(c.roomId) || !chance(MOON_HOWL_ODDS)) continue;
+    sang.set(c.roomId, band);
+    if (band === "wood") woodCount++;
     z.roomFeed(c.roomId, "It puts its head back and howls up at the moon — long, and not at anything.", undefined, false, "evt");
-    z.roomSound(c.roomId, "A howl goes up {dir}, and hangs.", undefined, undefined, false, { mob: c.templateId, act: "call" }, { heardIn: howlGround });
+    z.roomSound(c.roomId, "A howl goes up {dir}, and hangs.", undefined, undefined, false, { mob: c.templateId, act: "call" }, { heardIn: (r) => z.bandOf(r) === band && inReach(c.roomId, r) });
   }
-  if (sang.size) {
-    z.roomFeedBands(HOWL_BANDS, sang.size > 2
-      ? "The howling starts somewhere west and is answered, and answered again, until the whole wood is at it."
-      : "Somewhere out under the moon, something howls, and is answered.", "evt", true, "howl");
-  }
+  if (!sang.size) return;
+  const one = "Somewhere out under the moon, something howls, and is answered.";
+  const chorus = "The howling starts somewhere west and is answered, and answered again, until the whole wood is at it.";
+  const wood = woodCount > 2;
+  const heardIn = (id: string): boolean => {
+    const band = z.bandOf(id);
+    for (const from of sang.keys()) if (sang.get(from) === band && inReach(from, id)) return true;
+    return false;
+  };
+  z.roomFeedBands(HOWL_BANDS, wood ? chorus : one, "evt", true, "howl", (id) => wood && z.bandOf(id) === "wood" ? chorus : one, { heardIn });
 }
 
 // While the bell rings the keep hears EVERYTHING (a bell outshouts felt

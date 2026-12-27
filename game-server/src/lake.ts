@@ -10,6 +10,7 @@
 //               stays where it is till he lets go: he tires of it, or is hurt enough, or is dead.
 //               Hurt, he lets go of the boat and not of you
 //   wet pony    touch it and your hand stays there, and it walks into the lake
+import { healCreature } from "./creature-health";
 import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
 import type { ItemTemplate, MobTemplate } from "./world";
@@ -125,7 +126,7 @@ function mends(z: ZoneDO, c: Creature, now: number): void {
   const at = mended.get(c), max = z.world!.mobTemplates.get(c.templateId)?.max_hp ?? c.hp;
   mended.set(c, now);
   c.bleedTicks = 0;
-  if (at !== undefined && now > at && c.hp < max) c.hp = Math.min(max, c.hp + CREATURE_HEAL_PER_MIN * (now - at) / 60_000);
+  if (at !== undefined && now > at && c.hp < max) healCreature(c, max, CREATURE_HEAL_PER_MIN * (now - at) / 60_000);
 }
 
 // ---- the under-rower ------------------------------------------------------------------------------

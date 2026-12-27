@@ -1,3 +1,4 @@
+import { healCreature } from "./creature-health";
 import * as gaze from "./gaze";
 import * as notBone from "./not-bone";
 import * as unthank from "./unthank";
@@ -177,7 +178,7 @@ export async function arrivalHabits(z: ZoneDO, creature: Creature, tmpl: MobTemp
       const kb = eatsOffKill(z, creature, kill.prey!, now, Math.min(0, creature.hunger)); // eats what they left, not a fresh kill
       ate(creature, now, undefined, kb.drop, kb.body, kill.prey);
       keepTillEaten(creature, kb.trace);
-      creature.hp = Math.min(tmpl.max_hp, creature.hp + 8);
+      healCreature(creature, tmpl.max_hp, 8);
       if (!silent) { z.fxFed(here, tmpl.id); z.refreshRoomCtx(here); }
     }
   }
@@ -227,13 +228,20 @@ export async function arrivalHabits(z: ZoneDO, creature: Creature, tmpl: MobTemp
 // Is a noise cover rooting in this room, with nothing that hunts in there to
 // shut it up? Then what a wanderer makes here is that much harder to hear.
 export function noiseCover(z: ZoneDO, roomId: string): number {
-  let mult = 1, hunter = false;
-  for (const c of z.creatures.values()) {
-    if (c.roomId !== roomId) continue;
+  return roomNoiseCover(z, roomId) ?? 1;
+}
+
+// An empty room has no sleepers or listeners either. Include airborne
+// creatures just as the original scan did, unlike the ground room index.
+function roomNoiseCover(z: ZoneDO, roomId: string): number | undefined {
+  let mult = 1, hunter = false, occupied = false;
+  z.creatures.forEach(c => {
+    if (c.roomId !== roomId) return;
+    occupied = true;
     if (NOISE_COVER[c.templateId] && !c.asleep) mult = Math.min(mult, NOISE_COVER[c.templateId]);
     else if (PREYS_ON.has(c.templateId)) hunter = true;
-  }
-  return hunter ? 1 : mult;
+  });
+  return occupied ? (hunter ? 1 : mult) : undefined;
 }
 
 // When a cave dweller's spell is up it takes a cave no other of its kind holds
@@ -1019,7 +1027,9 @@ export async function wakeListeners(z: ZoneDO, session: Session, roomId: string,
     // your footfall, your slip past, your reach for the door. Worn, not carried.
     odds *= z.ward(session, "quiet", QUIET_WAKE_MULT);
     // A hedgehog rooting in the room covers you (NOISE_COVER, mig 321).
-    odds *= noiseCover(z, roomId);
+    const cover = roomNoiseCover(z, roomId);
+    if (cover === undefined) return false;
+    odds *= cover;
     // The bell outshouts felt soles: while it rings the keep hears everything,
     // and for a while after, the halls stay unsettled (events.bellWakeMult).
     odds = Math.min(1, odds * events.bellWakeMult(z, roomId));
@@ -1134,6 +1144,9 @@ export async function provokeGrudges(z: ZoneDO, session: Session, ambush: boolea
     // Out of the world at a gate, or behind your own barred door (2026-12-12: closing the
     // pack in a barred den set a drove master outside on him through the bar): nothing can mark you.
     if (!z.reachable(session)) return;
+    // Only grounded residents can act. Keep the original traversal when
+    // occupied, including its ordering and behavior across awaits.
+    if (z.creaturesInRoom?.(session.roomId).length === 0) return;
     const now = Date.now();
     const deathsBefore = session.deaths; // a death resets hp to full, so it is read off the count (B39)
     let struck = false;
@@ -1252,9 +1265,13 @@ export async function provokeGrudges(z: ZoneDO, session: Session, ambush: boolea
 // out by the same door a chase would take. A light tread gets closer.
 export async function waryBolt(z: ZoneDO, session: Session, stealthMult: number): Promise<void> {
   if (z.outOfWorld(session)) return;
+  // The room index preserves population order and replaces its list on
+  // movement. Keep the original list across awaits as each animal flees.
+  const residents = z.creaturesInRoom(session.roomId);
+  if (!residents.length) return;
   const now = Date.now();
   const odds = WARY_BOLT_ODDS * (0.5 + 0.5 * stealthMult);
-  for (const c of [...z.creatures.values()]) {
+  for (const c of residents) {
     if (c.roomId !== session.roomId || c.target || c.asleep || c.aloft !== undefined || c.heldBy) continue;
     if (heldBySong(c, now) || winded(c, now) || !herds.wary(z, c) || !chance(odds)) continue;
     await creatureMoves(z, c, now, "flee", false);
@@ -2462,7 +2479,7 @@ export function creatureEatsHere(z: ZoneDO, creature: Creature, silent: boolean,
       const fedFrom2 = creature.hunger;
       creature.hunger = Math.min(creature.hunger, Math.max(0, creature.hunger - MEAL_ITEM)); // scraps never eat into a banked meal
       ate(creature, at, "scraps", fedFrom2 - creature.hunger); // on the caller's clock (the replay's in a catch-up)
-      creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(item.heal, 3));
+      healCreature(creature, tmpl.max_hp, Math.max(item.heal, 3));
       z.addTrace(creature.roomId, { kind: "scraps", at });
       if (!silent) {
         z.roomFeed(creature.roomId, `${cap(tmpl.name)} tears into ${item.name}.`, undefined, false);
@@ -2511,7 +2528,7 @@ export function creatureEatsHere(z: ZoneDO, creature: Creature, silent: boolean,
       creature.hunger = grazeHere && OWN_FORAGE_ROOMS.has(creature.templateId) ? Math.min(creature.hunger, OWN_FORAGE_MEAL_LEFT) : Math.min(creature.hunger, Math.max(0, creature.hunger - MEAL_GRAZE * (floodMeal ? FLOOD_MEAL_MULT : harvest ? HARVEST_MEAL_MULT : 1))); // a graze never eats into a banked meal
       ate(creature, at, grazeHere && !floodMeal ? "graze" : "scraps", fedFrom3 - creature.hunger); // an otter in the flood is not grazing
       if (grazeHere && !floodMeal) grass.crop(z, creature.templateId, creature.roomId, at); // the flood's food is not the grass
-      creature.hp = Math.min(tmpl.max_hp, creature.hp + (harvest ? Math.round(FORAGE_HEAL * Math.max(HARVEST_MEAL_MULT, events.mastOn(z) ? MAST_FORAGE_MULT : 1))
+      healCreature(creature, tmpl.max_hp, (harvest ? Math.round(FORAGE_HEAL * Math.max(HARVEST_MEAL_MULT, events.mastOn(z) ? MAST_FORAGE_MULT : 1))
         : grazeHere && events.mastOn(z) ? Math.round(FORAGE_HEAL * MAST_FORAGE_MULT)
         : grazeHere && events.wrackIn(z, creature.roomId) ? Math.round(FORAGE_HEAL * WRACK_FORAGE_MULT)
         : grazeHere && events.muddy(z, creature.roomId) ? Math.round(FORAGE_HEAL * FORAGE_RAIN_MULT)
@@ -2852,7 +2869,7 @@ async function resolveHunt(z: ZoneDO, creature: Creature, victim: Creature, now:
       const dragged = cave.dragsKill(z, creature, k4.drop);
       if (dragged) creature.prey = vt.name;
       else { ate(creature, now, undefined, k4.drop, k4.body, victim.templateId); keepTillEaten(creature, k4.trace); }
-      creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(2, Math.round(vt.max_hp / 6)));
+      healCreature(creature, tmpl.max_hp, Math.max(2, Math.round(vt.max_hp / 6)));
       if (boldFromKills(creature.templateId)) creature.fed = (creature.fed ?? 0) + 1;
       const drake4 = SUMMIT_BOSSES.has(tmpl.id); // its own words for a kill on foot (2026-12-10)
       z.roomFeed(creature.roomId, dragged ? `${cap(tmpl.name)} runs down ${vt.name}, takes it by the neck, and starts to drag it away.`
@@ -2943,7 +2960,7 @@ export async function worryPrey(z: ZoneDO, creature: Creature, now: number): Pro
     const dragged = cave.dragsKill(z, creature, k5.drop); // the cave cougar takes it home (cave.ts)
     if (dragged) creature.prey = vt.name;
     else { ate(creature, now, undefined, k5.drop, k5.body, victim.templateId); keepTillEaten(creature, k5.trace); }
-    creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(2, Math.round(vt.max_hp / 6)));
+    healCreature(creature, tmpl.max_hp, Math.max(2, Math.round(vt.max_hp / 6)));
     if (boldFromKills(creature.templateId)) creature.fed = (creature.fed ?? 0) + 1;
     const drake5 = SUMMIT_BOSSES.has(tmpl.id);
     z.roomFeed(creature.roomId, dragged ? `${cap(tmpl.name)} finishes it, takes it by the neck, and starts to drag it away.`
@@ -3574,7 +3591,7 @@ export function scavengerFeeds(z: ZoneDO, creature: Creature, silent: boolean, a
     const meal = creature.traits?.includes("sour-gutted") ? 0
       : creature.traits?.includes("bone-cracker") ? SCAVENGER_HEAL * MOB_BONE_CRACKER_MULT
       : SCAVENGER_HEAL;
-    creature.hp = Math.min(tmpl.max_hp, creature.hp + meal);
+    healCreature(creature, tmpl.max_hp, meal);
     const before = creature.fed ?? 0;
     creature.fed = before + 1;
     // AND THE BODY IS GONE FROM THE PICTURE, NOT JUST FROM THE WORLD (rome,
@@ -5744,7 +5761,7 @@ function drakeStoops(z: ZoneDO, creature: Creature, band: string): boolean {
   // ONE KILL DOES NOT FILL IT (rome, 2026-12-05): it eats what it took by size,
   // like any hunter (mealOf), and a deer is a mouthful to it, so it is still
   // hungry on the ground and goes on killing there until it is fed.
-  creature.hp = Math.min(tmpl.max_hp, creature.hp + SCAVENGER_HEAL);
+  healCreature(creature, tmpl.max_hp, SCAVENGER_HEAL);
   creature.home ??= creature.roomId; // the ring it lifted out of: home
   creature.roomId = roomId;
   creature.aloft = undefined;
@@ -5857,7 +5874,7 @@ function drakeLands(z: ZoneDO, creature: Creature, tmpl: MobTemplate, now = Date
     const fedFrom7 = creature.hunger;
     creature.hunger = 0;
     ate(creature, undefined, undefined, fedFrom7 - creature.hunger);
-    creature.hp = Math.min(tmpl.max_hp, creature.hp + SCAVENGER_HEAL);
+    healCreature(creature, tmpl.max_hp, SCAVENGER_HEAL);
     z.addTrace(creature.roomId, { kind: "remains", at: Date.now(), label: prey });
     skySight(z, "mountain", "It comes back over the mountain lower and slower than it went, and it is carrying something. Whatever it took was not small.", creature.roomId);
     z.roomFeed(creature.roomId, `${cap(tmpl.name)} comes down into the ring with ${prey} hanging out of its jaws, and the whole floor takes the weight at once.`);

@@ -8,6 +8,7 @@
 //   the Stones        its dead have nothing to keep but the place. The Stander is one of the
 //                     stones till somebody has stood there long enough. Then it comes down, at
 //                     one, or with a leg round at everybody, if there is more than one
+import { healCreature } from "./creature-health";
 import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
 import { randInt } from "./rng";
@@ -35,7 +36,10 @@ function heals(z: ZoneDO, c: Creature, now: number): void {
   const at = healed.get(c);
   healed.set(c, now);
   c.bleedTicks = 0;
-  if (at !== undefined && now > at && c.hp < max(z, c)) c.hp = Math.min(max(z, c), c.hp + CREATURE_HEAL_PER_MIN * (now - at) / 60_000);
+  if (at !== undefined && now > at) {
+    const limit = max(z, c);
+    if (c.hp < limit) healCreature(c, limit, CREATURE_HEAL_PER_MIN * (now - at) / 60_000);
+  }
 }
 async function goesHome(z: ZoneDO, c: Creature, now: number): Promise<void> {
   const m = mind(c);

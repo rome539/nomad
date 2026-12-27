@@ -310,7 +310,7 @@ export interface Creature {
   prey?: string;         // what it took, riding home in its jaws (the display name, for the lines and the trace)
   homeward?: boolean;    // the summit's animal flying home after its time on the ground where it killed (ai.drakePassage)
   nextHuntAt?: number;   // ...and the soonest it will set out again, hungry or not: an animal that just crossed a world rests before it does it twice (DRAKE_HUNT_WAIT_MS)
-  hurtBy?: string[]; // BOSSES only: every pubkey whose blow drew blood — when the boss falls, all of them share the horror on their sheet (assist credit; the kill itself stays the killer's)
+  hurtBy?: string[]; // BOSSES only: every pubkey whose blow drew blood — when the boss falls, all of them share the horror on their sheet (assist credit; the kill itself stays the killer's). Forgotten once it has healed to full (quiet.wholeAgain)
 }
 
 export interface Regrow {

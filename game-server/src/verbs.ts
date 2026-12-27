@@ -1,3 +1,4 @@
+import { healCreature } from "./creature-health";
 import * as grass from "./grass";
 import * as finds from "./finds";
 import * as beasts from "./beasts";
@@ -1201,6 +1202,13 @@ export function selfExamine(z: ZoneDO, session: Session): string {
   return parts.join(" ") + pvp.bloodClause(z, session.pubkey, true);
 }
 
+// Match Map insertion order, including airborne creatures. Do not
+// materialize the entire population to find one guardian.
+function firstCreature(z: ZoneDO, matches: (c: Creature) => boolean): Creature | undefined {
+  for (const c of z.creatures.values()) if (matches(c)) return c;
+  return undefined;
+}
+
 export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = false): Promise<void> {
   if (!dir) return z.send(session, "Go where? (north, south, east, west, up, down)");
   const world = z.world!;
@@ -1479,7 +1487,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   // rouses it (you've opened the deep, and now it's up for whoever comes next).
   // Awake, it bars the descent outright: the only way down is to put it down.
   // And awake, NO crossing of its room is free — see the toll below.
-  const guard = [...z.creatures.values()].find(
+  const guard = firstCreature(z,
     (c) => c.roomId === session.roomId && SENTINELS.has(c.templateId),
   );
   const guardWasAwake = !!guard && z.sentinelAwake(guard); // read BEFORE the tiptoe wakes it — the first slip past stays free
@@ -1501,7 +1509,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   // a hound on a stair): the way down opens over his body, or not at all.
   const keeperId = TREASURY_DOORS.get(exit.to_room);
   if (keeperId) {
-    const keeper = [...z.creatures.values()].find((c) => c.roomId === session.roomId && c.templateId === keeperId);
+    const keeper = firstCreature(z, (c) => c.roomId === session.roomId && c.templateId === keeperId);
     if (keeper) {
       const kt = world.mobTemplates.get(keeper.templateId)!;
       return z.send(session, `${cap(kt.name)} stirs on the throne, and the dark between you and the way ${dir} is suddenly full of him. What he took to the grave, he keeps. The way opens over his body, or not at all.`, "dmgin");
@@ -1510,7 +1518,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     // own now (VARIANT_HOMES), so the throne can stand empty while the Drowned God
     // or the Marrow-King holds the deep from somewhere else. The hoard is still
     // his: it stays shut while any king of the line lives, wherever he sits.
-    const reigning = [...z.creatures.values()].some((c) => (z.variantBase.get(c.templateId) ?? c.templateId) === keeperId);
+    const reigning = firstCreature(z, (c) => (z.variantBase.get(c.templateId) ?? c.templateId) === keeperId);
     if (reigning) return z.send(session, `The way ${dir} is shut fast, and does not give.`);
   }
 
@@ -2301,6 +2309,7 @@ export function cmdShout(z: ZoneDO, session: Session, msg: string): void {
 // a dinner bell with a name on it, and the air between rings is shared: the
 // cooldown is the world's ear, not yours.
 export function cmdRing(z: ZoneDO, session: Session, arg: string): void {
+  if (goodleave.rings(z, session, arg)) return; // the great bell of Goodleave (goodleave.ts)
   const now = Date.now();
   if (now < z.ringAt) return z.send(session, "The bells are still settling from the last ring. Give the air a beat, then ring again.");
   // WHAT A PLAYER STANDING AT A BELL CALLS IT (2026-08-30, from the same live
@@ -4208,7 +4217,7 @@ export async function cmdFeed(z: ZoneDO, session: Session, arg: string): Promise
   session.items.splice(session.items.indexOf(carried), 1);
   await removeItemRow(z.env.DB, carried.rowId);
   creature.hunger = 0;
-  creature.hp = Math.min(ctmpl.max_hp, creature.hp + Math.max(ftmpl.heal, 3));
+  healCreature(creature, ctmpl.max_hp, Math.max(ftmpl.heal, 3));
   z.roomFeed(session.roomId, `The raven takes ${ftmpl.name} from ${session.name}'s hand and eats it.`, session.pubkey, false);
 
   // The barter: the piece comes from the raven's NEST (its hidden home-store,

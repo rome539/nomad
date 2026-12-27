@@ -48,6 +48,19 @@
 import type { SimState, Creature, Trace, GroundInstance } from "./zone-types";
 import { hashSeed } from "./zone-util";
 
+// saveSim consumes live maps synchronously. Hydration and legacy callers
+// continue to use SimState. Only the private buckets are ever sorted.
+type FloorMetadata = "groundCond" | "groundTorch" | "groundLore" | "groundRolled" | "groundHeart" | "groundStack";
+type Entries<T> = Map<string, T> | Record<string, T>;
+export type SaveState = Omit<SimState, "creatures" | "ground" | "groundInstances" | "traces" | FloorMetadata> & {
+  [K in FloorMetadata]?: Entries<NonNullable<SimState[K]>[string]>;
+} & {
+  creatures: Creature[] | Map<string, Creature>;
+  ground: SimState["ground"] | Map<string, string[]>;
+  groundInstances?: SimState["groundInstances"] | Map<string, GroundInstance[]>;
+  traces: SimState["traces"] | Map<string, Trace[]>;
+};
+
 const META_THROTTLE_MS = 60_000; // churn (savedAt/arrivals, and the walk blob) lands at most once a minute (riding sooner on any real change)
 const FULL_FLUSH_MS = 20 * 60_000; // all four blobs land at least this often — the safety net under the diff
 
@@ -64,7 +77,7 @@ const CHURN_META = new Set(["savedAt", "creaturesAt", "arrivals", "herds", "cond
 // (owedNew below). One LEAVING never writes on its own: it rides the next meta
 // write, and a restart before that replays it against its guard and pays nothing
 // twice. Its retry counters never need the disk at all.
-function owedIds(state: SimState): string[] {
+function owedIds(state: SaveState): string[] {
   return [...(state.deathsOwed ?? []).map((d) => "d:" + d.id), ...(state.theftsOwed ?? []).map((t) => "t:" + t.row), ...(state.giftsOwed ?? []).map((g) => "g:" + g.id)];
 }
 
@@ -151,7 +164,7 @@ const B_SEEDED = "b:seeded";
 // when that board changes, so who took what off it never rewrites the world's meta.
 const B_JOBS_PREFIX = "b:jobs:";
 const isJobShard = (k: string) => k.startsWith(B_JOBS_PREFIX);
-function jobBlobs(state: SimState): Map<string, string> {
+function jobBlobs(state: SaveState): Map<string, string> {
   const boards = (state.jobBoards ?? {}) as Record<string, unknown>;
   const out = new Map<string, string>();
   for (const key of Object.keys(boards).sort()) out.set(B_JOBS_PREFIX + key, JSON.stringify(boards[key]));
@@ -250,14 +263,14 @@ function byId(a: Creature, b: Creature): number {
 /** Bucket the population by shard. Deterministic: the same world always
  *  produces the same buckets, and each bucket serialises in id order, so the
  *  comparison follows the same order as the committed shard. */
-function shardCreatures(creatures: Creature[], shardOf?: (c: Creature) => string): Map<string, Creature[]> {
+function shardCreatures(creatures: SaveState["creatures"], shardOf?: (c: Creature) => string): Map<string, Creature[]> {
   const out = new Map<string, Creature[]>();
-  for (const c of creatures) {
+  creatures.forEach(c => {
     const key = (shardOf ? shardOf(c) : SHARD_FALLBACK) || SHARD_FALLBACK;
     let list = out.get(key);
     if (!list) { list = []; out.set(key, list); }
     list.push(c);
-  }
+  });
   return out;
 }
 
@@ -277,19 +290,17 @@ interface RoomBundle {
 }
 
 // Split an "itemId@roomId" keyed record out into per-room item maps.
-function byRoom<T>(rec: Record<string, T> | undefined): Map<string, [string, T][]> {
+function byRoom<T>(rec: Entries<T> | undefined): Map<string, [string, T][]> {
   const out = new Map<string, [string, T][]>();
-  if (!rec) return out;
-  for (const key in rec) {
-    if (!Object.hasOwn(rec, key)) continue;
+  eachEntry(rec, (value, key) => {
     const at = key.lastIndexOf("@");
-    if (at < 0) continue;
+    if (at < 0) return;
     const itemId = key.slice(0, at);
     const roomId = key.slice(at + 1);
     let m = out.get(roomId);
     if (!m) { m = []; out.set(roomId, m); }
-    m.push([itemId, rec[key]]);
-  }
+    m.push([itemId, value]);
+  });
   return out;
 }
 
@@ -390,6 +401,13 @@ function matchFields(fields: readonly unknown[], at: number, value: unknown, cre
   return count === keys.length ? at : -1;
 }
 
+// Read live maps and legacy records without copying. Zero is a valid gear condition.
+function eachEntry<T>(source: Entries<T> | undefined, visit: (value: T, id: string) => void): void {
+  if (!source) return;
+  if (source instanceof Map) source.forEach(visit);
+  else for (const id in source) if (Object.hasOwn(source, id)) visit(source[id], id);
+}
+
 /** The floor as the last save laid it out, to be filled in again by the next. */
 interface FloorEntries {
   save: number;
@@ -398,7 +416,7 @@ interface FloorEntries {
 }
 const newFloor = (): FloorEntries => ({ save: 0, rooms: new Map(), buckets: new Map() });
 
-function groundBuckets(state: SimState, floor: FloorEntries, shardOfRoom?: (roomId: string) => string): Map<string, Record<string, RoomBundle>> {
+function groundBuckets(state: SaveState, floor: FloorEntries, shardOfRoom?: (roomId: string) => string): Map<string, Record<string, RoomBundle>> {
   const conds = byRoom(state.groundCond);
   const lores = byRoom(state.groundLore);
   const rolls = byRoom(state.groundRolled);
@@ -424,16 +442,15 @@ function groundBuckets(state: SimState, floor: FloorEntries, shardOfRoom?: (room
     }
     return s.b;
   };
-  for (const id in state.ground) { const v = state.ground[id]; if (v?.length && Object.hasOwn(state.ground, id)) at(id).g = v; }
-  const inst = state.groundInstances, torch = state.groundTorch, traces = state.traces;
-  if (inst) for (const id in inst) if (inst[id]?.length && Object.hasOwn(inst, id)) at(id).i = inst[id];
+  eachEntry(state.ground, (v, id) => { if (v?.length) at(id).g = v; });
+  eachEntry(state.groundInstances, (v, id) => { if (v?.length) at(id).i = v; });
   conds.forEach((v, id) => { at(id).c = sortedRecord(v); });
   lores.forEach((v, id) => { at(id).l = sortedRecord(v); });
   rolls.forEach((v, id) => { at(id).r = sortedRecord(v); });
   hearts.forEach((v, id) => { at(id).h = sortedRecord(v); });
   stacks.forEach((v, id) => { at(id).s = sortedRecord(v); });
-  if (torch) for (const id in torch) if (torch[id] && Object.hasOwn(torch, id)) at(id).t = torch[id];
-  if (traces) for (const id in traces) if (traces[id]?.length && Object.hasOwn(traces, id)) at(id).tr = traces[id];
+  eachEntry(state.groundTorch, (v, id) => { if (v) at(id).t = v; });
+  eachEntry(state.traces, (v, id) => { if (v?.length) at(id).tr = v; });
 
   // A row whose rooms are the ones it had is left as it lies. One that gained
   // or lost a room is laid out again, in room order.
@@ -479,7 +496,7 @@ function groundBuckets(state: SimState, floor: FloorEntries, shardOfRoom?: (room
   return floor.buckets;
 }
 
-function metaBlob(state: SimState, withLedgers = false): string {
+function metaBlob(state: SaveState, withLedgers = false): string {
   const out: Record<string, unknown> = {};
   for (const f of META_FIELDS) {
     out[f] = (state as unknown as Record<string, unknown>)[f] ?? null;
@@ -492,7 +509,7 @@ function metaBlob(state: SimState, withLedgers = false): string {
 // whole content IS the dirt, so the stable form is the blob itself.
 // One row per player who has either map; sorted, so the same world always
 // gives the same rows.
-function walkedBlobs(state: SimState): Map<string, string> {
+function walkedBlobs(state: SaveState): Map<string, string> {
   const walked = (state.walked ?? {}) as Record<string, string[]>;
   const marks = (state.wallMarks ?? {}) as Record<string, string[]>;
   const trail = (state.trail ?? {}) as Record<string, string[]>;
@@ -506,18 +523,18 @@ function walkedBlobs(state: SimState): Map<string, string> {
 
 /** The two seed ledgers, alone in their row, sorted so the same lists always
  *  give the same string. */
-function ledgerLists(state: SimState): { placedSpawns: string[]; seededDens: string[] } {
+function ledgerLists(state: SaveState): { placedSpawns: string[]; seededDens: string[] } {
   const st = state as unknown as Record<string, unknown>;
   const list = (v: unknown) => (Array.isArray(v) ? [...(v as string[])].sort() : []);
   return { placedSpawns: list(st.placedSpawns), seededDens: list(st.seededDens) };
 }
 const sameList = (a: string[] | undefined, b: string[] | undefined): boolean => !!a && !!b && sameKeys(a, b);
-function seededBlob(state: SimState): string {
+function seededBlob(state: SaveState): string {
   return JSON.stringify(ledgerLists(state));
 }
 
 /** Meta without its churn, to compare: the live fields themselves, nothing copied. */
-function stableMeta(state: SimState, withLedgers = false): Record<string, unknown> {
+function stableMeta(state: SaveState, withLedgers = false): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const f of META_FIELDS) {
     if (!CHURN_META.has(f)) out[f] = (state as unknown as Record<string, unknown>)[f] ?? null;
@@ -807,7 +824,7 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
 
 // Write the sim: the dirty blobs, and any pending stale-key sweep, in one
 // transaction — a crash mid-save never leaves half a world.
-export function saveSim(storage: DurableObjectStorage, state: SimState, cache: SimCache, shardOfRoom?: (roomId: string) => string): void {
+export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: SimCache, shardOfRoom?: (roomId: string) => string): void {
   const now = Date.now();
   const fullFlush = now - cache.lastFullFlushAt >= FULL_FLUSH_MS;
 

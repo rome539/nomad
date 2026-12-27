@@ -463,6 +463,8 @@ const low = (z: ZoneDO, id: string): number => { const l = state(z).lit[id]; ret
 const OPEN = new Set(GOODLEAVE_DECK);
 const byDay = (now: number): boolean => !isNight(now) && !isDusk(now);
 const working = (z: ZoneDO, p: Part, now: number): boolean => { const l = state(z).lit[p.id]; return !!l && ran(z) - l.since >= SETTLED_MS && byDay(now) && town.stepOf(z) > town.SHUT && !comers(z, p.id).length && !about(z, p).length; };
+/** Is one of Unthank's people at the work told of in this room, just now? */
+export function workAt(z: ZoneDO, room: string, now = Date.now()): boolean { const p = PART_OF.get(room); return !!p && p.work.some(([r]) => r === room) && working(z, p, now); }
 export function lookLines(z: ZoneDO, room: string, now = Date.now()): string[] {
   const p = PART_OF.get(room), out: string[] = [];
   if (!p) return out;

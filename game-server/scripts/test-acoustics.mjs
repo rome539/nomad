@@ -23,7 +23,7 @@ crypto.getRandomValues = (a) => { a[0] = Math.floor(roll * 4_294_967_296); retur
 
 try {
   await build({
-    stdin: { contents: "export {ZoneDO} from './zone'; export {moonHowl, tickBugle, keepRoom} from './events'; export {HOWL_BANDS, FORTRESS_BANDS, SURFACE_BANDS, PACK_CALLERS, BUGLE_SALUTERS, BUGLE_REVEILLE, BUGLE_FAR, BUGLE_EVERY_DAYS, DAY_CYCLE_MS, OUTDOOR_ROOMS, BELL_DOOR_KEY} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export {ZoneDO} from './zone'; export {moonHowl, tickBugle, keepRoom} from './events'; export {WOLVES, HOWL_BANDS, FORTRESS_BANDS, SURFACE_BANDS, PACK_CALLERS, BUGLE_SALUTERS, BUGLE_REVEILLE, BUGLE_FAR, BUGLE_EVERY_DAYS, DAY_CYCLE_MS, OUTDOOR_ROOMS, BELL_DOOR_KEY} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
   const M = await import(pathToFileURL(join(dir, 'zone.mjs')));
@@ -88,7 +88,7 @@ try {
   assert.ok(G && X && Y, 'a gate with open ground through it, and ground beyond that');
   const K = [...world.rooms.keys()].find((r) => M.keepRoom(z, r));
   assert.ok(K, 'a room of the keep');
-  const wolf = [...M.PACK_CALLERS].find((t) => world.mobTemplates.has(t));
+  const wolf = [...M.WOLVES].find((t) => world.mobTemplates.has(t));
   console.log(`Fixture: gate ${G}, outside ${X} (${z.bandOf(X)}), beyond ${Y}; keep ${K}; caller ${wolf}.`);
 
   // ================= THE FULL-MOON HOWL =================
@@ -132,6 +132,24 @@ try {
     assert.equal(got('wood').filter((f) => f.far === 'howl').length, 1);
     assert.equal(relays.length, 1);
     assert.match(relays[0].text, /the whole wood is at it/);
+  });
+  check('only where there are wolves: Unthank does not hear the wood, a dog does not howl, and the north hears its own within eight squares (2026-12-26)', () => {
+    const wood = [...world.rooms.keys()].filter((r) => z.bandOf(r) === 'wood').slice(0, 4), heard = () => got('u').filter((f) => /howl/i.test(f.text)).length;
+    reset(); for (const r of wood) creature(wolf, r); player('u', 'unthank-gatehouse'); z.inGatehouse.add('u'); M.moonHowl(z); assert.equal(heard(), 0);
+    reset(); creature(wolf, 'the-bare-mile'); player('u', 'unthank-gatehouse'); player('n', 'the-fell-crossroads'); M.moonHowl(z);
+    assert.equal(heard(), 0, 'too far off'); assert.equal(got('n').filter((f) => f.far === 'howl').length, 1); assert.doesNotMatch(texts('n').join(), /wood/);
+    reset(); creature('coyote', wood[0]); player('u', wood[0]); M.moonHowl(z); assert.equal(heard(), 0); assert.equal(relays.length, 0);
+  });
+  check('a direct exit cannot carry a howl past eight squares, even in wind', () => {
+    for (const [from, to] of [['the-fern-pit', 'the-charcoal-flat'], ['the-lime-kiln', 'the-sunken-ditch']]) {
+      assert.ok(unkeyed(to, from));
+      reset();
+      z.events.set('wind', { phase: 'active', until: 9e15 });
+      creature(wolf, from); player('far', to); player('here', from);
+      M.moonHowl(z);
+      assert.ok(got('here').some(f => f.far === 'howl'));
+      assert.deepEqual(got('far'), []);
+    }
   });
   check('no roll, no howl', () => {
     reset();

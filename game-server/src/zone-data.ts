@@ -4803,7 +4803,12 @@ export const PACK_HOLDERS = new Set(["grey-wolf", "dire-wolf"]);
 // (PACK_CALLERS); on that one night in six they use it for nothing, at nobody,
 // and every wolf in the wood answers every other. It buys no advantage and
 // costs nothing. It is the world being somewhere.
-export const MOON_HOWL_ODDS = 0.5; // per calling creature at moonrise — a chorus, not a roll-call
+export const MOON_HOWL_ODDS = 0.5; // per wolf at moonrise — a chorus, not a roll-call
+// ONLY WHERE THERE ARE WOLVES (2026-12-26). It used to go out over all the open
+// ground at once, and Unthank heard the wood. Now a wolf is heard in its own
+// country, as far as this many map squares, and nowhere else.
+export const WOLVES = new Set(["grey-wolf", "dire-wolf", "hill-wolf", "lead-wolf"]);
+export const MOON_HOWL_REACH = 8;
 // THE SKY'S TWO RARE NIGHTS (2026-08-25). Astronomical, not rolled — pure
 // modulo on the world-clock, the same law isNight and the moon already keep.
 // Both are rare on purpose, both compose with the weather, and each gets
@@ -14568,8 +14573,8 @@ export const FORTRESS_BANDS = new Set<string>(["gate", "upper", "deep"]);
 export const SURFACE_BANDS = new Set<string>(["gate", "out", "road", "wood", "mountain", "den", "crossing", "north", "goodleave"]);
 // THE WOOD'S HOWL STOPS AT THE FORTRESS (2026-12-13). The "gate" band is the
 // fortress's own two gates (every other gate has a region of its own), so the
-// full-moon howl reached the fortress gatehouses: everywhere on the surface
-// but the fortress hears it.
+// full-moon howl reached the fortress gatehouses. A wolf standing in the fortress
+// does not howl, and nobody in it hears one.
 export const HOWL_BANDS = new Set<string>([...SURFACE_BANDS].filter((b) => !FORTRESS_BANDS.has(b)));
 
 // WHO ELSE HEARS IT (rome, 2026-08-10, reading the feed: the fortress was

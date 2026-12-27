@@ -36,7 +36,7 @@ for (const word of ['squink', 'xyzzy', 'plugh', 'plover', 'frotz']) {
 assert.equal(v.parse('squeek').suggestion, null);
 assert.equal(v.parse('attak rat').suggestion, 'attack rat');
 const own = [], others = [];
-const z = Object.assign(Object.create(v.ZoneDO.prototype), {
+const z = Object.assign(new v.ZoneDO({}, {}), {
   world: { rooms, itemTemplates, mobTemplates, entryRooms: new Set() }, events: new Map(),
   sessions: new Map(), creatures: new Map(), variantBase: new Map(),
   groundTorch: new Map(), campfires: new Map(), inDen: new Map(), traces: new Map(),
@@ -100,6 +100,7 @@ async function run(id, input, state = {}) {
   }
   if (s.attacker) z.creatures.set('visitor', { id: 'visitor', roomId: s.roomId, templateId: s.attacker,
     hp: 10, grudges: s.attacker === 'grey-wolf' ? [{pk: s.pubkey, at: Date.now()}] : [] });
+  z.noteCreaturesChanged(); // each case replaces the room population above
   await v.provokeGrudges(z, s, false);
   if (s.attacker) assert.equal(z.creatures.get('visitor').target, s.pubkey);
   own.length = others.length = 0;

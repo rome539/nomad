@@ -178,6 +178,83 @@ try {
   db.prepare("UPDATE sim_kv SET v='{oops' WHERE k='b:country'").run();
   assert.equal(read().country, undefined, 'a torn row is an untouched country, not a world that will not load');
   assert.equal(read().creatures.length, loaded.creatures.length);
+  // The live path takes maps directly. Move the final floor items, an
+  // instanced book and its creature between shards in one transaction.
+  db.exec('DELETE FROM sim_kv');
+  const metadata = ['groundCond', 'groundLore', 'groundStack', 'groundRolled', 'groundHeart', 'groundTorch'];
+  // Compare identical save instants, including the per-shard timestamps.
+  const realNow = Date.now, instant = realNow();
+  const saveAtInstant = (data, cache) => {
+    Date.now = () => instant;
+    try { save(data, cache); } finally { Date.now = realNow; }
+  };
+  saveAtInstant(state, newCache());
+  const legacy = rows();
+  db.exec('DELETE FROM sim_kv');
+  const liveCache = newCache();
+  const live = {
+    ...state, creatures: new Map(state.creatures.map(c => [c.id, c])),
+    ground: new Map(Object.entries(state.ground)),
+    groundInstances: new Map(Object.entries(state.groundInstances)),
+    traces: new Map(Object.entries(state.traces)),
+  };
+  for (const field of metadata) live[field] = new Map(Object.entries(state[field]));
+  saveAtInstant(live, liveCache);
+  assert.deepEqual(rows(), legacy, 'live maps must write identical rows to legacy records');
+  const prior = rows();
+  const original = read();
+  assert.deepEqual([...live.creatures.keys()], ['z','a']);
+  for (const map of [live.ground, live.groundInstances, live.traces]) {
+    map.set('pit', map.get('oak').splice(0));
+  }
+  for (const field of ['groundCond', 'groundLore', 'groundStack', 'groundRolled']) {
+    live[field].set('hood@pit', live[field].get('hood@oak'));
+    live[field].delete('hood@oak');
+  }
+  live.groundCond.set('hood@pit', 0);
+  live.groundHeart.set('heart@pit', 23);
+  live.groundTorch.delete('pit');
+  live.creatures.get('z').roomId = 'pit';
+  live.ground.get('pit').push(live.creatures.get('z').carries.pop());
+  live.gateDelivery = 'map-transfer';
+  let failures = 0, transferCommitted = false;
+  for (let step = 1; step <= 20; step++) {
+    failAt = step;
+    try { save(live, liveCache); transferCommitted = true; break; }
+    catch (error) {
+      assert.match(error.message, /interrupted write/);
+      failures++;
+      assert.deepEqual(rows(), prior);
+      assert.deepEqual(read(), original);
+    }
+  }
+  failAt = 0;
+  assert.ok(transferCommitted && failures >= 4);
+  const done = rows();
+  save(live, liveCache);
+  assert.deepEqual(rows(), done);
+  const recovered = read();
+  assert.deepEqual(recovered.ground, { pit: ['hood', 'hood', 'knife'] });
+  assert.deepEqual(recovered.groundInstances, { pit: [{ itemId: 'hunters-journal', journalId: 'book' }] });
+  assert.deepEqual(recovered.traces, { pit: [{ kind: 'blood', at: 13 }] });
+  assert.deepEqual(recovered.creatures.find(c => c.id === 'z').carries, []);
+  assert.equal(recovered.gateDelivery, live.gateDelivery);
+  for (const field of metadata) assert.deepEqual(recovered[field], Object.fromEntries(live[field]), field);
+  // An idle bell deadline is durable even inside the normal meta throttle.
+  // Changing just the deadline must not rewrite either side of the transfer.
+  const floorAndCreatures = () => rows().filter(r => /^b:(ground|creatures):/.test(r.k));
+  const stable = floorAndCreatures();
+  live.events = { ...live.events,
+    'goodleave:bell': { phase: 'idle', until: instant + 12000 },
+    'goodleave:outside': { phase: 'idle', until: instant + 180000 } };
+  save(live, liveCache);
+  assert.deepEqual(read().events, live.events);
+  live.events['goodleave:bell'].until += 17000;
+  save(live, liveCache);
+  assert.deepEqual(read().events, live.events);
+  assert.deepEqual(floorAndCreatures(), stable);
+  console.log('PASS live maps across', failures, 'interrupted writes, retry and reload');
+
   console.log('PASS world serialization, in-place changes, atomic loot transfer, retry and full flush');
 } finally {
   db.close();

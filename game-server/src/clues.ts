@@ -92,28 +92,33 @@ export function crowsLine(z: ZoneDO, roomId: string, now = Date.now()): string |
   if (!OUTDOOR_ROOMS.has(roomId) || isNight(now) || events.foggy(z, roomId)) return null;
   const world = z.world!;
   const here = world.rooms.get(roomId);
-  if (!here || here.map_x == null || here.map_y == null) return null;
-  let best: { d: number; dx: number; dy: number } | null = null;
-  for (const [rid, list] of z.traces) {
-    if (rid === roomId || !OUTDOOR_ROOMS.has(rid)) continue;
+  if (here?.map_x == null || here.map_y == null) return null;
+  const x = here.map_x, y = here.map_y;
+  let closest = Infinity, bestX = 0, bestY = 0;
+  // Keep map insertion order for ties. forEach avoids allocating an
+  // [id, list] pair for every trace-bearing room on each description.
+  z.traces.forEach((list, rid) => {
+    if (rid === roomId || !OUTDOOR_ROOMS.has(rid)) return;
     const r = world.rooms.get(rid);
-    if (!r || r.map_x == null || r.map_y == null) continue;
-    const dx = r.map_x - here.map_x, dy = r.map_y - here.map_y;
+    if (r?.map_x == null || r.map_y == null) return;
+    const dx = r.map_x - x, dy = r.map_y - y;
     const d = Math.max(Math.abs(dx), Math.abs(dy));
-    if (d > CROWS_DEAD_RANGE || (best && d >= best.d)) continue;
-    const fresh = list.some((t) => {
-      if (t.kind !== "blood") return false;
+    if (d > CROWS_DEAD_RANGE || d >= closest) return;
+    for (const t of list) {
+      if (t.kind !== "blood") continue;
       const of = t.id ?? t.prey;
-      return now - t.at < (t.prey ? CROWS_EATEN_MS : CROWS_DEAD_FRESH_MS)
-        && (of === "nomad" || !of || (world.mobTemplates.get(of)?.max_hp ?? 0) >= CROWS_DEAD_MIN_HP);
-    });
-    if (fresh) best = { d, dx, dy };
-  }
-  if (!best) return null;
+      if (now - t.at < (t.prey ? CROWS_EATEN_MS : CROWS_DEAD_FRESH_MS)
+          && (of === "nomad" || !of || (world.mobTemplates.get(of)?.max_hp ?? 0) >= CROWS_DEAD_MIN_HP)) {
+        closest = d; bestX = dx; bestY = dy;
+        break;
+      }
+    }
+  });
+  if (closest === Infinity) return null;
   // Map y runs south. Eight ways round, from north clockwise.
-  const angle = Math.atan2(best.dx, -best.dy);
+  const angle = Math.atan2(bestX, -bestY);
   const way = COMPASS[(Math.round(angle / (Math.PI / 4)) + 8) % 8];
-  return best.d <= 2
+  return closest <= 2
     ? `Crows are dropping out of the sky close by to the ${way}, one after another.`
     : `Far off to the ${way}, crows are wheeling low over something, and more are coming in.`;
 }

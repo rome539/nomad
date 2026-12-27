@@ -180,7 +180,7 @@ const LINES = {
 // THE NORTH'S SIX LATER RARE FORMS (2026-12-25): the same frames as the one each stands in for
 "thorn-man": {
   "idle": "Standing up by itself, arms hanging too long, the head sagged over on one shoulder, bare black thorn twigs sticking out of both cuffs and through the seams of the coat",
-  "keep-the-post": "Hanging upright with both arms straight out to the sides and the feet dangling, head down on its chest, as if tied to a pole and crosspiece. The pole is NOT drawn",
+  "keep-the-post": "Hanging on its own post, facing the viewer square, both arms straight out to the sides along the crosspiece, the thorn twigs at the ankles dangling clear of the ground, head down on its chest. The post and its crosspiece ARE drawn, whole, behind it",
   "alert": "Has seen you and decided about it: a coiled fighting stance, the body turned three-quarters toward the right of the picture, the head up and fixed on what is in front of it, feet planted wide, both knees bent deep, the weight sunk low and ready to spring, the sacking face lifted, its RIGHT arm, the one nearer the left edge of the picture, cocked back behind it with the long thorn twigs fanned out of the cuff, its LEFT arm hanging low in front, about to flail",
   "move-a": WALK_A + " It walks side-on toward the right of the picture, the thorn twigs at the front ankle set down where a heel would be, both long arms swinging loose, the sack head lolling.",
   "move-b": WALK_B + " Side-on toward the right of the picture, the lifted leg bent at the knee with the thorn twigs hanging from its ankle, both long arms swinging loose, the sack head lolling.",
@@ -657,7 +657,7 @@ const LINES = {
 },
 "straw-man": {
   "idle": "Standing up by itself, arms hanging too long, the head sagged over on one shoulder, straw sticking out of both cuffs",
-  "keep-the-post": "Hanging upright with both arms straight out to the sides and the feet dangling, head down on its chest, as if tied to a pole and crosspiece. The pole is NOT drawn",
+  "keep-the-post": "Hanging on its own post, facing the viewer square, both arms straight out to the sides along the crosspiece, the straw at the ankles dangling clear of the ground, head down on its chest. The post and its crosspiece ARE drawn, whole, behind it",
   "alert": "Has seen you and decided about it: a coiled fighting stance, the body turned three-quarters toward the right of the picture, the head up and fixed on what is in front of him, feet planted wide, both knees bent deep, the weight sunk low and ready to spring, the sacking face lifted, its RIGHT arm, the one nearer the left edge of the picture, cocked back behind it with the thorn twigs sticking out of the cuff, its LEFT arm hanging low in front, about to flail",
   "move-a": WALK_A + " It walks side-on toward the right of the picture, the straw at the front ankle set down where a heel would be, both long arms swinging loose, the sack head lolling.",
   "move-b": WALK_B + " Side-on toward the right of the picture, the lifted leg bent at the knee with the straw hanging from its ankle, both long arms swinging loose, the sack head lolling.",
@@ -2044,7 +2044,7 @@ const PENDING_DESC = {
   "the-tabby": "A small striped cat, all corners, with a white chin and a rat's worth of scars.",
   "the-white-cat": "An old white cat, gone yellow at the edges, stone deaf, with one blue eye and one green.",
   "reiver": "A thin hard man in a steel cap with the shine taken off it, and rags tied round his boots. He has a rope over his shoulder with the loop already in it.",
-  "straw-man": "A coat stuffed with straw, buttoned up wrong, with sacking for a face. Straw hangs out of both cuffs. It is standing up, and there is no pole.",
+  "straw-man": "A coat stuffed with straw, buttoned up wrong, with sacking for a face. Straw hangs out of both cuffs.",
   // Unthank: these live in code (unthank.ts), never in D1
   "the-reeve": "A square, grey woman in a good coat with the elbows patched, a ring of keys at her belt and ink on the side of her hand. She looks at your boots first, to see which way you came, and then at you.",
   "the-skinner": "A long, stooped man in a leather apron gone black, bare-armed, his hands stained brown to the wrist from the pits. He has a way of looking at whatever you are wearing as if working out what it was.",
@@ -2826,6 +2826,9 @@ const withChair = (text) => {
     .replace("no stone,", "no stone but that one block,").replace("Do NOT draw the thing it is working on", "Apart from that block, do NOT draw the thing it is working on");
   if (id === "the-waller") return text.replace("NOTHING IS IN THE CELL BUT THE CREATURE.", `NOTHING IS IN THE CELL BUT THE CREATURE, AND IN CELL ${poses.indexOf("weigh-a-stone") + 1} THE ONE STONE IN HIS HANDS. It is held clear of the ground, and it is in no other cell.`)
     .replace("no stone,", "no stone but that one,").replace("Do NOT draw the thing it is working on", "Apart from that stone, do NOT draw the thing it is working on");
+  // HIS OWN POST (2026-12-26): arms out on nothing read as a man flying.
+  if (id === "straw-man" || id === "thorn-man") return text.replace("NOTHING IS IN THE CELL BUT THE CREATURE.", `NOTHING IS IN THE CELL BUT THE CREATURE, AND IN CELL ${poses.indexOf("keep-the-post") + 1} THE POST IT HANGS ON. That is one plain weathered wooden post, as thick as its ankle, with one straight wooden crosspiece the length of its spread arms. The post stands upright behind its back, shows a little above the head and again below the feet, and ends in a plain cut foot at the ground level of the other cells. The crosspiece runs behind both sleeves at shoulder height and its two ends show past the bunches at the cuffs. On the post it is the same size of figure as in the standing cells. There is no post and no crosspiece in any other cell.`)
+    .replace("no object resting on the ground", "no object resting on the ground but that one post").replace("Do NOT draw the thing it is working on", "Apart from that post, do NOT draw the thing it is working on");
   const own = OWN_SEAT[id];
   if (!own) return text;
   const woman = ["the-ploughwoman", "the-goat-wife", "the-reeve", "the-wright", "the-weaver", "the-baker", "the-tanner", "the-boat-keeper"].includes(id);

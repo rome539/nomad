@@ -154,6 +154,68 @@ check('off silences entrance music both before and during its crossing fade', ()
   assert.equal(c.thrCtx, null);
   assert.deepEqual(Array.from(activeOut.gain.events.at(-1)), ['linear', 0, ctx.currentTime + .04]);
 });
+check('bell envelopes end on the audio clock with no disconnect timer', () => {
+  const { c, timers } = fixture(), ctx = c.actx, voices = [], gains = [];
+  const osc = ctx.createOscillator.bind(ctx), gain = ctx.createGain.bind(ctx);
+  ctx.createOscillator = () => { const o = osc(); voices.push(o); return o; };
+  ctx.createGain = () => { const g = gain(); gains.push(g); return g; };
+  const before = timers.length;
+  for (const play of [c.FAR.bell, c.ACTION_SOUNDS.greatbell, c.FAR.faintbell]) play(12, c.amaster);
+  assert.equal(timers.length, before);
+  assert.equal(voices.length, 15);
+  for (let i = 0; i < 5; i++) {
+    const peak = k => gains[i + k].gain.events.find(e => e[0] === 'linear')[1];
+    for (const [k, ratio] of [[5, .6], [10, .3]]) {
+      assert.ok(Math.abs(peak(k) - peak(0) * ratio) < 1e-9);
+      assert.equal(voices[i + k].stopAt, voices[i].stopAt);
+    }
+  }
+});
+check('backgrounding alone leaves game audio untouched', () => {
+  const { c } = fixture(), handlers = {};
+  c.window = { addEventListener: (event, fn) => { handlers[event] = fn; } };
+  c.document = { hidden: false, addEventListener: c.window.addEventListener };
+  vm.runInContext(script.slice(script.indexOf('function exitVolume('), script.indexOf('// ---- THE RECKONING, ON THE DOOR')), c);
+  const gain = c.actx.__exitGain.gain;
+  for (const hidden of [true, false]) { c.document.hidden = hidden; handlers.visibilitychange(); }
+  assert.equal(gain.events.length, 0);
+  handlers.beforeunload();
+  handlers.pagehide({});
+  assert.equal(gain.value, 0);
+  handlers.pageshow();
+  assert.equal(gain.value, 1);
+});
+check('page exit silences game, entrance and crossing tails without restarting a fade or changing settings', () => {
+  const { c, timers } = fixture();
+  c.document = { hidden: false };
+  vm.runInContext('var audioReturnTimer;\n' + ['exitVolume', 'pageVolume', 'hushAudio', 'returnAudio', 'anticipateClose'].map(functionSource).join('\n'), c);
+  const intro = new c.AudioContext(), tail = new c.AudioContext();
+  c.thrCtx = intro;
+  c.thrFading.push({ ctx: tail });
+  intro.__exitGain = intro.createGain();
+  tail.__exitGain = tail.createGain();
+  const contexts = [c.actx, intro, tail];
+  c.anticipateClose(.012);
+  c.hushAudio();
+  for (const ctx of contexts) {
+    const events = ctx.__exitGain.gain.events;
+    assert.deepEqual(events.at(-1), ['linear', 0, ctx.currentTime + .003]);
+    const count = events.length;
+    c.hushAudio();
+    assert.equal(events.length, count);
+  }
+  c.document.hidden = true;
+  timers.at(-1).fn();
+  assert.equal(c.actx.__exitGain.gain.value, 0);
+  c.document.hidden = false;
+  c.returnAudio();
+  for (const ctx of contexts) assert.equal(ctx.__exitGain.gain.value, 1);
+  c.anticipateClose(.012);
+  timers.at(-1).fn();
+  assert.equal(c.actx.__exitGain.gain.value, 1);
+  assert.equal(c.soundLevel, 2);
+  assert.equal(c.thrCtx, intro);
+});
 check('sound-setting sync does not write back or play a confirmation chime', () => {
   const { c } = fixture();
   c.localStorage.setItem = () => { throw new Error('storage echo'); };
@@ -186,7 +248,7 @@ check('gatehouse keeps its hearth and excludes the water outside', () => {
 });
 check('explicit action cues override cosmetic gain, unlock and damage classes', () => {
   const { c } = fixture();
-  for (const [cls, expected] of [['gain sfx-eat','eat'], ['gain sfx-bandage','bandage'], ['gain sfx-ignite','ignite'], ['unlock sfx-keyunlock','keyunlock'], ['unlock sfx-lastkey','lastkey'], ['unlock sfx-bell','bell'], ['dmgin big sfx-dice','dice'], ['sfx-whistle','whistle'], ['sfx-handle','handle'], ['sfx-box','box']]) {
+  for (const [cls, expected] of [['gain sfx-eat','eat'], ['gain sfx-bandage','bandage'], ['gain sfx-ignite','ignite'], ['unlock sfx-keyunlock','keyunlock'], ['unlock sfx-lastkey','lastkey'], ['unlock sfx-bell','bell'], ['evt sfx-greatbell','greatbell'], ['dmgin sfx-haul','haul'], ['dmgin big sfx-dice','dice'], ['sfx-whistle','whistle'], ['sfx-handle','handle'], ['sfx-box','box']]) {
     assert.equal(c.sndFor('An action succeeded.', cls), expected);
     c.SND[expected](10);
   }

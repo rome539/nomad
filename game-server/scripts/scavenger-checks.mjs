@@ -188,6 +188,24 @@ export async function run({ check, checkAsync, srcRoot }) {
       } finally { undo(); }
     });
 
+    await checkAsync('feeding clears past assists at full health without changing combat phase', async () => {
+      const undo = dice(0.99);
+      try {
+        for (const hp of [1, 39]) {
+          const z = world();
+          z.world.mobTemplates.set('dire-hyena', { ...TEMPLATES.get('dire-hyena'), is_boss: 1 });
+          z.traces.set('mid', [body('a stone hog', 'stone-hog')]);
+          const d = beast('d', 'dire-hyena', 'mid', { hunger: 90, hp, phase: 2, hurtBy: ['old'] });
+          z.creatures.set('d', d);
+          scavengerFeeds(z, d, false);
+          assert.ok(d.hp > hp);
+          assert.equal(d.hp === 40, hp === 39);
+          assert.deepEqual(d.hurtBy, hp === 39 ? undefined : ['old']);
+          assert.equal(d.phase, 2);
+        }
+      } finally { undo(); }
+    });
+
     // ---------------------------------------------------------------- boldness
     check('one that eats the dead besides goes bold on what it ate, not on the weather; the hyena on both (2026-12-05)', () => {
       const z = world();

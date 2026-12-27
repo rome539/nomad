@@ -44,6 +44,14 @@ function mayWander(c: Creature, tmpl: MobTemplate): boolean {
     && !tollmen.atPost(c) && !goodleave.stays(c) && !wildPlaces.stays(c) && !SENTINELS.has(c.templateId) && (!AGGRESSIVE.has(c.templateId) || ai.walksAnyway(c)) && !ROOTED.has(c.templateId);
 }
 
+// Healed right through: a boss sits back down, and the fight it was hurt in is over.
+// Nobody who bled it then has any part in its death now (2026-12-26: a wound kept its
+// assist for as long as the boss lived, days and restarts included).
+export function wholeAgain(c: Creature): void {
+  c.phase = 0;
+  if (c.hurtBy) c.hurtBy = undefined;
+}
+
 // One animal from `from` to `to`. `replay` is the night replay: its hours have
 // already happened, so the hunger is billed at the sheltered rate (today's
 // weather is not that night's) and the loot scoop, whose grace runs on the real
@@ -57,7 +65,7 @@ export async function quietLife(z: ZoneDO, c: Creature, tmpl: MobTemplate, from:
   // THE BODY GOES ON, ASLEEP OR AWAKE. A bleed pauses unwatched and an open
   // wound does not close (B2); the hunger is the animal's own rate (B1).
   if (!c.bleedTicks) c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);
-  if (c.hp >= tmpl.max_hp) c.phase = 0;
+  if (c.hp >= tmpl.max_hp) wholeAgain(c);
   if (ai.hungers(c.templateId)) {
     // NO HUNGER WHILE THE SERVER IS OFF (2026-12-22): the replay of hours nobody
     // was on adds none - the night walks one step a stretch, too few to hunt by, so

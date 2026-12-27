@@ -11,7 +11,8 @@
 //
 // THE BELLMAN rings when he sees you or hears a fight close by, and every lodger within
 // three rooms comes. A blow that lands on him spoils the stroke. Away from the bell he runs
-// for it.
+// for it. Anybody may ring it, and it does the same for them. It is heard all over the town,
+// and a long way out over the north.
 //
 // THE ALDERMAN speaks first. Under half health he has the nets up on all four sides of the
 // empty council, with you inside, and calls the door-tiers in, two at the most.
@@ -56,8 +57,13 @@ const TURN_MS = 4_000;                      // ...and then he sees to you
 export const TIE_LASTS_MS = 20 * 60_000;
 const TIER_REACH = 2;                       // rooms off that a door-tier knows somebody is about
 const TIERS_MAX = 2;                        // ...and how many of them come to one room for him
+// Absolute deadlines ride the world save. Idle records do not speed up the beat.
+const BELL_REST = "goodleave:bell", BELL_OUTSIDE = "goodleave:outside";
+const swinging = (z: ZoneDO, now: number) => now < (z.events.get(BELL_REST)?.until ?? 0);
 const STROKE_MS = COMBAT_ROUND_MS + 1_000;  // hauling the great bell up to its stroke
 const RING_REST_MS = 12_000;                // between one stroke and the next
+const NEAR_BELL = 15, FAR_BELL = 28;        // map squares off, out in the north, that it is heard plainly, and heard at all
+const OUTSIDE_MS = 3 * 60_000;              // ...and no oftener than this out there, however long he goes on
 const BELL_HEARS = 2;                       // rooms off that he hears a fight
 const ALARM_MS = 60_000;                    // how long he stays alarmed with nobody in sight
 const SPEAK_MS = 1_500, GRACE_MS = 9_000;   // the Alderman speaks, and gives you this long
@@ -78,7 +84,6 @@ export type Town = {
   out?: boolean;     // he has got himself out of a fight once
   alarm?: number;    // bellman: until when
   stroke?: { done: number; hp: number };
-  rungAt?: number;
   hp?: number;       // the Alderman: his health when he last called
   callAt?: number;
   called?: string;   // a door-tier on his way in to him
@@ -102,11 +107,12 @@ const LOCK_UP_MS = 5 * 60_000;              // the bellman never comes to lock i
 type State = {
   from: Map<string, string>; cuts: Map<string, Cut>; looked: Map<string, string>;
   spoke: Map<string, number>; people: Session[]; peopleAt: number;
+  pulls: Map<string, number>; // an unfinished pull belongs to a live session
 };
 const states = new WeakMap<ZoneDO, State>();
 function st(z: ZoneDO): State {
   let s = states.get(z);
-  if (!s) { s = { from: new Map(), cuts: new Map(), looked: new Map(), spoke: new Map(), people: [], peopleAt: 0 }; states.set(z, s); }
+  if (!s) { s = { from: new Map(), cuts: new Map(), looked: new Map(), spoke: new Map(), people: [], peopleAt: 0, pulls: new Map() }; states.set(z, s); }
   return s;
 }
 let parsedFor = "", parsed: Tie[] = [], parsedLock: { key: string; at: number } | undefined;
@@ -213,7 +219,7 @@ function rise(z: ZoneDO, c: Creature, now: number, pk?: string, to?: string): vo
   shows(z, c, "rise"); // after the room is sent: until then he is not in the picture
   if (c.templateId !== LANDLORD) return;
   z.roomSound(c.roomId, "Somebody raps on wood, {dir}, three times, like a man going down a row of doors.");
-  for (const o of [...z.creatures.values()]) {
+  for (const o of z.creatures.values()) {
     if (!lies(o) || o.hp <= 0 || level(z, o.roomId) !== level(z, c.roomId)) continue;
     const near = z.roomDist(o.roomId, c.roomId) <= WAKE_ROOMS;
     rise(z, o, now, near ? pk : undefined, near ? to : undefined); // the far ones get up, and stand, and lie down again
@@ -425,8 +431,8 @@ export async function cut(z: ZoneDO, s: Session, arg: string, now = Date.now()):
   }
   return true;
 }
-/** Hands on the cord: they are not swinging at anybody this round. */
-export function busy(z: ZoneDO, s: Session): boolean { return st(z).cuts.get(s.pubkey)?.from === s.roomId; }
+/** Hands on the cord, or on the bell: they are not swinging at anybody this round. */
+export function busy(z: ZoneDO, s: Session): boolean { return st(z).cuts.get(s.pubkey)?.from === s.roomId || (st(z).pulls.has(s.pubkey) && s.roomId === BELL_ROOM); }
 
 function cutsTick(z: ZoneDO, now: number): void {
   for (const [pk, c] of st(z).cuts) {
@@ -560,23 +566,64 @@ async function bellTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
     shows(z, c, "ring"); // hauling, and the stroke itself
     if (now < t.stroke.done) return;
     t.stroke = undefined;
-    t.rungAt = now;
-    return ring(z, c, now, inRoom(z, BELL_ROOM, now)[0] ?? fight ?? near[0]);
+    return ring(z, now, inRoom(z, BELL_ROOM, now)[0] ?? fight ?? near[0]);
   }
   const why = c.target ? z.sessions.get(c.target) : inRoom(z, BELL_ROOM, now)[0] ?? fight;
-  if (!why || now - (t.rungAt ?? 0) < RING_REST_MS) return;
+  if (!why || swinging(z, now) || st(z).pulls.size) return;
   t.stroke = { done: now + STROKE_MS, hp: c.hp };
-  z.roomFeed(BELL_ROOM, "The bellman has the rope in both hands and is hauling the bell up to its stroke.", undefined, false, "dmgin");
+  z.roomFeed(BELL_ROOM, "The bellman has the rope in both hands and is hauling the bell up to its stroke.", undefined, false, "dmgin sfx-haul");
   shows(z, c, "ring");
 }
-function ring(z: ZoneDO, c: Creature, now: number, s?: Session): void {
-  const at = level(z, BELL_ROOM);
-  for (const p of z.sessions.values()) {
-    if (!TOWN_ROOMS.has(p.roomId) || Math.abs(level(z, p.roomId) - at) > 1 || z.outOfWorld(p)) continue;
-    z.send(p, p.roomId === BELL_ROOM ? "The great bell of Goodleave speaks. It goes through the floor and up through you, and every board in the town takes it up."
-      : "The great bell rings, and the whole town hums with it, and afterward it is not as quiet as it was.", "evt sfx-bell");
+/** `ring`, with the great bell in front of you. It takes as long to haul up as it takes him. True when it was this bell that was meant. */
+export function rings(z: ZoneDO, s: Session, arg: string, now = Date.now()): boolean {
+  if (s.roomId !== BELL_ROOM || (arg && !/^(the )?((great )?bell|clapper|rope|bell rope)$/.test(arg.trim().toLowerCase()))) return false;
+  const t = st(z);
+  if (s.seizedBy) { z.send(s, "You can't get at it with that hold on you."); return true; }
+  if (t.pulls.has(s.pubkey)) { z.send(s, "You are at it already."); return true; }
+  if (t.pulls.size) { z.send(s, "Somebody else has it in hand."); return true; }
+  if (z.creaturesInRoom(BELL_ROOM).some((c) => c.templateId === BELLMAN && c.hp > 0 && c.town?.stroke)) { z.send(s, "The bellman has the rope, and he does not let go of it."); return true; }
+  if (swinging(z, now)) { z.send(s, "It is still swinging from the last stroke, and there is no holding it."); return true; }
+  t.pulls.set(s.pubkey, now + STROKE_MS);
+  z.send(s, `${lamps.workAt(z, BELL_ROOM, now) ? "The man from Unthank looks at your face, and takes his coat off the clapper. " : ""}You take the rope in both hands and haul. The bell begins to swing.`, "evt sfx-haul");
+  z.roomFeed(BELL_ROOM, `${s.name} takes the bell rope in both hands and hauls.`, s.pubkey, false, "sfx-haul");
+  return true;
+}
+function letGo(z: ZoneDO, pk: string): void {
+  if (st(z).pulls.delete(pk)) z.roomFeed(BELL_ROOM, "The rope runs loose, and the bell swings back without a sound.", undefined, false);
+}
+function pullsTick(z: ZoneDO, now: number): void {
+  for (const [pk, done] of st(z).pulls) {
+    const s = z.sessions.get(pk);
+    if (!s || s.hp <= 0 || s.roomId !== BELL_ROOM || s.seizedBy) {
+      letGo(z, pk);
+      continue;
+    }
+    if (now < done) continue;
+    st(z).pulls.delete(pk);
+    for (const c of z.creatures.values()) if (c.templateId === BELLMAN && c.hp > 0) alarm(z, c, now); // that is his to do
+    ring(z, now, s);
   }
-  for (const o of [...z.creatures.values()]) {
+}
+/** Out over the north, as far as a great bell on a hill carries. A sound and no more: nothing out there gets up for it. */
+function carries(z: ZoneDO, now: number): void {
+  const bell = z.world!.rooms.get(BELL_ROOM);
+  if (!bell || now < (z.events.get(BELL_OUTSIDE)?.until ?? 0)) return;
+  z.events.set(BELL_OUTSIDE, { phase: "idle", until: now + OUTSIDE_MS });
+  const off = (id: string) => { const r = z.world!.rooms.get(id); return r?.map_x == null || r.map_y == null ? Infinity : Math.max(Math.abs(r.map_x - bell.map_x!), Math.abs(r.map_y - bell.map_y!)); };
+  const north = new Set(["north"]); // through a gatehouse door as well, like any other bell
+  z.roomFeedBands(north, "A great bell rings in Goodleave. It comes over the ground slow and heavy, and for a moment nothing else makes a sound.", "evt", true, "bell", undefined, { heardIn: (id) => off(id) <= NEAR_BELL, relay: false });
+  z.roomFeedBands(north, "A long way off, a bell rings once, very low.", "evt", true, "faintbell", undefined, { heardIn: (id) => off(id) > NEAR_BELL && off(id) <= FAR_BELL, relay: false });
+}
+function ring(z: ZoneDO, now: number, s?: Session): void {
+  z.events.set(BELL_REST, { phase: "idle", until: now + RING_REST_MS });
+  z.markSimDirty();
+  for (const p of z.sessions.values()) {
+    if (!TOWN_ROOMS.has(p.roomId) || z.outOfWorld(p)) continue;
+    z.send(p, p.roomId === BELL_ROOM ? "The great bell of Goodleave speaks. It goes through the floor and up through you, and every board in the town takes it up."
+      : "The great bell rings, and the whole town hums with it, and afterward it is not as quiet as it was.", "evt sfx-greatbell");
+  }
+  carries(z, now);
+  for (const o of z.creatures.values()) {
     if (!SLEEPERS.has(o.templateId) || o.hp <= 0 || o.target || z.roomDist(o.roomId, BELL_ROOM) > WAKE_ROOMS) continue;
     rise(z, o, now, s?.pubkey, s?.roomId ?? BELL_ROOM);
   }
@@ -717,6 +764,7 @@ export async function tick(z: ZoneDO, c: Creature, now: number): Promise<void> {
 /** Once a beat: the cord itself. */
 export function beat(z: ZoneDO, now: number): void {
   if (st(z).cuts.size) cutsTick(z, now);
+  if (st(z).pulls.size) pullsTick(z, now);
   lockTick(z, now);
   lamps.beat(z, now);
   for (const t of ties(z)) {
@@ -733,6 +781,7 @@ export function restore(z: ZoneDO): void { if (z.world) for (const t of ties(z))
 export function walked(z: ZoneDO, s: Session, from: string, now = Date.now()): void {
   const t = st(z);
   t.cuts.delete(s.pubkey);
+  letGo(z, s.pubkey);
   t.looked.delete(s.pubkey);
   if (TOWN_ROOMS.has(s.roomId)) t.from.set(s.pubkey, from); else t.from.delete(s.pubkey);
   if (!TOWN_ROOMS.has(from) || !TOWN_ROOMS.has(s.roomId) || z.wearsTrait(s, SIG.unstalked)) return;

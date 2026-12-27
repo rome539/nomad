@@ -1,3 +1,4 @@
+import { healCreature } from "./creature-health";
 import { hpLabel, wholeHp } from "./util";
 import * as northRats from "./north-rats";
 import { BUILD_ID } from "./public";
@@ -220,6 +221,12 @@ import { EventQueue, MAX_FRAME_BYTES, MAX_COMMAND_CHARS, MAX_BATCH_ROWS, SECRET_
 function saveRecord<T>(source: ReadonlyMap<string, T>): Record<string, T> {
   const out: Record<string, T> = Object.create(null);
   source.forEach((value, key) => { out[key] = value; });
+  return out;
+}
+
+function explorationRecord(source: ReadonlyMap<string, Set<string>>): Record<string, string[]> {
+  const out: Record<string, string[]> = Object.create(null);
+  source.forEach((rooms, pk) => { if (rooms.size) out[pk] = [...rooms]; });
   return out;
 }
 
@@ -1547,7 +1554,7 @@ export class ZoneDO implements DurableObject {
       const tmpl = world.mobTemplates.get(c.templateId);
       if (!tmpl) continue;
       const mins = Math.min(this.savedAt - at, CATCHUP_CAP_MS) / 60_000;
-      if (!c.bleedTicks) c.hp = Math.min(tmpl.max_hp, c.hp + CREATURE_HEAL_PER_MIN * mins);
+      if (!c.bleedTicks) healCreature(c, tmpl.max_hp, CREATURE_HEAL_PER_MIN * mins);
       if (ai.hungers(c.templateId)) { const before = c.hunger, added = ai.hungerRate(this, c, true, at, at + mins * 60_000) * mins; c.hunger = Math.min(HUNGER_MAX, before + added); hungerlog.markHunger(c, before, added, at, this.savedAt); }
     }
     starve.pauseWaits(this, now - this.savedAt); // nobody was on: no starving wait counts the gap, all of it, past the cap too
@@ -1669,15 +1676,16 @@ export class ZoneDO implements DurableObject {
   // world's clock where the save left it (2026-12-04): stamping it now told the
   // replay that follows there was no night to replay.
   public async persist(keepClock = false): Promise<void> {
-    const state: SimState = {
+    const { walked, wallMarks, trail } = this;
+    const state: simstore.SaveState = {
       savedAt: keepClock ? this.savedAt : Date.now(),
       gateDelivery: this.gateDelivery,
       deathsOwed: this.deathsOwed.length ? this.deathsOwed : undefined,
       theftsOwed: this.theftsOwed.length ? this.theftsOwed : undefined,
       giftsOwed: this.giftsOwed.length ? this.giftsOwed : undefined,
-      creatures: [...this.creatures.values()],
-      ground: saveRecord(this.ground),
-      groundInstances: saveRecord(this.groundInstances),
+      creatures: this.creatures,
+      ground: this.ground,
+      groundInstances: this.groundInstances,
       regrow: this.regrow,
       roamedGround: [...this.roamed],
       finds: [...this.finds],
@@ -1709,32 +1717,24 @@ export class ZoneDO implements DurableObject {
       works: Object.fromEntries(this.works),
       nextWorksAt: this.nextWorksAt,
       nextChainmanAt: this.nextChainmanAt,
-      traces: saveRecord(this.traces),
+      traces: this.traces,
       rot: this.rot,
       placedSpawns: [...this.placedSpawns],
       seededDens: [...this.seededDens],
-      groundCond: Object.fromEntries(this.groundCond),
-      groundTorch: Object.fromEntries(this.groundTorch),
+      groundCond: this.groundCond,
+      groundTorch: this.groundTorch,
       campfires: Object.fromEntries(this.campfires),
-      groundLore: Object.fromEntries(this.groundLore),
-      groundRolled: Object.fromEntries(this.groundRolled),
-      groundHeart: Object.fromEntries(this.groundHeart),
-      groundStack: Object.fromEntries(this.groundStack),
+      groundLore: this.groundLore,
+      groundRolled: this.groundRolled,
+      groundHeart: this.groundHeart,
+      groundStack: this.groundStack,
       inGatehouse: [...this.inGatehouse],
       inDen: [...this.inDen],
-      // Empty hands are not saved. wallOf() creates a set the moment anyone so
-      // much as LOOKS at the plaster, and persisting those would put a row in
-      // the world's state for every passer-by who never picked up a nail.
-      wallMarks: Object.fromEntries(
-        [...this.wallMarks].filter(([, rooms]) => rooms.size).map(([pk, rooms]) => [pk, [...rooms]]),
-      ),
-      // Same law as the chalk above: an empty walk is not worth a row.
-      walked: Object.fromEntries(
-        [...this.walked].filter(([, rooms]) => rooms.size).map(([pk, rooms]) => [pk, [...rooms]]),
-      ),
-      trail: Object.fromEntries(
-        [...this.trail].filter(([, rooms]) => rooms.size).map(([pk, rooms]) => [pk, [...rooms]]),
-      ),
+      // Only walkedBlobs reads these, after the throttle or full-flush
+      // check. No cached copies or dirty flags to invalidate after a retry.
+      get wallMarks() { return explorationRecord(wallMarks); },
+      get walked() { return explorationRecord(walked); },
+      get trail() { return explorationRecord(trail); },
       board: this.board,
       stoneNames: Object.fromEntries(this.stoneNames),
       cacheSpent: Object.fromEntries(this.cacheSpent),
@@ -6604,7 +6604,7 @@ export class ZoneDO implements DurableObject {
         }
         // A still-bleeding thing doesn't knit up; the wound has to clot first.
         if (!creature.bleedTicks) creature.hp = Math.min(tmpl.max_hp, creature.hp + CREATURE_HEAL_PER_MIN * tickMins);
-        if (creature.hp >= tmpl.max_hp) creature.phase = 0; // whole again, seated again
+        if (creature.hp >= tmpl.max_hp) quiet.wholeAgain(creature); // seated again, and the old wounds forgotten
         if (goodleave.lies(creature)) continue; // lying among the dead: nothing shows him
         // A scavenger standing on the dead eats first of all — and drags off
         // any gear left lying where a body fell.
@@ -7932,7 +7932,7 @@ export class ZoneDO implements DurableObject {
       // little heal) and is GONE — no "kill it to get it back". Gear it
       // still pockets to drop on death; only food it eats.
       creature.hunger = 0;
-      creature.hp = Math.min(tmpl.max_hp, creature.hp + Math.max(it.heal, 3));
+      healCreature(creature, tmpl.max_hp, Math.max(it.heal, 3));
       this.markSimDirty();
       this.send(victim, thiefSay(tw.eat, tmpl.name, it.name));
       this.roomFeed(victim.roomId, thiefSay(tw.eatFeed, tmpl.name, "", victim.name), victim.pubkey, false);
@@ -10854,13 +10854,13 @@ export class ZoneDO implements DurableObject {
   // for anything that truly must not reach through: pass false for it.
   // far, when given, names the sound the line describes - a bell, a roar, a
   // cry - so the client can play it as well as print it, a long way off.
-  public roomFeedBands(bands: Set<string>, text: string, cls?: string, carries = true, far?: string, textFor?: (roomId: string) => string): void {
+  public roomFeedBands(bands: Set<string>, text: string, cls?: string, carries = true, far?: string, textFor?: (roomId: string) => string, only?: { heardIn: (roomId: string) => boolean; relay?: boolean }): void {
     const f: Record<string, unknown> = { v: 0, kind: 24913, room: "*", text };
     if (cls) f.cls = cls;
     if (far) f.far = far;
     const frame = JSON.stringify(f);
     for (const s of this.sessions.values()) {
-      if (!bands.has(this.bandOf(s.roomId))) continue;
+      if (!bands.has(this.bandOf(s.roomId)) || (only && !only.heardIn(s.roomId))) continue; // `only`: a sound with a reach, not the whole band
       // BEHIND THE DOOR, not merely stepped-out: outOfWorld() is also true for
       // the lockbox crouch at a gate (gate.ts sets `away` for it and says so —
       // opening your pack is not a step inside), and a wanderer kneeling over a
@@ -10869,7 +10869,7 @@ export class ZoneDO implements DurableObject {
       if (!carries && behindTheDoor) continue; // sound does not reach through it
       try { s.ws.send(textFor ? JSON.stringify({ ...f, text: textFor(s.roomId) }) : frame); } catch {}
     }
-    this.relayFeed("mudzone-" + (this.world?.zone ?? "door"), text);
+    if (only?.relay !== false) this.relayFeed("mudzone-" + (this.world?.zone ?? "door"), text);
   }
 
   /**

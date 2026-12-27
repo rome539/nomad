@@ -89,6 +89,7 @@ export const PAGE = `<!doctype html>
     /* THE NORTH ROAD AND GOODLEAVE (2026-12-22): the two hues left between the green, the blue and the omen. */
     --downs: #5fb0a4;
     --leave: #b980b4;
+    --unthank: #d0634b;
     --name-s: 55%; /* key-coloured names: saturation/lightness, reset per theme from its ground (applyThemeColors) */
     --name-l: 70%;
     --border: #3a3020;
@@ -4007,7 +4008,9 @@ function sndInit() {
     try { actx = new AudioContext(); } catch (e) { return; }
     amaster = actx.createGain();
     amaster.gain.value = 0;
-    amaster.connect(actx.destination);
+    actx.__exitGain = actx.createGain();
+    amaster.connect(actx.__exitGain);
+    actx.__exitGain.connect(actx.destination);
     actx.onstatechange = sndWatch;
   }
   fadeGain(actx, amaster.gain, soundOn ? 0.5 : 0, AMB_FADE);
@@ -4231,12 +4234,13 @@ var VOX = {
     }
   },
   // A pure blip: a squeak, a bubble, a stamp.
-  blip: function (t, f0, f1, d, g, out, w) {
+  blip: function (t, f0, f1, d, g, out, w, scale) {
+    if (scale == null) scale = 1;
     var os = actx.createOscillator(), e = actx.createGain();
     os.type = w || "sine";
     os.frequency.setValueAtTime(f0 * this.pitch, t); os.frequency.exponentialRampToValueAtTime(Math.max(f1 * this.pitch, 20), t + d);
-    e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(g * SCAPE_VOL, t + 0.005);
-    e.gain.exponentialRampToValueAtTime(0.0005, t + d);
+    e.gain.setValueAtTime(0.0001 * scale, t); e.gain.linearRampToValueAtTime(g * SCAPE_VOL * scale, t + 0.005);
+    e.gain.exponentialRampToValueAtTime(0.0005 * scale, t + d);
     os.connect(e); e.connect(out); os.start(t); os.stop(t + d + 0.05);
   },
   bubbles: function (t, k, span, out) {
@@ -4372,6 +4376,10 @@ var ACTION_SOUNDS = {
   },
   bell: function (t, o) { [540, 1123, 1587].forEach(function (f, i) { VOX.blip(t, f, f * 0.998, 1.8 - i * 0.3, 0.16 / (i + 1), o); }); },
   wetbell: function (t, o) { [270, 553, 791].forEach(function (f, i) { VOX.blip(t, f, f * 0.98, 1.4 - i * 0.2, 0.17 / (i + 1), o); }); },
+  // GOODLEAVE'S GREAT BELL (2026-12-26): the deep one, and the rope and the frame taking its weight.
+  greatbell: function (t, o) { FAR.bell(t, o, 0.6); },
+  haul: function (t, o) { for (var i = 0; i < 2; i++) { VOX.voc(t + i * 1.1, { w: "triangle", f: [[0, 95 + i * 14], [0.8, 135 + i * 14]], d: 0.85, r: [17, 0.95], fm: [[480, 5], [1150, 7]], n: 0.25, g: 0.7, a: 0.12 }, o);
+    VOX.hiss(t + i * 1.1 + 0.1, { type: "bandpass", f: 900, sw: 600, q: 1.1, d: 0.7, g: 0.12, a: 0.15 }, o); } },
   // THE TOWN AT ITS WORK (2026-12-25, town-acts.ts): what each of Unthank's people, dogs and
   // cats sounds like at what it is drawn doing. Small sounds, all of them, made by one body.
   quill: function (t, o) { for (var i = 0; i < 5; i++) VOX.hiss(t + i * .16 + Math.random() * .05, { type: "bandpass", f: 2600 + Math.random() * 700, sw: 2100, q: 1.6, d: .07 + Math.random() * .06, g: .13, a: .012 }, o); },
@@ -5352,8 +5360,11 @@ var FAR = {
   scree: function (t, o) { VOX.clicks(t, { f: 900, k: 30, gap: 0.05, slow: 1.04, q: 2, d: 0.03, g: 0.25 }, o); SND._burst(t, { freq: 180, dur: 2.2, gain: 0.5 * SCAPE_VOL, atk: 0.3, out: o }); },
   pigeon: function (t, o) { for (var i = 0; i < 7; i++) SND._burst(t + i * 0.09, { freq: 900, sweep: 300, dur: 0.07, gain: 0.45 * SCAPE_VOL, atk: 0.01, out: o }); },
   dogs: function (t, o) { for (var i = 0; i < 4; i++) VOICES.dog(t + i * 0.45 + Math.random() * 0.2, 0, o); },
-  bell: function (t, o) { var fs = [196, 392, 466, 587, 784];
-    for (var i = 0; i < fs.length; i++) VOX.blip(t, fs[i], fs[i] * 0.998, 3.2 - i * 0.4, 0.6 / (i + 1), o); },
+  // Scale each envelope directly. Its oscillator stops on the audio clock,
+  // even if Safari suspends the context while wall-clock timers run.
+  bell: function (t, o, scale) { var fs = [196, 392, 466, 587, 784];
+    for (var i = 0; i < fs.length; i++) VOX.blip(t, fs[i], fs[i] * 0.998, 3.2 - i * 0.4, 0.6 / (i + 1), o, undefined, scale); },
+  faintbell: function (t, o) { FAR.bell(t, o, 0.3); },
   bells: function (t, o) { for (var i = 0; i < 4; i++) FAR.bell(t + i * 1.1, o); },
   scratch: function (t, o) { VOX.clicks(t, { f: 2400, k: 40, gap: 0.04, q: 2, d: 0.02, g: 0.12 }, o); },
   song: function (t, o) { VOICES.cantor(t, 0, o); },
@@ -5421,7 +5432,7 @@ function sndFor(line, c) {
 // A combat round can print several lines at once; stagger their voices a
 // hair and let at most four speak, biggest first.
 var SND_RANK = {
-  rubble: 5, stoneshift: 4, floodrise: 4, flooddrain: 4, scurry: 2, keys: 3, keyunlock: 4, lastkey: 4, whistle: 3, bell: 3, wetbell: 3, dice: 3, handle: 2, box: 3, eat: 3, bandage: 3, ignite: 3,
+  rubble: 5, stoneshift: 4, floodrise: 4, flooddrain: 4, scurry: 2, keys: 3, keyunlock: 4, lastkey: 4, whistle: 3, bell: 3, wetbell: 3, greatbell: 8, haul: 4, dice: 3, handle: 2, box: 3, eat: 3, bandage: 3, ignite: 3,
   vital: 10, death: 9, swell: 8, boom: 7, grind: 6, forge: 6, grab: 5, crit: 5, hit: 4, crack: 4,
   clang: 4, latch: 4, chime: 3, echo: 3, thud: 3, page: 3, unfurl: 3, clink: 3,
   step: 2, whiff: 2, scratch: 2, tick: 1, platewalk: 2, mailwalk: 2,
@@ -7109,6 +7120,7 @@ function localCmd(text) {
   // door back into the world (parser: out/outside -> leaveGatehouse).
   if (lower === "quit" || lower === "exit" || (lower === "leave" && !inGatehouseNow)) {
     print("\\u2014 you step back through the door \\u2014", "sys");
+    hushAudio(0.06);
     setTimeout(function () { location.reload(); }, 400);
     return true;
   }
@@ -9474,7 +9486,7 @@ function mapDrawSoon() {
   mapDrawPending = true;
   requestAnimationFrame(function () { mapDrawPending = false; drawMap(); });
 }
-function mapRegionColor(region, isGate, isHamlet) {
+function mapRegionColor(region, isGate, isHamlet, quarter) {
   // A GATE IS A GATE WHEREVER IT STANDS. Colour used to ride the region alone,
   // which was fine while every gate was in the fortress: since the doors spread
   // onto the road and into the wood their region is road/wood, and they were
@@ -9483,6 +9495,7 @@ function mapRegionColor(region, isGate, isHamlet) {
   // The two hamlets are copies of the old village in the Crossing and on the
   // mountain (rome, 2026-11-04): drawn in its green, not their region's colour.
   if (isHamlet) return mapCssVar("--heal");
+  if (quarter === "unthank") return mapCssVar("--unthank"); // the living town, brick red (2026-12-26)
   if (region === "gate") return mapCssVar("--steel");
   if (region === "deep") return mapCssVar("--blood");
   if (region === "out") return mapCssVar("--heal");   // the open ground: green and alive
@@ -10009,7 +10022,7 @@ function mapPaint() {
     var nd = g.nodes[id]; if (nd.fz !== mapFloor) continue;
     var cx = sx(p.x), cy = sy(p.y);
     if (cx + tw < 0 || cx - tw > W || cy + th * 2 < 0 || cy - th * 2 > H) continue;
-    var col = mapRegionColor(nd.region, nd.gate, nd.hamlet);
+    var col = mapRegionColor(nd.region, nd.gate, nd.hamlet, nd.q);
     mapRoundRect(ctx, cx - tw / 2, cy - th / 2, tw, th, 6 * s);
     // A DOOR LOOKS LIKE A DOOR (rome, 2026-08-02: "you made a gate not blue").
     // Steel at a 15% wash and a hairline stroke reads as grey - which was fine
@@ -11522,6 +11535,7 @@ function applyThemeColors(c) {
   document.documentElement.style.setProperty("--clay", lightGround ? "#7a4e33" : "#b07f5f");
   document.documentElement.style.setProperty("--downs", lightGround ? "#2b6f66" : "#5fb0a4");
   document.documentElement.style.setProperty("--leave", lightGround ? "#7f467a" : "#b980b4");
+  document.documentElement.style.setProperty("--unthank", lightGround ? "#b0432f" : "#d0634b");
   document.documentElement.style.setProperty("--name-s", lightGround ? "62%" : "55%");
   document.documentElement.style.setProperty("--name-l", lightGround ? "24%" : "70%");
   // Rarity adapts to the ground like names. Green and gold need deeper ink
@@ -20022,7 +20036,9 @@ function thrMusicStart() {
   // that can truly reach zero.
   thrOut = c.createGain();
   thrOut.gain.value = 1;
-  thrOut.connect(c.destination);
+  c.__exitGain = c.createGain();
+  thrOut.connect(c.__exitGain);
+  c.__exitGain.connect(c.destination);
   thrMaster = c.createGain();
   thrMaster.gain.setValueAtTime(0.0001, t0);
   thrMaster.gain.exponentialRampToValueAtTime(0.16, t0 + 4);
@@ -20141,29 +20157,56 @@ function thrMusicStop(immediate) {
 document.addEventListener("pointerdown", thrMusicStart, true);
 document.addEventListener("keydown", thrMusicStart, true);
 
-// THE REFRESH POP (rome, 2026-08-07: "I refresh the page and then the speakers
-// pop"). Nothing here ever handled the page going away, so a reload tore the
-// audio graph down mid-waveform - the drone and the heartbeat were both still
-// sounding - and the device got a step change straight to zero.
-//
-// A very fast ramp fixes it. The audio thread renders in 128-sample quanta
-// (under 3ms), so a 40ms ramp is silent long before the page is destroyed, and
-// unlike close() it never cuts a cycle in half. We deliberately do NOT close
-// the contexts: close() is itself an abrupt stop, and a context on a dying page
-// is collected anyway - silent.
-//
-// pagehide, not beforeunload: it fires for the bfcache and for tab-close on
-// mobile Safari, which beforeunload does not.
-function hushAudio() {
-  thrMusicStop(true);
-  fadeGain(actx, amaster && amaster.gain, 0, 0.04);
-  // thrOut, NOT thrMaster: the master has the tremor LFO summed into its gain
-  // and can never actually reach zero.
-  fadeGain(thrCtx, thrOut && thrOut.gain, 0, 0.04);
+// A browser may destroy the page before the next audio block. Use advance
+// warning where possible. Keep this final gain separate from the sound
+// setting, the entrance tremor and any crossing fade already in progress.
+function exitVolume(ctx, level, seconds) {
+  if (!ctx || !ctx.__exitGain || ctx.state === "closed") return;
+  var gain = ctx.__exitGain.gain, t = ctx.currentTime;
+  if (ctx.__exitLevel === level && (level || ctx.__exitEnd <= t + seconds)) return;
+  var value = gain.value;
+  if (ctx.__exitEnd > t && gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(t);
+  else {
+    gain.cancelScheduledValues(t);
+    gain.setValueAtTime(value, t);
+  }
+  gain.linearRampToValueAtTime(level, t + seconds);
+  ctx.__exitLevel = level;
+  ctx.__exitEnd = t + seconds;
 }
+function pageVolume(level, seconds) {
+  exitVolume(actx, level, seconds);
+  exitVolume(thrCtx, level, seconds);
+  for (var i = 0; i < thrFading.length; i++) exitVolume(thrFading[i].ctx, level, seconds);
+}
+var audioReturnTimer;
+function hushAudio(seconds) {
+  clearTimeout(audioReturnTimer);
+  audioReturnTimer = null;
+  pageVolume(0, typeof seconds === "number" ? seconds : 0.003);
+}
+function returnAudio() {
+  clearTimeout(audioReturnTimer);
+  if (document.hidden) return;
+  audioReturnTimer = null;
+  pageVolume(1, 0.08);
+}
+function anticipateClose(seconds) {
+  hushAudio(seconds);
+  // A shortcut or navigation can be cancelled. Leave the browser in control.
+  audioReturnTimer = setTimeout(returnAudio, 600);
+}
+window.addEventListener("keydown", function (e) {
+  if (e.key === "F5" || ((e.metaKey || e.ctrlKey) && !e.altKey && /^[wrq]$/i.test(e.key))) anticipateClose(0.012);
+}, true);
+window.addEventListener("beforeunload", function () { anticipateClose(0.003); });
 window.addEventListener("pagehide", hushAudio);
-// Safari desktop can skip pagehide on a same-document reload; this is the belt.
-window.addEventListener("beforeunload", hushAudio);
+window.addEventListener("pageshow", returnAudio);
+// Switching tabs alone must leave background playback untouched. A cancelled
+// navigation may have left a hidden page waiting to restore its exit gain.
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && audioReturnTimer) returnAudio();
+});
 
 // ---- THE RECKONING, ON THE DOOR (2026-08-07) -------------------------------
 //

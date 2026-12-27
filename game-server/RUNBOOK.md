@@ -198,6 +198,67 @@ player's public key, name and inventory. The database may pause for the few
 seconds the export takes.
 
 
+## Checking production logs
+
+**Start with the dedicated read-only token in `~/.cf-logs-token`.** Wrangler
+deployment OAuth returned HTTP 403 for historical events even though deployments,
+analytics and live tail worked. The same query with the logs token returned 200.
+On 403, verify the credential source and NOMAD account first. Leave Chrome,
+login sessions and permission settings alone. Never print the token or raw events.
+
+Run from `game-server/` with Node 22. This reads the last three hours. To
+check an earlier window set `to` to a UTC timestamp using `Date.parse`.
+Keep the top-level limit. Setting only the nested limit returned just 50 rows.
+
+```sh
+node --input-type=module <<'NODE'
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+const { account } = JSON.parse(readFileSync('node_modules/.cache/wrangler/wrangler-account.json', 'utf8'));
+const id = account.id ?? account;
+if (!/^[0-9a-f]{32}$/i.test(id)) throw Error('Check the NOMAD account cache');
+const token = readFileSync(homedir() + '/.cf-logs-token', 'utf8').trim();
+const to = Date.now(), from = to - 3 * 3600000, limit = 2000;
+const response = await fetch('https://api.cloudflare.com/client/v4/accounts/' + id +
+  '/workers/observability/telemetry/query', {
+  method: 'POST', redirect: 'error',
+  headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ queryId: 'nomad-postrelease', view: 'events', limit,
+    timeframe: { from, to }, parameters: { datasets: ['cloudflare-workers'], limit,
+      filters: [{ key: '$metadata.service', operation: 'eq', type: 'string', value: 'nomad-server' }] } })
+});
+if (!response.ok) throw Error('Log query HTTP ' + response.status);
+const { events, count } = (await response.json()).result.events;
+console.log(new Date(from).toISOString(), new Date(to).toISOString(), events.length, 'events');
+if (events.length >= limit || count > events.length) throw Error('Split this window and retry');
+const groups = new Map();
+for (const e of events) {
+  const version = e.$workers?.scriptVersion?.id?.slice(0, 8) ?? 'unknown';
+  if (!groups.has(version)) groups.set(version, []);
+  groups.get(version).push(e);
+}
+for (const [version, rows] of groups) {
+  const text = e => String(e.source?.message ?? e.$metadata?.message ?? '');
+  const hits = re => rows.filter(e => re.test(text(e))).length;
+  const mem = rows.filter(e => text(e).includes('NOMAD_MEM')).map(e => e.source);
+  const peak = key => mem.length ? Math.max(...mem.map(s => s?.[key] ?? 0)) : null;
+  console.log(version, { events: rows.length, samples: mem.length,
+    wakes: hits(/world wakes/), completed: hits(/world woke in/),
+    buildExits: hits(/newer build is live/), slowCommands: hits(/SLOWCMD/),
+    slowTicks: hits(/SLOWTICK/), errorLevel: rows.filter(e =>
+      e.source?.level === 'error' || e.$metadata?.level === 'error').length,
+    failureMessages: hits(/failed|D1_ERROR|overloaded|exceeded/i),
+    maxTickMs: peak('maxTickMs'), maxWaitMs: peak('maxWaitMs'),
+    maxDirtyPlayers: peak('dirtyPlayers') });
+}
+NODE
+```
+
+For longer periods, repeat in consecutive windows of at most three hours.
+Match outgoing versions and build exits to deployment times before classifying
+errors. These are logged events, not a history of every request. Live tail only
+covers the time it runs. Keep player names, keys, URLs and receipts private.
+
 ## Investigating a memory rise
 
 Search the Worker logs for `NOMAD_MEM`. Compare the same minutes on the Door's

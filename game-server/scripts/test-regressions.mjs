@@ -28,7 +28,7 @@ try {
     stdin: {
       contents: [
         "export {ZoneDO, bodyNewerThanSave} from './zone';",
-        "export {eatingShown, mealWords} from './ai';",
+        "export {eatingShown, mealWords, waryBolt} from './ai';",
         "export {caveCrossing as T_caveCrossing} from './ai';",
         "export * as T_ratnest from './ratnest';",
         "export * as stacks from './stacks';",
@@ -1432,7 +1432,7 @@ try {
     assert.match(data, /export const HAMLET_ROOMS = new Set<string>\(\[\.\.\.SALT_HAMLET_ROOMS, \.\.\.SHIELING_HAMLET_ROOMS\]\);/);
     assert.match(lore, /hamlet: HAMLET_ROOMS\.has\(id\) \? 1 : 0,/, 'the map frame says which rooms are hamlet');
     assert.match(pub, /hamlet: !!rm\.hamlet,/, 'the page keeps it');
-    const src = pub.match(/function mapRegionColor\(region, isGate, isHamlet\) \{[\s\S]*?\n\}\n/)[0];
+    const src = pub.match(/function mapRegionColor\(region, isGate, isHamlet, quarter\) \{[\s\S]*?\n\}\n/)[0];
     const colour = new Function('mapCssVar', src + 'return mapRegionColor;')((v) => v);
     assert.equal(colour('crossing', false, true), '--heal', 'a Salt Hamlet room is green');
     assert.equal(colour('mountain', false, true), '--heal', 'a Shieling room is green');
@@ -1441,7 +1441,11 @@ try {
     assert.equal(colour('cave', false, false), '--clay', 'the cave under the wood is wet clay (2026-11-24)');
     assert.match(pub, /--clay: #b07f5f;/, 'and the clay is defined');
     assert.equal(colour('crossing', true, true), '--steel', 'and a gate is still a gate');
-    assert.match(pub, /col = mapRegionColor\(nd\.region, nd\.gate, nd\.hamlet\);/, 'the map draws with it');
+    assert.equal(colour('north', false, false, 'unthank'), '--unthank', 'Unthank is red (2026-12-26)');
+    assert.equal(colour('north', false, false, 'downs'), '--downs', 'and the rest of the north is not');
+    assert.equal(colour('north', true, false, 'unthank'), '--steel', 'its gate is a gate');
+    assert.match(pub, /--unthank: #d0634b;/); assert.match(pub, /"--unthank", lightGround \? "#b0432f" : "#d0634b"/, 'on both grounds');
+    assert.match(pub, /col = mapRegionColor\(nd\.region, nd\.gate, nd\.hamlet, nd\.q\);/, 'the map draws with it');
   });
   check('the two hamlets keep their names when the map is zoomed far out, as Assart End does (2026-11-06)', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
@@ -6416,6 +6420,83 @@ try {
     herds.leaveSign(z, deer, 'w-home', NOON);
     assert.equal(z.traces.get('w-home'), undefined, 'drifting about in cover at noon leaves nothing');
   });
+  check('crow clues keep the first equal-distance trace and respect expiry and removal', () => {
+    const [here, east, west] = OUTDOOR_ROOMS;
+    const rooms = new Map([here, east, west].map((id, i) => [id, { map_x: [0, 1, -1][i], map_y: 0 }]));
+    const z = { world: { rooms }, events: new Map(), traces: new Map(), regionOf: () => 'wood', bandOf: () => 'wood' };
+    const at = 3600000;
+    z.traces.set(east, [{ kind: 'blood', at }]);
+    z.traces.set(west, [{ kind: 'blood', at }]);
+    assert.match(clues.crowsLine(z, here, at), /east/);
+    z.traces.get(east)[0].at -= 86400000;
+    assert.match(clues.crowsLine(z, here, at), /west/);
+    z.traces.delete(west);
+    assert.equal(clues.crowsLine(z, here, at), null);
+  });
+  await checkAsync('wary checks only inspect grounded residents in population order', async () => {
+    const { waryBolt } = await import(pathToFileURL(output));
+    const z = new ZoneDO({ storage: {} }, {});
+    z.outOfWorld = () => false;
+    const seen = [];
+    for (const [id, roomId, aloft] of [['b','oak'], ['other','pit'], ['air','oak',1], ['a','oak']]) {
+      z.creatures.set(id, { id, roomId, aloft, get target() { seen.push(id); return 'busy'; } });
+    }
+    z.creatures.values = () => assert.fail('copied the population');
+    await waryBolt(z, { roomId: 'oak' }, 1);
+    assert.deepEqual(seen, ['b', 'a']);
+    await waryBolt(z, { roomId: 'empty' }, 1);
+    assert.deepEqual(seen, ['b', 'a']);
+  });
+  await checkAsync('wall carving saves only new live rooms in walk order without copying the world', async () => {
+    const rooms = new Map([['a', {}], ['b', {}], ['c', {}]]);
+    rooms.keys = () => assert.fail('copied the room index');
+    const mine = new Set(['a']), writes = [], messages = [];
+    const z = { world: { rooms }, sessions: new Map(), wallOf: () => mine,
+      walkedOf: () => new Set(['c', 'removed', 'a', 'b']),
+      saveWall: async (pk, ids) => {
+        writes.push([pk, ids]);
+        if (writes.length === 1) throw Error('interrupted carve');
+      }, markSimDirty() {},
+      send: (_, text) => messages.push(text) };
+    const session = { pubkey: 'walker' };
+    await assert.rejects(T_gate.wallCarve(z, session), /interrupted carve/);
+    assert.deepEqual([...mine], ['a']);
+    assert.deepEqual(messages, []);
+    await T_gate.wallCarve(z, session);
+    await T_gate.wallCarve(z, session);
+    assert.deepEqual(writes, [['walker', ['c', 'b']], ['walker', ['c', 'b']]]);
+    assert.deepEqual([...mine], ['a', 'c', 'b']);
+    rooms.clear();
+    T_gate.wallStudy(z, session);
+    assert.match(messages.at(-1), /bare/);
+  });
+  await checkAsync('exploration copies only on due saves and retries a failed trail removal', async () => {
+    const rows = new Map();
+    let interrupt = false;
+    const storage = { transactionSync(fn) { if (interrupt) throw Error('cut'); fn(); },
+      sql: { exec(sql, k, v) { if (sql.startsWith('INSERT')) rows.set(k, v); if (sql.startsWith('DELETE')) rows.delete(k); } } };
+    const z = new ZoneDO({ storage }, {});
+    let reads = 0;
+    class Counted extends Set { [Symbol.iterator]() { reads++; return super[Symbol.iterator](); } }
+    z.wallMarks.set('a', new Counted(['north']));
+    z.walked.set('a', new Counted(['east']));
+    z.trail.set('b', new Counted(['west']));
+    await z.persist();
+    assert.equal(reads, 3);
+    z.trail.clear();
+    z.walked.get('a').add('south');
+    await z.persist();
+    assert.equal(reads, 3);
+    assert.ok(rows.has('b:walk:b'));
+    z.sim.walkedWroteAt = 0;
+    interrupt = true;
+    await assert.rejects(z.persist(), /cut/);
+    assert.equal(z.sim.walkedWroteAt, 0);
+    interrupt = false;
+    await z.persist();
+    assert.ok(!rows.has('b:walk:b'));
+    assert.deepEqual(JSON.parse(rows.get('b:walk:a')), { walked: ['east', 'south'], wallMarks: ['north'] });
+  });
   await checkAsync('the herds run through the offline catch-up and are saved with the world (2026-10-25)', async () => {
     const zsrc = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zsrc, /standing = ai\.scheduleArrivals\(this, t\); \}\);\n\s*counted\("herds", \(\) => herds\.tick\(this, t, true, standing, lids\)\)/);
@@ -10056,7 +10137,7 @@ try {
       world: { rooms, exits, mobTemplates: new Map([mob('lodger', 22), mob('the-landlord', 32), mob('door-tier', 36), mob('the-first-tier', 46), mob('the-bellman', 26), mob('the-alderman', 125, 1)]) },
       creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r),
       roomDist: (a, b) => { const d = new Map([[a, 0]]), q = [a]; for (const r of q) { if (r === b) return d.get(r); for (const e of exits.get(r) ?? []) if (!d.has(e.to_room)) { d.set(e.to_room, d.get(r) + 1); q.push(e.to_room); } } return 999; },
-      send: (_s, l) => said.push(l), roomFeed: (_r, l) => said.push(typeof l === 'string' ? l : l(s)), roomSound: () => {}, refreshRoomCtx: () => {}, markSimDirty: () => {}, noteExitsChanged: () => {}, noteCreaturesChanged: () => {}, creatureNoise: () => {},
+      send: (_s, l) => said.push(l), roomFeed: (_r, l) => said.push(typeof l === 'string' ? l : l(s)), roomSound: () => {}, roomFeedBands: () => {}, refreshRoomCtx: () => {}, markSimDirty: () => {}, noteExitsChanged: () => {}, noteCreaturesChanged: () => {}, creatureNoise: () => {},
       fxPose: () => {}, reachable: () => true, outOfWorld: () => false, wearsTrait: () => false, litFor: () => true, inCombat: (p) => !!p.target, equippedItem: () => z.weapon, creatureFirstStrike: async () => { z.struck++; } };
     const s = { pubkey: 'p', name: 'A', roomId: 'the-high-street', hp: 60, maxHp: 60, target: null, movedAt: 0 };
     z.sessions.set('p', s);
@@ -10164,6 +10245,66 @@ try {
     assert.ok(near.town?.up && near.town.pk === 'p' && leave.lies(far));
     assert.ok(leave.atWork(c) && !leave.atWork(far), 'ringing: he does not stand idle in the words as well');
     assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /if \(!goodleave\.isTownsman\(creature\.templateId\) && [^\n]*\) ai\.mobPresence/);
+  });
+
+  await checkAsync('Goodleave bell deadlines survive reload independently without extending on wake', async () => {
+    const now = Date.now(), B = leaveLife.BELL_ROOM;
+    let w = leaveWorld(), outside = 0;
+    const load = (events) => {
+      w = leaveWorld();
+      w.s.roomId = B;
+      w.z.events = new Map(Object.entries(JSON.parse(JSON.stringify(Object.fromEntries(events)))));
+      w.z.roomFeedBands = () => outside++;
+    };
+    load(w.z.events);
+    const pull = async (at) => {
+      assert.ok(leave.rings(w.z, w.s, '', at));
+      assert.ok(leave.busy(w.z, w.s));
+      await w.beat(at + 5000);
+      assert.ok(!leave.busy(w.z, w.s));
+    };
+    await pull(now);
+    assert.equal(outside, 2);
+    load(w.z.events);
+    leave.rings(w.z, w.s, '', now + 16999);
+    assert.ok(!leave.busy(w.z, w.s));
+    assert.match(w.said.at(-1), /still swinging/);
+    await pull(now + 17000);
+    assert.equal(outside, 2);
+    load(w.z.events);
+    await pull(now + 180000);
+    assert.equal(outside, 4);
+  });
+
+  await checkAsync('the great bell: anybody can haul it, it takes as long as it takes him and both hands, and it does the same (2026-12-26)', async () => {
+    let w = leaveWorld(), now = Date.now(); const B = leaveLife.BELL_ROOM;
+    assert.equal(leave.rings(w.z, w.s, 'bell', now), false, 'not in its room: whatever else rings has the word');
+    w.s.roomId = B; assert.equal(leave.rings(w.z, w.s, 'handbell', now), false);
+    const near = w.put('n', 'lodger', 'the-nave'), far = w.put('f', 'lodger', 'the-arcade'), man = w.put('b', 'the-bellman', 'the-high-street');
+    assert.ok(leave.rings(w.z, w.s, '', now) && leave.busy(w.z, w.s));
+    await w.beat(now + 1000); assert.ok(leave.lies(near), 'not up to its stroke yet');
+    w.go('the-ringers-stair', now + 2000); w.s.roomId = B; assert.match(w.said.at(-1), /without a sound/);
+    await w.beat(now + 9000); assert.ok(leave.lies(near) && !leave.busy(w.z, w.s), 'walked off it: nothing rang');
+    leave.rings(w.z, w.s, 'the bell', now += 10_000); await w.beat(now += 6000);
+    assert.ok(near.town?.up && near.town.pk === 'p' && leave.lies(far) && !leave.busy(w.z, w.s));
+    assert.ok(man.town?.alarm > now, 'and the bellman comes to see to it');
+    leave.rings(w.z, w.s, 'bell', now + 1000); assert.match(w.said.at(-1), /still swinging/); assert.ok(!leave.busy(w.z, w.s));
+    w = leaveWorld(); w.s.roomId = B; w.put('b', 'the-bellman', B, { town: { stroke: { at: now + 5000, hp: 26 } } });
+    leave.rings(w.z, w.s, 'bell', now); assert.ok(!leave.busy(w.z, w.s), 'he has the rope');
+    assert.match(readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8'), /function cmdRing\([^\n]*\n\s*if \(goodleave\.rings\(z, session, arg\)\) return;/);
+  });
+
+  await checkAsync('the great bell carries: every floor of the town, plainly to fifteen squares, faintly to twenty-eight, and out there once in three minutes (2026-12-26)', async () => {
+    const w = leaveWorld(), B = leaveLife.BELL_ROOM, at = w.z.world.rooms.get(B), heard = [], sent = []; let now = Date.now();
+    w.z.send = (s, l, c) => sent.push([s.pubkey, c]); w.z.roomFeedBands = (bands, _l, _c, carries, far, _t, only) => { assert.ok(carries && only.relay === false, 'through a gatehouse door, and not to the watchers'); for (const p of w.z.sessions.values()) if (bands.has(w.z.world.rooms.get(p.roomId).region) && only.heardIn(p.roomId)) heard.push(p.roomId + ' ' + far); };
+    const out = (id, off, region = 'north') => { w.z.world.rooms.set(id, { name: id, region, map_x: at.map_x + off, map_y: at.map_y, map_z: 0 }); w.z.sessions.set(id, { pubkey: id, name: id, roomId: id, hp: 9 }); };
+    out('n15', 15); out('n16', 16); out('n28', 28); out('n29', 29); out('road', 3, 'road');
+    const high = [...leaveLife.TOWN_ROOMS].find((r) => w.z.world.rooms.get(r).map_z === 4); w.z.sessions.set('h', { pubkey: 'h', name: 'h', roomId: high, hp: 9 });
+    w.s.roomId = B; const pull = async () => { heard.length = sent.length = 0; leave.rings(w.z, w.s, '', now); await w.beat(now + 5000); };
+    await pull(); assert.deepEqual(heard, ['n15 bell', 'n16 faintbell', 'n28 faintbell']);
+    assert.deepEqual(sent.filter(([, c]) => /greatbell/.test(c)).map(([p]) => p), ['p', 'h'], 'the High Floor too');
+    now += 60_000; await pull(); assert.deepEqual(heard, []); assert.equal(sent.filter(([, c]) => /greatbell/.test(c)).length, 2, 'the town hears every one');
+    now += 180_000; await pull(); assert.equal(heard.length, 3);
   });
 
   check('the bench never asks for "3 iron + 3 iron": a trophy that ends in iron goes by its whole name (2026-12-22)', () => {
@@ -19507,7 +19648,7 @@ try {
   check("the full-moon howl is not heard anywhere in the fortress, and taps reach the fortress gatehouses (2026-12-13)", () => {
     const zd = readFileSync(join(root, "zone-data.ts"), 'utf8'), zs = readFileSync(join(root, "zone.ts"), 'utf8'), ev = readFileSync(join(root, "events.ts"), 'utf8');
     assert.match(zd, /export const HOWL_BANDS = new Set<string>\(\[\.\.\.SURFACE_BANDS\]\.filter\(\(b\) => !FORTRESS_BANDS\.has\(b\)\)\);/, "the howl's bands leave out every fortress band");
-    assert.ok(ev.includes('z.roomFeedBands(HOWL_BANDS, sang.size > 2') && zs.includes('events.moonHowl(this);'), "the moon howl uses them (events.moonHowl since 2026-12-14; behaviour in test-acoustics)");
+    assert.ok(ev.includes('z.roomFeedBands(HOWL_BANDS, wood ? chorus : one') && zs.includes('events.moonHowl(this);'), "the moon howl uses them (events.moonHowl since 2026-12-14; behaviour in test-acoustics)");
     const fb = zd.match(/export const FORTRESS_BANDS = new Set<string>\(\[([^\]]*)\]\)/)[1];
     const sb = zd.match(/export const SURFACE_BANDS = new Set<string>\(\[([^\]]*)\]\)/)[1];
     for (const b of fb.match(/"[a-z]+"/g)) if (sb.includes(b)) assert.equal(b, '"gate"', "no other fortress band is in the surface's: " + b);
@@ -19744,7 +19885,7 @@ try {
     assert.ok(!rs.includes("shelteredInDen"), "a barred den still hears what is close by (2026-12-14)");
     assert.equal(rs.split("|| this.bellDoorOpen(e))").length - 1, 2, "the bell door lets sound through while it stands open, at both hops, as listen hears it");
     const mh = ev.slice(ev.indexOf("export function moonHowl("), ev.indexOf("export function moonHowl(") + 1600);
-    assert.ok(mh.includes("if (!howlGround(c.roomId) || sang.has(c.roomId) || !chance(MOON_HOWL_ODDS)) continue;") && mh.includes("{ heardIn: howlGround }"), "the howl's caller and its carry both keep to the howl's ground");
+    assert.ok(mh.includes("if (!HOWL_BANDS.has(band) || sang.has(c.roomId) || !chance(MOON_HOWL_ODDS)) continue;") && mh.includes("z.bandOf(r) === band && inReach(c.roomId, r)"), "the howl's caller and its carry both keep to the howl's ground");
     const tb = ev.slice(ev.indexOf("export function tickBugle("), ev.indexOf("export function tickBugle(") + 4000);
     assert.ok(!tb.includes("[...z.creatures.values()]"), "the saluters are found once, not per room or per listener");
     assert.ok(existsSync(join(root, "..", "scripts", "test-acoustics.mjs")), "the behaviour is run in test-acoustics.mjs");
@@ -20120,6 +20261,19 @@ try {
     assert.ok(gt.includes('until > Date.now() && !falling.includes(b)) add(b, "snow lying")'), 'the slate says lying only where it is not falling');
   });
 
+  await checkAsync('a boss healed right through forgets who hurt it; one still hurt does not (2026-12-26)', async () => {
+    const z = new ZoneDO({}, {}), tmpl = { id: 'test-king', name: 'a test king', max_hp: 100, is_boss: 1 }, t0 = Date.now();
+    z.world = { rooms: new Map([['moor', { id: 'moor', region: 'out' }]]), exits: new Map(), entryRooms: new Set(), mobTemplates: new Map([['test-king', tmpl]]), itemTemplates: new Map() };
+    const mk = (hp) => ({ id: 'k' + hp, templateId: 'test-king', roomId: 'moor', hp, hunger: 0, grudges: [], nextWanderAt: Number.MAX_SAFE_INTEGER, target: null, hurtBy: ['one'] });
+    const hurt = mk(50), healed = mk(95);
+    for (const c of [hurt, healed]) await T_quiet.quietLife(z, c, tmpl, t0, t0 + 600_000, true);
+    assert.deepEqual(hurt.hurtBy, ['one'], 'still hurt: the assist stands');
+    assert.equal(healed.hp, 100); assert.equal(healed.hurtBy, undefined, 'whole again: nobody has a part in its death');
+    z.markHurt(healed, tmpl, 'two'); assert.deepEqual(healed.hurtBy, ['two'], 'a new wound counts');
+    const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.match(zone, /if \(creature\.hp >= tmpl\.max_hp\) quiet\.wholeAgain\(creature\);/, 'and the beat near players does the same');
+  });
+
   check('one set of quiet-life rules for the far world and the night replay; unwatched animals doze and drink, and a long step keeps pace (2026-12-19)', async () => {
     // A long step holds the slow clock's beats, up to a day's gap at the live pace.
     assert.equal(T_quiet.beatsIn(30_000), 1, 'the slow clock is one beat');
@@ -20456,8 +20610,10 @@ try {
     const at = pub.indexOf('if (a.state === "seated"');
     assert.ok(at > pub.indexOf('function poseAt(') && at < pub.indexOf('function runAnims('), 'the picture holds the seat inside poseAt');
     assert.ok(pub.slice(at, at + 200).includes('a.poseAs === "stand-from-the-throne"'), 'but the rise still plays');
-    const zs = readFileSync(join(root, 'zone.ts'), 'utf8');
-    assert.ok(zs.includes('if (creature.hp >= tmpl.max_hp) creature.phase = 0;'), 'healed whole, he is seated again');
+    const king = { templateId: 'forgotten-king', phase: 2, hurtBy: ['old'] };
+    T_quiet.wholeAgain(king);
+    assert.equal(king.phase, 0, 'healed whole, he is seated again');
+    assert.equal(king.hurtBy, undefined);
   });
 
   check('the deal modal never squeezes its rows: a wrapped offer button stays in its own row (2026-12-20)', () => {
@@ -21267,6 +21423,12 @@ try {
   check('the straw man has the same two walking cells as every other two-legged fighter (2026-12-24)', () => {
     const out = execFileSync('node', ['scripts/mob-prompt.mjs', 'straw-man'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     assert.match(out, /^4\. Contact pose A: One leg reaches forward/m); assert.match(out, /^5\. Passing pose B: The rear leg has swung forward, with its knee bent/m); assert.doesNotMatch(out, /Dragging itself forward/);
+  });
+  check('both scarecrows hang on a drawn post in cell 2, and in no other (2026-12-26)', () => {
+    for (const id of ['straw-man', 'thorn-man']) {
+      const out = execFileSync('node', ['scripts/mob-prompt.mjs', id], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      assert.match(out, /IN CELL 2 THE POST IT HANGS ON/, id); assert.match(out, /^2\. .*The post and its crosspiece ARE drawn/m, id); assert.match(out, /no crosspiece in any other cell/, id); assert.doesNotMatch(out, /\bpole\b/, id);
+    }
   });
   check('the first tier has empty hands in every cell; his cord is only on his shoulders (2026-12-24)', () => {
     const out = execFileSync('node', ['scripts/mob-prompt.mjs', 'the-first-tier'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });

@@ -3603,8 +3603,9 @@ export function cmdTell(z: ZoneDO, session: Session, _arg: string): void {
 // survived: nobody carves the deep who has not come back out of the deep. A
 // surveyor's map is bought in one transaction; this one is paid for in weeks,
 // by everyone, and it is only ever as good as the people still walking.
-export function wallGround(z: ZoneDO): Set<string> {
-  return new Set(z.world!.rooms.keys());
+export function wallGround(z: ZoneDO): Pick<ReadonlySet<string>, "has"> {
+  // Membership only. Both callers finish filtering before any await.
+  return z.world!.rooms;
 }
 
 export async function wallCarve(z: ZoneDO, session: Session): Promise<void> {
@@ -3613,18 +3614,21 @@ export async function wallCarve(z: ZoneDO, session: Session): Promise<void> {
   // (A returning player re-walks before they can carve: what you set down is
   // what you remember from this walk, not a rumor of an old one.)
   const mine = z.wallOf(session.pubkey);
-  const fresh = [...z.walkedOf(session.pubkey)].filter((r) => ring.has(r) && !mine.has(r));
+  const fresh: string[] = [];
+  z.walkedOf(session.pubkey).forEach(r => { if (ring.has(r) && !mine.has(r)) fresh.push(r); });
   if (!fresh.length) {
     return z.send(session, mine.size
       ? "You read your memory against your own corner of the wall. Every hall you walked this time is already scratched there, in your hand."
       : "Bare plaster, and nothing walked yet worth setting down. Walk, come back alive, and carve what you found.");
   }
-  for (const r of fresh) mine.add(r);
   // STRAIGHT TO D1, BEFORE ANYTHING ELSE CAN GO WRONG (mig 210). The marks used
   // to live only in the world's sim blob, which is why they have been lost
   // twice. One row per hall, append-only, in the database that holds the rest
   // of what a player owns — and a reseed does not touch it.
+  // A rejected (or unacknowledged) batch must remain retryable. The
+  // append-only INSERT OR IGNORE makes replaying a committed batch safe.
   await z.saveWall(session.pubkey, fresh);
+  for (const r of fresh) mine.add(r);
   z.send(session, `You take up a nail and set down what you walked — ${fresh.length} hall${fresh.length === 1 ? "" : "s"} your chart did not have. It is yours: nobody else reads this hand, and you will not read theirs.`);
   gatehouseFeed(z, `${session.name} scratches at the wall chart, adding to their own hand.`, session.pubkey);
   z.markSimDirty(); // D1 is the wall's truth (saveWall); the sim copy can ride the tick flush
@@ -3633,10 +3637,9 @@ export async function wallCarve(z: ZoneDO, session: Session): Promise<void> {
 export function wallStudy(z: ZoneDO, session: Session, arg = ""): void {
   const world = z.world!;
   const ring = wallGround(z);
-  // Filter against BOTH the ring and the live world: a migration that re-hangs
-  // a corridor may pull an old mark out of the ring, and it just quietly ages
-  // off the chart rather than lying.
-  const marked = [...z.wallOf(session.pubkey)].filter((r) => ring.has(r) && world.rooms.has(r));
+  // Omit marks for rooms removed by a migration, in insertion order.
+  const marked: string[] = [];
+  z.wallOf(session.pubkey).forEach(r => { if (ring.has(r)) marked.push(r); });
   if (!marked.length) {
     return z.send(session, "You find your own corner of the plaster, and it is bare — a frame scratched around nothing, waiting on you. Walk out, come back, and 'carve' what you found.");
   }
