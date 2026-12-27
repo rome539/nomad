@@ -472,6 +472,25 @@ try{
  await page.waitForFunction(()=>demo.painted()==='/room-bg/scree-day.webp');
  assert.deepEqual(await page.$eval('#mobs',e=>[e.dataset.floorLeft,e.dataset.floorRight]),['4','96'],'moving outdoors resets passage bounds');
  console.log('PASS crowds stagger at normal sizes; corpses cannot shrink or displace the living; floor bounds, resize and room transitions');
+ // Exercise the complete paint, including plate selection before the rain swap.
+ const bgStamp = /var BG_V\s*= "(\d+)"/.exec(PAGE)[1];
+ for(const ground of ['unthank-churchyard','unthank-street','unthank-yards','gate-unthank-gatehouse']){
+  for(const [sky,torch] of [['rain',false],['rain',true],['night',false]]){
+   const expected='/room-bg/'+ground+(sky==='rain'?'-out':'')+'-night'+(torch?'-torch':'')+'.webp';
+   await page.evaluate((ground,sky,torch)=>{
+    const gate=ground.startsWith('gate-');
+    demo.paintScene('north',sky,gate?'gate:unthank-gatehouse':ground,ground,torch,1,gate?'':ground,0,0,false,1,0);
+   },ground,sky,torch);
+   await page.waitForFunction(path=>demo.painted()===path,{timeout:5000},expected);
+   const image=await page.$eval('#scene',el=>el.style.backgroundImage);
+   assert.ok(image.includes(expected+'?v='+bgStamp+(ground==='unthank-churchyard'?'-1':'')+'"'),image);
+   if(process.env.TOWN_SCREENSHOTS && ground==='unthank-churchyard'){
+    await new Promise(resolve=>setTimeout(resolve,700));
+    await page.screenshot({path:path.join(process.env.TOWN_SCREENSHOTS,path.basename(expected,'.webp')+'.png')});
+   }
+  }
+ }
+ console.log('PASS Unthank rain, carried light, dry night, gatehouse and targeted asset stamps');
  assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
  console.log('PASS real touch switch, local art loads, current creatures/corpses restored, empty room, preference and grant');
 }finally{await browser.close()}

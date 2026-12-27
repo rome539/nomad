@@ -113,6 +113,7 @@ def main():
     # a day plate and a torch plate gets the map too. (Still named -snowlight:
     # the snow was the first to need it.)
     bases = sorted({f[:-len(e)] for f in os.listdir(SRC) for e in ("-snow.webp", "-day.webp") if f.endswith(e)})
+    bases += sorted(f[:-len("-night-torch.webp")] for f in os.listdir(SRC) if f.endswith("-out-night-torch.webp"))   # plate-town-out.py
     for base in bases:
         torch = os.path.join(SRC, base + "-night-torch.webp")
         if not os.path.exists(torch): continue

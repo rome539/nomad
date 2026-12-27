@@ -113,9 +113,15 @@ try {
     }
     z.seededDens.add('00000000-dead-creature-id-not-a-den'); // what an old world carried
     await z.persist();
+    const groupsRow = saved.prepare("SELECT v FROM sim_kv WHERE k='b:groups'").get().v;
+    const metaRow = saved.prepare("SELECT v FROM sim_kv WHERE k='b:meta'").get().v;
+    assert.equal(groupsRow, JSON.stringify(z.groups));
+    assert.ok(!Object.hasOwn(JSON.parse(metaRow), 'groups'));
     const restored = new ZoneDO(state, env);
     await restored.init('door');
     assert.equal(restored.savedAt, now);
+    assert.equal(JSON.stringify(restored.groups), groupsRow, 'group state and pack order survive zone restart');
+    console.log('PASS: restarted zone restored groups separately from metadata.', groupsRow.length, metaRow.length);
     // THE DEN LIST HOLDS DENS (2026-10-25): what is not a den is dropped on load.
     assert.ok(!restored.seededDens.has('00000000-dead-creature-id-not-a-den'), 'a dead entry does not survive a load');
     assert.equal(restored.seededDens.size, restored.world.mobSpawns.length, 'one entry per den, no more');

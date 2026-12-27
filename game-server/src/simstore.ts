@@ -7,12 +7,13 @@
 // by ROW COUNT, not bytes, so a living world writing a handful of changed
 // rows every flush blew the daily allowance. The blob was cheap on the
 // billed metric; the rows were scalable. This is the middle path that is
-// both: FOUR blobs in the same sim_kv table —
+// both: category rows in the same sim_kv table —
 //   b:creatures — every creature, one JSON array (sorted by id)
 //   b:ground    — every room's floor state, one JSON object (sorted rooms)
 //   b:walk:<pk> — ONE player's walked rooms and wall marks, a row each (was
 //                 b:walked, every player in one object, until 2026-11-05)
-//   b:meta      — every SimState singleton, one JSON object
+//   b:groups    — pack territories, lost ground and group tallies
+//   b:meta      — the remaining world fields, including settlement receipts
 // A save re-serializes each category and writes ONLY the dirty blobs: a
 // beat of creature churn is 1 row written, not one per mob. Steady state
 // lands at ~1-2 rows a flush + a size that no longer matters (each blob
@@ -120,6 +121,7 @@ function groundKey(shard: string, roomId: string): string {
 }
 
 const B_META = "b:meta";
+const B_GROUPS = "b:groups";
 // THE WALK SPLIT (2026-08-25). walked/wallMarks are the two per-player room
 // sets — every room a player has been SEEN to stand in, and the gatehouse
 // wall's evidence. Neither is ever pruned (that is the design: the record
@@ -172,7 +174,7 @@ function jobBlobs(state: SaveState): Map<string, string> {
 }
 /** What players have made of the places they can change (country.ts), a row to itself. */
 const B_COUNTRY = "b:country";
-const isOurs = (k: string) => k === B_COUNTRY || k === B_META || k === B_SEEDED || isWalkShard(k) || isCreatureShard(k) || isGroundShard(k) || isJobShard(k);
+const isOurs = (k: string) => k === B_COUNTRY || k === B_GROUPS || k === B_META || k === B_SEEDED || isWalkShard(k) || isCreatureShard(k) || isGroundShard(k) || isJobShard(k);
 // Where a creature with no shard goes. Only reachable if a caller passes no
 // sharder at all (tests, or a future caller that does not care) — the world
 // then behaves exactly as it did before the split, in one blob.
@@ -193,11 +195,11 @@ const SHARD_FALLBACK = "world";
 // haunting.
 type PerBlobField = "creatures" | "ground" | "groundInstances" | "groundCond"
   | "groundLore" | "groundRolled" | "groundHeart" | "groundStack" | "groundTorch" | "traces"
-  | "walked" | "wallMarks" | "trail" | "placedSpawns" | "seededDens" | "jobBoards" | "country";
+  | "walked" | "wallMarks" | "trail" | "placedSpawns" | "seededDens" | "jobBoards" | "country" | "groups";
 type MetaField = Exclude<keyof SimState, PerBlobField>;
 const META_FIELDS = [
   "gateDelivery", "deathsOwed", "theftsOwed", "giftsOwed",
-  "savedAt", "creaturesAt", "regrow", "roamRocks", "roamedGround", "finds", "nextFindAt", "ownUntil", "altarHearts", "gibbetCut", "arrivals", "herds", "groups", "conditions", "condTrack", "openDoors", "doorCloseAt", "fenceOut", "fenceMats", "glut", "nextGlutAt",
+  "savedAt", "creaturesAt", "regrow", "roamRocks", "roamedGround", "finds", "nextFindAt", "ownUntil", "altarHearts", "gibbetCut", "arrivals", "herds", "conditions", "condTrack", "openDoors", "doorCloseAt", "fenceOut", "fenceMats", "glut", "nextGlutAt",
   "bloodOn", "nextStoneAt", "nextBrandAt", "nextSmokeTorchAt", "nextCarrionAt", "rot", "inGatehouse", "inDen", "board", "stoneNames",
   "campfires", "cacheSpent", "cacheRoom", "nextSurfaceAt", "events", "fishStock", "works", "nextWorksAt", "gateWear", "nextChainmanAt", "snowUntil", "snowLow",
   "nests", "nextFenceChurnAt", "keeperBowl",
@@ -225,6 +227,10 @@ export interface SimCache {
   // where that build reads them, and b:seeded is deleted in the same transaction,
   // so its stray sweep has nothing to take. Set from env SIM_LEDGERS_IN_META=1.
   ledgersInMeta?: boolean;
+  groupsInMeta?: boolean;
+  groupsFolded?: boolean;
+  checkedGroups?: SimState["groups"];
+  checkedRevision?: number;
   foldTold?: boolean; // the fold's line has been logged for this load (once is enough)
   // WHEN EACH CREATURE SHARD LAST LANDED (B50). A shard's hunger and clocks are
   // churn, written only when the shard changes or on the 20-minute flush, while
@@ -338,7 +344,7 @@ class Layouts {
 
 // A dirty shard can reuse the verified prefix of its last committed snapshot.
 // Copy privately: a failed transaction must leave every prior field intact.
-function snapshot(data: Creature[] | Record<string, unknown>, length: number,
+function snapshot(data: Creature[] | Record<string, unknown> | NonNullable<SimState["groups"]>, length: number,
     layouts: Layouts, previous?: FieldSnapshot, first = 0, offset = 0): FieldSnapshot {
   const fields = previous?.fields.slice() ?? [];
   let at = offset;
@@ -496,11 +502,12 @@ function groundBuckets(state: SaveState, floor: FloorEntries, shardOfRoom?: (roo
   return floor.buckets;
 }
 
-function metaBlob(state: SaveState, withLedgers = false): string {
+function metaBlob(state: SaveState, withLedgers = false, withGroups = false): string {
   const out: Record<string, unknown> = {};
   for (const f of META_FIELDS) {
     out[f] = (state as unknown as Record<string, unknown>)[f] ?? null;
   }
+  if (withGroups) out.groups = state.groups ?? null;
   if (withLedgers) Object.assign(out, ledgerLists(state));
   return JSON.stringify(out);
 }
@@ -534,11 +541,12 @@ function seededBlob(state: SaveState): string {
 }
 
 /** Meta without its churn, to compare: the live fields themselves, nothing copied. */
-function stableMeta(state: SaveState, withLedgers = false): Record<string, unknown> {
+function stableMeta(state: SaveState, withLedgers = false, withGroups = false): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const f of META_FIELDS) {
     if (!CHURN_META.has(f)) out[f] = (state as unknown as Record<string, unknown>)[f] ?? null;
   }
+  if (withGroups) out.groups = state.groups ?? null;
   if (withLedgers) Object.assign(out, ledgerLists(state));
   return out;
 }
@@ -617,8 +625,36 @@ function expandBundle(state: Record<string, unknown>, roomId: string, b: RoomBun
   if (b.tr) (state.traces as Record<string, Trace[]>)[roomId] = b.tr;
 }
 
-const ledgersRead = new WeakMap<object, Ledgers>();
-function unshardBlobs(rows: Map<string, string>, cache: SimCache): SimState {
+// Use the same checks before migration, on wake and before committing a
+// replacement. A damaged legacy value must never become an unreadable row.
+export function validateGroups(value: unknown): asserts value is NonNullable<SimState["groups"]> {
+  const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+  const invalid = (): never => { throw new Error("simstore: invalid b:groups, refusing to overwrite the world"); };
+  if (!record(value) || !Number.isFinite(value.at) || !record(value.packs) || !record(value.gone)) return invalid();
+  for (const id in value.packs) {
+    const g = value.packs[id];
+    if (!record(g) || typeof g.home !== "string" || typeof g.line !== "string" ||
+        !Number.isFinite(g.size) || !Number.isFinite(g.peak)) invalid();
+  }
+  for (const id in value.gone) if (!Number.isFinite(value.gone[id])) invalid();
+  for (const tally of [value.tally, value.lastTally]) {
+    if (tally === undefined) continue;
+    if (!record(tally) || !Number.isFinite(tally.since) || !record(tally.kills)) return invalid();
+    for (const field in tally) {
+      const v = tally[field];
+      if (v === undefined) continue;
+      if (!field.toLowerCase().endsWith("kills")) { if (!Number.isFinite(v)) invalid(); continue; }
+      if (!record(v)) return invalid();
+      for (const line in v) {
+        const row = v[line];
+        if (!record(row)) return invalid();
+        for (const by in row) if (!Number.isFinite(row[by])) invalid();
+      }
+    }
+  }
+}
+
+function unshardBlobs(rows: Map<string, string>, cache: SimCache) {
   const state = emptyState();
   const walkSplit = [...rows.keys()].some(isWalkShard);
   // Every shard, plus the pre-split single blob if this world has not crossed
@@ -688,7 +724,18 @@ function unshardBlobs(rows: Map<string, string>, cache: SimCache): SimState {
   const led = readLedgers(rows, metaParsed);
   if (led.placedSpawns) state.placedSpawns = led.placedSpawns;
   if (led.seededDens) state.seededDens = led.seededDens;
-  ledgersRead.set(state as object, led);
+  // A separate row is authoritative. Never merge a stale embedded copy:
+  // doing so could bring back a pack that has since disappeared.
+  const groupRow = rows.get(B_GROUPS);
+  if (groupRow !== undefined) {
+    const groups = JSON.parse(groupRow);
+    validateGroups(groups);
+    state.groups = groups;
+    cache.vals.set(B_GROUPS, snapshot(groups, groupRow.length, layouts));
+  } else if (metaParsed?.groups != null) {
+    validateGroups(metaParsed.groups);
+    state.groups = metaParsed.groups;
+  }
   // THE PLAYER ROWS WIN; the old one-row b:walked is read only by a world that
   // has not crossed over to them yet.
   if (walkSplit) {
@@ -717,7 +764,7 @@ function unshardBlobs(rows: Map<string, string>, cache: SimCache): SimState {
   state.jobBoards = boards;
   // a row that cannot be read is an untouched country, never a world that will not load
   if (rows.has(B_COUNTRY)) try { state.country = JSON.parse(rows.get(B_COUNTRY)!); } catch { console.warn(`simstore: ${B_COUNTRY} is malformed; the places start untouched`); }
-  return state as unknown as SimState;
+  return { state: state as unknown as SimState, led, embeddedGroups: !!metaParsed && Object.hasOwn(metaParsed, "groups") };
 }
 
 // The old per-row shape (c:<id> / r:<roomId> / m:<field>), read once at the
@@ -751,12 +798,18 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
   if (rows.size === 0) return null;
   console.log(sizeReport(rows));
   cache.vals.clear();
+  cache.checkedGroups = undefined;
+  cache.groupsFolded = false;
   const now = Date.now();
+  // A groups row is only ever committed alongside metadata. Do not treat
+  // an incomplete table as a legacy world and sweep its remaining rows.
+  if (rows.has(B_GROUPS) && !rows.has(B_META)) throw new Error("simstore: b:groups without b:meta");
   const hasBlobs = rows.has(B_CREATURES) || rows.has(B_GROUND) || rows.has(B_META)
     || rows.has(B_WALKED) || [...rows.keys()].some((k) => isCreatureShard(k) || isWalkShard(k) || isGroundShard(k));
   let state: SimState;
   if (hasBlobs) {
-    state = unshardBlobs(rows, cache);
+    const loaded = unshardBlobs(rows, cache);
+    state = loaded.state;
     // The loader seeded creature and floor shards while parsing them.
     // Legacy single blobs stay unseeded for the atomic migration.
     for (const [k, v] of rows) if (isJobShard(k)) cache.vals.set(k, v); // each board as it lies on disk
@@ -764,11 +817,11 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
     // The seed ledgers seed from their own row when it is whole; a world saved
     // before the split, or a malformed row, leaves it dirty ("" never matches), so
     // the first save writes it whole - or, preparing a rollback, deletes it.
-    const led = ledgersRead.get(state as object);
+    const led = loaded.led;
     // ...and it holds what is ON DISK, not the merged ledger: after a rollback
     // b:meta's copy can carry keys b:seeded lacks, and the save that strips meta
     // must write the union into b:seeded in the same transaction.
-    if (rows.has(B_SEEDED)) cache.vals.set(B_SEEDED, led?.seededOk ? rows.get(B_SEEDED)! : "");
+    if (rows.has(B_SEEDED)) cache.vals.set(B_SEEDED, led.seededOk ? rows.get(B_SEEDED)! : "");
     // THE WALK SPLIT, crossover discipline. A world whose b:walked row exists
     // has already crossed: seed it and b:meta and judge dirt normally. A world
     // without it still keeps the two player maps inside b:meta — leave B_WALKED
@@ -798,7 +851,8 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
     // the ledgers after a rollback, or a rollback is being prepared and it does
     // not yet), leave meta unseeded so the first save rewrites it in the same
     // transaction that writes or deletes b:seeded.
-    if (!rows.has(B_SEEDED) || !!led?.metaHas !== !!cache.ledgersInMeta) { cache.vals.delete(B_META); cache.metaWroteAt = 0; }
+    // Strip legacy groups in the very transaction that writes b:groups.
+    if (loaded.embeddedGroups || !rows.has(B_SEEDED) || !!led.metaHas !== !!cache.ledgersInMeta) { cache.vals.delete(B_META); cache.metaWroteAt = 0; }
     // Anything else in the table is a stray from an older shape (a crashed
     // half-migration can't exist — same transaction — but be thorough):
     // hold it for the delete sweep.
@@ -812,6 +866,7 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
     // them, and deletes every legacy row in the same transaction. Crash
     // before that save: these rows are still here, still loadable.
     state = unshardLegacy(rows);
+    if (state.groups != null) validateGroups(state.groups);
     for (const k of rows.keys()) cache.vals.set(k, "");
     cache.metaWroteAt = 0;
     cache.walkedWroteAt = 0;
@@ -824,7 +879,7 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
 
 // Write the sim: the dirty blobs, and any pending stale-key sweep, in one
 // transaction — a crash mid-save never leaves half a world.
-export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: SimCache, shardOfRoom?: (roomId: string) => string): void {
+export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: SimCache, shardOfRoom?: (roomId: string) => string, revision?: number): void {
   const now = Date.now();
   const fullFlush = now - cache.lastFullFlushAt >= FULL_FLUSH_MS;
 
@@ -870,19 +925,34 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
     puts.push([key, json]);
     cacheAs.push([key, snapshot(rooms, json.length, layouts ??= new Layouts(), prior)]);
   }
+  // Only the live zone supplies a revision. Compare arbitrary callers and
+  // replacement worlds structurally. Never advance the hint on a failed write.
+  const groups = state.groups;
+  const fold = !!cache.groupsInMeta;
+  const checked = revision !== undefined && cache.checkedRevision === revision && cache.checkedGroups === groups;
+  if (groups != null && !fold) {
+    const prior = committed(cache, B_GROUPS);
+    if (fullFlush || !prior || (!checked && matchFields(prior.fields, 0, groups) !== prior.fields.length)) {
+      validateGroups(groups);
+      const json = JSON.stringify(groups);
+      puts.push([B_GROUPS, json]);
+      cacheAs.push([B_GROUPS, snapshot(groups, json.length, layouts ??= new Layouts(), prior)]);
+    }
+  }
   // Meta: a real (non-churn) change writes now; otherwise the churn throttle
   // lets savedAt/arrivals land once a minute. Either way the write carries
   // the whole blob, churn included — savedAt on disk is never staler than
   // the throttle.
   const inMeta = !!cache.ledgersInMeta;
-  const mStable = stableMeta(state, inMeta);
+  const mStable = stableMeta(state, inMeta, fold);
   let wroteMeta = false;
   const owed = owedIds(state);
   const owedNew = owed.some((id) => !cache.owedOnDisk?.has(id));
   const metaWas = committed(cache, B_META);
   const metaSame = !!metaWas && matchFields(metaWas.fields, 0, mStable) === metaWas.fields.length;
   if (fullFlush || owedNew || !metaSame || now - cache.metaWroteAt >= META_THROTTLE_MS) {
-    const json = metaBlob(state, inMeta);
+    if (fold && groups != null) validateGroups(groups);
+    const json = metaBlob(state, inMeta, fold);
     puts.push([B_META, json]);
     // a write for the churn alone has nothing new to compare against
     cacheAs.push([B_META, metaSame ? { length: json.length, fields: metaWas!.fields } : snapshot(mStable, json.length, layouts ??= new Layouts(), metaWas)]);
@@ -942,7 +1012,7 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
   const country = state.country && JSON.stringify(state.country);
   if (country && cache.vals.get(B_COUNTRY) !== country) { puts.push([B_COUNTRY, country]); cacheAs.push([B_COUNTRY, country]); }
 
-  // Anything cached that isn't one of the four blobs is a stale row from an
+  // Anything cached outside the known row families is a stale row from an
   // older shape (the per-row keys after a legacy load) — sweep it with the
   // write, same transaction.
   // Strays: the per-row keys after a legacy load, the pre-split b:creatures
@@ -952,12 +1022,14 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
   const dels: string[] = [...walkDels, ...seededDel];
   const live = new Set([...shards.keys()].map((s) => B_CREATURES_PREFIX + s));
   for (const k of cache.vals.keys()) {
-    if (!isOurs(k)) dels.push(k);
+    if (!isOurs(k) || (k === B_GROUPS && (fold || groups == null))) dels.push(k);
     else if (isCreatureShard(k) && !live.has(k)) dels.push(k);
     else if (isGroundShard(k) && !floors.has(k)) dels.push(k);   // a region whose floor is bare now: no old floor left to hydrate
   }
 
   if (!puts.length && !dels.length) {
+    cache.checkedGroups = revision === undefined ? undefined : groups;
+    cache.checkedRevision = revision;
     if (wroteWalked) cache.walkedWroteAt = now;   // looked and found nothing to write: still a minute to the next look
     return;
   }
@@ -972,6 +1044,8 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
     }
   });
   // The disk took it — NOW the cache may believe it.
+  cache.checkedGroups = revision === undefined ? undefined : groups;
+  cache.checkedRevision = revision;
   cache.savedRows += puts.length;
   cache.savedChars += chars;
   if (fullFlush) { cache.lastFullFlushAt = now; cache.fullFlushes++; }
@@ -981,6 +1055,10 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
   if (wroteWalked) cache.walkedWroteAt = now;
   cache.creaturesAt = shardAt;
   for (const k of dels) cache.vals.delete(k);
+  if (fold && groups && wroteMeta && !cache.groupsFolded && !cache.vals.has(B_GROUPS)) {
+    cache.groupsFolded = true;
+    console.log("simstore: GROUPS FOLDED into b:meta, b:groups absent");
+  }
   // THE FOLD SAYS WHEN IT HAS LANDED (2026-12-01): the rollback waits for this line,
   // logged by the prep version (wrangler tail's scriptVersion), before switching.
   // Only after the commit, and only once b:seeded is gone and meta holds the ledgers.
@@ -1040,6 +1118,8 @@ export function biggestFields(json: string): string {
 export function clearSim(storage: DurableObjectStorage, cache: SimCache): void {
   storage.sql.exec("DELETE FROM sim_kv");
   cache.vals.clear();
+  cache.checkedGroups = undefined;
+  cache.groupsFolded = false;
   cache.metaWroteAt = 0;
   cache.walkedWroteAt = 0;
   cache.lastFullFlushAt = 0;

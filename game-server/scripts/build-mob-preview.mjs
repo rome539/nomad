@@ -192,7 +192,7 @@ if (ONLY_MOUNTAIN) {
   for (const id of Object.keys(SPRITE)) if (!MOUNTAIN_MOBS.has(id)) delete SPRITE[id];
   for (const id of Object.keys(ANIM))   if (!MOUNTAIN_MOBS.has(id)) delete ANIM[id];
 }
-const SIZE = block("MAN_VH") + "\n" + fn("mobVh");   // the size curve, lifted like the driver
+const SIZE = fn("mobRevision") + "\n" + block("MAN_VH") + "\n" + fn("mobVh");   // the size curve, lifted like the driver
 // WHO SHIPS A SECOND STRIP OF EYES, read off the disk rather than copied from a
 // table in public.ts. A hollow creature is drawn with cold pale eyes and carries
 // a red set beside them for blood-moon nights; the preview could not show either
@@ -534,8 +534,8 @@ function refreshEyes(){
 function bloodNow(){ return hour && hour.value === "blood"; }
 function paintEyes(el,id,a){
   var red = bloodNow() && MOB_EYES[id];
-  el.style.backgroundImage = (red ? "url(mob/"+id+".eyes.webp?v="+MOB_V+"), " : "")
-    + "url(mob/"+id+".webp?v="+MOB_V+")";
+  el.style.backgroundImage = (red ? "url(mob/"+id+".eyes.webp?v="+MOB_V+mobRevision(id)+"), " : "")
+    + "url(mob/"+id+".webp?v="+MOB_V+mobRevision(id)+")";
   el.style.backgroundSize = red ? (a.n*100)+"% 100%, "+(a.n*100)+"% 100%" : (a.n*100)+"% 100%";
   el.style.backgroundPositionX="0%";
 }
@@ -657,8 +657,8 @@ function build(){
       anims.push(mkAnim(id,a,el));
     } else {
       el.style.aspectRatio="1"; el.dataset.id=id;
-      el.style.backgroundImage=(bloodNow()&&MOB_EYES[id]?"url(mob/"+id+".eyes.webp?v="+MOB_V+"), ":"")
-        +"url(mob/"+id+".webp?v="+MOB_V+")";
+      el.style.backgroundImage=(bloodNow()&&MOB_EYES[id]?"url(mob/"+id+".eyes.webp?v="+MOB_V+mobRevision(id)+"), ":"")
+        +"url(mob/"+id+".webp?v="+MOB_V+mobRevision(id)+")";
       el.style.backgroundSize=bloodNow()&&MOB_EYES[id]?"contain, contain":"contain";
       el.style.backgroundPositionX="center";
     }

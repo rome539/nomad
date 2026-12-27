@@ -5306,7 +5306,7 @@ var IDLE_MIN_S = 8, IDLE_MAX_S = 20, idleNext = 0;
 // from where it stands), and from the room's own list when you play in words.
 // Never in a fight: then the fight is the only thing worth hearing.
 // What it is doing that keeps it quiet. Laid out, at its post, or busy with somebody is not standing about.
-var IDLE_QUIET = /^(rest|fight|hunt|flee|aloft|reel|lurk|lurk-lit|held:(rest|lie-in-state|keep-the-post|hold|walk))$/;
+var IDLE_QUIET = /^(rest|fight|hunt|flee|aloft|reel|lurk|lurk-lit|held:(rest|lie-in-state|keep-the-post|idle|hold|walk))$/;
 function mobIdle() {
   if (!CREATURE_SOUND || !soundOn || !soundFull() || !actx || lastCombat || inGatehouseNow) return "";
   var can = anims.length
@@ -12041,6 +12041,8 @@ var SKY_V  = "76";      // /sky/      the ten skies
 var CARD_V = "30";      // /card-bg/ and /door-bg/  the threshold paintings
 var FOG_V  = "59";        // /room-fog/ fog masks by distance (scripts/plate-fog.py)
 var FX_V   = "99";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
+// Keep cached assets outside this redraw. The indexes also list new names.
+function mobRevision(id) { return id === "straw-man" ? "-1" : ""; }
 var BUILD = "__BUILD__";        // stamped at serve time; compared against the world's
 
 // ---------------------------------------------------------------------------
@@ -14149,7 +14151,7 @@ var MOB_LINE = {
   // where the open floor begins: on the paving short of the bridge, the shingle short of the lake, the bank short of the pools.
   downs: 58, levels: 72, barrow: 68, farmyard: 63, quarry: 63, alehouse: 64, workshop: 63, bakehouse: 65, farmhouse: 66, "chalk-road": 60,
   "valley-road": 62, "goodleave-far-road": 62, "goodleave-far-downs": 60, "fallen-bridge": 70, "mended-bridge": 70, "unthank-street": 62, "unthank-yards": 63,
-  "unthank-churchyard": 68, "goodleave-wall": 70, "goodleave-deck": 62, "goodleave-chair": 64, "hunting-oaks": 72, "hunting-ride": 64,
+  "unthank-churchyard": 72, "goodleave-wall": 70, "goodleave-deck": 62, "goodleave-chair": 64, "hunting-oaks": 72, "hunting-ride": 64,
   "hunting-lodge": 66, "hounds-lair": 62, "lake-shore": 72, "lake-landing": 71, "lake-water": 62, "lake-island": 64, "bare-rock": 66,
   "quarry-rim": 66, "quarry-bench": 68, "goodleave-gate": 63, "goodleave-street": 66, "goodleave-house": 68, "goodleave-market": 66,
   "goodleave-church": 70, "goodleave-bell": 67, "goodleave-loft": 63, "goodleave-lock-up": 65, "quarry-mine": 64, "masters-face": 66, "lamplighters-house": 68,
@@ -14261,7 +14263,7 @@ var fogMasks = null;
 // The fog's colour at each hour - the veil's, and what a creature in it is mixed toward.
 var FOG_RGB = { day: [196, 200, 204], dawn: [104, 108, 116], dusk: [52, 64, 82], night: [40, 56, 74] };
 try {
-  fetch("/room-fog/fog.json?v=" + FOG_V).then(function (r) { return r.ok ? r.json() : []; })
+  fetch("/room-fog/fog.json?v=" + FOG_V + "-1").then(function (r) { return r.ok ? r.json() : []; })
     .then(function (list) {
       var m = {}; (list || []).forEach(function (n) { m[n] = 1; }); fogMasks = m;
       // A ROOM PAINTED BEFORE THIS ARRIVED HAD NO LIGHT MAPS (rome, 2026-10-28:
@@ -15040,7 +15042,7 @@ var skyLife = (function () {
     var spec = MOB_ANIM[id]; if (!spec || spec.f.up === undefined || spec.f.glide === undefined) { art[id] = { ready: false, bad: 1 }; return null; }
     var a = art[id] = { ready: false, spec: spec, img: new Image(), ink: "" };
     a.img.onload = function () { a.ready = true; };
-    a.img.src = "/mob/" + id + ".webp?v=" + MOB_V;
+    a.img.src = "/mob/" + id + ".webp?v=" + MOB_V + mobRevision(id);
     return null;
   }
   // box: crop to this [x0, x1, y0, y1] instead of the frame's own outline
@@ -16201,9 +16203,17 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
       sky = ""; mobHour = "";
     }
   }
+  // RAIN PUTS UNTHANK'S TORCHES OUT (rome, 2026-12-27). Its night and torch pictures have them
+  // painted burning (and the gatehouse's the one next door), so in the rain it takes the ones with them out (scripts/plate-town-out.py).
+  if (lastSky === "rain" && scene) {
+    var townWet = /^(.room-bg.(?:unthank-(?:street|yards|churchyard)|gate-unthank-gatehouse))-(night(?:-torch)?[.]webp)$/;
+    scene = scene.replace(townWet, "$1-out-$2");
+    if (townWet.test(dawnTorchSrc)) { dawnTorchSrc = dawnTorchSrc.replace(townWet, "$1-out-$2"); dawnTorch += "-out"; }
+  }
   // Hold the old picture until the new ground, sky and effects are ready. Each
   // request owns a sequence so rapid movement cannot show a late old room.
-  var url = scene ? "url(" + scene + "?v=" + BG_V + ")" : "";
+  var plateRevision = scene && scene.indexOf("unthank-churchyard-") >= 0 ? "-1" : "";
+  var url = scene ? "url(" + scene + "?v=" + BG_V + plateRevision + ")" : "";
   var mine = ++sceneSeq;
   // ...EXCEPT THROUGH A SHELTERED PLATE'S OWN OPENING (rome, 2026-10-14: the
   // dens' windows showed nothing). A roof stops the sky everywhere but the slot
@@ -16282,7 +16292,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // it, so near things stand clear and far things go. A torch plate stands on
   // its night plate's ground and takes that mask.
   var fogName = veil && scene ? scene.slice(9, -5).replace("-night-torch", "-night") : "";
-  var fogMask = fogName && typeof fogMasks !== "undefined" && fogMasks && fogMasks[fogName] ? "/room-fog/" + fogName + ".webp?v=" + FOG_V : "";
+  var fogMask = fogName && typeof fogMasks !== "undefined" && fogMasks && fogMasks[fogName] ? "/room-fog/" + fogName + ".webp?v=" + FOG_V + plateRevision : "";
   fxSnowGlint = !!(lastTorch && wxKind === "snow" && wxHour === "night" && !roofedWx && !lastCovered && scene && scene.slice(-10) === "-snow.webp");
   // A TORCH IN THE SNOW after dark, out under the sky: the snow plate's light map.
   // ...and the town's own torches light the snow round them before you light yours
@@ -16294,8 +16304,8 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // AT DAWN THE TORCH'S LIGHT IS THE TORCH PLATE'S OWN (rome, 2026-10-28: the
   // snow's warm glow at dawn did not match the torch at any other hour): where
   // its light falls the torch plate itself is shown, the dawn ground elsewhere.
-  var snowPlate = snowName && dawnTorch ? dawnTorchSrc + "?v=" + BG_V : "";
-  var snowLight = snowName && typeof fogMasks !== "undefined" && fogMasks && fogMasks[snowName] ? "/room-fog/" + snowName + ".webp?v=" + FOG_V : "";
+  var snowPlate = snowName && dawnTorch ? dawnTorchSrc + "?v=" + BG_V + plateRevision : "";
+  var snowLight = snowName && typeof fogMasks !== "undefined" && fogMasks && fogMasks[snowName] ? "/room-fog/" + snowName + ".webp?v=" + FOG_V + plateRevision : "";
   // ...and a gate's lantern, the same everywhere it is dark enough to see it
   // (rome, 2026-10-28): after dark, in the snow, in the rain at any hour, and at
   // dawn - always the torch plate's own lantern, and never changed by your torch.
@@ -16303,15 +16313,17 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   if (lampM && lampM[2] === "snow" && !(wxKind === "snow" && wxHour)) lampM = null;
   if (lampM && lampM[2] === "day" && wxLayer !== "rain" && hour !== "dawn" && hour !== "wet-dawn" && !(lastLow === 1 && !lastNight)) lampM = null;
   // UNTHANK'S TORCHES (rome, 2026-12-25) burn whenever a gate's lantern would show but in
-  // plain day: after dark, at dawn, and at both in the rain, the fog and the snow.
+  // plain day and in the rain: after dark, at dawn, and at both in the fog and the snow.
   var lampsUp = !!wxHour || hour === "dawn" || hour === "wet-dawn" || (lastLow === 1 && !lastNight);
   if (lampM && lampM[2] !== "night" && !lampsUp && lampM[1].slice(0, 5) !== "gate-") lampM = null;
+  if (lampM && lastSky === "rain" && lampM[1].slice(0, 5) !== "gate-") lampM = null;   // an open flame, not a lantern
+  if (lampM && lastSky === "rain" && lampM[1] === "gate-unthank-gatehouse") lampM[1] += "-out";   // its own lamp, and not the torch next door
   // THE BLOOD MOON REDDENS THE DARK, NOT THE FIRELIGHT (rome, 2026-12-25: the churchyard's
   // lit grass went pink and looked like some other picture). The ground the town's
   // torches light is its night plate's own, through a map of that light.
-  var townPool = lampM && lampM[2] === "night" && hour === "blood" && typeof fogMasks !== "undefined" && fogMasks && fogMasks[lampM[1] + "-lamps"] ? "/room-fog/" + lampM[1] + "-lamps.webp?v=" + FOG_V : "";
-  var lampMap = townPool || (lampM && typeof fogMasks !== "undefined" && fogMasks && fogMasks[lampM[1] + "-snowlight"] ? "/room-fog/" + lampM[1] + "-snowlight.webp?v=" + FOG_V : "");
-  var lampSrc = lampMap ? "/room-bg/" + lampM[1] + (townPool ? "-night" : "-night-torch") + ".webp?v=" + BG_V : "";
+  var townPool = lampM && lampM[2] === "night" && hour === "blood" && typeof fogMasks !== "undefined" && fogMasks && fogMasks[lampM[1] + "-lamps"] ? "/room-fog/" + lampM[1] + "-lamps.webp?v=" + FOG_V + plateRevision : "";
+  var lampMap = townPool || (lampM && typeof fogMasks !== "undefined" && fogMasks && fogMasks[lampM[1] + "-snowlight"] ? "/room-fog/" + lampM[1] + "-snowlight.webp?v=" + FOG_V + plateRevision : "");
+  var lampSrc = lampMap ? "/room-bg/" + lampM[1] + (townPool ? "-night" : "-night-torch") + ".webp?v=" + BG_V + plateRevision : "";
   // Flames the picture under them does not have lit are drawn off the torch plate (fxPrepare).
   var fxLamps = lampMap && lampM[2] !== "night" && lampsUp ? lampM[1] : "";
   var put = function () {
@@ -16510,7 +16522,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   var forThis = function (fn) { fn.turn = mine; return fn; };
   forThis(loaded);
   var keep = function (set) { return forThis(function (ok, img) { set(ok && img ? img : null); loaded(ok); }); };
-  readySceneImage(scene ? scene + "?v=" + BG_V : "", keep(function (i) { sceneImg = i; sceneOk = !scene || !!i; }), true);
+  readySceneImage(scene ? scene + "?v=" + BG_V + plateRevision : "", keep(function (i) { sceneImg = i; sceneOk = !scene || !!i; }), true);
   if (!skyParts.length) readySceneImage(sky ? sky + "?v=" + SKY_V : "", loaded);
   else loadSkyParts(skyPlan, loaded);
   var fogImg = null;   // the decoded mask, kept to draw the fog from in put()
@@ -16975,7 +16987,7 @@ function fxPrepare(scene, tint, done, lamps) {
     var now = Date.now();
     if (!fxPrepare.index && now >= (fxPrepare.retryAt || 0)) {
       fxIndexAsked = true;
-      fxPrepare.index = fetch("/room-fx/fx.json?v=" + FX_V)
+      fxPrepare.index = fetch("/room-fx/fx.json?v=" + FX_V + "-1")
         .then(function (r) { if (!r.ok) throw new Error("fx " + r.status); return r.json(); })
         .then(function (j) { fxIndex = j || {}; fxPrepare.backoff = 0; return true; })
         .catch(function () {
@@ -17013,7 +17025,8 @@ function fxPrepare(scene, tint, done, lamps) {
   } else lamps = "";
   if (!entry) { done(null); return; }
   if (entry.snow && !entry.t && !fxSnowGlint && !FX_FLOOD_NEXT) { done(null); return; } // nothing to show on it right now
-  var key = name + (lamps ? " lamps" : ""), shown = lamps ? "/room-bg/" + lamps + "-night-torch.webp?v=" + BG_V : scene + "?v=" + BG_V;
+  var plateRevision = name.indexOf("unthank-churchyard-") === 0 ? "-1" : "";
+  var key = name + (lamps ? " lamps" : ""), shown = lamps ? "/room-bg/" + lamps + "-night-torch.webp?v=" + BG_V + plateRevision : scene + "?v=" + BG_V + plateRevision;
   var cache = fxPrepare.cache || (fxPrepare.cache = new Map());
   var cached = cache.get(key);
   if (cached) {
@@ -17059,12 +17072,12 @@ function fxPrepare(scene, tint, done, lamps) {
   var wantsRef = entry.borrowed && depthName !== name;
   var ref = !wantsRef ? null : new Promise(function (ok) {
     var t = setTimeout(function () { ok(null); }, 6000);
-    pending.want.push("/room-bg/" + depthName + ".webp?v=" + BG_V);
-    fxLoad("/room-bg/" + depthName + ".webp?v=" + BG_V).then(function (i) { clearTimeout(t); ok(i); }, function () { clearTimeout(t); ok(null); });
+    pending.want.push("/room-bg/" + depthName + ".webp?v=" + BG_V + plateRevision);
+    fxLoad("/room-bg/" + depthName + ".webp?v=" + BG_V + plateRevision).then(function (i) { clearTimeout(t); ok(i); }, function () { clearTimeout(t); ok(null); });
   });
   // lost: one it cannot do without was given up, so the next to ask starts again
   var need = function (u) { pending.want.push(u); return fxLoad(u, function () { pending.lost = true; }); };
-  Promise.all([need(shown), need("/room-fx/" + depthName + ".png?v=" + FX_V), ref])
+  Promise.all([need(shown), need("/room-fx/" + depthName + ".png?v=" + FX_V + plateRevision), ref])
     .then(function (images) { finish({ name: name, key: key, entry: entry, images: images, degraded: !!(wantsRef && !images[2]) }); })
     .catch(function () { finish(null); });
 }
@@ -17204,7 +17217,7 @@ function fxMobs(box) {
         fxLoad(url).then(function (im) { if (fxMobTex[mid] === null) fxMobTex[mid] = fxUpload(6, im, false); })
           // a failed download is asked for again in a while, not never (B24)
           .catch(function (dropped) { if (fxMobTex[mid] === null) { delete fxMobTex[mid]; if (dropped !== true) fxMobFailAt[mid] = Date.now(); } });
-      })(id, loot ? "/loot/" + loot + ".webp?v=" + LOOT_V : "/mob/" + id + ".webp?v=" + MOB_V);
+      })(id, loot ? "/loot/" + loot + ".webp?v=" + LOOT_V : "/mob/" + id + ".webp?v=" + MOB_V + mobRevision(id));
       continue;
     }
     if (tx === undefined) continue;
@@ -17688,7 +17701,7 @@ var MOB_SPRITE = {
   // the downs
   "down-pony": 25, "rabbit": 3, "the-chalk-man": 56, "buzzard": 12, "the-grey-dam": 30, "mound-keeper": 29, "black-mound-keeper": 34,
   // the farms and the lake
-  "farm-pig": 13, "reiver": 28, "straw-man": 27, "lake-duck": 6, "slough": 25, "heaper": 37, "under-rower": 34, "wet-pony": 35,
+  "farm-pig": 13, "reiver": 28, "straw-man": 31, "lake-duck": 6, "slough": 25, "heaper": 37, "under-rower": 34, "wet-pony": 35,
   // the quarry
   "hauler": 31, "head-hauler": 33, "bench-man": 28, "candle-eater": 16, "the-quarry-master": 36,
   // the people
@@ -18015,7 +18028,7 @@ var MOB_ANIM = {
   "the-baker":            { n: 8, aspect: 0.841, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"work-the-peel":4,"sit-shoes-off":5,"sell-the-loaves":6,"turn-the-back":7} },
   "the-alewife":          { n: 8, aspect: 0.646, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"taste-the-pot":4,"ladle-it-out":5,"turn-the-fish":6,"turn-the-back":7} },
   "the-alderman":         { n: 8, aspect: 0.955, f: {"idle":0,"count-the-hands":1,"look-down-the-road":2,"call":3,"alert":4,"attack":5,"sweep":6,"death":7} },
-  "straw-man":            { n: 8, aspect: 1.037, f: {"idle":0,"keep-the-post":1,"alert":2,"move-a":3,"move-b":4,"attack":5,"hold":6,"death":7} },
+  "straw-man":            { n: 8, aspect: 0.991, f: {"idle":0,"keep-the-post":1,"alert":2,"move-a":3,"move-b":4,"attack":5,"hold":6,"death":7} },
   "slough":               { n: 9, aspect: 1.396, f: {"idle":0,"lurk":1,"alert":2,"rest":3,"move-a":4,"move-b":5,"attack":6,"hold":7,"death":8} },
   "reiver":               { n: 8, aspect: 0.958, f: {"idle":0,"shoulder-the-pig":1,"drag-him-off":2,"alert":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "red-squirrel":         { n: 9, aspect: 1.084, f: {"idle":0,"alert":1,"bury":2,"graze":3,"rest":4,"move-a":5,"move-b":6,"attack":7,"death":8} },
@@ -18710,7 +18723,7 @@ function paintMobs(ids, doing, dead) {
       bel.dataset.fell = String(at.x);
       if (at.stood && !moreCame) { bel.dataset.stood = "1"; bel.dataset.depth = String(at.depth); }
     }
-    bel.style.backgroundImage = "url(/mob/" + bsheet + ".webp?v=" + MOB_V + ")";
+    bel.style.backgroundImage = "url(/mob/" + bsheet + ".webp?v=" + MOB_V + mobRevision(bsheet) + ")";
     bel.style.backgroundSize = (bspec.n * 100) + "% 100%";
     bel.style.backgroundPositionX = (bspec.f.death * 100 / (bspec.n - 1)) + "%";
     // The same rule as the living, applied once: a body never animates, so this
@@ -18785,7 +18798,7 @@ function paintMobs(ids, doing, dead) {
     var spec = MOB_ANIM[sheet];
     if (!spec) {
       var im = document.createElement("img");
-      im.src = "/mob/" + id + ".webp?v=" + MOB_V;
+      im.src = "/mob/" + id + ".webp?v=" + MOB_V + mobRevision(id);
       im.alt = "";
       im.style.height = h;
       im.dataset.h = vh.toFixed(2);
@@ -18818,9 +18831,9 @@ function paintMobs(ids, doing, dead) {
     // its own scale and its own frame stepping kept in sync with this one, and
     // would drift by a subpixel the moment any of the three disagreed.
     var redEyes = lastRed && MOB_EYES[id];
-    if (redEyes) { el.dataset.red = "1"; el.style.setProperty("--mob-base", "url(/mob/" + id + ".webp?v=" + MOB_V + ")"); }
-    el.style.backgroundImage = (redEyes ? "url(/mob/" + id + ".eyes.webp?v=" + MOB_V + "), " : "")
-      + "url(/mob/" + sheet + ".webp?v=" + MOB_V + ")";
+    if (redEyes) { el.dataset.red = "1"; el.style.setProperty("--mob-base", "url(/mob/" + id + ".webp?v=" + MOB_V + mobRevision(id) + ")"); }
+    el.style.backgroundImage = (redEyes ? "url(/mob/" + id + ".eyes.webp?v=" + MOB_V + mobRevision(id) + "), " : "")
+      + "url(/mob/" + sheet + ".webp?v=" + MOB_V + mobRevision(sheet) + ")";
     el.style.backgroundSize = redEyes
       ? (spec.n * 100) + "% 100%, " + (spec.n * 100) + "% 100%"
       : (spec.n * 100) + "% 100%";
@@ -19126,7 +19139,7 @@ function eyeColour(a, k) {
   if ((a.el.dataset.eye || "") !== c) {
     if (c) {
       a.el.dataset.eye = c;
-      a.el.style.setProperty("--mob-eyes", "url(/mob/" + a.id + ".eyes.webp?v=" + MOB_V + ")");
+      a.el.style.setProperty("--mob-eyes", "url(/mob/" + a.id + ".eyes.webp?v=" + MOB_V + mobRevision(a.id) + ")");
       a.el.style.setProperty("--bsz", (a.spec.n * 100) + "% 100%");
     } else delete a.el.dataset.eye;
   }

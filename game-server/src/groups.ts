@@ -8,6 +8,7 @@
 // somewhere else. Hunger moves them too: a group, or a loner, that has been hungry
 // for GROUP_LEAN_MS gives up its ground and picks again. It walks there by the
 // ordinary territory walk; nothing teleports.
+import { groupsChanged } from "./group-revision";
 import { landOf } from "./north-far";
 import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
@@ -116,7 +117,7 @@ export function pickHome(z: ZoneDO, line: string, now: number, leaving?: string,
     }
   }
   for (const [room, until] of Object.entries(state.gone)) {
-    if (until <= now) { delete state.gone[room]; continue; }
+    if (until <= now) { groupsChanged(state); delete state.gone[room]; continue; }
     for (const r of z.nearby(room, TERRITORY_RADIUS).keys()) barred.add(r);
   }
   if (leaving) for (const r of z.nearby(leaving, TERRITORY_RADIUS).keys()) barred.add(r);
@@ -220,6 +221,7 @@ export function plan(z: ZoneDO, line: string, now: number, inRegion?: string, in
     const home = pickHome(z, line, now, undefined, region, land);
     if (!home) return undefined;
     const id = uuid();
+    groupsChanged(z.groups);
     z.groups.packs[id] = { line, region, home, size: randInt(cfg.min, cfg.max), peak: 0 };
     return { home, group: id };
   }
@@ -238,6 +240,7 @@ export function join(c: Creature, p: Plan): void {
 export function tick(z: ZoneDO, now: number): void {
   const state = z.groups;
   if (now - state.at < GROUP_SWEEP_MS) return;
+  groupsChanged(state);
   state.at = now;
   const members = new Map<string, Creature[]>();
   let undecided: Creature | undefined;
@@ -500,7 +503,11 @@ export function packQuarry(z: ZoneDO, c: Creature, now: number): string | undefi
   if (!g || !PACK_HUNTERS.has(g.line) || (c.hunger ?? 0) < HUNGRY_AT) return undefined;
   let hungry = 0, alive = 0;
   for (const m of z.creatures.values()) if (m.group === c.group && m.hp > 0) { alive++; if ((m.hunger ?? 0) >= HUNGRY_AT) hungry++; }
-  if (hungry < 2) { g.quarry = undefined; return undefined; }
+  if (hungry < 2) {
+    if (g.quarry !== undefined) groupsChanged(z.groups);
+    g.quarry = undefined;
+    return undefined;
+  }
   const reach = z.nearby(g.home, PACK_HUNT_RANGE);
   // a stag only for a pack big enough to take it (PACK_STAG_ODDS)
   const stagOdds = PACK_STAG_ODDS[Math.min(5, alive)] ?? 0;
@@ -516,8 +523,10 @@ export function packQuarry(z: ZoneDO, c: Creature, now: number): string | undefi
   let q = g.quarry ? z.creatures.get(g.quarry) : undefined;
   if (!fit(q)) {
     q = undefined;
+    if (g.quarry !== undefined) groupsChanged(z.groups);
     g.quarry = undefined;
     if ((g.quarryAt ?? 0) > now) return undefined; // looked a moment ago and found none
+    groupsChanged(z.groups);
     g.quarryAt = now + HUNT_RECHECK_MS;
     // the nearest stag and the nearest of the rest; the bigger the pack, the
     // likelier it goes for the stag
@@ -541,6 +550,7 @@ export function packQuarry(z: ZoneDO, c: Creature, now: number): string | undefi
 export function rehome(z: ZoneDO, rival: Creature, home: string): void {
   const g = rival.group ? z.groups.packs[rival.group] : undefined;
   if (g) {
+    groupsChanged(z.groups);
     g.home = home; g.moveAt = undefined; g.kept = undefined;
     for (const c of z.creatures.values()) if (c.group === rival.group) c.home = home;
   }

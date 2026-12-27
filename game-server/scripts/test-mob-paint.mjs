@@ -23,7 +23,7 @@ const el=()=>({style:{setProperty(k,v){this[k]=v}},dataset:{},className:"",appen
 const mobsEl={dataset:{},firstChild:null,removeChild(){},children:made,
   appendChild(e){made.push(e)},style:{}};
 const ctx={};
-const code = grab("MOB_SPRITE")+"\n"+grab("MOB_ANIM")+"\n"+block("MAN_VH")+"\n"+fn("mobVh")+"\n"+fn("boxPct")+"\n"+fn("picBoxPx")+"\n"
+const code = fn("mobRevision")+"\n"+grab("MOB_SPRITE")+"\n"+grab("MOB_ANIM")+"\n"+block("MAN_VH")+"\n"+fn("mobVh")+"\n"+fn("boxPct")+"\n"+fn("picBoxPx")+"\n"
   +block("CALM_POSES")+"\n"+block("ATTACK_S")+"\n"
   +block("NOT_AN_IDLE")+"\n"+fn("mobActs")+"\n"
   +block("ROOTED")+"\n"

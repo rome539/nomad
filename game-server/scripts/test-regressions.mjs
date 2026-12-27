@@ -5622,7 +5622,7 @@ try {
   check('the torch on the snow is drawn from the light map loaded with the picture', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.match(pub, /readySceneImage\(snowLight, keep\(function \(i\) \{ snowMaskImg = i; \}\)\);/, 'the light map is kept as it loads');
-    assert.match(pub, /readySceneImage\(scene \? scene \+ "\?v=" \+ BG_V : "", keep\(function \(i\) \{ sceneImg = i; sceneOk = !scene \|\| !!i; \}\), true\);/, 'and the main picture');
+    assert.match(pub, /readySceneImage\(scene \? scene \+ "\?v=" \+ BG_V \+ plateRevision : "", keep\(function \(i\) \{ sceneImg = i; sceneOk = !scene \|\| !!i; \}\), true\);/, 'and the main picture');
     assert.match(pub, /listeners\.forEach\(function \(fn\) \{ fn\(ok, ok \? img : null, dropped\); \}\);/, 'handed over by the loader, not looked up in a cache that may have let it go');
     assert.match(pub, /slX\.drawImage\(slBase, 0, 0, slW, slH\);\n\s+slX\.globalCompositeOperation = "destination-in";\n\s+slX\.drawImage\(snowMaskImg, 0, 0, slW, slH\);/, 'drawn through the map');
     assert.match(pub, /snowLightEl\.style\.webkitMaskImage = snowLightEl\.style\.maskImage = snowLight && !slDrawn \?/, 'and the CSS mask only when it could not be drawn');
@@ -21428,6 +21428,7 @@ try {
     for (const id of ['straw-man', 'thorn-man']) {
       const out = execFileSync('node', ['scripts/mob-prompt.mjs', id], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
       assert.match(out, /IN CELL 2 THE POST IT HANGS ON/, id); assert.match(out, /^2\. .*The post and its crosspiece ARE drawn/m, id); assert.match(out, /no crosspiece in any other cell/, id); assert.doesNotMatch(out, /\bpole\b/, id);
+      assert.match(out, /A fully TRANSPARENT background everywhere outside the creature/, id); assert.doesNotMatch(out.replaceAll('no magenta', ''), /magenta|FF00FF|00FF00/i, id);
     }
   });
   check('the first tier has empty hands in every cell; his cord is only on his shoulders (2026-12-24)', () => {
@@ -21602,7 +21603,10 @@ try {
     assert.equal(is('mound-keeper'), 'lie-in-state');
     assert.equal(is('mound-keeper', { wild: { up: true } }), null);
     assert.equal(is('mound-keeper', { roomId: 'b' }), null);
-    assert.equal(is('straw-man', { roomId: 'lit' }), 'keep-the-post');
+    assert.equal(is('straw-man', { roomId: 'lit' }), 'idle', 'caught by a light away from his field: no post there to draw (2026-12-27)');
+    const field = { ...z, roomLit: () => true }, his = { templateId: 'straw-man', roomId: 'the-straw-mans-field', home: 'the-straw-mans-field', target: null, hp: 9 };
+    assert.equal(wildP.posed(field, his), 'keep-the-post'); assert.match(wFarms.tell(field, his), /on the pole/);
+    assert.equal(wildP.posed(field, { ...his, home: 'the-other-straw-man' }), 'idle'); assert.match(wFarms.tell(field, { ...his, roomId: 'the-stubble' }), /arms hanging/);
     assert.equal(is('straw-man'), null, 'with no light on it, it is not on any post');
     assert.equal(is('candle-eater', { wild: { has: true } }), 'feed');
     assert.equal(is('long-hare', { stole: 'x', wild: { raid: 'pk', up: true } }), 'snatch-escape');
@@ -21719,6 +21723,24 @@ try {
       for (const h of ['night', 'night-torch']) { assert.ok(fx[g + '-' + h]?.length, g + ' ' + h + ' has no flame'); assert.ok(art.includes('"room-fx/' + g + '-' + h + '.png"'), g + ' ' + h + ' map is not sent'); }
       for (const r of rooms) assert.match(fire, new RegExp('"' + r + '": "[^"]*torch|"' + r + '"[^\\n]*"the torchlight"'), r + ' does not tell of the torch it shows');
     }
+  });
+
+  check('rain puts out Unthank\'s torches, in the words and in every picture, and not the gatehouse lamp (2026-12-27)', () => {
+    const at = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), pub = at('src/public.ts'), art = at('scripts/deploy-artwork.json'), zs = at('src/zone.ts');
+    const sky = (phase) => ({ bandOf: () => 'north', events: new Map([['rain', { phase, until: Date.now() + 9e6 }]]), world: { rooms: new Map(['the-town-green', 'unthank-gatehouse'].map((id) => [id, { id, region: 'north' }])), entryRooms: new Set() } });
+    for (const r of ['the-town-green', 'unthank-gatehouse']) if (!OUTDOOR_ROOMS.has(r)) { OUTDOOR_ROOMS.add(r); assert.ok(at('src/zone.ts').includes('OUTDOOR_ROOMS.add(room.id)')); } // the world's load does this
+    assert.equal(T_events.townDoused(sky('active'), 'the-town-green'), true); assert.equal(T_events.townDoused(sky('active'), 'unthank-gatehouse'), false); assert.equal(T_events.townDoused(sky('idle'), 'the-town-green'), false);
+    assert.doesNotMatch(zs, /townDoused/, 'rain changes the artwork, never sight or targeting');
+    assert.match(at('src/events.ts'), /await tickRain\(z, now\);\s+townTorches\(z, wasDoused\);/);
+    const i = pub.indexOf('  if (lastSky === "rain" && scene) {\n    var townWet'), src = pub.slice(i, pub.indexOf('\n  }\n', i) + 5);
+    const pic = (lastSky, scene, dawnTorchSrc = '', dawnTorch = '') => new Function('lastSky', 'scene', 'dawnTorchSrc', 'dawnTorch', src + 'return [scene, dawnTorchSrc, dawnTorch];')(lastSky, scene, dawnTorchSrc, dawnTorch);
+    for (const g of ['unthank-street', 'unthank-yards', 'unthank-churchyard', 'gate-unthank-gatehouse']) {
+      for (const h of ['night', 'night-torch']) { assert.equal(pic('rain', `/room-bg/${g}-${h}.webp`)[0], `/room-bg/${g}-out-${h}.webp`); assert.equal(pic('fog', `/room-bg/${g}-${h}.webp`)[0], `/room-bg/${g}-${h}.webp`); assert.ok(art.includes(`"room-bg/${g}-out-${h}.webp"`), g); }
+      assert.deepEqual(pic('rain', `/room-bg/${g}-day.webp`, `/room-bg/${g}-night-torch.webp`, g), [`/room-bg/${g}-day.webp`, `/room-bg/${g}-out-night-torch.webp`, g + '-out']); assert.ok(art.includes(`"room-fog/${g}-out-snowlight.webp"`));
+    }
+    assert.equal(pic('rain', '/room-bg/gate-the-stell-night.webp')[0], '/room-bg/gate-the-stell-night.webp');
+    assert.match(pub, /lampM && lastSky === "rain" && lampM\[1\]\.slice\(0, 5\) !== "gate-"\) lampM = null;/);
+    const fx = JSON.parse(at('scripts/plate-fx-torches.json')); assert.equal(fx['gate-unthank-gatehouse-out-night'].length, 1); assert.equal(fx['unthank-street-out-night'], undefined);
   });
 
   check('indoors at dawn, at dusk and on a grey day the words are dark where the picture is, and only there (walked, 2026-12-25)', () => {

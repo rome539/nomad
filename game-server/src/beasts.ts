@@ -2,6 +2,7 @@
 // living mountain is working: `beasts`, behind the same key as the census and
 // kept out of it. What happened is tallied here as it happens and saved with the
 // groups; everything else is read off the living world when asked.
+import { groupsChanged } from "./group-revision";
 import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
 import { FOOD_FLIERS, SALT_HAMLET_ROOMS, SHIELING_HAMLET_ROOMS, roamsIn } from "./zone-data";
@@ -47,6 +48,7 @@ const onMountain = (z: ZoneDO, c: Creature): boolean => z.regionOf(c.home ?? c.r
 
 function tally(z: ZoneDO, now: number): Tally {
   const state = z.groups;
+  groupsChanged(state); // all tally writes (including rollover) enter here
   if (!state.tally || now - state.tally.since >= DAY_MS) {
     state.lastTally = state.tally;
     state.tally = { since: now, flights: 0, chases: 0, caught: 0, stolen: 0, kills: {} };

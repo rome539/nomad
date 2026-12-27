@@ -92,6 +92,7 @@ import * as ai from "./ai";
 import * as quiet from "./quiet";
 import * as hungerlog from "./hungerlog";
 import * as starve from "./starve";
+import { groupRevision } from "./group-revision";
 import * as simstore from "./simstore";
 import { recoverGate, type Spill } from "./gate-ledger";
 import * as light from "./light";
@@ -1165,12 +1166,14 @@ export class ZoneDO implements DurableObject {
     // once, hydrates from it unchanged, and is written to rows at the end of
     // init (the blob deleted only after, so a crash between keeps the backup).
     simstore.ensureTable(this.state.storage);
-    // Preparing a downgrade to a build from before the seed split (simstore ledgersInMeta).
+    // Independent rollback preparations. Neither is enabled in normal operation.
+    this.sim.groupsInMeta = this.env?.SIM_GROUPS_IN_META === "1";
     this.sim.ledgersInMeta = this.env?.SIM_LEDGERS_IN_META === "1";
     let saved = simstore.loadSim(this.state.storage, this.sim);
     let legacyBlob = false;
     if (!saved) {
       saved = (await this.state.storage.get<SimState>("sim")) ?? null;
+      if (saved?.groups != null) simstore.validateGroups(saved.groups);
       legacyBlob = !!saved;
     }
     this.gateDelivery = saved?.gateDelivery;
@@ -1770,7 +1773,7 @@ export class ZoneDO implements DurableObject {
     // existing shard key is byte-for-byte what it was.
     // ...and the floor shards by the same rooms (2026-11-27), so a creature and
     // the ground it stands on are filed under the same key.
-    simstore.saveSim(this.state.storage, state, this.sim, (roomId) => this.shardOf(roomId));
+    simstore.saveSim(this.state.storage, state, this.sim, (roomId) => this.shardOf(roomId), groupRevision(this.groups));
     this.memory.saves++;
     // A failed transaction must leave the clock and any pending dirty flag intact.
     this.savedAt = state.savedAt;

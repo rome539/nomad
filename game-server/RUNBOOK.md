@@ -126,6 +126,26 @@ next save.
 
 ### Rolling the Worker back: which builds are safe
 
+**After the groups split, do not deploy `6dcc6f2` or an earlier build directly.**
+The first ordinary world save moves `b:meta.groups` to `b:groups` in the
+same SQLite transaction as the other world rows. No D1 migration or reseed
+is required. The older reader ignores the new row and its first save deletes
+it. Folding the seed ledgers does not protect groups. Fix forward with the
+current storage reader and writer when possible.
+
+If recovery specifically requires `6dcc6f2`, first deploy the current code
+with `SIM_GROUPS_IN_META=1` at 100% traffic. Keep the flag set while preparing.
+Each zone must wake and complete an ordinary save on this version. Confirm
+`simstore: GROUPS FOLDED into b:meta, b:groups absent` for **each zone**
+on that version, with no subsequent split writer. An untouched zone, a mixed
+deployment or a missing confirmation blocks rollback. This transaction
+preserves the group state inline and removes the separate row. The flag
+does not address D1 or any other incompatibility. Recheck those below.
+Remove the temporary flag on forward upgrade to resume separate storage.
+
+The Wood compatibility notes below cover
+only the earlier floor split.
+
 **Do not roll back to 1d5725e.** That December 3 recovery build deletes
 country job boards (`b:jobs:*`) on its first save and drops accepted jobs
 (`jobsTaken`) when it rewrites `b:meta`. Returning to a newer version cannot
@@ -134,7 +154,7 @@ D1 time travel does not cover these rows.
 
 | Candidate | Save compatibility for the Wood release |
 |---|---|
-| Previous build `354a46f` | The storage regression checks a round trip with this revision. It reads every Wood row, then combines them on save. See the ordering caveat below. |
+| Historical build `354a46f` | The storage regression checks a round trip with this revision. It reads every Wood row, then combines them on save. See the ordering caveat below. |
 | Before `bcd8b4e` (December 7, 2026), including `1d5725e` | Unsafe. These versions predate the country board rows. |
 | Any other revision | Verify the specific reader and writer before use. A date or a shared row prefix alone cannot establish compatibility. |
 
@@ -150,7 +170,7 @@ with the current storage code.
 1. Identify the exact commit and deployed Version ID from the release record
    and `npx wrangler versions list`. Check any intervening D1 migrations.
 2. Check a local save round trip through the target and back, including
-   floors, track timestamps, jobs, seed ledgers, creature rows and player
+   floors, track timestamps, jobs, seed ledgers, groups, creature rows and player
    maps. The regression suite covers the Wood release's previous storage
    code. Recheck compatibility when the save format changes.
 3. Use `npx wrangler rollback <verified-version-id>` only for a verified

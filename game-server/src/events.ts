@@ -39,7 +39,7 @@ import { perishes } from "./containers";
 import { setItemAcquiredAt, removeItemRow } from "./world";
 import {
   QUICKSAND_ROOMS, QUICKSAND_GRIP_ODDS, HOBBLE_FLEE_MS,
-  OUTDOOR_ROOMS, INDOOR_ROOMS, WARRENS_ROOMS, TRACE_LIFE_MS, SNOW_TRACE_LIFE_MULT, FISHING_SURFACE, HOLLOW,
+  OUTDOOR_ROOMS, TOWN_LIT, INDOOR_ROOMS, WARRENS_ROOMS, TRACE_LIFE_MS, SNOW_TRACE_LIFE_MULT, FISHING_SURFACE, HOLLOW,
   ROLL_EVERY_MIN_MS, ROLL_EVERY_MAX_MS, ROLL_FIRST_MIN_MS, ROLL_FIRST_MAX_MS,
   ROLL_GRACE_MS, ROLL_MISSED_MIN_MS, ROLL_MISSED_MAX_MS, SKY_ROLL_MIN_MS, SKY_ROLL_MAX_MS,
   RAIN_TELEGRAPH_MS, RAIN_AFTERMATH_MS,
@@ -346,6 +346,18 @@ function groundName(band: string): string {
 // off this: torch-drowning, sound-masking, bold scavengers.)
 export function raining(z: ZoneDO, roomId: string): boolean {
   return wxPhase(z, "rain", roomId) === "active" && OUTDOOR_ROOMS.has(roomId);
+}
+
+// UNTHANK'S TORCHES ARE OPEN FLAMES, and rain puts them out as it does the one in your hand
+// (rome, 2026-12-27). The gatehouse lamp and the lamplighter's are behind glass, and burn on.
+const TOWN_TORCHES = new Set(TOWN_LIT);
+export function townDoused(z: ZoneDO, roomId: string): boolean { return TOWN_TORCHES.has(roomId) && raining(z, roomId); }
+/** Told where they are, when they go out and when they are lit again; by day they are out anyway. */
+function townTorches(z: ZoneDO, was: boolean): void {
+  const out = townDoused(z, TOWN_LIT[0]);
+  if (out === was) return;
+  if (!(isNight() || isDusk() || isDawn())) return;
+  feedWhere(z, (r) => TOWN_TORCHES.has(r), out ? "The rain gets into the torches on the walls, and they spit, and go out." : "The town's torches are lit again, one after another.");
 }
 
 // The violet announcement line for a rain phase — same text tickRain
@@ -2063,9 +2075,11 @@ function feedWhere(z: ZoneDO, inRoom: (roomId: string) => boolean, line: string,
 }
 
 export async function tickEvents(z: ZoneDO, now: number): Promise<void> {
+  const wasDoused = townDoused(z, TOWN_LIT[0]);
   tickRoll(z, now);
   tickSkyRoll(z, now);
   await tickRain(z, now);
+  townTorches(z, wasDoused);
   tickRainbows(z, now);
   await tickBell(z, now);
   tickBugle(z, now);

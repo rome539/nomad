@@ -2904,7 +2904,7 @@ const SAY = {
 // any pixel with alpha as ink and keeps the alpha it finds, and the magenta key
 // simply finds nothing to take. The swap runs on the finished text, so every
 // magenta line in the prompt goes, wherever a template put it.
-const CLEAR_BG = new Set(["digger", "the-lamp-man", "twice-dead", "the-cook", "marrow-cantor", "the-drowned", "drowned-hulk", "the-reed-walker", "the-refuge-man", "the-sapper", "skeleton", "thrice-dead", "the-woodward", "road-carrier", "the-scaffold-hand", "the-long-warden", "the-miller", "the-keeper-of-the-holding", "fever-rat", "capercaillie"]);
+const CLEAR_BG = new Set(["digger", "the-lamp-man", "twice-dead", "the-cook", "marrow-cantor", "the-drowned", "drowned-hulk", "the-reed-walker", "the-refuge-man", "the-sapper", "skeleton", "thrice-dead", "the-woodward", "road-carrier", "the-scaffold-hand", "the-long-warden", "the-miller", "the-keeper-of-the-holding", "fever-rat", "capercaillie", "straw-man", "thorn-man"]);
 // ...and every dead man's sheet is drawn clear, by rule (rome, 2026-12-24): anything
 // HOLLOW, old or new, never on magenta or green.
 const clearBg = (s) => !(CLEAR_BG.has(id) || inSet("HOLLOW")) ? s : s

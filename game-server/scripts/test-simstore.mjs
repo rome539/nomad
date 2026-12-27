@@ -1,4 +1,5 @@
 // Exercise the real world serializer against disposable transactional SQLite.
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
@@ -201,8 +202,20 @@ try {
   for (const field of metadata) live[field] = new Map(Object.entries(state[field]));
   saveAtInstant(live, liveCache);
   assert.deepEqual(rows(), legacy, 'live maps must write identical rows to legacy records');
+  // Recreate a pre-split save. The first real save also moves items across
+  // shards below. Every interrupted write must leave this exact world intact.
+  const row = key => db.prepare('SELECT v FROM sim_kv WHERE k=?').get(key)?.v;
+  const replaceRow = (key, v) => db.prepare('UPDATE sim_kv SET v=? WHERE k=?').run(JSON.stringify(v), key);
+  const groups = {
+    at: 13, flownAt: 11, gone: { old: 12 },
+    packs: { west: { line: 'grey-wolf', home: 'oak', size: 3, peak: 4, quarry: 'hind' } },
+    tally: { since: 1, flights: 2, chases: 3, caught: 1, stolen: 0, kills: { wolf: { hind: 1 } } },
+  };
+  replaceRow('b:meta', { ...JSON.parse(row('b:meta')), groups });
   const prior = rows();
-  const original = read();
+  const original = read(liveCache);
+  assert.deepEqual(original.groups, groups);
+  live.groups = structuredClone(original.groups);
   assert.deepEqual([...live.creatures.keys()], ['z','a']);
   for (const map of [live.ground, live.groundInstances, live.traces]) {
     map.set('pit', map.get('oak').splice(0));
@@ -230,6 +243,8 @@ try {
   }
   failAt = 0;
   assert.ok(transferCommitted && failures >= 4);
+  assert.deepEqual(JSON.parse(row('b:groups')), groups);
+  assert.ok(!Object.hasOwn(JSON.parse(row('b:meta')), 'groups'));
   const done = rows();
   save(live, liveCache);
   assert.deepEqual(rows(), done);
@@ -253,6 +268,133 @@ try {
   save(live, liveCache);
   assert.deepEqual(read().events, live.events);
   assert.deepEqual(floorAndCreatures(), stable);
+  // Force a split with no other change, even inside the metadata throttle.
+  const beforeGroups = rows().filter(r => r.k !== 'b:meta' && r.k !== 'b:groups');
+  // Approximate the observed 73 KiB metadata row, including pending receipts.
+  const large = structuredClone(groups);
+  for (let i = 0; i < 310; i++) large.packs['pack-' + i] = { ...groups.packs.west };
+  const meta = JSON.parse(row('b:meta'));
+  meta.events.fixture = { phase: 'idle', until: instant, data: 'x'.repeat(47 * 1024) };
+  meta.deathsOwed = [{ id: 'death-test' }];
+  meta.theftsOwed = [{ row: 'theft-test' }];
+  meta.giftsOwed = [{ id: 'gift-test' }];
+  replaceRow('b:meta', { ...meta, groups: large });
+  const oldSize = row('b:meta').length;
+  assert.ok(oldSize > 64 * 1024);
+  db.exec("DELETE FROM sim_kv WHERE k='b:groups'");
+  const splitCache = newCache(), oldSave = read(splitCache);
+  const oldRows = rows();
+  for (const point of [1, 2]) {
+    failAt = point;
+    assert.throws(() => save(oldSave, splitCache), /interrupted write/);
+    assert.deepEqual(rows(), oldRows);
+    assert.deepEqual(read(), oldSave);
+  }
+  save(oldSave, splitCache);
+  assert.equal(splitCache.savedRows, 2);
+  assert.ok(row('b:meta').length < 64 * 1024 && row('b:groups').length < 64 * 1024);
+  console.log('PASS metadata split', oldSize, 'into', row('b:meta').length, 'and', row('b:groups').length);
+  assert.deepEqual(read(), oldSave);
+  assert.ok(!Object.hasOwn(JSON.parse(row('b:meta')), 'groups'));
+  assert.deepEqual(rows().filter(r => r.k !== 'b:meta' && r.k !== 'b:groups'), beforeGroups);
+  const resumed = newCache(), world = read(resumed);
+  save(world, resumed);
+  assert.equal(resumed.savedRows, 0);
+  const untouched = rows().filter(r => r.k !== 'b:groups');
+  world.groups.tally.kills.wolf.hind++;
+  delete world.groups.packs.west.quarry;
+  save(world, resumed);
+  assert.equal(resumed.savedRows, 1);
+  assert.deepEqual(rows().filter(r => r.k !== 'b:groups'), untouched);
+  assert.deepEqual(read().groups, world.groups);
+  const groupJson = row('b:groups');
+  world.events['goodleave:bell'].until++;
+  save(world, resumed);
+  assert.equal(resumed.savedRows, 2);
+  assert.equal(row('b:groups'), groupJson);
+  // A stale inline copy cannot resurrect deleted packs on a mixed-format wake.
+  replaceRow('b:meta', { ...JSON.parse(row('b:meta')), groups });
+  const mixed = newCache(), winner = read(mixed);
+  assert.deepEqual(winner.groups, world.groups);
+  winner.groups.packs = {};
+  save(winner, mixed);
+  assert.ok(!Object.hasOwn(JSON.parse(row('b:meta')), 'groups'));
+  assert.deepEqual(read().groups.packs, {});
+  assert.deepEqual(read().ground, recovered.ground);
+  assert.deepEqual(read().groundInstances, recovered.groundInstances);
+  mixed.lastFullFlushAt = 0;
+  save(winner, mixed);
+  assert.deepEqual(read().groups, winner.groups);
+  {
+    // The live revision may skip traversal only after a successful check.
+    const tracked = newCache(), active = read(tracked);
+    let scans = 0;
+    active.groups.packs = new Proxy(active.groups.packs, { ownKeys(o) { scans++; return Reflect.ownKeys(o); } });
+    const persist = rev => saveSim(storage, active, tracked, shard, rev);
+    persist(0);
+    assert.ok(scans > 0);
+    scans = 0;
+    persist(0);
+    assert.equal(scans, 0);
+    active.groups.tally.kills.wolf.hind++;
+    failAt = 1;
+    assert.throws(() => persist(1), /interrupted write/);
+    assert.deepEqual(read().groups, winner.groups);
+    persist(1);
+    assert.deepEqual(read().groups, active.groups);
+    active.groups = structuredClone(winner.groups);
+    persist(1);
+    assert.deepEqual(read().groups, winner.groups, 'replacement with same revision must be checked');
+
+    // Run the actual pre-split serializer on the same scratch SQLite table.
+    const srcDir = fileURLToPath(new URL('../src/', import.meta.url));
+    const previous = await build({
+      stdin: { contents: execFileSync('git', ['show', '6dcc6f209573346f40d4bdaa4f2113f367c59f4e:game-server/src/simstore.ts'],
+        { cwd: srcDir, encoding: 'utf8' }), resolveDir: srcDir, loader: 'ts' },
+      bundle: true, write: false, format: 'esm', platform: 'node',
+    });
+    const old = await import('data:text/javascript;base64,' + Buffer.from(previous.outputFiles[0].contents).toString('base64'));
+    const prep = newCache(), before = read(prep), splitRows = rows();
+    prep.groupsInMeta = true;
+    for (const point of [1, 2]) {
+      failAt = point;
+      assert.throws(() => save(before, prep), /interrupted write/);
+      assert.deepEqual(rows(), splitRows);
+      assert.ok(!prep.groupsFolded);
+    }
+    save(before, prep);
+    assert.ok(prep.groupsFolded);
+    assert.equal(row('b:groups'), undefined);
+    assert.deepEqual(JSON.parse(row('b:meta')).groups, before.groups);
+    before.groups.tally.flights++;
+    save(before, prep);
+    assert.equal(row('b:groups'), undefined);
+    const past = old.newCache(), back = old.loadSim(storage, past);
+    assert.deepEqual(back, before);
+    back.groups.at++;
+    past.lastFullFlushAt = 0;
+    old.saveSim(storage, back, past, shard);
+    const upgraded = newCache(), returned = read(upgraded);
+    assert.deepEqual(returned, back);
+    const goodMeta = JSON.parse(row('b:meta'));
+    for (const bad of [false, [], { ...groups, packs: [] }, { ...groups, gone: null },
+        { ...groups, packs: { bad: null } }, { ...groups, tally: { since: 1, kills: { wolf: null } } }]) {
+      replaceRow('b:meta', { ...goodMeta, groups: bad });
+      const untouchedRows = rows();
+      assert.throws(() => read(), /invalid b:groups/);
+      assert.deepEqual(rows(), untouchedRows);
+    }
+    replaceRow('b:meta', goodMeta);
+    save(returned, upgraded);
+    assert.deepEqual(read(), back);
+    assert.deepEqual(JSON.parse(row('b:groups')), back.groups);
+    console.log('PASS rollback through 6dcc6f2, interruption, invalid legacy data and revision checks');
+  }
+  replaceRow('b:groups', null);
+  const broken = rows();
+  assert.throws(() => read(), /invalid b:groups/);
+  assert.deepEqual(rows(), broken);
+  console.log('PASS group split, independent writes, retry, stale metadata and reload');
   console.log('PASS live maps across', failures, 'interrupted writes, retry and reload');
 
   console.log('PASS world serialization, in-place changes, atomic loot transfer, retry and full flush');

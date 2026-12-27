@@ -317,10 +317,12 @@ export function mult(s: Session, c: Creature, weapon: ItemTemplate | undefined):
   if (carriesFire(s) || (weapon && hasTrait(weapon, "burning"))) return FIRE_ON_STRAW;
   return weapon && weapon.bleed > 0 ? POINT_ON_STRAW : 0.6;
 }
-/** On its post, for as long as there is a light on it (wild-places.posed). */
-export const posed = (z: ZoneDO, c: Creature): string | null => c.templateId === STRAW_MAN && !c.target && seenByLight(z, c.roomId) ? "keep-the-post" : null;
+/** In its own field, where the words have it on the pole. That picture has the pole drawn in it, so it is shown nowhere else. */
+const byPole = (c: Creature): boolean => !!STANDS[c.roomId] && c.roomId === c.home && !steading.lodged(c);
+/** Quite still, for as long as there is a light on it (wild-places.posed): on its pole, or only standing where it was caught. */
+export const posed = (z: ZoneDO, c: Creature): string | null => c.templateId === STRAW_MAN && !c.target && seenByLight(z, c.roomId) ? byPole(c) ? "keep-the-post" : "idle" : null;
 export function tell(z: ZoneDO, c: Creature): string | null {
-  if (c.templateId === STRAW_MAN) return c.target ? null : seenByLight(z, c.roomId) ? "standing with its arms straight out and its head down, quite still" : "standing closer than a scarecrow has any reason to";
+  if (c.templateId === STRAW_MAN) return c.target ? null : seenByLight(z, c.roomId) ? byPole(c) ? "up on the pole with its arms straight out and its head down, quite still" : "standing with its arms hanging and its head over on one shoulder, quite still" : "standing closer than a scarecrow has any reason to";
   if (steading.lodged(c) && c.templateId === REIVER) return steading.lodgerTell(c);
   if (robber(c)) return null; // the Walled Hill's own, and on nobody's farm (far-north.ts)
   if (c.templateId === REIVER && !c.target && raid(z, bandOf(c)).road) return "down beside the road, watching it";

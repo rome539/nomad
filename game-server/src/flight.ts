@@ -6,6 +6,7 @@
 // nothing it goes home hungry and rests before it tries again. A hunter whose prey
 // has left does not sit out its time: it flies to the next thing it eats. A bird in a fight,
 // held, hurt or asleep does not go, so flying is never an escape.
+import { groupsChanged } from "./group-revision";
 import type { ZoneDO } from "./zone";
 import { searchRooms } from "./room-distances";
 import type { Creature } from "./zone-types";
@@ -226,6 +227,7 @@ function land(z: ZoneDO, c: Creature, now: number): void {
 export function tick(z: ZoneDO, now: number): void {
   const state = z.groups;
   if (now - (state.flownAt ?? 0) < FLIGHT_CHECK_MS) return;
+  groupsChanged(state);
   state.flownAt = now;
   for (const c of [...z.creatures.values()]) {
     const line = lineOf(z, c.templateId);
