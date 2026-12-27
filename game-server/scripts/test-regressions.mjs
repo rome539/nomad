@@ -5634,6 +5634,19 @@ try {
     const v = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
     assert.match(v, /return eaten \? `\$\{lies\}, and \$\{eaten\}\.` : `\$\{lies\}\.`;/, 'the look says it');
   });
+  // 2026-12-27: a redrawn room is fetched again without every other picture being fetched too
+  check('a redrawn room has its own number, on its picture and on its maps alike', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const rev = Function(pub.slice(pub.indexOf('function sceneRevision('), pub.indexOf('function mobRevision(')) + 'return sceneRevision;')();
+    for (const g of ['goodleave-chair', 'unthank-churchyard']) for (const s of ['day', 'night', 'night-torch', 'snow']) {
+      assert.equal(rev('/room-bg/' + g + '-' + s + '.webp'), '-1'); assert.equal(rev(g + '-' + s), '-1');
+    }
+    assert.equal(rev('/room-bg/goodleave-deck-day.webp'), '');
+    const mob = Function(/function mobRevision\(id\) \{[^\n]*\}/.exec(pub)[0] + 'return mobRevision;')();
+    assert.deepEqual(['the-alderman', 'straw-man', 'the-bellman'].map(mob), ['-1', '-1', ''], 'and so has a redrawn creature');
+    assert.match(pub, /plateRevision = scene \? sceneRevision\(scene\) : ""/, 'the picture asks');
+    assert.match(pub, /plateRevision = sceneRevision\(name\)/, 'and the effects ask');
+  });
   // 2026-11-07: on a snow night the scene came in and the torch's light seconds
   // later: its light map was a CSS mask, which the browser fetched again after
   // the picture was up. It is drawn from the map loaded with the picture.
@@ -8329,7 +8342,7 @@ try {
 
   await checkAsync('the effects loader: a missing fitting picture never costs the water, a degraded set is tried again, and a slow or failed index is not an empty one for the visit (2026-12-05 audit)', async () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
-    const src = pub.slice(pub.indexOf('function fxPrepare('), pub.indexOf('// Commit only prepared assets'));
+    const src = pub.slice(pub.indexOf('function sceneRevision('), pub.indexOf('function mobRevision(')) + pub.slice(pub.indexOf('function fxPrepare('), pub.indexOf('// Commit only prepared assets'));
     // a fake clock and fake downloads, so nothing here waits on real time
     function world() {
       let now = 1e12; const timers = [];
@@ -18274,8 +18287,14 @@ try {
       for (const [who, re, mark] of [['glutton', /rubs its shoulders/, /Coarse dark hair/], ['hill-fox', /scrapes a hole/, /fresh earth/]]) {
         const { z, fed } = mkz(['a'], [['a', []]]); const c = mob('1', who, 'a', { hunger: 60 });
         B.act(z, c, now); c.hunger = 30; B.act(z, c, now); assert.equal(fed.length, 0, who + ': fed with no body there is not a kill');
-        z.traces.set('a', [{ kind: 'remains', at: now, label: 'a red hind' }]); c.hunger = 10; B.act(z, c, now);
-        assert.match(fed[0][1], re); assert.match(B.lookLines(z, 'a', now)[0], mark);
+        z.traces.set('a', [{ kind: 'remains', at: now, label: 'a red hind' }]);
+        // its hunger drops at the first bite; what it does after a meal waits for the last (2026-12-27)
+        c.hunger = 10; c.eatingIn = 'a'; c.eatingUntil = now + 40_000; B.act(z, c, now);
+        B.act(z, c, now + 39_000); assert.equal(fed.length, 0, who + ': still eating');
+        B.act(z, c, now + 41_000); assert.equal(fed.length, 1, who + ': done'); assert.match(fed[0][1], re); assert.match(B.lookLines(z, 'a', now)[0], mark);
+        B.act(z, c, now + 45_000); assert.equal(fed.length, 1, who + ': once a meal');
+        c.hunger = 5; c.eatingUntil = now + 90_000; B.act(z, c, now + 50_000); c.eatingUntil = undefined; B.act(z, c, now + 55_000);
+        assert.equal(fed.length, 1, who + ': put off its meal, it has not finished one');
       }
       for (const [who, re, mark] of [['snow-fox', /dives into it head first[^]*nothing in its mouth/, /narrow hole is punched into the snow/], ['ptarmigan', /down into the snow of a drift/, /round hollow is pressed into the drift/]]) {
         const { z, fed } = mkz(['a'], [['a', []]]); const c = mob('1', who, 'a');
@@ -21142,7 +21161,7 @@ try {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), cut = (a, b) => pub.slice(pub.indexOf(a), pub.indexOf(b, pub.indexOf(a)));
     const made = [], timers = []; let at = 0;
     class Image { constructor() { made.push(this); this.naturalWidth = 1; this.fetchPriority = 'auto'; } }
-    const src = 'var sceneSeq = 0, viewMode = "image", stillness = false, FX_UNDER_TINT = {}, FX_FLOOD_NEXT = 0, fxIndex = {}, fxIndexAsked = true, FX_V = 1, BG_V = 1, fxSnowGlint = true;\n' + cut('function focusSceneImage(', '// Freeze only the departing scenery') + cut('function fxLoad(', '// Commit only prepared assets') +
+    const src = 'var sceneSeq = 0, viewMode = "image", stillness = false, FX_UNDER_TINT = {}, FX_FLOOD_NEXT = 0, fxIndex = {}, fxIndexAsked = true, FX_V = 1, BG_V = 1, fxSnowGlint = true;\n' + cut('function sceneRevision(', 'function mobRevision(') + cut('function focusSceneImage(', '// Freeze only the departing scenery') + cut('function fxLoad(', '// Commit only prepared assets') +
       'return { load: readySceneImage, prep: fxPrepare, fx: fxLoad, drop: dropSceneImages, most: SCENE_LOADS, turn: function () { return ++sceneSeq; }, index: function (n) { fxIndex[n] = { t: [] }; }, view: function (v) { viewMode = v; } };';
     const P = Function('Image', 'setTimeout', 'clearTimeout', 'fetch', src)(Image, (fn, ms) => { const t = { fn, at: at + ms }; timers.push(t); return t; }, (t) => { const i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); }, () => { throw Error('no'); });
     const going = () => made.filter((i) => i.src && i.onload), of = (u) => going().find((i) => i.src.includes(u));

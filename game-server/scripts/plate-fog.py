@@ -100,7 +100,7 @@ def main():
         cached = os.path.join(CACHE, name + ".png")
         fx = os.path.join(FX, name + ".png")
         if os.path.exists(fx): depth = Image.open(fx)
-        elif os.path.exists(cached): depth = Image.open(cached)
+        elif os.path.exists(cached) and os.path.getmtime(cached) >= os.path.getmtime(os.path.join(SRC, name + ".webp")): depth = Image.open(cached)   # a redrawn plate is measured again
         else:
             if sess is None: sess = pfx.depth_session()
             depth = pfx.depth_of(sess, plate); depth.save(cached)

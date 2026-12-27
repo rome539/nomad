@@ -1391,6 +1391,7 @@ export async function wolfTests(z: ZoneDO, c: Creature, now: number): Promise<bo
     return true;
   }
   if (c.target) return false;
+  if (eatingNow(c, now)) return false; // its hunger drops at the first bite: it finishes before it is a fed wolf (2026-12-27)
   if ((c.hunger ?? 0) >= HUNGRY_AT) { c.testing = undefined; return false; } // hungry: the old rules
   if (c.testing && now - (c.testAt ?? now) > TEST_FORGET_MS) c.testing = undefined;
   const here = [...z.sessions.values()].filter((s) => s.roomId === c.roomId && !z.outOfWorld(s) && s.hp > 0);
@@ -2747,6 +2748,9 @@ export function justArrived(c: Creature, now: number): boolean {
 // An empty hunt is the common case during catch-up. Only a real encounter
 // needs a promise, since a fleeing victim can move before the next beat.
 export function predation(z: ZoneDO, creature: Creature, now: number): false | Promise<boolean> {
+    // ONE MEAL AT A TIME (2026-12-27): a small kill leaves a hunter hungry, and it left
+    // the rat it was eating to run down the next. It finishes, and then it may go again.
+    if (eatingNow(creature, now)) return false;
     const prey = preyHere(z, creature);
     const strays = huntsStrays(creature.templateId);
     if ((!prey && !strays) || creature.stunned || creature.bleedTicks) return false;

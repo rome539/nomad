@@ -12040,7 +12040,9 @@ var CARD_V = "30";      // /card-bg/ and /door-bg/  the threshold paintings
 var FOG_V  = "59";        // /room-fog/ fog masks by distance (scripts/plate-fog.py)
 var FX_V   = "99";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
 // Keep cached assets outside this redraw. The indexes also list new names.
-function mobRevision(id) { return id === "straw-man" ? "-1" : ""; }
+// Rooms redrawn since BG_V last moved: only their pictures and maps are fetched again.
+function sceneRevision(s) { return s.indexOf("unthank-churchyard-") >= 0 || s.indexOf("goodleave-chair-") >= 0 ? "-1" : ""; }
+function mobRevision(id) { return id === "straw-man" || id === "the-alderman" ? "-1" : ""; }
 var BUILD = "__BUILD__";        // stamped at serve time; compared against the world's
 
 // ---------------------------------------------------------------------------
@@ -14149,7 +14151,7 @@ var MOB_LINE = {
   // where the open floor begins: on the paving short of the bridge, the shingle short of the lake, the bank short of the pools.
   downs: 58, levels: 72, barrow: 68, farmyard: 63, quarry: 63, alehouse: 64, workshop: 63, bakehouse: 65, farmhouse: 66, "chalk-road": 60,
   "valley-road": 62, "goodleave-far-road": 62, "goodleave-far-downs": 60, "fallen-bridge": 70, "mended-bridge": 70, "unthank-street": 62, "unthank-yards": 63,
-  "unthank-churchyard": 72, "goodleave-wall": 70, "goodleave-deck": 62, "goodleave-chair": 64, "hunting-oaks": 72, "hunting-ride": 64,
+  "unthank-churchyard": 72, "goodleave-wall": 70, "goodleave-deck": 62, "goodleave-chair": 61, "hunting-oaks": 72, "hunting-ride": 64,
   "hunting-lodge": 66, "hounds-lair": 62, "lake-shore": 72, "lake-landing": 71, "lake-water": 62, "lake-island": 64, "bare-rock": 66,
   "quarry-rim": 66, "quarry-bench": 68, "goodleave-gate": 63, "goodleave-street": 66, "goodleave-house": 68, "goodleave-market": 66,
   "goodleave-church": 70, "goodleave-bell": 67, "goodleave-loft": 63, "goodleave-lock-up": 65, "quarry-mine": 64, "masters-face": 66, "lamplighters-house": 68,
@@ -16210,7 +16212,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   }
   // Hold the old picture until the new ground, sky and effects are ready. Each
   // request owns a sequence so rapid movement cannot show a late old room.
-  var plateRevision = scene && scene.indexOf("unthank-churchyard-") >= 0 ? "-1" : "";
+  var plateRevision = scene ? sceneRevision(scene) : "";
   var url = scene ? "url(" + scene + "?v=" + BG_V + plateRevision + ")" : "";
   var mine = ++sceneSeq;
   // ...EXCEPT THROUGH A SHELTERED PLATE'S OWN OPENING (rome, 2026-10-14: the
@@ -17023,7 +17025,7 @@ function fxPrepare(scene, tint, done, lamps) {
   } else lamps = "";
   if (!entry) { done(null); return; }
   if (entry.snow && !entry.t && !fxSnowGlint && !FX_FLOOD_NEXT) { done(null); return; } // nothing to show on it right now
-  var plateRevision = name.indexOf("unthank-churchyard-") === 0 ? "-1" : "";
+  var plateRevision = sceneRevision(name);
   var key = name + (lamps ? " lamps" : ""), shown = lamps ? "/room-bg/" + lamps + "-night-torch.webp?v=" + BG_V + plateRevision : scene + "?v=" + BG_V + plateRevision;
   var cache = fxPrepare.cache || (fxPrepare.cache = new Map());
   var cached = cache.get(key);
@@ -18025,7 +18027,7 @@ var MOB_ANIM = {
   "the-bellman":          { n: 8, aspect: 1.019, f: {"idle":0,"listen":1,"ring":2,"alert":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "the-baker":            { n: 8, aspect: 0.841, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"work-the-peel":4,"sit-shoes-off":5,"sell-the-loaves":6,"turn-the-back":7} },
   "the-alewife":          { n: 8, aspect: 0.646, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"taste-the-pot":4,"ladle-it-out":5,"turn-the-fish":6,"turn-the-back":7} },
-  "the-alderman":         { n: 8, aspect: 0.955, f: {"idle":0,"count-the-hands":1,"look-down-the-road":2,"call":3,"alert":4,"attack":5,"sweep":6,"death":7} },
+  "the-alderman":         { n: 8, aspect: 0.968, f: {"idle":0,"count-the-hands":1,"look-down-the-road":2,"call":3,"alert":4,"attack":5,"sweep":6,"death":7} },
   "straw-man":            { n: 8, aspect: 0.991, f: {"idle":0,"keep-the-post":1,"alert":2,"move-a":3,"move-b":4,"attack":5,"hold":6,"death":7} },
   "slough":               { n: 9, aspect: 1.396, f: {"idle":0,"lurk":1,"alert":2,"rest":3,"move-a":4,"move-b":5,"attack":6,"hold":7,"death":8} },
   "reiver":               { n: 8, aspect: 0.958, f: {"idle":0,"shoulder-the-pig":1,"drag-him-off":2,"alert":3,"move-a":4,"move-b":5,"attack":6,"death":7} },

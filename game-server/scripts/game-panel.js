@@ -254,7 +254,7 @@
       var col = document.createElement("div"); col.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:4px";
       var cell = document.createElement("div");
       cell.style.cssText = "height:" + H + "px;width:" + Math.round(H * spec.aspect) + "px;background-color:#24201a;background-repeat:no-repeat;"
-        + "background-image:url(/mob/" + id + ".webp?v=" + MOB_V + ");background-size:" + (spec.n * 100) + "% 100%;"
+        + "background-image:url(/mob/" + id + ".webp?v=" + MOB_V + mobRevision(id) + ");background-size:" + (spec.n * 100) + "% 100%;"
         + "background-position:" + (spec.n > 1 ? k * 100 / (spec.n - 1) : 0) + "% 0";
       var lab = document.createElement("div"); lab.textContent = name + "  (cell " + (k + 1) + " of " + spec.n + ")";
       col.appendChild(cell); col.appendChild(lab); row.appendChild(col);
@@ -547,7 +547,7 @@
   // behind thirty others.
   var warm = [];
   rows.forEach(function (x) {
-    ROOM_PLATE[x[1]].split(" ").forEach(function (c) { warm.push("/room-bg/" + x[0] + "-" + c + ".webp?v=" + BG_V); });
+    ROOM_PLATE[x[1]].split(" ").forEach(function (c) { warm.push("/room-bg/" + x[0] + "-" + c + ".webp?v=" + BG_V + sceneRevision(x[0] + "-" + c)); });
   });
   (function next() {
     var u = warm.shift(); if (!u) return;

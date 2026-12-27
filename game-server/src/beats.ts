@@ -16,7 +16,7 @@ import { isDusk, isDawn } from "./zone-util";
 import * as campfire from "./campfire";
 import { HUNGRY_AT, SHELTER_ROOMS, INDOOR_ROOMS, CORPSE_TRACES, SEA_ROOMS, BONE_DROP_ODDS, BONE_DROP_LINES, BONE_DROP_SOUND, FISHING_ROOMS, MILKER_GOATS, PREYS_ON } from "./zone-data";
 import * as caveShift from "./cave-shift";
-import { remembers, playerPresent } from "./ai";
+import { remembers, playerPresent, eatingNow } from "./ai";
 
 const MIN = 60_000, HOUR = 60 * MIN;
 
@@ -444,12 +444,18 @@ function refugeBeat(z: ZoneDO, c: Creature): void {
 
 // ---- a meal, as each creature last saw its hunger ----------------------------------
 const fedBy = new WeakMap<Creature, number>();
-/** True on the beat a creature's hunger went down beside a body: it has just eaten. */
+const atMeal = new WeakSet<Creature>();
+/** True on the beat a creature finishes a meal off a body. Its hunger goes down at the
+ *  first bite (ai.ate), so the drop only says a meal is on: the fox was burying the last
+ *  scrap of a rat it had just begun (2026-12-27). A meal cut short is not one finished. */
 function justAte(z: ZoneDO, c: Creature, now: number): boolean {
   const before = fedBy.get(c);
   fedBy.set(c, c.hunger);
-  if (before === undefined || c.hunger >= before) return false;
-  return (z.traces.get(c.roomId) ?? []).some((t) => CORPSE_TRACES.has(t.kind) && now - t.at < 2 * HOUR);
+  if (before !== undefined && c.hunger < before
+    && (z.traces.get(c.roomId) ?? []).some((t) => CORPSE_TRACES.has(t.kind) && now - t.at < 2 * HOUR)) atMeal.add(c);
+  if (!atMeal.has(c) || eatingNow(c, now)) return false;
+  atMeal.delete(c);
+  return c.eatingUntil !== undefined && now - c.eatingUntil < 10 * MIN; // put off it or walked off, there is no time left on it
 }
 const huntersOf = new Map<string, Set<string>>();
 function hunters(prey: string): Set<string> {

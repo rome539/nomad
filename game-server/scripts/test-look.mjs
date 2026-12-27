@@ -271,12 +271,34 @@ try {
     z.byRoomValid = false;
     const before = z.traces.get(at);
     z.traces.set(at, [{ kind: 'blood', at: Date.now(), label: 'a scabby rat', prey: 'rat' }]);
-    const r = Math.random; Math.random = () => 0; // every roll would go its way
+    const r = crypto.getRandomValues, sure = (a) => { a.fill(0); return a; }; crypto.getRandomValues = sure; // the game's own dice (rng.ts): every roll would go its way
     try {
       for (let i = 0; i < 20; i++) assert.equal(await ai.predation(z, coy, Date.now()), false, 'a fed coyote over its own kill does not run down the next rat');
-    } finally { Math.random = r; }
+    } finally { crypto.getRandomValues = r; }
     assert.equal([...z.creatures.values()].filter((c) => c.roomId === at && c.templateId === 'rat').length, 4, 'and the rats are all alive');
     if (before) z.traces.set(at, before); else z.traces.delete(at);
+    // ...AND A HUNGRY ONE FINISHES THE RAT IT IS EATING BEFORE IT GOES FOR THE NEXT (2026-12-27)
+    {
+      const now = Date.now(), fox = mkc('fox', 'hill-fox', { hunger: 95, eatingIn: at, eatingOn: 'kill', eatingUntil: now + 40_000 });
+      z.creatures.delete('coy'); z.byRoomValid = false;
+      crypto.getRandomValues = sure;
+      try {
+        for (let i = 0; i < 20; i++) assert.equal(await ai.predation(z, fox, now + i * 1000), false, 'it stays on its meal');
+        assert.equal(await ai.predation(z, fox, now + 41_000), true, 'done, and still hungry, it hunts');
+      } finally { crypto.getRandomValues = r; }
+      z.creatures.delete('fox');
+      // ...and a wolf fed by the first bite does not rush you with its head still down
+      const wolf = mkc('wolf', 'grey-wolf', { hunger: 10, eatingIn: at, eatingOn: 'kill', eatingUntil: now + 40_000 });
+      const was = me.roomId; me.roomId = at; z.byRoomValid = false;
+      crypto.getRandomValues = sure;
+      try {
+        assert.equal(await ai.wolfTests(z, wolf, now), false, 'still eating'); assert.equal(wolf.testing, undefined);
+        assert.equal(await ai.wolfTests(z, wolf, now + 41_000), true, 'done, it tests you'); assert.equal(wolf.testing, me.pubkey);
+      } finally { crypto.getRandomValues = r; me.roomId = was; }
+      z.creatures.delete('wolf');
+      for (let i = 0; i < 4; i++) { z.creatures.delete('rat' + i); mkc('rat' + i, 'rat'); }
+      z.byRoomValid = false;
+    }
     // a brood-mother in a full room gives birth to nothing: by size, she and
     // nine rats fill it (2026-12-07)
     z.creatures.delete('coy');
