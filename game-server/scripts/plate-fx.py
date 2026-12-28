@@ -120,7 +120,7 @@ def main():
             if t:
                 entry["t"] = t
                 if name in WET: entry["w"] = 1
-        if torch_plate: entry["hand"] = 1
+        if torch_plate and "-lit-" not in name: entry["hand"] = 1   # Goodleave by its own lamps: nobody is holding them
         if snow_plate: entry["snow"] = 1
         if not entry: continue                                  # a dark plate with nothing burning in it
         dep.save(dpath, optimize=True)

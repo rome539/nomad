@@ -138,7 +138,8 @@ export function pickHome(z: ZoneDO, line: string, now: number, leaving?: string,
   const unbarred = spaced.length ? spaced : all.filter((r) => !barred.has(r));
   // The least-held ground it can have: free land if there is any, and with none,
   // where the fewest rivals hold it rather than anywhere at all.
-  const least = Math.min(...unbarred.map((r) => heldBy.get(r) ?? 0));
+  let least = Infinity;
+  for (const r of unbarred) least = Math.min(least, heldBy.get(r) ?? 0);
   const open = unbarred.filter((r) => (heldBy.get(r) ?? 0) === least);
   const pool = open.length ? open : all;
   if (!pool.length) return undefined;
@@ -153,12 +154,19 @@ export function pickHome(z: ZoneDO, line: string, now: number, leaving?: string,
   for (const [room, n] of foodRooms(z, line, now, region)) {
     for (const r of z.nearby(room, TERRITORY_RADIUS).keys()) reach.set(r, (reach.get(r) ?? 0) + n);
   }
-  const weight = new Map<string, number>(pool.map((r) => [r, 1 + Math.min(FOOD_PULL, reach.get(r) ?? 0)]));
-  // A line that must have food close draws only from the rooms that have it, if any do.
-  const fed = SETTLES_BY_PREY.has(line) ? [...weight].filter(([, w]) => w > 1) : [];
-  const draw = fed.length ? fed : [...weight];
-  let roll = Math.random() * draw.reduce((a, [, w]) => a + w, 0);
-  for (const [r, w] of draw) {
+  // The pool contains unique rooms in world order. Sum in that same
+  // order and draw once, without building a weight map and entry arrays.
+  const preferFed = SETTLES_BY_PREY.has(line);
+  let total = 0, fed = 0;
+  for (const r of pool) {
+    const w = 1 + Math.min(FOOD_PULL, reach.get(r) ?? 0);
+    total += w;
+    if (preferFed && w > 1) fed += w;
+  }
+  let roll = Math.random() * (fed || total);
+  for (const r of pool) {
+    const w = 1 + Math.min(FOOD_PULL, reach.get(r) ?? 0);
+    if (fed && w <= 1) continue;
     roll -= w;
     if (roll < 0) return r;
   }
@@ -502,7 +510,11 @@ export function packQuarry(z: ZoneDO, c: Creature, now: number): string | undefi
   const g = c.group ? z.groups.packs[c.group] : undefined;
   if (!g || !PACK_HUNTERS.has(g.line) || (c.hunger ?? 0) < HUNGRY_AT) return undefined;
   let hungry = 0, alive = 0;
-  for (const m of z.creatures.values()) if (m.group === c.group && m.hp > 0) { alive++; if ((m.hunger ?? 0) >= HUNGRY_AT) hungry++; }
+  // Scan current membership in insertion order without allocating iterator
+  // results. Earlier creatures can eat, move or die during this same pass.
+  z.creatures.forEach(m => {
+    if (m.group === c.group && m.hp > 0) { alive++; if ((m.hunger ?? 0) >= HUNGRY_AT) hungry++; }
+  });
   if (hungry < 2) {
     if (g.quarry !== undefined) groupsChanged(z.groups);
     g.quarry = undefined;
@@ -531,12 +543,12 @@ export function packQuarry(z: ZoneDO, c: Creature, now: number): string | undefi
     // the nearest stag and the nearest of the rest; the bigger the pack, the
     // likelier it goes for the stag
     let stag: Creature | undefined, other: Creature | undefined, ds = Infinity, dr = Infinity;
-    for (const o of z.creatures.values()) {
-      if (!fit(o)) continue;
+    z.creatures.forEach(o => {
+      if (!fit(o)) return;
       const d = reach.get(o.roomId)!;
       if (PACK_STAGS.has(o.templateId)) { if (d < ds) { ds = d; stag = o; } }
       else if (d < dr) { dr = d; other = o; }
-    }
+    });
     q = stag && (!other || chance(stagOdds)) ? stag : other;
     if (!q) return undefined;
     g.quarry = q.id;

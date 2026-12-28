@@ -59,6 +59,7 @@ export interface Session {
   loudSelfAt?: number; // last time we told the mover their own load made noise (throttle; ephemeral, not persisted)
   coldNoted?: boolean; // the cold was last told as on you (cough.noteCold; ephemeral)
   coldToldAt?: number; // last time we told a rester the cold was eating their rest (throttle; ephemeral, not persisted)
+  ctxFoes?: string;   // ...and which creatures had somebody marked in it (chips.foesIn)
   ctxCombat: boolean; // the combat state the last chip set was drawn for (see syncCombatCtx)
   gateSmeltable?: boolean; // cached: enough scrap across pack+lockbox+vault to smelt a bar — gates the 'smelt' chip (refreshGateStock; sync chip builder can't load containers itself)
   gateCureName?: string;   // cached: chip-name of a curable raw meat somewhere across pack+lockbox+vault, so the 'cure' chip can be 'cure <meat>' (hangs on click); undefined = nothing raw to hang

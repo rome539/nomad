@@ -199,7 +199,7 @@ import { FORGE_STOCK, SMELTS,
   DEEP_ROOMS, WARRENS_ROOMS, AMBIENCE, ROOM_AMBIENCE, MOTES, MOTES_ODDS, AMBIENT_COOLDOWN_MS, AMBIENT_ODDS, RECONNECT_GRACE_MS, SEAMLESS_RECONNECT_MS,
   GATEHOUSE_AMBIENT_COOLDOWN_MS, GATEHOUSE_AMBIENT_ODDS, GATEHOUSE_AMBIENT_CEILING_MS, KEEPER_DELAY_MIN_MS, KEEPER_DELAY_MAX_MS,
   DEEP_HEART, DEEP_DOOR_KEY, SURFACE_INTERVAL_MS, HEART_ROT_SEC, ALTAR_ROOMS,
-  SIM_RADIUS, SLOW_ECOLOGY_MS, ESCAPE_TMPL,
+  SIM_RADIUS, SLOW_ECOLOGY_MS, ESCAPE_TMPL, PACK_HUNT_RANGE,
   LB_GENRES, LB_BOSS_PTS, LB_PVP_PTS, LB_ACCOUNT_PTS, LB_CHART_PTS,
   TRAIT_POOL, STAT_SAYS, STAT_WORD, TRAIT_COUNTED, TRAIT_ROLL_ODDS, KEEN_BARE_BLEED_ODDS, WEAPON_CLASS_TRAIT, TRAIT_MATERIAL, materialOf, traitAdj, traitTell, playerBleedOdds,
   poseAtRoom, GUARD_SPOIL_ODDS, GUARD_SPOIL,
@@ -874,6 +874,9 @@ export class ZoneDO implements DurableObject {
   public wayHome: Map<string, lore.WayHome> = new Map();
 
   private buildWorldMaps(world: World): void {
+    this.dayWalks = null;
+    this.northSaveKeys.clear();
+    this.mountainSaveKeys.clear();
     this.wayHome = lore.buildWayHome(world);
     this.variantBase.clear();
     this.mapGrid = null;
@@ -887,18 +890,25 @@ export class ZoneDO implements DurableObject {
   private static readonly REPLAY_ROOM_LIMIT = 32768;
   private replayWalks: { version: number; rooms: number; byDepth: Map<number, Map<string, ReadonlyMap<string, number>>> } | null = null;
 
+  // Keep topology only, across alarms until an exit changes. A full cache
+  // rotates on demand so a busy sweep cannot block later searches.
+  private static readonly DAY_ROOM_LIMIT = 4096;
+  private dayWalks: ZoneDO["replayWalks"] = null;
+
   // Every room within maxDepth steps, and no further. For the "is this near?"
   // questions - the sim bubble, crowding - where walking the whole map to throw
   // away all but a dozen rooms is pure waste.
   public nearby(src: string, maxDepth: number): ReadonlyMap<string, number> {
     const world = this.world!;
-    const cache = maxDepth <= 5 ? this.replayWalks : null;
+    const cache = this.replayWalks
+      ? (maxDepth <= 5 ? this.replayWalks : null)
+      : (maxDepth <= 5 || maxDepth === PACK_HUNT_RANGE ? this.dayWalks : null);
     if (cache && cache.version !== this.exitsVersion) {
       cache.byDepth.clear();
       cache.rooms = 0;
       cache.version = this.exitsVersion;
     }
-    const walks = cache?.byDepth.get(maxDepth);
+    let walks = cache?.byDepth.get(maxDepth);
     const hit = walks?.get(src);
     if (hit) return hit;
     const dist = new Map<string, number>();
@@ -911,7 +921,13 @@ export class ZoneDO implements DurableObject {
       if (!exits) return;
       for (const e of exits) if (!dist.has(e.to_room)) dist.set(e.to_room, d + 1);
     });
-    if (cache && cache.rooms + dist.size <= ZoneDO.REPLAY_ROOM_LIMIT) {
+    const limit = cache === this.dayWalks ? ZoneDO.DAY_ROOM_LIMIT : ZoneDO.REPLAY_ROOM_LIMIT;
+    if (cache && cache === this.dayWalks && dist.size <= limit && cache.rooms + dist.size > limit) {
+      cache.byDepth.clear();
+      cache.rooms = 0;
+      walks = undefined;
+    }
+    if (cache && cache.rooms + dist.size <= limit) {
       if (walks) walks.set(src, dist);
       else cache.byDepth.set(maxDepth, new Map([[src, dist]]));
       cache.rooms += dist.size;
@@ -1489,6 +1505,22 @@ export class ZoneDO implements DurableObject {
   private catchingUp: Promise<void> | null = null;
   private owesCatchUp = false; // set when init loads a saved world (B47)
   private creaturesAt: Record<string, number> | null = null; // shard -> when its creatures were saved, for the first catch-up (B50)
+  // Only the two partitioned regions build composite storage keys.
+  // Their subdivisions are static room data. Recheck the region every
+  // time and share the computed string only for the same room and band.
+  private readonly northSaveKeys = new Map<string, string>();
+  private readonly mountainSaveKeys = new Map<string, string>();
+  private readonly saveShardOf = (id: string): string => {
+    const band = this.bandOf(id);
+    const keys = band === "north" ? this.northSaveKeys : band === "mountain" ? this.mountainSaveKeys : undefined;
+    if (!keys) return band;
+    let key = keys.get(id);
+    if (key === undefined) {
+      key = this.shardOf(id);
+      keys.set(id, key);
+    }
+    return key;
+  };
   // The shard a room's creatures and floor are filed under (simstore).
   private shardOf(roomId: string): string {
     const band = this.bandOf(roomId);
@@ -1723,8 +1755,8 @@ export class ZoneDO implements DurableObject {
       nextChainmanAt: this.nextChainmanAt,
       traces: this.traces,
       rot: this.rot,
-      placedSpawns: [...this.placedSpawns],
-      seededDens: [...this.seededDens],
+      placedSpawns: this.placedSpawns,
+      seededDens: this.seededDens,
       groundCond: this.groundCond,
       groundTorch: this.groundTorch,
       campfires: Object.fromEntries(this.campfires),
@@ -1774,7 +1806,7 @@ export class ZoneDO implements DurableObject {
     // existing shard key is byte-for-byte what it was.
     // ...and the floor shards by the same rooms (2026-11-27), so a creature and
     // the ground it stands on are filed under the same key.
-    simstore.saveSim(this.state.storage, state, this.sim, (roomId) => this.shardOf(roomId), groupRevision(this.groups));
+    simstore.saveSim(this.state.storage, state, this.sim, this.saveShardOf, groupRevision(this.groups));
     this.memory.saves++;
     // A failed transaction must leave the clock and any pending dirty flag intact.
     this.savedAt = state.savedAt;
@@ -5148,9 +5180,11 @@ export class ZoneDO implements DurableObject {
     // delivered alarm must never move an overdue tick into the future.
     this.alarmArmedAt = 0;
     this.clearIdleTimer();
+    this.dayWalks ??= { version: this.exitsVersion, rooms: 0, byDepth: new Map() };
     try {
       await this.tick();
     } catch (e) {
+      this.dayWalks = null;
       console.error("tick threw", (e as Error)?.stack ?? String(e));
     } finally {
       // The tick's own tail persists + reschedules; this is the backstop for
@@ -8649,6 +8683,7 @@ export class ZoneDO implements DurableObject {
     this.roomDists.clear();
     clearRoutes(this);
     this.exitsVersion++;
+    this.dayWalks = null;
   }
   private adjacentTo(roomId: string): string[] {
     if (!this.soundAdj) {
@@ -10335,7 +10370,7 @@ export class ZoneDO implements DurableObject {
           terrain: !seesArt(session.pubkey) ? undefined
             : this.inGatehouse.has(session.pubkey) ? "gatehouse"   // behind the door, not the pack crouch at it (artSkyFor)
             : this.world!.entryRooms.has(session.roomId) ? "gate:" + session.roomId
-            : groundNow(this, terrainOf(session.roomId, room?.description, lore.mapRegionOf(this, session.roomId))),
+            : groundNow(this, terrainOf(session.roomId, room?.description, lore.mapRegionOf(this, session.roomId)), session.roomId),
           // AND A ROOM THAT IS ONE OF ONE, beside its terrain rather than
           // instead of it. A client with no picture for this id falls through to
           // the ground rules and paints what it always painted, so naming a room

@@ -36,6 +36,52 @@ const save = (state, cache) => saveSim(storage, state, cache, shard);
 try {
   ensureTable(storage);
   {
+    // Start on the last combined-row writer. Preserve live creatures,
+    // possessions and the history of a taken item and an empty den.
+    const srcDir = fileURLToPath(new URL('../src/', import.meta.url));
+    const previous = await build({
+      stdin: { contents: execFileSync('git', ['show', 'e4939463e55dc2f08a32c9b791880401fa5871c8:game-server/src/simstore.ts'],
+        { cwd: srcDir, encoding: 'utf8' }), resolveDir: srcDir, loader: 'ts' },
+      bundle: true, write: false, format: 'esm', platform: 'node',
+    });
+    const old = await import('data:text/javascript;base64,' + Buffer.from(previous.outputFiles[0].contents).toString('base64'));
+    old.saveSim(storage, {
+      savedAt: Date.now(), ground: { oak: ['hood'] }, traces: {},
+      creatures: [{ id: 'alive', roomId: 'oak', carries: ['knife'] }],
+      placedSpawns: ['hood@oak','knife@oak'], seededDens: ['alive','empty'],
+      walked: { test: ['oak'] },
+    }, old.newCache(), shard);
+    const legacy = rows(), memo = newCache(), state = read(memo);
+    assert.ok(legacy.some(r => r.k === 'b:seeded'));
+    for (const cut of [1,2,3]) {
+      failAt = cut;
+      assert.throws(() => save(state,memo), /interrupted write/);
+      assert.deepEqual(rows(), legacy);
+      assert.deepEqual(read(), state);
+      assert.equal(memo.savedRows, 0);
+    }
+    save(state,memo);
+    assert.equal(memo.savedRows, 2);
+    assert.ok(!rows().some(r => r.k === 'b:seeded'));
+    assert.deepEqual(read(), state);
+    const split = rows();
+    memo.ledgersInMeta = true;
+    for (const cut of [1,2,3]) {
+      failAt = cut;
+      assert.throws(() => save(state,memo), /interrupted write/);
+      assert.deepEqual(rows(), split);
+      assert.ok(!memo.foldTold);
+    }
+    save(state,memo);
+    assert.ok(memo.foldTold);
+    const oldCache = old.newCache(), back = old.loadSim(storage,oldCache);
+    assert.deepEqual(back,state);
+    old.saveSim(storage, back, oldCache, shard);
+    assert.deepEqual(read(),state);
+    db.exec('DELETE FROM sim_kv');
+    console.log('PASS atomic spawn split, retry, rollback and re-upgrade');
+  }
+  {
     const ids = Array.from({ length: 2350 }, (_, i) => 'old-road-room-' + i);
     const data = { walked: ids, wallMarks: ids.slice().reverse(), trail: ids.slice(0, 513) };
     const seed = db.prepare('INSERT INTO sim_kv(k,v) VALUES (?,?)');
@@ -108,6 +154,7 @@ try {
     assert.ok(!blocks().some(r=>r.k.includes(':trail:')));
     const folded = newCache();
     folded.walksTogether = true;
+    folded.ledgersInMeta = true;
     const back = read(folded), splitRows = rows();
     failAt = 3;
     assert.throws(()=>save(back,folded),/interrupted write/);
@@ -157,6 +204,37 @@ try {
     assert.deepEqual(rows(),kept);
     db.exec('DELETE FROM sim_kv');
     console.log('PASS exploration block boundaries, interrupted saves, reset, rollback and removal');
+  }
+  // Live spawn sets are never copied into the committed cache by reference.
+  // Replace one entry in place, fail a write, then retry and prepare rollback.
+  {
+    const memo = newCache(), data = {
+      savedAt: Date.now(), creatures: [], ground: { oak: ['hood'] }, traces: {},
+      placedSpawns: new Set(['hood@oak','knife@pit']), seededDens: new Set(['wolf','bear']),
+    };
+    save(data, memo);
+    const before = rows(), count = memo.savedRows;
+    data.seededDens.delete('wolf');
+    data.seededDens.add('fox');
+    data.ground.oak.push('axe');
+    data.placedSpawns.add('axe@oak');
+    failAt = 3;
+    assert.throws(() => save(data, memo), /interrupted write/);
+    assert.deepEqual(rows(), before);
+    save(data, memo);
+    assert.equal(memo.savedRows, count + 3);
+    const disk = read();
+    assert.deepEqual(disk.ground, data.ground);
+    assert.deepEqual(disk.seededDens, ['bear','fox']);
+    assert.deepEqual(disk.placedSpawns, ['axe@oak','hood@oak','knife@pit']);
+    data.placedSpawns.delete('hood@oak');
+    data.placedSpawns.add('hood@oak');
+    save(data, memo);
+    assert.equal(memo.savedRows, count + 3, 'order alone changes no rows');
+    memo.ledgersInMeta = true;
+    save(data, memo);
+    assert.deepEqual(read(), disk);
+    db.exec('DELETE FROM sim_kv');
   }
   // Reuse only ordering, never object identity. Replace a creature under
   // the same ID and move its item into a different room of the same shard.
@@ -559,6 +637,7 @@ try {
     const old = await import('data:text/javascript;base64,' + Buffer.from(previous.outputFiles[0].contents).toString('base64'));
     const prep = newCache(), before = read(prep), splitRows = rows();
     prep.groupsInMeta = true;
+    prep.ledgersInMeta = true;
     for (const point of [1, 2]) {
       failAt = point;
       assert.throws(() => save(before, prep), /interrupted write/);

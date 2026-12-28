@@ -366,7 +366,12 @@ function grassShare(z: ZoneDO, line: string, band: string, now: number): number 
   const key = `${line}@${band}`;
   let rooms = byKey.get(key);
   if (!rooms) {
-    rooms = [...z.world!.rooms.keys()].filter((r) => z.regionOf(r) === band && forageGround(z, line, r));
+    // Collect only eligible rooms, in world order. Grass itself stays live.
+    const eligible: string[] = [];
+    z.world!.rooms.forEach((_, r) => {
+      if (z.regionOf(r) === band && forageGround(z, line, r)) eligible.push(r);
+    });
+    rooms = eligible;
     byKey.set(key, rooms);
   }
   if (!rooms.length) return 1;

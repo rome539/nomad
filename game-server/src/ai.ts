@@ -916,8 +916,8 @@ export function creatureTell(z: ZoneDO, creature: Creature, viewer: string): str
     if (FLIERS.has(creature.templateId) && airborne(creature, now)) {
       return creature.target ? "wheeling overhead, out of reach" : "up off the ground, out of reach";
     }
-    if (winded(creature, now)) return "blown, sides going like a bellows, out of running";
-    if (creature.fled && creature.fledAt && now - creature.fledAt < FLEE_SHOWN_MS) return "only just come in at speed, and still on the move";
+    if (!creature.target && winded(creature, now)) return "blown, sides going like a bellows, out of running";
+    if (!creature.target && creature.fled && creature.fledAt && now - creature.fledAt < FLEE_SHOWN_MS) return "only just come in at speed, and still on the move";
     if (FLIERS.has(creature.templateId) && creature.groundedUntil && now < creature.groundedUntil) return "knocked out of the air, floundering on the ground";
     if (creature.stunned) return "reeling and dazed";
     if (creature.staggerUntil && now < creature.staggerUntil) return "thrown off-balance by its own wild swing";
@@ -4871,17 +4871,19 @@ export function livingHomes(z: ZoneDO, templateId: string, inRegion?: string): s
   // In the deep the kings' own rooms stay theirs: nothing draws a home where the
   // Forgotten King sits or where the drowned hulk lies (KINGS_ROOMS_DEEP).
   const barred = new Set(region === "mountain" ? MOUNTAIN_QUARTER_ROOMS.summit ?? [] : region === "deep" ? KINGS_ROOMS_DEEP : []);
-  return [...world.rooms.keys()].filter((r) => {
+  const homes: string[] = [];
+  world.rooms.forEach((_, r) => {
     const d = dist.get(r);
     // NO CEILING (rome, 2026-11-08: every goat and hind lived low). A home was held
     // between the nearest and the furthest of the line's spawn rows, so nothing
     // ever lived higher than its highest row; now only the nearest bounds it, and
     // the ground and the food decide the rest. A goat counts the crags it browses.
-    return d !== undefined && d >= near && z.regionOf(r) === region
+    if (d !== undefined && d >= near && z.regionOf(r) === region
       && !world.entryRooms.has(r) && !world.safeRooms.has(r) && !barred.has(r) && settlesOn(templateId, r)
       && (!SETTLES_BY_GRAZING.has(templateId) || [...z.nearby(r, ROUND_RANGE).keys()].some((n) => SURFACE_FORAGE.has(n) || (BROWSERS.has(templateId) && CRAG_ROOMS.has(n))))
-      && (!SETTLES_BY_SCRAPS.has(templateId) || [...z.nearby(r, ROUND_RANGE).keys()].some((n) => FORAGE_ROOMS.has(n)));
+      && (!SETTLES_BY_SCRAPS.has(templateId) || [...z.nearby(r, ROUND_RANGE).keys()].some((n) => FORAGE_ROOMS.has(n)))) homes.push(r);
   });
+  return homes;
 }
 
 // Where a creature of this line should wake. Normally its den — one of the

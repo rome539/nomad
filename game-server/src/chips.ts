@@ -130,11 +130,12 @@ export function bodyRefs(z: ZoneDO, roomId: string): BodyRef[] {
   return dead;
 }
 
-export function sendCtx(z: ZoneDO, session: Session): void {
+export function sendCtx(z: ZoneDO, session: Session, foes?: string): void {
   const world = z.world;
   if (!world) return;
   const fighting = z.inCombat(session);
   session.ctxCombat = fighting;
+  session.ctxFoes = foes ?? foesIn(z, session.roomId);
   const suggest: string[] = [];
 
   // IN THE GATEHOUSE the world's chips are all wrong — there is nothing here to
@@ -309,8 +310,11 @@ export function sendCtx(z: ZoneDO, session: Session): void {
         // A BIRD UP IS DRAWN UP (2026-11-10): an out-of-breath raven that flapped
         // up out of reach was drawn sagging on the ground. The words put it in the air.
         : FLIERS.has(creature.templateId) && ai.airborne(creature, now) ? "aloft"
-        : creature.windedUntil && now < creature.windedUntil ? "hurt"
-        : creature.fled && creature.fledAt && now - creature.fledAt < FLEE_SHOWN_MS ? "flee"
+        // ...BUT ONE THAT IS FIGHTING KEEPS ITS GUARD UP (2026-12-27): a chain round the
+        // legs is the same clock, and a snared lodger struck from its idle frame. A
+        // thing with somebody marked is never drawn sagging or running.
+        : !creature.target && creature.windedUntil && now < creature.windedUntil ? "hurt"
+        : !creature.target && creature.fled && creature.fledAt && now - creature.fledAt < FLEE_SHOWN_MS ? "flee"
         // knocked out of the air (styles.thrownAt): on the ground, floundering, so
         // the picture brings it down; a bird that only reels stays up (public.ts)
         : FLIERS.has(creature.templateId) && creature.groundedUntil && now < creature.groundedUntil ? "downed"
@@ -752,9 +756,9 @@ export function sendCtx(z: ZoneDO, session: Session): void {
 }
 
 // Room contents changed: refresh the chips of everyone standing there.
-export function refreshRoomCtx(z: ZoneDO, roomId: string): void {
+export function refreshRoomCtx(z: ZoneDO, roomId: string, foes?: string): void {
   for (const s of z.sessions.values()) {
-    if (s.roomId === roomId) sendCtx(z, s);
+    if (s.roomId === roomId) sendCtx(z, s, foes ??= foesIn(z, roomId));
   }
 }
 
@@ -772,21 +776,43 @@ export function timedPose(creature: Creature, now: number): string {
   // A bird up in a fight (2026-11-10): its time in the air runs out on a clock
   // too, so the tick brings it down in the picture. First, as sendCtx has it.
   if (FLIERS.has(creature.templateId) && ai.airborne(creature, now)) return "aloft";
-  if (creature.windedUntil && now < creature.windedUntil) return "blown";
-  if (creature.fled && creature.fledAt && now - creature.fledAt < FLEE_SHOWN_MS) return "fled";
+  if (!creature.target && creature.windedUntil && now < creature.windedUntil) return "blown";
+  if (!creature.target && creature.fled && creature.fledAt && now - creature.fledAt < FLEE_SHOWN_MS) return "fled";
   if (FLIERS.has(creature.templateId) && creature.groundedUntil && now < creature.groundedUntil) return "downed";
   if ((creature.staggerUntil && now < creature.staggerUntil) || (creature.blownUntil && now < creature.blownUntil)) return "reel";
   return "";
 }
 
+// WHO IN THE ROOM IS FIGHTING (2026-12-27). The sweep below asked only whether YOUR
+// fight had begun or ended, so a second creature joining one already going was never
+// sent, and stood in its idle frames between its own blows.
+export function foesIn(z: ZoneDO, roomId: string): string {
+  let out = "";
+  // The viewer sees "hunt" or "fight" depending on who is targeted.
+  // Length prefixes keep boundaries unambiguous. This stays server-side.
+  for (const c of z.creaturesInRoom(roomId)) if (c.target) {
+    out += c.id.length + ":" + c.id + c.target.length + ":" + c.target;
+  }
+  return out;
+}
+
 export function syncCombatCtx(z: ZoneDO): void {
   // The WHOLE room, not just the one whose fight began or ended: everyone else
   // there is watching that nomad pick up a fighting stance or put it down.
-  const rooms = new Set<string>();
+  const seen = new Map<string, string>();
+  let changed: Set<string> | undefined;
   for (const s of z.sessions.values()) {
-    if (!s.away && z.inCombat(s) !== s.ctxCombat) rooms.add(s.roomId);
+    if (s.away || changed?.has(s.roomId)) continue;
+    let foes = seen.get(s.roomId);
+    if (foes === undefined) {
+      foes = foesIn(z, s.roomId);
+      seen.set(s.roomId, foes);
+    }
+    if (z.inCombat(s) !== s.ctxCombat || foes !== (s.ctxFoes ?? "")) {
+      (changed ??= new Set()).add(s.roomId);
+    }
   }
-  for (const r of rooms) refreshRoomCtx(z, r);
+  if (changed) for (const r of changed) refreshRoomCtx(z, r, seen.get(r));
 }
 
 // Has a carried journal already written this kind down doing this? Unhydrated

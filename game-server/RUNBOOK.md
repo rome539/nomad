@@ -126,6 +126,19 @@ next save.
 
 ### Rolling the Worker back: which builds are safe
 
+**After the spawn split, do not deploy `e493946` or earlier directly.**
+The next ordinary world save replaces `b:seeded` with `b:placedSpawns`
+(floor spawn keys) and `b:seededDens` (den IDs) in one SQLite transaction.
+No D1 migration or reseed is required. Older writers delete the new rows.
+Prefer fixing forward. Never clear a ledger to resolve a size warning.
+
+For a required downgrade, first run the current build at 100% with
+`SIM_LEDGERS_IN_META=1`. Confirm `SEED LEDGERS FOLDED into b:meta` for
+every zone on that version, after the final split writer has stopped.
+Keep the flag set until switching to the verified older version. Stop if
+any zone is unconfirmed. Remove the flag on forward upgrade. For earlier
+targets also prepare exploration and groups as applicable below.
+
 **After the exploration split, do not deploy `e2bc329` or earlier directly.**
 Older code reads only the recent entries in `b:walk:<player>` and deletes
 the full blocks on save. Prefer fixing forward. Each exploration list

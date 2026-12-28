@@ -65,7 +65,7 @@ export const PART_OF = new Map(PARTS.flatMap((p) => p.rooms.map((r): [string, Pa
 /** What is written of a room that is not so with a lamp lit in it. */
 export const LIT_TEXT: Record<string, [string, string]> = {
   "the-lamp-brackets": ["and every lamp is clean and trimmed and empty. An oil can sits under the last on the left. It has been turned upside down to drain.",
-    "and every lamp is clean and trimmed, and the first of them is lit. An oil can sits under the last on the left. It has been turned the right way up."],
+    "and every lamp is clean and trimmed, and every one of them is lit. An oil can sits under the last on the left. It has been turned the right way up."],
   "the-nave": ["The nave has lost all its light.", "The nave has lost all its windows, and has one lamp."],
 };
 export const LIT_AMBIENT = [

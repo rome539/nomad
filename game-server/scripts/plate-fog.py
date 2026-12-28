@@ -79,7 +79,7 @@ def snow_light(torch):
 # night picture, and grass lit by a torch came out pink. This is where the town's own
 # torches light the night picture, so the client can leave that ground as it was painted.
 TOWN_LAMPS = ["unthank-street", "unthank-yards", "unthank-churchyard", "gate-unthank-gatehouse",
-              "gate-the-broom-house", "gate-the-carriage-house", "gate-the-bridge-house"]
+              "gate-the-broom-house", "gate-the-carriage-house", "gate-the-bridge-house", "goodleave-front-gate-open"]
 
 def town_lamps(night):
     rgba = night.convert("RGBA")
@@ -114,6 +114,7 @@ def main():
     # the snow was the first to need it.)
     bases = sorted({f[:-len(e)] for f in os.listdir(SRC) for e in ("-snow.webp", "-day.webp") if f.endswith(e)})
     bases += sorted(f[:-len("-night-torch.webp")] for f in os.listdir(SRC) if f.endswith("-out-night-torch.webp"))   # plate-town-out.py
+    bases += ["goodleave-deck-lit", "goodleave-chair-lit"]   # the lamps of Goodleave's roof, on its snow and at dawn (2026-12-28)
     for base in bases:
         torch = os.path.join(SRC, base + "-night-torch.webp")
         if not os.path.exists(torch): continue
