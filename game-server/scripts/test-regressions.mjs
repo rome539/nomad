@@ -19641,6 +19641,37 @@ try {
     z.creatures = fresh; same('a new creature map starts it over even without an invalidation');
     assert.ok(z.creaturesInRoom('r2').every((c) => fresh.get(c.id) === c), 'and serves the new bodies, not the old');
   });
+  check("an occupied-room move preserves order without iterating the population", () => {
+    const z = new ZoneDO({}, {});
+    const a = { id: 'a', roomId: 'r' }, b = { id: 'b', roomId: 's' }, c = { id: 'c', roomId: 'r' };
+    z.creatures = new Map([[a.id, a], [b.id, b], [c.id, c]]);
+    const previous = z.creaturesInRoom('r');
+    const noScan = () => { throw Error('unexpected population scan'); };
+    z.creatures.values = z.creatures.forEach = z.creatures[Symbol.iterator] = noScan;
+    b.roomId = 'r';
+    z.noteCreaturesChanged(b, 's');
+    assert.deepEqual(previous, [a, c]);
+    assert.deepEqual(z.creaturesInRoom('r'), [a, b, c]);
+    assert.deepEqual(z.creaturesInRoom('s'), []);
+    assert.equal(z.creatures.size, 3);
+  });
+  check("daytime body searches reuse one walk, keeping exit order across ties and changes", () => {
+    const z = new ZoneDO({}, {});
+    const edges = (...ids) => ids.map(to_room => ({ to_room }));
+    z.world = { exits: new Map([['here', edges('right', 'left')]]) };
+    z.regionOf = () => 'wood';
+    z.traces = new Map(['left', 'right'].map(r => [r, [{ kind: 'remains', at: 1, prey: 'roe-deer' }]]));
+    const f = { templateId: 'the-follower', roomId: 'here', home: 'here', hunger: 100 };
+    assert.equal(bodyErrand(z, f), 'right');
+    const bytes = z.roomDists.memoryStats().distanceAllocBytes;
+    assert.ok(bytes > 0);
+    z.traces.delete('right');
+    assert.equal(bodyErrand(z, f), 'left');
+    assert.equal(z.roomDists.memoryStats().distanceAllocBytes, bytes);
+    z.world.exits.set('here', edges('right'));
+    z.noteExitsChanged();
+    assert.equal(bodyErrand(z, f), undefined);
+  });
   check("live moves leave other rooms alone and weather never enables per-creature tracking", () => {
     const z = new ZoneDO({}, {});
     const a = { id: "a", roomId: "west" }, b = { id: "b", roomId: "north" };

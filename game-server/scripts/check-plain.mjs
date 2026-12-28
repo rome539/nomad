@@ -1,10 +1,10 @@
 // THE BUILT SERVER FILE IS PLAIN LETTERS. One character past U+00FF anywhere in
 // it (a long dash in a comment is enough) makes the engine hold the whole file
 // at two bytes a letter, twice the memory. Strings are safe, the bundler writes
-// those as escapes; comments and regexes are copied as they stand. The page is
-// one long string of its own, so the same goes for what it holds.
+// those as escapes; comments and regexes are copied as they stand. The browser
+// template is a separate asset and never enters this server bundle.
 //
-// Runs before every deploy. In a comment write "-"; in the page write \\u2014.
+// Runs before every deploy. In a server comment write "-".
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

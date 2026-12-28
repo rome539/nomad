@@ -15,12 +15,9 @@ routes = [
   { pattern = "www.nomadmud.com", custom_domain = true },
 ]
 
-# The proven NIP-46 client from nostr-district, served to the page as-is —
-# plus the generated Drive-vault bundle (npm run bundle:vault).
-[[rules]]
-type = "Text"
-globs = ["**/nip46-bunker.js", "**/vault-bundle.js", "**/nostr-bundle.js", "**/qrcode-bundle.js"]
-fallthrough = true
+[build]
+command = "node scripts/build-browser.mjs"
+watch_dir = ["src", "../nostr-auth/nip46-bunker.js", "scripts/build-browser.mjs"]
 
 # Bound unauthenticated work before cryptography and database admission.
 [[ratelimits]]
@@ -56,6 +53,9 @@ crons = ["17 4 * * *"]
 # path that matches no file falls through to the Worker exactly as before.
 [assets]
 directory = "./public"
+binding = "ASSETS"
+# Only the Worker serves the rendered page and the public script URLs.
+run_worker_first = ["/nomad-browser/*"]
 
 # Retain console logs in Cloudflare (queryable in the dashboard ~3 days), so a
 # RARE server-side throw is captured whenever it fires — no live `wrangler tail`

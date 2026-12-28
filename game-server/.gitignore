@@ -8,3 +8,7 @@ dist/
 .served-check.mjs
 .mob-desc-cache.json
 .test-logs/
+
+# Generated from the client sources by Wrangler and npm prepare.
+/browser-hash.generated.ts
+/public/nomad-browser/

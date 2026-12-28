@@ -26,7 +26,7 @@ import * as study from "./study";
 import * as lore from "./lore";
 import * as paths from "./paths";
 import * as keys from "./keys";
-import { BUILD_ID } from "./public";
+import { BUILD_ID } from "./build";
 import * as dice from "./dice";
 import * as light from "./light";
 import { chipName, nameMatches, shortName, isNight, isFullMoon, eclipsePhase } from "./zone-util";

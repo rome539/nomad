@@ -1613,11 +1613,11 @@ export function winded(creature: Creature, now: number): boolean {
 /** Where the other diggers stand on the round (a post each), those at their post and free. */
 function diggersOnRound(z: ZoneDO, me: Creature): number[] {
   const len = DIGGERS_ROUND.length, out: number[] = [];
-  for (const o of z.creatures.values()) {
-    if (o === me || o.patrolIdx === undefined || o.target || patrolRoute(o.templateId, o.home) !== DIGGERS_ROUND) continue;
+  z.creatures.forEach(o => {
+    if (o === me || o.patrolIdx === undefined || o.target || patrolRoute(o.templateId, o.home) !== DIGGERS_ROUND) return;
     const at = ((o.patrolIdx - 1) % len + len) % len;
     if (DIGGERS_ROUND[at] === o.roomId && !caveShift.sentTo(z, o)) out.push(at);
-  }
+  });
   return out;
 }
 
@@ -1628,6 +1628,20 @@ export async function creatureMoves(z: ZoneDO, creature: Creature, now: number, 
   const from = creature.roomId;
   await stepOnce(z, creature, now, mode, silent, chased, fromFire);
   if (mode === "wander") await squads.fallIn(z, creature, from, creature.roomId, (c) => stepOnce(z, c, now, "wander", silent));
+}
+
+// Never strand a creature. Preserve the original choices (including the
+// allWays list used by thresholds) when every exit or no exit qualifies.
+// Only a mixed result needs a new array. Evaluate each rule once per exit.
+function preferWays<E>(ways: E[], allowed: (way: E) => boolean): E[] {
+  let kept: E[] | undefined;
+  let prefix = 0;
+  for (let i = 0; i < ways.length; i++) {
+    if (!allowed(ways[i])) continue;
+    if (i === prefix) prefix++;
+    else (kept ??= ways.slice(0, prefix)).push(ways[i]);
+  }
+  return kept ?? (prefix && prefix < ways.length ? ways.slice(0, prefix) : ways);
 }
 
 async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wander" | "flee", silent: boolean, chased = false, fromFire = false): Promise<void> {
@@ -1664,13 +1678,11 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // What a barred door does is put the person behind it out of reach, which is
     // enforced where creatures choose a target, not where they choose a step.)
     if (world.safeRooms.size) {
-      const open = exits.filter((e) => !world.safeRooms.has(e.to_room));
-      if (open.length) exits = open; // never strand (creatures are never inside one)
+      exits = preferWays(exits, (e) => !world.safeRooms.has(e.to_room)); // never strand (creatures are never inside one)
     }
     // Nothing that breathes air walks into a cave way full to the roof (cave-shift.ts).
     {
-      const dry = exits.filter((e) => caveShift.creatureMayEnter(z, creature, e.to_room));
-      if (dry.length) exits = dry; // never strand
+      exits = preferWays(exits, (e) => caveShift.creatureMayEnter(z, creature, e.to_room)); // never strand
     }
     if (mode === "flee") exits = tollmen.towardMen(z, creature, exits); // a hookman gives ground toward the others
     exits = goodleave.keepsIn(z, creature, exits); // Goodleave's own never leave it
@@ -1681,21 +1693,18 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // ordinary creature holds a doorway, so a respawn is never spawn-camped
     // where it appears. (The boss may go anywhere; it fears nothing.)
     if (!bossStands(tmpl) || drakeAfield(creature) !== undefined) {
-      const inner = exits.filter((e) => !world.entryRooms.has(e.to_room));
-      if (inner.length) exits = inner; // never strand a creature with no exits
+      exits = preferWays(exits, (e) => !world.entryRooms.has(e.to_room)); // never strand a creature with no exits
     }
     // A sentinel's post (the hound's undercroft) belongs to it alone — nothing
     // ordinary wanders across, and not even a boss shares the guarded doorway.
     // The sentinel never wanders out (it can't target its own room), so this
     // only ever turns others away. Never strands.
     if (SENTINEL_ROOMS.size) {
-      const notHeld = exits.filter((e) => !SENTINEL_ROOMS.has(e.to_room));
-      if (notHeld.length) exits = notHeld;
+      exits = preferWays(exits, (e) => !SENTINEL_ROOMS.has(e.to_room));
     }
     // THE WHITE ROE'S ROOM is nobody else's (whiteroe.ts): nothing steps into
     // it. Never strands. And the roe itself walks the wood's open ground.
-    const unshunned = exits.filter((e) => !whiteroe.shuns(z, creature, e.to_room, now));
-    if (unshunned.length) exits = unshunned;
+    exits = preferWays(exits, (e) => !whiteroe.shuns(z, creature, e.to_room, now));
     if (whiteroe.roams(creature)) exits = whiteroe.woodSteps(z, exits);
     // ON A CHASE (chase.ts) it takes the way its quarry took, past every pull
     // below, or - the way barred to it, a gate or a safe room - it does not move.

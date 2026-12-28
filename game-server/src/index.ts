@@ -5,17 +5,30 @@ import { admitAuthentication } from "./auth-limit";
 import { handleChallenge, handleVerify, handleTicket, consumeTicket } from "./auth";
 import { GOOGLE_CLIENT_ID } from "./google";
 import { timingSafeEqual } from "./jwt";
-import { PAGE, BUILD_ID } from "./public";
-import { GUIDE_PAGE } from "./guide";
+import { BROWSER_FILES } from "../browser-hash.generated";
+import { BUILD_ID } from "./build";
 import { signProfileEvent, signSheetEvent, signDeleteEvent, signRetireScoreEvent, isGameKeyConfigured } from "./signing";
 import type { PlayerRow } from "./world";
 import { publishEvent, publishScore, relayList } from "./relay";
 import { awardOldBlood } from "./badges";
-import BUNKER_SRC from "../../nostr-auth/nip46-bunker.js";
-import VAULT_SRC from "./vault-bundle.js";
-import NOSTR_SRC from "./nostr-bundle.js";
-import QRCODE_SRC from "./qrcode-bundle.js";
 
+// Fetch only fixed build outputs. Never forward cookies, Range or conditional
+// request headers to the template, and never serve an asset error as script.
+async function browserAsset(env: Env, name: keyof typeof BROWSER_FILES, head: boolean): Promise<Response> {
+  const asset = await env.ASSETS.fetch("https://assets.local/nomad-browser/" + BROWSER_FILES[name],
+    { method: head ? "HEAD" : "GET" });
+  if (asset.status !== 200 || (!head && !asset.body)) {
+    await asset.body?.cancel();
+    throw new Error("Missing browser asset " + name);
+  }
+  if (head) await asset.body?.cancel();
+  return asset;
+}
+
+const browserScripts = new Map<string, keyof typeof BROWSER_FILES>([
+  ["/nip46-bunker.js", "bunker"], ["/vault.js", "vault"],
+  ["/nostr.js", "nostr"], ["/qrcode.js", "qrcode"],
+]);
 // Public, referrer-restricted browser credential for the Drive file picker
 // (cross-app vault import). Not a secret — pairs with GOOGLE_CLIENT_ID.
 const GOOGLE_PICKER_KEY = "AIzaSyDPS4uIAQyDfCOfUY9xyTTy9HeQnp1ZMGY";
@@ -44,14 +57,18 @@ const worker = {
     // A HEAD IS A GET WITHOUT THE BODY (2026-10-27). Every route asks for GET, so
     // a HEAD fell through all of them to the 404, and a crawler or link checker
     // asking "is this page here" was told no.
-    if (req.method === "HEAD") {
+    const url = new URL(req.url);
+    const { pathname } = url;
+    const head = req.method === "HEAD";
+    const home = pathname === "/" || pathname === "/index.html";
+    const guide = pathname === "/guide" || pathname === "/wiki";
+    const script = browserScripts.get(pathname);
+    if (head && !home && !guide && !script) {
       const res = await worker.fetch(new Request(req, { method: "GET" }), env, ctx);
       return new Response(null, { status: res.status, statusText: res.statusText, headers: res.headers });
     }
 
-    const url = new URL(req.url);
-    const { pathname } = url;
-    const m = req.method;
+    const m = head ? "GET" : req.method;
 
     try {
       if ((m === "POST" && (["/auth/challenge", "/auth/verify", "/auth/ticket"].includes(pathname) || Object.hasOwn(KEYSAVE_ROUTES, pathname)))
@@ -64,13 +81,21 @@ const worker = {
         const limited = await admitAuthentication(req, env, "public");
         if (limited) return limited;
       }
-      if (m === "GET" && (pathname === "/" || pathname === "/index.html")) {
+      if (m === "GET" && home) {
         // Nonce only the static template's scripts, before substituting configuration.
         const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
-        const page = PAGE.replaceAll("<script", `<script nonce="${nonce}"`).replace("__GOOGLE_CLIENT_ID__", GOOGLE_CLIENT_ID).replace(
-          "__GOOGLE_PICKER_KEY__",
-          GOOGLE_PICKER_KEY,
-        ).replace("__BUILD__", BUILD_ID);
+        const asset = await browserAsset(env, "page", head);
+        let page: string | null = null;
+        if (!head) {
+          const bytes = await asset.arrayBuffer();
+          const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+          const hex = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
+          if (BROWSER_FILES.page !== `page-${hex}.txt`) throw new Error("Invalid browser template");
+          page = new TextDecoder().decode(bytes).replaceAll("<script", `<script nonce="${nonce}"`)
+            .replace("__GOOGLE_CLIENT_ID__", GOOGLE_CLIENT_ID)
+            .replace("__GOOGLE_PICKER_KEY__", GOOGLE_PICKER_KEY)
+            .replace("__BUILD__", BUILD_ID);
+        }
         return new Response(page, {
           headers: {
             "content-type": "text/html; charset=utf-8",
@@ -138,33 +163,15 @@ const worker = {
           headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" },
         });
       }
-      if (m === "GET" && (pathname === "/guide" || pathname === "/wiki")) {
-        return new Response(GUIDE_PAGE, {
+      if (m === "GET" && guide) {
+        const asset = await browserAsset(env, "guide", head);
+        return new Response(head ? null : asset.body, {
           headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" },
         });
       }
-      if (m === "GET" && pathname === "/nip46-bunker.js") {
-        return new Response(BUNKER_SRC, {
-          headers: { "content-type": "application/javascript; charset=utf-8" },
-        });
-      }
-      if (m === "GET" && pathname === "/vault.js") {
-        return new Response(VAULT_SRC, {
-          headers: { "content-type": "application/javascript; charset=utf-8" },
-        });
-      }
-      // nostr-tools, from US rather than a public CDN. This is the code that
-      // mints every player's key, so it must not arrive from a third party we
-      // don't control (see nostr-entry.mjs). The client static-imports this
-      // before it can do anything, so it is on the boot path — but it's our own
-      // worker answering, the same one that just served the page.
-      if (m === "GET" && pathname === "/nostr.js") {
-        return new Response(NOSTR_SRC, {
-          headers: { "content-type": "application/javascript; charset=utf-8" },
-        });
-      }
-      if (m === "GET" && pathname === "/qrcode.js") {
-        return new Response(QRCODE_SRC, {
+      if (m === "GET" && script) {
+        const asset = await browserAsset(env, script, head);
+        return new Response(head ? null : asset.body, {
           headers: { "content-type": "application/javascript; charset=utf-8" },
         });
       }

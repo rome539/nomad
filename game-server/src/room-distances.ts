@@ -185,10 +185,10 @@ export class RoomDistances {
   }
 }
 
-// Only large, synchronous replay searches borrow storage. Ordinary nearby()
+// Synchronous movement searches borrow storage on both clocks. Ordinary nearby()
 // results can be retained by the caller, including across awaits.
 export function searchRooms<T>(z: ZoneDO, from: string, depth: number, choose: (rooms: Search) => T): T {
-  return z.replaying && z.roomDists
+  return z.roomDists && z.world?.exits
     ? z.roomDists.search(z, from, depth, choose)
     : choose(z.nearby(from, depth));
 }

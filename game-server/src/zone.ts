@@ -1,7 +1,7 @@
 import { healCreature } from "./creature-health";
 import { hpLabel, wholeHp } from "./util";
 import * as northRats from "./north-rats";
-import { BUILD_ID } from "./public";
+import { BUILD_ID } from "./build";
 const BUILD_RESTART_EVERY_MS = 120_000;
 // THE WORLD'S COPY OF A BODY NEVER OUTRANKS A NEWER SAVE (rome, 2026-11-05: a
 // deploy's rebuild put him back where he had stood the day before, and a
@@ -378,10 +378,11 @@ type RoomLists = Map<string, RoomBucket>;
 type ReplayPosition = { c: Creature; key: string | undefined; seq: number; gen: number };
 
 function reconcileRooms(creatures: Map<string, Creature>, rooms: RoomLists,
-    positions?: Map<string, ReplayPosition>, gen = 0): void {
+    positions?: Map<string, ReplayPosition>, gen = 0, order?: WeakMap<Creature, number>): void {
   let seq = 0;
   creatures.forEach((c) => {
     const key = c.aloft === undefined ? c.roomId : undefined;
+    if (order) order.set(c, seq++);
     if (positions) {
       // Map.set on an existing id keeps its place. Delete + insert moves it
       // to the end. Take the order directly from the map, including fliers.
@@ -8718,6 +8719,9 @@ export class ZoneDO implements DurableObject {
   // ADD A CALL WITH ANY NEW MUTATOR, or it will serve a room that has moved on.
   private byRoomValid = false;
   private readonly byRoomMap: RoomLists = new Map();
+  // Copy insertion ranks during the existing reconciliation pass. Weak
+  // keys let deleted bodies go, and never become part of a creature save.
+  private readonly liveOrder = new WeakMap<Creature, number>();
   private byRoomCount = 0;
   private byRoomOf: Map<string, Creature> | null = null;
   private replayRooms: ReplayRoomIndex | null = null;
@@ -8738,14 +8742,17 @@ export class ZoneDO implements DurableObject {
         this.byRoomCount === this.creatures.size && this.creatures.get(moved.id) === moved) {
       const to = moved.aloft === undefined ? moved.roomId : undefined;
       const dest = to === undefined ? undefined : this.byRoomMap.get(to)?.list;
-      // An occupied destination needs the mover's place in map order. Stop
-      // at the mover or the last resident, with no daytime per-id table.
+      // Compare only the occupants. If the index cannot account for any
+      // participant, let the next read rebuild from the authoritative map.
       let i = 0;
       if (dest && from !== to) {
-        for (const c of this.creatures.values()) {
-          if (c === moved) break;
-          if (c === dest[i]) i++;
-          if (i === dest.length) break;
+        const rank = this.liveOrder.get(moved);
+        if (rank === undefined) { this.byRoomValid = false; return; }
+        while (i < dest.length) {
+          const other = this.liveOrder.get(dest[i]);
+          if (other === undefined) { this.byRoomValid = false; return; }
+          if (other >= rank) break;
+          i++;
         }
       }
       if (moveBetweenRooms(this.byRoomMap, moved, from, to, i)) return;
@@ -8760,7 +8767,7 @@ export class ZoneDO implements DurableObject {
     }
     if (!this.byRoomValid || this.byRoomOf !== this.creatures) {
       if (this.byRoomOf !== this.creatures) this.byRoomMap.clear();
-      reconcileRooms(this.creatures, this.byRoomMap);
+      reconcileRooms(this.creatures, this.byRoomMap, undefined, 0, this.liveOrder);
       this.byRoomOf = this.creatures;
       this.byRoomCount = this.creatures.size;
       this.byRoomValid = true;

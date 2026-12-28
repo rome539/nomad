@@ -1,3 +1,4 @@
+import { browserAssets } from "./local-browser-assets.mjs";
 // Security regressions. Synthetic keys only; no network, accounts, or production data.
 // Run with Node >=22.13 after rebuilding the browser bundles.
 import assert from 'node:assert/strict';
@@ -327,7 +328,7 @@ try {
  const tokenFromTicket=await api.handleTicket(new Request('https://audit.invalid/auth/ticket',{headers:{authorization:'Bearer '+ticket}}),ticketEnv);assert.equal(tokenFromTicket.status,401);
  console.log('PASS: one concurrent ticket redemption succeeds; session tokens cannot open sockets and tickets cannot mint tickets.');
  const forwarded=[];
- const routeEnv={...ticketEnv,ADMIN_TOKEN:'synthetic-admin-secret',ZONE:{idFromName:n=>n,get:()=>({fetch:async req=>{forwarded.push(req);return new Response('{}');}})}};
+ const routeEnv={ASSETS:browserAssets,...ticketEnv,ADMIN_TOKEN:'synthetic-admin-secret',ZONE:{idFromName:n=>n,get:()=>({fetch:async req=>{forwarded.push(req);return new Response('{}');}})}};
  const rateKeys=[];
  const limitedEnv={...routeEnv,AUTH_RATE_LIMITER:{limit:async({key})=>{rateKeys.push(key);return {success:false};}},DB:{prepare(){assert.fail('rate-limited request reached D1');}}};
  for(const path of ['/auth/challenge','/auth/verify','/auth/ticket','/ws']) {

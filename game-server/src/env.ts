@@ -1,4 +1,5 @@
 export interface Env {
+  ASSETS: Fetcher;
   DB: D1Database;
   ZONE: DurableObjectNamespace;
   JWT_SECRET: string;

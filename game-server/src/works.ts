@@ -76,20 +76,33 @@ import * as settle from "./settle";
 
 // ── Measuring the map ────────────────────────────────────────────────────────
 
-/** Every room's distance from one gate, over the real exit graph. */
-function walkFrom(world: World, from: string): Map<string, number> {
-  const dist = new Map<string, number>([[from, 0]]);
-  const queue = [from];
-  for (let head = 0; head < queue.length; head++) {
-    const here = queue[head];
-    const step = dist.get(here)! + 1;
-    for (const exit of world.exits.get(here) ?? []) {
-      if (dist.has(exit.to_room)) continue;
-      dist.set(exit.to_room, step);
-      queue.push(exit.to_room);
+// All gates share one room index. Zero means unreachable, so the gate
+// itself stores 1. A shortest path visits at most index.size distinct rooms.
+class GateDistances {
+  readonly steps: Uint16Array | Uint32Array;
+
+  constructor(world: World, from: string, readonly index: Map<string, number>, queue: string[]) {
+    const steps = this.steps = index.size <= 0xffff ? new Uint16Array(index.size) : new Uint32Array(index.size);
+    steps[index.get(from)!] = 1;
+    queue.length = 0;
+    queue.push(from);
+    for (let head = 0; head < queue.length; head++) {
+      const here = queue[head];
+      const step = steps[index.get(here)!] + 1;
+      for (const exit of world.exits.get(here) ?? []) {
+        const next = index.get(exit.to_room)!;
+        if (steps[next]) continue;
+        steps[next] = step;
+        queue.push(exit.to_room);
+      }
     }
   }
-  return dist;
+
+  get(room: string): number | undefined {
+    const i = this.index.get(room);
+    if (i === undefined || !this.steps[i]) return undefined;
+    return this.steps[i] - 1;
+  }
 }
 
 /**
@@ -98,23 +111,29 @@ function walkFrom(world: World, from: string): Map<string, number> {
  * the design cares about; the stranded count is the veto.
  */
 function walkHome(
-  world: World, open: string[], reach: Map<string, Map<string, number>>,
+  world: World, open: string[], reach: Map<string, GateDistances>,
 ): { avg: number; stranded: number } {
+  // Resolve gate rows once. All rows use the same index, even when a
+  // later call checks a changed room list against the original plan.
+  const rows = open.map(gate => reach.get(gate)!);
+  const index = rows[0]?.index;
   let sum = 0, counted = 0, stranded = 0;
   for (const roomId of world.rooms.keys()) {
+    const slot = index?.get(roomId);
+    if (slot === undefined) { stranded++; continue; }
     let best = Infinity;
-    for (const gate of open) {
-      const d = reach.get(gate)?.get(roomId);
-      if (d !== undefined && d < best) best = d;
+    for (let i = 0; i < rows.length; i++) {
+      const step = rows[i].steps[slot];
+      if (step && step < best) best = step;
     }
     if (best === Infinity) { stranded++; continue; }
-    sum += best; counted++;
+    sum += best - 1; counted++;
   }
   return { avg: counted ? sum / counted : 0, stranded };
 }
 
 export interface WorksPlan {
-  reach: Map<string, Map<string, number>>; // gate -> every room's distance from it
+  reach: Map<string, GateDistances>; // gate -> every room's distance from it
   weight: Map<string, number>;             // gate -> how much shutting it costs the world
   strands: Set<string>;                    // gates that are the ONLY way home for something
   gates: string[];
@@ -128,8 +147,15 @@ export interface WorksPlan {
  */
 export function planWorks(world: World): WorksPlan {
   const gates = [...world.entryRooms].filter((g) => world.rooms.has(g));
-  const reach = new Map<string, Map<string, number>>();
-  for (const gate of gates) reach.set(gate, walkFrom(world, gate));
+  const index = new Map<string, number>();
+  for (const room of world.rooms.keys()) index.set(room, index.size);
+  // The original walk also followed exit targets absent from the room list.
+  for (const exits of world.exits.values()) {
+    for (const { to_room } of exits) if (!index.has(to_room)) index.set(to_room, index.size);
+  }
+  const reach = new Map<string, GateDistances>();
+  const queue: string[] = [];
+  for (const gate of gates) reach.set(gate, new GateDistances(world, gate, index, queue));
   const base = walkHome(world, gates, reach);
   const weight = new Map<string, number>();
   const strands = new Set<string>();

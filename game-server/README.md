@@ -65,6 +65,7 @@ production migration history must be reviewed before any migration is applied.
 npm run bundle:nostr
 npm run bundle:vault
 npm run bundle:qrcode
+npm run prepare
 npm run typecheck
 npm run check:served
 npm run test:security
@@ -72,6 +73,12 @@ npm run test:security:runtime
 npm run check:privacy
 npm audit
 ```
+
+Wrangler regenerates `public/nomad-browser/` and `browser-hash.generated.ts`
+before bundling. The Worker reads the page, guide and scripts from its
+`ASSETS` binding and adds the page nonce and build ID per request. Run
+`npm run prepare` before standalone checks after editing the client or
+installing dependencies with lifecycle scripts disabled.
 
 The security tests use synthetic keys, real in-memory SQLite, and mocked
 transport boundaries; they do not contact production, Google, or relays.

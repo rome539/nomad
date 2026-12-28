@@ -1,5 +1,6 @@
 // Real workerd + D1 + Durable Objects. Isolated state and synthetic keys only.
 import assert from 'node:assert/strict';
+import { browserAssets } from './local-browser-assets.mjs';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir, homedir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
@@ -17,6 +18,7 @@ try {
    host:'127.0.0.1',port:0,log:new Log(LogLevel.ERROR),resourcePersistencePath:dir,resourceTmpPath:join(dir,"tmp"),cf:false,
    bindings:{JWT_SECRET:crypto.randomUUID()+crypto.randomUUID(),GAME_SK_HEX:'',ADMIN_TOKEN:crypto.randomUUID(),RELAYS:''},
    ratelimits:{AUTH_RATE_LIMITER:{namespace_id:'2026091801',simple:{limit:180,period:60}}},
+   serviceBindings:{ASSETS:req=>browserAssets.fetch(req.url, {method:req.method})},
    d1Databases:{DB:'security-local'},durableObjects:{ZONE:{className:'ZoneDO',useSQLite:true}},
    outboundService:()=>new Response('External requests disabled by security test',{status:502})}));
  const db=await mf.getD1Database('DB');

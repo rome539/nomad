@@ -14,10 +14,10 @@ export function captainOf(z: ZoneDO, c: Creature): Creature | undefined {
   const q = c.home ? BY_HOME.get(c.home) : undefined;
   if (!q) return undefined;
   let lead: Creature | undefined;
-  for (const o of z.creatures.values()) {
-    if (o.home !== q.home || o.templateId !== q.captain || o.hp <= 0) continue;
+  z.creatures.forEach(o => {
+    if (o.home !== q.home || o.templateId !== q.captain || o.hp <= 0) return;
     if (!lead || o.id < lead.id) lead = o; // two bone-knights (a skeleton born of the rare blood): the first leads
-  }
+  });
   return lead;
 }
 

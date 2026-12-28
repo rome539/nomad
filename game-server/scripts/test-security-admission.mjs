@@ -1,3 +1,4 @@
+import { browserAssets } from "./local-browser-assets.mjs";
 // Local-only audit reproductions. No production calls or actual player data.
 import {createRequire} from 'node:module';
 import {readFile,mkdtemp,rm} from 'node:fs/promises';
@@ -39,7 +40,7 @@ try {
  assert.equal(puts,20,'partially completed commands still checkpoint');
  console.log('PASS rejected frames do not sync, persist or restamp presence; admitted and failing handlers still checkpoint');
  let forwarded=0,limited=0;const rateKeys=[];
- const env={JWT_SECRET:'synthetic-only',AUTH_RATE_LIMITER:{limit:async({key})=>{limited++;rateKeys.push(key);return {success:false}}},ZONE:{idFromName:x=>x,get:()=>({fetch:async()=>{forwarded++;return new Response('{}')}})},DB:{prepare(){assert.fail('rejected public request reached database')}}};
+ const env={ASSETS:browserAssets,JWT_SECRET:'synthetic-only',AUTH_RATE_LIMITER:{limit:async({key})=>{limited++;rateKeys.push(key);return {success:false}}},ZONE:{idFromName:x=>x,get:()=>({fetch:async()=>{forwarded++;return new Response('{}')}})},DB:{prepare(){assert.fail('rejected public request reached database')}}};
  for(const route of ['/build','/world.json','/mints','/sheet']) {
   assert.equal((await worker.fetch(new Request('https://audit.invalid'+route),env)).status,429);
   assert.equal((await worker.fetch(new Request('https://audit.invalid'+route),{...env,AUTH_RATE_LIMITER:undefined})).status,503);
