@@ -483,7 +483,7 @@ export const HELP_TEXT = [
   "                     on until you turn it off, and that only after a day",
   "",
   "YOUR THINGS",
-  "  inventory          (i) what you carry",
+  "  inventory          (i) your pack, lockbox or vault: 'inv pack', 'inv all'",
   "  get / drop <item>",
   "  equip / remove <item>",
   "  eat <food>",

@@ -25,6 +25,7 @@ import * as jobs from "./jobs";
 import * as invites from "./invites";
 import * as gate from "./gate";
 import * as trade from "./trade";
+import { cmdInventory } from "./verbs";
 
 export type OwnedPlace = "equipped" | "pack" | "lockbox" | "vault" | "shelf";
 export type Place = OwnedPlace | "ground" | "recipe" | "stock"; // stock: the keeper's shelf
@@ -302,10 +303,11 @@ async function choices(z: ZoneDO, s: Session, found: Candidate[], verb: string):
 
 /** Read the one thing found, or ask which. */
 export async function answer(z: ZoneDO, s: Session, found: Candidate[], as?: string): Promise<void> {
-  if (found.length === 1) { s.lookPick = undefined; return z.send(s, await read(z, s, found[0]), as); }
+  if (found.length === 1) { s.lookPick = undefined; s.invAsked = false; return z.send(s, await read(z, s, found[0]), as); }
   await ask(z, s, found, "look", as);
 }
 async function ask(z: ZoneDO, s: Session, found: Candidate[], verb: string, as?: string): Promise<void> {
+  s.invAsked = false;
   s.lookPick = { room: s.roomId, from: found.slice(0, LIST_MAX), at: Date.now() };
   z.send(s, await choices(z, s, found, verb), as);
 }
@@ -378,6 +380,7 @@ const NOT_IN: Record<Place, string> = {
  *  'look vault mace'. True when this was one of them and it has been answered. */
 export async function directed(z: ZoneDO, s: Session, arg: string, as?: string): Promise<boolean> {
   const a = arg.trim().toLowerCase();
+  if (/^\d{1,3}$/.test(a) && s.invAsked) { await cmdInventory(z, s, a); return true; } // off inv's own list
   if (/^\d{1,3}$/.test(a) && s.lookPick) {
     const c = s.lookPick.from[Number(a) - 1];
     if (!c) { z.send(s, `There are ${s.lookPick.from.length} to choose from.`, as); return true; }

@@ -330,8 +330,10 @@ export const GUIDE_PAGE = `<!doctype html>
 
   <h3>Your things</h3>
   <dl>
-    <dt><code>inventory</code> (i)</dt>
-    <dd>What you carry. The pack holds 20.</dd>
+    <dt><code>inventory</code> (i, inv)</dt>
+    <dd>Asks which you want to see: everything, your pack, your lockbox, or your vault
+    at a gate. <code>inv pack</code> or <code>inv 2</code> opens it straight away, and
+    so does <code>look pack</code>. The pack holds 20.</dd>
     <dt><code>get &lt;item&gt;</code> (take) / <code>drop &lt;item&gt;</code></dt>
     <dd>Pick up and put down. Past a few loose pieces of gear the pack rides loud, so
     dropping is also how you get quiet mid-chase. A sealed thing set down loses its

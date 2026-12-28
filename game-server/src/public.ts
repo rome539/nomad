@@ -528,8 +528,8 @@ export const PAGE = `<!doctype html>
   #bench .bitem .nm .cond { color: var(--dim); font-style: italic; }
   #bench .bitem .nm .stat { color: var(--bone); }
   #bench .bitem .nm .tag { font-size: 12.5px; }
-  #bench .bitem .nm .worn { color: var(--heal); }
   #bench .bitem .acts { display: flex; flex-wrap: wrap; gap: 4px; }
+  #bench .mendcost { color: var(--dim); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
   #bench .bitem button {
     background: transparent; border: 1px solid var(--border); border-radius: 4px;
     color: var(--bone); font: inherit; font-size: 11px; padding: 2px 8px; cursor: pointer;
@@ -1367,6 +1367,12 @@ export const PAGE = `<!doctype html>
   /* Drawn from the light map loaded with the picture, so it lands with it (see put). */
   #snowlight > canvas { display: none; position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
   #snowlight.drawn > canvas { display: block; }
+  /* A TORCH IN A ROOM ITS OWN LAMPS LIGHT (2026-12-28): the torch picture's own light, in its
+     own colour, wherever it is the brighter. Added to the lamps' it came out whitish. */
+  #handlight { display: none; position: fixed; left: 0; right: 0; top: 0; bottom: var(--botth); z-index: 0; pointer-events: none; mix-blend-mode: lighten; }
+  #handlight > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  body[data-view="image"] #handlight.on { display: block; animation: snowflick 2.6s ease-in-out infinite alternate; }
+  @media (prefers-reduced-motion: reduce) { body[data-view="image"] #handlight.on { animation: none; } }
   /* THE GATE LANTERNS BURN AS BRIGHT WITHOUT YOUR TORCH (rome, 2026-10-28). Round
      the painted lanterns only (the gradients on the outer box), the torch plate
      through its light map (the inner one). */
@@ -2444,11 +2450,11 @@ export const PAGE = `<!doctype html>
 :is(#bench,#trade,#forge,#swap) .mud-row.chosen{background:#ffffff08;box-shadow:inset 2px 0 var(--gold)}
 .mud-row .gtag{display:block;white-space:normal;overflow-wrap:anywhere}
 .mud-seal{display:inline-block;width:9px;height:9px;box-sizing:border-box;border:1px solid var(--gold);border-radius:50%;background:radial-gradient(circle,var(--gold) 0 1.5px,transparent 2px);vertical-align:middle}
-.mud-qty,.mud-state{color:var(--dim);font-size:10px;font-variant-numeric:tabular-nums}.mud-qty,.mud-state{text-align:right}.mud-state.equipped{color:var(--heal)}.mud-state.wear-mid{color:var(--wear)}.mud-state.wear-bad{color:var(--blood)}
+.mud-qty,.mud-state{color:var(--dim);font-size:10px;font-variant-numeric:tabular-nums}.mud-qty,.mud-state{text-align:right}.mud-state.wear-mid{color:var(--wear)}.mud-state.wear-bad{color:var(--blood)}
 :is(#bench,#trade,#forge,#swap) .mud-row.list-filtered{display:none!important}.mud-search{display:none!important}
 .mud-reader{border-top:1px solid var(--border);padding:12px 0;flex:0 0 auto;max-height:42%;overflow-y:auto;font:12px/1.5 ui-monospace,monospace;color:var(--dim)}
 .mud-reader>.bitem,.mud-reader>.trow{display:block!important;padding:0!important;border:0!important}.mud-reader .nm{font-size:12px;color:var(--cream)}.mud-reader .nm .tag,.mud-reader .nm .stat{font-size:11px;color:var(--bone)}
-.mud-reader .nm .cond{color:var(--dim)}.mud-reader .nm .worn{color:var(--heal)}
+.mud-reader .nm .cond{color:var(--dim)}
 .mud-reader .acts,.mud-reader .risks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:0;border:0}
 .mud-reader button{background:none;border:1px solid var(--border);border-radius:3px;padding:6px 10px;min-height:32px;color:var(--bone);font:12px ui-monospace,monospace;cursor:pointer}
 .mud-reader button:hover{border-color:var(--gold);color:var(--gold)}.mud-reader button.arm{color:var(--blood);border-color:var(--blood)}.mud-reader button:disabled{opacity:.4;cursor:default}
@@ -2780,6 +2786,7 @@ body[data-modal-layout="classic"] #bench .bitem .risks{padding-top:10px;margin-t
   <div id="sky" aria-hidden="true"></div>
   <div id="scene" aria-hidden="true"></div>
   <div id="snowlight" aria-hidden="true"><canvas></canvas></div>
+  <div id="handlight" aria-hidden="true"><canvas></canvas></div>
   <div id="lamplight" aria-hidden="true"><i></i></div>
   <canvas id="scene-fx" aria-hidden="true"></canvas>
   <canvas id="scene-sparks" aria-hidden="true"></canvas>
@@ -7014,6 +7021,7 @@ function isSpeech(t) {
     if (/^(get|take|grab|pick)\\s+(up\\s+)?(the\\s+|a\\s+|my\\s+)?((first|second|third|fourth|fifth|sixth)\\s+|\\d+(st|nd|rd|th)?[. ]\\s*)?(stone\\s+)?(carving|hare|crow|rat|deer|hyena|goat|owl|hound|hand|face|crown|figure|tower|drake)(\\s+\\d+)?\\s*$/i.test(t.trim())) return false; // your own carving, taken up again
     if (!GATEHOUSE_CMDS[w]) return true;                       // unknown word = speech
     if (w === "carve" && /^carve\\s+(the\\s+|a\\s+)?(loose\\s+)?(rock|stone)\\s*$/i.test(t.trim())) return false; // the carving, not the wall
+    if (/^(inventory|inv|i|bag|items)\\s+(in\\s+|inside\\s+)?(my\\s+|the\\s+)?([1-4]|all|everything|pack|bag|lock ?box|box|vault|deep keep|shelf)$/i.test(t.trim())) return false; // which keeping to open
     if (GATEHOUSE_NOARG_CMDS[w] && /\\s/.test(t.trim())) return true; // "i am trying" = speech, bare "i" = command
   }
   return false;
@@ -7514,7 +7522,7 @@ document.addEventListener("visibilitychange", function () { if (!document.hidden
 var prevChipCmds = [];
 // The one chip that isn't a command: tapping 'inventory' opens the keeping
 // modal (pack + lockbox, plus the vault & seal at a gate) instead of sending
-// text - typing 'inventory' still prints the plain list. Must match BENCH_CHIP
+// text - typing 'inventory' asks which list to print. Must match BENCH_CHIP
 // / TRADE_CHIP in zone.ts.
 var BENCH_CHIP = "inventory";
 // The journal chip opens the book as its modal; typed 'journal' reads it as text.
@@ -8007,9 +8015,7 @@ function benchItemNode(it, place) {
       nm.appendChild(s);
     });
   }
-  // "in hand" / "on you", never "worn" - that word belongs to condition, and
-  // "a leather cap - worn - worn" was telling the player nothing twice.
-  if (it.equipped) { var eq = document.createElement("span"); eq.className = "worn"; eq.textContent = " \\u2014 " + (it.slot === "weapon" || it.slot === "shield" ? "in hand" : "on you"); nm.appendChild(eq); }
+  // What you have on sits under EQUIPPED, so its row does not say it again.
   if (it.sealed) { var sp = document.createElement("span"); sp.className = "seal"; sp.textContent = " \\u2014 sealed #" + it.serial; nm.appendChild(sp); }
   // Gear shows its wear whether sealed or not (sealed just wears slower) - comma after the seal, em-dash on its own.
   if (it.condWord) { var cw = document.createElement("span"); cw.className = "cond"; cw.textContent = (it.sealed ? ", " : " \\u2014 ") + it.condWord; nm.appendChild(cw); }
@@ -8154,6 +8160,8 @@ function benchItemNode(it, place) {
   if (place === "pack" && !it.equipped) armBtn("drop", "drop", "drop", true);
   var risks = document.createElement("div"); risks.className = "risks";
   Array.from(acts.querySelectorAll(".burn, .scrap, .drop")).forEach(function (b) { risks.appendChild(b); });
+  // What a repair takes, in words of its own: the button stays one word.
+  if (it.mend) { var mc = document.createElement("div"); mc.className = "mendcost"; mc.textContent = "Repair: " + it.mend; wrap.appendChild(mc); }
   wrap.appendChild(acts);
   wrap.appendChild(risks);
   return wrap;
@@ -9281,13 +9289,12 @@ function mudRow(type,it,place,source){
  // where a stack has its count. The mint number is in the reading below.
  if(type==='bench'&&it.sealed){var seal=document.createElement('span');seal.className='mud-seal';seal.title='Sealed, mint #'+it.serial;seal.setAttribute('aria-hidden','true');qty.appendChild(seal)}
  // THE CONDITION ON THE ROW (rome, 2026-10-29): gear says how it is wearing
- // without being opened - "worn, equipped", "battered". The wear only, never
+ // without being opened - "worn", "battered". The wear only, never
  // "sealed" (rome, 2026-10-31): "sealed, nearly broken" wrapped to three lines
  // in the vault and ran over the row below. In the lockbox and the vault gear
  // says "sound" too, as the typed list does, and a lantern its fat and its wear.
  var cond=it.condWord&&(it.condWord!=='sound'||(type==='bench'&&place!=='pack'))?it.condWord:'';
- var state=document.createElement('span');state.className='mud-state';state.textContent=type==='bench'?(it.equipped?(cond?cond+', ':'')+'equipped':it.well?it.well+(cond?', '+cond:'')+(it.lit?', lit':''):it.lit?'lit':cond):type==='trade'?(place==='goods'?goodsWorthText(it):it.cost==null?'':String(it.cost)):place==='recipe'?[it.scrap?it.scrap+' iron':'',it.stuff?it.stuff.qty+' '+it.stuff.name:'',it.material?it.material.qty+' '+it.material.name:''].filter(Boolean).join(' + '):it.cond;
- if(it.equipped)state.classList.add('equipped');
+ var state=document.createElement('span');state.className='mud-state';state.textContent=type==='bench'?(it.well?it.well+(cond?', '+cond:'')+(it.lit?', lit':''):it.lit?'lit':cond):type==='trade'?(place==='goods'?goodsWorthText(it):it.cost==null?'':String(it.cost)):place==='recipe'?[it.scrap?it.scrap+' iron':'',it.stuff?it.stuff.qty+' '+it.stuff.name:'',it.material?it.material.qty+' '+it.material.name:''].filter(Boolean).join(' + '):it.cond;
  if(type==='bench'&&COND_CLS[cond])state.classList.add(COND_CLS[cond]);
  var search=document.createElement('span');search.className='tags mud-search';search.textContent=source.querySelector('.nm').textContent+' '+(it.stat||'');
  row.append(name,qty,state,search);var record={row:row,source:source,key:place+':'+String(it.row??it.id)+(typeof it.w==='number'?'|'+it.w:'')};mudRecords[type].push(record);
@@ -12041,7 +12048,7 @@ var FOG_V  = "59";        // /room-fog/ fog masks by distance (scripts/plate-fog
 var FX_V   = "99";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
 // Keep cached assets outside this redraw. The indexes also list new names.
 // Rooms redrawn since BG_V last moved: only their pictures and maps are fetched again.
-function sceneRevision(s) { return s.indexOf("goodleave-chair-") >= 0 ? "-2" : s.indexOf("unthank-churchyard-") >= 0 || /goodleave-(gate|house|market|church|bell|loft|lock-up|deck)-/.test(s) ? "-1" : ""; }
+function sceneRevision(s) { return s.indexOf("goodleave-loft-") >= 0 ? "-4" : s.indexOf("goodleave-chair-") >= 0 || /goodleave-(gate|house)-lit-/.test(s) ? "-2" : s.indexOf("unthank-churchyard-") >= 0 || /goodleave-(gate|house|market|church|bell|lock-up|deck|street-lit|street-night-torch)([-.]|$)/.test(s) ? "-1" : ""; }
 function mobRevision(id) { return id === "straw-man" || id === "the-alderman" ? "-1" : ""; }
 var BUILD = "__BUILD__";        // stamped at serve time; compared against the world's
 
@@ -14271,6 +14278,7 @@ var sceneEl = document.getElementById("scene");
 var skyEl = document.getElementById("sky");
 var fogVeilEl = document.getElementById("fogveil");
 var snowLightEl = document.getElementById("snowlight");
+var handLightEl = document.getElementById("handlight");
 var lampLightEl = document.getElementById("lamplight");
 // THE GATE LANTERNS BURN AS BRIGHT WITHOUT YOUR TORCH (rome, 2026-10-28: at a
 // gate at night - plain, rain at any hour, the moons, the eclipse - lighting a
@@ -14287,7 +14295,7 @@ var fogMasks = null;
 // The fog's colour at each hour - the veil's, and what a creature in it is mixed toward.
 var FOG_RGB = { day: [196, 200, 204], dawn: [104, 108, 116], dusk: [52, 64, 82], night: [40, 56, 74] };
 try {
-  fetch("/room-fog/fog.json?v=" + FOG_V + "-2").then(function (r) { return r.ok ? r.json() : []; })
+  fetch("/room-fog/fog.json?v=" + FOG_V + "-3").then(function (r) { return r.ok ? r.json() : []; })
     .then(function (list) {
       var m = {}; (list || []).forEach(function (n) { m[n] = 1; }); fogMasks = m;
       // A ROOM PAINTED BEFORE THIS ARRIVED HAD NO LIGHT MAPS (rome, 2026-10-28:
@@ -15288,6 +15296,7 @@ var lastEcl = 0;      // the eclipse is on (the server says so, roof or no roof)
 // paintScene with nothing at all when the player turns pictures on, and the
 // scene has to come back the way it was rather than as an unlit night.
 var lastTorch = false;
+var lastHand = false; // a torch or a fire there besides the room's own lamps (a held part of Goodleave: torch 2)
 // WHAT IS ACTUALLY ON SCREEN, and which request owns it. scenePainted is the
 // plate the player can see right now (not the one most recently asked for);
 // sceneSeq is bumped by every request so a slow one can tell it has been
@@ -15783,7 +15792,7 @@ function readySceneImage(url, done, main, once) {
     if (ok) {
       entry.ready = true;
       if (!entry.once) cache.set(url, entry);
-      while (cache.size > 8) cache.delete(cache.keys().next().value);
+      while (cache.size > (readySceneImage.most || 8)) cache.delete(cache.keys().next().value);
     }
     var listeners = entry.wait; entry.wait = [];
     listeners.forEach(function (fn) { fn(ok, ok ? img : null, dropped); });
@@ -15926,7 +15935,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   if (red !== undefined && red !== null) lastRed = red ? 1 : 0;
   // A bare truth test would not do: the whole point is that going dark is a
   // change too, and a falsy-but-present 0 has to be able to put the light out.
-  if (torch !== undefined && torch !== null) lastTorch = !!torch;
+  if (torch !== undefined && torch !== null) { lastTorch = !!torch; lastHand = torch === 2; }
   if (roll !== undefined && roll !== null) skyRoll = roll;
   if (terrain !== undefined && terrain !== null) lastTerrain = terrain;
   if (!sceneEl || viewMode !== "image") { focusSceneImage(""); setWeather(""); if (typeof sceneFx !== "undefined") sceneFx.stop(); return; }
@@ -16323,7 +16332,8 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // its night plate's ground and takes that mask.
   var fogName = veil && scene ? scene.slice(9, -5).replace("-night-torch", "-night").replace("-lit-", "-") : "";
   var fogMask = fogName && typeof fogMasks !== "undefined" && fogMasks && fogMasks[fogName] ? "/room-fog/" + fogName + ".webp?v=" + FOG_V + plateRevision : "";
-  fxSnowGlint = !!(lastTorch && !lampGround && wxKind === "snow" && wxHour === "night" && !roofedWx && !lastCovered && scene && scene.slice(-10) === "-snow.webp");
+  var noHand = !!(lampGround && !lastHand);
+  fxSnowGlintNext = !!(lastTorch && !noHand && wxKind === "snow" && wxHour === "night" && !roofedWx && !lastCovered && scene && scene.slice(-10) === "-snow.webp");
   // A TORCH IN THE SNOW after dark, out under the sky: the snow plate's light map.
   // ...and the town's own torches light the snow round them before you light yours
   // (rome, 2026-12-25): the same light, through the map of what they alone reach.
@@ -16336,6 +16346,14 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // its light falls the torch plate itself is shown, the dawn ground elsewhere.
   var snowPlate = snowName && dawnTorch ? dawnTorchSrc + "?v=" + BG_V + plateRevision : "";
   var snowLight = snowName && typeof fogMasks !== "undefined" && fogMasks && fogMasks[snowName] ? "/room-fog/" + snowName + ".webp?v=" + FOG_V + plateRevision : "";
+  // A TORCH BROUGHT INTO A ROOM ITS OWN LAMPS LIGHT (2026-12-28): the ground's own torch
+  // picture is laid on the lit one, through the map of its light. On the snow, which has
+  // no torch picture, the two maps are laid together.
+  var handOf = lampGround && lastHand && (lit || snowName) ? lampGround.slice(0, -4) : "";
+  if (handOf && !(typeof fogMasks !== "undefined" && fogMasks && fogMasks[handOf + "-snowlight"])) handOf = "";
+  var handRev = handOf ? sceneRevision(handOf + "-night-torch") : "";
+  var handMap = handOf ? "/room-fog/" + handOf + "-snowlight.webp?v=" + FOG_V + handRev : "";
+  var handSrc = handOf && (lit || dawnTorch) ? "/room-bg/" + handOf + "-night-torch.webp?v=" + BG_V + handRev : "";
   // ...and a gate's lantern, the same everywhere it is dark enough to see it
   // (rome, 2026-10-28): after dark, in the snow, in the rain at any hour, and at
   // dawn - always the torch plate's own lantern, and never changed by your torch.
@@ -16484,6 +16502,14 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
           slX.drawImage(slBase, 0, 0, slW, slH);
           slX.globalCompositeOperation = "destination-in";
           slX.drawImage(snowMaskImg, 0, 0, slW, slH);
+          if (handMaskImg && !handSrc) { // the torch's own light on the snow, with the lamps'
+            slX.globalCompositeOperation = "source-over";
+            slX.clearRect(0, 0, slW, slH);
+            slX.drawImage(snowMaskImg, 0, 0, slW, slH);
+            slX.drawImage(handMaskImg, 0, 0, slW, slH);
+            slX.globalCompositeOperation = "source-in";
+            slX.drawImage(slBase, 0, 0, slW, slH);
+          }
           slX.globalCompositeOperation = "source-over";
           slDrawn = true;
         }
@@ -16495,6 +16521,21 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
         // torch's light never reaches the lantern.)
         snowLightEl.style.webkitMaskImage = snowLightEl.style.maskImage = snowLight && !slDrawn ? "url(" + snowLight + ")" : "";
       }
+    }
+    if (typeof handLightEl !== "undefined" && handLightEl) {
+      var hdCv = handLightEl.firstChild, hdX = handSrc && handMaskImg && handImg && hdCv.getContext ? hdCv.getContext("2d") : null;
+      var hdKey = hdX ? handSrc + " " + handMap : "", hdNew = hdKey !== (handLightEl.drawnFor || ""); // drawn once, not at every paint
+      handLightEl.drawnFor = hdKey;
+      if (hdNew) {
+        hdCv.width = hdX ? handImg.naturalWidth : 1; // cleared, and nothing kept while there is no torch
+        hdCv.height = hdX ? handImg.naturalHeight : 1;
+      }
+      if (hdX && hdNew) {
+        hdX.drawImage(handImg, 0, 0);
+        hdX.globalCompositeOperation = "destination-in";
+        hdX.drawImage(handMaskImg, 0, 0, hdCv.width, hdCv.height);
+      }
+      handLightEl.className = hdX ? "on" : "";
     }
     if (typeof lampLightEl !== "undefined" && lampLightEl) {
       var lampIn = lampLightEl.firstChild;
@@ -16525,6 +16566,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
       if (fogVeilEl.dataset) fogVeilEl.dataset.mask = drawn ? fogMask : "";
     }
     setWeather(precipitation);
+    fxNoHand = noHand; fxSnowGlint = fxSnowGlintNext; // the torch's sway and shadows go up with the picture, or the old room lost its shadows while this one loaded (2026-12-28)
     FX_FLOOD = FX_FLOOD_NEXT; // the water goes up with the picture it stands in
     var fxOn = typeof sceneFx !== "undefined" && sceneFx.paint(scene, tint, preparedFx, cloud);
     if (cloudTint && !fxOn) sceneEl.className = "t-" + cloudTint;
@@ -16549,7 +16591,11 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
     if (--waiting === 0 && sceneOk) put();
   }
   // The decoded picture and light map, kept to draw the torch on the snow from in put().
-  var sceneImg = null, snowMaskImg = null, snowPlateImg = null;
+  var sceneImg = null, snowMaskImg = null, snowPlateImg = null, handMaskImg = null, handImg = null;
+  if (handMap) waiting += 2;
+  // The torch picture and its map are two more to keep, or the blood moon on the lit roof let
+  // go of its own ground and fetched it again at every paint (2026-12-28).
+  readySceneImage.most = handMap ? 11 : 8;
   // Each is marked with the paint it is for, so one painted over is let go of.
   var forThis = function (fn) { fn.turn = mine; return fn; };
   forThis(loaded);
@@ -16564,6 +16610,10 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
     loaded(ok);
   }));
   readySceneImage(snowLight, keep(function (i) { snowMaskImg = i; }));
+  if (handMap) {
+    readySceneImage(handMap, keep(function (i) { handMaskImg = i; }));
+    readySceneImage(handSrc, keep(function (i) { handImg = i; }));
+  }
   readySceneImage(lampMap, loaded);
   readySceneImage(lampSrc, loaded);
   readySceneImage(snowLight ? snowPlate : "", keep(function (i) { snowPlateImg = i; }));
@@ -16680,12 +16730,14 @@ var FLOOD_DEPTHS = [0, .4, .6, .8]; // the server's depth 0-3 as a water level
 // YOUR TORCH ON A SNOWY NIGHT (rome, 2026-10-30): the snow plate's floor glints
 // in it. Set where the scene is painted, on the same terms as the snow's torch
 // light map, but at night only.
+var fxNoHand = false;   // the room's own lamps, and no torch there to sway or throw a shadow
 var fxSnowGlint = false;
+var fxSnowGlintNext = false; // ...of the room being painted, taken up when its picture goes up
 // ...AND ALL OF YOUR TORCH'S LIGHT, NOT ONLY THE GLINT (rome, 2026-10-30: the
 // creatures threw no shadow on a snowy night with a torch). A snow plate under
 // your torch is lit the way a torch plate is: the pool sways, the floor glints,
 // and what stands in front of you throws its shadow.
-function fxHandLit(e) { return !!e && (!!e.hand || (!!e.snow && fxSnowGlint)); }
+function fxHandLit(e) { return !!e && ((!!e.hand && !fxNoHand) || (!!e.snow && fxSnowGlint)); }
 // HOW MANY CREATURE STRIPS STAY ON THE GRAPHICS CARD (2026-10-27). Every strip a
 // lit room ever showed used to stay uploaded for the life of the tab, never
 // deleted: walk the world for an evening and it held most of the bestiary,
@@ -17019,7 +17071,7 @@ function fxPrepare(scene, tint, done, lamps) {
     var now = Date.now();
     if (!fxPrepare.index && now >= (fxPrepare.retryAt || 0)) {
       fxIndexAsked = true;
-      fxPrepare.index = fetch("/room-fx/fx.json?v=" + FX_V + "-2")
+      fxPrepare.index = fetch("/room-fx/fx.json?v=" + FX_V + "-6")
         .then(function (r) { if (!r.ok) throw new Error("fx " + r.status); return r.json(); })
         .then(function (j) { fxIndex = j || {}; fxPrepare.backoff = 0; return true; })
         .catch(function () {
@@ -17056,7 +17108,7 @@ function fxPrepare(scene, tint, done, lamps) {
     entry = { t: litBy.t, snow: own && own.snow };
   } else lamps = "";
   if (!entry) { done(null); return; }
-  if (entry.snow && !entry.t && !fxSnowGlint && !FX_FLOOD_NEXT) { done(null); return; } // nothing to show on it right now
+  if (entry.snow && !entry.t && !fxSnowGlintNext && !FX_FLOOD_NEXT) { done(null); return; } // nothing to show on it right now
   var plateRevision = sceneRevision(name);
   var key = name + (lamps ? " lamps" : ""), shown = lamps ? "/room-bg/" + lamps + "-night-torch.webp?v=" + BG_V + plateRevision : scene + "?v=" + BG_V + plateRevision;
   var cache = fxPrepare.cache || (fxPrepare.cache = new Map());
@@ -20875,14 +20927,14 @@ var GUIDE_LESSONS = [
     "and it stays where it fell \\u2014 unless something hungrier finds it",
     "first. 'equip' arms you; 'eat' when food is food. Nothing mends",
     "itself down here: the gate's bench and forge repair what's worn.",
-    "\\u2192 type 'inventory' to see your pack, lockbox, and vault.",
+    "\\u2192 type 'inventory all' to see your pack and your lockbox.",
   ] },
   // the pack in the game's own layout (verbs.ts keepingLines)
   { re: /^inventory(\\s|$)/, shows: [{ text: [
     "You carry (4/20):",
     "  EQUIPPED",
-    "    a quarterstaff [common] (+1 dmg, 2 kg) \\u2014 weapon, wielded, sound",
-    "    a padded jerkin [common] (1 armor, 3 kg) \\u2014 armor, worn, sound",
+    "    a quarterstaff [common] (+1 dmg, 2 kg) \\u2014 weapon, sound",
+    "    a padded jerkin [common] (1 armor, 3 kg) \\u2014 armor, sound",
     "  IN THE PACK",
     "    a pitch-soaked torch [common]",
     "  FOOD",

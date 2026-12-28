@@ -3030,7 +3030,7 @@ export class ZoneDO implements DurableObject {
       case "stand": if (cmd.arg && cave.pryRing(this, session, cmd.arg, Date.now())) return; return dice.cmdStand(this, session); // stand on a ring stone (cave.ts)
       case "buy": if (await trades.buys(this, session, cmd.arg)) return; return gate.cmdBuy(this, session, cmd.arg);
       case "offer": if (await tollmen.pay(this, session) || await works.haul(this, session, cmd.arg) || await trades.offer(this, session, cmd.arg)) return; return gate.cmdOffer(this, session, cmd.arg);
-      case "inventory": return verbs.cmdInventory(this, session);
+      case "inventory": return verbs.cmdInventory(this, session, cmd.arg);
       case "who": return verbs.cmdWho(this, session);
       case "census": return verbs.cmdCensus(this, session);
       case "beasts": return verbs.cmdBeasts(this, session, cmd.arg);
@@ -3271,8 +3271,14 @@ export class ZoneDO implements DurableObject {
   }
 
   /** The picture's `torch`: 1 when the plate is drawn lit (sendStatus, and the tick's re-send). */
+  // In a held part of Goodleave it is 1 by the lamps alone, and 2 with a flame there besides (2026-12-28).
   public pictureLit(session: Session): number {
-    return (this.carriesLight(session) || den.hearthWarm(this, session) || campfire.warmsYou(this, session) || this.nightLitPicture(session) || this.indoorLitPicture(session) || cave.lampLights(this, session.roomId) || lamps.lit(this, session.roomId)) ? 1 : 0; // ...and a held part of Goodleave
+    return (this.carriesLight(session) || den.hearthWarm(this, session) || campfire.warmsYou(this, session) || this.nightLitPicture(session) || this.indoorLitPicture(session) || cave.lampLights(this, session.roomId) || lamps.lit(this, session.roomId)) ? lamps.lit(this, session.roomId) && this.flameBy(session) ? 2 : 1 : 0;
+  }
+
+  /** A torch or a fire by you, whoever's it is: not a lamp that belongs to the place. */
+  private flameBy(session: Session): boolean {
+    return this.carriesLight(session) || campfire.warmsYou(this, session) || this.roomLit(session.roomId) || this.roomHasBearer(session.roomId, session);
   }
 
   // Is anyone else standing here with a light in hand? Split out because the

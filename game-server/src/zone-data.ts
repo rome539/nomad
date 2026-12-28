@@ -698,7 +698,7 @@ export const SOUP_WARM_MS = 30 * 60_000;
 // A sentinel chip: the client intercepts it and opens the keeping modal
 // (pack + lockbox, plus vault & seal at a gate) instead of sending it as a
 // command (see renderChips). It rides on the 'inventory' chip — tapping opens
-// the modal, while TYPING 'inventory' still prints the plain text list.
+// the modal, while TYPING 'inventory' asks which list to print.
 export const BENCH_CHIP = "inventory";
 // The same sentinel for a den's shelf: tapping 'stow' opens that keeping modal
 // with the shelf as a fourth column; typing 'stow <item>' still moves one thing

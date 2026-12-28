@@ -360,6 +360,19 @@ try {
   await page.evaluate(()=>{modalLayout='classic';syncModalLayout();renderForge(modalStates.forge)});
   assert.match(await page.$eval('#fread .bitem .nm',e=>e.textContent),/a chitin harness · armor/,'and classic');
   await page.setViewport({width:1280,height:800});await page.evaluate(()=>closeForge());
+  // what a repair takes is a line of its own, and the button stays one word (2026-12-28)
+  for(const layout of ['compact','classic'])for(const width of [390,1280]){
+    await page.setViewport({width,height:800});
+    const r=await page.evaluate(({b,layout})=>{closeForge();closeTrade();closeBench();modalLayout=layout;syncModalLayout();
+      renderBench({...b,atGate:true,inGatehouse:true,loadouts:[],pack:[{...b.pack[0],rows:['m'],row:'m',mend:'12 handfuls of scrap iron (enough for part of it: 10 handfuls of scrap iron)'}]});
+      if(layout==='compact')document.querySelector('#bpack .mud-row').click();
+      const root=document.querySelector(layout==='compact'?'#bench .mud-reader':'#bpack .bitem'),line=root.querySelector('.mendcost'),btns=[...root.querySelectorAll('.acts button')],rep=btns.find(x=>x.textContent==='repair');
+      const l=line.getBoundingClientRect(),before=rep.getBoundingClientRect().width;rep.click();const box=root.getBoundingClientRect();
+      return {text:line.textContent,armed:rep.textContent,wide:rep.getBoundingClientRect().width,before,inside:l.left>=box.left-1&&l.right<=box.right+1&&btns.every(x=>x.getBoundingClientRect().right<=box.right+1),clear:btns.every(x=>x.getBoundingClientRect().top>=l.bottom-1)}},{b:bench,layout});
+    assert.match(r.text,/^Repair: 12 handfuls/);assert.equal(r.armed,'repair \u2014 sure?');assert.ok(r.inside&&r.clear&&r.wide<170,layout+' '+width+' '+JSON.stringify(r));
+    if(process.env.SHOT)await page.screenshot({path:process.env.SHOT+layout+width+'.png'});
+  }
+  await page.evaluate(()=>closeBench());
   // the kind, the rarity in words and the seal, in all three windows and both layouts
   {
     const g={row:'s1',id:'s1',itemId:'m',name:'a horn-plated cap of the long northern watch',slot:'helm',rarity:'rare',stat:'2 armor',cond:20,condWord:'nearly broken',sealed:true,serial:857,cost:9,scrap:1,description:'A cap.'};

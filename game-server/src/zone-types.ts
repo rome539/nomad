@@ -51,6 +51,7 @@ export interface Session {
   forging?: boolean; // which away it is: true = the gatehouse forge (modal or typed)
   bountying?: boolean; // which away it is: true = the keeper's bounty board (modal or typed)
   lookPick?: import("./inspect").LookPick; // the things the last look could have meant, for 'look 2'
+  invAsked?: boolean; // the last 'Which one?' was inv's, so 'look 2' is the second of those
   sorting?: boolean; // which away it is: true = a typed 'inventory' keeping-sort
   stepText?: boolean; // stepped out via a TYPED barter/forge/inventory (text, no modal)
   habitAt: number;      // last time the body performed one of its own tells; a Session field and not a DO map, like lastAmbientAt, so it dies with the wanderer instead of outliving every session that ever connected

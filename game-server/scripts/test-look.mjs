@@ -828,6 +828,16 @@ try {
       assert.ok(!gone('c2') && cond('c2') === 100 && gone('c3'), 'the saved one is mended out of the other'); assert.equal(sheet.at(-1).sfx, 'forge', 'and heard, in the vault');
       await wipe(); put('c1', C.id, { cond: 40 }); put('c2', C.id, { cond: 5 }); await load(); await gate.sendBench(z, me);
       assert.match(sheet.at(-1).pack.find((r) => r.row === 'c1').spare, /in a loadout/, 'nothing else to use: it says what it is');
+      // the window's line, the bare list and the finished mend all say what it takes (2026-12-28)
+      const stuffs = ['scrap-iron', 'leather-offcuts', 'bone-offcuts', 'split-wood', 'linen-strips'];
+      const say = async (arg) => { const w = me.ws; me.ws = ws; const r = await run(gate.cmdRepair, arg); me.ws = w; return r; };
+      const button = () => sheet.at(-1).pack.find((r) => r.row === 'c1').mend;
+      const bare = button(), price = bare.replace(' (you have not got it)', ''); assert.ok(bare !== price && !/part/.test(price), 'it says you have bare of it: ' + bare);
+      assert.ok((await say('')).includes(': ' + bare), 'the bare list has the same words: ' + price + ' / ' + told.join(' | '));
+      await wipe(); put('c1', C.id, { cond: 40 }); stuffs.forEach((id) => { for (let i = 0; i < 15; i++) put(id + i, id, { in: 'vault' }); }); await load(); await gate.sendBench(z, me);
+      assert.equal(button(), price, 'with plenty, the whole price');
+      assert.ok((await say(cName)).endsWith(`Sound again. (${price} used)`), told.join(' | ')); assert.equal(cond('c1'), 100);
+      await gate.sendBench(z, me); assert.equal(button(), '', 'a sound one has no price');
       me.ws = ws; z.gateServes = was; z.savedLoadouts = sets;
       // out in the world it is the pack or nothing, and never what is on you
       z.inGatehouse.delete(me.pubkey); me.away = false; const room = me.roomId, serves = z.gateServes, wasOut = z.outOfWorld; z.gateServes = () => false; z.outOfWorld = () => false;

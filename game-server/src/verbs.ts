@@ -1004,6 +1004,12 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     const head = Object.keys(own).find((aliases) => aliases.split("|")[0] === want);
     if (head && new RegExp(`\\b${want}\\b`, "i").test(text)) return z.send(session, own[head]!, "lore");
   }
+  // YOUR OWN KEEPINGS BY NAME (2026-12-28): 'look pack', 'look lockbox', and
+  // 'look vault' at a gate lay out what is in them, as 'inv' does. A room with a
+  // thing of that name in its own close looks answers for that instead.
+  const keeping = keepingLooked(arg);
+  if (keeping && (keeping !== "vault" || z.gateServes(session))
+    && (blind || house || !Object.keys(detail.ROOM_FEATURES[session.roomId] ?? {}).some((k) => k.split("|").includes(keeping)))) return cmdInventory(z, session, keeping);
   // THE FLOOR, WHAT IS ON YOU AND THE LOCKBOX TOGETHER (2026-12-08): everything the
   // name could mean, one read out and several asked about (inspect.ts). The floor's
   // dark and flood, and a box shut while something is at you, are kept there.
@@ -1118,6 +1124,7 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     // A region's record reads its newest rows under its own close look (chronicle.ts).
     if (feature) return z.send(session, feature + await chronicle.under(z, session.roomId, feature), "lore");
   }
+  if (keeping === "vault") return cmdInventory(z, session, keeping); // away from a gate: where it is
   // In the dark, "nothing like that here" would be a lie dressed as an answer —
   // you didn't fail to find it, you failed to SEE. Say which.
   z.send(session, blind
@@ -2870,8 +2877,8 @@ export function itemLine(z: ZoneDO, c: CarriedItem, holder?: Session, counts?: M
   let s = `  ${z.gearName(c.itemId, z.displayName(c))}${counts?.get(c.rowId) ?? ""} [${t?.rarity ?? "?"}]${z.heldStat(c)}`; // every trait together, its rolls too
   const tags: string[] = [];
   if (t?.slot && SLOT_WORD[t.slot]) tags.push(SLOT_WORD[t.slot]);   // what it IS, first - the pack window says the same
-  if (c.equipped) tags.push(t?.slot === "weapon" ? "wielded" : "worn");
-  // A shield keeps saying "worn" while a flame burns, because it IS still on
+  // What you have on is always under EQUIPPED, so the line does not say it again.
+  // A shield stays there while a flame burns, because it IS still on
   // your arm — but equippedBlock is returning 0 for it, so the list has to say
   // that too. It was the surface that made the whole thing look broken (rome,
   // 2026-08-03: "how come i light the lantern but i still have my shield equip").
@@ -2966,14 +2973,11 @@ export function keepingLines(z: ZoneDO, items: CarriedItem[], header: string, ho
   return lines;
 }
 
-// Typed 'inventory'. At a gate it steps you out (like opening the keeping
-// modal): safe, wounds closing, and all three keepings — pack, lockbox, deep
-// keep — laid out, with 'stash'/'unstash'/'vault' to move things and 'look'
-// to step back. In the dungeon it's a light glance at the pack, in TEXT, same
-// shape as the gate but without the walk through the door (rome, 2026-07-22:
-// the modal read as inconsistent with the gate's plain listing — 'burn' now
-// works by name anywhere via cmdBurn, so the modal was the only reason left
-// to crouch into it). In a fight, your pack only, no flavor line.
+// Typed 'inventory' asks which keeping you want (2026-12-28): everything, the
+// pack, the lockbox, or the vault where a gate serves you. A number or a name
+// after it opens that one, and 'look vault' opens the same list. In a fight it
+// is the pack, straight away. The chip still opens the window.
+//
 // WHAT YOU ARE WEARING THAT WON'T LAST (rome, 2026-08-22: in the pack, not on
 // the bar). Wear's only signals were two one-shot lines in combat scroll — a
 // tell as the bar crossed 35, another as it crossed 12 — and from that second
@@ -3000,64 +3004,78 @@ function kitWarnLines(z: ZoneDO, session: Session): string[] {
   return out;
 }
 
-export async function cmdInventory(z: ZoneDO, session: Session): Promise<void> {
-  const world = z.world!;
-  // The standing read on the burden law — the pack tells you when it's loud.
-  // WHAT YOU WEIGH (2026-12-04): the load every dodge, step and blow reads,
-  // said in kilos with where they come from.
-  const r1 = (n: number) => Math.round(n * 10) / 10;
-  const carry = `You carry (${z.slotsUsed(session.items)}/${z.packCap(session)}): on you ${r1(z.loadOf(session))} kg (${r1(z.wornWeight(session))} worn, ${r1(z.packWeight(session))} from the pack)`;
-  const loud = z.burdened(session)
-    ? [z.packIsIron(session)
-      ? "The loose iron rides heavy and loud — you won't slip a blow under this load, and moving carries."
-      : "The pack rides heavy and loud — you won't slip a blow under this load, and moving carries."]
-    : [];
-  const kit = kitWarnLines(z, session);
-  const counts = await lore.copyCounts(z, session, session.items);
+export type Keeping = "all" | "pack" | "lockbox" | "vault" | "shelf";
+const KEEPING_WORDS: Record<string, Keeping> = {
+  "1": "all", all: "all", everything: "all",
+  "2": "pack", pack: "pack", bag: "pack",
+  "3": "lockbox", lockbox: "lockbox", "lock box": "lockbox", box: "lockbox",
+  "4": "vault", vault: "vault", "deep keep": "vault", shelf: "shelf",
+};
+/** Which keeping the words after 'inv' name, and nothing for any other words. */
+export const keepingNamed = (arg: string): Keeping | undefined => {
+  const word = arg.trim().toLowerCase().replace(/^(in|inside)\s+/, "").replace(/^(my|the)\s+/, "");
+  return Object.hasOwn(KEEPING_WORDS, word) ? KEEPING_WORDS[word] : undefined;
+};
+/** The same for a look, where 'box', 'bag' and a number are other things. */
+export const keepingLooked = (arg: string): Keeping | undefined =>
+  /(^|\s)(pack|lock ?box|vault|deep keep)$/i.test(arg.trim()) ? keepingNamed(arg) : undefined;
+
+export async function cmdInventory(z: ZoneDO, session: Session, arg = ""): Promise<void> {
+  let which = keepingNamed(arg);
   if (z.inCombat(session)) {
-    return z.send(session, [...keepingLines(z, session.items, carry, session, "pack", counts), ...kit, ...loud].join("\n"));
+    if (which && which !== "all" && which !== "pack") return z.send(session, "Not while something is trying to kill you.");
+    which = "pack";
   }
-  const atGate = world.entryRooms.has(session.roomId);
   // A gate whose gatehouse is shut for works is not a gate for this purpose:
-  // the lockbox and the deep keep are both BEHIND the boarded door, so there is
-  // nothing here to lay out and nowhere safe to lay it. It falls through to the
-  // same crouch over the pack you'd get anywhere else in the world (works.ts).
+  // the deep keep is BEHIND the boarded door (works.ts).
   const boarded = worksBar(z, session);
-  // Out in the world, 'inv' crouches you over the pack a moment — the same
-  // NOT-sanctuary beat the old modal had (still in reach, creatures keep
-  // their target, wounds keep bleeding) — but resolves straight to text
-  // instead of opening a modal. Only the gate's door (below) is safe.
-  if (!atGate || boarded) {
-    // The lockbox rides with you, so the crouch shows it too, as the bench
-    // modal's Lockbox column does anywhere; the deep keep stays at the gates.
-    const [lockbox] = await loadHeld(z, session.pubkey, ["lockbox"]);
-    for (const [row, n] of await lore.copyCounts(z, session, lockbox)) counts.set(row, n);
-    z.roomFeed(session.roomId, `${session.name} crouches to dig through a lockbox.`, session.pubkey, false);
-    return z.send(session, [
-      ...(boarded ? [boarded, ""] : []),
-      ...keepingLines(z, session.items, carry, session, "pack", counts),
-      ...kit,
-      ...loud,
-      ...keepingLines(z, lockbox, `Lockbox (${z.slotsUsed(lockbox, "lockbox")}/${LOCKBOX_CAP}):`, undefined, undefined, counts),
-      "('burn <item>' to destroy it, 'drop <item>' to shed it, 'equip'/'remove' to swap gear.)",
-    ].join("\n"));
+  const atGate = z.world!.entryRooms.has(session.roomId) && !boarded;
+  const shelf = den.shelfNamed(z, session); // your den's, or what the cold or the dead keep: the window's last column
+  const offers: [Keeping, string][] = [["all", "Everything"], ["pack", `Your pack (${z.slotsUsed(session.items)}/${z.packCap(session)})`], ["lockbox", "Your lockbox"]];
+  if (atGate) offers.push(["vault", "Your vault"]);
+  if (shelf) offers.push(["shelf", shelf]);
+  if (/^\d+$/.test(arg.trim())) which = offers[Number(arg) - 1]?.[0] ?? which; // the fourth is the vault at a gate and the shelf at home
+  if (!which) {
+    session.invAsked = true; session.lookPick = undefined; // a number now means this list, never an older one
+    return z.send(session, ["Which one?", ...offers.map(([, name], i) => `  ${i + 1}. ${name}`), "('inv 2' or 'inv pack' opens the pack.)"].join("\n"));
   }
-  const [lockbox, vault] = await loadHeld(z, session.pubkey, ["lockbox", "vault"]);
-  for (const [row, n] of await lore.copyCounts(z, session, lockbox, vault)) counts.set(row, n);
-  const out: string[] = [];
-  out.push(...keepingLines(z, session.items, carry, session, "pack", counts));
-  out.push(...kit);
-  out.push(...loud);
-  out.push(...keepingLines(z, lockbox, `Lockbox (${z.slotsUsed(lockbox, "lockbox")}/${LOCKBOX_CAP}):`, undefined, undefined, counts));
-  out.push(...keepingLines(z, vault, `The deep keep (${z.slotsUsed(vault, "vault")}/${VAULT_CAP} sealed):`, undefined, "vault", counts)); // fungibles ride free in the vault
-  // WHERE YOU STAND, AS THE WINDOW DOES (rome, 2026-12-06): at a gate 'inv' lays
-  // out the pack, the lockbox and the deep keep right there, the same as the
-  // inventory window, which never walks you in. Inside, you are already by the fire.
+  if (which === "shelf" && !shelf) return z.send(session, "There is no shelf of yours here.");
+  if (which === "vault" && !atGate) return z.send(session, boarded ?? "The vault's riveted door is set deep in the gatehouse. It is not here.");
+  const packToo = which === "all" || which === "pack";
+  const boxes = (["lockbox", "vault"] as const).filter((p) => which === p || (which === "all" && (p === "lockbox" || atGate)));
+  const held = boxes.length ? await loadHeld(z, session.pubkey, [...boxes]) : [];
+  const mine = shelf && (which === "shelf" || which === "all") ? await den.shelfHere(z, session) ?? await den.keepHere(z, session) : null;
+  const shelved = mine?.held;
+  const counts = await lore.copyCounts(z, session, ...(packToo ? [session.items] : []), ...held, ...(shelved ? [shelved] : []));
+  const out: string[] = boarded && which === "all" ? [boarded, ""] : [];
+  if (packToo) {
+    // WHAT YOU WEIGH (2026-12-04): the load every dodge, step and blow reads,
+    // said in kilos with where they come from.
+    const r1 = (n: number) => Math.round(n * 10) / 10;
+    const carry = `You carry (${z.slotsUsed(session.items)}/${z.packCap(session)}): on you ${r1(z.loadOf(session))} kg (${r1(z.wornWeight(session))} worn, ${r1(z.packWeight(session))} from the pack)`;
+    out.push(...keepingLines(z, session.items, carry, session, "pack", counts), ...kitWarnLines(z, session));
+    // The standing read on the burden law — the pack tells you when it's loud.
+    if (z.burdened(session)) out.push(z.packIsIron(session)
+      ? "The loose iron rides heavy and loud — you won't slip a blow under this load, and moving carries."
+      : "The pack rides heavy and loud — you won't slip a blow under this load, and moving carries.");
+  }
+  boxes.forEach((p, i) => out.push(...p === "lockbox"
+    ? keepingLines(z, held[i], `Lockbox (${z.slotsUsed(held[i], "lockbox")}/${LOCKBOX_CAP}):`, undefined, undefined, counts)
+    : keepingLines(z, held[i], `Vault, the deep keep (${z.slotsUsed(held[i], "vault")}/${VAULT_CAP} sealed):`, undefined, "vault", counts))); // fungibles ride free in the vault
+  if (shelved) {
+    const rest = shelved.filter((c) => !z.isGear(c.itemId)); // gear is unlimited there and the rest is capped, as the window counts it
+    out.push(...keepingLines(z, shelved, `${shelf} (${shelved.length - rest.length} gear, no limit, ${z.slotsUsed(rest, "lockbox")}/${den.denCap(mine && "den" in mine ? mine.den : undefined)} else):`, undefined, undefined, counts));
+  }
+  if (z.inCombat(session)) return z.send(session, out.join("\n"));
+  // Opening a box is seen by the room, as it is from the window; a glance at
+  // your own pack is not. NOT sanctuary: only the gatehouse's door is safe.
   const inside = z.outOfWorld(session);
-  if (!inside) z.roomFeed(session.roomId, `${session.name} crouches by the gate to go through a pack.`, session.pubkey, false);
-  out.push(inside
+  if (boxes.length && !inside) z.roomFeed(session.roomId, atGate ? `${session.name} crouches by the gate to go through a pack.` : `${session.name} crouches to dig through a lockbox.`, session.pubkey, false);
+  // WHERE YOU STAND, AS THE WINDOW DOES (2026-12-06): it never walks you in.
+  if (atGate) out.push(inside
     ? "('stash'/'unstash'/'vault' to move things; 'out' steps you back into the world.)"
     : "('stash'/'unstash'/'vault' to move things.)");
+  else if (packToo) out.push("('burn <item>' to destroy it, 'drop <item>' to shed it, 'equip'/'remove' to swap gear.)");
   z.send(session, out.join("\n"));
 }
 

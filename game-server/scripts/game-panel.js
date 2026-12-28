@@ -458,7 +458,7 @@
           Object.keys(CAVE_ROOM_PLATE[g]).forEach(function (rn) { if (groom === "preview-ground" && CAVE_ROOM_PLATE[g][rn] === v.slice(7)) { gname = g; groom = rn; } });
         });
       }
-      paintScene(BAND_OF[groundAt[v.slice(7)]] || "mountain", h, gname, groom, /-lit$/.test(gname) ? 1 : torch, skyRollN, "", 0, red, undefined, nightFlag, low);
+      paintScene(BAND_OF[groundAt[v.slice(7)]] || "mountain", h, gname, groom, /-lit$/.test(gname) ? torch ? 2 : 1 : torch, skyRollN, "", 0, red, undefined, nightFlag, low);
     }
     fitPicture();
     var dead = nomadSel.value === "dead" && ids.indexOf("nomad") >= 0;

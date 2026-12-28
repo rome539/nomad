@@ -944,7 +944,7 @@ try {
     assert.match(said.at(-1), /None of your maps has 999 rooms on it\. You carry a crude map \(\d+ rooms\), a crude map \(\d+ rooms\)\./);
     const vsrc = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
     assert.match(vsrc, /\$\{z\.gearName\(c\.itemId, z\.displayName\(c\)\)\}\$\{counts\?\.get\(c\.rowId\) \?\? ""\}/, 'the pack list carries it');
-    assert.match(vsrc, /const counts = await lore\.copyCounts\(z, session, session\.items\);/);
+    assert.match(vsrc, /const counts = await lore\.copyCounts\(z, session, \.\.\.\(packToo \? \[session\.items\] : \[\]\), \.\.\.held, /);
     const gsrc = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
     assert.match(gsrc, /name: z\.displayName\(c\) \+ \(counts\.get\(c\.rowId\) \?\? ""\)/, 'and the pack window, the same');
   });
@@ -1057,7 +1057,7 @@ try {
     z.sessions.set('me', me);
     db.prepare("INSERT INTO player_items(id, item_id, pubkey, equipped, container) VALUES ('r1', 'knife', 'me', 1, ''), ('r2', 'pale-pelt', 'me', 0, 'lockbox')").run();
     const said = []; z.send = (_s, t) => said.push(t); z.roomFeed = () => {};
-    await cmdInventory(z, me);
+    await cmdInventory(z, me, 'all');
     const out = said.join('\n');
     assert.match(out, /You carry[\s\S]*a knife/, 'the pack is listed');
     assert.match(out, /Lockbox \(1\/\d+\):\n  a pale pelt/, 'and the lockbox under it, away from a gate');
@@ -1074,11 +1074,72 @@ try {
     z.sessions.set('me', me);
     db.prepare("INSERT INTO player_items(id, item_id, pubkey, equipped, container) VALUES ('r1', 'knife', 'me', 1, ''), ('r2', 'pale-pelt', 'me', 0, 'vault')").run();
     const said = []; z.send = (_s, t) => said.push(t); z.roomFeed = () => {}; z.sendStatus = () => {};
-    await cmdInventory(z, me);
+    await cmdInventory(z, me, 'all');
     const out = said.join('\n');
-    assert.match(out, /The deep keep \(\d+\/\d+ sealed\):[\s\S]*pale pelt/, 'the deep keep is laid out at the gate');
+    assert.match(out, /EQUIPPED\n[^\n]*a knife[^\n]* \u2014 weapon, sound\n/, 'under EQUIPPED a line does not say wielded again (2026-12-28)');
+    assert.match(out, /Vault, the deep keep \(\d+\/\d+ sealed\):[\s\S]*pale pelt/, 'the deep keep is laid out at the gate');
     assert.ok(!me.away && !z.inGatehouse.has('me'), 'and you are still standing at the gate');
     assert.doesNotMatch(out, /push in out of the cold/, 'no walk through the door');
+  });
+  await checkAsync("'inv' asks which, and 'inv vault' and 'look vault' open the vault, by the fire too (2026-12-28)", async () => {
+    const z = new ZoneDO({}, {});
+    const { db, D1 } = sqliteD1(); z.env = { DB: D1 };
+    z.world = new Proxy({ itemTemplates: new Map([['knife', { id: 'knife', name: 'a knife', slot: 'weapon', rarity: 'common' }],
+      ['pale-pelt', { id: 'pale-pelt', name: 'a pale pelt', slot: '', rarity: 'rare' }], ['red-pelt', { id: 'red-pelt', name: 'a red pelt', slot: '', rarity: 'rare' }]]),
+      rooms: new Map([['gate', { id: 'gate', name: 'The Gate', description: '' }], ['moor', { id: 'moor', name: 'The Moor', region: 'road', description: '' }]]), entryRooms: new Set(['gate']), caches: [] },
+      { get: (t, k) => k in t ? t[k] : (typeof k === 'string' ? (t[k] = new Map()) : undefined) });
+    const me = { pubkey: 'me', name: 'Rome', roomId: 'gate', items: [{ rowId: 'r1', itemId: 'knife', serial: null, equipped: true, condition: 100 }] };
+    z.sessions.set('me', me);
+    db.prepare("INSERT INTO player_items(id, item_id, pubkey, equipped, container) VALUES ('r1', 'knife', 'me', 1, ''), ('r2', 'pale-pelt', 'me', 0, 'vault'), ('r3', 'red-pelt', 'me', 0, 'lockbox')").run();
+    let said = [], fed = []; z.send = (_s, t) => said.push(t); z.roomFeed = (_r, t) => fed.push(t); z.sendStatus = () => {}; z.sendGateCtx = () => {};
+    const run = async (f) => { said = []; fed = []; await f(); return said.join('\n'); };
+    const inv = (arg) => run(() => cmdInventory(z, me, arg));
+    const list = await inv('');
+    assert.match(list, /^Which one\?\n  1\. Everything\n  2\. Your pack \(\d+\/\d+\)\n  3\. Your lockbox\n  4\. Your vault\n/);
+    assert.doesNotMatch(list, /knife|pelt/, 'nothing is laid out until you say which');
+    assert.deepEqual(fed, [], 'and asking is not seen by the room');
+    for (const a of ['vault', '4', 'my vault', 'deep keep']) { const t = await inv(a); assert.match(t, /pale pelt/, a); assert.doesNotMatch(t, /red pelt|knife/, a); }
+    for (const a of ['lockbox', '3']) { const t = await inv(a); assert.match(t, /red pelt/, a); assert.doesNotMatch(t, /pale pelt|knife/, a); }
+    for (const a of ['pack', '2']) { const t = await inv(a); assert.match(t, /knife/, a); assert.doesNotMatch(t, /pelt/, a); }
+    for (const a of ['all', '1']) assert.match(await inv(a), /knife[\s\S]*red pelt[\s\S]*pale pelt/, a);
+    const look = (arg) => run(() => cmdLook(z, me, arg));
+    assert.match(await look('vault'), /pale pelt/, 'look vault at a gate');
+    // by the fire
+    z.inGatehouse.add('me'); me.away = true;
+    for (const line of ['look vault', 'look in the vault', 'inv vault', 'inv 4']) assert.match(await run(() => handleGatehouse(z, me, line)), /pale pelt/, line);
+    assert.match(await run(() => handleGatehouse(z, me, 'look lockbox')), /red pelt/);
+    assert.match(await run(() => handleGatehouse(z, me, 'look pack')), /knife/);
+    assert.deepEqual(gatehouseHeard('i am trying to quit'), { say: 'i am trying to quit' }, 'talk is still talk');
+    assert.deepEqual(gatehouseHeard('i vault over it'), { say: 'i vault over it' });
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const isSpeech = new Function('inGatehouseNow', pub.match(/var SPEECH_VERBS = [^\n]*\n/)[0] + pub.match(/var GATEHOUSE_CMDS = \{[\s\S]*?\n\};\n/)[0]
+      + pub.match(/var GATEHOUSE_NOARG_CMDS = \{[\s\S]*?\n\};\n/)[0] + pub.match(/function isSpeech\(t\) \{[\s\S]*?\n\}\n/)[0].replace(/\\\\/g, '\\') + 'return isSpeech;')(true);
+    for (const line of ['inv', 'inv vault', 'inv 2', 'i my pack', 'bag all', 'inv in the lockbox', 'i am trying to quit', 'i vault over it', 'inv 5', 'items deep keep'])
+      assert.equal(isSpeech(line), 'say' in gatehouseHeard(line), `the page and the server agree on '${line}'`);
+    // a number after inv is off inv's list, not an older look's
+    z.inGatehouse.delete('me'); me.away = false;
+    me.lookPick = { room: 'gate', from: [{}, {}], at: Date.now() };
+    await inv(''); assert.match(await look('4'), /pale pelt/, "'look 4' after inv");
+    // home: the shelf is on the list, and in everything
+    me.roomId = 'moor'; const D = { roomId: 'moor', holder: 'me', keys: new Set() };
+    z.dens.set('me', D); z.inDen.set('me', 'me');
+    db.prepare("INSERT INTO player_items(id, item_id, pubkey, equipped, container) VALUES ('r4', 'grey-pelt', 'me', 0, ?)").run(den.keepingHere(z, me));
+    z.world.itemTemplates.set('grey-pelt', { id: 'grey-pelt', name: 'a grey pelt', slot: '', rarity: 'rare' });
+    assert.match(await inv(''), /3\. Your lockbox\n  4\. Your shelf\n/);
+    for (const a of ['4', 'shelf']) { const t = await inv(a); assert.match(t, /Your shelf \(0 gear, no limit, 1\/\d+ else\):\n[^\n]*grey pelt/, a); assert.doesNotMatch(t, /knife|red pelt/, a); }
+    assert.match(await inv('all'), /knife[\s\S]*red pelt[\s\S]*grey pelt/, 'everything has the shelf too');
+    z.dens.delete('me'); z.inDen.delete('me');
+    assert.match(await inv('shelf'), /no shelf of yours here/);
+    // away from a gate the vault is not offered, and says where it is
+    z.inGatehouse.delete('me'); me.away = false; me.roomId = 'moor';
+    assert.doesNotMatch(await inv(''), /vault/);
+    assert.match(await inv('vault'), /deep in the gatehouse/);
+    assert.match(await look('vault'), /deep in the gatehouse/);
+    assert.match(await look('lockbox'), /red pelt/);
+    // in a fight: the pack at once, and no box
+    z.inCombat = () => true;
+    assert.match(await inv(''), /knife/);
+    assert.match(await inv('lockbox'), /Not while/);
   });
   check('a keeper speaks only of what is on his own ground (2026-11-02)', () => {
     // (the fever rat's own faded keeper lines were taken out, 2026-11-11)
@@ -5691,7 +5752,8 @@ try {
     for (const [g, n] of [['goodleave-chair', '-2'], ['unthank-churchyard', '-1'], ['goodleave-deck', '-1'], ['goodleave-gate', '-1'], ['goodleave-lock-up', '-1']]) for (const s of ['day', 'night', 'night-torch', 'snow']) {
       assert.equal(rev('/room-bg/' + g + '-' + s + '.webp'), n); assert.equal(rev(g + '-' + s), n);
     }
-    assert.equal(rev('/room-bg/goodleave-street-night.webp'), '', 'the street was not drawn again');
+    assert.equal(rev('/room-bg/goodleave-street-night.webp'), '', 'the street in the dark was not drawn again');
+    for (const [g, n] of [['gate-lit', '-2'], ['house-lit', '-2'], ['loft-lit', '-4'], ['loft', '-4'], ['street-lit', '-1'], ['street', '-1'], ['market-lit', '-1']]) { assert.equal(rev('/room-bg/goodleave-' + g + '-night-torch.webp'), n, g); assert.equal(rev('goodleave-' + g + '-night-torch'), n, g); }
     const mob = Function(/function mobRevision\(id\) \{[^\n]*\}/.exec(pub)[0] + 'return mobRevision;')();
     assert.deepEqual(['the-alderman', 'straw-man', 'the-bellman'].map(mob), ['-1', '-1', ''], 'and so has a redrawn creature');
     assert.match(pub, /plateRevision = scene \? sceneRevision\(scene\) : ""/, 'the picture asks');
@@ -6774,10 +6836,10 @@ try {
       assert.ok(existsSync(new URL('../public/room-fx/' + p + '.png', import.meta.url)), p + ' has its depth map');
       assert.ok(ship.has('room-fx/' + p + '.png'), p + ' depth map ships');
     }
-    assert.match(pub, /fxSnowGlint = !!\(lastTorch && !lampGround && wxKind === "snow" && wxHour === "night" && !roofedWx && !lastCovered/, 'only with your torch lit, snowing, at night, out under the sky');
+    assert.match(pub, /fxSnowGlintNext = !!\(lastTorch && !noHand && wxKind === "snow" && wxHour === "night" && !roofedWx && !lastCovered/, 'only with your torch lit, snowing, at night, out under the sky');
     assert.match(pub, /"  if \(handOn > \.5 \|\| glintOn > \.5\)\{",/, 'the glint runs on its own switch, not only on torch plates');
     assert.match(pub, /fxU\.glintOn, entry\.snow && fxSnowGlint \? 1 : 0\); fxGl\.uniform1f\(fxU\.handOn, fxHandLit\(entry\) \? 1 : 0\); fxRun\(\)/, 'and is set again when the same plate is shown again (the torch lit or put out)');
-    assert.match(pub, /function fxHandLit\(e\) \{ return !!e && \(!!e\.hand \|\| \(!!e\.snow && fxSnowGlint\)\); \}/, 'a snow plate under your torch is lit like a torch plate');
+    assert.match(pub, /function fxHandLit\(e\) \{ return !!e && \(\(!!e\.hand && !fxNoHand\) \|\| \(!!e\.snow && fxSnowGlint\)\); \}/, 'a snow plate under your torch is lit like a torch plate');
     assert.match(pub, /var mobs = fxHandLit\(e\) \? fxMobs\(box\) : \[\];/, 'so the creatures throw their shadows on it (2026-10-30)');
   });
 
@@ -11640,8 +11702,8 @@ try {
     const stateExpr = pub.match(/state\.className='mud-state';state\.textContent=([\s\S]*?);\n/)[1];
     const show = new Function('type', 'it', 'place', 'goodsWorthText', 'var cond=' + condLine + '; return ' + stateExpr + ';');
     const row = (it) => show('bench', it, 'pack', () => '');
-    assert.equal(row({ equipped: true, condWord: 'worn' }), 'worn, equipped');
-    assert.equal(row({ equipped: true, condWord: 'sound' }), 'equipped');
+    assert.equal(row({ equipped: true, condWord: 'worn' }), 'worn', 'the EQUIPPED heading says the rest (2026-12-28)');
+    assert.equal(row({ equipped: true, condWord: 'sound' }), '');
     // the wear only, never "sealed": it wrapped and ran over the next row in the vault (2026-10-31)
     assert.equal(row({ sealed: true, condWord: 'battered' }), 'battered');
     assert.equal(row({ sealed: true, condWord: 'nearly broken' }), 'nearly broken');
@@ -16510,7 +16572,7 @@ try {
     assert.ok(!caveMod.lampLights(z, 'a'), 'shuttered, it lights nothing');
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zone, /if \(cave\.lampLights\(this, session\.roomId\)( \|\| [^;]+)?\) return true;/, 'you can see by it');
-    assert.match(zone, /this\.nightLitPicture\(session\) \|\| this\.indoorLitPicture\(session\) \|\| cave\.lampLights\(this, session\.roomId\)( \|\| lamps\.lit\(this, session\.roomId\))?\) \? 1 : 0;/, 'and the picture shows it lit');
+    assert.match(zone, /this\.nightLitPicture\(session\) \|\| this\.indoorLitPicture\(session\) \|\| cave\.lampLights\(this, session\.roomId\)( \|\| lamps\.lit\(this, session\.roomId\))?\) \? lamps\.lit\(this, session\.roomId\) && this\.flameBy\(session\) \? 2 : 1 : 0;/, 'and the picture shows it lit');
     assert.match(zone, /isLantern\(t\.id\) \? "holding up"/, 'a lamp is held up, not dragged');
     assert.match(readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), /"mole-hound": 15\.5,/);
   });
@@ -17135,10 +17197,10 @@ try {
     ];
     const DB = { prepare: (q) => ({ bind: (...a) => ({ raw: async () => rawRows(q, rows.filter((r) => r.container === a[1])), run: async () => ({}) }) }) };
     const tm = new Map([['sword', { id: 'sword', name: 'a short sword', slot: 'weapon' }], ['helm', { id: 'helm', name: 'an iron cap', slot: 'head' }], ['shirt', { id: 'shirt', name: 'a mail shirt', slot: 'body' }], ['maul', { id: 'maul', name: 'a maul', slot: 'weapon' }], ['bread', { id: 'bread', name: 'a heel of bread', slot: '' }]]);
-    const z = { env: { DB }, world: { itemTemplates: tm }, gearName: (id) => tm.get(id).name, conditionWord: ZoneDO.prototype.conditionWord };
+    const z = { env: { DB }, world: { itemTemplates: tm }, gearName: (id) => tm.get(id).name, conditionWord: ZoneDO.prototype.conditionWord, gatePools: async () => [], countLooseIn: () => 0 };
     const s = { pubkey: 'pk', items: [{ rowId: 's1', itemId: 'sword', condition: 59.6 }, { rowId: 'f1', itemId: 'bread', condition: 50 }, { rowId: 's2', itemId: 'sword', condition: 99.6 }] };
     const out = await wantsMending(z, s);
-    assert.equal(out, 'Repair what?\nIn your pack:\n  a short sword — battered\nIn your lockbox:\n  an iron cap — battered', out);
+    assert.equal(out, 'Repair what?\nIn your pack:\n  a short sword — battered: scrap-iron (you have not got it)\nIn your lockbox:\n  an iron cap — battered: scrap-iron (you have not got it)', out);
     assert.ok(!/maul/.test(out), 'the vault is not listed');
     s.items = [{ rowId: 's2', itemId: 'sword', condition: 100 }]; rows.splice(0, 1);
     assert.equal(await wantsMending(z, s), 'Repair what? Nothing in your pack or lockbox wants mending.');
@@ -18713,7 +18775,7 @@ try {
     const verbsSrc = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
     const inv = verbsSrc.slice(verbsSrc.indexOf('export async function cmdInventory'), verbsSrc.indexOf('export const WHO_PLACES_KEYS'));
     assert.match(inv, /: on you \$\{r1\(z\.loadOf\(session\)\)\} kg \(\$\{r1\(z\.wornWeight\(session\)\)\} worn, \$\{r1\(z\.packWeight\(session\)\)\} from the pack\)/, 'the weight reads the load law');
-    assert.equal((inv.match(/keepingLines\(z, session\.items, carry,/g) || []).length, 3, 'on the You carry line, in the fight, out in the world and at the gate');
+    assert.equal((inv.match(/keepingLines\(z, session\.items, carry,/g) || []).length, 1, 'on the You carry line, one list for the fight, the world and the gate');
     assert.doesNotMatch(inv, /You carry \(\$\{z\.slotsUsed\(session\.items\)\}\/\$\{z\.packCap\(session\)\}\):`/, 'never at the bottom of the list');
     const gateSrc = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
     assert.match(gateSrc, /loadKg: Math\.round\(z\.loadOf\(session\) \* 10\) \/ 10, wornKg: Math\.round\(z\.wornWeight\(session\) \* 10\) \/ 10, packKg: Math\.round\(z\.packWeight\(session\) \* 10\) \/ 10/, 'the modal is sent the same numbers');
@@ -21292,7 +21354,7 @@ try {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), cut = (a, b) => pub.slice(pub.indexOf(a), pub.indexOf(b, pub.indexOf(a)));
     const made = [], timers = []; let at = 0;
     class Image { constructor() { made.push(this); this.naturalWidth = 1; this.fetchPriority = 'auto'; } }
-    const src = 'var sceneSeq = 0, viewMode = "image", stillness = false, FX_UNDER_TINT = {}, FX_FLOOD_NEXT = 0, fxIndex = {}, fxIndexAsked = true, FX_V = 1, BG_V = 1, fxSnowGlint = true;\n' + cut('function sceneRevision(', 'function mobRevision(') + cut('function focusSceneImage(', '// Freeze only the departing scenery') + cut('function fxLoad(', '// Commit only prepared assets') +
+    const src = 'var sceneSeq = 0, viewMode = "image", stillness = false, FX_UNDER_TINT = {}, FX_FLOOD_NEXT = 0, fxIndex = {}, fxIndexAsked = true, FX_V = 1, BG_V = 1, fxSnowGlint = true, fxSnowGlintNext = true;\n' + cut('function sceneRevision(', 'function mobRevision(') + cut('function focusSceneImage(', '// Freeze only the departing scenery') + cut('function fxLoad(', '// Commit only prepared assets') +
       'return { load: readySceneImage, prep: fxPrepare, fx: fxLoad, drop: dropSceneImages, most: SCENE_LOADS, turn: function () { return ++sceneSeq; }, index: function (n) { fxIndex[n] = { t: [] }; }, view: function (v) { viewMode = v; } };';
     const P = Function('Image', 'setTimeout', 'clearTimeout', 'fetch', src)(Image, (fn, ms) => { const t = { fn, at: at + ms }; timers.push(t); return t; }, (t) => { const i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); }, () => { throw Error('no'); });
     const going = () => made.filter((i) => i.src && i.onload), of = (u) => going().find((i) => i.src.includes(u));
@@ -21565,9 +21627,9 @@ try {
       assert.equal(said.filter((l) => /^The (seven )?lanterns? .* (is|are) lit, from the /.test(l)).length, ['the-nave', 'the-lamp-brackets'].includes(r) ? 0 : 1, r + ': ' + said.join(' '));
     }
     assert.equal(used.size, 10);
-    const at = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), marks = JSON.parse(at('scripts/plate-fx-torches.json')), sent = at('scripts/deploy-artwork.json'), pub = at('src/public.ts');
+    const at = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), marks = JSON.parse(at('scripts/plate-fx-torches.json')), fxT = JSON.parse(at('public/room-fx/fx.json')), sent = at('scripts/deploy-artwork.json'), pub = at('src/public.ts');
     for (const g of used) {
-      assert.match(g, /-lit$/); assert.ok(marks[g + '-night-torch']?.length, g + ' has lanterns that do not move');
+      assert.match(g, /-lit$/); assert.ok(marks[g + '-night-torch']?.length, g + ' has lanterns that do not move'); assert.equal(fxT[g + '-night-torch']?.hand, 1, g + ' has not the torch effect');
       assert.ok(sent.includes('room-bg/' + g + '-night-torch.webp'), g + ' is not sent'); assert.ok(pub.includes('"' + g + '": ["' + g + '"]'), g);
     }
     const G = 'goodleave-front-gate', cord = (c) => { const h = lampsT.state(z); h.cord = c; }, gate = () => groundP.groundNow(z, terrainOf('the-gate-ramp', '', 'north'), 'the-gate-ramp');
@@ -21576,6 +21638,23 @@ try {
     const shut = groundP.groundTurn(z); cord({ out: true }); assert.equal(gate(), G, 'one side cut opens nothing');
     cord({ in: true, out: true }); assert.equal(gate(), G + '-open'); assert.notEqual(groundP.groundTurn(z), shut);
     for (const g of [G, G + '-open']) for (const s of ['day', 'night', 'night-torch', 'snow']) assert.ok(sent.includes('room-bg/' + g + '-' + s + '.webp'), g + '-' + s);
+  });
+  // 2026-12-28: a torch carried into a room its own lamps light showed nothing at all.
+  check('a torch in a lit part of Goodleave adds its own light, and without one there is none (2026-12-28)', () => {
+    const w = lampWorld(), { z, s } = w; w.hold('market'); let flame = false, other = false;
+    Object.assign(z, { campfires: new Map(), nightLitPicture: () => false, indoorLitPicture: () => false, carriesLight: () => flame, roomLit: () => false, roomHasBearer: () => other, flameBy: ZoneDO.prototype.flameBy });
+    const lit = () => ZoneDO.prototype.pictureLit.call(z, s), rooms = partsT.PARTS.find((p) => p.id === 'market').rooms;
+    s.roomId = rooms[0]; assert.equal(lit(), 1, 'the lamps alone'); flame = true; assert.equal(lit(), 2, 'and your torch'); flame = false; other = true; assert.equal(lit(), 2, "or somebody else's");
+    s.roomId = 'the-nave'; other = false; assert.equal(lit(), 0); flame = true; assert.equal(lit(), 1, 'a torch in a dark room is what it was');
+    const at = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), pub = at('src/public.ts'), sent = at('scripts/deploy-artwork.json'), maps = JSON.parse(at('public/room-fog/fog.json'));
+    for (const g of ['gate', 'street', 'house', 'market', 'church', 'bell', 'loft', 'lock-up', 'deck', 'chair']) { const m = 'goodleave-' + g + '-snowlight'; assert.ok(maps.includes(m), m); assert.ok(sent.includes('room-fog/' + m + '.webp'), m + ' is not sent'); }
+    assert.match(pub, /#handlight \{[^}]*mix-blend-mode: lighten; \}/, "the torch picture's own colour, not added to the lamps'"); assert.ok(!/hdX\.fillStyle/.test(pub), 'and no tint');
+    assert.match(pub, /lastHand = torch === 2;/); assert.match(pub, /var handOf = lampGround && lastHand && /, 'only with a flame there'); assert.match(pub, /var noHand = !!\(lampGround && !lastHand\);/, 'nor does anything sway without one');
+    const put = pub.slice(pub.indexOf('var put = function'), pub.indexOf('// A LAYERED SKY IS NOT THE PICTURE IT IS NAMED FOR'));
+    assert.match(put, /fxNoHand = noHand; fxSnowGlint = fxSnowGlintNext;/, 'and that changes with the picture, not while the next room loads');
+    assert.equal((pub.match(/fxNoHand = /g) ?? []).length, 2, 'nowhere else'); assert.match(put, /if \(hdX && hdNew\) \{/, 'drawn once, not at every paint');
+    assert.match(pub, /readySceneImage\.most = handMap \? 11 : 8;/, 'and its two pictures are kept with the rest'); assert.match(pub, /cache\.size > \(readySceneImage\.most \|\| 8\)/);
+    assert.ok(!/ \d+\.(webp|png)"/.test(sent), 'no iCloud copy is sent');
   });
   check('every gate with a picture is lit ground at night and keeps its own lantern, never the torch picture for a light that is not yours (audit, 2026-12-24)', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');

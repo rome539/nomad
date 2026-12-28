@@ -1095,7 +1095,7 @@ export function roofDark(z: ZoneDO, s: Session, inDen: boolean): string {
   }
   const out = eclipsePhase() === "active" ? "The sun has gone out" : night ? "It is night outside" : grey || (dawn ? "The day is only just coming up outside" : "The day is going outside");
   const fire = inDen ? undefined : FIRELIT[roomId], dark = night ? "it is dark in here too" : grey ? "it is dark in here" : dawn ? "it is still dark in here" : "it is already dark in here";
-  const lit = z.pictureLit(s) === 1 || (!fire && (z.roomLit(roomId) || z.roomHasBearer(roomId, s)));
+  const lit = z.pictureLit(s) > 0 || (!fire && (z.roomLit(roomId) || z.roomHasBearer(roomId, s)));
   return lit ? `${out}, and past the light ${dark}.` : fire ? `${out}, and there is only ${fire} to see by in here.` : `${out}, and ${dark}.`;
 }
 export function skyClause(z: ZoneDO, roomId: string): string {

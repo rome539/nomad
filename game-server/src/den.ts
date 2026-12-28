@@ -1234,6 +1234,12 @@ function keepAt(roomId: string): { container: string; name: string; label: strin
   return undefined;
 }
 
+/** What the shelf where you stand is called on inv's list, or nothing if there is none. */
+export function shelfNamed(z: ZoneDO, session: Session): string | undefined {
+  const keep = keepAt(session.roomId);
+  return keep ? `What ${keep.name.toLowerCase()} ${keep.container === COLD_CONTAINER ? "keeps" : "keep"}` : keepingDen(z, session) ? "Your shelf" : undefined;
+}
+
 export async function keepHere(z: ZoneDO, session: Session): Promise<{ name: string; held: CarriedItem[] } | null> {
   const keep = keepAt(session.roomId);
   if (!keep) return null;

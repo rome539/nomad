@@ -694,7 +694,7 @@ export function sendCtx(z: ZoneDO, session: Session, foes?: string): void {
     // pack/lockbox(/vault) modal (the client intercepts BENCH_CHIP), always
     // up out of combat — step aside anywhere to sort, safe from any knife.
     // The vault + seal only work at a gate, so the modal shows them only
-    // there. (Typing 'inventory' still prints the plain list — chip ≠ command.)
+    // there. (Typing 'inventory' asks which list to print — chip ≠ command.)
     suggest.push(BENCH_CHIP);
     // No help chip: the tutorial teaches typed 'help', and a chip row that
     // ends in meta-buttons reads like a toolbar, not a dungeon (rome, 2026-07-11).
