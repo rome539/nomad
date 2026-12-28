@@ -46,7 +46,7 @@ import * as chase from "./chase";
 //   out : { v:0, t:"ctx", suggest }           client UI helper, not protocol
 import type { Env } from "./env";
 import { perishes } from "./containers";
-import { loadHeld, kindRows, many } from "./stacks";
+import { loadHeld, kindRows, many, unlaid, isStuff } from "./stacks";
 import {
   loadWorld,
   getOrCreatePlayer,
@@ -164,7 +164,7 @@ import { FORGE_STOCK, SMELTS,
   GROUND_ROOTED,
   WEAPON_WEAR, ARMOR_WEAR, SEALED_WEAR_MULT, GEAR_WORN_AT, GEAR_FAILING_AT, ARMOR_K, RUST_PER_TICK, PACK_RUST_FLOOR, FLOOR_RUST_PER_HOUR, FLOOR_RUST_STEP_MS, materialDamp, MATERIAL_STONE, MATERIAL_BONE, MATERIAL_WOOD, MATERIAL_HIDE, MATERIAL_CLOTH, MATERIAL_BRONZE, MATERIAL_GREY, isMetal, WOUNDED_FRACTION, WOUNDED_DMG_MULT,
   WOUNDED_FUMBLE_BONUS, WOUNDED_DROP_ODDS, AUTO_EAT_FRACTION, AMBUSH_MULT, THROW_DMG_MIN, THROW_DMG_MAX,
-  THROW_COOLDOWN_MS, THROW_SHATTER, THROW_SHATTER_HOLLOW, THROW_TOUGH, WEAPON_WEAR_HOLLOW, DODGE_MAX, DODGE_ZERO_AT, POISE_PER_WEIGHT, POISE_CAP, PACK_WEIGHT_SHARE, PACK_QUIET_KG, QUICK_LOAD, BALANCE_KG,
+  THROW_COOLDOWN_MS, THROW_SHATTER, THROW_SHATTER_HOLLOW, THROW_TOUGH, PAST_MENDING, WEAPON_WEAR_HOLLOW, DODGE_MAX, DODGE_ZERO_AT, POISE_PER_WEIGHT, POISE_CAP, PACK_WEIGHT_SHARE, PACK_QUIET_KG, QUICK_LOAD, BALANCE_KG,
   STANCE, RECKLESS_MISS, SHIELD_DRAG_FREE, SHIELD_DRAG_PER_BLOCK, GUARDED_BLOCK_BONUS, GUARDED_WOUND_ODDS, STAGGER_BONUS, PACK_CAP, PACK_FOOD_CAP, PADDED_STUN_MULT, WARDHIDE_WOUND_ODDS, wardAt, BLEED_ODDS,
   TRIP_ODDS, TRIP_HOLD_MS, POCKETED_BONUS,
   HOBBLE_ODDS, HOBBLE_FLEE_MS, VITALS_PVE, VITALS_ARMOR_FULL, findsVitals, BIG_VITALS, BODY_HOLD_MS, VITALS_CREATURE, RAT_KING,
@@ -4116,14 +4116,18 @@ export class ZoneDO implements DurableObject {
   // The gate's keeping is within reach at the bench: what you carry PLUS what's
   // in the lockbox and vault. Count unsealed copies across preloaded pools (the
   // caller loads the containers once and reuses them).
-  public countLooseIn(pools: CarriedItem[][], itemId: string): number {
+  public countLooseIn(pools: CarriedItem[][], itemId: string, session: Session): number {
     // A fungible material (scrap iron, a trophy) carries no title — count every
     // copy, seal or not. A stray seal on a fungible (an old barter bug) must not
     // hide it from the forge or the vice. Non-fungibles still count unsealed.
-    const fungible = this.stackable(itemId, null);
+    const fungible = isStuff(this, itemId);
+    // What is laid on the keeper's counter is spoken for (2026-12-28): a stack in a
+    // keeping says how much of it is (loadHeld), a thing in the pack is looked up.
+    const laid = session.buying?.escrow;
     let n = 0;
     for (const pool of pools) {
-      for (const c of pool) if (c.itemId === itemId && (fungible || c.serial === null)) n += many(c);
+      for (const c of pool) if (c.itemId === itemId && !c.equipped && (fungible || c.serial === null))
+        n += c.laid === undefined && laid?.some((e) => e.row === c.rowId) ? 0 : unlaid(c);
     }
     return n;
   }
@@ -4133,9 +4137,10 @@ export class ZoneDO implements DurableObject {
   // is voided as it's used up, keeping supply honest). Pack rows leave
   // session.items; container rows are deleted. (Single-threaded DO: consistent.)
   public async takeLooseAcross(session: Session, itemId: string, n: number): Promise<void> {
-    const fungible = this.stackable(itemId, null);
-    const match = (c: CarriedItem) => c.itemId === itemId && (fungible || c.serial === null);
-    // Picked out first and cleared in one trip: a legendary's mend is up to fifteen of them.
+    const fungible = isStuff(this, itemId);
+    const laid = session.buying?.escrow.map((e) => e.row) ?? []; // on the keeper's counter: not to be spent
+    const match = (c: CarriedItem) => c.itemId === itemId && !c.equipped && (fungible || c.serial === null) && !laid.includes(c.rowId);
+    // Picked out first and cleared in one trip: a mend or a melt can take a good many.
     const spent: CarriedItem[] = [];
     while (spent.length < n) {
       const idx = session.items.findIndex(match);
@@ -4143,7 +4148,7 @@ export class ZoneDO implements DurableObject {
       spent.push(...session.items.splice(idx, 1));
     }
     for (const key of ["lockbox", "vault"] as const)
-      if (spent.length < n) spent.push(...await kindRows(this, session.pubkey, key, itemId, n - spent.length));
+      if (spent.length < n) spent.push(...await kindRows(this, session.pubkey, key, itemId, n - spent.length, laid));
     for (const c of spent) if (c.serial !== null) await voidMint(this.env.DB, c.serial);
     await removeItemRows(this.env.DB, spent.map((c) => c.rowId));
   }
@@ -4153,7 +4158,7 @@ export class ZoneDO implements DurableObject {
   // consumption so what the modal shows and what the bench spends never drift.
   // The keepings come by the STACK (stacks.ts): count with countLooseIn, not length.
   public async gatePools(session: Session, only?: string[]): Promise<CarriedItem[][]> {
-    return [session.items, ...await loadHeld(this, session.pubkey, ["lockbox", "vault"], { only })];
+    return [session.items, ...await loadHeld(this, session.pubkey, ["lockbox", "vault"], { only, laid: session.buying?.escrow.map((e) => e.row) })];
   }
 
   // Snapshot whether the smelt/cure chips have anything to act on, counted the
@@ -4168,7 +4173,7 @@ export class ZoneDO implements DurableObject {
     if (!this.outOfWorld(session)) { session.gateSmeltable = false; session.gateCureName = undefined; session.gateCookName = undefined; return; }
     // only what those three can use, not the whole keeping (this runs after every word in the gatehouse)
     const pools = await this.gatePools(session, [...SMELTS, ...Object.keys(CURE_RECIPES), ...Object.keys(COOK_RECIPES)]);
-    session.gateSmeltable = SMELTS.reduce((n, id) => n + this.countLooseIn(pools, id), 0) >= SMELT_SCRAP_PER_IRON;
+    session.gateSmeltable = SMELTS.reduce((n, id) => n + this.countLooseIn(pools, id, session), 0) >= SMELT_SCRAP_PER_IRON;
     // Name a curable raw (from ANY pool — the cure verb hangs it from pack,
     // lockbox or vault alike) so the chip can be 'cure <meat>' and actually hang
     // it on click, not bare 'cure' that only reads the racks. Undefined = nothing
@@ -10255,14 +10260,15 @@ export class ZoneDO implements DurableObject {
       // as the weapon in hand coming apart "in your grip").
       const weap = tmpl.slot === "weapon" && carried.equipped;
       const packed = !carried.equipped && tmpl.slot !== ""; // a lantern or a hammerstone wears from use, never "equipped"
+      const mend = (how: string) => PAST_MENDING.has(carried.itemId) ? "" : ` (${how})`; // nothing mends a loose stone, so it is not sent to a gate
       if (before > GEAR_FAILING_AT && carried.condition <= GEAR_FAILING_AT) {
         this.send(session, packed
           ? `${cap(tmpl.name)}, in your pack, has rusted nearly through — it will not last much longer. (repair at a gate, or seal it)`
-          : `${cap(tmpl.name)} is about to fail — ${weap ? "one more hard blow could finish it" : "it's barely holding together"}. (repair at a gate, or find another)`, "wear");
+          : `${cap(tmpl.name)} is about to fail — ${weap ? "one more hard blow could finish it" : "it's barely holding together"}.${mend("repair at a gate, or find another")}`, "wear");
       } else if (before > GEAR_WORN_AT && carried.condition <= GEAR_WORN_AT) {
         this.send(session, packed
           ? `${cap(tmpl.name)}, in your pack, is going to rust — the damp is getting into it. (repair at a gate to hammer it out)`
-          : `${cap(tmpl.name)} is ${weap ? "notched and loose in your grip" : "battered and thinning"} — it's taken hard wear. (repair at a gate to hammer it out)`, "wear");
+          : `${cap(tmpl.name)} is ${weap ? "notched and loose in your grip" : "battered and thinning"} — it's taken hard wear.${mend("repair at a gate to hammer it out")}`, "wear");
       }
       return;
     }

@@ -29,7 +29,7 @@ import * as trades from "./trades";
 import * as farmWork from "./farm-work";
 import * as lore from "./lore";
 import { cap, shortName, nameMatches, roundTender, rollShopCondition, heartWord, foodWord, isNight, isBloodMoon, isFullMoon, moonPhase, eclipsePhase, skyBand, halfFrac } from "./zone-util";
-import { SCRAP_ID, FORGE_STOCK, SMELTS, IRON_ID, salvageYield, repairCost, mendFor, PRICE_WORD, forgeCost, STUFF_WORD, SMELT_SCRAP_PER_IRON, NO_SALVAGE, VICE_LOSES, PACK_CAP, PACK_FOOD_CAP, LOCKBOX_CAP, VAULT_CAP, RICH_TENDER, KEEPER_LEARN_SALES, WORTH_MARK_AT, GEAR_FAILING_AT, JOURNAL_ITEM, SALVAGE_YIELD, REPAIR_COST, MATERIAL_READ, WEAPON_CLASS_READ, WEAPON_CLASS_TRAIT, TRAIT_DOES, TRAIT_COUNTED, materialOf, traitAdj, LANTERN_ITEM, LANTERN_MEND_IRON, isLantern, lumpMs, THROW_TOUGH, DEEP_HEART,
+import { SCRAP_ID, ROCK_ID, FORGE_STOCK, SMELTS, IRON_ID, salvageYield, repairCost, mendFor, PRICE_WORD, forgeCost, STUFF_WORD, SMELT_SCRAP_PER_IRON, NO_SALVAGE, VICE_LOSES, PACK_CAP, PACK_FOOD_CAP, LOCKBOX_CAP, VAULT_CAP, RICH_TENDER, KEEPER_LEARN_SALES, WORTH_MARK_AT, GEAR_FAILING_AT, JOURNAL_ITEM, SALVAGE_YIELD, REPAIR_COST, MATERIAL_READ, WEAPON_CLASS_READ, WEAPON_CLASS_TRAIT, TRAIT_DOES, TRAIT_COUNTED, materialOf, traitAdj, LANTERN_ITEM, LANTERN_MEND_IRON, isLantern, lumpMs, PAST_MENDING, DEEP_HEART,
   ALTAR_ROOMS, HEART_FRESH_SEC,
   TOLL_STONES, WHETSTONE_ROOMS, WHET_GAIN, WHET_CAP, FORGE_ROOMS, TORCH_BURN_MS,
   FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS, GLUT_FREE, GLUT_FLOOR, GLUT_EASE_MS, GLUT_EASE_SHARE, CIGARETTES, FENCE_LAST_ONE_ODDS, FENCE_CHURN_MIN_MS, FENCE_CHURN_MAX_MS, FENCE_ABSENT_FRACTION, FENCE_ALWAYS, FENCE_MATS, SHOP_LEANS, SHOP_LEAN_OFF_WEIGHT, SHOP_LEAN_MAT_MULT, TORCH_ITEM,
@@ -72,8 +72,8 @@ export async function cmdForge(z: ZoneDO, session: Session, arg: string): Promis
       lines.push(`  ${z.gearName(t.id)}${t.slot && SLOT_WORD[t.slot] ? ` · ${SLOT_WORD[t.slot]}` : ""}${z.itemStat(t)} [${t.rarity}] — ${recipeCostText(z, r)}`);
     }
     const pools = await z.gatePools(session);
-    const iron = z.countLooseIn(pools, IRON_ID);
-    const scrap = z.countLooseIn(pools, SCRAP_ID);
+    const iron = z.countLooseIn(pools, IRON_ID, session);
+    const scrap = z.countLooseIn(pools, SCRAP_ID, session);
     lines.push(`(You have ${iron} iron and ${scrap} scrap between pack and keeping. 'forge <thing>' works one; 'look <thing>' reads what it is; 'forge inspect' reads your gear and what each mend costs; 'smelt' casts ${SMELT_SCRAP_PER_IRON} scrap into 1 iron. Salvage feeds the scrap pile. 'out' steps you back into the world.)`);
     return z.send(session, lines.join("\n"));
   }
@@ -134,19 +134,19 @@ export async function forgeCore(
   // old name); scrap is for the smelter and the mending vice.
   const pools = await z.gatePools(session);
   const cost = forgeCost(recipe.itemId, recipe.scrap);
-  const haveIron = z.countLooseIn(pools, IRON_ID);
+  const haveIron = z.countLooseIn(pools, IRON_ID, session);
   if (haveIron < cost.iron) {
     return { ok: false, note: `${cap(t.name)} wants ${cost.iron} iron; you have ${haveIron} between pack and keeping. (Smelt scrap into iron: '${SMELT_SCRAP_PER_IRON} scrap = 1 iron'.)` };
   }
   if (cost.stuff) {
-    const haveStuff = z.countLooseIn(pools, cost.stuff.id);
+    const haveStuff = z.countLooseIn(pools, cost.stuff.id, session);
     if (haveStuff < cost.stuff.n) {
       return { ok: false, note: `${cap(t.name)} wants ${cost.stuff.n} ${STUFF_WORD[cost.stuff.id] ?? cost.stuff.id}; you have ${haveStuff} between pack and keeping. (The vice gives it back when you break down a piece made of it.)` };
     }
   }
   if (recipe.material) {
     const mt = world.itemTemplates.get(recipe.material);
-    const haveMat = z.countLooseIn(pools, recipe.material);
+    const haveMat = z.countLooseIn(pools, recipe.material, session);
     if (haveMat < recipe.materialQty) {
       return { ok: false, note: `${cap(t.name)} wants ${recipe.materialQty} of ${mt?.name ?? recipe.material} besides; you have ${haveMat}.` };
     }
@@ -315,13 +315,13 @@ function benchSheet(z: ZoneDO, c: CarriedItem, where: string, have: (id: string)
     // latch is spent for good, and repairCore refuses it. Offering the mend
     // here and having the vice turn it down is a button that lies.
     // The lantern is mended in forge iron, not scrap (rome, 2026-10-16).
-    mend: whole || THROW_TOUGH.has(c.itemId) ? "" : priceWords(mendCost(z, c)),
+    mend: whole || PAST_MENDING.has(c.itemId) ? "" : priceWords(mendCost(z, c)),
     // ...the other way to mend it, whole: a second one of the same (spares.ts)
     spare,
     // ...and whether you can pay it, so the button is honest before it is
     // pressed rather than refusing afterwards. Counted the way cmdRepair
     // spends: across pack and keeping both.
-    canMend: !whole && !THROW_TOUGH.has(c.itemId)
+    canMend: !whole && !PAST_MENDING.has(c.itemId)
       && (isLantern(c.itemId) ? iron >= LANTERN_MEND_IRON : pays.cost.length > 0),
     // ...and what you have, when it is short of the price
     short: whole ? "" : shortOf(mendCost(z, c), (id) => id === IRON_ID ? iron : have(id)),
@@ -340,9 +340,9 @@ const spareReader = (z: ZoneDO, s: Session, from: CarriedItem[], kept: spares.Ke
  *  narrows it to pieces by that name. */
 async function benchReadLines(z: ZoneDO, session: Session, want: string): Promise<string> {
   const pools = await z.gatePools(session);
-  const iron = z.countLooseIn(pools, IRON_ID);
+  const iron = z.countLooseIn(pools, IRON_ID, session);
   const held = new Map<string, number>();
-  const have = (id: string): number => { let n = held.get(id); if (n === undefined) { n = z.countLooseIn(pools, id); held.set(id, n); } return n; };
+  const have = (id: string): number => { let n = held.get(id); if (n === undefined) { n = z.countLooseIn(pools, id, session); held.set(id, n); } return n; };
   const out: string[] = [];
   const spareOf = spareReader(z, session, pools.flat(), await spares.keptRows(z, session));
   const places: [string, CarriedItem[]][] = [["In your pack:", pools[0]], ["In your lockbox:", pools[1]], ["In your vault:", pools[2]]];
@@ -357,7 +357,7 @@ async function benchReadLines(z: ZoneDO, session: Session, want: string): Promis
       for (const o of r.own) rows.push(`      ${o.name}: ${o.does}`);
       if (r.tell) rows.push(`      ${r.tell}`);
       if (r.damp) rows.push(`      ${r.damp}`);
-      rows.push(r.mend ? `      Mend: ${r.mend}${r.short ? ` (${r.short})` : ""}.` : "      Nothing to mend.");
+      rows.push(r.mend ? `      Mend: ${r.mend}${r.short ? ` (${r.short})` : ""}.` : r.cond === "sound" ? "      Nothing to mend." : "      Nothing mends a loose stone.");
       if (r.spare) rows.push(`      Or use up your ${r.spare}, and it is sound again.`);
     }
     if (rows.length) out.push(head, ...rows);
@@ -374,13 +374,13 @@ export async function sendForge(z: ZoneDO, session: Session, note?: string, sfx?
   // Recipes are priced in IRON now; the modal's affordability currency is iron.
   // (Payload key stays `scrap` — the client reads it — but it carries the iron
   // count; the client labels it "iron".) The raw scrap count rides alongside.
-  const scrap = z.countLooseIn(pools, IRON_ID);
-  const scrapRaw = z.countLooseIn(pools, SCRAP_ID);
+  const scrap = z.countLooseIn(pools, IRON_ID, session);
+  const scrapRaw = z.countLooseIn(pools, SCRAP_ID, session);
   // Every mend stuff counted once for the whole sheet, not once per piece.
   const stuffHeld = new Map<string, number>();
   const haveStuff = (id: string): number => {
     let n = stuffHeld.get(id);
-    if (n === undefined) { n = z.countLooseIn(pools, id); stuffHeld.set(id, n); }
+    if (n === undefined) { n = z.countLooseIn(pools, id, session); stuffHeld.set(id, n); }
     return n;
   };
   const recipes = [...world.forgeRecipes]
@@ -391,7 +391,7 @@ export async function sendForge(z: ZoneDO, session: Session, note?: string, sfx?
       let material: { id: string; name: string; qty: number; have: number } | null = null;
       if (r.material) {
         const mt = world.itemTemplates.get(r.material);
-        material = { id: r.material, name: trophyWord(mt?.name ?? r.material), qty: r.materialQty, have: z.countLooseIn(pools, r.material) };
+        material = { id: r.material, name: trophyWord(mt?.name ?? r.material), qty: r.materialQty, have: z.countLooseIn(pools, r.material, session) };
       }
       const cost = forgeCost(r.itemId, r.scrap);
       const stuff = cost.stuff ? { id: cost.stuff.id, name: STUFF_WORD[cost.stuff.id] ?? cost.stuff.id, qty: cost.stuff.n, have: haveStuff(cost.stuff.id) } : null;
@@ -1535,7 +1535,7 @@ export async function salvageCore(z: ZoneDO, session: Session, carried: CarriedI
 
 // WHAT THE VICE TAKES AND GIVES IS A NUMBER AND A STUFF (rome, 2026-12-28): "2 scrap iron, 1 leather".
 type Stuff = { id: string; n: number };
-const priceWords = (outs: Stuff[]): string => outs.map((o) => `${o.n} ${PRICE_WORD[o.id] ?? o.id}`).join(", ");
+const priceWords = (outs: Stuff[]): string => outs.map((o) => `${o.n} ${PRICE_WORD[o.id] ?? o.id}${o.id === ROCK_ID && o.n !== 1 ? "s" : ""}`).join(", ");
 // What a whole mend of this piece takes.
 const mendCost = (z: ZoneDO, c: CarriedItem): Stuff[] => isLantern(c.itemId)
   ? [{ id: IRON_ID, n: LANTERN_MEND_IRON }] : repairCost(c.itemId, z.world!.itemTemplates.get(c.itemId)!.rarity, c.condition);
@@ -1583,11 +1583,11 @@ export async function cmdSalvage(z: ZoneDO, session: Session, arg: string): Prom
 // brazier reaches the pack AND the gate's keeping, same as forge/salvage.
 /** So much out of the pack and the keeping, for the fire: ironstone first, then scrap. What is on your back goes before what is put by. */
 async function meltDown(z: ZoneDO, session: Session, n: number): Promise<void> {
-  const carried = new Map(SMELTS.map((id) => [id, session.items.filter((c) => c.itemId === id).length]));
+  const carried = new Map(SMELTS.map((id) => [id, z.countLooseIn([session.items], id, session)]));
   for (const id of SMELTS) { const k = Math.min(n, carried.get(id)!); if (k) await z.takeLooseAcross(session, id, k); n -= k; }
   if (n <= 0) return;
   const pools = await z.gatePools(session);
-  for (const id of SMELTS) { const k = Math.min(n, z.countLooseIn(pools, id)); if (k) await z.takeLooseAcross(session, id, k); n -= k; }
+  for (const id of SMELTS) { const k = Math.min(n, z.countLooseIn(pools, id, session)); if (k) await z.takeLooseAcross(session, id, k); n -= k; }
 }
 export async function cmdSmelt(z: ZoneDO, session: Session, arg: string): Promise<void> {
   // THE FIELD SMELT (2026-09-04). Three stripped smithies in the world can melt
@@ -1651,7 +1651,7 @@ export async function cmdSmelt(z: ZoneDO, session: Session, arg: string): Promis
   if (!z.packRoom(session, IRON_ID)) {
     return z.send(session, `Your pack is full (${z.packCap(session)} slots). Make room before you smelt.`);
   }
-  const pools = await z.gatePools(session), scrap = SMELTS.reduce((n, id) => n + z.countLooseIn(pools, id), 0);
+  const pools = await z.gatePools(session), scrap = SMELTS.reduce((n, id) => n + z.countLooseIn(pools, id, session), 0);
   const maxBars = Math.floor(scrap / SMELT_SCRAP_PER_IRON);
   if (maxBars < 1) {
     return z.send(session, `Smelting a bar of iron takes ${SMELT_SCRAP_PER_IRON} scrap; you have ${scrap} between pack and keeping.`);
@@ -1696,7 +1696,7 @@ export async function repairCore(z: ZoneDO, session: Session, carried: CarriedIt
   const lantern = isLantern(carried.itemId);
   // The stone is the anti-lantern: it wears like gear and NOTHING mends it
   // (rome, 2026-07-11) — every latch it beats open is spent for good.
-  if (THROW_TOUGH.has(carried.itemId)) return "The vice has no answer for stone. What it's spent, it's spent.";
+  if (PAST_MENDING.has(carried.itemId)) return "The vice has no answer for stone. What it's spent, it's spent.";
   if (tmpl.slot === "" && !lantern) return `There's nothing to mend in ${tmpl.name}.`;
   // Sealed gear wears now (slowly) — so it can be mended now too. The seal is
   // title, not condition: hammering the wear out doesn't touch the serial.
@@ -1704,7 +1704,7 @@ export async function repairCore(z: ZoneDO, session: Session, carried: CarriedIt
     ? "The tin is tight and the pane is clear — this lantern wants nothing."
     : `${cap(tmpl.name)} is sound already.`;
   if (lantern) {
-    const iron = z.countLooseIn(await z.gatePools(session), IRON_ID);
+    const iron = z.countLooseIn(await z.gatePools(session), IRON_ID, session);
     if (iron < LANTERN_MEND_IRON) return `The mend wants ${priceWords(mendCost(z, carried))}; you have ${iron} between pack and keeping.`;
     await z.takeLooseAcross(session, IRON_ID, LANTERN_MEND_IRON);
     spares.mendedNow.add(session);
@@ -1719,10 +1719,10 @@ export async function repairCore(z: ZoneDO, session: Session, carried: CarriedIt
   // keeping (lockbox + vault), same as the forge — and loose stuff counts
   // whether or not a stray seal is on it.
   const pools = await z.gatePools(session);
-  const { to, cost } = mendFor(tmpl.id, tmpl.rarity, carried.condition, (id) => z.countLooseIn(pools, id));
+  const { to, cost } = mendFor(tmpl.id, tmpl.rarity, carried.condition, (id) => z.countLooseIn(pools, id, session));
   if (!cost.length) {
     const cost = repairCost(tmpl.id, tmpl.rarity, carried.condition);
-    return `The mend wants ${priceWords(cost)}; ${shortOf(cost, (id) => z.countLooseIn(pools, id))} between pack and keeping.`;
+    return `The mend wants ${priceWords(cost)}; ${shortOf(cost, (id) => z.countLooseIn(pools, id, session))} between pack and keeping.`;
   }
   for (const o of cost) await z.takeLooseAcross(session, o.id, o.n);
   spares.mendedNow.add(session);
@@ -1734,6 +1734,7 @@ export async function repairCore(z: ZoneDO, session: Session, carried: CarriedIt
     hide: `You cut the rotten leather out of ${tmpl.name}, stitch new in and work it supple${iron}`,
     cloth: `You patch ${tmpl.name} with linen and stitch it tight${iron}`,
     wood: `You pin new wood into ${tmpl.name} and shave it true${iron}`,
+    stone: `You grind the broken edges off ${tmpl.name}, bed new rock into the gaps and dress it flat`,
     bone: `You set new horn into ${tmpl.name} and bind it fast${iron}`,
   };
   return `${done[materialOf(tmpl.id)] ?? done.steel}. ${to >= 100 ? `Sound again. (${priceWords(cost)} used)` : `That is all you had for it (${priceWords(cost)}). ${z.conditionWord(to) ? `It is still ${z.conditionWord(to)}` : "It is near sound"}, and wants ${priceWords(repairCost(tmpl.id, tmpl.rarity, to))} more.`}`;
@@ -1743,7 +1744,7 @@ export async function repairCore(z: ZoneDO, session: Session, carried: CarriedIt
 // throwing stone. Judged in whole numbers, as condition is shown.
 function mendable(z: ZoneDO, c: CarriedItem): boolean {
   const t = z.world!.itemTemplates.get(c.itemId);
-  return !!t && (t.slot !== "" || isLantern(c.itemId)) && !THROW_TOUGH.has(c.itemId) && Math.round(c.condition) < 100;
+  return !!t && (t.slot !== "" || isLantern(c.itemId)) && !PAST_MENDING.has(c.itemId) && Math.round(c.condition) < 100;
 }
 function wornLine(z: ZoneDO, c: CarriedItem): string {
   return `  ${z.gearName(c.itemId)} — ${z.conditionWord(c.condition) || "a little worn"}`;
@@ -1753,7 +1754,7 @@ export async function wantsMending(z: ZoneDO, session: Session): Promise<string>
   const box = (await loadContainer(z, session.pubkey, "lockbox")).filter((c) => mendable(z, c));
   if (!pack.length && !box.length) return "Repair what? Nothing in your pack or lockbox wants mending.";
   const out = ["Repair what?"];
-  const pools = await z.gatePools(session, [...FORGE_STOCK]), have = (id: string): number => z.countLooseIn(pools, id);
+  const pools = await z.gatePools(session, [...FORGE_STOCK, ROCK_ID]), have = (id: string): number => z.countLooseIn(pools, id, session);
   if (pack.length) out.push("In your pack:", ...pack.map((c) => `${wornLine(z, c)}: ${mendLine(z, c, have)}`));
   if (box.length) out.push("In your lockbox:", ...box.map((c) => `${wornLine(z, c)}: ${mendLine(z, c, have)}`));
   return out.join("\n");
@@ -1761,13 +1762,13 @@ export async function wantsMending(z: ZoneDO, session: Session): Promise<string>
 
 /** Would 'repair' mend this where you stand? The bench reaches your keeping; a whetstone
  *  only what is on you, and only up to a working edge. */
-// What the stone works: gear, but never the hammerstone (never mended) or a lantern
+// What the stone works: gear, but never a loose stone (PAST_MENDING) or a lantern
 // (a bench mend in iron), which it used to put right for nothing (B27).
-const whettable = (z: ZoneDO, c: CarriedItem): boolean => z.isGear(c.itemId) && !THROW_TOUGH.has(c.itemId) && !isLantern(c.itemId);
+const whettable = (z: ZoneDO, c: CarriedItem): boolean => z.isGear(c.itemId) && !PAST_MENDING.has(c.itemId) && !isLantern(c.itemId);
 export function mendsHere(z: ZoneDO, session: Session, c: CarriedItem, onBody: boolean): boolean {
   if (!z.isGear(c.itemId) || z.inCombat(session)) return false;
   if (WHETSTONE_ROOMS.has(session.roomId) || den.hasWork(z, session, "whet")) return onBody && whettable(z, c) && Math.round(c.condition) < WHET_CAP;
-  return !z.benchGuard(session, "bench work") && !THROW_TOUGH.has(c.itemId) && Math.round(c.condition) < 100;
+  return !z.benchGuard(session, "bench work") && !PAST_MENDING.has(c.itemId) && Math.round(c.condition) < 100;
 }
 
 export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promise<void> {
@@ -1821,7 +1822,7 @@ export async function cmdRepair(z: ZoneDO, session: Session, arg: string): Promi
   // button reached a vault piece and the typed repair never did.
   // Copies that differ are asked about before anything is spent (inspect.ts).
   const chosen = await inspect.choose(z, session, arg, "repair", ["equipped", "pack", "lockbox", "vault"],
-    { prefer: (c) => c.kind === "owned" && z.isGear(c.item.itemId) && !THROW_TOUGH.has(c.item.itemId) && Math.round(c.item.condition) < 100 });
+    { prefer: (c) => c.kind === "owned" && z.isGear(c.item.itemId) && !PAST_MENDING.has(c.item.itemId) && Math.round(c.item.condition) < 100 });
   if (!chosen) return;
   if (chosen === "none" || chosen.kind !== "owned") return z.send(session, "You have nothing like that to mend.");
   const carried = chosen.item;
@@ -2379,7 +2380,7 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
     // roof you may keep things in (den.ts). Nothing else about the modal changes
     // — same box, same buttons — and it is gone the moment you step outside.
     const [[lockbox, vault], shelf, keep] = await Promise.all([
-      loadHeld(z, session.pubkey, ["lockbox", "vault"]), // by the stack
+      loadHeld(z, session.pubkey, ["lockbox", "vault"], { laid: session.buying?.escrow.map((e) => e.row) }), // by the stack
       den.shelfHere(z, session),
       den.keepHere(z, session), // the cold or the dead: a shelf with no roof
     ]);
@@ -2387,7 +2388,7 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
     const loadouts = await z.savedLoadouts(session.pubkey);
     const spareOf = spareReader(z, session, z.benchGuard(session, "bench work") ? session.items : [...session.items, ...lockbox, ...vault], spares.keptIn(loadouts)); // where a spare may come from (spares.ts)
     const atGate = z.gateServes(session), stuff = new Map<string, number>();
-    const have = (id: string): number => { let n = stuff.get(id); if (n === undefined) { n = z.countLooseIn([session.items, lockbox, vault], id); stuff.set(id, n); } return n; };
+    const have = (id: string): number => { let n = stuff.get(id); if (n === undefined) { n = z.countLooseIn([session.items, lockbox, vault], id, session); stuff.set(id, n); } return n; };
     const counts = await lore.copyCounts(z, session, session.items, lockbox, vault, shelfHeld); // " (42 rooms)" after each map and journal, as the text list has it
     const ser = (c: CarriedItem) => {
       const t = world.itemTemplates.get(c.itemId);
@@ -2409,8 +2410,8 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
         gear,
         // What the bench can actually mend: the stone wears like gear but
         // nothing refills it (rome) - no repair button to bait a refusal.
-        fix: gear && !THROW_TOUGH.has(c.itemId),
-        mend: atGate && gear && !THROW_TOUGH.has(c.itemId) && Math.round(c.condition) < 100 ? mendLine(z, c, have) : "", // what a repair takes, on its own line
+        fix: gear && !PAST_MENDING.has(c.itemId),
+        mend: atGate && gear && !PAST_MENDING.has(c.itemId) && Math.round(c.condition) < 100 ? mendLine(z, c, have) : "", // what a repair takes, on its own line
         // ...and whether the vice gives anything for it: stone gives nothing
         // (salvageYield), so no scrap button to bait that refusal either.
         salv: gear && viceTakes(z, c),

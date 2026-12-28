@@ -12,7 +12,7 @@ import type { Session } from "./zone-types";
 import type { CarriedItem } from "./world";
 import type { Loadout } from "./loadouts";
 import { voidMint } from "./world";
-import { THROW_TOUGH, isLantern } from "./zone-data";
+import { PAST_MENDING, isLantern } from "./zone-data";
 import * as inspect from "./inspect";
 
 /** The pieces somebody has saved in a set. One of those is the last to go, and is said to be one. */
@@ -25,7 +25,7 @@ const NONE: Kept = new Set();
 export const mendedNow = new WeakSet<Session>();
 
 /** A piece a spare can go into, or be: gear, and not a stone or a lantern. */
-const takes = (z: ZoneDO, c: CarriedItem): boolean => z.isGear(c.itemId) && !THROW_TOUGH.has(c.itemId) && !isLantern(c.itemId) && !z.stackable(c.itemId, null);
+const takes = (z: ZoneDO, c: CarriedItem): boolean => z.isGear(c.itemId) && !PAST_MENDING.has(c.itemId) && !isLantern(c.itemId) && !z.stackable(c.itemId, null);
 const worn = (c: CarriedItem): boolean => Math.round(c.condition) < 100;
 const worth = (c: CarriedItem, kept: Kept): number => (kept.has(c.rowId) ? 8000 : 0) + (c.serial !== null ? 4000 : 0) + (c.loreId ? 2000 : 0) + (c.rolledMap?.size ? 1000 : 0) + c.condition;
 const laid = (s: Session, c: CarriedItem): boolean => !!s.buying?.escrow.some((e) => e.row === c.rowId);

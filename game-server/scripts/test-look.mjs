@@ -942,7 +942,28 @@ try {
       assert.equal(button(), price, 'with plenty, the whole price');
       assert.ok((await say(cName)).endsWith(`Sound again. (${price} used)`), told.join(' | ')); assert.equal(cond('c1'), 100);
       await gate.sendBench(z, me); assert.equal(button(), '', 'a sound one has no price');
+      // a loose stone is never mended, by any road; worked stone is, in rocks, and never the rock in your hand (2026-12-28)
+      await wipe(); put('g1', 'gravestone-shield', { cond: 5 }); put('r0', 'loose-rock', { cond: 20, equipped: true }); put('r1', 'loose-rock', { cond: 20 }); put('r3', 'loose-rock', { in: 'vault', serial: 9001 }); put('t1', 'throwing-shard', { cond: 20 }); put('t2', 'throwing-shard', { cond: 20 }); stuffs.forEach((id) => { for (let i = 0; i < 9; i++) put(id + i, id, { in: 'vault' }); }); await load(); await gate.sendBench(z, me);
+      const of = (id) => sheet.at(-1).pack.find((r) => r.row === id);
+      for (const id of ['r0', 'r1', 't1']) assert.deepEqual([of(id).fix, of(id).mend, of(id).spare], [false, '', ''], id + ' has no repair and no spare');
+      assert.equal(of('g1').mend, '3 loose rocks (you have 2)', 'the held rock is not counted, and the sealed one is');
+      assert.doesNotMatch(await say(''), /a loose rock —|shard/, 'not in the bare list');
+      assert.match(await say('throwing shard'), /no answer for stone/); assert.match(await say('throwing shard with spare'), /No spare would help that/);
+      assert.match(await say('gravestone'), /bed new rock into the gaps.*That is all you had for it \(2 loose rocks\).* wants 1 loose rock more/); assert.ok(!gone('r0') && gone('r1') && gone('r3') && cond('g1') > 60 && cond('g1') < 100, 'two rocks, not the one in hand');
+      // what is laid on the keeper's counter is not spent by the vice, out of the pack, a box or a pile (2026-12-28)
+      await wipe(); put('g1', 'gravestone-shield', { cond: 5 }); put('r1', 'loose-rock'); put('r2', 'loose-rock', { in: 'lockbox' }); put('r3', 'loose-rock', { in: 'vault' }); put('r4', 'loose-rock', { in: 'vault' }); for (let i = 0; i < 6; i++) put('s' + i, 'scrap-iron', i < 2 ? {} : { in: 'vault' }); await load();
+      me.buying = { wants: [], paid: 0, escrow: [['r1', ''], ['r3', 'vault'], ['s0', ''], ['s2', 'vault'], ['s3', 'vault']].map(([row, from]) => ({ row, from })) };
+      await gate.sendBench(z, me); assert.equal(of('g1').mend, '3 loose rocks (you have 2)', 'the counter is not counted');
+      assert.equal(z.countLooseIn(await z.gatePools(me), 'scrap-iron', me), 3, 'nor in a pile');
+      await say('gravestone'); assert.ok(!gone('r1') && !gone('r3') && gone('r2') && gone('r4'), 'and what is on it is still there');
+      await z.takeLooseAcross(me, 'scrap-iron', 99); assert.deepEqual(['s0', 's1', 's2', 's3', 's4', 's5'].map(gone), [false, true, false, false, true, true]);
+      me.buying = undefined;
       me.ws = ws; z.gateServes = was; z.savedLoadouts = sets;
+      // a stone going in the hand is not sent to a gate to be mended; a blade is
+      for (const [id, cond, to] of [['loose-rock', 90, 30], ['throwing-shard', 90, 5], ['hammerstone', 90, 5], ['gravestone-shield', 90, 5]]) {
+        await wipe(); put('w1', id, { cond, equipped: true }); await load(); told.length = 0; await z.wear(me, me.items[0], z.world.itemTemplates.get(id), cond - to);
+        assert.ok(told.length, id + ' says it is going'); assert.equal(/repair at a gate/.test(told.join()), id === 'gravestone-shield', told.join(' | '));
+      }
       // out in the world it is the pack or nothing, and never what is on you
       z.inGatehouse.delete(me.pubkey); me.away = false; const room = me.roomId, serves = z.gateServes, wasOut = z.outOfWorld; z.gateServes = () => false; z.outOfWorld = () => false;
       await stock(); await run(gate.cmdRepair, two); await run(gate.cmdRepair, two); assert.ok(cond('c1') === 80 && !gone('c2') && !gone('c3'), 'the vault is not out here');

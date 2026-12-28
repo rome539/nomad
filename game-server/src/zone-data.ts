@@ -766,6 +766,7 @@ export const FORGE_CHIP = "forge";
 // scrap mends wear, and the recipe book (forge_recipes) turns scrap back into
 // steel. Yields and mend costs scale with rarity; epics are found, never made.
 export const SCRAP_ID = "scrap-iron";
+export const ROCK_ID = "loose-rock"; // a weapon in the hand, and what worked stone is mended with
 // The two-tier forge stock (roadmap "Forge & smelt economy"): salvage gives the
 // small unit (scrap); 'smelt' casts SMELT_SCRAP_PER_IRON scrap into one IRON bar;
 // the forge cuts its recipes in iron (repair still spends scrap — small mends).
@@ -955,13 +956,18 @@ export function salvageYield(itemId: string, rarity: string): { id: string; n: n
   if (own !== SCRAP_ID && IRON_FITTINGS.has(itemId)) out.push({ id: SCRAP_ID, n: 1 });
   return out;
 }
+// WORKED STONE GOES BY ITS WEIGHT, NOT ITS RARITY (rome, 2026-12-28): a rock is a kilo, and a piece
+// worn to nothing has lost about a third of itself. A ten-kilo shield is three rocks, a cap is one.
+export const ROCKS_AT_WORST: Record<string, number> = {
+  "gravestone-shield": 3, "flagstone-shield": 3, "sleepers-flag": 3, "hollows-flag": 1, "brow-of-the-hollow": 1,
+};
 // What a mend spends: its own stuff by rarity and by how worn it is, plus the iron.
 export function repairCost(itemId: string, rarity: string, condition: number): { id: string; n: number }[] {
-  // Stone gives nothing to the vice, but a gravestone shield or a throwing
-  // shard has always been mendable in scrap (only the hammerstone is refused,
-  // THROW_TOUGH) and that is left exactly as it was.
-  const own = MATERIAL_SALVAGE[materialOf(itemId)] ?? SCRAP_ID;
-  const wear = Math.max(0, 100 - Math.round(condition)), by = (n: number): number => Math.max(1, Math.ceil(n * MEND_WORST * wear / 100));
+  // Stone gives nothing to the vice, and worked stone is mended in rocks (rome, 2026-12-28).
+  const of = materialOf(itemId), own = MATERIAL_SALVAGE[of] ?? SCRAP_ID;
+  const wear = Math.max(0, 100 - Math.round(condition));
+  if (of === "stone") return [{ id: ROCK_ID, n: Math.max(1, Math.ceil((ROCKS_AT_WORST[itemId] ?? 1) * wear / 100)) }];
+  const by = (n: number): number => Math.max(1, Math.ceil(n * MEND_WORST * wear / 100));
   const out = [{ id: own, n: by(REPAIR_COST[rarity] ?? 1) }];
   if (own !== SCRAP_ID && IRON_FITTINGS.has(itemId)) out.push({ id: SCRAP_ID, n: by(1) });
   return out;
@@ -995,7 +1001,7 @@ export const STUFF_WORD: Record<string, string> = {
   [SCRAP_ID]: "scrap", [LEATHER_ID]: "leather", [BONE_BITS_ID]: "bone and horn", [WOOD_ID]: "split wood", [LINEN_ID]: "linen strips",
 };
 // The same, where a price is read out: "3 scrap iron, 1 linen".
-export const PRICE_WORD: Record<string, string> = { ...STUFF_WORD, [SCRAP_ID]: "scrap iron", [LINEN_ID]: "linen", [IRON_ID]: "forge iron" };
+export const PRICE_WORD: Record<string, string> = { ...STUFF_WORD, [SCRAP_ID]: "scrap iron", [LINEN_ID]: "linen", [IRON_ID]: "forge iron", [ROCK_ID]: "loose rock" };
 // The gate keeper deals in kind: barter value ≥ this and his manner changes.
 // What clears the bar is never written down anywhere a player can read.
 export const RICH_TENDER = 15;
@@ -1709,6 +1715,9 @@ export const DEAD_STOCK = new Set(["smoked-haunch", "salt-fish", "hardtack", "of
 // shatters — you walk over and pick your argument back up. Its spawns come
 // back roughly twice a DAY (rome's tune): rarer than provisions.
 export const THROW_TOUGH = new Set(["hammerstone"]);
+// A LOOSE STONE IS NEVER MENDED (rome, 2026-12-28), not at the vice, the whetstone or out of a
+// spare: a rock is a rock. Stone somebody WORKED - a shield, a cap - is mended, and in rocks.
+export const PAST_MENDING = new Set(["hammerstone", "loose-rock", "throwing-shard"]);
 // Where a hammerstone can turn up (rome: no fixed spots — "people just run to
 // the same spots"): the world ROLLS for one on the STONE_ROLL cadence (the
 // floor-renewal law — dice, not a mint schedule) into a random one of these —

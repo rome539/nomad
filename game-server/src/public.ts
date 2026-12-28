@@ -9106,8 +9106,8 @@ function forgeSheetNode(it) {
     wrap.appendChild(tl);
   }
   var mend = document.createElement("div");
-  mend.className = "cost " + (it.mend ? "no" : "ok");
-  mend.textContent = it.mend ? "The mend wants " + it.mend + " at the vice" + (it.short ? " (" + it.short + ")." : ".") : "Sound.";
+  mend.className = "cost " + (it.mend || it.cond !== "sound" ? "no" : "ok");
+  mend.textContent = it.mend ? "The mend wants " + it.mend + " at the vice" + (it.short ? " (" + it.short + ")." : ".") : it.cond === "sound" ? "Sound." : "Nothing mends a loose stone.";
   wrap.appendChild(mend);
   // The vice is right there. A piece the bench can read is a piece it can mend,
   // including one sitting in the lockbox or the vault - the server looks in

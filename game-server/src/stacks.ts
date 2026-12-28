@@ -8,7 +8,7 @@
 import type { ZoneDO } from "./zone";
 import { BOX_COLS, boxItem, removeItemRows, type BoxRow, type CarriedItem } from "./world";
 import { perishes, rottedAway } from "./containers";
-import { DEEP_HEART } from "./zone-data";
+import { DEEP_HEART, ROCK_ID } from "./zone-data";
 
 /** How many pieces a row of a keeping stands for. */
 export const many = (c: CarriedItem): number => c.n ?? 1;
@@ -108,12 +108,17 @@ export async function handful(z: ZoneDO, pubkey: string, container: string, item
   return sound(z, container, rows.map(boxItem));
 }
 
+/** Spent by the count, seal or no seal. A loose rock is, though it is a weapon as well: the vault
+ *  seals it on the way in, and a sealed rock is still a rock (what worked stone is mended with). */
+export const isStuff = (z: ZoneDO, itemId: string): boolean => z.stackable(itemId, null) || itemId === ROCK_ID;
+
 /** What a hand reaching for n of a kind takes, oldest first. A stray seal does not
- *  hide a loose thing (zone.takeLooseAcross), but it does hold a piece of gear back. */
-export async function kindRows(z: ZoneDO, pubkey: string, container: string, itemId: string, n: number): Promise<CarriedItem[]> {
-  const loose = z.stackable(itemId, null);
+ *  hide a loose thing (zone.takeLooseAcross), but it does hold a piece of gear back.
+ *  `skip`: rows on the keeper's counter. */
+export async function kindRows(z: ZoneDO, pubkey: string, container: string, itemId: string, n: number, skip: string[] = []): Promise<CarriedItem[]> {
+  const loose = isStuff(z, itemId);
   const turns = perishes(z, itemId); // some of it may be rotten: read it all, then count off
-  const rows = await z.env.DB.prepare(`SELECT ${BOX_COLS} FROM player_items WHERE pubkey = ? AND container = ? AND item_id = ?${loose ? "" : " AND signed_serial IS NULL"} ORDER BY acquired_at, rowid LIMIT ?`)
-    .bind(pubkey, container, itemId, turns ? -1 : n).raw<BoxRow>();
+  const rows = await z.env.DB.prepare(`SELECT ${BOX_COLS} FROM player_items WHERE pubkey = ? AND container = ? AND item_id = ?${loose ? "" : " AND signed_serial IS NULL"} AND id NOT IN (SELECT value FROM json_each(?)) ORDER BY acquired_at, rowid LIMIT ?`)
+    .bind(pubkey, container, itemId, JSON.stringify(skip), turns ? -1 : n).raw<BoxRow>();
   return (await sound(z, container, rows.map(boxItem))).slice(0, n);
 }

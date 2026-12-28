@@ -401,7 +401,9 @@ export const GUIDE_PAGE = `<!doctype html>
     piece's traits does before you make it. <code>forge inspect</code> reads your gear in pack, lockbox
     and vault, and what each mend costs.</dd>
     <dt><code>repair &lt;gear&gt;</code> (mend)</dt>
-    <dd>Spend scrap, leather, linen, wood or horn to make a piece sound again. The more worn
+    <dd>Spend scrap, leather, linen, wood or horn to make a piece sound again.
+    Worked stone, such as a gravestone shield, takes loose rocks; a loose stone is
+    never mended. The more worn
     it is, the more it takes, and if you are short it is mended as far as what you have
     will go. <code>repair mace with spare</code> uses up a second
     one of the same piece instead, and works anywhere you

@@ -8758,6 +8758,9 @@ try {
     assert.deepEqual([90, 60, 30, 1].map((c) => n('common', c)), [1, 2, 3, 3]);
     assert.deepEqual([95, 90, 50, 1].map((c) => n('legendary', c)), [1, 2, 6, 12], 'near sound is cheap, near gone is dear');
     for (const r of ['common', 'uncommon', 'rare', 'epic', 'legendary']) for (let c = 1; c < 99; c++) assert.ok(n(r, c) >= n(r, c + 1) && n(r, c + 1) >= 1, r + ' at ' + c);
+    for (const [id, most] of [['gravestone-shield', 3], ['flagstone-shield', 3], ['sleepers-flag', 3], ['hollows-flag', 1], ['brow-of-the-hollow', 1]]) assert.deepEqual([90, 50, 1].map((c) => northData.repairCost(id, 'epic', c)), [1, Math.min(2, most), most].map((n) => [{ id: 'loose-rock', n }]), id + ' is mended in rocks, by its weight');
+    for (const id of northData.MATERIAL_STONE) if (!northData.PAST_MENDING.has(id)) assert.ok(northData.ROCKS_AT_WORST[id], id + ' has its count of rocks');
+    assert.deepEqual([...northData.PAST_MENDING], ['hammerstone', 'loose-rock', 'throwing-shard'], 'a loose stone is never mended');
     const shod = northData.repairCost('hobnailed-boots', 'common', 90);
     assert.equal(shod.length, 2, 'iron in it takes scrap besides'); assert.ok(northData.repairCost('hobnailed-boots', 'common', 5)[1].n > shod[1].n);
     const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
@@ -19297,7 +19300,7 @@ try {
   });
   check("the whetstone never mends the hammerstone or a lantern (B27, 2026-12-11)", () => {
     const src = readFileSync(join(root, "gate.ts"), 'utf8');
-    assert.ok(src.includes("const whettable = (z: ZoneDO, c: CarriedItem): boolean => z.isGear(c.itemId) && !THROW_TOUGH.has(c.itemId) && !isLantern(c.itemId);"), "const whettable = (z: ZoneDO, c: CarriedItem): boolean => z.");
+    assert.ok(src.includes("const whettable = (z: ZoneDO, c: CarriedItem): boolean => z.isGear(c.itemId) && !PAST_MENDING.has(c.itemId) && !isLantern(c.itemId);"), "const whettable = (z: ZoneDO, c: CarriedItem): boolean => z.");
     assert.ok(src.includes("if (!whettable(z, carried)) return z.send(session, \"The stone keeps an edge. It has nothing for that.\");"), "if (!whettable(z, carried)) return z.send(session, \"The ston");
   });
   check("taking gear off, or swapping it, never overfills the pack, typed or in the window (B28, 2026-12-11)", () => {
