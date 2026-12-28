@@ -241,6 +241,7 @@ export interface SimCache {
   // minutes stale and replay only the last minute. Meta carries these times, and
   // the catch-up charges each shard from its own.
   creaturesAt?: Record<string, number>;
+  creatureOrder?: Map<string, CreatureOrder>;
   floor?: FloorEntries; // each room's floor entry, kept between saves (groundBuckets)
   laidOnDisk?: { placed?: string[]; dens?: string[] }; // the seed ledgers as b:seeded last took them, in the order they were handed over
   owedOnDisk?: Set<string>; // the settlement receipts the last meta write held (owedIds)
@@ -281,6 +282,23 @@ function shardCreatures(creatures: SaveState["creatures"], shardOf?: (c: Creatur
     list.push(c);
   });
   return out;
+}
+
+// Only retain IDs and positions. Never reuse a creature or infer that its
+// contents are unchanged. Recompute membership on every save, including
+// moves across shard boundaries, and preserve the input order of equal IDs.
+interface CreatureOrder { ids: string[]; positions: number[] }
+function sortedPositions(list: Creature[], orders: Map<string, CreatureOrder>, shard: string): number[] {
+  const old = orders.get(shard);
+  if (old && old.ids.length === list.length) {
+    let i = 0;
+    while (i < list.length && old.ids[i] === list[i].id) i++;
+    if (i === list.length) return old.positions;
+  }
+  const ids = list.map(c => c.id);
+  const positions = list.map((_, i) => i).sort((a, b) => byId(list[a], list[b]));
+  orders.set(shard, { ids, positions });
+  return positions;
 }
 
 // One room's floor, bundled: items, instanced journals, wear/lore/heart-age
@@ -425,6 +443,27 @@ interface FloorEntries {
 }
 const newFloor = (): FloorEntries => ({ save: 0, rooms: new Map(), buckets: new Map() });
 
+// A bucket's own room keys never change after construction. Membership
+// changes replace the bucket. Cache JS enumeration order (including numeric
+// keys), but always compare every live bundle and its nested values.
+const bucketKeys = new WeakMap<Record<string, RoomBundle>, string[]>();
+function roomKeys(rooms: Record<string, RoomBundle>): string[] {
+  let keys = bucketKeys.get(rooms);
+  if (!keys) bucketKeys.set(rooms, keys = Object.keys(rooms));
+  return keys;
+}
+
+function sameFloor(prior: FieldSnapshot, rooms: Record<string, RoomBundle>): boolean {
+  const keys = roomKeys(rooms), fields = prior.fields;
+  if (!Array.isArray(fields[0]) || !sameKeys(keys, fields[0])) return false;
+  let at = 1;
+  for (let i = 0; i < keys.length; i++) {
+    at = matchFields(fields, at, rooms[keys[i]]);
+    if (at < 0) return false;
+  }
+  return at === fields.length;
+}
+
 function groundBuckets(state: SaveState, floor: FloorEntries, shardOfRoom?: (roomId: string) => string): Map<string, Record<string, RoomBundle>> {
   const conds = byRoom(state.groundCond);
   const lores = byRoom(state.groundLore);
@@ -470,8 +509,7 @@ function groundBuckets(state: SaveState, floor: FloorEntries, shardOfRoom?: (roo
     if (floor.buckets.get(s.key)?.[roomId] !== s.b) stale.add(s.key);
   });
   floor.buckets.forEach((rooms, key) => {
-    let had = 0;
-    for (const _ in rooms) had++;
+    const had = roomKeys(rooms).length;
     if (had !== (held.get(key) ?? 0)) stale.add(key);
   });
   if (!stale.size) return floor.buckets;
@@ -482,7 +520,7 @@ function groundBuckets(state: SaveState, floor: FloorEntries, shardOfRoom?: (roo
     if (l) l.push(roomId); else ids.set(s.key, [roomId]);
   });
   const rows: { key: string; first: string; rooms: Record<string, RoomBundle> }[] = [];
-  const first = (rooms: Record<string, RoomBundle>): string => { for (const id in rooms) return id; return ""; };
+  const first = (rooms: Record<string, RoomBundle>): string => roomKeys(rooms)[0] ?? "";
   held.forEach((_, key) => {
     let rooms = floor.buckets.get(key);
     if (!rooms || stale.has(key)) {
@@ -900,6 +938,8 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
   if (rows.size === 0) return null;
   console.log(sizeReport(rows));
   cache.vals.clear();
+  cache.creatureOrder = undefined;
+  cache.floor = undefined;
   cache.checkedGroups = undefined;
   cache.groupsFolded = false;
   cache.walksFolded = false;
@@ -990,6 +1030,8 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
   const now = Date.now();
   const fullFlush = now - cache.lastFullFlushAt >= FULL_FLUSH_MS;
 
+  // Finish serialization before opening the transaction. All row changes
+  // still commit together, and a JSON error cannot start a partial save.
   const puts: [string, string][] = [];
   const cacheAs: [string, string | FieldSnapshot][] = []; // applied ONLY after the disk commits
 
@@ -1002,24 +1044,31 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
   // buckets come out different.
   const shards = shardCreatures(state.creatures, shardOfRoom && ((c) => shardOfRoom(c.roomId)));
   let layouts: Layouts | undefined;
+  // Reuse one scratch array for all dirty shards in this save. Only the
+  // JSON and primitive snapshot survive each pass. Never sort the live map.
+  const ordered: Creature[] = [];
+  const orders = cache.creatureOrder ??= new Map<string, CreatureOrder>();
+  for (const shard of orders.keys()) if (!shards.has(shard)) orders.delete(shard);
   const shardAt: Record<string, number> = { ...(cache.creaturesAt ?? {}) };
   for (const [shard, list] of shards) {
     const key = B_CREATURES_PREFIX + shard;
-    list.sort(byId); // private bucket, never the world's iteration order
+    const positions = sortedPositions(list, orders, shard);
     const saved = committed(cache, key);
     let first = 0, offset = 0;
     if (!fullFlush && saved) {
       for (; first < list.length; first++) {
-        const next = matchFields(saved.fields, offset, list[first], true);
+        const next = matchFields(saved.fields, offset, list[positions[first]], true);
         if (next < 0) break;
         offset = next;
       }
       // Check both lengths: a removed tail must dirty the shard too.
       if (first === list.length && offset === saved.fields.length) continue;
     }
-    const json = JSON.stringify(list);
+    for (let i = 0; i < list.length; i++) ordered[i] = list[positions[i]];
+    ordered.length = list.length;
+    const json = JSON.stringify(ordered);
     puts.push([key, json]);
-    cacheAs.push([key, snapshot(list, json.length, layouts ??= new Layouts(), saved, first, offset)]);
+    cacheAs.push([key, snapshot(ordered, json.length, layouts ??= new Layouts(), saved, first, offset)]);
     shardAt[shard] = now;
   }
   for (const k of Object.keys(shardAt)) if (!shards.has(k)) delete shardAt[k];
@@ -1027,7 +1076,7 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
   const floors = groundBuckets(state, cache.floor ??= newFloor(), shardOfRoom);
   for (const [key, rooms] of floors) {
     const prior = committed(cache, key);
-    if (!fullFlush && prior && matchFields(prior.fields, 0, rooms) === prior.fields.length) continue;
+    if (!fullFlush && prior && sameFloor(prior, rooms)) continue;
     const json = JSON.stringify(rooms);
     puts.push([key, json]);
     cacheAs.push([key, snapshot(rooms, json.length, layouts ??= new Layouts(), prior)]);
@@ -1140,11 +1189,25 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
     if (wroteWalked) cache.walkedWroteAt = now;   // looked and found nothing to write: still a minute to the next look
     return;
   }
+  // Keep only size and a first-time summary for diagnostics. A failed
+  // write must neither emit a warning nor suppress the next successful one.
   let chars = 0;
+  let oversized: Map<string, { sizes: number[]; summary?: string }> | undefined;
+  for (const [key, json] of puts) {
+    chars += json.length;
+    if (json.length <= 64 * 1024) continue;
+    const label = rowLabel(key);
+    oversized ??= new Map();
+    let warning = oversized.get(label);
+    if (!warning) {
+      warning = { sizes: [], summary: sizedBlobs.has(label) ? undefined : biggestFields(json) };
+      oversized.set(label, warning);
+    }
+    warning.sizes.push(Math.round(json.length / 1024));
+  }
   storage.transactionSync(() => {
-    for (const [k, v] of puts) {
-      chars += v.length;
-      storage.sql.exec("INSERT INTO sim_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", k, v);
+    for (const row of puts) {
+      storage.sql.exec("INSERT INTO sim_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", row[0], row[1]);
     }
     for (const k of dels) {
       storage.sql.exec("DELETE FROM sim_kv WHERE k = ?", k);
@@ -1154,6 +1217,7 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
   cache.checkedGroups = revision === undefined ? undefined : groups;
   cache.checkedRevision = revision;
   cache.savedRows += puts.length;
+  puts.length = 0; // release serialized rows before any diagnostics
   cache.savedChars += chars;
   if (fullFlush) { cache.lastFullFlushAt = now; cache.fullFlushes++; }
   for (const [k, v] of cacheAs) cache.vals.set(k, v);
@@ -1178,21 +1242,11 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
     console.log(`simstore: SEED LEDGERS FOLDED into b:meta, b:seeded deleted (${(state.placedSpawns ?? []).length} floor spawns, ${(state.seededDens ?? []).length} dens): check job board and save compatibility before rollback`);
   }
 
-  // The early-warning wire: blobs sit ~2-25KB today. Long before any
-  // platform ceiling matters, this line in the tail says "split b:creatures
-  // by zone now" — the designed escape, and it aligns with the multi-zone
-  // shard direction anyway.
-  for (const [k, v] of puts) {
-    // Post-split this fires per SHARD, so it now says "this one region has
-    // grown too big to be one blob" — which is a real and much later problem
-    // than the one it used to warn about, and the answer to it is a finer
-    // shard (a wood by quarter, a mountain by tier), not a new mechanism.
-    if (v.length > 64 * 1024) {
-      console.warn(`simstore: ${rowLabel(k)} at ${Math.round(v.length / 1024)}KB — shard this one finer`);
-      // ...AND SAY WHAT IS IN IT (2026-10-25: b:meta reached 80KB on prod and
-      // nothing local could say why). Once per blob per isolate — a parse of
-      // an 80KB blob on every save would be its own cost.
-      if (!sizedBlobs.has(rowLabel(k))) { sizedBlobs.add(rowLabel(k)); console.warn(`simstore: ${rowLabel(k)} biggest — ${biggestFields(v)}`); }
+  if (oversized) for (const [label, { sizes, summary }] of oversized) {
+    for (const kb of sizes) console.warn(`simstore: ${label} at ${kb}KB — shard this one finer`);
+    if (summary !== undefined) {
+      sizedBlobs.add(label);
+      console.warn(`simstore: ${label} biggest — ${summary}`);
     }
   }
 }
@@ -1229,6 +1283,8 @@ export function biggestFields(json: string): string {
 export function clearSim(storage: DurableObjectStorage, cache: SimCache): void {
   storage.sql.exec("DELETE FROM sim_kv");
   cache.vals.clear();
+  cache.creatureOrder = undefined;
+  cache.floor = undefined;
   cache.checkedGroups = undefined;
   cache.groupsFolded = false;
   cache.walksFolded = false;
@@ -1236,5 +1292,4 @@ export function clearSim(storage: DurableObjectStorage, cache: SimCache): void {
   cache.metaWroteAt = 0;
   cache.walkedWroteAt = 0;
   cache.lastFullFlushAt = 0;
-  cache.floor = undefined;
 }

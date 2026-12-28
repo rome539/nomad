@@ -13,15 +13,27 @@ export class PrivateMessages {
     if (typeof id !== "string" || !/^[0-9a-f-]{36}$/.test(id)) return;
     const key = session.pubkey + ":" + id;
     const reply = (data: object) => session.ws.send(JSON.stringify({ v: 0, id, ...data }));
-    const fail = () => reply({ t: "tell-error", error: "Your quiet word could not reach them. Both players need an updated client and a place by the fire." });
+    const fail = (why?: string) => reply({ t: "tell-error", error: why ?? "Your quiet word could not reach them. Both players need an updated client and a place by the fire." });
+    if (frame.t === "tell-key") this.pending.delete(key); // a failed retry must not authorize the old recipient
     if (!session.sealedTell || !z.outOfWorld(session)) return fail();
     if (frame.t === "tell-key") {
       if (typeof frame.who !== "string" || frame.who.length > 64 || this.pending.size >= 1024) return fail();
-      const who = frame.who.toLowerCase();
-      const others = [...z.sessions.values()].filter(s => s.pubkey !== session.pubkey && z.outOfWorld(s));
-      const target = others.find(s => s.name.toLowerCase() === who)
-        ?? others.find(s => s.name.toLowerCase().startsWith(who));
-      if (!who || !target?.sealedTell) return fail();
+      // "tell Wren, hello" is how people write it: the mark after a name is not the name.
+      const who = frame.who.toLowerCase().replace(/[,:]+$/, "");
+      // A unique prefix may be an offline player's full name. The client
+      // encrypts immediately on resolution, so never guess the recipient.
+      let target: Session | undefined;
+      let prefix = false;
+      if (who) for (const other of z.sessions.values()) {
+        if (other.pubkey === session.pubkey || !z.outOfWorld(other)) continue;
+        const name = other.name.toLowerCase();
+        if (name === who) {
+          if (target) return fail("More than one player has that name.");
+          target = other;
+        } else if (name.startsWith(who)) prefix = true;
+      }
+      if (!target) return fail(prefix ? "Use their full name for a quiet word." : "Nobody here by that name.");
+      if (!target.sealedTell) return fail();
       this.pending.set(key, { to: target.pubkey, until: now + 60_000 });
       return reply({ t: "tell-key", to: target.pubkey, name: target.name });
     }

@@ -244,6 +244,28 @@ try {
  const badId=crypto.randomUUID();privateMessages.handle(pz,sender,{t:'tell-key',id:badId,who:'friend'});
  privateMessages.handle(pz,sender,{t:'sealed-tell',id:badId,event:{...JSON.parse(JSON.stringify(sealed)),sig:'0'.repeat(128)}});
  assert.equal(incoming.length,1);
+ // The mark after a name is not part of it, and a wrong name says so (2026-12-27).
+ const ask=(who)=>{privateMessages.handle(pz,sender,{t:'tell-key',id:crypto.randomUUID(),who});return outbound.at(-1);};
+ for(const who of ['friend','Friend,','friend:'])assert.equal(ask(who).to,pk2,who);
+ for(const who of ['stranger','stranger,',',',':'])assert.equal(ask(who).error,'Nobody here by that name.',who);
+ recipient.sealedTell=false;assert.match(ask('friend,').error,/updated client/);recipient.sealedTell=true;
+ const longer={...recipient,name:'Friendly',pubkey:api.getPublicKey(api.generateSecretKey())};
+ for(const order of [[recipient,longer],[longer,recipient]]){
+   pz.sessions=new Map([sender,...order].map(s=>[s.pubkey,s]));
+   assert.equal(ask('Friend,').to,pk2);
+   assert.equal(ask('Friendly:').to,longer.pubkey);
+   assert.match(ask('fri,').error,/full name/);
+ }
+ pz.sessions.delete(pk2);
+ assert.match(ask('friend:').error,/full name/,'offline exact recipient cannot redirect a message');
+ pz.sessions.set(pk2,recipient);
+ longer.name='FRIEND';
+ assert.equal(ask('Friend').t,'tell-error','duplicate exact names fail closed');
+ pz.sessions.delete(longer.pubkey);
+ privateMessages.handle(pz,sender,req);
+ privateMessages.handle(pz,sender,{...req,who:'fri'});
+ privateMessages.handle(pz,sender,privateWire[1]);
+ assert.equal(incoming.length,1,'failed replacement clears previous authorization');
  ctx.sk=sk2;ctx.incoming=incoming[0];await vm.runInContext('receivePrivateTell(incoming)',ctx);
  assert.ok(printed.some(p=>p.includes('synthetic-private-words')));
  console.log('PASS: private words stay out of all socket frames; recipient decrypts; wrong signatures and replay are refused.');

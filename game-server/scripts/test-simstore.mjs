@@ -14,7 +14,7 @@ const { ensureTable, loadSim, newCache, saveSim, sizeReport } = await import(
 );
 
 const db = new DatabaseSync(':memory:');
-let failAt = 0;
+let failAt = 0, transactions = 0;
 const storage = {
   sql: { exec(sql, ...args) {
     const rows = db.prepare(sql).all(...args);
@@ -22,6 +22,7 @@ const storage = {
     return rows;
   } },
   transactionSync(fn) {
+    transactions++;
     db.exec('BEGIN');
     try { fn(); db.exec('COMMIT'); }
     catch (e) { db.exec('ROLLBACK'); throw e; }
@@ -156,6 +157,85 @@ try {
     assert.deepEqual(rows(),kept);
     db.exec('DELETE FROM sim_kv');
     console.log('PASS exploration block boundaries, interrupted saves, reset, rollback and removal');
+  }
+  // Reuse only ordering, never object identity. Replace a creature under
+  // the same ID and move its item into a different room of the same shard.
+  {
+    db.exec('DELETE FROM sim_kv');
+    const memo = newCache();
+    const data = {
+      savedAt: Date.now(),
+      creatures: new Map([['z', { id: 'z', roomId: 'pit', carries: ['knife'] }],
+                          ['a', { id: 'a', roomId: 'pit', carries: [] }]]),
+      ground: new Map([['10', ['hood']], ['2', ['ring']]]), traces: {},
+    };
+    save(data, memo);
+    const before = rows(), writes = memo.savedRows, chars = memo.savedChars;
+    data.creatures.set('z', { id: 'z', roomId: 'pit', carries: [] });
+    data.ground.set('cave', [...data.ground.get('10'), 'knife']);
+    data.ground.delete('10');
+    // A later serialization error must leave the entire batch unstarted.
+    const stringify = JSON.stringify, priorTransactions = transactions;
+    try {
+      JSON.stringify = (value, ...args) => {
+        if (value?.cave?.g) throw Error('interrupted serialization');
+        return stringify(value, ...args);
+      };
+      assert.throws(() => save(data, memo), /interrupted serialization/);
+    } finally { JSON.stringify = stringify; }
+    assert.equal(transactions, priorTransactions);
+    assert.deepEqual(rows(), before);
+    assert.equal(memo.savedRows, writes);
+    assert.equal(memo.savedChars, chars);
+    save(data, memo);
+    const restored = read();
+    assert.deepEqual(restored.ground, { '2': ['ring'], cave: ['hood', 'knife'] });
+    assert.deepEqual(restored.creatures.map(c => [c.id,c.carries]), [['a',[]],['z',[]]]);
+    const committedWrites = memo.savedRows;
+    data.creatures = new Map([...data.creatures].reverse());
+    save(data, memo);
+    assert.equal(memo.savedRows, committedWrites, 'insertion order alone must not cause a write');
+    data.ground.get('cave').pop();
+    data.creatures.get('a').carries.push('knife');
+    save(data, memo);
+    const next = read();
+    assert.deepEqual(next.creatures[0].carries, ['knife']);
+    assert.deepEqual(next.ground.cave, ['hood']);
+    db.exec('DELETE FROM sim_kv');
+  }
+  // A shorter shard follows a longer one. A failed transaction must not
+  // publish warnings, consume the first summary or advance the cache.
+  {
+    const memo = newCache(), warnings = [];
+    const data = {
+      savedAt: Date.now(), ground: {}, traces: {},
+      creatures: [
+        { id: 'z', roomId: 'oak', carries: ['shield'] },
+        { id: 'a', roomId: 'oak', carries: ['axe'] },
+        { id: 'b', roomId: 'pit', carries: ['lamp'], note: 'x'.repeat(66000) },
+      ],
+    };
+    const warn = console.warn, stringify = JSON.stringify;
+    try {
+      console.warn = msg => warnings.push(msg);
+      JSON.stringify = (...args) => {
+        assert.equal(db.isTransaction, false, 'no serialization inside a transaction');
+        return stringify(...args);
+      };
+      failAt = 2;
+      assert.throws(() => save(data, memo), /interrupted write/);
+      assert.deepEqual(rows(), []);
+      assert.deepEqual(warnings, []);
+      save(data, memo);
+      data.creatures[2].carries.push(data.creatures[0].carries.pop());
+      save(data, memo);
+    } finally { console.warn = warn; JSON.stringify = stringify; }
+    assert.equal(warnings.filter(msg => msg.includes('b:creatures:deep at ')).length, 2);
+    assert.equal(warnings.filter(msg => msg.includes('b:creatures:deep biggest')).length, 1);
+    assert.deepEqual(read().creatures.map(c => [c.id, c.carries]), [
+      ['a', ['axe']], ['z', []], ['b', ['lamp', 'shield']],
+    ]);
+    db.exec('DELETE FROM sim_kv');
   }
   const thief = { id: 'z', roomId: 'oak', carries: ['knife'], hunger: 5, grudges: [{ pk: 'test', at: 1 }] };
   const state = {
