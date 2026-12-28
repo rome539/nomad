@@ -203,6 +203,8 @@ export const ACTS: Record<string, Record<string, string[]>> = {
 /** The dogs and the cats, by the frame each is in. {A} is which. */
 export const BEAST_ACTS: Record<string, string[]> = {
   "lie-and-watch": ["{A} lies with its chin on its paws and its ears up, and its eyes go along the street and back.", "{A} pants a little, shuts its mouth to listen, and pants again."],
+  // ...and in a yard there is no street to look along (2026-12-27)
+  "the-skin-yard:lie-and-watch": ["{A} lies with its chin on its paws and its ears up, and its eyes go along the hides on their frames and back.", "{A} pants a little, shuts its mouth to listen, and pants again."],
   rest: ["{A} twitches in its sleep. All four of its feet are running.", "{A} sighs down its nose, asleep, and pushes its back closer in to the wall."],
   sit: ["{A} sits up straight, looking the way it barked.", "{A} gets half up, thinks about it, and sits down again, still looking."],
   "lie-in-the-sun": ["{A} is asleep, and purring in its sleep, on and off.", "{A} flicks an ear, and sleeps on."],

@@ -8807,7 +8807,7 @@ try {
     unthank.speak(z, 'the-old-drover', a, dusk + 100);
     for (const s of [a, b]) assert.match(of(s, 'the-old-drover', dusk + 200), /\|play:/, 'a word to one does not stop the tune for anybody');
     // one passing through is seen passing through, not at the work of the place
-    const noon = DAY_CYCLE_MS * 9000.25, wife = unthank.PEOPLE.find((p) => p.id === 'the-alewife');
+    const noon = DAY_CYCLE_MS * 9002.25, wife = unthank.PEOPLE.find((p) => p.id === 'the-alewife');
     assert.notEqual(unthank.placeOf(z, wife, noon), 'the-town-green');
     const z2 = { ...z, events: new Map([['market', { phase: 'active' }]]) }; unthank.tick(z2, noon);
     const green = { pubkey: 'a', roomId: 'the-town-green', hp: 10 };
@@ -12921,7 +12921,7 @@ try {
     assert.deepEqual([...T_worldwork.verdigrisRooms(z)], ['the-sump'], 'the room a living one stands in, and not a dead one\'s');
     assert.ok(T_worldwork.VERDIGRIS_FLOOR_MULT > 1, 'and it rusts faster there');
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zone, /const corroding = green\.has\(roomId\) && materialOf\(itemId\) === "steel";/, 'steel only, in those rooms');
+    assert.match(zone, /const corroding = green\.has\(roomId\) && isMetal\(itemId\);/, 'metal only, in those rooms');
     assert.match(zone, /amount \* \(corroding \? worldwork\.VERDIGRIS_FLOOR_MULT : 1\)/, 'at the floor rust times the multiplier');
   });
 
@@ -17384,8 +17384,9 @@ try {
     const want = {
       stone: ['flagstone-shield', 'sleepers-flag'],
       bone: ['spider-fang-dirk', 'cougar-claw-knife'],
-      hide: ['cougar-hide-cloak', 'brood-hide-jack', 'clay-stiff-apron', 'hound-leather-boots', 'leather-hard-hat', 'bat-leather-hood', 'swallowed-boots'],
-      cloth: ['grave-cloth', 'crawlers-wraps', 'silk-bound-treads'],
+      hide: ['gulper-skin-cape', 'cougar-hide-cloak', 'brood-hide-jack', 'clay-stiff-apron', 'hound-leather-boots', 'leather-hard-hat', 'bat-leather-hood', 'swallowed-boots'],
+      cloth: ['grave-cloth', 'crawlers-wraps', 'silk-bound-treads', 'pedlars-coat', 'wool-lined-cap', 'grey-stone-mantle', 'knotted-lash', 'stone-scale-coat', 'stone-browed-cap', 'cold-stone-treads'],
+      bronze: ['the-tenor-bell'],
     };
     for (const [m, ids] of Object.entries(want)) for (const id of ids) assert.equal(T_materialOf(id), m, id);
     assert.equal(T_materialOf('warden-plate'), 'steel', 'real plate stays steel');
@@ -19138,7 +19139,7 @@ try {
   });
   check("salvage into a full pack or lockbox sends what will not fit to the vault (B29, 2026-12-11)", () => {
     const src = readFileSync(join(root, "gate.ts"), 'utf8');
-    assert.ok(src.includes("if (!z.packRoom(session, o.id)) { await setContainer(z.env.DB, id, \"vault\"); shelved = true; }"), "if (!z.packRoom(session, o.id)) { await setContainer(z.env.D");
+    assert.ok(src.includes('const to = z.packRoom(projected, o.id) ? "" : "vault";'), "pack spill uses projected capacity");
     assert.ok(src.includes("const to = key === \"lockbox\" && !z.hasRoom(boxNow, o.id, LOCKBOX_CAP, \"lockbox\") ? \"vault\" : key;"), "const to = key === \"lockbox\" && !z.hasRoom(boxNow, o.id, LOC");
   });
   check("a burning lantern that leaves your hands goes out with its fat in its own well, never another's (B34, 2026-12-11)", () => {

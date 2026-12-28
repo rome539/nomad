@@ -199,15 +199,15 @@ const BY_ID = { get: (id: string): Person | undefined => everyone().find((p) => 
 
 type DogFrame = "lie-and-watch" | "rest" | "sit" | "walk";
 /** `look` is what it is, and `at` what it is doing about you, by the frame it is in. */
-export interface Dog { id: string; name: string; day: string; night: string; look: string; at: Record<DogFrame, string> }
+export interface Dog { id: string; name: string; day: string; round: [string, string]; night: string; look: string; at: Record<DogFrame, string> }
 export const DOGS: Dog[] = [
-  { id: "the-grey-dog", name: "the grey dog", day: "the-town-green", night: "the-west-street",
+  { id: "the-grey-dog", name: "the grey dog", day: "the-town-green", round: ["the-west-street", "unthank-gatehouse"], night: "the-west-street",
     look: "A rough grey drove dog, old in the muzzle.", at: {
       "lie-and-watch": "It is lying where it can see both ways along the street. It has looked you over and put its head back down. The ears have stayed up.",
       "rest": "It lifts its head out of its sleep, finds you, and puts it down again. The one ear never went down at all.",
       "sit": "It is sitting up with both ears forward, and it is not you it is looking for.",
       "walk": "It goes by at a trot with its head low, gives you one look, and keeps going." } },
-  { id: "the-black-dog", name: "the black dog", day: "the-drove-corner", night: "the-east-street",
+  { id: "the-black-dog", name: "the black dog", day: "the-drove-corner", round: ["the-east-street", "the-skin-yard"], night: "the-east-street",
     look: "A black-and-white drove dog with one blue eye.", at: {
       "lie-and-watch": "It gets up, walks once round you, pushes its nose into your hand to see what the hand has been doing, and goes and lies down again.",
       "rest": "It wakes, gets up, pushes its nose into your hand to see what the hand has been doing, and goes back to sleep where it was.",
@@ -278,8 +278,13 @@ export function catPlace(z: ZoneDO, c: Cat, now: number): string {
 }
 /** ...unless it is out after one of the town's rats (cat-hunt.ts). */
 const catWants = (z: ZoneDO, c: Cat, now: number): string => catHunt.yardOf(z, c) ?? catPlace(z, c, now);
-function dogPlace(d: Dog, now: number): string {
-  return isNight(now) ? d.night : isDusk(now) ? DOG_AT_DUSK : d.day;
+/** A dog's day (2026-12-27: the grey one lay on the green from dawn to dusk): its own place, and
+ *  two more in turn. The second dog is half a turn behind, so by day they never get up together. */
+export function dogPlace(d: Dog, now: number): string {
+  if (isNight(now)) return d.night;
+  if (isDusk(now)) return DOG_AT_DUSK;
+  const slot = Math.floor(now / SLOT_MS + DOGS.indexOf(d) / 2) % 3;
+  return slot === 0 ? d.day : d.round[slot - 1]!;
 }
 
 // The wright's way to the bridge and back: the town, the road, and the bridge itself.
@@ -328,7 +333,7 @@ function walk(z: ZoneDO, id: string, name: string, want: string | null, door: st
     go(at, `${Name} goes in. The door shuts, and the bar drops behind it.`, "Somebody goes in. A door shuts, and the bar drops behind it.", "feed sfx-latch");
     return z.refreshRoomCtx(at);
   }
-  const e = stepToward(z, at, goal, CAT_IDS.has(id)); // a cat goes round by the lane, not in at the alehouse and out at the back
+  const e = stepToward(z, at, goal, CAT_IDS.has(id) || DOG_IDS.has(id)); // a cat or a dog goes round by the lane, not in at the alehouse and out at the back
   if (!e) { t.at.set(id, want); return; }
   t.at.set(id, e.to_room);
   go(at, `${Name} goes ${e.dir}.`, `${Who} goes ${e.dir}.`, man ? "feed sfx-paces" : "feed sfx-pads");
@@ -610,7 +615,7 @@ function atIt(z: ZoneDO, room: string, now: number): acts.Doer[] {
     if (lines && now >= (t.acts.get(who.id)?.until ?? 0)) out.push({ id: who.id, name: who.name, frame, lines: lines.map((l) => l.replace("{A}", cap(who.name))) });
   };
   for (const p of peopleIn(z, room, now)) { const { frame } = personDoing(z, p, room, now); if (frame !== "walk") add(p, frame, acts.ACTS[p.id]?.[room]); }
-  for (const d of dogsIn(z, room, now)) { const { frame } = dogDoing(z, d, room, now); add(d, frame, acts.BEAST_ACTS[frame]); }
+  for (const d of dogsIn(z, room, now)) { const { frame } = dogDoing(z, d, room, now); add(d, frame, acts.BEAST_ACTS[`${room}:${frame}`] ?? acts.BEAST_ACTS[frame]); }
   for (const c of catsIn(z, room, now)) { const frame = catDoing(z, c, room, now); add(c, frame, (frame !== "arch" && catHunt.doing(z, c, room)?.lines) || (acts.BEAST_ACTS[`${c.id}:${frame}`] ?? acts.BEAST_ACTS[frame])); }
   return out;
 }

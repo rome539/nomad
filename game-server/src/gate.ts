@@ -29,7 +29,7 @@ import * as trades from "./trades";
 import * as farmWork from "./farm-work";
 import * as lore from "./lore";
 import { cap, shortName, nameMatches, roundTender, rollShopCondition, heartWord, foodWord, isNight, isBloodMoon, isFullMoon, moonPhase, eclipsePhase, skyBand, halfFrac } from "./zone-util";
-import { SCRAP_ID, SMELTS, IRON_ID, salvageYield, repairCost, mendFor, stuffCount, forgeCost, STUFF_WORD, SMELT_SCRAP_PER_IRON, NO_SALVAGE, PACK_CAP, PACK_FOOD_CAP, LOCKBOX_CAP, VAULT_CAP, RICH_TENDER, KEEPER_LEARN_SALES, WORTH_MARK_AT, GEAR_FAILING_AT, JOURNAL_ITEM, SALVAGE_YIELD, REPAIR_COST, MATERIAL_READ, WEAPON_CLASS_READ, WEAPON_CLASS_TRAIT, TRAIT_DOES, TRAIT_COUNTED, materialOf, traitAdj, LANTERN_ITEM, LANTERN_MEND_IRON, isLantern, lumpMs, THROW_TOUGH, DEEP_HEART,
+import { SCRAP_ID, SMELTS, IRON_ID, salvageYield, repairCost, mendFor, stuffCount, forgeCost, STUFF_WORD, SMELT_SCRAP_PER_IRON, NO_SALVAGE, VICE_LOSES, PACK_CAP, PACK_FOOD_CAP, LOCKBOX_CAP, VAULT_CAP, RICH_TENDER, KEEPER_LEARN_SALES, WORTH_MARK_AT, GEAR_FAILING_AT, JOURNAL_ITEM, SALVAGE_YIELD, REPAIR_COST, MATERIAL_READ, WEAPON_CLASS_READ, WEAPON_CLASS_TRAIT, TRAIT_DOES, TRAIT_COUNTED, materialOf, traitAdj, LANTERN_ITEM, LANTERN_MEND_IRON, isLantern, lumpMs, THROW_TOUGH, DEEP_HEART,
   ALTAR_ROOMS, HEART_FRESH_SEC,
   TOLL_STONES, WHETSTONE_ROOMS, WHET_GAIN, WHET_CAP, FORGE_ROOMS, TORCH_BURN_MS,
   FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS, GLUT_FREE, GLUT_FLOOR, GLUT_EASE_MS, GLUT_EASE_SHARE, CIGARETTES, FENCE_LAST_ONE_ODDS, FENCE_CHURN_MIN_MS, FENCE_CHURN_MAX_MS, FENCE_ABSENT_FRACTION, FENCE_ALWAYS, FENCE_MATS, SHOP_LEANS, SHOP_LEAN_OFF_WEIGHT, SHOP_LEAN_MAT_MULT, TORCH_ITEM,
@@ -1464,6 +1464,26 @@ export async function sendTrade(z: ZoneDO, session: Session, note?: string): Pro
 
 // ---- the bench's vice: break gear to scrap (salvage), mend wear (repair) ----
 
+type SalvageOutput = { item: CarriedItem; to: "" | "lockbox" | "vault" };
+
+// D1 batches commit together. Every statement requires the same original
+// copy, owner, seal and location. A retry after commit therefore does nothing.
+async function exchangeSalvage(db: D1Database, pk: string, source: CarriedItem,
+    from: SalvageOutput["to"], outputs: SalvageOutput[]): Promise<boolean> {
+  const match = "id = ? AND pubkey = ? AND item_id = ? AND container = ? AND signed_serial IS ?";
+  const args = [source.rowId, pk, source.itemId, from, source.serial];
+  const exists = "EXISTS (SELECT 1 FROM player_items WHERE " + match + ")";
+  const now = Date.now();
+  const insert = db.prepare("INSERT INTO player_items (id, pubkey, item_id, acquired_at, condition, rolled_traits, journal_id, fuel, container, container_at) " +
+    "SELECT ?, ?, ?, ?, 100, '', '', 0, ?, ? WHERE " + exists);
+  const batch = outputs.map(({item, to}) => insert.bind(item.rowId, pk, item.itemId, Math.floor(now / 1000), to, to ? now : null, ...args));
+  if (source.serial !== null) batch.push(db.prepare("UPDATE mints SET voided_at = ? WHERE serial = ? AND " + exists)
+    .bind(Math.floor(now / 1000), source.serial, ...args));
+  batch.push(db.prepare("DELETE FROM player_items WHERE " + match + " RETURNING id").bind(...args));
+  const result = await db.batch(batch);
+  return result[result.length - 1].results.length === 1;
+}
+
 // Break a piece of gear down in the bench vice. Shared by the typed command
 // and the bench modal; returns the line to show either way.
 export async function salvageCore(z: ZoneDO, session: Session, carried: CarriedItem): Promise<string> {
@@ -1471,7 +1491,7 @@ export async function salvageCore(z: ZoneDO, session: Session, carried: CarriedI
   if (tmpl.id === "loose-rock" || tmpl.id === "hammerstone") return "It's a rock.";
   // The renewable rusted pick gives no scrap — the vice would be a bottomless
   // iron faucet otherwise (take → salvage → wait → repeat). More rust than metal.
-  if (NO_SALVAGE.has(tmpl.id)) return `The vice can make nothing of ${tmpl.name} — it's more rust than metal, not worth the pulling.`;
+  if (NO_SALVAGE.has(tmpl.id)) return `The vice can make nothing of ${tmpl.name} — ${NO_SALVAGE.get(tmpl.id)}.`;
   if (tmpl.slot === "") return `There's no salvage in ${tmpl.name}.`;
   const outs = salvageYield(tmpl.id, tmpl.rarity);
   if (!outs.length) return `There is nothing in ${tmpl.name} for the vice to pull apart. It's stone.`;
@@ -1485,28 +1505,33 @@ export async function salvageCore(z: ZoneDO, session: Session, carried: CarriedI
   const idx = session.items.indexOf(carried);
   if (idx === -1) return "That's already gone from your pack.";
   session.items.splice(idx, 1);
-  if (carried.serial !== null) {
-    await voidMint(z.env.DB, carried.serial);
-    carried.serial = null;
-  }
-  if (carried.equipped) {
-    carried.equipped = false;
-    await setEquipped(z.env.DB, carried.rowId, false);
-  }
-  await removeItemRow(z.env.DB, carried.rowId);
-  // Linen is a dressing, and dressings ride a carried ceiling: what the pack
-  // cannot take goes on the vault shelf rather than vanishing in the vice. A
-  // full pack is the same: no room, the vault (B29).
+  const outputs: SalvageOutput[] = [];
+  const projected = { ...session, items: session.items.slice() };
   let shelved = false;
-  for (const o of outs) {
-    for (let i = 0; i < o.n; i++) {
-      const id = uuid();
-      await insertLoot(z.env.DB, id, session.pubkey, o.id, null);
-      if (!z.packRoom(session, o.id)) { await setContainer(z.env.DB, id, "vault"); shelved = true; }
-      else session.items.push({ rowId: id, itemId: o.id, serial: null, equipped: false, condition: 100 });
+  try {
+    for (const o of outs) for (let i = 0; i < o.n; i++) {
+      const item = { rowId: uuid(), itemId: o.id, serial: null, equipped: false, condition: 100 };
+      const to = z.packRoom(projected, o.id) ? "" : "vault";
+      outputs.push({ item, to });
+      if (to) shelved = true;
+      else projected.items.push(item);
     }
+    if (!await exchangeSalvage(z.env.DB, session.pubkey, carried, "", outputs)) return "That's already gone from your pack.";
+  } catch (error) {
+    // A lost reply can follow a successful commit. Never restore a spent
+    // item unless the database still has it in this pack.
+    const original = await z.env.DB.prepare("SELECT id FROM player_items WHERE id = ? AND pubkey = ? AND container = ''")
+      .bind(carried.rowId, session.pubkey).first();
+    if (original) {
+      session.items.splice(idx, 0, carried);
+      throw error;
+    }
+    const first = outputs[0]?.item;
+    if (!first || !await z.env.DB.prepare("SELECT id FROM player_items WHERE id = ? AND pubkey = ?")
+      .bind(first.rowId, session.pubkey).first()) throw error;
   }
-  return `You crank ${tmpl.name} into the vice and break it down.${wasSealed ? " The gate's seal cracks as it goes in." : ""} ${cap(stuffList(z, outs))} for the pile.${shelved ? " What the pack can't carry of it goes on the vault shelf." : ""}`;
+  for (const { item, to } of outputs) if (!to) session.items.push(item);
+  return `You crank ${tmpl.name} into the vice and break it down.${wasSealed ? " The gate's seal cracks as it goes in." : ""} ${cap(stuffList(z, outs))} for the pile.${viceLoses(tmpl.id)}${shelved ? " What the pack can't carry of it goes on the vault shelf." : ""}`;
 }
 
 // "2 handfuls of leather offcuts and a handful of scrap iron".
@@ -1514,6 +1539,8 @@ function stuffList(z: ZoneDO, outs: { id: string; n: number }[]): string {
   const parts = outs.map((o) => stuffCount(z.world!.itemTemplates.get(o.id)?.name ?? o.id, o.n));
   return parts.length === 1 ? parts[0]! : parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1];
 }
+
+const viceLoses = (id: string): string => VICE_LOSES[id] ? " " + VICE_LOSES[id] : "";
 
 // Bare `salvage` names what the vice would take apart: pack gear only, as the
 // typed command reaches only the pack. A piece in use says so (rome, 2026-12-02).
@@ -2082,31 +2109,24 @@ export async function benchSalvage(z: ZoneDO, session: Session, row: string): Pr
 async function salvageBoxed(z: ZoneDO, session: Session, carried: CarriedItem, key: "lockbox" | "vault"): Promise<string> {
   const tmpl = z.world!.itemTemplates.get(carried.itemId)!;
   if (tmpl.id === "loose-rock" || tmpl.id === "hammerstone") return "It's a rock.";
-  if (NO_SALVAGE.has(tmpl.id)) return `The vice can make nothing of ${tmpl.name} — it's more rust than metal, not worth the pulling.`;
+  if (NO_SALVAGE.has(tmpl.id)) return `The vice can make nothing of ${tmpl.name} — ${NO_SALVAGE.get(tmpl.id)}.`;
   if (tmpl.slot === "") return `There's no salvage in ${tmpl.name}.`;
   const outs = salvageYield(tmpl.id, tmpl.rarity);
   if (!outs.length) return `There is nothing in ${tmpl.name} for the vice to pull apart. It's stone.`;
-  // Out of the box FIRST, and only if it was still there: a double frame finds
-  // the row gone the second time and pays nothing.
-  const gone = await z.env.DB.prepare("DELETE FROM player_items WHERE id = ? AND pubkey = ? AND container = ?").bind(carried.rowId, session.pubkey, key).run();
-  if (gone.meta.changes !== 1) return "That has already gone from the box.";
   const wasSealed = carried.serial !== null;
-  if (wasSealed) await voidMint(z.env.DB, carried.serial!);
-  // a full lockbox sends what it can't take on to the vault (B29)
-  const boxNow = key === "lockbox" ? (await loadHeld(z, session.pubkey, ["lockbox"]))[0] : [];
+  const boxNow = key === "lockbox" ? (await loadHeld(z, session.pubkey, ["lockbox"]))[0].filter(c => c.rowId !== carried.rowId) : [];
+  const outputs: SalvageOutput[] = [];
   let spilled = false;
-  for (const o of outs) {
-    for (let i = 0; i < o.n; i++) {
-      const id = uuid();
-      await insertLoot(z.env.DB, id, session.pubkey, o.id, null);
-      const to = key === "lockbox" && !z.hasRoom(boxNow, o.id, LOCKBOX_CAP, "lockbox") ? "vault" : key;
-      if (to !== key) spilled = true;
-      else if (key === "lockbox") boxNow.push({ rowId: id, itemId: o.id, serial: null, equipped: false, condition: 100 });
-      await setContainer(z.env.DB, id, to);
-    }
+  for (const o of outs) for (let i = 0; i < o.n; i++) {
+    const item = { rowId: uuid(), itemId: o.id, serial: null, equipped: false, condition: 100 };
+    const to = key === "lockbox" && !z.hasRoom(boxNow, o.id, LOCKBOX_CAP, "lockbox") ? "vault" : key;
+    outputs.push({ item, to });
+    if (to !== key) spilled = true;
+    else if (key === "lockbox") boxNow.push(item);
   }
+  if (!await exchangeSalvage(z.env.DB, session.pubkey, carried, key, outputs)) return "That has already gone from the box.";
   const box = key === "vault" ? "the vault" : "the lockbox";
-  return `You lift ${tmpl.name} out of ${box}, crank it into the vice and break it down.${wasSealed ? " The gate's seal cracks as it goes in." : ""} ${cap(stuffList(z, outs))} go back into ${box}.${spilled ? " What the lockbox can't hold of it goes on the vault shelf." : ""}`;
+  return `You lift ${tmpl.name} out of ${box}, crank it into the vice and break it down.${wasSealed ? " The gate's seal cracks as it goes in." : ""} ${cap(stuffList(z, outs))} go back into ${box}.${viceLoses(tmpl.id)}${spilled ? " What the lockbox can't hold of it goes on the vault shelf." : ""}`;
 }
 
 export async function benchRepair(z: ZoneDO, session: Session, row: string): Promise<string | undefined> {
@@ -2379,7 +2399,7 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
         fix: gear && !THROW_TOUGH.has(c.itemId),
         // ...and whether the vice gives anything for it: stone gives nothing
         // (salvageYield), so no scrap button to bait that refusal either.
-        salv: gear && !!t?.slot && salvageYield(c.itemId, t.rarity).length > 0,
+        salv: gear && viceTakes(z, c),
         equipped: !!c.equipped,
         cond: gear ? c.condition : null,
         spare: gear && Math.round(c.condition) < 100 ? spareOf(c) : "",

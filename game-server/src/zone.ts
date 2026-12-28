@@ -162,7 +162,7 @@ import { FORGE_STOCK, SMELTS,
   TURNING_BOARS,
   TICK_MS, TICK_SIM_FLUSH_MS, TICK_SLOW_LOG_MS, IDLE_TICK_MS, IDLE_MIDPOINT_MS, HOT_WINDOW_MS, IDLE_TIMEOUT_MS, COMBAT_ROUND_MS, PLAYER_DMG_MIN, PLAYER_DMG_MAX, CRIT_CHANCE, FUMBLE_CHANCE,
   GROUND_ROOTED,
-  WEAPON_WEAR, ARMOR_WEAR, SEALED_WEAR_MULT, GEAR_WORN_AT, GEAR_FAILING_AT, ARMOR_K, RUST_PER_TICK, PACK_RUST_FLOOR, FLOOR_RUST_PER_HOUR, FLOOR_RUST_STEP_MS, materialDamp, MATERIAL_STONE, MATERIAL_BONE, MATERIAL_WOOD, MATERIAL_HIDE, MATERIAL_CLOTH, WOUNDED_FRACTION, WOUNDED_DMG_MULT,
+  WEAPON_WEAR, ARMOR_WEAR, SEALED_WEAR_MULT, GEAR_WORN_AT, GEAR_FAILING_AT, ARMOR_K, RUST_PER_TICK, PACK_RUST_FLOOR, FLOOR_RUST_PER_HOUR, FLOOR_RUST_STEP_MS, materialDamp, MATERIAL_STONE, MATERIAL_BONE, MATERIAL_WOOD, MATERIAL_HIDE, MATERIAL_CLOTH, MATERIAL_BRONZE, MATERIAL_GREY, isMetal, WOUNDED_FRACTION, WOUNDED_DMG_MULT,
   WOUNDED_FUMBLE_BONUS, WOUNDED_DROP_ODDS, AUTO_EAT_FRACTION, AMBUSH_MULT, THROW_DMG_MIN, THROW_DMG_MAX,
   THROW_COOLDOWN_MS, THROW_SHATTER, THROW_SHATTER_HOLLOW, THROW_TOUGH, WEAPON_WEAR_HOLLOW, DODGE_MAX, DODGE_ZERO_AT, POISE_PER_WEIGHT, POISE_CAP, PACK_WEIGHT_SHARE, PACK_QUIET_KG, QUICK_LOAD, BALANCE_KG,
   STANCE, RECKLESS_MISS, SHIELD_DRAG_FREE, SHIELD_DRAG_PER_BLOCK, GUARDED_BLOCK_BONUS, GUARDED_WOUND_ODDS, STAGGER_BONUS, PACK_CAP, PACK_FOOD_CAP, PADDED_STUN_MULT, WARDHIDE_WOUND_ODDS, wardAt, BLEED_ODDS,
@@ -1154,7 +1154,7 @@ export class ZoneDO implements DurableObject {
     // direction: the piece is simply absent from every set and defaults to
     // steel, so a bone crown quietly starts rusting like plate and nothing
     // anywhere says why. One pass at load, naming the ghosts.
-    for (const set of [MATERIAL_STONE, MATERIAL_BONE, MATERIAL_WOOD, MATERIAL_HIDE, MATERIAL_CLOTH]) {
+    for (const set of [MATERIAL_STONE, MATERIAL_BONE, MATERIAL_WOOD, MATERIAL_HIDE, MATERIAL_CLOTH, MATERIAL_BRONZE, MATERIAL_GREY]) {
       for (const id of set) {
         const t = world.itemTemplates.get(id);
         if (!t || t.slot === "") console.log("MATERIAL: '" + id + "' is listed but is not a piece of gear");
@@ -7578,7 +7578,7 @@ export class ZoneDO implements DurableObject {
         // charges a whole stay in a single subtraction; this charges a minute at a
         // time, a third of a point and less for a tempered or greased piece, and
         // rounding that hard would bill well off what the dial says.
-        const corroding = green.has(roomId) && materialOf(itemId) === "steel";
+        const corroding = green.has(roomId) && isMetal(itemId);
         const bite = amount * (corroding ? worldwork.VERDIGRIS_FLOOR_MULT : 1);
         const ruined = (): void => {
           const idx = floor.indexOf(itemId);
@@ -9703,7 +9703,7 @@ export class ZoneDO implements DurableObject {
   // The steel on you, worn and in hand - what a lightning bolt looks for.
   public wornSteelWeight(session: Session): number {
     let total = 0;
-    for (const g of this.equippedAll(session)) if (materialOf(g.tmpl.id) === "steel") total += this.effectiveWeight(g);
+    for (const g of this.equippedAll(session)) if (isMetal(g.tmpl.id)) total += this.effectiveWeight(g);
     return total;
   }
 

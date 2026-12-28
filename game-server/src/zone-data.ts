@@ -775,7 +775,17 @@ export const SMELT_SCRAP_PER_IRON = 5;
 // The renewable rusted pick would be an iron FAUCET once iron is scarce (take →
 // salvage → wait → repeat), so the vice makes nothing of it — the iron in it is
 // more rust than metal (roadmap: the scrap-faucet lever).
-export const NO_SALVAGE = new Set(["rusted-pick"]);
+// The Tenor Bell is bell bronze, and came out of the vice as scrap iron (2026-12-27).
+// Each with why, as the vice tells it.
+export const NO_SALVAGE = new Map([
+  ["rusted-pick", "it's more rust than metal, not worth the pulling"],
+  ["the-tenor-bell", "it was cast in one piece, in bell bronze, and there is nothing in it to pull apart"],
+  ["cold-edged-sword", "it is a grey metal that is not iron, and the jaws do not mark it"],
+]);
+// What is lost in the vice, said after what comes out of it.
+export const VICE_LOSES: Record<string, string> = {
+  "bronze-faced-shield": "The bronze is beaten too thin to save.",
+};
 // Knowledge as loot (see migration 029). Read by id, like the scrap above.
 export const DETAILED_MAP = "surveyor-map";
 export const CRUDE_MAP = "crude-map";
@@ -915,7 +925,7 @@ export const WOOD_ID = "split-wood";
 export const LINEN_ID = "linen-strips";
 export const TALLOW_ID = "tallow"; // what the lamps of Goodleave burn (goodleave-lamps.ts)
 export const MATERIAL_SALVAGE: Record<string, string | null> = {
-  steel: SCRAP_ID, hide: LEATHER_ID, cloth: LINEN_ID, bone: BONE_BITS_ID, wood: WOOD_ID, stone: null,
+  steel: SCRAP_ID, hide: LEATHER_ID, cloth: LINEN_ID, bone: BONE_BITS_ID, wood: WOOD_ID, stone: null, bronze: null, "grey metal": null,
 };
 // THE FORGE'S STOCK IS NEVER A TROPHY (rome, 2026-10-20). A trophy is "what a
 // creature drops", and two creatures drop iron - the charcoal burner a handful of
@@ -935,7 +945,7 @@ export const IRON_FITTINGS = new Set([
   "battered-buckler", "iron-bound-shield", "tail-board-targe", "drake-scale-shield",
   "hobnailed-boots", "watchmans-boots", "the-carriers-mile",
   "wardens-watch-mantle", "strapped-baldric", "horn-plated-cap", "antler-braced-cap",
-  "mane-lash", "bronze-faced-shield", // an iron grip, a boss (2026-12-23)
+  "mane-lash", // an iron grip (2026-12-23)
 ]);
 // What breaking a piece down gives: its own stuff by rarity, plus the iron.
 export function salvageYield(itemId: string, rarity: string): { id: string; n: number }[] {
@@ -12686,6 +12696,7 @@ export const MATERIAL_HIDE = new Set([
   "slab-soled-boots", // hide on stone soles; the upper is what fails (mig 421)
   // the six places (2026-12-23); the apron's plates are lead, and it is the leather that goes
   "hauling-jerkin", "wildfowlers-boots", "badger-hide-jack", "mane-lash", "dam-hide-treads", "leaded-apron",
+  "gulper-skin-cape", // never listed (2026-12-27)
 ]);
 export const MATERIAL_CLOTH = new Set([
   "the-cold-lining", // legendary.ts: straw packed under waxed linen
@@ -12705,7 +12716,14 @@ export const MATERIAL_CLOTH = new Set([
   "cargo-coat", "storm-cloak", "hill-mantle",
   "cord-wound-jack", "bellmans-coat", "the-aldermans-hat",
   "tarred-net-cape", "foresters-cloak",
+  // never listed, so they were iron to the vice, the mend and the damp (2026-12-27)
+  "pedlars-coat", "wool-lined-cap", "grey-stone-mantle", "knotted-lash", // the lash is braided cord
+  "stone-scale-coat", "stone-browed-cap", "cold-stone-treads", // small stones on felt, and it is the felt that goes
 ]);
+// Metal, and not iron: it goes green and stops there (2026-12-27).
+export const MATERIAL_BRONZE = new Set(["the-tenor-bell"]);
+// ...nor is this, by its own words: its edge is as keen as the day it was put down.
+export const MATERIAL_GREY = new Set(["cold-edged-sword"]);
 // ...and everything not named above is steel or iron, which is the great
 // majority of the armoury and the honest default for a fortress. A piece that
 // falls through by mistake therefore rusts, which is the SAFE way to be wrong:
@@ -12719,6 +12737,8 @@ export const MATERIAL_DAMP: Record<string, number> = {
   wood:  0.5,   // swells, splits, goes soft at the lashings
   hide:  0.4,   // stiffens and rots, but slowly, and oiling it is a real trade
   bone:  0.15,  // horn, shell and tusk barely notice a wet century
+  bronze: 0.15, // it greens, and the green keeps the rest
+  "grey metal": 0.15,
   stone: 0,     // a headstone is a headstone
 };
 // The one lookup, so no caller ever hand-rolls the chain and gets the order
@@ -12739,7 +12759,14 @@ export function materialOf(itemId: string): string {
     : MATERIAL_WOOD.has(itemId) ? "wood"
     : MATERIAL_HIDE.has(itemId) ? "hide"
     : MATERIAL_CLOTH.has(itemId) ? "cloth"
+    : MATERIAL_BRONZE.has(itemId) ? "bronze"
+    : MATERIAL_GREY.has(itemId) ? "grey metal"
     : "steel";
+}
+/** Metal of any kind: what lightning looks for, what rings on a blade, what the verdigris eats. */
+export function isMetal(itemId: string): boolean {
+  const m = materialOf(itemId);
+  return m === "steel" || m === "bronze" || m === "grey metal";
 }
 export function materialDamp(itemId: string): number {
   return MATERIAL_DAMP[materialOf(itemId)] ?? 1;
@@ -12834,7 +12861,7 @@ export const TRAIT_ADJ: Record<string, string> = {
 export const TRAIT_ADJ_MATERIAL: Record<string, Record<string, string>> = {
   tempered: { wood: "seasoned", hide: "hard-cured", cloth: "close-woven", bone: "dense-grained", stone: "unflawed" },
   brittle:  { wood: "split",    hide: "perished",   cloth: "rotten",      bone: "crazed",        stone: "cracked" },
-  wardhide: { steel: "case-hardened", bone: "plated" },
+  wardhide: { steel: "case-hardened", bone: "plated", bronze: "work-hardened" },
   greased:  { wood: "waxed",    hide: "oiled",      cloth: "waxed",       bone: "oiled" },
   pitted:   { wood: "worm-eaten", hide: "cracked",  cloth: "moth-eaten",  bone: "flaking" },
 };
@@ -12856,6 +12883,7 @@ export const ROLLED_TELL_MATERIAL: Record<string, Record<string, string>> = {
   },
   wardhide: {
     steel: "Case-hardened at the surface — it turns a cut that would open you (wards wounds).",
+    bronze: "Hammered hard at the surface — it turns a cut that would open you (wards wounds).",
     bone:  "Plated over in hard scale — it turns a cut that would open you (wards wounds).",
   },
   greased: {
@@ -12898,6 +12926,8 @@ export const MATERIAL_READ: Record<string, string> = {
   wood:  "Swells and splits before it does anything else. Slower than cloth.",
   hide:  "Stiffens and perishes, but it takes its time. Oil buys longer.",
   bone:  "A wet century barely marks it.",
+  bronze: "Goes green in the seams, and hardly any further.",
+  "grey metal": "Not iron. The damp hardly finds anything in it to take.",
   stone: "Nothing the weather does will ever touch it.",
 };
 // The weapon classes, named to the player for the first time. They are not new

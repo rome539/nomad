@@ -17,10 +17,10 @@ const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
   await build({
-    stdin: { contents: "export {PLACES_WATER} from './north-places'; export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as sound from './sound'; export {VANTAGE_ROOMS, SEA_INSTRUMENTS} from './zone-data'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {loadInventory} from './world'; export * as trade from './trade'; export * as inspect from './inspect'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export * as unthank from './unthank'; export {BEAST_ACTS as ACTS} from './town-acts'; export {isNight, isDusk} from './zone-util'; export {INDOOR_ROOMS as INDOORS, SHELTER_ROOMS as SHELTERS, DAY_CYCLE_MS as CYCLE} from './zone-data'; export {materialOf as MAT, repairCost as MEND, materialDamp as DAMP} from './zone-data'; export {PLACES_WATER} from './north-places'; export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as sound from './sound'; export {VANTAGE_ROOMS, SEA_INSTRUMENTS} from './zone-data'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {loadInventory} from './world'; export * as trade from './trade'; export * as inspect from './inspect'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
-  const { ZoneDO, trade, inspect, loadInventory, verbs, chips, den, gate, sound, VANTAGE_ROOMS, SEA_INSTRUMENTS, events, ai, parse, LURKERS, REFLECTING_ROOMS, PLACES_WATER, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  const { ACTS, unthank, isNight, isDusk, INDOORS, SHELTERS, CYCLE, MAT, MEND, DAMP, ZoneDO, trade, inspect, loadInventory, verbs, chips, den, gate, sound, VANTAGE_ROOMS, SEA_INSTRUMENTS, events, ai, parse, LURKERS, REFLECTING_ROOMS, PLACES_WATER, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
   const statement = (query, args = []) => ({
@@ -653,11 +653,138 @@ try {
     // listed in the pack, put on since: the number no longer means it
     await twinsIn(); await run(verbs.cmdDrop, bName); me.items.find((c) => c.rowId === 'b2').equipped = true;
     await run(verbs.cmdDrop, '2'); assert.ok(!gone('b2') && !gone('b1'), 'moved to the hand since, nothing goes');
+    // SQLite stand-in for D1's transactional batch. Cut after each
+    // statement, then lose the success reply and retry the original ID.
+    {
+      const normal = env.DB.batch;
+      let cut = 0, lost = false;
+      env.DB.batch = async statements => {
+        const result = [];
+        db.exec('BEGIN');
+        try {
+          for (const st of statements) {
+            result.push(await st.all());
+            if (cut && --cut === 0) throw Error('cut exchange');
+          }
+          db.exec('COMMIT');
+        } catch(e) { db.exec('ROLLBACK'); throw e; }
+        if (lost) throw Error('lost reply');
+        return result;
+      };
+      try {
+        for (const from of ['', 'lockbox', 'vault']) {
+          await wipe();
+          const id = 'vice-'+from;
+          const serial = db.prepare("INSERT INTO mints(loot_id,item_id,rarity,pubkey,minted_at) VALUES (?, 'warden-plate','rare',?,?) RETURNING serial").get(id,me.pubkey,now).serial;
+          put(id,'warden-plate',{in:from,serial,equipped:!from});
+          await load();
+          const contents = () => db.prepare("SELECT id,item_id,container,signed_serial,equipped FROM player_items WHERE pubkey=? ORDER BY id").all(me.pubkey);
+          const minted = () => db.prepare('SELECT voided_at FROM mints WHERE serial=?').get(serial).voided_at;
+          const before = contents();
+          const count = ({common:1,uncommon:1,rare:2,epic:4,legendary:5})[tmpl('warden-plate').rarity];
+          for(let i=1;i<=count+2;i++){
+            cut=i;
+            await assert.rejects(gate.benchSalvage(z,me,id),/cut exchange/);
+            assert.deepEqual(contents(),before);
+            assert.equal(minted(),null);
+            if(!from) assert.equal(me.items[0].rowId,id);
+          }
+          lost=true;
+          if(from) await assert.rejects(gate.benchSalvage(z,me,id),/lost reply/);
+          else await gate.benchSalvage(z,me,id);
+          lost=false;
+          const after=contents();
+          assert.ok(minted());
+          assert.equal(after.length,count);
+          assert.ok(after.every(r=>r.item_id==='scrap-iron' && r.container===from));
+          if(!from) assert.deepEqual(me.items.map(c=>c.rowId).sort(),after.map(r=>r.id));
+          await gate.benchSalvage(z,me,id);
+          assert.deepEqual(contents(),after);
+        }
+        for (const from of ['', 'lockbox']) {
+          await wipe();
+          const fillers = from ? 7 : 20;
+          for (let n = 0; n < fillers; n++) put('fill'+n, 'warden-plate', { in: from });
+          put('full', 'mane-lash', { in: from, equipped: !from });
+          await load();
+          await gate.benchSalvage(z, me, 'full');
+          const rows = db.prepare('SELECT item_id,container FROM player_items WHERE pubkey=?').all(me.pubkey);
+          assert.equal(rows.filter(r => r.item_id === 'warden-plate').length, fillers);
+          assert.ok(gone('full'));
+          const output = rows.filter(r => r.item_id !== 'warden-plate');
+          assert.deepEqual(output.filter(r => r.item_id === 'scrap-iron').map(r => r.container), ['vault']);
+          const rest = output.filter(r => r.item_id !== 'scrap-iron');
+          assert.equal(rest.length, ({common:1,uncommon:1,rare:2,epic:4,legendary:5})[tmpl('mane-lash').rarity]);
+          assert.ok(rest.every(r => r.container === (from || 'vault')));
+          if (!from) assert.equal(me.items.length, fillers);
+        }
+      } finally { env.DB.batch=normal; await wipe(); }
+      console.log('PASS transactional salvage, interruption and lost reply in pack, lockbox and vault');
+    }
     // salvage, at the vice; and what the vice can't use is not asked about
     const C = world.forgeRecipes.map((r) => tmpl(r.itemId)).find((t) => t.slot === 'weapon' && t.id !== B && gate.salvageList(z, { items: [{ itemId: t.id }] }).includes('vice could')); const cName = bare(C.name);
     await wipe(); z.inGatehouse.add(me.pubkey); me.away = true; put('c1', C.id); put('c2', C.id, { cond: battered }); await load();
     assert.match(await run(gate.cmdSalvage, cName), /^Which one\?/, 'salvage asks'); assert.ok(!gone('c1') && !gone('c2'));
     await run(gate.cmdSalvage, '2'); assert.ok(gone('c2') && !gone('c1'), 'the one picked goes in the vice');
+    // BRONZE DOES NOT COME OUT AS IRON (2026-12-27): the shield gives its board, and the bell is not for the vice
+    {
+      const S = 'bronze-faced-shield', T = 'the-tenor-bell';
+      await wipe(); put('s1', S); put('t1', T); await load();
+      assert.match(tmpl(S).description, /wooden board/, 'its words say there is wood in it');
+      assert.deepEqual(me.items.map((c) => gate.viceTakes(z, c)), [true, false], 'the bench offers the one and not the other');
+      const said = await run(gate.cmdSalvage, 'bronze-faced shield');
+      assert.match(said, /2 bundles of split wood for the pile\. The bronze is beaten too thin to save\./); assert.doesNotMatch(said, /iron/);
+      assert.deepEqual(db.prepare("SELECT item_id, COUNT(*) n FROM player_items WHERE id <> 't1' GROUP BY item_id").all().map((r) => [r.item_id, r.n]), [['split-wood', 2]]);
+      assert.match(await run(gate.cmdSalvage, 'tenor bell'), /can make nothing of the Tenor Bell — it was cast in one piece, in bell bronze/); assert.ok(!gone('t1'), 'and it is still yours');
+      assert.match(readFileSync(join(root, 'src', 'gate.ts'), 'utf8'), /salv: gear && viceTakes\(z, c\),/, 'the window goes by the same rule');
+    }
+    // THE TOWN'S DOGS HAVE A ROUND (2026-12-27: the grey one lay on the green the whole day), on the real
+    // map: every place of it reached, never both on the move by day, and never through a house
+    {
+      const feed = z.roomFeed; z.roomFeed = () => {}; const start = Math.ceil(now / CYCLE + 1) * CYCLE;
+      const been = new Map(unthank.DOGS.map((d) => [d.id, new Set()])), under = new Set(); let both = 0, kept = 0, beats = 0;
+      try {
+        for (let at = start; at < start + 2 * CYCLE; at += 4_000) {
+          unthank.tick(z, at); let going = 0;
+          const day = [at, at - 600_000].every((t) => !isNight(t) && !isDusk(t));
+          for (const d of unthank.DOGS) {
+            const room = unthank.whereIs(z, d.id, at), there = room === unthank.dogPlace(d, at);
+            if (INDOORS.has(room) || SHELTERS.has(room)) under.add(room);
+            if (!there) going++; else if (day) been.get(d.id).add(room);
+            if (day) { beats++; if (there) kept++; }
+          }
+          if (day && going > 1) both++;
+        }
+      } finally { z.roomFeed = feed; }
+      for (const d of unthank.DOGS) { assert.deepEqual([...been.get(d.id)].sort(), [d.day, ...d.round].sort(), d.id); for (const r of d.round) assert.ok(world.rooms.has(r), r); }
+      assert.deepEqual([...under], [], 'a dog in a house'); assert.equal(both, 0, 'they never both get up at once by day');
+      // what one of them is told of doing fits the place it lies in: no street in a yard
+      for (const d of unthank.DOGS) for (const r of [d.day, ...d.round]) assert.equal(/along the street/.test((ACTS[r + ':lie-and-watch'] ?? ACTS['lie-and-watch']).join(' ')), !/yard/.test(r), r);
+      assert.ok(kept / beats > 0.85, 'mostly lying somewhere: ' + kept / beats);
+    }
+    // WHAT EVERY PIECE IS MADE OF, SAID BY SOMEBODY (2026-12-27). A piece on no list is iron, and nine
+    // that are not iron broke down into scrap for want of a line. A new piece goes in one of the
+    // MATERIAL_ sets (zone-data.ts), or, if it is iron, in here.
+    {
+      const iron = new Set((
+        'abyssal-harpoon barbed-leister barbed-round-shield barbed-warplate bearwards-chain boar-spear bright-spiked-helm bristling-targe burners-billhook burners-hatchet'
+      + ' captains-wall cargo-plate chain-lined-mantle chipped-falchion clench-nail-sickle crow-beak-pick crown-guard-pavise deadplate-harness digging-pick felt-'
+      + 'backed-cuirass flanged-mace fleshing-knife forged-main-gauche forged-warmaul forged-warspike gaff-hook gilt-helm grave-glaive graveblade greatblade halberd headsman-sword'
+      + ' headtaker-axe hook-pole hookbill-cleaver horsemans-pick houndsbane hulks-iron iron-man-catcher ironshod-boots kelp-woven-mail kindling-hatchet kings-guard-blade lamp-'
+      + 'mans-hook lash-flail lashed-warcoat last-watch mail-hauberk man-catcher mirror-bright-helm mirror-bright-jack mirror-plate mirror-targe nail-studded-cap nail-studded-jack'
+      + ' nail-studded-targe notched-greatsword oyster-knife padded-greathelm paired-cleavers parrying-dagger pinch-bar pitted-spear plated-greaves poleaxe polehammer rat-kings-'
+      + 'crown reaping-blade reaver-glaive riding-mace riposte-buckler riveted-coif riveted-cuirass riveted-warplate rust-eaten-cleaver rusted-pick rusted-sallet rusted-sword'
+      + ' rusty-billhook sappers-pick shade-wrapped-greaves short-spear smiths-aegis smiths-cleaver smiths-greatplate smiths-ruin spiked-buckler steel-bonnet stiletto stone-breaker'
+      + ' sword-breaker tarred-cuirass the-attainder the-due the-harvest the-hedge-bill the-long-shift the-mort toll-hook town-watch-harness two-headed-maul war-pike warden-'
+      + 'greathelm warden-maul warden-plate warden-sabatons warden-tower-shield watchmans-kettle-helm widow-maker winter-cuirass woodwards-axe').split(' '));
+      const fell = [...world.itemTemplates.values()].filter((t) => t.slot !== '' && MAT(t.id) === 'steel').map((t) => t.id);
+      assert.deepEqual(fell.filter((id) => !iron.has(id)), [], 'nobody has said what these are made of'); assert.deepEqual([...iron].filter((id) => !fell.includes(id)), [], 'called iron here and not in the game');
+      assert.equal(MAT('the-tenor-bell'), 'bronze'); assert.ok(DAMP('the-tenor-bell') < DAMP('warden-plate') / 5, 'bronze hardly goes'); assert.equal(MEND('the-tenor-bell', 'legendary', 50)[0].id, 'scrap-iron', 'and is mended as it was');
+      assert.equal(MAT('cold-edged-sword'), 'grey metal', 'not iron, by its own words'); assert.equal(DAMP('cold-edged-sword'), DAMP('the-tenor-bell')); assert.equal(MEND('cold-edged-sword', 'epic', 50)[0].id, 'scrap-iron');
+      await wipe(); put('c1', 'cold-edged-sword'); put('m1', 'pedlars-coat'); await load();
+      assert.match(await run(gate.cmdSalvage, 'cold-edged sword'), /not iron, and the jaws do not mark it/); assert.ok(!gone('c1'));
+      assert.match(await run(gate.cmdSalvage, 'coat'), /linen/, 'a coat gives cloth');
+    }
     // repair by the number on the seal, off the list, and never the wrong one (2026-12-08: 'repair deadplate 857' found nothing)
     {
       const cond = (id) => db.prepare('SELECT condition FROM player_items WHERE id = ?').get(id).condition;

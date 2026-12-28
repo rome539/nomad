@@ -94,7 +94,7 @@ import {
   LANTERN_ITEM, LANTERN_FAT_MS, SLOT_WORD, isLantern, lumpMs,
   RANGERS, HUNGRY_AT, PATROLS, patrolRoute, SUMMIT_BOSSES,
   HARMONICA_ID, HARMONICA_TUNES, HARMONICA_WAKE, DROVER_HARMONICA_ID, DROVER_TUNES, CHRISTMAS_TUNES, CHRISTMAS_TUNE_ODDS,
-  STEEL_FIGHTERS, materialOf,
+  STEEL_FIGHTERS, isMetal,
   ECLIPSE_FAR,
 } from "./zone-data";
 import * as gateWorks from "./works";
@@ -3637,7 +3637,7 @@ function steelWorn(z: ZoneDO, s: Session, weaponOnly: boolean): boolean {
   return s.items.some((c) => {
     if (!c.equipped) return false;
     const slot = z.world!.itemTemplates.get(c.itemId)?.slot ?? "";
-    return (weaponOnly ? slot === "weapon" : slot !== "") && materialOf(c.itemId) === "steel";
+    return (weaponOnly ? slot === "weapon" : slot !== "") && isMetal(c.itemId);
   });
 }
 export function steelFight(z: ZoneDO, roomId: string): boolean {
