@@ -2726,6 +2726,7 @@ export class ZoneDO implements DurableObject {
         });
       } finally {
         lap("handle");
+        if (slow.moving) slowlog.move(slow, undefined, at);
         // Even a partially completed command must be durable. Rejected input
         // must never trigger world-wide player writes or creature work.
         if (admitted) { await this.checkpointPlayers(); lap("save"); }
@@ -2923,8 +2924,10 @@ export class ZoneDO implements DurableObject {
           : session.bountying
             ? (v === "bounty" || v === "job" || v === "say")
             : (v === "inventory" || v === "stash" || v === "unstash" || v === "vault" || v === "unvault" || v === "say");
+      if (v === "go") slowlog.move(this.slow, "moveChecks");
       if (!stay) await this.leaveStep(session); // anything else rejoins the world first
       await this.dispatch(session, stepCmd);
+      if (v === "go") slowlog.move(this.slow, "movePost");
       this.syncCombatCtx();
       return;
     }
@@ -2957,6 +2960,7 @@ export class ZoneDO implements DurableObject {
       );
       return;
     }
+    if (cmd.verb === "go") slowlog.move(this.slow, "moveChecks");
     const folkRoom = session.roomId, folkBefore = chips.folkState(this, session); // what the room sees of you
     // Effort ends rest; watching and talking do not.
     const effort = cmd.verb === "go" || cmd.verb === "attack" || cmd.verb === "throw" || cmd.verb === "get" || cmd.verb === "drop" || cmd.verb === "burn";
@@ -2977,6 +2981,8 @@ export class ZoneDO implements DurableObject {
       this.sendStatus(session);
     }
     await this.dispatch(session, cmd);
+    // Both refused and completed steps return here before panel updates.
+    if (cmd.verb === "go") slowlog.move(this.slow, "movePost");
     chips.noteEmote(session, cmd.verb);
     // the room watches you sit, crouch, point, wave: redraw it when that changes
     if (session.roomId === folkRoom && chips.folkState(this, session) !== folkBefore) this.refreshRoomCtx(folkRoom);
@@ -3004,7 +3010,7 @@ export class ZoneDO implements DurableObject {
       case "invite": return invites.command(this, session, cmd.arg);
       case "help": return this.send(session, HELP_TEXT);
       case "look": return verbs.cmdLook(this, session, cmd.arg);
-      case "go": return verbs.cmdGo(this, session, cmd.arg);
+      case "go": return verbs.cmdGo(this, session, cmd.arg, false, this.slow);
       case "say": return verbs.cmdSay(this, session, cmd.arg);
       case "shout": return verbs.cmdShout(this, session, cmd.arg);
       case "ring": return verbs.cmdRing(this, session, cmd.arg);

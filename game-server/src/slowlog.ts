@@ -13,9 +13,21 @@ for (const v of ["say", "go", "equip", "remove"]) VERBS.add(v);
 
 export type Phase = "hydrate" | "handle" | "save" | "alarm";
 
+// Movement is a breakdown of handle, not additional work. Only these
+// constant labels can appear in logs. Repeated phases share one counter.
+const MOVE_PHASES = [
+  "moveChecks", "moveVoidMint", "moveRemoveHeart",
+  "moveLock", "moveBridge", "moveRemoveCord", "moveDeath", "movePvpDeath",
+  "moveExitWake", "moveCross", "moveInk", "moveDeeds", "moveRoom", "moveContext",
+  "moveGrudges", "moveFlee", "moveEntryWake", "moveFootfall", "movePlayerSave", "moveFollow", "movePost",
+] as const;
+type MovePhase = typeof MOVE_PHASES[number];
+
 export interface SlowFrame {
+  moving?: MovePhase;
+  since?: number;
   action: string;
-  marks: Partial<Record<Phase, number>>;
+  marks: Partial<Record<Phase | MovePhase, number>>;
 }
 
 export function begin(): SlowFrame {
@@ -48,11 +60,28 @@ export function mark(f: SlowFrame | undefined, phase: Phase, ms: number): void {
   f.marks[phase] = (f.marks[phase] ?? 0) + ms;
 }
 
+// Start the next interval without wrapping promises or adding awaits. The
+// handler's finally closes the current interval even on a refusal or throw.
+export function move(f: SlowFrame | undefined, next?: MovePhase, at?: number): void {
+  if (!f) return;
+  const prev = f.moving;
+  if (prev === next) return; // consecutive ledger writes share one interval
+  const now = at ?? Date.now();
+  if (prev && f.since !== undefined) {
+    f.marks[prev] = (f.marks[prev] ?? 0) + Math.max(0, now - f.since);
+  }
+  f.moving = next;
+  f.since = now;
+}
+
 /** "SLOWCMD action=cmd:attack wait=12ms work=1840ms hydrate=0 handle=1790 save=48 alarm=2" */
 export function line(f: SlowFrame, wait: number, work: number): string {
   let s = "SLOWCMD action=" + f.action + " wait=" + wait + "ms work=" + work + "ms";
   for (const p of ["hydrate", "handle", "save", "alarm"] as Phase[]) {
     if (f.marks[p] !== undefined) s += " " + p + "=" + f.marks[p];
+  }
+  for (const p of MOVE_PHASES) {
+    if (f.marks[p] !== undefined) s += ` ${p}=${f.marks[p]}`;
   }
   return s;
 }

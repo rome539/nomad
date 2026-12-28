@@ -5478,7 +5478,7 @@ try {
     z.conditions.delete('wood');
     assert.equal(herds.phaseFor(z, deer, DAWN), 'feed', 'and when the hunting stops, the dawn comes back');
     const verbs = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
-    assert.match(verbs, /await ai\.provokeGrudges\(z, session, true\);[^\n]*\n\s*await ai\.waryBolt\(z, session, stealthMult\);/, 'walking in can put them to flight');
+    assert.match(verbs, /await ai\.provokeGrudges\(z, session, true\);[^\n]*\n\s*movePhase\(timing, "moveFlee"\);\n\s*await ai\.waryBolt\(z, session, stealthMult\);/, 'walking in can put them to flight');
   });
   // 2026-11-08: the bone floors fed scavengers forever, so they never left them
   // for the real dead; now nothing eats the floor.

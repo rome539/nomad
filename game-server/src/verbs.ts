@@ -1,3 +1,4 @@
+import { move as movePhase, type SlowFrame } from "./slowlog";
 import { healCreature } from "./creature-health";
 import * as grass from "./grass";
 import * as finds from "./finds";
@@ -1216,7 +1217,7 @@ function firstCreature(z: ZoneDO, matches: (c: Creature) => boolean): Creature |
   return undefined;
 }
 
-export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = false): Promise<void> {
+export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = false, timing?: SlowFrame): Promise<void> {
   if (!dir) return z.send(session, "Go where? (north, south, east, west, up, down)");
   const world = z.world!;
   // An animal path is a way only to someone who has watched it used (paths.ts).
@@ -1344,8 +1345,13 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     const heartIdx = session.items.indexOf(heart);
     if (heartIdx === -1) return z.send(session, "The heart is already gone from your hand.");
     session.items.splice(heartIdx, 1);
-    if (heart.serial !== null) await voidMint(z.env.DB, heart.serial); // a stray seal cracks with the offering
+    if (heart.serial !== null) {
+      movePhase(timing, "moveVoidMint");
+      await voidMint(z.env.DB, heart.serial); // a stray seal cracks with the offering
+    }
+    movePhase(timing, "moveRemoveHeart");
     await removeItemRow(z.env.DB, heart.rowId);
+    movePhase(timing, "moveChecks");
     if (!fresh) {
       return z.send(session, `You press the heart to the door — but the cold has gone out of it, and it's soft, grey, spoiled. The door does not stir. The slime sloughs from your hand and is gone.`, "dmgin");
     }
@@ -1411,7 +1417,9 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     // The way back up from under it is never shut, so nobody is sealed below.
     if (session.roomId === cave.RING_ROOM) return z.send(session, cave.RING_SHUT, "dmgin");
   } else if (exit.key_item === goodleave.LOCK_UP_KEY && !z.openDoors.has(doorKey)) {
+    movePhase(timing, "moveLock");
     if (!(await goodleave.openLockUp(z, session, doorKey))) return; // one key, one opening (goodleave.ts)
+    movePhase(timing, "moveChecks");
   } else if (exit.key_item === BEAST_PATH_KEY) {
     // A KNOWN ANIMAL PATH: no door, no key. It was only found here because you
     // have seen it used; walk on.
@@ -1469,7 +1477,9 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   // swept your open trade. Then you did not move. That made a failed crossing a
   // free aggro wipe on demand, repeatable, for five hp that Math.max floors so
   // it can never kill you.
+  movePhase(timing, "moveBridge");
   if (await bridge.comesOff(z, session, exit.to_room)) return; // the north road's bridge, on bare beams (bridge.ts)
+  movePhase(timing, "moveChecks");
   if (exit.to_room === BEAM_ROOM && events.windy(z, exit.to_room)) {
     const cord = session.items.find((c) => c.itemId === "hempen-cord");
     if (!cord) {
@@ -1484,7 +1494,9 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     } else {
       const idx = session.items.indexOf(cord);
       session.items.splice(idx, 1);
+      movePhase(timing, "moveRemoveCord");
       await removeItemRow(z.env.DB, cord.rowId);
+      movePhase(timing, "moveChecks");
       z.send(session, "You rope yourself to the beam with the cord and go across hand over hand, and the wind can have its opinion — the cord has the weight of you, and it was always going to hold. It parts at the far side, spent.", "gain");
       z.roomFeed(session.roomId, `${session.name} crosses the beam roped to it, and the wind gets nothing.`, session.pubkey, false);
     }
@@ -1545,6 +1557,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     z.send(session, `${cap(gt.name)} holds its post — and one head snaps out as you pass, jaws closing for ${bite}. [${hpLabel(session.hp, session.maxHp)}]`, "dmgin");
     z.roomFeed(session.roomId, `${cap(gt.name)} snaps at ${session.name} as they pass.`, session.pubkey, false);
     if (session.hp <= 0) {
+      movePhase(timing, "moveDeath");
       await z.onPlayerDeath(session, gt);
       return;
     }
@@ -1573,6 +1586,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
       session.hp -= pdmg;
       z.send(session, `${dragLine} — ${stmpl.name} lands a parting blow for ${pdmg}. [${hpLabel(session.hp, session.maxHp)}]`);
       if (session.hp <= 0) {
+        movePhase(timing, "moveDeath");
         await z.onPlayerDeath(session, stmpl);
         return;
       }
@@ -1595,6 +1609,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     z.send(session, `${dragLine} — ${hunter.name} lands a parting cut for ${pdmg}. [${hpLabel(session.hp, session.maxHp)}]`, "dmgin");
     z.send(hunter, `You open ${session.name} as they break away — ${pdmg}.`, "dmgout");
     if (session.hp <= 0) {
+      movePhase(timing, "movePvpDeath");
       await pvp.pvpKill(z, hunter, session);
       return;
     }
@@ -1619,10 +1634,12 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   // and swing as you go — you still leave (if you live), but not always clean.
   // A death sets hp back to full and moves you to a gate, so "felled" is read
   // off the death count, not hp (B39: hp <= 0 never held, and the dead walked on).
+  movePhase(timing, "moveExitWake");
   const deathsBefore = session.deaths;
   if (await ai.wakeListeners(z, session, session.roomId, WAKE_EXIT * stealthMult, "hears you move — and swings as you slip past!")) {
     if (session.deaths !== deathsBefore || session.hp <= 0) return; // felled on the way out
   }
+  movePhase(timing, "moveCross");
   session.target = null;
   session.staggered = false; // the opening closes behind you
   session.buying = undefined; // walk off mid-trade and the keeper sweeps it back
@@ -1666,7 +1683,9 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   // A carried surveyor's map sets down every hall its carrier walks (the ink
   // lives with the copy — lore.inkRooms). One cheap INSERT the first time a
   // copy meets a room; pure cache after.
+  movePhase(timing, "moveInk");
   await lore.inkRooms(z, session);
+  movePhase(timing, "moveCross");
   // An open wound walks with you: every room you cross while bleeding takes a
   // drip trail — huntable (a scavenger's nose drifts to it), and readable by
   // anyone who looks. Run wounded and the dungeon can follow you home.
@@ -1680,9 +1699,13 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   // descent into its ledger. The walk into the deep is a deed the steel keeps.
   if (`${from}:${dir}` === DEEP_DOOR_KEY) {
     for (const c of session.items) {
-      if (c.loreId) await deedsBump(z.env.DB, c.loreId, "descents");
+      if (c.loreId) {
+        movePhase(timing, "moveDeeds");
+        await deedsBump(z.env.DB, c.loreId, "descents");
+      }
     }
   }
+  movePhase(timing, "moveRoom");
   z.actorFeed(session, from, `${session.name} ${wasFighting ? "flees" : "leaves"} ${dir}.`, "who");
   z.actorFeed(session, session.roomId, `${session.name} arrives.`, "who", false); // local only — "leaves <dir>" already carries the move to the feed
   // Status first, so the client learns the room's name before the room text
@@ -1690,6 +1713,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   z.sendStatus(session);
   z.send(session, z.enterDescribe(session));
   cough.noteCold(z, session); // walked into the cold, or out of it
+  movePhase(timing, "moveContext");
   // A man at his fire notices you come in. Mostly he doesn't (BURNER_NOD_ODDS)
   // — a gesture every time you walk through would be a machine, not a man.
   if (z.roomHasFirekeeper(session.roomId) && chance(BURNER_NOD_ODDS)) {
@@ -1758,17 +1782,23 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   }
   z.refreshRoomCtx(from);
   z.refreshRoomCtx(session.roomId);
+  movePhase(timing, "moveGrudges");
   await ai.provokeGrudges(z, session, true); // you walked in — a grudge-holder gets the jump
+  movePhase(timing, "moveFlee");
   await ai.waryBolt(z, session, stealthMult); // on hunted ground the prey are gone before you are in
   // …and a dormant listener might just catch the sound of your arrival — but a
   // light tread scales that roll DOWN (rome, 2026-07-19: the plate ninja is
   // dead). Cloth tiptoes past the sleeper; plate wakes the thing in the room.
+  movePhase(timing, "moveEntryWake");
   await ai.wakeListeners(z, session, session.roomId, WAKE_ENTER * stealthMult, "twists toward the sound of you and lunges!");
+  movePhase(timing, "moveFootfall");
   goodleave.footfall(z, session, stealthMult); // the bellman listens (goodleave.ts)
   cave.footfall(z, session, stealthMult); // the mole hounds hear you two rooms off (cave.ts)
   wildTraits.footfall(z, session, stealthMult); // long-eared and flame-drawn come (wild-traits.ts)
   cave.ringEntry(z, session); // the Ring of Nine's nearest stone sings under your foot (cave.ts)
+  movePhase(timing, "movePlayerSave");
   await savePlayer(z.env.DB, session.pubkey, session.roomId, session.hp);
+  movePhase(timing, "moveFollow");
   z.markSimDirty();
   await follow.after(z, session, from, dir); // whoever is following you comes after
 }

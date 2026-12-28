@@ -313,6 +313,24 @@ Match outgoing versions and build exits to deployment times before classifying
 errors. These are logged events, not a history of every request. Live tail only
 covers the time it runs. Keep player names, keys, URLs and receipts private.
 
+## Reading slow movement logs
+
+`SLOWCMD action=cmd:go` appears when queue wait plus work reaches 1,500 ms.
+A high `wait` means an earlier event held the queue. Check that event first.
+The `move*` values are milliseconds within `handle`. Repeated phases add
+together. Missing phases were never reached.
+
+- `moveChecks` groups command preparation, dispatch guards and movement checks.
+- `moveInk` covers carried maps. `moveDeeds` covers descent records.
+- `moveRoom` covers arrival feeds, status and room description. `moveContext`
+  includes entry effects and nearby panel updates.
+- `movePlayerSave` measures the existing position write including await time.
+  The outer `save` measures the subsequent checkpoint. Compare D1 telemetry
+  before attributing a delay to SQL execution.
+- `moveFollow` includes marking the world dirty and all follower steps.
+- `movePost` covers the updates after dispatch, including combat panel sync,
+  for both successful and refused moves. It ends before the checkpoint.
+
 ## Investigating a memory rise
 
 Search the Worker logs for `NOMAD_MEM`. Compare the same minutes on the Door's

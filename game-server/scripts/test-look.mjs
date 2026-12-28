@@ -296,7 +296,69 @@ try {
       z.events.set(key, { ...(before ?? {}), data: data(true) });
       const back = world.exits.get(shut).find((e) => e.to_room === from).dir;
       assert.ok(offers(me).includes(`go ${back}`), 'the way out of the water is offered');
-      told.length = 0; await verbs.cmdGo(z, me, back);
+      // Run the step through the real command queue. Advance only the test
+      // clock during the position write or post-dispatch work without sleeping.
+      const realNow = Date.now, log = console.log, lines = [];
+      let clock = realNow(), writes = 0, checkpoints = 0;
+      const prepare = env.DB.prepare;
+      Date.now = () => clock;
+      console.log = line => { if (String(line).startsWith('SLOWCMD')) lines.push(line); };
+      z.hydrateSessions = async () => {};
+      z.wsPubkey = () => me.pubkey;
+      z.checkpointPlayers = async () => { checkpoints++; clock += 7; };
+      z.ensureAlarm = async () => {};
+      env.DB.prepare = query => {
+        if (query.startsWith('UPDATE players SET room_id')) {
+          writes++;
+          if (writes === 1) clock += 6273;
+        }
+        return prepare(query);
+      };
+      try {
+        me.tokens = 5; me.tokensAt = clock;
+        told.length = 0;
+        await z.webSocketMessage(me.ws, JSON.stringify({ t:'cmd', text:'go ' + back }));
+        assert.equal(writes, 1);
+        assert.equal(checkpoints, 1);
+        assert.equal(lines.length, 1);
+        assert.match(lines[0], /^SLOWCMD action=cmd:go wait=0ms work=6280ms hydrate=0 handle=6273 save=7 alarm=0 /);
+        assert.match(lines[0], / movePlayerSave=6273 /);
+        assert.match(lines[0], / moveInk=0 /);
+        assert.match(lines[0], / moveFollow=0 movePost=0$/);
+        assert(!lines[0].includes(me.pubkey) && !lines[0].includes(me.roomId));
+        await z.webSocketMessage(me.ws, JSON.stringify({ t:'cmd', text:'go ' + dir }));
+        assert.equal(lines.length, 1, 'fast blocked move stays quiet');
+        assert.equal(writes, 1, 'refusal does not save another position');
+        me.roomId = shut;
+        await z.webSocketMessage(me.ws, JSON.stringify({ t:'cmd', text:'go ' + back }));
+        assert.equal(writes, 2, 'each completed movement writes once');
+        assert.equal(lines.length, 1, 'fast completed move stays quiet');
+
+        // The same delay used to count as checks on refusal and disappear
+        // from the movement breakdown on success. Test both dispatch paths.
+        const sync = z.syncCombatCtx.bind(z);
+        z.syncCombatCtx = () => { sync(); clock += 2000; };
+        for (const steppedOut of [false, true]) {
+          for (const blocked of [true, false]) {
+            me.tokens = 5;
+            if (!blocked) me.roomId = shut;
+            if (steppedOut) me.away = me.stepText = me.sorting = true;
+            const beforeWrites = writes, beforeLogs = lines.length, beforeCheckpoints = checkpoints;
+            await z.webSocketMessage(me.ws, JSON.stringify({ t:'cmd', text:'go ' + (blocked ? dir : back) }));
+            assert.equal(lines.length, beforeLogs + 1);
+            const line = lines.at(-1);
+            assert.match(line, /handle=2000 save=7 alarm=0 moveChecks=0 /);
+            assert.match(line, / movePost=2000$/);
+            assert.equal(line.includes('movePlayerSave='), !blocked);
+            assert.equal(writes, beforeWrites + (blocked ? 0 : 1));
+            assert.equal(checkpoints, beforeCheckpoints + 1);
+            assert.equal(me.roomId, from);
+          }
+        }
+      } finally {
+        Date.now = realNow; console.log = log; env.DB.prepare = prepare;
+        delete z.syncCombatCtx; delete z.hydrateSessions; delete z.wsPubkey; delete z.checkpointPlayers; delete z.ensureAlarm;
+      }
       assert.equal(me.roomId, from, 'and walked: ' + told.join(' | '));
       if (before) z.events.set(key, before); else z.events.delete(key);
     }
