@@ -111,6 +111,12 @@ try {
       bird.aloft = undefined;
       console.log(`PASS: ${gap / 3_600_000}h offline, ${steps} sweeps, ${Math.round(performance.now() - started)}ms; clock and creatures valid.`);
     }
+    const explored = [...z.world.rooms.keys()];
+    const chalk = explored.slice().reverse();
+    z.walked.set('test-walker', new Set(explored));
+    z.wallMarks.set('test-walker', new Set(chalk));
+    z.trail.set('test-walker', new Set(explored.slice(0, 600)));
+    z.sim.walkedWroteAt = 0;
     z.seededDens.add('00000000-dead-creature-id-not-a-den'); // what an old world carried
     await z.persist();
     const groupsRow = saved.prepare("SELECT v FROM sim_kv WHERE k='b:groups'").get().v;
@@ -120,6 +126,12 @@ try {
     const restored = new ZoneDO(state, env);
     await restored.init('door');
     assert.equal(restored.savedAt, now);
+    assert.deepEqual([...restored.walked.get('test-walker')], explored);
+    assert.deepEqual([...restored.wallMarks.get('test-walker')], chalk);
+    assert.deepEqual([...restored.trail.get('test-walker')], explored.slice(0, 600));
+    const parts = saved.prepare("SELECT count(*) AS n, max(length(v)) AS largest FROM sim_kv WHERE k LIKE 'b:walk%:test-walker'").get();
+    assert.ok(parts.n > 1 && parts.largest < 65536);
+    console.log('PASS: restart restored exploration in order', explored.length, parts.n, parts.largest);
     assert.equal(JSON.stringify(restored.groups), groupsRow, 'group state and pack order survive zone restart');
     console.log('PASS: restarted zone restored groups separately from metadata.', groupsRow.length, metaRow.length);
     // THE DEN LIST HOLDS DENS (2026-10-25): what is not a den is dropped on load.

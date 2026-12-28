@@ -10,7 +10,7 @@
 // both: category rows in the same sim_kv table —
 //   b:creatures — every creature, one JSON array (sorted by id)
 //   b:ground    — every room's floor state, one JSON object (sorted rooms)
-//   b:walk:<pk> — ONE player's walked rooms and wall marks, a row each (was
+//   b:walk:<pk> — one player's recent exploration, older blocks in b:walkpart: (was
 //                 b:walked, every player in one object, until 2026-11-05)
 //   b:groups    — pack territories, lost ground and group tallies
 //   b:meta      — the remaining world fields, including settlement receipts
@@ -141,15 +141,15 @@ const B_GROUPS = "b:groups";
 // remove it as soon as rollback is not a thing; a second shadow for lore is
 // weight, not safety.
 const B_WALKED = "b:walked";
-// ...AND THE WALK SPLIT AGAIN, BY PLAYER (rome, 2026-11-05). b:walked held
-// every player's two maps in one row: 240KB and growing with every room any
-// of 44 players first set foot in, so one wanderer's step into new ground
-// rewrote everybody's. Each player now has their own row, b:walk:<pubkey>,
-// and a save writes only the players whose maps moved. The old b:walked is
-// read once at the crossover and swept by the same transaction that writes
-// the rows; as before, no rollback shadow - the walk is testimony.
-const B_WALK_PREFIX = "b:walk:";
-const isWalkShard = (k: string) => k.startsWith(B_WALK_PREFIX);
+// Keep the original key and insertion order for each player's recent rooms.
+// Each list spills independently so clearing a trail cannot shift the wall.
+const B_WALK_PREFIX = "b:walk:", B_PART = "b:walkpart:";
+const WALK_BLOCK = 512; // persisted format; full blocks precede the tail
+const WALK_FIELDS = ["walked", "wallMarks", "trail"] as const;
+type WalkField = typeof WALK_FIELDS[number];
+const walkPart = (pk: string, field: WalkField, index: number) => B_PART + field + ":" + index + ":" + pk;
+const isWalkShard = (k: string) => k.startsWith(B_WALK_PREFIX) || k.startsWith(B_PART);
+const rowLabel = (k: string) => isWalkShard(k) ? (k.startsWith(B_PART) ? "b:walkpart" : "b:walk") : k;
 const isCreatureShard = (k: string) => k.startsWith(B_CREATURES_PREFIX);
 // A row this store owns and must never sweep as a stray. b:walked is not one
 // any more: it is the pre-split shape, swept at the crossover.
@@ -227,6 +227,9 @@ export interface SimCache {
   // where that build reads them, and b:seeded is deleted in the same transaction,
   // so its stray sweep has nothing to take. Set from env SIM_LEDGERS_IN_META=1.
   ledgersInMeta?: boolean;
+  damagedWalks?: Set<string>; // keep every on-disk row of these players untouched
+  walksTogether?: boolean; // temporary downgrade to the single-row format
+  walksFolded?: boolean;
   groupsInMeta?: boolean;
   groupsFolded?: boolean;
   checkedGroups?: SimState["groups"];
@@ -512,20 +515,126 @@ function metaBlob(state: SaveState, withLedgers = false, withGroups = false): st
   return JSON.stringify(out);
 }
 
-// The two player maps, alone in their blob. No churn sub-fields to strip: the
-// whole content IS the dirt, so the stable form is the blob itself.
-// One row per player who has either map; sorted, so the same world always
-// gives the same rows.
-function walkedBlobs(state: SaveState): Map<string, string> {
-  const walked = (state.walked ?? {}) as Record<string, string[]>;
-  const marks = (state.wallMarks ?? {}) as Record<string, string[]>;
-  const trail = (state.trail ?? {}) as Record<string, string[]>;
+// Leave space for three tails and their block lengths in a 64 KiB row.
+// Ordinary room IDs are ASCII. Count escaped UTF-8 for everything else.
+const WALK_BYTES = 16 * 1024;
+const walkEncoder = new TextEncoder();
+const simpleRoom = /^[a-zA-Z0-9_-]+$/;
+function roomBytes(id: string): number {
+  return simpleRoom.test(id) ? id.length + 3 : walkEncoder.encode(JSON.stringify(id)).length + 1;
+}
+
+// Compare a complete block directly against its committed JSON. No array
+// slice, second serialization or retained copy for an unchanged block.
+function sameWalkBlock(raw: string, list: string[], start: number, end: number): boolean {
+  if (raw[0] !== "[") return false;
+  let pos = 1;
+  for (let i = start; i < end; i++) {
+    const id = list[i];
+    if (i > start && raw[pos++] !== ",") return false;
+    if (simpleRoom.test(id)) {
+      if (raw[pos++] !== '"' || !raw.startsWith(id, pos)) return false;
+      pos += id.length;
+      if (raw[pos++] !== '"') return false;
+    } else {
+      const encoded = JSON.stringify(id);
+      if (!raw.startsWith(encoded, pos)) return false;
+      pos += encoded.length;
+    }
+  }
+  return raw[pos] === "]" && pos + 1 === raw.length;
+}
+
+function walkOwner(key: string): string {
+  return key.startsWith(B_PART) ? key.slice(key.indexOf(":", key.indexOf(":", B_PART.length) + 1) + 1)
+    : key.slice(B_WALK_PREFIX.length);
+}
+
+function walkedBlobs(state: SaveState, cache: SimCache): Map<string, string> {
+  const maps = { walked: state.walked ?? {}, wallMarks: state.wallMarks ?? {}, trail: state.trail ?? {} };
   const out = new Map<string, string>();
-  for (const pk of [...new Set([...Object.keys(walked), ...Object.keys(marks), ...Object.keys(trail)])].sort()) {
-    // the trail only when there is one, so a row with none reads as it always did
-    out.set(B_WALK_PREFIX + pk, JSON.stringify({ walked: walked[pk] ?? [], wallMarks: marks[pk] ?? [], ...(trail[pk]?.length ? { trail: trail[pk] } : {}) }));
+  for (const pk of [...new Set(WALK_FIELDS.flatMap(field => Object.keys(maps[field])))].sort()) {
+    if (cache.damagedWalks?.has(pk)) continue;
+    const tail: Partial<Record<WalkField, string[]>> = {};
+    let parts: Partial<Record<WalkField, number[]>> | undefined;
+    for (const field of WALK_FIELDS) {
+      const list = maps[field][pk] ?? [];
+      if (field === "trail" && !list.length) continue;
+      let start = 0, bytes = 1;
+      if (!cache.walksTogether) for (let i = 0; i < list.length; i++) {
+        const size = roomBytes(list[i]);
+        if (i > start && (i - start === WALK_BLOCK || bytes + size > WALK_BYTES)) {
+          const lengths = ((parts ??= {})[field] ??= []);
+          const key = walkPart(pk, field, lengths.length), prior = cache.vals.get(key);
+          out.set(key, typeof prior === "string" && sameWalkBlock(prior, list, start, i)
+            ? prior : JSON.stringify(list.slice(start, i)));
+          lengths.push(i - start);
+          start = i;
+          bytes = 1;
+        }
+        bytes += size;
+      }
+      tail[field] = start ? list.slice(start) : list;
+    }
+    out.set(B_WALK_PREFIX + pk, JSON.stringify(parts ? { ...tail, parts } : tail));
   }
   return out;
+}
+
+function readWalks(rows: Map<string, string>, cache: SimCache) {
+  const maps: Record<WalkField, Record<string, string[]>> = { walked: {}, wallMarks: {}, trail: {} };
+  const unused = new Set<string>(), damaged = new Set<string>();
+  let oversized = false;
+  for (const k of rows.keys()) if (k.startsWith(B_PART)) unused.add(k);
+  const rooms = (v: unknown): v is string[] => Array.isArray(v) && v.every(id => typeof id === "string");
+  const parse = (raw: string | undefined) => {
+    try { return raw ? JSON.parse(raw) : null; } catch { return null; }
+  };
+  for (const [k, v] of rows) {
+    if (!k.startsWith(B_WALK_PREFIX)) continue;
+    const pk = k.slice(B_WALK_PREFIX.length), tail = parse(v);
+    if (!tail || typeof tail !== "object" || Array.isArray(tail)) { damaged.add(pk); continue; }
+    const parts = tail.parts;
+    if (parts !== undefined && (!parts || typeof parts !== "object" || Array.isArray(parts) ||
+        Object.keys(parts).some(f => !WALK_FIELDS.some(field => field === f)))) {
+      damaged.add(pk);
+      continue;
+    }
+    if (v.length > WALK_BYTES && walkEncoder.encode(v).length >= 65536) oversized = true;
+    for (const field of WALK_FIELDS) {
+      const last = tail[field] === undefined ? [] : tail[field];
+      if (!rooms(last)) { damaged.add(pk); continue; }
+      if (!parts || !Object.hasOwn(parts, field)) {
+        if (last.length > WALK_BLOCK) oversized = true;
+        if (last.length) maps[field][pk] = last;
+        continue;
+      }
+      // The first format counted fixed-size blocks. New manifests record
+      // each length because long room IDs can fill a block sooner.
+      const spec = parts[field], count = Array.isArray(spec) ? spec.length : spec;
+      if (!Number.isSafeInteger(count) || count < 1 || count > rows.size || !last.length || last.length > WALK_BLOCK) {
+        damaged.add(pk);
+        continue;
+      }
+      const list: string[] = [];
+      for (let i = 0; i < count; i++) {
+        const key = walkPart(pk, field, i), block = parse(rows.get(key));
+        const length = Array.isArray(spec) ? spec[i] : WALK_BLOCK;
+        unused.delete(key);
+        if (!rooms(block) || block.length !== length || !length || length > WALK_BLOCK) {
+          damaged.add(pk);
+          continue;
+        }
+        list.push(...block);
+      }
+      list.push(...last);
+      maps[field][pk] = list;
+    }
+  }
+  for (const key of unused) damaged.add(walkOwner(key));
+  cache.damagedWalks = damaged.size ? damaged : undefined;
+  if (damaged.size) console.warn("simstore: exploration records isolated; writes and rollback fold blocked for affected records", damaged.size);
+  return { maps, oversized };
 }
 
 /** The two seed ledgers, alone in their row, sorted so the same lists always
@@ -738,18 +847,11 @@ function unshardBlobs(rows: Map<string, string>, cache: SimCache) {
   }
   // THE PLAYER ROWS WIN; the old one-row b:walked is read only by a world that
   // has not crossed over to them yet.
+  let oversized = false;
   if (walkSplit) {
-    const walked: Record<string, string[]> = {}, marks: Record<string, string[]> = {}, trail: Record<string, string[]> = {};
-    for (const [k, v] of rows) {
-      if (!isWalkShard(k)) continue;
-      const pk = k.slice(B_WALK_PREFIX.length), parsed = JSON.parse(v) as { walked?: string[]; wallMarks?: string[]; trail?: string[] };
-      if (parsed.walked?.length) walked[pk] = parsed.walked;
-      if (parsed.wallMarks?.length) marks[pk] = parsed.wallMarks;
-      if (parsed.trail?.length) trail[pk] = parsed.trail;
-    }
-    state.walked = walked;
-    state.wallMarks = marks;
-    state.trail = trail;
+    const walks = readWalks(rows, cache);
+    Object.assign(state, walks.maps);
+    oversized = walks.oversized;
   } else {
     const w = rows.get(B_WALKED);
     if (w) {
@@ -764,7 +866,7 @@ function unshardBlobs(rows: Map<string, string>, cache: SimCache) {
   state.jobBoards = boards;
   // a row that cannot be read is an untouched country, never a world that will not load
   if (rows.has(B_COUNTRY)) try { state.country = JSON.parse(rows.get(B_COUNTRY)!); } catch { console.warn(`simstore: ${B_COUNTRY} is malformed; the places start untouched`); }
-  return { state: state as unknown as SimState, led, embeddedGroups: !!metaParsed && Object.hasOwn(metaParsed, "groups") };
+  return { state: state as unknown as SimState, led, oversized, embeddedGroups: !!metaParsed && Object.hasOwn(metaParsed, "groups") };
 }
 
 // The old per-row shape (c:<id> / r:<roomId> / m:<field>), read once at the
@@ -800,6 +902,8 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
   cache.vals.clear();
   cache.checkedGroups = undefined;
   cache.groupsFolded = false;
+  cache.walksFolded = false;
+  cache.damagedWalks = undefined;
   const now = Date.now();
   // A groups row is only ever committed alongside metadata. Do not treat
   // an incomplete table as a legacy world and sweep its remaining rows.
@@ -835,9 +939,12 @@ export function loadSim(storage: DurableObjectStorage, cache: SimCache): SimStat
     // the first save writes every player's row and sweeps b:walked (a stray
     // now) in the same transaction.
     if ([...rows.keys()].some(isWalkShard)) {
-      for (const [k, v] of walkedBlobs(state)) cache.vals.set(k, v);
+      // Seed actual disk rows, never the desired layout. A conversion must
+      // commit the tail, its blocks and any obsolete deletions atomically.
+      for (const [k, v] of rows) if (isWalkShard(k)) cache.vals.set(k, v);
+      const migrate = cache.walksTogether || loaded.oversized;
       cache.vals.set(B_META, snapshot(stableMeta(state), rows.get(B_META)?.length ?? 0, new Layouts()));
-      cache.walkedWroteAt = now;
+      cache.walkedWroteAt = migrate ? 0 : now;
       cache.metaWroteAt = now;
     } else if (rows.has(B_WALKED)) {
       cache.vals.set(B_META, snapshot(stableMeta(state), rows.get(B_META)?.length ?? 0, new Layouts()));
@@ -975,10 +1082,10 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
       cacheAs.push([B_SEEDED, seeded]);
     } else cache.laidOnDisk = laid; // the same lists in another order: the disk has them
   }
-  // The walk, its own blob and its own churn throttle: written when it moved
+  // Exploration blocks have their own throttle: written when it moved
   // AND the throttle has elapsed (at most once a minute), riding sooner on the
   // full flush. Every step into new ground still dirties it — but a dirty walk
-  // now costs one ~100KB write a minute instead of one per step, and meta no
+  // normally writes only the player’s tail once a minute, and meta no
   // longer moves when anyone walks.
   // THE THROTTLE IS ASKED FIRST, and that ordering is the whole point of it.
   // Built the blob before the throttle and the walk was still serialised on
@@ -987,20 +1094,20 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
   // paying, moved off the disk and onto the CPU. Nothing is lost by asking
   // late: the write is throttled either way, so comparing more often than once
   // a minute cannot change what lands.
-  // ...ONE ROW PER PLAYER (2026-11-05), and only the players whose maps moved
+  // Only changed rows
   // are written - the full flush included, since the cache only ever believes
   // what the disk took. A player whose maps are gone loses their row.
   let wroteWalked = false;
   const walkDels: string[] = [];
   if (fullFlush || now - cache.walkedWroteAt >= META_THROTTLE_MS) {
-    const blobs = walkedBlobs(state);
+    const blobs = walkedBlobs(state, cache);
     for (const [k, v] of blobs) {
       if (cache.vals.get(k) !== v) {
         puts.push([k, v]);
         cacheAs.push([k, v]);
       }
     }
-    for (const k of cache.vals.keys()) if (isWalkShard(k) && !blobs.has(k)) walkDels.push(k);
+    for (const k of cache.vals.keys()) if (isWalkShard(k) && !blobs.has(k) && !cache.damagedWalks?.has(walkOwner(k))) walkDels.push(k);
     wroteWalked = true;   // checked: the next look is a minute off whether or not anything moved
   }
 
@@ -1027,7 +1134,7 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
     else if (isGroundShard(k) && !floors.has(k)) dels.push(k);   // a region whose floor is bare now: no old floor left to hydrate
   }
 
-  if (!puts.length && !dels.length) {
+  if (!puts.length && !dels.length && !(wroteWalked && cache.walksTogether && !cache.walksFolded)) {
     cache.checkedGroups = revision === undefined ? undefined : groups;
     cache.checkedRevision = revision;
     if (wroteWalked) cache.walkedWroteAt = now;   // looked and found nothing to write: still a minute to the next look
@@ -1055,6 +1162,10 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
   if (wroteWalked) cache.walkedWroteAt = now;
   cache.creaturesAt = shardAt;
   for (const k of dels) cache.vals.delete(k);
+  if (cache.walksTogether && !cache.damagedWalks && wroteWalked && !cache.walksFolded) {
+    cache.walksFolded = true;
+    console.log("simstore: EXPLORATION FOLDED, b:walkpart rows absent");
+  }
   if (fold && groups && wroteMeta && !cache.groupsFolded && !cache.vals.has(B_GROUPS)) {
     cache.groupsFolded = true;
     console.log("simstore: GROUPS FOLDED into b:meta, b:groups absent");
@@ -1077,11 +1188,11 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
     // than the one it used to warn about, and the answer to it is a finer
     // shard (a wood by quarter, a mountain by tier), not a new mechanism.
     if (v.length > 64 * 1024) {
-      console.warn(`simstore: ${k} at ${Math.round(v.length / 1024)}KB — shard this one finer`);
+      console.warn(`simstore: ${rowLabel(k)} at ${Math.round(v.length / 1024)}KB — shard this one finer`);
       // ...AND SAY WHAT IS IN IT (2026-10-25: b:meta reached 80KB on prod and
       // nothing local could say why). Once per blob per isolate — a parse of
       // an 80KB blob on every save would be its own cost.
-      if (!sizedBlobs.has(k)) { sizedBlobs.add(k); console.warn(`simstore: ${k} biggest — ${biggestFields(v)}`); }
+      if (!sizedBlobs.has(rowLabel(k))) { sizedBlobs.add(rowLabel(k)); console.warn(`simstore: ${rowLabel(k)} biggest — ${biggestFields(v)}`); }
     }
   }
 }
@@ -1094,7 +1205,7 @@ const sizedBlobs = new Set<string>();
 export function sizeReport(rows: Map<string, string>): string {
   let total = 0;
   const sized: [string, number][] = [];
-  for (const [k, v] of rows) { total += v.length; sized.push([k, v.length]); }
+  for (const [k, v] of rows) { total += v.length; sized.push([rowLabel(k), v.length]); }
   sized.sort((a, b) => b[1] - a[1]);
   const kb = (n: number) => Math.round(n / 1024);
   return `simstore: wake reads ${rows.size} rows, ${kb(total)}KB — ` + sized.slice(0, 6).map(([k, n]) => `${k} ${kb(n)}KB`).join(", ");
@@ -1120,6 +1231,8 @@ export function clearSim(storage: DurableObjectStorage, cache: SimCache): void {
   cache.vals.clear();
   cache.checkedGroups = undefined;
   cache.groupsFolded = false;
+  cache.walksFolded = false;
+  cache.damagedWalks = undefined;
   cache.metaWroteAt = 0;
   cache.walkedWroteAt = 0;
   cache.lastFullFlushAt = 0;

@@ -9,7 +9,7 @@ const { outputFiles } = await build({
   entryPoints: [fileURLToPath(new URL('../src/simstore.ts', import.meta.url))],
   bundle: true, write: false, format: 'esm', platform: 'node',
 });
-const { ensureTable, loadSim, newCache, saveSim } = await import(
+const { ensureTable, loadSim, newCache, saveSim, sizeReport } = await import(
   'data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64')
 );
 
@@ -34,6 +34,129 @@ const save = (state, cache) => saveSim(storage, state, cache, shard);
 
 try {
   ensureTable(storage);
+  {
+    const ids = Array.from({ length: 2350 }, (_, i) => 'old-road-room-' + i);
+    const data = { walked: ids, wallMarks: ids.slice().reverse(), trail: ids.slice(0, 513) };
+    const seed = db.prepare('INSERT INTO sim_kv(k,v) VALUES (?,?)');
+    seed.run('b:meta', '{"savedAt":123,"creaturesAt":{}}');
+    seed.run('b:walk:private-test', JSON.stringify(data));
+    seed.run('b:walk:other', JSON.stringify({ walked: ids.slice(0,512), wallMarks: [] }));
+    seed.run('b:seeded', '{"placedSpawns":[],"seededDens":[]}');
+    const initial = rows(), cache = newCache(), state = read(cache);
+    const player = 'private-test', head = 'b:walk:' + player;
+    const blocks = () => rows().filter(r => r.k.startsWith('b:walkpart:'));
+    const size = key => rows().find(r => r.k === key).v.length;
+    assert.doesNotMatch(sizeReport(new Map(rows().map(r => [r.k,r.v]))), /private-test/);
+    const originalSize = size(head);
+    for (let cut=1;cut<=10;cut++) {
+      failAt = cut;
+      assert.throws(() => save(state, cache), /interrupted write/);
+      assert.deepEqual(rows(),initial);
+      assert.equal(cache.walkedWroteAt,0);
+    }
+    save(state,cache);
+    assert.equal(blocks().length,9);
+    assert.ok(rows().every(r=>r.v.length<65536));
+    assert.deepEqual(read(),state);
+    const before = rows(), resumed = newCache(), walk = read(resumed);
+    walk.walked[player].push('new-place');
+    save(walk,resumed);
+    assert.deepEqual(rows(),before,'one-minute throttle');
+    resumed.walkedWroteAt = 0;
+    const stringify = JSON.stringify;
+    let encodedBlocks = 0;
+    JSON.stringify = (obj,...rest) => {
+      if (Array.isArray(obj) && obj.length === 512) encodedBlocks++;
+      return stringify(obj,...rest);
+    };
+    try { save(walk,resumed); } finally { JSON.stringify = stringify; }
+    assert.equal(encodedBlocks,0,'unchanged exploration blocks reused');
+    assert.equal(resumed.savedRows,1);
+    assert.deepEqual(rows().filter(r=>r.k!==head),before.filter(r=>r.k!==head));
+    assert.deepEqual(read(),walk);
+    console.log('PASS exploration bytes before split / ordinary append',originalSize,size(head));
+    const block = blocks()[0];
+    db.prepare('DELETE FROM sim_kv WHERE k=?').run(block.k);
+    const isolated = newCache(), partial = read(isolated);
+    assert.ok(isolated.damagedWalks.has(player));
+    assert.deepEqual(partial.walked.other,walk.walked.other);
+    const protectedRows = () => rows().filter(r=>r.k.endsWith(player));
+    const intact = protectedRows();
+    isolated.walksTogether = true;
+    isolated.walkedWroteAt = 0;
+    partial.walked[player].push('cannot-overwrite');
+    save(partial,isolated);
+    assert.ok(!isolated.walksFolded);
+    assert.deepEqual(protectedRows(),intact);
+    seed.run(block.k,block.v);
+    assert.deepEqual(read(),walk,'physical row order cannot change discovery order');
+    seed.run('b:walkpart:trail:1:orphan',block.v);
+    const orphan = newCache();
+    assert.deepEqual(read(orphan),walk);
+    assert.ok(orphan.damagedWalks.has('orphan'));
+    db.exec("DELETE FROM sim_kv WHERE k='b:walkpart:trail:1:orphan'");
+    const prior = rows();
+    delete walk.trail[player];
+    walk.walked.other.push('room-513');
+    resumed.walkedWroteAt = 0;
+    failAt = 4;
+    assert.throws(()=>save(walk,resumed),/interrupted write/);
+    assert.deepEqual(rows(),prior);
+    save(walk,resumed);
+    assert.deepEqual(read(),walk);
+    assert.ok(!blocks().some(r=>r.k.includes(':trail:')));
+    const folded = newCache();
+    folded.walksTogether = true;
+    const back = read(folded), splitRows = rows();
+    failAt = 3;
+    assert.throws(()=>save(back,folded),/interrupted write/);
+    assert.deepEqual(rows(),splitRows);
+    assert.ok(!folded.walksFolded);
+    save(back,folded);
+    assert.equal(blocks().length,0);
+    const srcDir = fileURLToPath(new URL('../src/', import.meta.url));
+    const previous = await build({
+      stdin: { contents: execFileSync('git', ['show', 'f39fe44d4b5e86ef5e53b86aff803f2857139348:game-server/src/simstore.ts'],
+        { cwd: srcDir, encoding: 'utf8' }), resolveDir: srcDir, loader: 'ts' },
+      bundle: true, write: false, format: 'esm', platform: 'node',
+    });
+    const old = await import('data:text/javascript;base64,' + Buffer.from(previous.outputFiles[0].contents).toString('base64'));
+    const oldCache = old.newCache(), oldState = old.loadSim(storage,oldCache);
+    assert.deepEqual(oldState,walk);
+    oldState.walked.other.push('after-rollback');
+    oldCache.walkedWroteAt = 0;
+    old.saveSim(storage,oldState,oldCache,shard);
+    const again = newCache(), upgraded = read(again);
+    save(upgraded,again);
+    assert.deepEqual(read(),oldState);
+    delete upgraded.walked[player];
+    delete upgraded.wallMarks[player];
+    again.lastFullFlushAt = 0;
+    save(upgraded,again);
+    assert.ok(!rows().some(r=>r.k.endsWith(player)));
+    assert.deepEqual(read(),upgraded);
+    db.exec('DELETE FROM sim_kv');
+    const long = Array.from({length:512}, (_,i) => 'a-room-with-a-particularly-long-name-here-'+i+'-雪-"');
+    const big = { walked: long, wallMarks: long, trail: long };
+    seed.run('b:meta','{"creaturesAt":{}}');
+    seed.run('b:seeded','{"placedSpawns":[],"seededDens":[]}');
+    seed.run('b:walk:long',JSON.stringify(big));
+    const longCache = newCache(), huge = read(longCache);
+    assert.ok(size('b:walk:long')>65536);
+    save(huge,longCache);
+    assert.ok(rows().every(r=>Buffer.byteLength(r.v)<65536));
+    assert.deepEqual(read(),huge);
+    const damaged = blocks()[0];
+    db.prepare('UPDATE sim_kv SET v=? WHERE k=?').run('{',damaged.k);
+    const broken = newCache(), safe = read(broken);
+    assert.ok(broken.damagedWalks.has('long'));
+    const kept = rows();
+    broken.walkedWroteAt = 0;
+    save(safe,broken);
+    assert.deepEqual(rows(),kept);
+    db.exec('DELETE FROM sim_kv');
+    console.log('PASS exploration block boundaries, interrupted saves, reset, rollback and removal');
+  }
   const thief = { id: 'z', roomId: 'oak', carries: ['knife'], hunger: 5, grudges: [{ pk: 'test', at: 1 }] };
   const state = {
     savedAt: Date.now(), creatures: [thief, { id: 'a', roomId: 'oak' }],

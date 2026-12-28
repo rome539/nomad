@@ -15,5 +15,6 @@ export interface Env {
   // "1" only while preparing a downgrade to a build from before the seed split
   // (simstore ledgersInMeta; procedure in RUNBOOK.md). Unset in normal running.
   SIM_LEDGERS_IN_META?: string;
+  SIM_WALKS_TOGETHER?: string; // temporary rollback preparation only
   SIM_GROUPS_IN_META?: string; // temporary rollback preparation only
 }

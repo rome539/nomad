@@ -1167,6 +1167,7 @@ export class ZoneDO implements DurableObject {
     // init (the blob deleted only after, so a crash between keeps the backup).
     simstore.ensureTable(this.state.storage);
     // Independent rollback preparations. Neither is enabled in normal operation.
+    this.sim.walksTogether = this.env?.SIM_WALKS_TOGETHER === "1";
     this.sim.groupsInMeta = this.env?.SIM_GROUPS_IN_META === "1";
     this.sim.ledgersInMeta = this.env?.SIM_LEDGERS_IN_META === "1";
     let saved = simstore.loadSim(this.state.storage, this.sim);

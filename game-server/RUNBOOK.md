@@ -126,6 +126,27 @@ next save.
 
 ### Rolling the Worker back: which builds are safe
 
+**After the exploration split, do not deploy `e2bc329` or earlier directly.**
+Older code reads only the recent entries in `b:walk:<player>` and deletes
+the full blocks on save. Prefer fixing forward. Each exploration list
+keeps its last 1–512 entries in that row. Earlier blocks of up to 512 rooms or 16 KiB are in
+`b:walkpart:<field>:<index>:<player>`. A normal save converts oversized
+legacy rows atomically. No D1 migration or reseed is needed.
+
+An `exploration records isolated` warning means the reader found a missing,
+malformed or orphaned block. Other players continue saving normally. The
+affected player's readable rooms load, but exploration changes for that
+player remain in memory only until the rows are repaired. Preserve the
+originals, verify the block lengths against the player row on a local copy
+and fix forward. Do not reseed or downgrade during isolation.
+
+For a downgrade to `e2bc329` or `f39fe44`, deploy the current code at 100% with
+`SIM_WALKS_TOGETHER=1`. Keep it set until every zone has woken and logged
+`EXPLORATION FOLDED, b:walkpart rows absent` on that version. Stop if a
+zone is unconfirmed or another writer can split rows again. Remove the
+flag on forward upgrade. Earlier targets also require the checks below.
+The groups and seed switches alone do not preserve exploration.
+
 **After the groups split, do not deploy `6dcc6f2` or an earlier build directly.**
 The first ordinary world save moves `b:meta.groups` to `b:groups` in the
 same SQLite transaction as the other world rows. No D1 migration or reseed
