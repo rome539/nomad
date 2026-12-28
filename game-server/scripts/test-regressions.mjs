@@ -5755,7 +5755,7 @@ try {
   check('a redrawn room has its own number, on its picture and on its maps alike', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const rev = Function(pub.slice(pub.indexOf('function sceneRevision('), pub.indexOf('function mobRevision(')) + 'return sceneRevision;')();
-    for (const [g, n] of [['goodleave-chair', '-2c'], ['unthank-churchyard', '-1c'], ['goodleave-deck', '-1c'], ['lake-island', 'c'], ['lake-island-frozen', 'c'], ['hunting-oaks', 'c'], ['marsh-samphire', ''], ['reed', ''], ['gatehouse', ''], ['goodleave-gate', '-1'], ['goodleave-lock-up', '-1']]) for (const s of ['day', 'night', 'night-torch', 'snow']) {
+    for (const [g, n] of [['goodleave-chair', '-2c'], ['unthank-churchyard', '-1c'], ['goodleave-deck', '-1c'], ['lake-island', 'c'], ['lake-island-frozen', 'c'], ['heath', 'c'], ['hunting-oaks', '-5c'], ['hunting-ride', '-6c'], ['gate-the-gate-arch', '-5c'], ['beck', '-5'], ['the-mill', '-5'], ['the-black-hut', '-5'], ['the-mill-loft', ''], ['marsh-samphire', ''], ['reed', '-5'], ['gatehouse', ''], ['goodleave-gate', '-1'], ['goodleave-lock-up', '-1']]) for (const s of ['day', 'night', 'night-torch', 'snow']) {
       assert.equal(rev('/room-bg/' + g + '-' + s + '.webp'), n); assert.equal(rev(g + '-' + s), n);
     }
     assert.equal(rev('/room-bg/goodleave-street-night.webp'), '', 'the street in the dark was not drawn again');
@@ -5765,6 +5765,7 @@ try {
     assert.equal(rev(''), ''); assert.equal(rev('/room-bg/causeway-day-flood.webp'), 'c', 'the flood of a cleaned room with it');
     assert.match(pub, /plateRevision = scene \? sceneRevision\(scene\) : ""/, 'the picture asks');
     assert.match(pub, /plateRevision = sceneRevision\(name\)/, 'and the effects ask');
+    for (const g of ['beck', 'cairn', 'reed', 'gate-the-gate-arch']) assert.ok(!new RegExp('room-(bg|fx)/' + g + '-(fog|rain)[.]').test(readFileSync(new URL('./deploy-artwork.json', import.meta.url), 'utf8')), g + ' has no old fog or rain picture left');
   });
   // 2026-11-07: on a snow night the scene came in and the torch's light seconds
   // later: its light map was a CSS mask, which the browser fetched again after
@@ -7903,6 +7904,30 @@ try {
       assert.match(pub, new RegExp('"' + n + '": \\{ vh: [0-9.]+, aspect: [0-9.]+ \\}'), n + ' has no size');
       assert.ok(existsSync(new URL('../public/loot/' + n + '.webp', import.meta.url)), n + '.webp is missing');
     }
+  });
+  check('the north\'s thieves, workers and masters carry cigarettes, and nothing without hands does (2026-12-28)', () => {
+    const sql = readFileSync(new URL('../migrations/457_smokes_in_the_north.sql', import.meta.url), 'utf8');
+    const got = Object.fromEntries([...sql.matchAll(/\('([a-z-]+)',\s+'(dry-cigarettes|crushed-pack|hand-rolled-smokes)',\s+([0-9.]+)\)/g)].map((m) => [m[1], +m[3]]));
+    assert.deepEqual(got, { footpad: .02, reiver: .02, hookman: .02, netman: .02, hauler: .02, beater: .02, 'bench-man': .02, lodger: .005, 'door-tier': .005, 'the-bridge-holder': .15, 'the-huntsman': .15, 'the-quarry-master': .15, 'the-alderman': .15 });
+  });
+  check('Goodleave\'s town chest is drawn in its cage, the same size shut and open, and the room has no stool (2026-12-28)', () => {
+    assert.equal(T_CACHE_ART['town-chest'], 'town');
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), size = (n) => new RegExp('"' + n + '": (\\{ vh: [0-9.]+, aspect: [0-9.]+ \\})').exec(pub)?.[1];
+    assert.ok(size('town-shut')); assert.equal(size('town-shut'), size('town-open'), 'the cage does not move when the lid goes up');
+    const pub0 = pub.slice(pub.indexOf('function fitMobRow() {'), pub.indexOf('// THE PICTURE BOX, IN PIXELS'));
+    // one place on the deck: the same spot on the screen with nobody there, with one and with three
+    const stand = (wide, n) => {
+      const el = (cls, w, data) => ({ className: cls, dataset: { h: 42, w, ...data }, style: {} });
+      const cage = el('mob dead', 48.1 * 1.0938, { h: 46, w: 52.6, loot: 'town-shut' }), row = { children: [...Array(n)].map(() => el('mob', 25, { id: 'reiver' })).concat(cage), dataset: { floorLine: 55 }, style: {} };
+      Function('mobsEl', 'window', 'picBoxPx', 'MAN_VH', 'roofAir', 'FRAME_DROP', pub0 + 'fitMobRow();')(row, { innerWidth: wide }, () => wide < 680 ? 495 : 440, 42, () => 0, {});
+      const s = +/scale\(([0-9.]+)\)/.exec(row.style.transform)[1];
+      return { x: wide / 2 + (parseFloat(cage.style.left) - wide / 2) * s, z: +cage.style.zIndex, up: cage._depth };
+    };
+    for (const n of [1, 2, 3, 5]) assert.ok(Math.abs(stand(1035, n).x - stand(1035, 0).x) < 1, 'the cage moved when ' + n + ' came in');
+    for (const n of [0, 1, 3]) { const c = stand(390, n); assert.ok(c.x >= 0 && c.z < 0 && c.up < 0, 'on a phone it is on the picture, a step behind them all'); }
+    const art = readFileSync(new URL('./deploy-artwork.json', import.meta.url), 'utf8');
+    for (const n of ['town-shut', 'town-open']) { assert.ok(existsSync(new URL('../public/loot/' + n + '.webp', import.meta.url)), n); assert.ok(art.includes('"loot/' + n + '.webp"'), n + ' ships'); }
+    for (const f of ['../regions/goodleave-4.rooms', '../src/north-looks.ts']) { const s = readFileSync(new URL(f, import.meta.url), 'utf8'), i = s.indexOf(f.endsWith('.rooms') ? '## the-town-chest' : '"the-town-chest": {'); assert.doesNotMatch(s.slice(i, i + 700).split('\n').slice(0, 4).join(' '), /stool/, f); }
   });
   check('the stone box the sleeper\'s key opens stands in the Box Chamber, under the Ring of Nine, as the plan always had it (2026-11-25)', () => {
     const mig = readFileSync(new URL('../migrations/412_the_box_goes_under.sql', import.meta.url), 'utf8');
@@ -11103,7 +11128,7 @@ try {
   });
 
   // GOODLEAVE WON BACK, a part at a time (2026-12-24, goodleave-lamps.ts).
-  const when = (night) => { let t = Date.now(); while (northIsNight(t) !== night || northIsDusk(t)) t += 60_000; return t + 60_000; };
+  const when = (night, from = Date.now()) => { let t = from; while (northIsNight(t) !== night || northIsDusk(t)) t += 60_000; return t + 60_000; };
   const lampWorld = (night = false) => {
     const t = leaveWorld(), { z, s } = t, feeds = [], hour = 3_600_000;
     let now = when(night), rows = 0;
@@ -11189,7 +11214,7 @@ try {
     z.arrivals.set('lodger', w.at() - 1); applyArrivals(z, w.at(), true); assert.equal([...z.creatures.values()].length, i); assert.ok(![...z.creatures.values()].some((c) => shut(c.home)));
     const back = lampsT.state(z).lit.north.at; assert.ok(lampsT.boxStaysEmpty(z, 'the-long-room', back + 1)); assert.ok(!lampsT.boxStaysEmpty(z, 'the-long-room', back - 1), 'one that was full then is full'); assert.ok(!lampsT.boxStaysEmpty(z, 'the-nave', back + 1));
     lampsT.state(z).lit.north.until = z.country.ran; await w.run(10_000); assert.ok(!lampsT.held(z, 'the-long-room')); assert.equal(z.creatures.size, i, 'not by day');
-    assert.ok(lampsT.barred(z)('the-long-room')); w.to(when(true)); await w.run(10_000); assert.equal(z.creatures.size, i + 7); assert.equal(lampsT.barred(z), null);
+    assert.ok(lampsT.barred(z)('the-long-room')); w.to(when(true, w.at())); await w.run(10_000); assert.equal(z.creatures.size, i + 7); assert.equal(lampsT.barred(z), null);
     assert.match(lampsT.barLine(z, 'the-east-bar', w.at()), /cord/); assert.match(lampsT.reeveSays(z), /a rope/);
   });
   await checkAsync('with the Church and the Market lit the Alderman has two nets and nobody to call; he dead and Gate Side lit, the great gate can be cut open from both sides, and is tied again with the lamp out (2026-12-24)', async () => {
@@ -19296,7 +19321,7 @@ try {
     assert.ok(vs.includes("floorstamp.lay(z, itemId, session.roomId, {"), 'a drop lays its own');
     assert.ok(zs.includes("floorstamp.lay(this, c.itemId, fell, {"), 'so does every piece spilled at a death');
     assert.ok(zs.includes("for (const u of [...floorstamp.under(this, itemId, roomId)]) {"), 'the copies underneath rust too');
-    assert.ok(ss.includes("stacks.forEach((v, id) => { at(id).s = sortedRecord(v); });"), 'and the copies underneath are saved with the room');
+    assert.ok(ss.includes("byRoom(state.groundStack, floor.stacks))?.rooms.forEach((v, id) => { at(id).s = v; });"), 'and the copies underneath are saved with the room');
   });
   check("the whetstone never mends the hammerstone or a lantern (B27, 2026-12-11)", () => {
     const src = readFileSync(join(root, "gate.ts"), 'utf8');

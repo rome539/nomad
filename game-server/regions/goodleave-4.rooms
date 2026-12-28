@@ -103,7 +103,7 @@ The middle of the High Floor, and the middle of the town. Seven posts have been 
 > south the-south-walk
 
 ## the-town-chest | The Town Chest
-The town chest sits on the deck in an iron cage, the size of a bed, with one keyhole and the arms of Goodleave on its lid: a gate, shut. The cage has a stool in it. Somebody used to be locked in with the chest at night.
+The town chest sits on the deck in an iron cage, the size of a bed, with one keyhole and the arms of Goodleave on its lid: a gate, shut. Somebody used to be locked in with the chest at night.
 !at -7 -5
 > west the-aldermans-chair
 > east the-east-walk

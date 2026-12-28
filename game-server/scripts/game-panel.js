@@ -384,9 +384,9 @@
   var ids = [];
   // B steps through the floor bags: nothing, then the first count of each.
   // ?bag=1..4 opens on that bag.
-  // C steps through the chests; ?chest=1..4 opens on one.
-  var CHEST_STEPS = ["", "chest-shut", "chest-open", "box-shut", "box-open"];
-  var chest = Math.max(0, Math.min(4, Number(new URLSearchParams(location.search).get("chest")) || 0));
+  // C steps through the chests; ?chest=1..6 opens on one.
+  var CHEST_STEPS = ["", "chest-shut", "chest-open", "box-shut", "box-open", "town-shut", "town-open"];
+  var chest = Math.max(0, Math.min(6, Number(new URLSearchParams(location.search).get("chest")) || 0));
   var LOOSE_STEPS = [0, 1, 3, 6, 10], loose = Math.max(0, Math.min(4, Number(new URLSearchParams(location.search).get("bag")) || 0));
   addB.onclick = function () { ids.push(who.value); paint(); setTimeout(function () { var all = mobsEl.querySelectorAll('.mob[data-id="' + who.value + '"]'); mobArrive([who.value], all[all.length - 1]); }, 60); };
   clrB.onclick = function () { ids = []; paint(); };

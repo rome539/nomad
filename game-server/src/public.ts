@@ -12059,7 +12059,7 @@ var FOG_V  = "59";        // /room-fog/ fog masks by distance (scripts/plate-fog
 var FX_V   = "99";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
 // Keep cached assets outside this redraw. The indexes also list new names.
 // Rooms redrawn since BG_V last moved: only their pictures and maps are fetched again.
-function sceneRevision(s) { var r = s.indexOf("goodleave-loft-") >= 0 ? "-4" : s.indexOf("goodleave-chair-") >= 0 || /goodleave-(gate|house)-lit-/.test(s) ? "-2" : s.indexOf("unthank-churchyard-") >= 0 || /goodleave-(gate|house|market|church|bell|lock-up|deck|street-lit|street-night-torch)([-.]|$)/.test(s) ? "-1" : ""; return r + (cleaned(s) ? "c" : ""); }
+function sceneRevision(s) { var r = /(^|[/])hunting-ride-(day|night|snow)/.test(s) ? "-6" : /(^|[/])(gate-the-gate-arch|the-wheel-pit|the-mill|the-black-hut|furze|hunting-oaks|lodge-hall|beck|cairn|marsh-dyke|reed)-(day|night|snow|snowlight)([-.]|$)/.test(s) ? "-5" : s.indexOf("goodleave-loft-") >= 0 ? "-4" : s.indexOf("goodleave-chair-") >= 0 || /goodleave-(gate|house)-lit-/.test(s) ? "-2" : s.indexOf("unthank-churchyard-") >= 0 || /goodleave-(gate|house|market|church|bell|lock-up|deck|street-lit|street-night-torch)([-.]|$)/.test(s) ? "-1" : ""; return r + (cleaned(s) ? "c" : ""); }
 // The rooms whose pictures had the sky's pink taken off (2026-12-28), by name without the hour.
 var CLEANED = " alder back-lands bare-rock-frozen barrow black-tarns boulder bridge cairn camp-tail causeway chalk-road common corrie-floor corrie-rim eyot fallen-bridge farmyard ferry ferry-hard fields fold fort-approach fort-drowned fort-overworks fort-wall fort-waste furze gate-sally-port gate-the-bridge-house gate-the-broom-house gate-the-carriage-house gate-the-ferry-house gate-the-first-milestone gate-the-gate-arch gate-the-relay-house gate-the-shelter-crag gate-the-shieling gate-the-slabs gate-the-stell gate-the-timber-stack gate-the-village-smithy gate-the-withy-hut gate-unthank-gatehouse gate-weeper-arch glade glass goodleave-chair goodleave-chair-lit goodleave-deck goodleave-deck-lit goodleave-far-downs goodleave-far-road goodleave-front-gate goodleave-front-gate-open goodleave-wall grey-fells gully heath holding hounds-lair hunting-lodge hunting-oaks hunting-ride lake-island lake-island-frozen lake-landing lake-landing-frozen lake-shore lake-shore-frozen levels marsh-carr mended-bridge quarry quarry-bench quarry-rim road-hedges road-oaks salt-common salt-fields salt-street scree shiel-common shiel-fields shiel-street shore-road slab staithe standing-stones summer-huts sunken the-burned-village the-cart-ruts the-deep-mark the-dens the-frost-heaved-paving the-hall-floor the-heart-of-it the-kept-road the-last-shelter the-lodge-loft the-moon-glade the-ochre-shelf the-pits the-summit towers unthank-churchyard unthank-street unthank-yards valley-road walled-hill waste-fields wet wood wood-bailey wood-birch wood-burnt wood-felling wood-holly wood-osier works ";
 function cleaned(s) {
@@ -13395,7 +13395,7 @@ var GATE_PLATE = {
   // same picture as a room (PLATE_OF); the Village Smithy took its place, and
   // has its own (2026-11-03).
   "the-village-smithy":  "day night night-torch snow",
-  "the-gate-arch":       "day night night-torch fog rain snow",
+  "the-gate-arch":       "day night night-torch snow",
   "the-timber-stack":    "day night night-torch fog rain snow",
   "the-withy-hut":       "day night night-torch fog rain snow",
   "unthank-gatehouse":   "day night night-torch snow", // 2026-12-24
@@ -13456,7 +13456,7 @@ var TERRAIN_SCENES = {
   // eleven carry a torch-lit night. The gully was the last one waiting; there is
   // no ground left on the mountain that goes dark under a flame.
   snow:  "day night night-torch fog rain snow",
-  cairn: "day night night-torch fog rain snow",
+  cairn: "day night night-torch snow",
   gully: "day night night-torch fog rain snow",
   scree: "day night night-torch fog rain snow",
   boulder: "day night night-torch fog rain snow",
@@ -13468,7 +13468,7 @@ var TERRAIN_SCENES = {
   "corrie-floor": "day night night-torch fog rain snow",
   mountainside:   "day night night-torch fog rain snow",
   crag:           "day night night-torch fog rain snow",
-  beck:           "day night night-torch fog rain snow",
+  beck:           "day night night-torch snow",
   vent:           "day night night-torch fog rain snow",
   // ONE CONDITION, because one is what has been shot. The other five fall back
   // to it, which is the same law every plate in this table has always had.
@@ -14044,9 +14044,9 @@ var MOB_LINE = {
                  // exists to avoid.
                  gully: 59,
                  // THE BECK IS A POOL WITH A BANK IN FRONT OF IT. Its gravel
-                 // starts around 67%, so at 55 the wolf reached it and the adder
-                 // stood in the water. Five down and all three are on gravel.
-                 beck: 60,
+                 // starts around 73% (the redrawn one, 2026-12-28), below the
+                 // stream that leaves the pool.
+                 beck: 65,
                  // AND THE CRAG IS A WALL WITH A LEDGE AT THE FOOT OF IT - the
                  // one ground in the game whose subject is the thing you CANNOT
                  // stand on. Its floor is the bone-strewn shelf at about 88% and
@@ -14195,7 +14195,7 @@ var MOB_LINE = {
   // walls and roots; the pool and the drowned alders stand creatures on the bank, below the water.
   "hideaway-wood": 63, "hideaway-road": 63, "hideaway-crossing": 65, "the-black-pool": 70, "the-dead-alders": 70, "the-holloway": 63,
   // THE FIVE SHELTERS (2026-11-16), read off the torch plates: where each floor opens out
-  "the-carters-rest": 72, "the-shepherds-bothy": 70, "the-mill-loft": 68, "the-shelter-stone": 70, "the-charcoal-hut": 76,
+  "the-carters-rest": 72, "the-shepherds-bothy": 70, "the-mill-loft": 68, "the-mill": 64, "the-wheel-pit": 69, "the-black-hut": 65, "the-shelter-stone": 70, "the-charcoal-hut": 76,
   // THE NORTH COUNTRY AND GOODLEAVE (2026-12-24), read off each day plate (the torch plate where it is always dark)
   // where the open floor begins: on the paving short of the bridge, the shingle short of the lake, the bank short of the pools.
   downs: 58, levels: 72, barrow: 68, farmyard: 63, quarry: 63, alehouse: 64, workshop: 63, bakehouse: 65, farmhouse: 66, "chalk-road": 60,
@@ -14313,7 +14313,7 @@ var fogMasks = null;
 // The fog's colour at each hour - the veil's, and what a creature in it is mixed toward.
 var FOG_RGB = { day: [196, 200, 204], dawn: [104, 108, 116], dusk: [52, 64, 82], night: [40, 56, 74] };
 try {
-  fetch("/room-fog/fog.json?v=" + FOG_V + "-3").then(function (r) { return r.ok ? r.json() : []; })
+  fetch("/room-fog/fog.json?v=" + FOG_V + "-4").then(function (r) { return r.ok ? r.json() : []; })
     .then(function (list) {
       var m = {}; (list || []).forEach(function (n) { m[n] = 1; }); fogMasks = m;
       // A ROOM PAINTED BEFORE THIS ARRIVED HAD NO LIGHT MAPS (rome, 2026-10-28:
@@ -16714,6 +16714,7 @@ var FLOOD_GROUND = {
   "sea-cave": { walls: [.454, 1.55] },
   "stone-drowned": { dim: 1 }, // the cave's drowned stone (2026-11-22): drawn dry, its standing water laid over it; dark ground, so the water is as dark as the room // the cave walls stand on their own feet, which run from the corners to the far end (the depth map blurs them into the floor and the water climbed them)
   "marsh": { water: [0.33, 0.58], lift: 1.15 }, // the channel's lightest water, a step lighter (rome: the marsh flood has to be lighter)
+  "marsh-dyke": { water: [0.6, 0.43] }, // the open water along the far edge (rome, 2026-12-28)
   "ferry-hard": { water: [0.6, 0.627] },
   "causeway": { water: [0.9, 0.55] },
   "alder": { water: [0.333, 0.525] },
@@ -17089,7 +17090,7 @@ function fxPrepare(scene, tint, done, lamps) {
     var now = Date.now();
     if (!fxPrepare.index && now >= (fxPrepare.retryAt || 0)) {
       fxIndexAsked = true;
-      fxPrepare.index = fetch("/room-fx/fx.json?v=" + FX_V + "-6")
+      fxPrepare.index = fetch("/room-fx/fx.json?v=" + FX_V + "-7")
         .then(function (r) { if (!r.ok) throw new Error("fx " + r.status); return r.json(); })
         .then(function (j) { fxIndex = j || {}; fxPrepare.backoff = 0; return true; })
         .catch(function () {
@@ -18701,7 +18702,10 @@ var CHEST_ART = { "chest-shut": { vh: 16.0, aspect: 1.616 }, "chest-open": { vh:
   // the box of dressed stone under the Ring of Nine (2026-11-25): a little longer than
   // the iron box, its open slab pushed back over the far edge; both from one sheet, so
   // one scale (the open picture is 483 px tall to the shut one's 428)
-  "stone-shut": { vh: 14.8, aspect: 1.624 }, "stone-open": { vh: 16.7, aspect: 1.540 } };
+  "stone-shut": { vh: 14.8, aspect: 1.624 }, "stone-open": { vh: 16.7, aspect: 1.540 },
+  // Goodleave's town chest (2026-12-28): the cage stands a little over a man's height and
+  // is the same in both pictures, so opening the lid moves nothing
+  "town-shut": { vh: 46, aspect: 1.144 }, "town-open": { vh: 46, aspect: 1.144 } };
 var mobChests = [];
 function lootBag(n) {
   for (var i = 0; i < LOOT_BAGS.length; i++) if (n >= LOOT_BAGS[i].at) return LOOT_BAGS[i];
@@ -19167,6 +19171,14 @@ function fitMobRow() {
   bodies.forEach(function (item, i) {
     item.fit = Math.min(1, available / (item.w * 1.12));
     var fellAt = item.el.dataset ? parseFloat(item.el.dataset.fell) : NaN;
+    // THE TOWN CHEST IS PART OF THE ROOM (2026-12-28): its cage has one place on the deck,
+    // left of the middle, whoever comes or goes. It is as tall as a man, so it stands a step
+    // behind everybody, and whoever is over it is in front of it, never on it.
+    if (item.el.dataset && /^town-/.test(item.el.dataset.loot || "")) {
+      var cw = slotW(item), stands = Math.max(width * .02, width * .22 - cw * scale / 2);
+      put(item, width / 2 + (stands - width / 2) / scale, -.05 * picth, true, -1);
+      return;
+    }
     var w = slotW(item), lie = item.w * item.fit * .85, centre = fellAt === fellAt ? fellAt : width / 2, best = null, bestCost = Infinity;
     // A body moving forward must avoid the living at its new depth. Only
     // bodies staying where they fell can skip the search for clear paving.

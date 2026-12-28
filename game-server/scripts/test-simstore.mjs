@@ -315,6 +315,57 @@ try {
     ]);
     db.exec('DELETE FROM sim_kv');
   }
+  {
+    // Three blocks within one row. A failed transfer must not publish even
+    // the first block, and untouched blocks should survive the retry by reference.
+    const memo = newCache();
+    const data = {
+      savedAt: Date.now(), creatures: [], traces: {}, walked: { test: ['r00'] },
+      ground: new Map(Array.from({ length: 35 }, (_, i) => ['r' + String(i).padStart(2, '0'), ['hood']])),
+      groundCond: new Map([['ring@r15', 1], ['hood@r15', 2], ['hood@r16', 3]]),
+      groundStack: new Map([['hood@r16', [{ c: 5 }]]]),
+    };
+    data.ground.get('r15').push('ring');
+    data.ground.get('r16').push('hood');
+    save(data, memo);
+    const disk = rows(), blocks = memo.vals.get('b:ground:deep').blocks;
+    assert.equal(blocks.length, 3);
+    data.ground.get('r16').push(data.ground.get('r15').pop());
+    data.groundCond.delete('ring@r15');
+    data.groundCond.set('ring@r16', 0);
+    data.groundStack.get('hood@r16')[0].c--;
+    failAt = 1;
+    assert.throws(() => save(data, memo), /interrupted write/);
+    assert.deepEqual(rows(), disk);
+    assert.equal(memo.vals.get('b:ground:deep').blocks, blocks);
+    save(data, memo);
+    const after = memo.vals.get('b:ground:deep').blocks;
+    assert.notEqual(after[0], blocks[0]);
+    assert.notEqual(after[1], blocks[1]);
+    assert.equal(after[2], blocks[2]);
+    const verify = () => {
+      const restored = read();
+      for (const id of ['ground','groundCond','groundStack']) assert.deepEqual(restored[id], Object.fromEntries(data[id]));
+    };
+    verify();
+    const writes = memo.savedRows;
+    data.groundCond = new Map([...data.groundCond].reverse());
+    save(data, memo);
+    assert.equal(memo.savedRows, writes);
+    data.groundCond.set('ring@r16', 7);
+    data.groundStack.set('hood@r16', [{ c: 0, l: 'bottom' }]);
+    save(data, memo);
+    verify();
+    data.groundCond.delete('hood@r15'); // remove the last slot in the reversed map
+    data.ground.delete('r15');
+    save(data, memo);
+    verify();
+    const fresh = newCache();
+    save(read(fresh), fresh);
+    assert.equal(fresh.savedRows, 0);
+    db.exec('DELETE FROM sim_kv');
+    console.log('PASS floor block reuse, interrupted transfer, metadata replacement and removal');
+  }
   const thief = { id: 'z', roomId: 'oak', carries: ['knife'], hunger: 5, grudges: [{ pk: 'test', at: 1 }] };
   const state = {
     savedAt: Date.now(), creatures: [thief, { id: 'a', roomId: 'oak' }],

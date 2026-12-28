@@ -5390,7 +5390,7 @@ export const PRIZE_EMPTY_LINES: Record<string, string> = {
 // or an iron strongbox, each drawn shut and sprung. A cache missing from this
 // table is part of the place itself - a niche, a cavity, a pit, a cache under a
 // stone - and draws nothing: a box on the floor would give it away.
-export const CACHE_ART: Record<string, "chest" | "box" | "stone"> = {
+export const CACHE_ART: Record<string, "chest" | "box" | "stone" | "town"> = {
   "box-armory": "chest", "box-bounds": "chest", "box-burner": "chest", "box-cave": "chest",
   "box-pans": "chest", "box-farnoust": "chest", "box-lodge": "chest", "box-mill": "chest",
   "box-solar": "chest", "box-sutlers": "chest", "box-bothy": "chest", "box-chapel": "chest",
@@ -5403,11 +5403,12 @@ export const CACHE_ART: Record<string, "chest" | "box" | "stone"> = {
   // the diggers' strongboxes in the cave's three camps (2026-11-25: they had no picture),
   // and the box of dressed stone under the Ring of Nine, drawn as itself: no lock on it
   "box-first-camp": "box", "box-cold-camp": "box", "box-deep-camp": "box", "box-stone": "stone",
-  // the north road and Goodleave (2026-12-22); the hole under the flags, the box in the wall and the caged town chest are their room's own picture
+  // the north road and Goodleave (2026-12-22); the hole under the flags and the box in the wall are their room's own picture
   "box-heath": "box", "box-levels": "chest", "box-dunes": "chest", "box-porter": "box", "box-watch": "chest",
   "box-chained-shop": "box", "box-vestry": "chest", "box-store-loft": "chest", "box-knocked-through": "box", "box-lock-up": "box",
   "box-hunt": "chest", "box-digger": "box", "box-barge": "chest", "box-tally": "box", "box-pay": "chest", // the six places (2026-12-23)
   "box-robbers": "box", // the Walled Hill (2026-12-26); the furze's is let into the floor, and is that room's own picture
+  "town-chest": "town", // Goodleave's strongbox in its iron cage, drawn as itself (2026-12-28)
   "box-sleeper": "stone", // the sleeper's own box, opened with the key that comes out of it (2026-12-02)
 };
 // THE BURNER LOOKS UP. He is the one thing in the wood that is not hostile and

@@ -262,11 +262,6 @@ export function ensureTable(storage: DurableObjectStorage): void {
 // world always serializes to the same string — the dirt judgement is a plain
 // string compare, and a mere Map-insertion-order shuffle never buys a write.
 
-function sortedRecord<T>(entries: [string, T][]): Record<string, T> {
-  entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return Object.fromEntries(entries);
-}
-
 function byId(a: Creature, b: Creature): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
@@ -317,20 +312,49 @@ interface RoomBundle {
   tr?: Trace[]; // traces
 }
 
-// Split an "itemId@roomId" keyed record out into per-room item maps.
-function byRoom<T>(rec: Entries<T> | undefined): Map<string, [string, T][]> | undefined {
+// Scratch only, never a committed comparison. Reuse the sorted room maps
+// while the complete sequence of source keys matches. Refresh EVERY value,
+// including replacement stacks and zero condition, before exposing any map.
+interface ItemGrouping<T> {
+  slots: { key: string; item: string; target: Record<string, T> }[];
+  rooms: Map<string, Record<string, T>>;
+}
+function byRoom<T>(rec: Entries<T> | undefined, prior?: ItemGrouping<T>): ItemGrouping<T> | undefined {
   if (!rec || (rec instanceof Map && !rec.size)) return;
-  const out = new Map<string, [string, T][]>();
+  if (prior) {
+    let i = 0, matches = true;
+    eachEntry(rec, (value, key) => {
+      if (!matches) return;
+      const slot = prior.slots[i++];
+      if (!slot || slot.key !== key) { matches = false; return; }
+      slot.target[slot.item] = value;
+    });
+    if (matches && i === prior.slots.length) return prior;
+  }
+  const rooms = new Map<string, Record<string, T>>();
+  const slots: ItemGrouping<T>["slots"] = [];
   eachEntry(rec, (value, key) => {
     const at = key.lastIndexOf("@");
     if (at < 0) return;
-    const itemId = key.slice(0, at);
-    const roomId = key.slice(at + 1);
-    let m = out.get(roomId);
-    if (!m) { m = []; out.set(roomId, m); }
-    m.push([itemId, value]);
+    const id = key.slice(at + 1), item = key.slice(0, at);
+    let target = rooms.get(id);
+    if (!target) rooms.set(id, target = Object.create(null) as Record<string, T>);
+    target[item] = value;
+    slots.push({ key, item, target });
   });
-  return out;
+  if (!slots.length) return;
+  // Keep the same target objects as the slots. Canonicalize once per
+  // membership change, including when source insertion order changes.
+  rooms.forEach(target => {
+    const keys = Object.keys(target);
+    if (keys.length < 2) return;
+    for (const item of keys.sort()) {
+      const value = target[item];
+      delete target[item];
+      target[item] = value;
+    }
+  });
+  return { slots, rooms };
 }
 
 // Track and item fields mutate in place. Compare primitive values with the
@@ -338,7 +362,11 @@ function byRoom<T>(rec: Entries<T> | undefined): Map<string, [string, T][]> | un
 // Arrays are delimited by symbols. Objects start with their ordered list of
 // keys, followed by exactly that many values. No live containers are retained.
 const ARRAY_START = Symbol(), END = Symbol();
-interface FieldSnapshot { length: number; fields: readonly unknown[] }
+interface FieldSnapshot {
+  length: number;
+  fields: readonly unknown[]; // for floors, the ordered room keys
+  blocks?: readonly FieldSnapshot[]; // floor contents, in that same order
+}
 
 function sameKeys(a: string[], b: string[]): boolean {
   if (a.length !== b.length) return false;
@@ -368,7 +396,7 @@ class Layouts {
 // A dirty shard can reuse the verified prefix of its last committed snapshot.
 // Copy privately: a failed transaction must leave every prior field intact.
 function snapshot(data: Creature[] | Record<string, unknown> | NonNullable<SimState["groups"]>, length: number,
-    layouts: Layouts, previous?: FieldSnapshot, first = 0, offset = 0): FieldSnapshot {
+    layouts: Layouts, previous?: FieldSnapshot, first = 0, offset = 0, roomIds?: readonly string[]): FieldSnapshot {
   const fields = previous?.fields.slice() ?? [];
   let at = offset;
   function append(value: unknown, depth: number, creature = false): void {
@@ -397,6 +425,9 @@ function snapshot(data: Creature[] | Record<string, unknown> | NonNullable<SimSt
   // and the entire floor (including item stacks) compare every field.
   if (Array.isArray(data)) {
     for (let i = first; i < data.length; i++) append(data[i], 0, true);
+  } else if (roomIds) {
+    const end = Math.min(first + FLOOR_BLOCK, roomIds.length);
+    for (let i = first; i < end; i++) append((data as Record<string, unknown>)[roomIds[i]], 0);
   } else append(data, 0);
   // This array is private to the pending write. Drop stale references
   // directly instead of copying every field again when the row changes size.
@@ -443,6 +474,11 @@ function eachEntry<T>(source: Entries<T> | undefined, visit: (value: T, id: stri
 
 /** The floor as the last save laid it out, to be filled in again by the next. */
 interface FloorEntries {
+  conditions?: ItemGrouping<number>;
+  lore?: ItemGrouping<string>;
+  rolls?: ItemGrouping<string>;
+  hearts?: ItemGrouping<number>;
+  stacks?: ItemGrouping<NonNullable<RoomBundle["s"]>[string]>;
   save: number;
   rooms: Map<string, { save: number; shard: string; key: string; b: RoomBundle }>;
   buckets: Map<string, Record<string, RoomBundle>>;
@@ -459,15 +495,26 @@ function roomKeys(rooms: Record<string, RoomBundle>): string[] {
   return keys;
 }
 
-function sameFloor(prior: FieldSnapshot, rooms: Record<string, RoomBundle>): boolean {
-  const keys = roomKeys(rooms), fields = prior.fields;
-  if (!Array.isArray(fields[0]) || !sameKeys(keys, fields[0])) return false;
-  let at = 1;
-  for (let i = 0; i < keys.length; i++) {
-    at = matchFields(fields, at, rooms[keys[i]]);
-    if (at < 0) return false;
+// Keep the disk row intact. Split only the in-memory comparison into
+// small immutable blocks so a single footprint needn't copy a whole shard.
+// The first mismatch gets a private block list, published only on commit.
+const FLOOR_BLOCK = 16;
+function floorSnapshot(rooms: Record<string, RoomBundle>, layouts: Layouts, prior?: FieldSnapshot): FieldSnapshot {
+  const ids = roomKeys(rooms);
+  const old = prior?.blocks && sameKeys(ids, prior.fields as string[]) ? prior.blocks : undefined;
+  let next: FieldSnapshot[] | undefined = old ? undefined : [];
+  for (let start = 0, index = 0; start < ids.length; start += FLOOR_BLOCK, index++) {
+    const block = old?.[index];
+    if (block) {
+      let at = 0;
+      const end = Math.min(start + FLOOR_BLOCK, ids.length);
+      for (let i = start; i < end && at >= 0; i++) at = matchFields(block.fields, at, rooms[ids[i]]);
+      if (at === block.fields.length) continue;
+    }
+    next ??= old!.slice();
+    next[index] = snapshot(rooms, 0, layouts, block, start, 0, ids);
   }
-  return at === fields.length;
+  return next ? { length: 0, fields: ids, blocks: next } : prior!;
 }
 
 function groundBuckets(state: SaveState, floor: FloorEntries, shardOfRoom?: (roomId: string) => string): Map<string, Record<string, RoomBundle>> {
@@ -493,12 +540,11 @@ function groundBuckets(state: SaveState, floor: FloorEntries, shardOfRoom?: (roo
   };
   eachEntry(state.ground, (v, id) => { if (v?.length) at(id).g = v; });
   eachEntry(state.groundInstances, (v, id) => { if (v?.length) at(id).i = v; });
-  byRoom(state.groundCond)?.forEach((v, id) => { at(id).c = sortedRecord(v); });
-  byRoom(state.groundLore)?.forEach((v, id) => { at(id).l = sortedRecord(v); });
-  byRoom(state.groundRolled)?.forEach((v, id) => { at(id).r = sortedRecord(v); });
-  byRoom(state.groundHeart)?.forEach((v, id) => { at(id).h = sortedRecord(v); });
-  const stacks = byRoom(state.groundStack);
-  if (stacks) stacks.forEach((v, id) => { at(id).s = sortedRecord(v); });
+  (floor.conditions = byRoom(state.groundCond, floor.conditions))?.rooms.forEach((v, id) => { at(id).c = v; });
+  (floor.lore = byRoom(state.groundLore, floor.lore))?.rooms.forEach((v, id) => { at(id).l = v; });
+  (floor.rolls = byRoom(state.groundRolled, floor.rolls))?.rooms.forEach((v, id) => { at(id).r = v; });
+  (floor.hearts = byRoom(state.groundHeart, floor.hearts))?.rooms.forEach((v, id) => { at(id).h = v; });
+  (floor.stacks = byRoom(state.groundStack, floor.stacks))?.rooms.forEach((v, id) => { at(id).s = v; });
   eachEntry(state.groundTorch, (v, id) => { if (v) at(id).t = v; });
   eachEntry(state.traces, (v, id) => { if (v?.length) at(id).tr = v; });
 
@@ -862,7 +908,7 @@ function unshardBlobs(rows: Map<string, string>, cache: SimCache) {
   function readFloor(key: string) {
     const json = rows.get(key)!;
     const rooms = JSON.parse(json) as Record<string, RoomBundle>;
-    if (isGroundShard(key)) cache.vals.set(key, snapshot(rooms, json.length, layouts));
+    if (isGroundShard(key)) cache.vals.set(key, { ...floorSnapshot(rooms, layouts), length: json.length });
     return Object.entries(rooms);
   }
   for (const k of floors.length ? floors : rows.has(B_GROUND) ? [B_GROUND] : []) {
@@ -1105,10 +1151,11 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
   const floors = groundBuckets(state, cache.floor ??= newFloor(), shardOfRoom);
   for (const [key, rooms] of floors) {
     const prior = committed(cache, key);
-    if (!fullFlush && prior && sameFloor(prior, rooms)) continue;
+    const pending = floorSnapshot(rooms, layouts ??= new Layouts(), prior);
+    if (!fullFlush && pending === prior) continue;
     const json = JSON.stringify(rooms);
     puts.push([key, json]);
-    cacheAs.push([key, snapshot(rooms, json.length, layouts ??= new Layouts(), prior)]);
+    cacheAs.push([key, { ...pending, length: json.length }]);
   }
   // Only the live zone supplies a revision. Compare arbitrary callers and
   // replacement worlds structurally. Never advance the hint on a failed write.

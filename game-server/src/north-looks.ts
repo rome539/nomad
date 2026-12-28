@@ -435,8 +435,8 @@ export const NORTH_LOOKS: Record<string, Record<string, string>> = {
       "They are fishing nets, for a town that has no water, and every knot has been wetted and pulled down hard. A line runs from the corners to iron rings, and from the rings to one cord, which is brought in along the lead to the middle. The lead is worn bright under the cord, where it has been tried.",
   },
   "the-town-chest": {
-    "stool|lid|keyhole|cage|arms|gate":
-      "It has three legs and a hole in the middle for lifting. It has been set where a man could sit with his back against the lid and his feet on the bars. He has scratched a list of what he thought was in there, and it begins with gold and goes on, by the bottom, to jam.",
+    "lid|keyhole|cage|arms|gate|list":
+      "The iron of the lid is worn bright along one edge, where a man could lean with his back against it and his feet on the bars. He has scratched a list there of what he thought was in it, and it begins with gold and goes on, by the bottom, to jam.",
   },
   "the-east-walk": {
     "marks|place|rail|heel marks|lead":
