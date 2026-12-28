@@ -296,7 +296,7 @@ const farmerAt = (z: ZoneDO, s: Session, now: number): { f: Farm; door: boolean 
   if (id) return { f: byId.get(id)!, door: false };
   if (!isNight(now)) return null;
   const p = FARMERS.find((x) => x.home === s.roomId);
-  return p && !steading.burnt(z, p.id) && unthank.stands(z) && !unthank.shut(z, now) ? { f: byId.get(p.id)!, door: true } : null;
+  return p && !steading.burnt(z, p.id) && unthank.stands(z) && !unthank.shut(z, now) && unthank.whereIs(z, p.id, now) === null ? { f: byId.get(p.id)!, door: true } : null;
 };
 /** Is it this one whose work `job` would be about, here? */
 export const answersFor = (z: ZoneDO, s: Session, id: string, now = Date.now()): boolean => { const at = farmerAt(z, s, now); return !!at && !at.door && at.f.by === id; };

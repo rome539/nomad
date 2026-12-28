@@ -133,6 +133,7 @@ import * as unthank from "./unthank";
 import * as trades from "./trades";
 import * as bridge from "./bridge";
 import * as bridgeHold from "./bridge-hold";
+import * as smokes from "./smokes";
 import * as town from "./town";
 import * as tollmen from "./tollmen";
 import * as goodleave from "./goodleave";
@@ -3000,6 +3001,7 @@ export class ZoneDO implements DurableObject {
   ]);
 
   public async dispatch(session: Session, cmd: Command): Promise<void> {
+    if (await smokes.does(this, session, cmd)) return; // a cigarette, to somebody (smokes.ts)
     if (await bridgeHold.does(this, session, cmd)) return; // the pole, the post and the box at the bridge (bridge-hold.ts)
     if (await wildPlaces.does(this, session, cmd)) return; // the boat, the dam, the ricks, the wet pony (wild-places.ts)
     if ((cmd.verb === "unlock" || cmd.verb === "salvage") && await goodleave.cut(this, session, cmd.arg)) return; // cord across a way: a fight is when it wants cutting

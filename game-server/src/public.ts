@@ -5051,7 +5051,7 @@ var TOWN_NOISES = {
 Object.keys(TOWN_NOISES).forEach(function (n) { TOWN_NOISES[n].split(" ").forEach(function (pose) { TOWN_SOUND[pose] = n; }); });
 function townNoise(id, state) {
   if (!state || state.indexOf("as:") !== 0) return "";
-  var pose = state.slice(3).split("|")[0];
+  var pose = state.slice(3).split("|")[0].split("~")[0]; // "idle~smoke": see SMOKE_AT
   return TOWN_SOUND[id + ":" + pose] || TOWN_SOUND[pose] || "";
 }
 function townSteps(ids, el) {
@@ -18759,7 +18759,7 @@ function paintMobs(ids, doing, dead) {
   // Sleep is NOT part of the key: a creature bedding down must not reflow the
   // row, which would throw away every animation running in it. It is applied
   // to the sprites already standing there instead.
-  if (key === lastMobs) { applyState(doing); return; }
+  if (key === lastMobs) { applyState(doing); if (typeof stillness !== "undefined" && stillness) stepAnims(); return; } // no clock runs there, so one step
   lastMobs = key;
   // WHERE EACH ONE WENT DOWN, read before the row is torn up. The wire names a
   // death by kind only, so with two hyenas the body was laid in whatever gap
@@ -19242,6 +19242,7 @@ function fitPicture() {
   if (typeof skyDrift !== "undefined") skyDrift.refit();
   if (typeof skyLife !== "undefined") skyLife.refit();
   fitMobRow();                     // the row is measured against the box, so it follows
+  if (typeof stillness !== "undefined" && stillness) stepAnims(); // ...and a cigarette with it, where no clock runs
 }
 // WHAT THE WORLD SAYS EACH OF THEM IS DOING. A creature holds this until the
 // world says otherwise; the one-shots (a blow, a meal, a death) play over the
@@ -19365,7 +19366,7 @@ function poseAt(a, now) {
   // the frame, "as:write", and over it something of the moment for so many seconds,
   // "as:write|talk:<when>:<seconds>". Never wanders on its own and never picks a frame.
   if (a.state && a.state.indexOf("as:") === 0) {
-    var fs = a.state.slice(3).split("|"), fn = fs[0], fg = fs[1] ? fs[1].split(":") : null, fx = 0, fa = 0;
+    var fs = a.state.slice(3).split("|"), fn = fs[0].split("~")[0], fg = fs[1] ? fs[1].split(":") : null, fx = 0, fa = 0;
     if (fg && t < Number(fg[2]) && f[fg[0]] !== undefined) fn = fg[0];
     // on the way somewhere: a few steps out and back, a stand, and again
     if (fn === "walk") {
@@ -19714,6 +19715,7 @@ function runAnims() {
   var want = anims.length > 0 && viewMode === "image" && !stillness;
   if (want && !animTimer) animTimer = setInterval(stepAnims, 60);
   else if (!want && animTimer) { clearInterval(animTimer); animTimer = null; releaseMobs(); }
+  if (!anims.length || viewMode !== "image") noSmokes(); // nobody left in the picture to be smoking it
 }
 // ONE-SHOT COMBAT POSES. attack holds for the first two thirds of its beat and
 // lunges through a half-sine; hit keeps the idle pose and shudders, a decaying
@@ -20039,7 +20041,79 @@ function stepAnims() {
       + (-(p.air + (a.lift || 0) + (seat ? seat.up : 0) - drop) * 100).toFixed(1) + "%)"
       + " rotate(" + ((a.rot || 0) * 57.3).toFixed(2) + "deg) scale(" + (p.s * (seat ? seat.s : 1)).toFixed(3) + ")";
   }
+  if (typeof drawSmokes === "function") drawSmokes(now);
   if (mobHold && now >= mobHold) releaseMobs();
+}
+// A CIGARETTE (2026-12-28, smokes.ts): the server says one of the four who smoke has one lit,
+// "as:idle~smoke". Drawn over the figure and not in it, because the hour darkens the figure
+// and must not darken a lit end. Where the mouth is, across and down the frame, by frame.
+var SMOKE_AT = {
+  "the-old-drover": { idle: [.661, .164], talk: [.446, .180] },
+  "the-carter": { idle: [.583, .127], talk: [.519, .126] },
+  "the-skinner": { idle: [.663, .128], talk: [.566, .110] },
+  "the-smith": { idle: [.565, .142], talk: [.562, .216] }
+};
+var smokeCanvas = null, smokeCtx = null, smokePuffs = [], smokeLast = 0;
+function smokePuff(x, y, u, dx, max, a) { smokePuffs.push({ x: x, y: y, u: u, vx: dx, life: 0, max: max, a: a, ph: Math.random() * 6.28 }); }
+function noSmokes() {
+  if (smokeCanvas && smokeCanvas.parentNode) smokeCanvas.parentNode.removeChild(smokeCanvas);
+  smokeCanvas = smokeCtx = null; smokePuffs = []; smokeLast = 0;
+}
+function drawSmokes(now) {
+  var on = anims.filter(function (a) { return SMOKE_AT[a.id] && a.state && a.state.indexOf("~smoke") > 0; });
+  if (!on.length) { if (smokeCanvas) noSmokes(); return; } // he has gone, or you have
+  if (!smokeCanvas) {
+    smokeCanvas = document.createElement("canvas");
+    smokeCtx = smokeCanvas.getContext && smokeCanvas.getContext("2d");
+    if (!smokeCtx || !mobsEl.parentNode) return;
+    smokeCanvas.id = "smokes";
+    smokeCanvas.style.cssText = "position:fixed;left:0;top:0;pointer-events:none;z-index:0";
+    mobsEl.parentNode.insertBefore(smokeCanvas, mobsEl.nextSibling);
+  }
+  if (!smokeCtx) return;
+  var dpr = Math.min(2, window.devicePixelRatio || 1), box = mobsEl.getBoundingClientRect(), W = window.innerWidth, H = Math.max(1, Math.ceil(box.bottom));
+  if (smokeCanvas.width !== Math.round(W * dpr) || smokeCanvas.height !== Math.round(H * dpr)) {
+    smokeCanvas.width = Math.round(W * dpr); smokeCanvas.height = Math.round(H * dpr);
+    smokeCanvas.style.width = W + "px"; smokeCanvas.style.height = H + "px";
+  }
+  var c = smokeCtx, dt = smokeLast ? Math.min(.2, (now - smokeLast) / 1000) : .06;
+  smokeLast = now;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, W, H);
+  var lit = 1; // how dark the hour has the figures, for the paper and the smoke
+  on.forEach(function (a, i) {
+    var r = a.el.getBoundingClientRect();
+    if (!r.width) return;
+    var br = /brightness[(]([.0-9]+)/.exec(getComputedStyle(a.el).filter || "");
+    lit = br ? Math.min(1, Number(br[1])) : 1;
+    var k = poseAt(a, now).k, m = SMOKE_AT[a.id][k === a.spec.f.talk ? "talk" : "idle"];
+    if (k !== a.spec.f.idle && k !== a.spec.f.talk) return;
+    var u = r.height / 400, x = r.left + m[0] * r.width, y = r.top + m[1] * r.height, tx = x + 12 * u, ty = y + 2.5 * u;
+    // he draws on it every so often, and lets it go after
+    var beat = (now / 1000 + i * 3.1 + a.id.length) % 9, pull = beat < 1.4 && !stillness ? Math.sin(beat / 1.4 * Math.PI) : 0;
+    c.lineCap = "butt";
+    c.lineWidth = 3.2 * u;
+    c.strokeStyle = "rgb(" + [226, 216, 194].map(function (v) { return Math.round(v * lit); }).join(",") + ")";
+    c.beginPath(); c.moveTo(x, y); c.lineTo(tx, ty); c.stroke();
+    var R = (5 + 9 * pull) * u, g = c.createRadialGradient(tx, ty, 0, tx, ty, R);
+    g.addColorStop(0, "rgba(255,120,40," + (.35 + .4 * pull) + ")"); g.addColorStop(1, "rgba(255,80,20,0)");
+    c.fillStyle = g; c.beginPath(); c.arc(tx, ty, R, 0, 6.283); c.fill();
+    c.fillStyle = pull > .3 ? "rgb(255,176,84)" : "rgb(232,84,34)";
+    c.beginPath(); c.arc(tx, ty, 1.9 * u, 0, 6.283); c.fill();
+    if (stillness) return; // the cigarette, and no smoke moving off it
+    if (Math.random() < dt * 9) smokePuff(tx, ty, u, 0, 3.4, .30);
+    if (beat > 2 && beat < 2.7 && Math.random() < dt * 22) smokePuff(x + 3 * u, y + 2 * u, u * 1.5, 14 * u, 2.6, .26);
+  });
+  var shade = Math.round(70 + 150 * lit);
+  for (var j = smokePuffs.length - 1; j >= 0; j--) {
+    var p = smokePuffs[j]; p.life += dt;
+    if (p.life > p.max) { smokePuffs.splice(j, 1); continue; }
+    var f = p.life / p.max;
+    p.y -= (30 - 12 * f) * p.u * dt; p.x += (p.vx * (1 - f) + Math.sin(p.life * 2.2 + p.ph * .25) * 7 * p.u) * dt;
+    var s = (1.6 + 8 * f) * p.u, q = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, s), al = p.a * (1 - f) * Math.min(1, p.life * 4);
+    q.addColorStop(0, "rgba(" + shade + "," + shade + "," + (shade + 6) + "," + al.toFixed(3) + ")"); q.addColorStop(1, "rgba(" + shade + "," + shade + "," + shade + ",0)");
+    c.fillStyle = q; c.beginPath(); c.arc(p.x, p.y, s, 0, 6.283); c.fill();
+  }
 }
 // The room frame that drops a dead creature arrives immediately behind the
 // death itself, so paintMobs defers while a body is on the ground and the last

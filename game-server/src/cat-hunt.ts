@@ -1,5 +1,5 @@
 // UNTHANK'S CATS GO AFTER ITS RATS (2026-12-26). For the fun of it: a town cat is fed. On
-// the part of its day a cat hunts in (unthank.catPlace, its `night` place) it now and then
+// the part of its day a cat hunts in (pet-life.ts, a place of the "hunt" kind) it now and then
 // picks a yard with a rat in it, goes there, gets down and keeps still, and jumps. The rat
 // mostly gets away. Now and then it does not, and lies where it fell for whatever eats the
 // dead. The town loses one that way in a day and a night at the most, all three cats
@@ -82,10 +82,10 @@ const today = (now: number): number => Math.floor(now / DAY_CYCLE_MS);
 /** Has the town lost its one already? */
 const taken = (z: ZoneDO, now: number): boolean => z.events.get("townrat")?.data === String(today(now));
 
-/** Once each beat of the town, for one cat. `at` is where it is, and `out` whether this is its
- *  hour for hunting (and it is dry, and nothing has put its back up). `show` draws it in a
+/** Once each beat of the town, for one cat. `at` is where it is, and `out` the place it has
+ *  gone to hunt from, or null when it is about something else. `show` draws it in a
  *  frame for a moment. */
-export function tick(z: ZoneDO, c: Cat, at: string | null, out: boolean, now: number, show: (frame: string, ms: number) => void): void {
+export function tick(z: ZoneDO, c: Cat, at: string | null, out: string | null, now: number, show: (frame: string, ms: number) => void): void {
   const b = book(z), h = b.on.get(c.id);
   if (!out) {
     if (h) { b.on.delete(c.id); if (at === h.room) z.refreshRoomCtx(at); }
@@ -97,7 +97,7 @@ export function tick(z: ZoneDO, c: Cat, at: string | null, out: boolean, now: nu
     if (due === undefined) { b.next.set(c.id, now + randInt(...FIRST_MS)); return; }
     if (now < due) return;
     b.next.set(c.id, now + randInt(...AGAIN_MS));
-    if (at !== c.night) return;
+    if (at !== out) return;
     const held = new Set([...b.on.values()].map((o) => o.room)), yards = new Set<string>();
     for (const r of z.creatures.values()) if (YARDS.includes(r.roomId) && !held.has(r.roomId) && fair(z, r)) yards.add(r.roomId);
     if (yards.size) b.on.set(c.id, { room: pick([...yards]), stage: "going", at: now, until: 0 });

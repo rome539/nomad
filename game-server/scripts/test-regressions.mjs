@@ -101,7 +101,7 @@ try {
         "export {tick as flightTick, foodIn as flightFoodIn, grounded as flightGrounded} from './flight';",
         "export {GROUND_OF, SETTLES_ON, settlesOn} from './mountain-ground';",
         "export {MOUNTAIN_QUARTER_ROOMS, WOOD_QUARTERS} from './detail';",
-        "export { SEA_ROOMS as T_SEA_ROOMS, FEN_RANKS as T_FEN_RANKS } from './zone-data';", "export * as northMod from './north-ground';", "export * as T_catHunt from './cat-hunt';", "export * as northLife from './north-life';", "export * as T_townActs from './town-acts';", "export * as northRats from './north-rats';", "export * as gazeMod from './gaze'; export * as notBone from './not-bone';", "export * as unthank from './unthank';", "export * as tollmen from './tollmen';", "export * as holdT from './bridge-hold';", "export * as bridgeT from './bridge'; export * as tradesT from './trades'; export * as northEv from './north-events'; export * as drover from './drover'; export {DROVER_TUNES as T_DROVER_TUNES, DROVER_HARMONICA_ID as T_DROVER_ID, SHOP_LEANS as T_LEANS} from './zone-data'; export {harmonicaTune as T_harmonicaTune} from './verbs'; export {GATE_TELLINGS as T_TELLINGS, ARC_TELLINGS as T_ARC_TELL, ARC_BAND as T_ARC_BAND} from './zone-data'; export {skyClause as T_skyClause, wayUnderWater as T_wayUnderWater, waterTollRooms as T_tollRooms} from './events';", "export * as wildP from './wild-places'; export * as stoneP from './stonework'; export {exert as T_exert} from './exhaustion'; export {RAW_FISH as T_RAW_FISH} from './new-folk'; export {CURE_RECIPES as T_CURE, COOK_RECIPES as T_COOK, JOB_WANTS as T_WANTS, FORGE_STOCK as T_STOCK} from './zone-data'; export * as wForest from './forest'; export * as wStag from './stag'; export * as wHunt from './huntsman'; export * as wDowns from './downs'; export * as wLife from './places-life'; export * as wWorks from './works-life'; export * as wFarms from './farms'; export * as wFarmWork from './farm-work'; export * as wFolk from './farm-folk'; export * as newFolk from './new-folk'; export * as wLake from './lake'; export * as wSlough from './slough'; export {toTheDead as wToTheDead} from './to-the-dead'; export {killersShare as wKillersShare} from './ai'; export * as wBoat from './boat'; export * as farNorth from './far-north'; export * as farLife from './far-life'; export * as farLand from './north-far'; export * as wQuarry from './quarry'; export {parse as wParse} from './parser'; export {routeDist as wRoute} from './routes'; export {inkRooms as wInkRooms} from './lore'; export {MOB_LORE as T_MOB_LORE} from './detail'; export {kin as wKin} from './wild-step'; export * as bigHunt from './big-hunt'; export * as bigRaid from './big-raid'; export * as lakeIce from './lake-ice'; export * as openMounds from './open-mounds'; export {frozen as wFrozen} from './events';", "export * as leave from './goodleave'; export * as leaveLife from './goodleave-life'; export * as lampsT from './goodleave-lamps'; export * as partsT from './goodleave-parts'; export * as groundP from './ground-now'; export {ART_ROOMS as T_ART} from './zone-data';", "export * as northData from './zone-data';", "export {isDusk as northIsDusk, isNight as northIsNight} from './zone-util';", "export {WATER_ROOMS as NORTH_T_WATER, SURFACE_FORAGE as NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, OUTDOOR_ROOMS as NORTH_T_OUT, INDOOR_ROOMS as NORTH_T_IN, REST as NORTH_T_REST, GROUND as NORTH_T_GROUND, THROW_LAND as NORTH_T_THROW} from './zone-data';", "export {placeOfRow as northPlace, soundscapeOf as northSound} from './sound';", "export {wxGround as northWx, weatherGrounds as northGrounds} from './events';",
+        "export { SEA_ROOMS as T_SEA_ROOMS, FEN_RANKS as T_FEN_RANKS } from './zone-data';", "export * as northMod from './north-ground';", "export * as T_catHunt from './cat-hunt';", "export * as petT from './pet-life';", "export * as petF from './pet-friends';", "export * as smokeT from './smokes';", "export * as tollT from './tollmen';", "export * as northLife from './north-life';", "export * as T_townActs from './town-acts';", "export * as northRats from './north-rats';", "export * as gazeMod from './gaze'; export * as notBone from './not-bone';", "export * as unthank from './unthank';", "export * as lifeT from './town-life'; export * as gabT from './town-talk';", "export * as tollmen from './tollmen';", "export * as holdT from './bridge-hold';", "export * as bridgeT from './bridge'; export * as tradesT from './trades'; export * as northEv from './north-events'; export * as drover from './drover'; export {DROVER_TUNES as T_DROVER_TUNES, DROVER_HARMONICA_ID as T_DROVER_ID, SHOP_LEANS as T_LEANS} from './zone-data'; export {harmonicaTune as T_harmonicaTune} from './verbs'; export {GATE_TELLINGS as T_TELLINGS, ARC_TELLINGS as T_ARC_TELL, ARC_BAND as T_ARC_BAND} from './zone-data'; export {skyClause as T_skyClause, wayUnderWater as T_wayUnderWater, waterTollRooms as T_tollRooms} from './events';", "export * as wildP from './wild-places'; export * as stoneP from './stonework'; export {exert as T_exert} from './exhaustion'; export {RAW_FISH as T_RAW_FISH} from './new-folk'; export {CURE_RECIPES as T_CURE, COOK_RECIPES as T_COOK, JOB_WANTS as T_WANTS, FORGE_STOCK as T_STOCK} from './zone-data'; export * as wForest from './forest'; export * as wStag from './stag'; export * as wHunt from './huntsman'; export * as wDowns from './downs'; export * as wLife from './places-life'; export * as wWorks from './works-life'; export * as wFarms from './farms'; export * as wFarmWork from './farm-work'; export * as wFolk from './farm-folk'; export * as newFolk from './new-folk'; export * as wLake from './lake'; export * as wSlough from './slough'; export {toTheDead as wToTheDead} from './to-the-dead'; export {killersShare as wKillersShare} from './ai'; export * as wBoat from './boat'; export * as farNorth from './far-north'; export * as farLife from './far-life'; export * as farLand from './north-far'; export * as wQuarry from './quarry'; export {parse as wParse} from './parser'; export {routeDist as wRoute} from './routes'; export {inkRooms as wInkRooms} from './lore'; export {MOB_LORE as T_MOB_LORE} from './detail'; export {kin as wKin} from './wild-step'; export * as bigHunt from './big-hunt'; export * as bigRaid from './big-raid'; export * as lakeIce from './lake-ice'; export * as openMounds from './open-mounds'; export {frozen as wFrozen} from './events';", "export * as leave from './goodleave'; export * as leaveLife from './goodleave-life'; export * as lampsT from './goodleave-lamps'; export * as partsT from './goodleave-parts'; export * as groundP from './ground-now'; export {ART_ROOMS as T_ART} from './zone-data';", "export * as northData from './zone-data';", "export {isDusk as northIsDusk, isNight as northIsNight} from './zone-util';", "export {WATER_ROOMS as NORTH_T_WATER, SURFACE_FORAGE as NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, OUTDOOR_ROOMS as NORTH_T_OUT, INDOOR_ROOMS as NORTH_T_IN, REST as NORTH_T_REST, GROUND as NORTH_T_GROUND, THROW_LAND as NORTH_T_THROW} from './zone-data';", "export {placeOfRow as northPlace, soundscapeOf as northSound} from './sound';", "export {wxGround as northWx, weatherGrounds as northGrounds} from './events';",
         "export * as chronicle from './chronicle';",
         "export * as aliases from './aliases';",
         "export { VERB_ALIASES } from './parser';",
@@ -181,7 +181,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { T_shortLand, T_catHunt, T_LATE_HERDS, T_NO_ROUND, T_conditions, T_SEA_ROOMS, T_FEN_RANKS, T_events, T_TRACE_LIFE, lampsT, partsT, groundP, T_ART, T_arrivalHabits, T_DAY_MS, drover, T_DROVER_TUNES, T_DROVER_ID, T_LEANS, T_steading, T_town, T_townActs, T_harmonicaTune, northEv, T_TELLINGS, T_ARC_TELL, T_ARC_BAND, T_skyClause, T_wayUnderWater, T_tollRooms, bridgeT, holdT, tradesT, leave, leaveLife, northLife, northRats, gazeMod, unthank, tollmen, northData, northIsDusk, northIsNight, northMod, NORTH_T_WATER, NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, NORTH_T_OUT, NORTH_T_IN, NORTH_T_REST, NORTH_T_GROUND, NORTH_T_THROW, northPlace, northSound, northWx, northGrounds, caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, inventoryAnswer, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, foesIn, syncCombatCtx, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_XMAS_TUNES, T_XMAS_ODDS, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_starves, T_pauseWaits, T_preyFalls, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_supply, T_country, T_SHELF_FROM, T_FENCE_MATS, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport } = await import(pathToFileURL(output));
+  const { smokeT, tollT, petT, petF, lifeT, gabT, T_shortLand, T_catHunt, T_LATE_HERDS, T_NO_ROUND, T_conditions, T_SEA_ROOMS, T_FEN_RANKS, T_events, T_TRACE_LIFE, lampsT, partsT, groundP, T_ART, T_arrivalHabits, T_DAY_MS, drover, T_DROVER_TUNES, T_DROVER_ID, T_LEANS, T_steading, T_town, T_townActs, T_harmonicaTune, northEv, T_TELLINGS, T_ARC_TELL, T_ARC_BAND, T_skyClause, T_wayUnderWater, T_tollRooms, bridgeT, holdT, tradesT, leave, leaveLife, northLife, northRats, gazeMod, unthank, tollmen, northData, northIsDusk, northIsNight, northMod, NORTH_T_WATER, NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, NORTH_T_OUT, NORTH_T_IN, NORTH_T_REST, NORTH_T_GROUND, NORTH_T_THROW, northPlace, northSound, northWx, northGrounds, caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, inventoryAnswer, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, foesIn, syncCombatCtx, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_XMAS_TUNES, T_XMAS_ODDS, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_starves, T_pauseWaits, T_preyFalls, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_supply, T_country, T_SHELF_FROM, T_FENCE_MATS, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -8891,6 +8891,8 @@ try {
     assert.equal(PACK_PREY.get('marsh-hound').get('wild-boar'), 2);
   });
 
+  /** Late in the dusk of the nth evening, and which of the first so many a person is in a room by then. */
+  const eveAt = (n) => DAY_CYCLE_MS * (9000 + n) + DAY_CYCLE_MS / 2 * 0.955, eves = (z, p, room, of = 40) => [...Array(of).keys()].filter((n) => unthank.placeOf(z, p, eveAt(n)) === room);
   check('the people of Unthank: at their trades by day, under a roof in rain, the alehouse at dusk, gone in at night, and a blow shuts the town to you for eight hours (2026-12-22)', () => {
     const src = [1, 2, 3, 4, 5].map((n) => readFileSync(new URL('../regions/the-north-road-' + n + '.rooms', import.meta.url), 'utf8')).join('\n');
     const has = (r) => new RegExp('^## ' + r + ' \\|', 'm').test(src);
@@ -8908,18 +8910,20 @@ try {
     let dusk = day; while (!northIsDusk(dusk)) dusk += 60_000;
     for (const p of unthank.PEOPLE) {
       assert.ok(p.day.includes(unthank.placeOf(z, p, noon)) || unthank.placeOf(z, p, noon) === p.dry, p.id + ' at noon');
-      assert.equal(unthank.placeOf(z, p, dusk), 'the-alehouse');
-      assert.equal(unthank.placeOf(z, p, night), null);
+      assert.ok(eves(z, p, 'the-alehouse').length > 8, p.id + ' is at the alehouse some evenings'); // no two alike since 2026-12-28 (town-life.ts)
+      assert.equal(unthank.placeOf(z, p, day + DAY_CYCLE_MS - 60_000), null);
     }
+    { let k = 0; while (['the-alewife', 'the-old-drover', 'the-reeve', 'the-skinner'].some((id) => !eves(z, unthank.PEOPLE.find((p) => p.id === id), 'the-alehouse', 90).includes(k))) k++; dusk = eveAt(k); }
     const added = ['the-town-green', 'the-skin-yard', 'the-skinners-lane', 'the-physic-garden', 'the-alehouse-yard', 'the-drove-corner', 'the-timber-yard'].filter((r) => !NORTH_T_OUT.has(r));
     for (const r of added) NORTH_T_OUT.add(r); // as the world load does
     events.set('rain', { phase: 'active', until: Number.MAX_SAFE_INTEGER, bands: ['north'] });
     for (let k = 0; k < 2; k++) for (const p of unthank.PEOPLE) assert.ok(northMod.NORTH_GROUND.built.includes(unthank.placeOf(z, p, noon + k * 25 * 60_000)) , p.id + ' is under a roof in the rain');
     events.delete('rain');
     for (const r of added) NORTH_T_OUT.delete(r);
-    assert.equal(unthank.roomLines({ ...z }, 'the-alehouse', dusk).filter((l) => / is here, /.test(l)).length, 7, 'asked before the first beat after a restart, they are already there');
+    const inIt = unthank.idsAt({ ...z }, 'the-alehouse', dusk).length; assert.ok(inIt >= 4);
+    assert.equal(unthank.roomLines({ ...z }, 'the-alehouse', dusk).filter((l) => / is here, /.test(l)).length, inIt, 'asked before the first beat after a restart, they are already there');
     unthank.tick(z, dusk);
-    assert.equal(unthank.roomLines(z, 'the-alehouse', dusk).filter((l) => / is here, /.test(l)).length, 7, 'the six of them and the ploughwoman, at dusk');
+    assert.equal(unthank.roomLines(z, 'the-alehouse', dusk).filter((l) => / is here, /.test(l)).length, inIt, 'as many as chose to come');
     const s = { pubkey: 'p', name: 'A', roomId: 'the-alehouse', hp: 10 };
     const who = unthank.named(z, 'the-alehouse', 'alewife');
     assert.equal(who?.id, 'the-alewife');
@@ -8943,7 +8947,7 @@ try {
     const rooms = new Map([...northLife.UNTHANK_ROOMS].map((r) => [r, { name: r, region: 'north' }]));
     let lit = true, told = 0;
     const z = { country: { ran: 0, places: {} }, events: new Map(), world: { rooms, exits: new Map() }, sessions: new Map(), creatures: new Map(), regionOf: () => 'north', bandOf: () => 'north', roomFeed: () => {}, send: () => {}, refreshRoomCtx: () => {}, sendCtx: () => { told++; }, litFor: () => lit, reachable: () => true, outOfWorld: () => false, inCombat: () => false, markSimDirty: () => {} };
-    let dusk = DAY_CYCLE_MS * 9000; while (!northIsDusk(dusk)) dusk += 60_000;
+    const dusk = eves(z, unthank.PEOPLE.find((p) => p.id === 'the-old-drover'), 'the-alehouse', 90).map(eveAt).find((t) => unthank.dogPlace(z, unthank.DOGS[0], t) === 'the-alehouse-yard'); // an evening it is there (pet-life.ts)
     unthank.tick(z, dusk);
     const a = { pubkey: 'a', roomId: 'the-alehouse', hp: 10 }, b = { pubkey: 'b', roomId: 'the-alehouse', hp: 10 };
     const yardOf = () => ({ pubkey: 'a', roomId: 'the-alehouse-yard', hp: 10 });
@@ -8959,7 +8963,7 @@ try {
     unthank.speak(z, 'the-old-drover', a, dusk + 100);
     for (const s of [a, b]) assert.match(of(s, 'the-old-drover', dusk + 200), /\|play:/, 'a word to one does not stop the tune for anybody');
     // one passing through is seen passing through, not at the work of the place
-    const noon = DAY_CYCLE_MS * 9002.25, wife = unthank.PEOPLE.find((p) => p.id === 'the-alewife');
+    const noon = DAY_CYCLE_MS * 9202.25, wife = unthank.PEOPLE.find((p) => p.id === 'the-alewife');
     assert.notEqual(unthank.placeOf(z, wife, noon), 'the-town-green');
     const z2 = { ...z, events: new Map([['market', { phase: 'active' }]]) }; unthank.tick(z2, noon);
     const green = { pubkey: 'a', roomId: 'the-town-green', hp: 10 };
@@ -8968,17 +8972,18 @@ try {
     assert.equal(unthank.drawn(z2, green, noon).find((o) => o.id === 'the-skinner').state, 'as:walk');
     assert.ok(unthank.roomLines(z2, 'the-town-green', noon).includes('The skinner is here, on the way somewhere.'));
     // the dogs: a look says what the dog is at, and an alarm in the same room is not "out past" it
-    const grey = unthank.DOGS[0];
-    assert.match(unthank.look(z2, green, grey, noon), /lying where it can see/);
+    const grey = unthank.DOGS[0], z3 = { ...z, events: new Map(), sessions: new Map(), creatures: new Map() }, lies = [...Array(60).keys()].map((n) => noon + n * DAY_CYCLE_MS).find((t) => unthank.dogPlace(z3, grey, t) === 'the-town-green');
+    unthank.tick(z3, lies);
+    assert.match(unthank.look(z3, green, grey, lies), /lying where it can see/);
     assert.match(unthank.look(z, { ...yardOf(), pubkey: 'b' }, grey, dusk), /out of its sleep/);
-    z2.creatures.set('w', { id: 'w', templateId: northLife.HOOKMEN[0], roomId: 'the-town-green', hp: 9 });
-    z2.sessions.set('a', { ...green, movedAt: noon + 3000 });
-    let fresh = 0; z2.refreshRoomCtx = (room) => { if (room === 'the-town-green') fresh++; };
-    unthank.tick(z2, noon + 3000);
-    assert.match(unthank.drawn(z2, green, noon + 3500).find((o) => o.id === 'the-grey-dog').state, /^as:sit\|bark:/);
-    assert.match(unthank.roomLines(z2, 'the-town-green', noon + 3500).join(), /grey dog is here, on its feet, barking at something close by/);
-    assert.match(unthank.roomLines(z2, 'the-town-green', noon + 9000).join(), /grey dog is here, sitting up, with its eye on something close by/);
-    assert.match(unthank.look(z2, green, grey, noon + 9000), /not you it is looking for/);
+    z3.creatures.set('w', { id: 'w', templateId: northLife.HOOKMEN[0], roomId: 'the-town-green', hp: 9 });
+    z3.sessions.set('a', { ...green, movedAt: lies + 3000 });
+    let fresh = 0; z3.refreshRoomCtx = (room) => { if (room === 'the-town-green') fresh++; };
+    unthank.tick(z3, lies + 3000);
+    assert.match(unthank.drawn(z3, green, lies + 3500).find((o) => o.id === 'the-grey-dog').state, /^as:sit\|bark:/);
+    assert.match(unthank.roomLines(z3, 'the-town-green', lies + 3500).join(), /grey dog is here, on its feet, barking at something close by/);
+    assert.match(unthank.roomLines(z3, 'the-town-green', lies + 9000).join(), /grey dog is here, sitting up, with its eye on something close by/);
+    assert.match(unthank.look(z3, green, grey, lies + 9000), /not you it is looking for/);
     // nobody asks after the light, or the town, anywhere they cannot be
     assert.deepEqual(unthank.drawn({ ...z, litFor: () => { throw new Error('asked'); } }, { ...a, roomId: 'gate' }, dusk), []);
     lit = false; assert.deepEqual(unthank.drawn(z, a, dusk), [], 'nobody is drawn in the dark, where the words name nobody'); lit = true;
@@ -9009,7 +9014,7 @@ try {
       refreshRoomCtx: () => { ctx++; }, reachable: () => true, outOfWorld: () => false, inCombat: () => false, markSimDirty: () => {}, sendStatus: () => {}, sendCtx: () => { ctx++; },
       grantItem: async (s, id) => { if (full) return null; got.push([s.pubkey, id]); const c = { itemId: id }; s.items.push(c); return c; },
     };
-    const duskOf = (n) => { let t = DAY_CYCLE_MS * (9000 + n); while (!northIsDusk(t)) t += 60_000; return t; };
+    const tuned = () => eves(z, unthank.PEOPLE.find((p) => p.id === 'the-old-drover'), 'the-alehouse', 90).filter((n) => lifeT.plays(eveAt(n))), duskOf = (n) => eveAt(tuned()[n]);
     const s = { pubkey: 'p', name: 'A', roomId: 'the-alehouse', hp: 10, movedAt: 0, items: [] };
     z.sessions.set('p', s);
     // not by day, not elsewhere
@@ -9031,7 +9036,7 @@ try {
       assert.ok(room[0][0].includes(tune.name)); assert.equal(room[0][1], `sfx-harmonica harp-${6 + k}`); assert.equal(far[0][1], `feed harp-${6 + k}`);
       assert.match(said[0][1], /holds it out/); assert.ok(!said.some((l) => l[1].includes(tune.tab)), 'he never says the holes, past the first');
       assert.deepEqual(drover.chips(z, s, now), ['play …', 'play again']);
-      drover.tick(z, now + 90_000); assert.equal(room.length, 1, 'once an evening, unasked');
+      drover.tick(z, now + 65_000); assert.equal(room.length, 1, 'once an evening, unasked');
       assert.equal(await drover.play(z, s, 'again', now), true); assert.match(room.at(-1)[0], /plays it through again/);
       await drover.play(z, s, '1 1', now); assert.match(said.at(-1)[1], /than that|goes further/);
       if (n === 2) { full = true; await drover.play(z, s, tune.tab, now); assert.match(said.at(-1)[1], /Put something down/); full = false; }
@@ -10022,8 +10027,8 @@ try {
       for (const r of [...p.day, p.dry, p.home]) assert.ok(z.world.rooms.has(r) && wWorks.FARM_ROOMS.has(r), p.id + ': ' + r);
       for (const r of [...p.day, p.home, p.dry]) assert.ok(p.doing[r] && p.pose[r], p.id + ' at ' + r);
       assert.ok(p.says.length >= 4 && !/fever/i.test(p.says.join(' ') + p.look));
-      assert.equal(unthank.placeOf(z, p, FDUSK), p.home); assert.equal(unthank.placeOf(z, p, FNIGHT), null);
-      assert.ok(p.day.includes(unthank.placeOf(z, p, FNOON)));
+      assert.ok(eves(z, p, p.home).length > 12, p.id + ' is at home most evenings'); assert.equal(unthank.placeOf(z, p, DAY_CYCLE_MS * 9001 - 60_000), null);
+      assert.ok([...Array(40).keys()].filter((n) => p.day.includes(unthank.placeOf(z, p, FNOON + n * DAY_CYCLE_MS))).length > 28);
     }
     for (const f of wFarmWork.FARMS) {
       for (const r of [f.sty, f.barn, f.crop.from, f.crop.to]) assert.ok(z.world.rooms.has(r), r);
@@ -10061,9 +10066,6 @@ try {
       for (const r of [c.day, c.dusk, c.night, c.wet]) assert.ok(has(r), c.id + ': ' + r);
       assert.deepEqual(Object.keys(c.at).sort(), Object.keys(newFolk.CAT_DOING).sort());
     }
-    const slot = 25 * 60_000, naps = [-2, -1, 0, 1].map((n) => { const t = FNOON + n * slot; return newFolk.CATS.filter((c) => unthank.catPlace(z, c, t) === c.day).map((c) => c.id); });
-    for (const n of naps) assert.ok(n.length >= 1 && n.length <= 2, 'some asleep under the wall, never all three: ' + n);
-    for (const c of newFolk.CATS) assert.equal(naps.filter((n) => n.includes(c.id)).length, 2, c.id + ' sleeps half its day');
     assert.doesNotMatch(JSON.stringify([newFolk.CATS, newFolk.CAT_DOING]), /top of the wall|coping|hanging down|out of reach|on a shelf|on the bed/, 'told where it is drawn, on the ground');
   });
   check('everybody in Unthank is told of at what they are at, with the noise of it, and heard next door (2026-12-25)', () => {
@@ -10132,7 +10134,7 @@ try {
     // her catch is a paw put out, not a run; and what a hunting cat does is of a hunting cat
     const cat = readFileSync(new URL('../src/cat-hunt.ts', import.meta.url), 'utf8'); assert.match(cat, /if \(!got \|\| c\.id !== DEAF\) show\("move-b"/);
     for (const k of ['MISSED', 'CAUGHT', 'DEAF_STILL']) assert.doesNotMatch(cat.match(new RegExp('const ' + k + ' = .*'))[0], /to nobody|goes on waiting/);
-    assert.match(readFileSync(new URL('../src/unthank.ts', import.meta.url), 'utf8'), /find\(\(c\) => !catHunt\.yardOf\(z, c\)\)/, 'no fish turns one that is after a rat');
+    assert.match(readFileSync(new URL('../src/unthank.ts', import.meta.url), 'utf8'), /filter\(\(c\) => !catHunt\.yardOf\(z, c\)\)/, 'no fish turns one that is after a rat');
     for (const c of newFolk.CATS) for (let t = FDUSK, i = 0; i < 100; i++, t += 2_000) { unthank.tick(z, t + 26 * DAY_CYCLE_MS); if (i > 2) assert.equal(T_catHunt.yardOf(z, c), undefined, 'not at dusk'); }
   });
   check('the dogs do not bark at one thing after another, a houseful does not talk one on top of the next, and the bark stays drawn (2026-12-26)', () => {
@@ -11074,13 +11076,217 @@ try {
     at('the-reeve'); const seeing = z.litFor; z.litFor = () => false; assert.deepEqual(tradesT.chips(z, s, noon), []); assert.ok(await tradesT.talk(z, s, 'reeve', 'talk', noon)); z.litFor = seeing;
     const src = (f) => readFileSync(new URL('../src/' + f + '.ts', import.meta.url), 'utf8');
     assert.match(src('unthank').slice(src('unthank').indexOf('export function answers(')).slice(0, 600), /acts\.broken\(z, s\.roomId, now\)/);
-    { let d = noon; while (!northIsDusk(d)) d += 60_000; d += 600_000; unthank.tick(z, d); s.roomId = 'the-alehouse';
+    { let k = 0; const there = (id) => eves(z, [...unthank.PEOPLE, ...newFolk.NEW_FOLK].find((p) => p.id === id), 'the-alehouse', 90); while (!['the-alewife', 'the-reeve'].every((id) => there(id).includes(k))) k++; const d = eveAt(k); z.events.delete('towntalk'); unthank.tick(z, d - 1); for (let t = d; t < d + 400_000 && !['the-alewife', 'the-reeve'].every((id) => unthank.whereIs(z, id) === 'the-alehouse'); t += 2_000) unthank.tick(z, t); s.roomId = 'the-alehouse';
       const here = unthank.idsAt(z, s.roomId), two = ['the-bonesetter', 'the-alewife', 'the-reeve', 'the-ploughwoman'].filter((x) => here.includes(x)); assert.ok(two.length > 1);
       z.jobBoards.clear(); for (const id of here) z.jobBoards.set('at:' + id, { v: T_jobs.BOARD_V, done: {}, jobs: two.slice(0, 2).includes(id) ? [{ id: 'j-' + id, by: id, kind: 'gather', region: 'north', target: 'split-wood', n: 1, pay: 'goods', diff: 1 }] : [], next: 9e15, seen: {} });
       z.said.length = 0; await tradesT.talk(z, s, unthank.nameOf(two[1]), 'talk', d); assert.match(z.said.join('\n'), new RegExp('Work ' + unthank.nameOf(two[1]) + ' wants')); assert.ok(!z.said.join('\n').includes('Work ' + unthank.nameOf(two[0])));
       const takes = () => tradesT.chips(z, s, d).filter((c) => /job take/.test(c)).length; assert.equal(takes(), 1, 'the one read out, and not the other'); await tradesT.job(z, s, '', d); assert.equal(takes(), 2, 'the whole board read, both'); }
     s.roomId = 'the-far-bank'; assert.equal(await tradesT.talk(z, s, '', 'talk', noon), false); assert.deepEqual(tradesT.chips(z, s, noon), []);
     at('the-reeve'); unthank.remember(z, s.pubkey, noon); await tradesT.talk(z, s, 'reeve', 'talk', noon); assert.match(z.said.at(-1), /have not forgotten/); assert.ok(!tradesT.chips(z, s, noon).includes('talk'));
+  });
+
+  await checkAsync('the old drover starts no tune at the end of the dusk, and sits up for one he has played; and people indoors go through to the back (2026-12-28)', async () => {
+    const { z, s } = northWorld(), fed = [], HALF = DAY_CYCLE_MS / 2, him = unthank.PEOPLE.find((p) => p.id === 'the-old-drover'), skinner = unthank.PEOPLE.find((p) => p.id === 'the-skinner');
+    Object.assign(z, { roomFeed: (r, l) => fed.push([r, typeof l === 'string' ? l : l(s)]), markSimDirty() {}, sendStatus() {}, sendCtx() {} });
+    // an evening he would be up from the fire soon after dark, and one of the street with him
+    const nights = [...Array(400).keys()].map((n) => DAY_CYCLE_MS * (9000 + n) + HALF).filter((d) => lifeT.plays(d) && [him, skinner].every((p) => unthank.placeOf(z, p, d - 170_000) === 'the-alehouse' && unthank.placeOf(z, p, d + 100_000) === null));
+    const night = nights[0]; assert.ok(nights.length > 2);
+    let now = night - 170_000; s.roomId = 'the-alehouse'; s.hp = 10; s.movedAt = 0; s.target = null; s.items = []; z.sessions.set(s.pubkey, s);
+    const at = () => unthank.placeOf(z, him, now), played = () => fed.some(([, l]) => /harmonica on his knee|plays it through again/.test(l));
+    const beat = (ms, till = () => false) => { for (const end = now + ms; now < end && !till();) { now += 2_000; unthank.tick(z, now); } };
+    unthank.tick(z, now); beat(60_000); assert.ok(!played(), 'under three minutes left: he does not start');
+    assert.ok(await drover.play(z, s, 'again', now)); assert.ok(played(), 'asked, he plays');
+    now = night; beat(120_000); assert.equal(at(), 'the-alehouse'); assert.equal(unthank.whereIs(z, 'the-old-drover', now), 'the-alehouse'); assert.deepEqual(drover.chips(z, s, now), ['play …', 'play again']);
+    const tune = T_DROVER_TUNES[JSON.parse(z.events.get('drover').data).tune]; assert.ok(await drover.play(z, s, tune.tab, now)); assert.equal(at(), null, 'played back, he goes up');
+    beat(60_000); assert.equal(unthank.whereIs(z, 'the-old-drover', now), null); assert.equal(await drover.play(z, s, 'again', now), false);
+    assert.ok(fed.some(([r, l]) => r === 'the-alehouse' && /^The old drover goes through to the back, and the door shuts\.$/.test(l)));
+    beat(110 * 60_000, () => unthank.whereIs(z, 'the-alewife', now) === null); assert.ok(fed.some(([r, l]) => r === 'the-alehouse' && /^The alewife goes through to the back, and the door shuts\.$/.test(l)), 'she lives there'); assert.ok(!fed.some(([r, l]) => r === 'the-alehouse' && /bar drops/.test(l)));
+    beat(300_000, () => unthank.whereIs(z, 'the-skinner', now) === null); assert.ok(fed.some(([r, l]) => r === 'the-skinners-lane' && /goes in\. The door shuts, and the bar drops/.test(l)), 'off a lane it is a street door still');
+    const next = nights[1]; now = next - 600_000; unthank.tick(z, now); beat(400_000); assert.ok(await drover.play(z, s, 'again', now)); now = next; beat(20_000); assert.ok(drover.staysUp(z, now));
+    beat(300_000, () => !unthank.busy(z, 'the-old-drover', now)); assert.ok(!unthank.busy(z, 'the-old-drover', now) && drover.staysUp(z, now), 'the tune is over, and he is waiting to hear it back');
+    { const lone = ['the-town-green', 'the-lamp-court', 'the-cats-wall', 'the-anvil-yard', 'the-bakers-step'].find((r) => !smokeT.SMOKERS.some((id) => unthank.whereIs(z, id, now) === r)), q = { ...s, pubkey: 'q', roomId: lone, movedAt: now }; z.sessions.set('q', q); z.roomDist ??= () => 1; await luck(0.1, () => smokeT.smelled(z, q, now)); for (let e = now; e < now + 20_000; e += 2_000) assert.notEqual(smokeT.spot(z, 'the-old-drover', e)?.room, lone, 'he does not leave a learner for a smoke'); z.sessions.delete('q'); }
+    assert.ok(!drover.staysUp(z, next + 600_000), 'ten minutes, and no more'); s.roomId = 'the-town-green'; beat(100_000); s.roomId = 'the-alehouse'; assert.ok(!drover.staysUp(z, now), 'left, he goes up, and is not fetched down');
+    now = next + HALF - 60_000; unthank.tick(z, now); beat(60_000); fed.length = 0; beat(1_000_000); assert.ok(fed.some(([, l]) => l === 'A door opens at the back, and the alewife comes through.')); assert.ok(fed.some(([, l]) => l === 'A bar is lifted, and the skinner comes out.'));
+  });
+  await checkAsync('the dogs and cats of Unthank go where they choose, and remember who has been good to them (2026-12-28)', async () => {
+    const M = 60_000, D = DAY_CYCLE_MS, all = [...unthank.PEOPLE, ...wFolk.FARMERS, ...newFolk.NEW_FOLK], cats = newFolk.CATS;
+    const w = () => { const o = eventWorld(['north-unthank', 'north-lake', 'the-north-road-3']); o.z.world.rooms.set('the-town-green', {}); for (const y of ['the-skin-yard', 'the-alehouse-yard', 'unthank-pound']) o.put('rat', y); return o; };
+    const { z } = w(), T = 9000 * D, day = (n, m) => T + n * D + m * M, pets = (o, t) => [...unthank.DOGS.map((d) => unthank.dogPlace(o, d, t)), ...cats.map((c) => unthank.catPlace(o, c, t))];
+    // no two days alike, the same after a restart, always in the open, and never over the dogs' line
+    const seen = new Set(), hours = [20, 60, 95, 112, 130, 180]; let sun3 = 0, feud = 0, apart = 0;
+    for (let n = 0; n < 60; n++) {
+      seen.add(hours.map((m) => pets(z, day(n, m)).join()).join('/'));
+      for (const m of hours) {
+        const at = pets(z, day(n, m)); for (const r of at) assert.ok(z.world.exits.has(r) && !unthank.indoors(r), r); assert.ok(!at.slice(0, 2).includes('the-skinners-lane') && !at.slice(0, 2).includes('the-cats-wall'));
+        if (at.slice(2).every((r) => r === 'the-cats-wall')) sun3++;
+        const f = petT.rivals(day(n, m)); if (f) { feud++; if (at[2 + f[0]] !== at[2 + f[1]]) apart++; }
+      }
+    }
+    assert.equal(seen.size, 60, 'no two days alike'); assert.equal(sun3, 0, 'never all three asleep under the wall'); assert.ok(feud > 50); assert.equal(apart, feud, 'two who are not on terms do not share');
+    assert.deepEqual(pets(w().z, day(7, 60)), pets(z, day(7, 60)));
+    // a dog has company, and not the same every day; a cat has one person for a week
+    const g = (mood = {}, o = {}) => ({ mood: { ...lifeT.CALM, ...mood }, everyone: all, lives: () => true, burnt: () => false, raining: () => false, roofed: (r) => unthank.indoors(r), market: false, blood: false, lampsOut: false, outside: (r) => r === 'the-alehouse' ? 'the-town-green' : unthank.indoors(r) ? 'the-anvil-yard' : r, door: () => 'the-town-green', rats: () => false, trouble: null, farmSide: 'the-named-graves', ...o });
+    const [grey, black] = unthank.DOGS, days = [...Array(60).keys()], whose = days.map((n) => petT.master(g(), black.id, day(n, 60)));
+    assert.ok(whose.includes('the-old-drover') && whose.includes('the-carter') && new Set(whose).size >= 4);
+    for (const l of [...Object.values(petT.DOG_LIKES).flat(), ...petT.CAT_LIKES]) assert.ok(all.some((p) => p.id === l[0]), l[0]);
+    assert.ok(petT.master(g({}, { lives: (id) => id !== whose[0] }), black.id, day(0, 60)) !== whose[0], 'and not somebody who is not there');
+    assert.equal(new Set([0, 1, 2, 3, 4, 5].map((n) => petT.favourite(g(), 'the-tabby', day(n, 60)))).size, 1, 'one of them for a week'); assert.ok(new Set(days.map((n) => petT.favourite(g(), 'the-tabby', day(n * 6, 60)))).size > 3);
+    // a full alehouse draws them, and an empty one does not
+    const inn = (n) => all.filter((p) => lifeT.spot(g(), p, day(n, 116))?.room === 'the-alehouse').length, yard = (ns) => ns.filter((n) => petT.dogSpot(g(), grey, day(n, 116)).room === petT.YARD).length / ns.length, many = [...Array(400).keys()];
+    assert.ok(yard(many.filter((n) => inn(n) >= 8)) > yard(many.filter((n) => inn(n) <= 3)) + 0.15, 'where the people are');
+    // trouble: both on that side of it, and after a raid mostly on the farms' side
+    for (const d of [grey, black]) assert.deepEqual(petT.dogSpot(g({}, { trouble: 'the-west-bar' }), d, day(1, 60)), { room: 'the-west-bar', kind: 'guard' });
+    assert.ok(days.filter((n) => petT.dogSpot(g({ raided: true }), grey, day(n, 60)).kind === 'guard').length > 15);
+    { const o = w(), t = day(3, 60); o.s.roomId = 'the-town-green'; o.put('grey-wolf', 'the-west-bar', { manHunter: true }); unthank.tick(o.z, t); assert.equal(unthank.dogPlace(o.z, grey, t), 'the-west-bar'); o.z.creatures.clear(); assert.equal(unthank.dogPlace(o.z, black, t + 10 * M), 'the-west-bar', 'for a while'); assert.match(unthank.look(o.z, o.s, grey, t + 10 * M), /./); let left = 0; for (let m = 21; m < 40; m++) if (unthank.dogPlace(o.z, black, t + m * M) !== 'the-west-bar') left++; assert.ok(left > 0, 'and no longer'); }
+    // rain has each cat in at its own house
+    { const o = w(); o.z.events.set('rain', { phase: 'active', until: 9e15, bands: ['north'] }); const out = cats.map((c) => unthank.catPlace(o.z, c, day(2, 60))); out.forEach((r, i) => assert.ok(r === cats[i].wet || !T_events.raining(o.z, r), r)); }
+    // what each is said to be at fits what it is drawn at, wherever it has got to
+    { const o = w(); const fresh = w(), said = new Map();
+      for (let n = 0; n < 40; n++) for (const m of hours) for (const c of cats) { const t = day(n, m), at = unthank.catPlace(o.z, c, t), x = fresh; x.s.roomId = at; const f = unthank.drawn(x.z, x.s, t).find((d) => d.id === c.id).state.slice(3), l = unthank.roomLines(x.z, at, t).find((q) => q.toLowerCase().startsWith(c.name)), k = unthank.look(x.z, x.s, c, t);
+        (said.get(f) ?? said.set(f, new Set()).get(f)).add(l.replace(/^.*? is here, /, '')); if (at !== c.dusk) assert.doesNotMatch(k, /the step, facing|row of doors|foot of the lamp post/, at); if (/fish/.test(l)) assert.equal(at, 'the-alehouse-yard'); if (f === 'lie-in-the-sun') assert.equal(at, 'the-cats-wall'); }
+      assert.ok(said.get('wait').size >= 4, 'more than one thing to wait for'); for (const l of said.get('hunt')) assert.match(l, /keeping perfectly still/); }
+
+    // FED: it takes one fish, and one only, and knows you again, and comes to find you
+    const o = w(), z2 = o.z, s = o.s, said = o.said, tabby = cats[1]; let t = day(5, 60);
+    z2.world.itemTemplates.set('river-trout', { id: 'river-trout', name: 'a river trout' }).set('ore', { id: 'ore', name: 'a lump of ore' }); z2.theftsOwed = []; z2.db = undefined;
+    const fish = (n) => { s.items = [...Array(n).keys()].map((i) => ({ rowId: 'f' + i, itemId: 'river-trout', serial: null, equipped: false })); };
+    unthank.tick(z2, t); s.roomId = unthank.whereIs(z2, tabby.id, t); fish(2); s.items.push({ rowId: 'o', itemId: 'ore', serial: null, equipped: false });
+    assert.ok(!petF.knows(z2, tabby, 'p')); assert.ok(petF.chips(z2, s, t).includes('feed tabby'));
+    assert.equal(await petF.feeds(z2, s, 'trout', t), false, 'a trout given to nobody in particular is not theirs'); assert.equal(await petF.feeds(z2, s, 'ore to the tabby', t), true); assert.equal(s.items.length, 3); assert.match(said.at(-1), /back to it/);
+    for (const words of ['the tabby river trout', 'fish to the tabby']) { const n = s.items.length; said.length = 0; await petF.feeds(z2, s, words, t); assert.equal(s.items.length, n - 1, words); assert.ok(said.some((l) => /tabby snatches/.test(l)), words); }
+    said.length = 0; await petF.feeds(z2, s, 'tabby', t); assert.match(said.at(-1), /empty hand/); assert.ok(!petF.chips(z2, s, t).length);
+    assert.ok(petF.knows(z2, tabby, 'p') && !petF.knows(z2, cats[0], 'p') && !petF.knows(z2, tabby, 'q')); assert.ok(z2.events.get('towncats').data.length < 60);
+    s.roomId = 'the-gorse'; assert.equal(await petF.feeds(z2, s, 'cat fish', t), false, 'only in the town');
+    assert.match(readFileSync(new URL('../src/wild-places.ts', import.meta.url), 'utf8'), /case "offer": return \/\\bto\\b\/i\.test\(arg\) && petFriends/, 'a skull of a cat can still be sold');
+    { const dry = (r) => !unthank.indoors(r) && r !== unthank.whereIs(z2, tabby.id, t); s.roomId = ['the-bakers-step', 'the-cats-wall', 'the-lamp-court'].find(dry); s.movedAt = t; let came = 0; said.length = 0;
+      for (let e = t + 41 * M; e < t + 47 * M; e += 2_000) { unthank.tick(z2, e); if (petF.catGoes(z2, tabby)) { if (unthank.whereIs(z2, tabby.id, e) === s.roomId) { came++; assert.match(unthank.drawn(z2, s, e).find((d) => d.id === tabby.id).state, /^as:wait|arch/); } } }
+      assert.ok(came > 5, 'it comes and finds you'); assert.equal(said.filter((l) => /comes straight to you|walks once round you/.test(l)).length, 1, 'and says so once'); }
+    z2.country.ran = 8 * 24 * 60 * M; assert.ok(!petF.knows(z2, tabby, 'p'), 'a week, and it has forgotten');
+    { const b = w(); b.z.world.itemTemplates.set('river-trout', { id: 'river-trout', name: 'a river trout' }); b.z.theftsOwed = []; b.s.roomId = unthank.whereIs(b.z, tabby.id, t); for (let i = 0; i < 130; i++) { b.s.pubkey = 'k' + String(i).padStart(14, '0').split('').reverse().join(''); b.s.items = [{ rowId: 'f', itemId: 'river-trout', serial: null }]; await petF.feeds(b.z, b.s, 'tabby fish', t); } assert.ok(Object.keys(JSON.parse(b.z.events.get('towncats').data)).length <= 120); }
+
+    // A WALK: only with somebody the town knows, at their heels, and as far as the last of the houses
+    { const k = w(), kz = k.z, ks = k.s; t = day(6, 60); ks.roomId = unthank.dogPlace(kz, black, t); unthank.tick(kz, t); ks.movedAt = t - M;
+      const go = async (from, to) => { for (let e = from; e < to; e += 2_000) await luck(0.2, () => unthank.tick(kz, e)); };
+      await go(t, t + M); assert.ok(!petF.dogGoes(kz, black.id) && !petF.dogGoes(kz, grey.id), 'not with a stranger');
+      kz.events.set('towntalk', { data: JSON.stringify({ news: [], known: { p: [6, 0] }, n: 0 }) }); k.said.length = 0; await go(t + M, t + M + 4_000);
+      const dog = [grey, black].find((d) => petF.dogGoes(kz, d.id)); assert.ok(dog, 'a regular'); assert.equal(k.said.filter((l) => /comes and stands by you|by you, and looking/.test(l)).length, 1);
+      assert.match(unthank.roomLines(kz, ks.roomId, t + M + 4_000).join(), /sitting by A\./); let e = t + M + 4_000;
+      { const out = kz.outOfWorld; kz.outOfWorld = () => true; assert.match(unthank.roomLines(kz, ks.roomId, e).join(), /looking the way somebody went/, 'nobody sits by one who has gone in at a door'); kz.outOfWorld = out; }
+      for (let hop = 0; hop < 4; hop++) { const next = kz.world.exits.get(ks.roomId).find((x) => northLife.UNTHANK_ROOMS.has(x.to_room) && !unthank.indoors(x.to_room)); ks.roomId = next.to_room; ks.movedAt = e; await go(e, e + 6_000); e += 6_000; assert.equal(unthank.whereIs(kz, dog.id, e), ks.roomId, 'at your heels'); }
+      const was = ks.roomId; k.said.length = 0; ks.roomId = 'the-gorse'; await go(e, e + 8_000); assert.equal(unthank.whereIs(kz, dog.id, e + 8_000), was); assert.equal(k.said.filter((l) => /^Behind you/.test(l)).length, 1);
+      await go(e + 8_000, e + 50_000); assert.equal(petF.dogGoes(kz, dog.id), undefined, 'and then about its own affairs'); }
+  });
+  await checkAsync('a cigarette, held out to the people of Unthank and to the hookmen (2026-12-28)', async () => {
+    const M = 60_000, D = DAY_CYCLE_MS, all = [...unthank.PEOPLE, ...wFolk.FARMERS, ...newFolk.NEW_FOLK], [drover, carter, skinner] = smokeT.SMOKERS;
+    assert.deepEqual(Object.keys(smokeT.TAKES).sort(), all.map((p) => p.id).sort(), 'everybody has an answer');
+    for (const [id, t] of Object.entries(smokeT.TAKES)) { assert.equal(t.how === 'lights', smokeT.SMOKERS.includes(id)); assert.equal(!!t.name, t.how !== 'no', id); assert.doesNotMatch(t.line + (t.name ?? ''), /fever/); }
+    const w = () => { const o = eventWorld(['north-unthank', 'north-lake', 'the-north-road-3']); o.z.world.rooms.set('the-town-green', {}); o.s.items = [{ rowId: 't', itemId: 'dry-cigarettes', serial: null, equipped: false }]; o.s.name = 'Ada'; o.z.country.places.unthank = { step: 3 }; return o; };
+    const give = (o, arg, t) => smokeT.does(o.z, o.s, { verb: 'offer', arg }, t);
+    // somewhere the drover is out of doors at noon
+    const find = (id, ok = () => true) => { const { z } = w(); for (let n = 0; n < 300; n++) { const t = (9100 + n) * D + 60 * M, at = unthank.placeOf(z, all.find((p) => p.id === id), t); if (at && !unthank.indoors(at) && ok(z, t, at)) return [t, at]; } };
+    { const o = w(), { z, s, said } = o; let [t, at] = find(drover); unthank.tick(z, t); s.roomId = at; s.movedAt = t; z.country.ran = 1;
+      assert.ok(smokeT.chips(z, s, t).includes('give cigarette'));
+      assert.equal(await give(o, 'iron to the drover', t), false, 'nothing else is a cigarette'); assert.equal(await smokeT.does(z, s, { verb: 'offer', arg: 'smoked haunch' }, t), false);
+      said.length = 0; assert.equal(await give(o, 'a cigarette to the old drover', t), true); assert.match(said[0], /takes it, rolls it by his ear/); assert.equal(s.items.length, 1, 'one out of the tin is not the tin');
+      const drawn = (e) => unthank.drawn(z, s, e).find((d) => d.id === drover).state;
+      assert.match(drawn(t + 1000), /^as:idle~smoke\|talk:/); assert.ok(unthank.roomLines(z, at, t + 1000).some((l) => /old drover is here, smoking a cigarette/.test(l)));
+      assert.ok(!smokeT.chips(z, s, t).includes('give cigarette') || unthank.idsAt(z, at, t).length > 1, 'he has had his');
+      // he tells you something, the once, and stays where he is till it is smoked
+      said.length = 0; for (let e = t + 2000; e < t + 30_000; e += 2000) await luck(0.99, () => unthank.tick(z, e)); assert.equal(said.filter((l) => /drover/.test(l) && /"/.test(l)).length, 1, said.join('/'));
+      for (let e = t + 30_000; e < t + smokeT.SMOKE_MS; e += 2000) { unthank.tick(z, e); assert.equal(unthank.whereIs(z, drover, e), at); assert.match(drawn(e), /~smoke/); }
+      said.length = 0; await give(o, 'smoke to drover', t + 60_000); assert.match(said[0], /one going already/); said.length = 0; await give(o, 'smoke to drover', t + 61_000); assert.match(said[0], /not had that yet/);
+      unthank.tick(z, t + smokeT.SMOKE_MS + 2000); assert.ok(!smokeT.smoking(z, drover, t + smokeT.SMOKE_MS + 2000));
+      // three different days, and he knows you by name for it
+      assert.equal(smokeT.greets(z, s, drover), undefined); const days = JSON.parse(z.events.get('townsmokes').data); assert.deepEqual(days, { p: { at: 1, n: { [drover]: 1 } } });
+      days.p.n[drover] = 3; z.events.set('townsmokes', { data: JSON.stringify(days) }); assert.match(smokeT.greets(z, s, drover), /"Ada," says the old drover/); assert.equal(smokeT.greets(z, s, carter), undefined);
+      z.country.ran = 15 * 24 * 60 * M; assert.equal(smokeT.greets(z, s, drover), undefined);
+      // the ones who will not, and somebody with none
+      const got = async (id) => { const [e, r2] = find(id); const x = w(); unthank.tick(x.z, e); x.s.roomId = r2; await smokeT.does(x.z, x.s, { verb: 'offer', arg: 'cigarette to ' + id }, e); return x; };
+      { const x = await got('the-wright'); assert.match(x.said[0], /shavings/); assert.equal(x.z.events.get('townsmokes'), undefined); } { const x = await got('the-tanner'); assert.match(x.said[0], /behind her ear/); assert.ok(x.z.events.get('townsmokes')); } }
+    // one of your own, and he comes over and asks, once in a day; the half of one he lights off yours
+    { const o = w(), { z, s, said } = o, [t, at] = find(carter, (x, e, r) => x.world.exits.get(r).some((q) => !unthank.indoors(q.to_room) && northLife.UNTHANK_ROOMS.has(q.to_room))); unthank.tick(z, t);
+      s.roomId = z.world.exits.get(at).find((q) => !unthank.indoors(q.to_room) && northLife.UNTHANK_ROOMS.has(q.to_room)).to_room;
+      await luck(0.1, () => smokeT.smelled(z, s, t)); for (let e = t + 2000; e < t + 3 * M; e += 2000) unthank.tick(z, e);
+      const asks = () => said.filter((l) => /I'd not say no|couldn't spare one|Is there another|If you'd one over/.test(l)).length; assert.equal(asks(), 1);
+      await luck(0.1, () => smokeT.smelled(z, s, t + 10 * M)); for (let e = t + 10 * M; e < t + 14 * M; e += 2000) unthank.tick(z, e); assert.equal(asks(), 1, 'and then you are left alone'); }
+    // the rest of it, with a friend, in the same place
+    { const { z } = w(); const [t, at] = find(drover, (x, e, r) => unthank.placeOf(x, all.find((p) => p.id === carter), e + 14 * M) === r && unthank.placeOf(x, all.find((p) => p.id === drover), e + 14 * M) === r && !unthank.notSpeaking(x, drover, carter, e)) ?? []; assert.ok(t, 'they are sometimes together');
+      const x = w(); unthank.tick(x.z, t); x.s.roomId = at; await give(x, 'cigarette to drover', t); let both = 0; for (let e = t + 2000; e < t + 17 * M; e += 2000) { if (e < t + 12 * M) assert.ok(!smokeT.smoking(x.z, carter, e), 'not on top of the last'); await luck(0.001, () => unthank.tick(x.z, e)); if ([drover, carter].every((id) => smokeT.smoking(x.z, id, e)) || [drover, skinner].every((id) => smokeT.smoking(x.z, id, e))) both++; }
+      assert.ok(both > 5); assert.equal(x.said.filter((l) => /pass it between them/.test(l)).length, 1); }
+    // a second one the same day is lit too, and the half of the first is still behind his ear; and the tin by its own name will do
+    { const o = w(), { z, s, said } = o, [t, at] = find(drover), later = t + smokeT.SMOKE_MS + 2000; unthank.tick(z, t); s.roomId = at; await give(o, 'dry cigarettes to the drover', t); assert.ok(smokeT.smoking(z, drover, t + 1000));
+      unthank.tick(z, later); assert.ok(!smokeT.smoking(z, drover, later)); said.length = 0; s.roomId = unthank.whereIs(z, drover, later); assert.equal(await give(o, 'hand-rolled cigarettes to drover', later + 1000), true);
+      assert.match(said[0], /And another/, 'and not his first words over again'); assert.ok(smokeT.smoking(z, drover, later + 2000), 'he says he lights it, and he does'); said.length = 0; await give(o, 'cigarette to drover', later + 3000); assert.match(said[0], /not had that yet/); }
+    { const o = w(), [t, at] = find('the-wright'); unthank.tick(o.z, t); o.s.roomId = at; await give(o, 'dry cigarettes', t); assert.doesNotMatch(o.said[0], /nobody like that/, 'to nobody by name'); }
+    // a blow, and nobody is stood about smoking
+    { const o = w(), [t, at] = find(drover); unthank.tick(o.z, t); o.s.roomId = at; await give(o, 'cigarette to drover', t); unthank.strike(o.z, o.s, unthank.named(o.z, at, 'drover'), t + 1000); assert.ok(!smokeT.smoking(o.z, drover, t + 1000)); }
+    // THE HOOKMEN: a few minutes, once in a while, and it is no toll
+    { const o = w(), { z, s, said, put } = o, post = northLife.TOLL_POST, t = 9000 * D; for (const id of [northLife.BRIDGE_HOLDER, ...northLife.HOOKMEN]) z.world.mobTemplates.set(id, { id, name: id === northLife.BRIDGE_HOLDER ? 'the Bridge-Holder' : 'a hookman', max_hp: 30, dmg_min: 1, dmg_max: 1 });
+      z.world.itemTemplates.set('dry-cigarettes', { id: 'dry-cigarettes', name: 'a tin', barter: 3 }); z.gearName = () => 'the tin'; const him = put(northLife.BRIDGE_HOLDER, post), man = put(northLife.HOOKMEN[0], post); s.roomId = post; s.movedAt = t - M;
+      assert.ok(smokeT.chips(z, s, t).includes('give cigarette')); assert.equal(await give(o, 'cigarette', t), true); assert.match(said[0], /still a toll bridge/); assert.ok(!tollT.paid(z, 'p', t), 'it is not the toll');
+      for (let e = t; e < t + 3 * M; e += 2000) { tollT.tick(z, him, e); tollT.tick(z, man, e); } assert.ok(!him.target && !man.target && !tollT.owes(z, s), 'let alone for a while');
+      tollT.tick(z, him, t + 5 * M); assert.ok(tollT.owes(z, s), 'and then he asks'); assert.equal(await give(o, 'tin', t + 5 * M), false, 'the whole tin is what he has asked for');
+      said.length = 0; await give(o, 'cigarette', t + 6 * M); assert.match(said[0], /not friends/); him.target = 'p'; said.length = 0; await give(o, 'cigarette to the man', t + 60 * M); assert.match(said[0], /trying to kill you/); }
+    // one who takes up something else where he stands is drawn at it on that beat
+    { const o = w(), { z, s } = o, sent = []; z.refreshRoomCtx = (r) => sent.push(r); const [t, at] = find(drover); unthank.tick(z, t); s.roomId = at; const base = (e) => unthank.drawn(z, s, e).map((d) => d.id + d.state.split('|')[0]);
+      let last = base(t), changes = 0; for (let e = t + 2000; e < t + 6 * D; e += 2000) { sent.length = 0; unthank.tick(z, e); const now = base(e); if (e > t + 4000 && last.length === now.length && last.join() !== now.join()) { changes++; assert.ok(sent.includes(at), last + ' > ' + now); } last = now; } assert.ok(changes, 'it does happen'); }
+    // the page: a mouth for each of the four, in each frame he can have one in, and the sound table still reads the pose
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), mouths = pub.match(/var SMOKE_AT = \{[\s\S]*?\n\};/)[0];
+    for (const id of smokeT.SMOKERS) assert.match(mouths, new RegExp('"' + id + '": \\{ idle: \\[[^\\]]+\\], talk: \\['));
+    const runs = pub.match(/function runAnims\(\) \{[\s\S]*?\n\}/)[0]; assert.match(runs, /if \(!anims\.length \|\| viewMode !== "image"\) noSmokes\(\);/, 'an empty picture has no smoke left hanging in it');
+    { const seen = {}, env = new Function('seen', runs + '; var anims = [], viewMode = "image", stillness = false, animTimer = null; function stepAnims() {} function releaseMobs() {} function noSmokes() { seen.n = (seen.n || 0) + 1; } return (a, v) => { anims = a; viewMode = v; runAnims(); clearInterval(animTimer); animTimer = null; return seen.n || 0; };')(seen); assert.equal(env([1], 'image'), 0); assert.equal(env([], 'image'), 1); assert.equal(env([1], 'text'), 2); }
+    assert.match(pub, /applyState\(doing\); if \(typeof stillness !== "undefined" && stillness\) stepAnims\(\);/, 'with motion turned down he is still drawn with it');
+    assert.match(pub, /fn = fs\[0\]\.split\("~"\)\[0\]/); assert.match(pub, /split\("\|"\)\[0\]\.split\("~"\)\[0\]/);
+  });
+  check('the people of Unthank go where they choose: no two evenings alike, and how the town is off tells on them (2026-12-28)', () => {
+    const all = [...unthank.PEOPLE, ...wFolk.FARMERS, ...newFolk.NEW_FOLK], who = (id) => all.find((p) => p.id === id), D = DAY_CYCLE_MS, M = 60_000;
+    const inside = new Set([...northMod.NORTH_GROUND.built, 'the-bakehouse', 'the-smiths-house', 'the-shared-house', 'the-lamplighters-house', 'northfold-house', 'northfold-barn', 'nettle-house', 'southfold-house', 'endacre-house', 'the-boat-keepers-house', 'the-island-house', 'inside-the-cheese-hut', 'inside-the-middle-hut', 'inside-the-far-hut']);
+    const g = (mood = {}, o = {}) => ({ mood: { ...lifeT.CALM, ...mood }, everyone: all, lives: () => true, burnt: () => false, raining: () => false, roofed: (r) => inside.has(r), market: false, blood: false, lampsOut: false, ...o });
+    const pot = (w, n, m = 114) => all.filter((p) => lifeT.spot(w, p, (9000 + n) * D + m * M)?.room === 'the-alehouse').map((p) => p.id), many = (w, m) => [...Array(200).keys()].map((n) => pot(w, n, m).length), sum = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+    const calm = many(g()); assert.ok(Math.min(...calm) <= 3 && Math.max(...calm) >= 10, 'three of them some nights, and a houseful others'); assert.ok(new Set([...Array(60).keys()].map((n) => pot(g(), n).join())).size > 45);
+    assert.deepEqual(pot(g(), 7), pot(g(), 7), 'after a restart they are where they were');
+    assert.ok(sum(many(g({ short: true }))) > sum(calm)); assert.ok(sum(many(g({ raided: true }), 119)) < 3, 'home, and early, after a raid'); assert.ok(sum(many(g({ good: true }), 135)) > sum(many(g(), 135)), 'late, in a good week');
+    for (let n = 0; n < 60; n++) for (const m of [20, 45, 70, 95]) { // by day there is always somebody to be found, at a trade
+      const at = (9000 + n) * D + m * M, wet = g({}, { raining: () => true });
+      assert.ok(['the-skinner', 'the-bonesetter', 'the-wright', 'the-alewife'].every((id) => lifeT.spot(g(), who(id), at)), 'about by day'); assert.ok(['the-alehouse', 'the-alehouse-yard'].includes(lifeT.spot(g(), who('the-alewife'), at).room));
+      for (const p of unthank.PEOPLE) assert.ok(inside.has(lifeT.spot(wet, p, at).room), p.id + ' is in out of the rain');
+      for (const p of all) { const s = lifeT.spot(g(), p, at); assert.ok(s.words || (p.doing[s.room] && p.pose[s.room]), p.id + ' has something to be at in ' + s.room); }
+    }
+    for (let n = 0; n < 300; n++) for (const p of all) for (const m of [104, 112, 119, 124, 140, 170, 202, 230]) { const s = lifeT.spot(g(), p, (9000 + n) * D + m * M); if (s) assert.ok(s.words || (p.doing[s.room] && p.pose[s.room]), p.id + ' of an evening in ' + s.room); }
+    assert.ok([...Array(40).keys()].every((n) => all.every((p) => !lifeT.spot(g({}, { blood: true }), p, (9000 + n) * D + 130 * M) || p.night?.startsWith('inside-'))), 'nobody is out by a blood moon');
+    assert.equal(lifeT.spot(g({ hurt: 'the-town-green' }), who('the-bonesetter'), 9000 * D + 60 * M).room, 'the-town-green');
+    const lost = g({}, { burnt: (id) => id === 'the-weaver' }), seen = new Set([...Array(100).keys()].map((n) => lifeT.spot(lost, who('the-weaver'), (9000 + n) * D + 60 * M).room)); assert.ok(seen.has('the-alehouse') && seen.has('the-lane-turn') && !seen.has('nettle-yard'), 'she goes and looks at it from the way');
+    // the two who have fallen out do not call on each other, and do not drink together
+    let rows = 0; for (let n = 0; n < 400; n++) { const now = (9000 + n) * D + 114 * M, r = lifeT.row(now, () => true); if (r?.state !== 'cold') continue; rows++; assert.ok(!r.pair.every((id) => pot(g(), n).includes(id)), r.pair.join()); for (const id of r.pair) assert.ok(!r.pair.includes(lifeT.spot(g(), who(id), now)?.who)); }
+    assert.ok(rows > 100);
+  });
+  check('what the people of Unthank say to one another, and to somebody they know (2026-12-28)', () => {
+    const all = [...unthank.PEOPLE, ...wFolk.FARMERS, ...newFolk.NEW_FOLK], src = readFileSync(new URL('../src/town-talk.ts', import.meta.url), 'utf8'), ids = new Set(all.map((p) => p.id));
+    assert.ok(!/\bfever\b/i.test(src) && !/tonight|this morning|midnight|noon/i.test(src.slice(src.indexOf('const TOLD'))), 'nor the hour');
+    for (const p of all) { assert.ok(gabT.greets(p.id, 'Ash', false)); assert.match(gabT.greets(p.id, 'Ash', true), /Ash/, p.id); assert.ok(lifeT.LIKES[p.id], p.id); for (const f of lifeT.LIKES[p.id]) assert.ok(ids.has(f) && gabT.pairKey(p.id, f), p.id + ' and ' + f + ' have something to say'); }
+    assert.equal(gabT.ROWS.length, lifeT.QUARRELS.length); for (const [k, r] of gabT.ROWS.entries()) for (const i of [0, 1]) assert.ok(r.of[i].includes(unthank.nameOf(lifeT.QUARRELS[k][i])), r.of[i]);
+    const bit = (id) => 2 ** all.findIndex((p) => p.id === id), z = { country: { ran: 1000, places: {} }, events: new Map(), world: { rooms: new Map([['the-west-bar', { name: 'The West Bar' }]]) } }, two = (a, b) => [a, b].map((id) => ({ id, name: unthank.nameOf(id) }));
+    gabT.hear(z, 'beast', 'Ash', 'a wolf', 'the-west-bar'); const had = new Set();
+    gabT.spread(z, new Map([['the-west-bar', ['the-smith']], ['the-alehouse', ['the-reeve', 'the-skinner']]]), bit);
+    assert.equal(gabT.gossip(z, 'the reeve', bit('the-reeve'), had, 'Bo'), null, 'she has not heard'); assert.match(gabT.gossip(z, 'the smith', bit('the-smith'), had, 'Bo'), /^".*," says the smith\. ".*"$/); assert.equal(gabT.gossip(z, 'the smith', bit('the-smith'), had, 'Bo'), null, 'the once');
+    assert.match(gabT.gossip(z, 'the smith', bit('the-smith'), new Set(), 'Ash'), /That was you, with a wolf/);
+    const said = gabT.between(z, two('the-smith', 'the-reeve'), bit, null, 1); assert.match(said.line, /^".*," the smith tells the reeve\. ".*" ".*[,?]" says the reeve\.$/); assert.ok(gabT.gossip(z, 'the reeve', bit('the-reeve'), new Set(), 'Bo'), 'and now she has');
+    const again = { ...z, events: new Map([['towntalk', { data: z.events.get('towntalk').data }]]) }; assert.ok(gabT.gossip(again, 'the reeve', bit('the-reeve'), new Set(), 'Bo'), 'kept');
+    z.country.ran += 25 * 3_600_000; assert.equal(gabT.gossip(z, 'the reeve', bit('the-reeve'), new Set(), 'Bo'), null, 'old news');
+    let pairDay = 10; for (const [a, l] of Object.entries(lifeT.LIKES)) for (const b of l) { const once = new Set(); pairDay++; for (let i = 0; i < 60; i++) { const o = gabT.between(z, two(a, b), bit, null, pairDay); if (!o) continue; assert.ok(!once.has(o.line), 'the once in a day: ' + o.line); once.add(o.line); assert.ok(!/[{}]|undefined/.test(o.line), o.line); assert.ok(!/(^|[^?!,]" |[.] )the (?=[a-z-]+ (says|asks|nods|does|looks|thinks|holds|turns|knocks|sighs))/.test(o.line.replace(/," (?:says|asks) the/g, ',"')), o.line); } assert.ok(once.size > 0); }
+    const r = { nth: 0, pair: lifeT.QUARRELS[0], state: 'falls' }; assert.match(gabT.between(z, two(...r.pair), bit, r, 5).line, /It wanted a peg/); assert.ok(!/It wanted a peg/.test(gabT.between(z, two(...r.pair), bit, r, 5)?.line ?? ''), 'the once'); assert.equal(gabT.between(z, two(...r.pair), bit, { ...r, state: 'cold' }, 6), null, 'and then not a word');
+    for (let d = 0; d < 4; d++) { assert.equal(gabT.familiar(z, 'f'.repeat(64)), false); gabT.met(z, 'f'.repeat(64), (100 + d) * DAY_CYCLE_MS); gabT.met(z, 'f'.repeat(64), (100 + d) * DAY_CYCLE_MS + 5); } assert.equal(gabT.familiar(z, 'f'.repeat(64)), true, 'four days of it');
+    for (let i = 0; i < 300; i++) gabT.met(z, String(i).padStart(12, '0') + 'x', (200 + i) * DAY_CYCLE_MS); assert.ok(z.events.get('towntalk').data.length < 6_000, 'and no more than so many kept');
+  });
+  check('they walk every step of it, two together or stopping to talk, and are heard no oftener for it (2026-12-28)', () => {
+    const { z, s } = wildWorld(['north-unthank', 'north-lake', 'north-farms', 'north-moss', 'north-climbs', 'north-tarns', 'north-walls', 'north-meadows', 'the-north-road-1', 'the-north-road-2', 'the-north-road-3', 'the-north-road-4']), all = [...unthank.PEOPLE, ...wFolk.FARMERS, ...newFolk.NEW_FOLK]; z.noteExitsChanged = () => {}; z.country.places.unthank = { step: 4 };
+    const fed = []; let now = DAY_CYCLE_MS * 9300 + 60 * 60_000; z.roomFeed = (r, l, _x, _y, cls) => fed.push([now, r, typeof l === 'string' ? l : l(s), cls ?? '']); s.roomId = 'the-alehouse'; s.movedAt = now + 1e12;
+    const was = new Map(); let stood = 0, homes = 0;
+    const start = now, both = () => stood > 0 && fed.some(([, , l]) => / go \w+ together\.$/.test(l)); // a whole day, and as many more as it takes to see both
+    for (; now < start + DAY_CYCLE_MS || (!both() && now < start + 12 * DAY_CYCLE_MS); now += 2_000) { unthank.tick(z, now); for (const p of all) { const at = unthank.whereIs(z, p.id, now), b = was.get(p.id); if (b && at && at !== b) assert.ok(z.world.exits.get(b).some((e) => e.to_room === at), `${p.id} from ${b} to ${at}`); if (at && p.stays && !p.doing[at] && northLife.UNTHANK_ROOMS.has(at)) homes++; was.set(p.id, at); if (now % 30_000 === 0 && at && unthank.roomLines(z, at, now).some((l) => /standing talking to/.test(l))) stood++; } }
+    assert.ok(fed.some(([, , l]) => / go \w+ together\.$/.test(l)), 'two together'); assert.ok(stood > 0, 'two stopped');
+    const told = fed.filter(([, r, , c]) => r === 'the-alehouse' && /^(amb|lore) /.test(c)).map(([t]) => t); assert.ok(told.length > 10); for (let i = 1; i < told.length; i++) assert.ok(told[i] - told[i - 1] >= 30_000, 'one line at a time');
+    assert.ok(fed.some(([, r, , c]) => r === 'the-alehouse' && c.startsWith('lore ')), 'and some of it is talk between them'); assert.ok(z.events.has('towntalk') === false || JSON.parse(z.events.get('towntalk').data).news.length === 0);
   });
 
   // THE BRIDGE-HOLDER AND HIS HOOKMEN (2026-12-22, tollmen.ts).

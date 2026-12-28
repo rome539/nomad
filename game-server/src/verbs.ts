@@ -29,6 +29,7 @@ import * as invites from "./invites";
 import * as inspect from "./inspect";
 import { wearClause } from "./inspect";
 import { loadContainer } from "./containers";
+import * as smokes from "./smokes";
 import { loadHeld, many } from "./stacks";
 import {
   equipCarried, setItemInviteCode, setEquipped, setStance, removeItemRow, insertLoot, setItemJournalId,
@@ -123,8 +124,7 @@ export async function cmdSmoke(z: ZoneDO, session: Session, arg = ""): Promise<v
   }
   // The lockbox rides with you, so a tin kept in it is still at hand; the vault
   // stays behind at the gate and is not.
-  if (!session.items.some((c) => CIGARETTES.has(c.itemId))
-    && !(await loadContainer(z, session.pubkey, "lockbox")).some((c) => CIGARETTES.has(c.itemId))) {
+  if (!await smokes.hasOne(z, session)) {
     return z.send(session, "You pat yourself down for a smoke and come up with nothing but lint.");
   }
   z.send(session, "You work one loose and light it. The first drag steadies your hands; for a breath, the dungeon is just a room you happen to be in.", "gain");
@@ -140,6 +140,7 @@ export async function cmdSmoke(z: ZoneDO, session: Session, arg = ""): Promise<v
   z.actorFeed(session, session.roomId, line);
   z.roomSound(session.roomId, "A thread of tobacco smoke drifts in {dir}.");
   z.creatureNoise(session.roomId); // a lit ember and a smell — the dark notices
+  smokes.smelled(z, session); // ...and so does the town
 }
 
 // The smokehouse racks. Feed the cold fire a torch and hang raw meat: it cures

@@ -904,29 +904,25 @@ try {
       assert.match(await run(gate.cmdSalvage, 'tenor bell'), /can make nothing of the Tenor Bell — it was cast in one piece, in bell bronze/); assert.ok(!gone('t1'), 'and it is still yours');
       assert.match(readFileSync(join(root, 'src', 'gate.ts'), 'utf8'), /salv: gear && viceTakes\(z, c\),/, 'the window goes by the same rule');
     }
-    // THE TOWN'S DOGS HAVE A ROUND (2026-12-27: the grey one lay on the green the whole day), on the real
-    // map: every place of it reached, never both on the move by day, and never through a house
+    // THE TOWN'S DOGS AND CATS GO WHERE THEY CHOOSE (2026-12-28), on the real map: each place there, in
+    // the open, reached on foot by the lanes, and mostly kept to once it is reached
     {
       const feed = z.roomFeed; z.roomFeed = () => {}; const start = Math.ceil(now / CYCLE + 1) * CYCLE;
-      const been = new Map(unthank.DOGS.map((d) => [d.id, new Set()])), under = new Set(); let both = 0, kept = 0, beats = 0;
+      const been = new Map(unthank.DOGS.map((d) => [d.id, new Set()])), under = new Set(); let kept = 0, beats = 0;
       try {
-        for (let at = start; at < start + 2 * CYCLE; at += 4_000) {
-          unthank.tick(z, at); let going = 0;
-          const day = [at, at - 600_000].every((t) => !isNight(t) && !isDusk(t));
+        for (let at = start; at < start + 3 * CYCLE; at += 4_000) {
+          unthank.tick(z, at);
           for (const d of unthank.DOGS) {
-            const room = unthank.whereIs(z, d.id, at), there = room === unthank.dogPlace(d, at);
+            const room = unthank.whereIs(z, d.id, at);
             if (INDOORS.has(room) || SHELTERS.has(room)) under.add(room);
-            if (!there) going++; else if (day) been.get(d.id).add(room);
-            if (day) { beats++; if (there) kept++; }
+            beats++; if (room === unthank.dogPlace(z, d, at)) { kept++; been.get(d.id).add(room); }
           }
-          if (day && going > 1) both++;
         }
       } finally { z.roomFeed = feed; }
-      for (const d of unthank.DOGS) { assert.deepEqual([...been.get(d.id)].sort(), [d.day, ...d.round].sort(), d.id); for (const r of d.round) assert.ok(world.rooms.has(r), r); }
-      assert.deepEqual([...under], [], 'a dog in a house'); assert.equal(both, 0, 'they never both get up at once by day');
-      // what one of them is told of doing fits the place it lies in: no street in a yard
-      for (const d of unthank.DOGS) for (const r of [d.day, ...d.round]) assert.equal(/along the street/.test((ACTS[r + ':lie-and-watch'] ?? ACTS['lie-and-watch']).join(' ')), !/yard/.test(r), r);
-      assert.ok(kept / beats > 0.85, 'mostly lying somewhere: ' + kept / beats);
+      for (const [id, rooms] of been) { assert.ok(rooms.size >= 4, id + ' gets about: ' + [...rooms]); for (const r of rooms) assert.ok(world.rooms.has(r) && r !== 'the-skinners-lane', r); }
+      assert.deepEqual([...under], [], 'a dog in a house');
+      for (const d of unthank.DOGS) assert.doesNotMatch(ACTS['lie-and-watch'].join(' ') + d.at['lie-and-watch'], /street/, 'it may be in a yard');
+      assert.ok(kept / beats > 0.8, 'mostly lying somewhere: ' + kept / beats);
     }
     // WHAT EVERY PIECE IS MADE OF, SAID BY SOMEBODY (2026-12-27). A piece on no list is iron, and nine
     // that are not iron broke down into scrap for want of a line. A new piece goes in one of the

@@ -29,6 +29,7 @@ import type { Session } from "./zone-types";
 import type { MobTemplate } from "./world";
 import { ROOM_FEATURES } from "./detail";
 import { chance, pick } from "./rng";
+import * as townTalk from "./town-talk";
 import { cap } from "./zone-util";
 import { RAT_KING, WHITE_ROE, FEVER_RAT, MIGRATION_FACTOR, SUMMIT_BOSSES } from "./zone-data";
 
@@ -174,8 +175,11 @@ function regionOfRoom(z: ZoneDO, roomId: string): string {
 // Write it down. Never awaited by the callers (most are in the tick): the row
 // goes to D1 in the background, and a failed write costs a line in a record,
 // never a tick.
+const TOWN_TELLS: Partial<Record<Kind, townTalk.NewsKind>> = { died: "died", killed: "killed", slain: "slain", "place-up": "up", "place-down": "down", "bridge-up": "bridge-up", "bridge-down": "bridge-down" };
 export function record(z: ZoneDO, roomId: string, kind: Kind, who: string, what: string, notable: boolean, now = Date.now()): Entry {
   const e: Entry = { at: now, region: regionOfRoom(z, roomId), room: roomId, kind, who, what, notable };
+  const told = e.region === "north" ? TOWN_TELLS[kind] : undefined; // and they have it to talk of in Unthank
+  if (told) townTalk.hear(z, told, who, what, roomId);
   if (notable) {
     const r = recent(z);
     r.push(news(z, e));

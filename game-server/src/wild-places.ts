@@ -14,6 +14,8 @@ import * as huntsman from "./huntsman";
 import * as downs from "./downs";
 import * as farms from "./farms";
 import * as unthank from "./unthank";
+import * as petFriends from "./pet-friends";
+import * as smokes from "./smokes";
 import * as tollmen from "./tollmen";
 import * as farmWork from "./farm-work";
 import * as lake from "./lake";
@@ -169,6 +171,7 @@ export function walked(z: ZoneDO, s: Session, from: string): void {
 export function died(s: Session): void { downs.died(s); farNorth.died(s); farmWork.died(s); stonework.died(s); }
 export function fell(z: ZoneDO, c: Creature, killer: Session): void {
   lamps.fell(z, c, killer);
+  unthank.felled(z, c, killer);
   if (!OURS.has(c.templateId)) return;
   huntsman.fell(z, c, killer, Date.now());
   downs.fell(z, c);
@@ -196,6 +199,8 @@ export async function does(z: ZoneDO, s: Session, cmd: Command): Promise<boolean
   switch (cmd.verb) {
     case "touch":
       return lake.touches(z, s, arg) || unthank.pats(z, s, arg);
+    case "feed": return petFriends.feeds(z, s, arg);
+    case "offer": return /\bto\b/i.test(arg) && petFriends.feeds(z, s, arg); // held out to nobody, a cat's skull is something to sell
     case "wash": return downs.wipes(z, s) || await lake.reachesIn(z, s);
     case "dive": return boat.swim(z, s) || await lake.reachesIn(z, s);
     case "salvage": return lake.breaks(z, s, arg) || pullsFree(z, s, arg);
@@ -215,7 +220,7 @@ export async function does(z: ZoneDO, s: Session, cmd: Command): Promise<boolean
   }
 }
 export function chips(z: ZoneDO, s: Session): string[] {
-  const out = [...lamps.chips(z, s), ...boat.chips(z, s), ...(z.inCombat(s) ? [] : [...farmWork.chips(z, s), ...stonework.chips(z, s)])];
+  const out = [...lamps.chips(z, s), ...boat.chips(z, s), ...(z.inCombat(s) ? [] : [...farmWork.chips(z, s), ...stonework.chips(z, s), ...petFriends.chips(z, s), ...smokes.chips(z, s)])];
   if (downs.isBlinded(s)) out.push("wipe");
   if (farms.alight(z, s.roomId)) out.push("put out fire");
   return out;

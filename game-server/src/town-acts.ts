@@ -77,7 +77,7 @@ export const POSE_SOUND: Record<string, TownNoise> = {
   "lie-and-watch": "pant", rest: "snuffle", sit: "pant",
   "lie-in-the-sun": "purr", wait: "mew", hunt: "leaves", "keep-dry": "purr", arch: "spit",
 };
-export const soundOf = (id: string, frame: string): TownNoise | undefined => POSE_SOUND[`${id}:${frame}`] ?? POSE_SOUND[frame];
+export const soundOf = (id: string, frame: string): TownNoise | undefined => frame === "company" ? "mutter" : POSE_SOUND[`${id}:${frame}`] ?? POSE_SOUND[frame];
 
 /** Who, and where: what they do there. The rooms are the rooms of their `doing`. */
 export const ACTS: Record<string, Record<string, string[]>> = {
@@ -202,8 +202,7 @@ export const ACTS: Record<string, Record<string, string[]>> = {
 };
 /** The dogs and the cats, by the frame each is in. {A} is which. */
 export const BEAST_ACTS: Record<string, string[]> = {
-  "lie-and-watch": ["{A} lies with its chin on its paws and its ears up, and its eyes go along the street and back.", "{A} pants a little, shuts its mouth to listen, and pants again."],
-  // ...and in a yard there is no street to look along (2026-12-27)
+  "lie-and-watch": ["{A} lies with its chin on its paws and its ears up, and its eyes go to every sound there is.", "{A} pants a little, shuts its mouth to listen, and pants again."],
   "the-skin-yard:lie-and-watch": ["{A} lies with its chin on its paws and its ears up, and its eyes go along the hides on their frames and back.", "{A} pants a little, shuts its mouth to listen, and pants again."],
   rest: ["{A} twitches in its sleep. All four of its feet are running.", "{A} sighs down its nose, asleep, and pushes its back closer in to the wall."],
   sit: ["{A} sits up straight, looking the way it barked.", "{A} gets half up, thinks about it, and sits down again, still looking."],
@@ -215,6 +214,8 @@ export const BEAST_ACTS: Record<string, string[]> = {
   "keep-dry": ["{A} purrs, and turns round once, and settles exactly where it was.", "{A} washes one shoulder, and stops halfway, and forgets about it."],
 };
 
+/** Somebody who is only there for the company: on a call, or stood in the street with another of them. */
+export const COMPANY = ["{A} says something, and waits, and nods at what comes back.", "{A} is listening to somebody, and waiting to get a word in.", "{A} laughs at something that has been said, not loudly."];
 export interface Doer { id: string; name: string; frame: string; lines: string[] }
 interface Clock { seen: number; told: number; loudAt: number; who?: string; last?: string }
 interface Book { rooms: Map<string, Clock>; loud: Map<string, number>; nth: Map<string, number> }
@@ -245,8 +246,9 @@ export function broken(z: ZoneDO, room: string, now: number): void {
   if (c) c.told = now;
 }
 /** Once every beat of the town. `at` says who is at something in a room, and `theirs` is every room any of them
- *  is ever at anything in: nobody else's is asked about. Where somebody is fighting it is left alone. */
-export function tick(z: ZoneDO, now: number, theirs: ReadonlySet<string>, at: (room: string) => Doer[]): void {
+ *  is ever at anything in: nobody else's is asked about. `between` has two of them say something to each other
+ *  instead, if there are two and there is anything to say: in its place, so that nobody is told of any oftener. Where somebody is fighting it is left alone. */
+export function tick(z: ZoneDO, now: number, theirs: ReadonlySet<string>, at: (room: string) => Doer[], between?: (room: string) => boolean): void {
   const b = book(z), rooms = new Set<string>(), fights = new Set<string>();
   for (const s of z.sessions.values()) {
     if (s.hp <= 0 || z.outOfWorld(s)) continue;
@@ -265,11 +267,13 @@ export function tick(z: ZoneDO, now: number, theirs: ReadonlySet<string>, at: (r
     c.seen = now;
     // each of them comes up as often as any one creature would (PRESENCE_ODDS), and the room has one at a time
     if (here.length && quiet(z, room, now) && chance(1 - (1 - PRESENCE_ODDS) ** here.length)) {
+      c.told = now;
+      if (between && chance(0.5) && between(room)) { c.who = undefined; continue; }
       const others = here.filter((d) => d.id !== c!.last), from = others.length ? others : here;
       const d = here.find((x) => x.id === c!.who) ?? from[randInt(0, from.length - 1)];
       const key = d.id + "|" + room, n = b.nth.get(key) ?? 0;
       b.nth.set(key, n + 1);
-      c.told = now; c.last = d.id; c.who = undefined;
+      c.last = d.id; c.who = undefined;
       tell(z, room, d.lines[n % d.lines.length], soundOf(d.id, d.frame)!);
     }
     if (now >= c.loudAt) for (const e of z.world!.exits.get(room) ?? []) { // one loud thing at a time, whichever way it is

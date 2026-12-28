@@ -52,11 +52,11 @@ export const LET_GO_SHARE = 0.25;
 type Taken = { i: string; c?: number; l?: string; r?: string; j?: string; v?: string };
 type Book = { box: Taken[]; paid: Record<string, number> };
 type Asked = { row: string; at: number; nudged?: boolean };
-type State = { asked: Map<string, Asked>; from: Map<string, string>; told: Map<string, string>; strideAt: number };
+type State = { asked: Map<string, Asked>; from: Map<string, string>; told: Map<string, string>; strideAt: number; civil: Map<string, number>; eased: Map<string, number> };
 const states = new WeakMap<ZoneDO, State>();
 function st(z: ZoneDO): State {
   let s = states.get(z);
-  if (!s) { s = { asked: new Map(), from: new Map(), told: new Map(), strideAt: 0 }; states.set(z, s); }
+  if (!s) { s = { asked: new Map(), from: new Map(), told: new Map(), strideAt: 0, civil: new Map(), eased: new Map() }; states.set(z, s); }
   return s;
 }
 function book(z: ZoneDO): Book {
@@ -258,6 +258,30 @@ export function walked(z: ZoneDO, s: Session, from: string): void {
   if (BRIDGE_ROOMS.has(from) && !BRIDGE_ROOMS.has(s.roomId)) setPaid(z, s.pubkey, null); // over and off: that crossing is done
 }
 
+// ---- a cigarette ----------------------------------------------------------------------
+// It buys a few minutes and no more (2026-12-28): they start nothing, and he does not stand
+// counting. It is not the toll, and stepping past him is what it always was (`bars`).
+const CIVIL_MS = 4 * 60_000, EASED_MS = 45 * 60_000;
+export const civil = (z: ZoneDO, pk: string, now: number): boolean => now < (st(z).civil.get(pk) ?? 0);
+const grudged = (z: ZoneDO, s: Session, men: Creature[], now: number): boolean => men.some((c) => remembers(z, c, s.pubkey, now));
+export function canEase(z: ZoneDO, s: Session, now: number): boolean {
+  const men = z.creaturesInRoom(s.roomId).filter((c) => isTollman(c.templateId) && his(c) && c.hp > 0);
+  return men.length > 0 && !men.some((c) => c.target) && !hold.contested(z) && now >= (st(z).eased.get(s.pubkey) ?? 0) && !grudged(z, s, men, now);
+}
+export function ease(z: ZoneDO, s: Session, men: Creature[], now: number): void {
+  const t = st(z), c = men.find((m) => m.templateId === BRIDGE_HOLDER) ?? men[0]!, Name = cap(nameOf(z, c));
+  if (!his(c)) return z.send(s, `${Name} takes it, and nods, and puts it behind his ear. "Obliged," he says. "When I'm off."`);
+  if (men.some((m) => m.target) || hold.contested(z)) return z.send(s, `${Name} does not so much as look at it.`);
+  if (grudged(z, s, men, now)) return z.send(s, `${Name} knocks it out of your hand. "I know you," he says.`);
+  if (now < (t.eased.get(s.pubkey) ?? 0)) return z.send(s, `${Name} looks at it, and at you. "We're not friends," he says.`);
+  for (const [k, at] of t.eased) if (now >= at) { t.eased.delete(k); t.civil.delete(k); }
+  t.civil.set(s.pubkey, now + CIVIL_MS);
+  t.eased.set(s.pubkey, now + EASED_MS);
+  z.send(s, c.templateId === BRIDGE_HOLDER ? "The Bridge-Holder takes it, and has it lit for him, and leans on his pole. \"It's still a toll bridge,\" he says. \"But I'll finish this.\"" : `${Name} takes it, and turns away from the wind with it. For as long as it lasts, you might be anybody.`, "gain");
+  z.roomFeed(s.roomId, `${s.name} gives ${c.templateId === BRIDGE_HOLDER ? "the Bridge-Holder" : nameOf(z, c)} a cigarette.`, s.pubkey, false);
+  z.sendCtx(s);
+}
+
 // ---- every beat -----------------------------------------------------------------------
 export const present = (z: ZoneDO, room: string, now: number): Session[] => [...z.sessions.values()].filter((s) =>
   s.roomId === room && s.hp > 0 && z.reachable(s) && !z.outOfWorld(s) && now - (s.movedAt ?? 0) >= NOTICE_MS);
@@ -268,6 +292,7 @@ export function tick(z: ZoneDO, c: Creature, now: number): void {
     const s = z.sessions.get(c.target);
     if (s && s.roomId === c.roomId && s.hp > 0) {
       st(z).asked.delete(s.pubkey);
+      st(z).civil.delete(s.pubkey);
       if (BRIDGE_ROOMS.has(c.roomId) || holderIn(z, c.roomId)) setPaid(z, s.pubkey, null, now);
       joinIn(z, c.roomId, s, hold.sideOf(c));
       if (!his(c) && s.target === c.id) hold.struck(z, c, s, now);
@@ -279,7 +304,7 @@ export function tick(z: ZoneDO, c: Creature, now: number): void {
   if (c.templateId === BRIDGE_HOLDER) return holderTick(z, c, now);
   if (holderIn(z, c.roomId)) return;               // they wait on his word
   if (!menIn(z, c.roomId, c).length) return;       // alone he starts nothing
-  const s = present(z, c.roomId, now).find((p) => !spares(z, c, p));
+  const s = present(z, c.roomId, now).find((p) => !spares(z, c, p) && !civil(z, p.pubkey, now));
   if (!s) return;
   c.target = s.pubkey;
   if (!s.target) s.target = c.id;
@@ -300,6 +325,7 @@ function holderTick(z: ZoneDO, h: Creature, now: number): void {
     if (paid(z, s.pubkey, now)) continue;
     if (remembers(z, h, s.pubkey, now)) return turnOn(z, h, s, `"You," says the Bridge-Holder.`);
     const a = t.asked.get(s.pubkey);
+    if (civil(z, s.pubkey, now)) { if (a) a.at = now; continue; } // he will finish it first
     if (!a) ask(z, h, s, now);
     else if (now - a.at >= WAIT_MS) return turnOn(z, h, s, `"I've stood here long enough," says the Bridge-Holder, and the pole comes round.`);
     else if (!a.nudged && now - a.at >= NUDGE_MS) {

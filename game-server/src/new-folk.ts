@@ -168,7 +168,7 @@ export const CATS: Cat[] = [
     look: "An old white cat, gone yellow at the edges, stone deaf, with one blue eye and one green.", at: {
       "lie-in-the-sun": "She is asleep sitting up. You could drop a pan beside her.",
       wait: "She is at the foot of the lamp post, looking up at the lamp, or at what comes to it.",
-      hunt: "She is sitting among the cabbages, very white, in plain sight of everything, and has caught something all the same.",
+      hunt: "She is sitting very still and very white, in plain sight of everything, and has caught something all the same.",
       "keep-dry": "She is sitting between two lamps, and has not touched either.",
       arch: "She has not heard a thing. She has seen the others jump up, and has got up too, tail in the air, and she is looking the wrong way for what it was.",
       walk: "She comes along the middle of the lane, because nothing has ever been behind her that she knew of." },

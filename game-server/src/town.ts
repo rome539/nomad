@@ -43,6 +43,7 @@ import * as country from "./country";
 import * as settle from "./settle";
 import * as steading from "./steading";
 import * as unthank from "./unthank";
+import * as talk from "./town-talk";
 import type { Job } from "./jobs";
 
 const ID = "unthank", NOW = "unthank:now", FED = "unthank:fed", GAVE = "unthank:gave", START = 1;
@@ -89,6 +90,12 @@ export const room = (z: ZoneDO, k: Kind): number => Math.max(0, KEEPS[k] - has(z
 /** Cakes of it on the board. */
 export const tallow = (z: ZoneDO): number => z.country.places[ID]?.n?.tallow ?? TALLOW_FIRST;
 export function putTallow(z: ZoneDO, n: number): void { const c = store(z); c.tallow = Math.max(0, Math.min(TALLOW_KEEPS, tallow(z) + n)); z.markSimDirty(); }
+/** How the town is off, as it bears on where its people take themselves (town-life.ts). */
+export function faring(z: ZoneDO): { short: boolean; plenty: boolean; timber: boolean; raided: boolean; good: boolean } {
+  const n = z.country?.places[ID]?.n, food = z.country ? daysOf(z, "food") : 2;
+  return { short: (n?.short ?? 0) > 0 || food < 1, plenty: food >= 6, timber: z.country ? has(z, "wood") >= 24 : false, raided: n?.hit !== undefined && z.country.ran - n.hit < RAID_TOLD_MS, good: z.country ? stepOf(z) >= BUSY : false };
+}
+const RAID_TOLD_MS = 8 * HOUR; // two of the world's days of keeping in
 const daysOf = (z: ZoneDO, k: "food" | "wood"): number => has(z, k) / (k === "food" ? EATS : BURNS)[stepOf(z)]!;
 
 // ---- who is here ---------------------------------------------------------------------------------
@@ -154,6 +161,7 @@ export function raided(z: ZoneDO): void {
   c.hit = z.country.ran;
   c.held = 0;
   z.markSimDirty();
+  talk.hear(z, "raid", "", "", "the-farms-cross");
   if (was !== undefined && z.country.ran - was < WEEK_MS) falls(z, "after two raids in a week");
 }
 function rises(z: ZoneDO): void {
@@ -197,6 +205,7 @@ function gave(z: ZoneDO, s: Session, k: Kind): void {
   const c = country.counts(z, GAVE);
   for (const [pk, at] of Object.entries(c)) if (z.country.ran - at >= WEEK_MS) delete c[pk];
   c[s.pubkey] = z.country.ran;
+  talk.hear(z, k === "food" ? "fed" : "stores", s.name, { food: "", wood: "timber", iron: "iron", stone: "stone" }[k], s.roomId);
   if (k !== "food") return;
   country.forget(z, FED); // she has the one name in her head
   country.hand(z, FED, s);

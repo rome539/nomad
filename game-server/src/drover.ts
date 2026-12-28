@@ -9,19 +9,22 @@
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
 import { DAY_CYCLE_MS, DROVER_HARMONICA_ID, DROVER_TUNES, DROVER_TUNES_NEEDED, HARMONICA_TUNES } from "./zone-data";
-import { isDusk } from "./zone-util";
+import { halfFrac, isDusk, isNight } from "./zone-util";
 import { pick } from "./rng";
 import * as unthank from "./unthank";
+import { plays } from "./town-life";
 
 const DROVER = "the-old-drover", HEARTH = "the-alehouse";
 const SETTLE_MS = 8_000;         // you have been in the room this long before he starts
 const AGAIN_MS = 60_000;         // he does not start over sooner than this for somebody new
+const LATE_MS = 3 * 60_000;      // with less of the dusk left than this he does not start, unless he is asked
+const UP_MS = 10 * 60_000;       // ...and he sits up this far into the night with somebody who has not played it back
 const NOTE_MS = 320;             // about what the page gives each note (ACTION_SOUNDS.harmonica)
 const LONGEST = 16;              // more holes than this is not a tune of his
 const KEEP = 500;                // how many learners he remembers; the longest away go first
 
 interface Book { eve: number; tune: number; got: Record<string, [mask: number, at: number]> }
-interface Evening { eve: number; heard: Set<string>; playedAt: number }
+interface Evening { eve: number; heard: Set<string>; playedAt: number; abed?: boolean }
 const evenings = new WeakMap<ZoneDO, Evening>();
 
 const eveOf = (now: number): number => Math.floor(now / DAY_CYCLE_MS);
@@ -45,9 +48,22 @@ function put(z: ZoneDO, b: Book): void {
 }
 const count = (mask: number): number => DROVER_TUNES.filter((_, i) => mask & (1 << i)).length;
 const owns = (s: Session): boolean => s.items.some((c) => c.itemId === DROVER_HARMONICA_ID);
+const HALF_MS = DAY_CYCLE_MS / 2;
+/** It is going, or it has gone, and somebody he has played to is still by the fire and has not played it back.
+ *  Asked by unthank.placeOf, so it never asks where he is. */
+export function staysUp(z: ZoneDO, now: number): boolean {
+  if (isNight(now) ? halfFrac(now) * HALF_MS >= UP_MS : !isDusk(now)) return false;
+  const e = evenings.get(z);
+  if (!e || e.eve !== eveOf(now) || e.abed || !e.heard.size) return false;
+  const b = book(z);
+  return [...e.heard].some((pk) => {
+    const s = z.sessions.get(pk);
+    return !!s && s.roomId === HEARTH && s.hp > 0 && !z.outOfWorld(s) && !owns(s) && !unthank.shunned(z, pk, now) && !((b.got[pk]?.[0] ?? 0) & (1 << b.tune));
+  });
+}
 /** He is by the fire with it out, and this one is in the room. */
 function beside(z: ZoneDO, s: Session, now: number): boolean {
-  return s.roomId === HEARTH && isDusk(now) && unthank.stands(z) && unthank.whereIs(z, DROVER, now) === HEARTH;
+  return s.roomId === HEARTH && (isDusk(now) || isNight(now)) && unthank.stands(z) && unthank.whereIs(z, DROVER, now) === HEARTH;
 }
 
 /** Tonight's tune: the one most of those in the room have still to get. */
@@ -81,7 +97,9 @@ function perform(z: ZoneDO, now: number, here: Session[], again = false): void {
 }
 
 export function tick(z: ZoneDO, now: number): void {
-  if (!isDusk(now)) return;
+  if (isNight(now) && !staysUp(z, now) && unthank.whereIs(z, DROVER, now) !== HEARTH) evening(z, now).abed = true; // once he has gone up, nobody fetches him down
+  if (!isDusk(now) || (1 - halfFrac(now)) * HALF_MS < LATE_MS) return;
+  if (!plays(now)) return; // not every evening, unless he is asked
   const here = [...z.sessions.values()].filter((s) => beside(z, s, now) && s.hp > 0 && !s.target && z.reachable(s) && !z.outOfWorld(s)
     && now - (s.movedAt ?? 0) >= SETTLE_MS && !unthank.shunned(z, s.pubkey, now));
   const e = evening(z, now);
@@ -107,7 +125,7 @@ export function judge(played: number[], tab: string): string | null {
   return `The old drover puts up a finger at the ${NTH[off]} note. "${pitch(his[off]) > pitch(played[off]) ? "Higher" : "Lower"} than that," he says.`;
 }
 
-/** `play 4 5 -5`, beside him at dusk. True: it was his to answer. */
+/** `play 4 5 -5`, beside him from dusk till he goes up. True: it was his to answer. */
 export async function play(z: ZoneDO, s: Session, arg: string, now = Date.now()): Promise<boolean> {
   if (!beside(z, s, now) || owns(s)) return false; // whoever has one plays it
   const word = arg.trim(), bare = !word, again = word === "again";
