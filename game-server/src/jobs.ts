@@ -1182,13 +1182,17 @@ async function give(z: ZoneDO, s: Session, itemId: string, n: number, verb: stri
 }
 
 // ---- WHAT THE BOARD SHOWS, IN TEXT AND IN THE WINDOW ----------------------------------------
-export function boardLines(z: ZoneDO, s: Session): string[] {
+/** Whose work alone was last read out to them, if it was one of several's (`talk`): the buttons are for that. */
+const readOf = new WeakMap<Session, string>();
+/** `by`: only the work of this one of those standing here, under the numbers it has on the whole of the board. */
+export function boardLines(z: ZoneDO, s: Session, by?: string): string[] {
+  if (by) readOf.set(s, by); else readOf.delete(s);
   const done = new Set(doneOf(z, s));
   const board = boardHere(z, s);
   const b = boardsHere(z, s)[0];
   if (b) b.seen[s.pubkey] = board.map((j) => j.id); // 'job take 1' is the first of THESE
   const lines = board.map((j, i) => `  ${i + 1}. ${jobLine(z, j)} ${pips(j.diff)} Pays: ${payWord(z, offered(z, shopOf(z, s.roomId), j))}.${crossedOff(z, j) ? " (crossed off)" : done.has(j.id) ? " (taken)" : ""}`);
-  if (posters(z, s).length) return board.flatMap((j, i) => i && board[i - 1].by === j.by ? [lines[i]] : [`Work ${voiceOf(j.by).the} wants done:`, lines[i]]);
+  if (posters(z, s).length) return board.flatMap((j, i) => by && j.by !== by ? [] : i && board[i - 1].by === j.by ? [lines[i]] : [`Work ${voiceOf(j.by).the} wants done:`, lines[i]]);
   return lines.length ? ["Work the keeper wants done:", ...lines] : ["The keeper has no work posted just now."];
 }
 /** A hunt whose beast is dead: it stays where it stands on the board, so the numbers
@@ -1265,7 +1269,7 @@ export function noteRead(z: ZoneDO, item: CarriedItem): string {
 
 // ---- THE TYPED COMMAND ---------------------------------------------------------------------
 /** `job` anywhere says what you are doing; at a gate that serves you it is the board. */
-export async function cmdJob(z: ZoneDO, s: Session, arg: string, atBoard: boolean): Promise<string> {
+export async function cmdJob(z: ZoneDO, s: Session, arg: string, atBoard: boolean, by?: string): Promise<string> {
   const a = arg.trim();
   const m = /^(take|accept|do)\s+(.+)$/i.exec(a);
   const d = /^(drop|abandon|quit|give up)(?:\s+(.*))?$/i.exec(a);
@@ -1288,8 +1292,9 @@ export async function cmdJob(z: ZoneDO, s: Session, arg: string, atBoard: boolea
     const w = await whichNote(z, s, h[2], true);
     return w.say ?? handIn(z, s, w.id);
   }
-  const mine = await mineLines(z, s, true);
-  return [...boardLines(z, s), ...mine, `'job take <number>' takes one on; 'job hand in' settles it${posters(z, s).length ? " with whoever's note it is" : " at a gate"}; 'job drop' lets it go.`,
+  const mine = await mineLines(z, s, true), up = boardLines(z, s, by);
+  if (by && !up.length) { up.push(`${cap(voiceOf(by).the)} has no work to give just now.`); if (!mine.length) return up[0]!; }
+  return [...up, ...mine, `'job take <number>' takes one on; 'job hand in' settles it${posters(z, s).length ? " with whoever's note it is" : " at a gate"}; 'job drop' lets it go.`,
     ...(mine.length > 1 ? [SAY_WHICH] : [])].join("\n");
 }
 
@@ -1298,9 +1303,9 @@ export async function cmdJob(z: ZoneDO, s: Session, arg: string, atBoard: boolea
 export function chips(z: ZoneDO, s: Session, now = Date.now()): string[] {
   const mine = liveNotes(z, s.items);
   if (mine.length) return mine.some(([, t]) => settledHere(z, s, t.job)) ? ["job hand in"] : [];
-  const bs = boardsHere(z, s), seen = bs[0]?.seen[s.pubkey] ?? [], done = new Set(doneOf(z, s));
+  const by = readOf.get(s), bs = boardsHere(z, s), seen = bs[0]?.seen[s.pubkey] ?? [], done = new Set(doneOf(z, s));
   if (bs.some((b) => now >= b.next)) return [];
-  return seen.flatMap((id, i) => done.has(id) || !bs.some((b) => b.jobs.some((j) => j.id === id && !crossedOff(z, j))) ? [] : [`job take ${i + 1}`]);
+  return seen.flatMap((id, i) => done.has(id) || !bs.some((b) => b.jobs.some((j) => j.id === id && (!by || j.by === by) && !crossedOff(z, j))) ? [] : [`job take ${i + 1}`]);
 }
 
 export const _test = { MAKERS, nearestGate, condHolds, DAY_MS };

@@ -495,6 +495,10 @@ export const GUIDE_PAGE = `<!doctype html>
   <dl>
     <dt><code>say &lt;words&gt;</code> (')</dt>
     <dd>Speak to the room.</dd>
+    <dt><code>talk</code>, <code>talk &lt;name&gt;</code> (ask)</dt>
+    <dd>Speak to one of the townspeople beside you. They answer, and tell you what work or
+    trade they have. With nobody of that name there, <code>talk</code> is said to the room,
+    and <code>ask</code> is not.</dd>
     <dt><code>shout &lt;words&gt;</code> (yell)</dt>
     <dd>Every room around hears it, and everything with ears comes to see who owns the
     voice.</dd>

@@ -298,6 +298,8 @@ const farmerAt = (z: ZoneDO, s: Session, now: number): { f: Farm; door: boolean 
   const p = FARMERS.find((x) => x.home === s.roomId);
   return p && !steading.burnt(z, p.id) && unthank.stands(z) && !unthank.shut(z, now) ? { f: byId.get(p.id)!, door: true } : null;
 };
+/** Is it this one whose work `job` would be about, here? */
+export const answersFor = (z: ZoneDO, s: Session, id: string, now = Date.now()): boolean => { const at = farmerAt(z, s, now); return !!at && !at.door && at.f.by === id; };
 /** `job`, beside a farmer or at their door by night. True: it was theirs to answer. */
 export async function job(z: ZoneDO, s: Session, arg: string, now = Date.now()): Promise<boolean> {
   const at = farmerAt(z, s, now), said = arg.trim().toLowerCase();
@@ -354,7 +356,7 @@ export function chips(z: ZoneDO, s: Session, now = Date.now()): string[] {
   else if (f && cropOpen(z, w, f, now)) out.push(`get ${f.crop.chip}`);
   if (isDusk(now) && z.creaturesInRoom(s.roomId).some((c) => c.templateId === PIG && c.home !== c.roomId && c.hp > 0)) out.push("drive pig");
   const at = farmerAt(z, s, now);
-  if (at && !unthank.shunned(z, s.pubkey, now)) {
+  if (at && (at.door || z.litFor(s)) && !unthank.shunned(z, s.pubkey, now)) { // a farmer in the dark is not told of; a door is known
     out.push("job list");
     if ((isDusk(now) || isNight(now)) && (!w.watch[s.pubkey] || (w.watch[s.pubkey]!.ok && w.watch[s.pubkey]!.farm !== at.f.by))) out.push("job take barn");
   }

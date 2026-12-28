@@ -437,15 +437,37 @@ function talk(z: ZoneDO, now: number): void {
       t.talkAt.set(key, now + TALK_AGAIN_MS);
       t.talkAt.set(`${s.pubkey}|in|${s.roomId}`, now + PRESENCE_ROOM_MS);
       acts.broken(z, s.roomId, now);
-      const n = t.said.get(key) ?? 0;
-      t.said.set(key, n + 1);
-      // every other thing they say is about how matters stand, when there is something to say
-      const fresh = n % 2 === 0 || (p.id === "the-wright" && !UNTHANK_ROOMS.has(s.roomId)) ? news(z, p.id, now) : null;
-      z.send(s, fresh ?? sayings(z, p)[(news(z, p.id, now) ? n >> 1 : n) % sayings(z, p).length], "lore sfx-mutter");
+      z.send(s, says(z, s, p, now), "lore sfx-mutter");
       speak(z, p.id, s, now);
       break; // one of them at a time
     }
   }
+}
+
+/** The next thing one of them has to say to this one: every other time it is about how matters stand, when there
+ *  is something to say of that. */
+function says(z: ZoneDO, s: Session, p: Person, now: number): string {
+  const t = town(z), key = s.pubkey + "|" + p.id, n = t.said.get(key) ?? 0, lately = news(z, p.id, now), all = sayings(z, p);
+  t.said.set(key, n + 1);
+  return lately && (n % 2 === 0 || (p.id === "the-wright" && !UNTHANK_ROOMS.has(s.roomId))) ? lately : all[(lately ? n >> 1 : n) % all.length];
+}
+/** `talk`: the one of them here who was meant. With no name, whoever has gone longest without speaking to this one. */
+export function meant(z: ZoneDO, s: Session, name: string, now = Date.now()): string | undefined {
+  if (!stands(z)) return undefined;
+  const here = peopleIn(z, s.roomId, now), at = town(z).talkAt, last = (p: Person): number => at.get(s.pubkey + "|" + p.id) ?? 0;
+  const parts = (x: string): string[] => x.toLowerCase().split(/[\s-]+/).filter((w) => w && w !== "the");
+  // from the front of a word of the name only: "her" is not the goatherd
+  if (name) return name.length > 2 ? here.find((p) => parts(name).every((w) => parts(p.name).some((n) => n.startsWith(w))))?.id : undefined;
+  return here.sort((a, b) => last(a) - last(b))[0]?.id;
+}
+/** ...and what they say back, there and then. */
+export function answers(z: ZoneDO, s: Session, id: string, now = Date.now()): string {
+  const t = town(z), p = BY_ID.get(id)!, line = says(z, s, p, now);
+  t.talkAt.set(s.pubkey + "|" + id, now + TALK_AGAIN_MS); // and does not start again of their own accord on the heels of it
+  t.talkAt.set(`${s.pubkey}|in|${s.roomId}`, now + PRESENCE_ROOM_MS);
+  acts.broken(z, s.roomId, now); // the street does not talk over it
+  z.send(s, line, "lore sfx-mutter");
+  return line;
 }
 
 /** ...without what is not so any more: a wall that is up does not want mending. */

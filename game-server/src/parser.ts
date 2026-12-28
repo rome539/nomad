@@ -118,6 +118,7 @@ export type Verb =
 export interface Command {
   verb: Verb;
   arg: string; // rest of the line, lowercased and trimmed ("" if none)
+  how?: "talk" | "ask"; // a `say` that may be meant for one of the townspeople (trades.talk)
 }
 
 // Unknown input. `suggestion` is a real command the input was probably
@@ -145,7 +146,7 @@ export const DIRECTIONS: Record<string, string> = {
 export const VERB_ALIASES: Record<string, Verb> = {
   look: "look", l: "look", x: "look", examine: "look", read: "look", inspect: "look",
   go: "go", walk: "go", run: "go", move: "go", head: "go", climb: "go", crawl: "go", // crawl: a grubbets' crawl is a way like any other (cavework)
-  say: "say", "'": "say", talk: "say", speak: "say",
+  say: "say", "'": "say", talk: "say", speak: "say", ask: "say",
   shout: "shout", yell: "shout", holler: "shout", bellow: "shout", scream: "shout",
   attack: "attack", kill: "attack", k: "attack", hit: "attack", fight: "attack",
   throw: "throw", hurl: "throw", chuck: "throw", toss: "throw", lob: "throw",
@@ -401,7 +402,7 @@ export function parse(input: string, suggest = true): ParseResult | null {
   // say keeps the player's original casing and filler words; a name is yours
   // exactly as you capitalize it; the wall gets your words verbatim.
   if (verb === "invite") return { verb, arg: input.trim().slice(head.length).trim() };
-  if (verb === "say") return { verb, arg: rest };
+  if (verb === "say") return head === "talk" || head === "speak" ? { verb, arg: rest, how: "talk" } : head === "ask" ? { verb, arg: rest, how: "ask" } : { verb, arg: rest };
   if (verb === "emote") return { verb, arg: rest }; // your words as you typed them
   if (verb === "shout") return { verb, arg: rest };
   if (verb === "tell") return { verb, arg: rest }; // "<name> <words>" — the words are theirs, verbatim
@@ -535,6 +536,7 @@ export const HELP_TEXT = [
   "",
   "OTHER WANDERERS",
   "  say <words>        (') to the room",
+  "  talk [name]        (ask) to one of the townspeople: a word, and their work",
   "  shout <words>      to the rooms around, and everything with ears",
   "  deal <name>        trade item for item",
   "  emote <words>      the room sees your name, then your words",

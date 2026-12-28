@@ -3206,7 +3206,7 @@ export function gatehouseHeard(text: string): { say: string } | { cmd: Command }
   // Not a verb we know? Then it wasn't meant as one. Say it.
   if (!cmd || "miss" in cmd) return { say: text };
   const v = cmd.verb;
-  if (v === "say") return { say: cmd.arg };
+  if (v === "say") return { say: cmd.how === "ask" ? text : cmd.arg }; // "ask him yourself" is all of it speech
   // There is nobody to follow out of a room with no ways out, so in here
   // "follow me" is a thing a person says.
   if (v === "follow") return { say: text };

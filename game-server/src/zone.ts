@@ -3011,7 +3011,7 @@ export class ZoneDO implements DurableObject {
       case "help": return this.send(session, HELP_TEXT);
       case "look": return verbs.cmdLook(this, session, cmd.arg);
       case "go": return verbs.cmdGo(this, session, cmd.arg, false, this.slow);
-      case "say": return verbs.cmdSay(this, session, cmd.arg);
+      case "say": if (cmd.how && await trades.talk(this, session, cmd.arg, cmd.how)) return; return verbs.cmdSay(this, session, cmd.arg);
       case "shout": return verbs.cmdShout(this, session, cmd.arg);
       case "ring": return verbs.cmdRing(this, session, cmd.arg);
       case "attack": return this.cmdAttack(session, cmd.arg);

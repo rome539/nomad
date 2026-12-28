@@ -136,7 +136,7 @@ const comers = (z: ZoneDO, id: string): Creature[] => [...z.creatures.values()].
 const about = (z: ZoneDO, p: Part): Creature[] => p.rooms.flatMap((r) => z.creaturesInRoom(r)).filter((c) => c.hp > 0 && goodleave.isTownsman(c.templateId));
 const here = (z: ZoneDO, p: Part): Session[] => [...z.sessions.values()].filter((s) => s.hp > 0 && PART_OF.get(s.roomId) === p && z.reachable(s) && !z.outOfWorld(s));
 const hill = (z: ZoneDO, line: string): void => z.roomFeedBands(new Set(["goodleave"]), line, "evt");
-const redraw = (z: ZoneDO, p: Part): void => { for (const r of p.rooms) z.refreshRoomCtx(r); };
+const redraw = (z: ZoneDO, p: Part): void => { for (const r of p.id === "gate" ? [...p.rooms, GATE_OUT] : p.rooms) z.refreshRoomCtx(r); }; // the great gate's cord is its business on both sides
 const lampName = (z: ZoneDO, p: Part): string => (z.world!.rooms.get(p.lamp)?.name ?? "the lamp").replace(/^The /, "the ");
 const NOW = (id: string): string => `lamp:${id}:now`, EVER = (id: string): string => `lamp:${id}`;
 
@@ -386,7 +386,6 @@ function comeHome(z: ZoneDO, p: Part, now: number): void {
 
 // ---- the great gate ----------------------------------------------------------------------------------------
 export const gateOpen = (z: ZoneDO): boolean => { const c = state(z).cord; return !!c?.in && !!c.out; };
-const alderman = (z: ZoneDO): boolean => { for (const c of z.creatures.values()) if (c.templateId === ALDERMAN && c.hp > 0) return true; return false; };
 const side = (room: string): "in" | "out" | undefined => room === GATE_IN ? "in" : room === GATE_OUT ? "out" : undefined;
 /** The way through is not one the world was drawn with: it is there while the cord is cut on both sides. */
 function hangGate(z: ZoneDO): void {
@@ -412,7 +411,9 @@ function cutsGate(z: ZoneDO, s: Session, now: number): void {
   if (h.cord?.[k]) return z.send(s, "There is nothing left of it here to cut.");
   if (z.inCombat(s)) return z.send(s, "Not while something is trying to kill you.");
   if (!z.equippedItem(s, "weapon")) return z.send(s, "You would want something in your hand for that. It is forty turns.");
-  if (alderman(z) || !heldPart(z, "gate")) return z.send(s, "You get through a turn of it, and another. Then you stop to listen. On the other side of the doors somebody is putting on new, about as fast as you are taking off.");
+  if (!heldPart(z, "gate")) return z.send(s, `You get through a turn of it, and another, and stop. ${h.stand.gate
+    ? "The big lamp at the Inner Gate is lit, but it has not burnt long, and they are still coming for it. Whatever you cut now they would only tie again."
+    : `${k === "in" ? "Behind you, up the passage," : "Behind the doors, up the passage,"} the big lamp at the Inner Gate hangs on its chain, dark. As long as it does, whatever you cut they will only come and tie again.`}`);
   if (m.cutting.has(s.pubkey)) return z.send(s, "You are at it already.");
   m.cutting.set(s.pubkey, { at: now + CORD_MS, from: s.roomId });
   s.resting = false;
@@ -423,7 +424,11 @@ function gateBeat(z: ZoneDO, now: number): void {
   const m = mem(z), h = m.h;
   for (const [pk, c] of m.cutting) {
     const s = z.sessions.get(pk), k = side(c.from)!;
-    if (!s || s.hp <= 0 || s.roomId !== c.from || z.inCombat(s) || h.cord?.[k] || !heldPart(z, "gate")) { m.cutting.delete(pk); continue; }
+    if (!s || s.hp <= 0 || s.roomId !== c.from || z.inCombat(s) || h.cord?.[k] || !heldPart(z, "gate")) {
+      m.cutting.delete(pk);
+      if (s && s.hp > 0 && !h.cord?.[k]) z.send(s, "You have left off the cord with it half cut through. It will want starting again.");
+      continue;
+    }
     if (now < c.at) continue;
     m.cutting.delete(pk);
     h.cord = { ...h.cord, [k]: true };
@@ -555,7 +560,7 @@ export function chips(z: ZoneDO, s: Session): string[] {
   const p = PART_OF.get(s.roomId), k = side(s.roomId);
   if ((!k && p?.lamp !== s.roomId) || z.inCombat(s)) return [];
   const h = state(z);
-  if (k && !h.cord?.[k] && z.equippedItem(s, "weapon")) return ["cut the cord"];
+  if (k && !h.cord?.[k] && heldPart(z, "gate") && z.equippedItem(s, "weapon")) return ["cut the cord"]; // only when it can be (2026-12-28)
   if (p?.lamp !== s.roomId || h.stand[p.id]) return [];
   // Suggestions only count available pairs. Consumption still uses fuel()
   // so tallow goes first and the selected inventory rows stay unchanged.

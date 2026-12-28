@@ -10591,7 +10591,7 @@ try {
       item('hardtack', 'hardtack', 0, { edible: 1 }), item('dried-meat', 'dried meat', 0, { edible: 1 }), item('smoked-haunch', 'a smoked haunch', 0, { edible: 1 }), item('salt-fish', 'salt fish', 0, { edible: 1 })]);
     const mob = (id, loot_item, o = {}) => [id, { id, name: 'a ' + id, max_hp: 30, loot_item, ...o }];
     const said = [], heard = [], deleted = [];
-    const z = { said, heard, deleted, isGear: (id) => !!itemTemplates.get(id)?.slot, fenceMats: new Map(), fenceOut: new Map(), glut: new Map(), country: { ran: 0, places: {} }, isTrophy: (id) => ['hook', 'fang', 'horn', 'tail', 'claw'].includes(id), events: new Map(), sessions: new Map(), creatures: new Map(), jobsTaken: new Map(), jobBoards: new Map(), theftsOwed: [], fishStock: new Map(), noted: 0,
+    const z = { said, heard, deleted, litFor: () => true, isGear: (id) => !!itemTemplates.get(id)?.slot, fenceMats: new Map(), fenceOut: new Map(), glut: new Map(), country: { ran: 0, places: {} }, isTrophy: (id) => ['hook', 'fang', 'horn', 'tail', 'claw'].includes(id), events: new Map(), sessions: new Map(), creatures: new Map(), jobsTaken: new Map(), jobBoards: new Map(), theftsOwed: [], fishStock: new Map(), noted: 0,
       world: { rooms, exits, itemTemplates, entryRooms: new Set(), mobSpawns: [{ room_id: 'the-far-bank', template_id: 'hookman' }],
         mobTemplates: new Map([mob('hookman', 'hook'), mob('wolf', 'fang'), mob('ram', 'horn'), mob('fox', 'tail'), mob('bear', 'claw'), mob('the-bridge-holder', '', { name: 'the Bridge-Holder' })]) },
       env: { DB: { prepare: () => ({ bind: (id) => ({ run: async () => { deleted.push(id); } }) }), batch: async () => { deleted.push('batch'); } } },
@@ -11057,6 +11057,32 @@ try {
     assert.deepEqual(tradesT.chips(z, s, dusk), []);
   });
 
+  await checkAsync('talk and ask reach one of the townspeople, who answers and says what work they have; anything else is said to the room (2026-12-28)', async () => {
+    const { z, s } = northWorld(), noon = DAY_CYCLE_MS * 9000 + DAY_CYCLE_MS * 0.25, at = (id) => { s.roomId = unthank.whereIs(z, id, noon); z.said.length = 0; };
+    assert.deepEqual(parse('say the Reeve'), { verb: 'say', arg: 'the Reeve' }); assert.deepEqual(parse('talk to the Reeve'), { verb: 'say', arg: 'to the Reeve', how: 'talk' }); assert.equal(parse('ask reeve').how, 'ask');
+    assert.deepEqual(gatehouseHeard('ask him yourself'), { say: 'ask him yourself' });
+    unthank.tick(z, noon);
+    for (const [id, name, tells] of [['the-reeve', 'to the Reeve about work', /the reeve/i], ['the-skinner', 'skinner', /buying/], ['the-wright', 'the wright?', /wright/i], ['the-bonesetter', '', /bonesetter/i], ['the-old-drover', 'drover', /./]]) {
+      at(id); assert.ok(s.roomId, id + ' is about'); assert.ok(await tradesT.talk(z, s, name, 'talk', noon), id); assert.ok(z.said.length >= (id === 'the-old-drover' ? 1 : 2), id + ' speaks, and says what is wanted'); assert.match(z.said.join('\n'), tells);
+      assert.ok(tradesT.chips(z, s, noon).includes('talk'), id + ' has the button');
+    }
+    at('the-reeve'); assert.ok(await tradesT.talk(z, s, 'reeve', 'ask', noon)); const one = z.said[0]; z.said.length = 0; await tradesT.talk(z, s, 'reeve', 'talk', noon); assert.notEqual(z.said[0], one, 'not the same words twice running');
+    for (const line of ['are you there', 'to me', 'the', 'for a bit', 'skinnerman', 'her', 'eve', 'set', 'rover', 'man']) { z.said.length = 0; assert.equal(await tradesT.talk(z, s, line, 'talk', noon), false, line); assert.equal(z.said.length, 0); }
+    assert.ok(await tradesT.talk(z, s, 'nobody', 'ask', noon)); assert.match(z.said.at(-1), /Nobody here has an answer/);
+    at('the-bonesetter'); await tradesT.talk(z, s, 'bonesetter', 'talk', noon); assert.ok(!/no work to give/.test(z.said.join()) || !/job take/.test(z.said.join()), 'nothing to take, and not told how');
+    // in the dark no button gives them away, and they still answer; one of several's work, and only its buttons; the street keeps quiet for it
+    at('the-reeve'); const seeing = z.litFor; z.litFor = () => false; assert.deepEqual(tradesT.chips(z, s, noon), []); assert.ok(await tradesT.talk(z, s, 'reeve', 'talk', noon)); z.litFor = seeing;
+    const src = (f) => readFileSync(new URL('../src/' + f + '.ts', import.meta.url), 'utf8');
+    assert.match(src('unthank').slice(src('unthank').indexOf('export function answers(')).slice(0, 600), /acts\.broken\(z, s\.roomId, now\)/);
+    { let d = noon; while (!northIsDusk(d)) d += 60_000; d += 600_000; unthank.tick(z, d); s.roomId = 'the-alehouse';
+      const here = unthank.idsAt(z, s.roomId), two = ['the-bonesetter', 'the-alewife', 'the-reeve', 'the-ploughwoman'].filter((x) => here.includes(x)); assert.ok(two.length > 1);
+      z.jobBoards.clear(); for (const id of here) z.jobBoards.set('at:' + id, { v: T_jobs.BOARD_V, done: {}, jobs: two.slice(0, 2).includes(id) ? [{ id: 'j-' + id, by: id, kind: 'gather', region: 'north', target: 'split-wood', n: 1, pay: 'goods', diff: 1 }] : [], next: 9e15, seen: {} });
+      z.said.length = 0; await tradesT.talk(z, s, unthank.nameOf(two[1]), 'talk', d); assert.match(z.said.join('\n'), new RegExp('Work ' + unthank.nameOf(two[1]) + ' wants')); assert.ok(!z.said.join('\n').includes('Work ' + unthank.nameOf(two[0])));
+      const takes = () => tradesT.chips(z, s, d).filter((c) => /job take/.test(c)).length; assert.equal(takes(), 1, 'the one read out, and not the other'); await tradesT.job(z, s, '', d); assert.equal(takes(), 2, 'the whole board read, both'); }
+    s.roomId = 'the-far-bank'; assert.equal(await tradesT.talk(z, s, '', 'talk', noon), false); assert.deepEqual(tradesT.chips(z, s, noon), []);
+    at('the-reeve'); unthank.remember(z, s.pubkey, noon); await tradesT.talk(z, s, 'reeve', 'talk', noon); assert.match(z.said.at(-1), /have not forgotten/); assert.ok(!tradesT.chips(z, s, noon).includes('talk'));
+  });
+
   // THE BRIDGE-HOLDER AND HIS HOOKMEN (2026-12-22, tollmen.ts).
   const tollWorld = () => {
     const mob = (id, name, max_hp, is_boss = 0) => [id, { id, name, max_hp, is_boss, respawn_secs: 1200, level: 3 }];
@@ -11217,12 +11243,17 @@ try {
     assert.ok(lampsT.barred(z)('the-long-room')); w.to(when(true, w.at())); await w.run(10_000); assert.equal(z.creatures.size, i + 7); assert.equal(lampsT.barred(z), null);
     assert.match(lampsT.barLine(z, 'the-east-bar', w.at()), /cord/); assert.match(lampsT.reeveSays(z), /a rope/);
   });
-  await checkAsync('with the Church and the Market lit the Alderman has two nets and nobody to call; he dead and Gate Side lit, the great gate can be cut open from both sides, and is tied again with the lamp out (2026-12-24)', async () => {
+  await checkAsync('with the Church and the Market lit the Alderman has two nets and nobody to call; Gate Side lit, and he alive or dead, the great gate can be cut open from both sides, and is tied again with the lamp out (2026-12-24)', async () => {
     const w = lampWorld(), { z, s } = w; w.hold('church', 'market', 'gate'); assert.ok(lampsT.alone(z)); assert.ok(lampsT.barred(z)(leaveLife.CHAIR));
     s.roomId = leaveLife.CHAIR; const c = w.put('a', 'the-alderman', leaveLife.CHAIR, { hp: 60, target: 'p' }), man = w.put('m', 'door-tier', 'the-rain-butts');
     await w.run(10_000); assert.equal(leave.tiedWays(z, leaveLife.CHAIR).length, 2); for (let k = 0; k < 6; k++) { c.hp -= 2; await w.run(10_000); } assert.ok(!man.town?.called && man.roomId !== leaveLife.CHAIR);
-    s.target = null; s.roomId = 'the-town-gate'; z.weapon = { tmpl: { stun: 0, name: 'a knife' } }; assert.ok(await w.does('cut the cord')); assert.match(w.said.at(-1), /putting on new/);
-    z.creatures.clear(); assert.deepEqual(lampsT.chips(z, s), ['cut the cord']); await w.does('cut rope'); await w.run(50_000); assert.match(w.said.at(-1), /as much again/); assert.ok(!w.ways('the-town-gate').includes('west'));
+    s.target = null; s.roomId = 'the-town-gate'; z.weapon = { tmpl: { stun: 0, name: 'a knife' } }; assert.ok([...z.creatures.values()].some((x) => x.templateId === 'the-alderman' && x.hp > 0), 'he is about, and it is nothing to him (2026-12-28)');
+    const kept = lampsT.state(z).lit.gate; delete lampsT.state(z).lit.gate; // a part only cleared, its lamp not won: no button, and the lamp is what is said
+    for (const [r, line] of [['the-town-gate', /Behind you.* Inner Gate hangs on its chain, dark/], ['the-gate-ramp', /Behind the doors.* Inner Gate hangs on its chain, dark/]]) { s.roomId = r; assert.deepEqual(lampsT.chips(z, s), []); assert.ok(await w.does('cut the cord')); assert.match(w.said.at(-1), line); }
+    lampsT.state(z).stand.gate = { pk: s.pubkey, ms: 0, away: 0, sent: 0 }; assert.deepEqual(lampsT.chips(z, s), []); await w.does('cut the cord'); assert.match(w.said.at(-1), /has not burnt long/); delete lampsT.state(z).stand.gate;
+    lampsT.state(z).lit.gate = kept; s.roomId = 'the-town-gate'; assert.deepEqual(lampsT.chips(z, s), ['cut the cord']);
+    await w.does('cut rope'); await w.run(10_000); s.roomId = 'the-gate-passage'; await w.run(10_000); assert.match(w.said.at(-1), /left off the cord/, 'he is told it stopped'); s.roomId = 'the-town-gate';
+    await w.does('cut rope'); await w.run(50_000); assert.match(w.said.at(-1), /as much again/); assert.ok(!w.ways('the-town-gate').includes('west'));
     s.roomId = 'the-gate-ramp'; await w.does('cut rope'); await w.run(60_000); assert.ok(lampsT.gateOpen(z)); assert.equal(w.ways('the-town-gate'), 'east,west'); assert.equal(w.ways('the-gate-ramp'), 'east,up');
     assert.match(lampsT.roomText(z, 'the-gate-ramp', 'x'), /stand open/); assert.match(lampsT.look(z, 'the-town-gate', 'cord'), /is cut: A/);
     lampsT.state(z).lit.gate.until = z.country.ran; await w.run(10_000); assert.ok(!lampsT.gateOpen(z)); assert.equal(w.ways('the-town-gate'), 'east'); assert.equal(lampsT.roomText(z, 'the-gate-ramp', 'x'), 'x');
@@ -11244,7 +11275,7 @@ try {
   const holdWorld = () => {
     const t = tollWorld(), { z, s } = t, feeds = [], post = 'the-west-abutment';
     for (const c of [...z.creatures.keys()]) z.creatures.delete(c);
-    Object.assign(z, { variantBase: new Map(), rollCarry: () => [], noteCreaturesChanged: () => {}, roomFeedBands: (_b, l) => feeds.push(l), roomFeed: (_r, l) => feeds.push(l), roomSound: () => {}, regionOf: () => 'north', bandOf: () => 'north',
+    Object.assign(z, { variantBase: new Map(), rollCarry: () => [], noteCreaturesChanged: () => {}, noteExitsChanged: () => {}, roomFeedBands: (_b, l) => feeds.push(l), roomFeed: (_r, l) => feeds.push(l), roomSound: () => {}, regionOf: () => 'north', bandOf: () => 'north',
       inCombat: (p) => !!p.target, litFor: () => true, sendStatus: () => {}, packRoom: () => true, defer: () => {}, jobsTaken: new Map(), arrivals: new Map(),
       grantItem: async (p, itemId, o) => z.reserveItem(p, itemId, o), deathsOwed: [], giftsOwed: [], reserveItem: (p, itemId, o) => { const c = { rowId: o?.rowId ?? 'g' + p.items.length, itemId, serial: null, equipped: false, condition: o?.condition ?? 100, acquiredAt: o?.acquiredAt }; p.items.push(c); return c; } });
     z.env.DB = { prepare: () => ({ bind: () => ({ run: async () => ({}) }) }), batch: async () => [] };

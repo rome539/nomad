@@ -19,6 +19,7 @@ import * as unthank from "./unthank";
 import { NEW_IDS } from "./new-folk";
 import * as bridge from "./bridge";
 import * as bridgeHold from "./bridge-hold";
+import * as farmWork from "./farm-work";
 import * as town from "./town";
 
 const ALEWIFE = "the-alewife", SKINNER = "the-skinner", WRIGHT = "the-wright";
@@ -143,6 +144,8 @@ function bar(z: ZoneDO, s: Session, now: number): string | null {
   if (z.inCombat(s)) return "Not while something is trying to kill you.";
   return unthank.shunned(z, s.pubkey, now) ? "Nobody here will deal with you. They have not forgotten yet." : null;
 }
+/** What the wright wants, or what she wants first of one who took the bridge. */
+const wrightLines = (z: ZoneDO, s: Session): string[] => bridgeHold.grudge(z, s.pubkey) ? [`The wright does not put down what she is doing. "Ten bundles of wood, for the town," she says, "is what it costs to be spoken to." (${bridgeHold.grudge(z, s.pubkey)} to give yet: give wood)`] : [bridge.wants(z), town.wants(z)];
 /** `job`, beside one of them. True: it was theirs to answer. */
 export async function job(z: ZoneDO, s: Session, arg: string, now = Date.now()): Promise<boolean> {
   const here = dealers(z, s), none = here.length ? undefined : idle(z, s);
@@ -161,7 +164,7 @@ export async function job(z: ZoneDO, s: Session, arg: string, now = Date.now()):
   if (boards && arg.trim() && !/^(list|here|all)$/i.test(arg.trim())) { z.send(s, await jobs.cmdJob(z, s, arg, true)); unthank.speak(z, here.find((id) => id !== SKINNER && id !== WRIGHT)!, s, now); return true; }
   const lines: string[] = [];
   if (here.includes(SKINNER)) lines.push(...skinLines(z, s, now));
-  if (here.includes(WRIGHT)) lines.push(...(bridgeHold.grudge(z, s.pubkey) ? [`The wright does not put down what she is doing. "Ten bundles of wood, for the town," she says, "is what it costs to be spoken to." (${bridgeHold.grudge(z, s.pubkey)} to give yet: give wood)`] : [bridge.wants(z), town.wants(z)]));
+  if (here.includes(WRIGHT)) lines.push(...wrightLines(z, s));
   if (boards) lines.push(await jobs.cmdJob(z, s, "", true));
   z.send(s, lines.join("\n"));
   unthank.speak(z, here[0], s, now); // ...and the buttons with it
@@ -217,11 +220,35 @@ export async function buys(z: ZoneDO, s: Session, arg: string, now = Date.now())
   z.sendCtx(s);
   return true;
 }
+/** `talk`, `talk reeve`, `ask the smith`: one of them answers there and then, and says what work or trade they have.
+ *  True: that is what was meant. Anything else that is `talk`ed is said to the room, as ever (zone.ts). */
+export async function talk(z: ZoneDO, s: Session, arg: string, how: "talk" | "ask", now = Date.now()): Promise<boolean> {
+  const word = arg.toLowerCase().replace(/[.,!?]/g, "").trim().replace(/^(to|with)\b\s*/, "").replace(/^the\b\s*/, "").replace(/\s*\b(about|for)\b.*$/, "");
+  const id = word || !arg.trim() ? unthank.meant(z, s, word, now) : undefined;
+  if (!id) {
+    if (how === "ask") z.send(s, "Nobody here has an answer for you. ('say <words>' speaks to everybody in the room.)");
+    return how === "ask";
+  }
+  const no = bar(z, s, now);
+  if (no) { z.send(s, no); if (!z.inCombat(s)) unthank.turnAway(z, id, s, now); return true; }
+  const answer = unthank.answers(z, s, id, now);
+  if (farmWork.answersFor(z, s, id, now)) return farmWork.job(z, s, "", now); // they show themselves speaking
+  if (DEALS.has(id)) {
+    if (!town.deals(z, id)) { if (!answer.includes("nothing doing")) z.send(s, town.nothingDoing(id)); } // once is enough
+    else if (id === SKINNER) { const late = await owed(z, s); z.send(s, [...(late ? [late] : []), ...skinLines(z, s, now)].join("\n")); }
+    else if (id === WRIGHT) z.send(s, wrightLines(z, s).join("\n"));
+    else z.send(s, [...(id === ALEWIFE ? ["The alewife takes food for the town. ('give <food>') A cake of tallow is one dinner. ('buy tallow')"] : []), await jobs.cmdJob(z, s, "", true, id)].join("\n"));
+  }
+  unthank.speak(z, id, s, now); // ...and the buttons with it
+  return true;
+}
 /** What to press, beside them. */
 export function chips(z: ZoneDO, s: Session, now = Date.now()): string[] {
-  const here = dealers(z, s);
-  if (!here.length || unthank.shunned(z, s.pubkey, now)) return [];
-  const out = ["job list"];
+  const all = unthank.idsAt(z, s.roomId, now);
+  if (!all.length || !z.litFor(s) || unthank.shunned(z, s.pubkey, now)) return []; // nobody is named in the dark, by a button either
+  const here = all.filter((id) => DEALS.has(id) && town.deals(z, id));
+  if (!here.length) return ["talk"];
+  const out = ["talk", "job list"];
   if (here.some((id) => id !== SKINNER && id !== WRIGHT)) out.push(...jobs.chips(z, s, now));
   if (here.includes(SKINNER)) {
     const b = skins(z, now), fair = fairPaid(z, b, s.pubkey), done = had(b, fair, s.pubkey), all = new Set(trophies(z).all.map((t) => t.id));
