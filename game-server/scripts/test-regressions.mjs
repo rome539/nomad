@@ -3374,7 +3374,7 @@ try {
     }
     for (const part of ['Dawn', 'Morning', 'The middle of the day', 'Afternoon', 'Dusk']) assert.ok(seen.has(part), part + ' never said: ' + [...seen]);
     const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zs, /const day = events\.dayLine\(this, room\.id\);\n\s+if \(day\) lines\.push\(LORE_LINE \+ day\);/, 'in the room, in the lore look');
+    assert.match(zs, /const day = events\.dayLine\(this, room\.id, at\);\n\s+if \(day\) lines\.push\(LORE_LINE \+ day\);/, 'in the room, in the lore look');
   });
   // 2026-11-10: on the mountain under snow, the room's snow line was followed by
   // an hour line of grey cloud only, while the picture had snow falling.
@@ -8806,6 +8806,11 @@ try {
     assert.deepEqual(go({ templateId: 'grey-wolf', hunger: northData.STARVING_AT }), ['the-west-bar', 'the-headland'], 'a starving one may');
     assert.deepEqual(go({ templateId: 'red-hind', home: 'the-barley-side' }), ['the-west-bar', 'the-headland'], 'the only way home is the street');
     assert.deepEqual(go({ templateId: 'red-hind' }, 'the-west-bar'), ['the-first-hedge', 'the-east-bar'], 'one already in finds its way out');
+    // a raiding fox robs packs but is an animal: shut out as a thief, it paced the fields for good (2026-12-28)
+    for (const beast of ['the-raiding-fox', 'the-old-raven', 'the-bone-dropper']) {
+      assert.deepEqual(go({ templateId: beast, home: 'the-barley-side' }), ['the-west-bar', 'the-headland'], beast + ' goes home through the street');
+      assert.deepEqual(go({ templateId: beast }), ['the-headland'], beast + ' stays out of it otherwise');
+    }
   });
 
   await checkAsync('the gaze-hound circles whoever stands steady, comes in on an opening, and loses whoever it cannot see (2026-12-22)', async () => {
@@ -12641,7 +12646,7 @@ try {
     assert.ok(cAt > 0 && cAt < clAt, 'the comet is drawn before the clouds, behind them');
     assert.equal((src.match(/\bdrawComet\(c, (?!x, y, B\))/g) || []).length, 1, 'drawn in one place only');
     // ...and by day too, said under the open day skies that draw it (rome, 2026-11-11)
-    assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /if \(\(daySky === "day" \|\| daySky === "dawn" \|\| daySky === "dusk"\) && cometNight\(\)\) lines\.push\(LORE_LINE \+ NIGHT_COMET\);/);
+    assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /if \(\(asDay \? events\.sunOut\(this, room\.id, at\) : daySky === "day" \|\| daySky === "dawn" \|\| daySky === "dusk"\) && cometNight\(worldDay\(at\)\)\) lines\.push\(LORE_LINE \+ NIGHT_COMET\);/);
     for (const k of ['day', 'dawn', 'dusk']) assert.ok(new RegExp('var ' + k + ' = \\{ far: "' + k + '-far"').test(src), k + ' is a layered sky (no path)');
     assert.match(src, /var fxNight = lay\.stars > 0 && !lay\.path;/);
     // ...and said only under the skies that draw them: night, moon, blood
@@ -19046,7 +19051,7 @@ try {
   });
   check('the red moon is not told through rain, snow or fog, which the picture shows instead (B14, 2026-12-11)', () => {
     const src = readFileSync(join(root, 'events.ts'), 'utf8');
-    assert.match(src, /if \(isBloodMoon\(\) && !weatherNow\(z, roomId\)\) return " " \+ pick\(BLOOD_MOON_LINES\);/, 'the room words');
+    assert.match(src, /if \(!asDay && isBloodMoon\(\) && !weatherNow\(z, roomId\)\) return " " \+ pick\(BLOOD_MOON_LINES\);/, 'the room words');
     assert.match(src, /if \(isNight\(\) && isBloodMoon\(\) && !weatherNow\(z, roomId\)\) \{\n\s+const w = /, 'look sky');
   });
   check('the chill never builds or bites inside the Wayside Shelter or the Withy Hut (B15, 2026-12-11)', () => {
@@ -21860,7 +21865,8 @@ try {
     // these are the numbers whose drawn bodies were measured against each other on the strips
     assert.ok(n('lake-duck') <= 6 && n('buzzard') <= 12, 'the duck is a ptarmigan, the buzzard under the eagle');
     assert.ok(n('wet-pony') >= 35 && n('down-pony') === 25, 'the lake pony is drawn smaller in its cell, so its number is bigger');
-    for (const id of ['rabbit', 'the-tabby', 'the-white-cat']) assert.equal(n(id), 3, id);
+    for (const id of ['the-tabby', 'the-white-cat']) assert.equal(n(id), 3, id);
+    assert.equal(n('rabbit'), n('mountain-hare'), 'the rabbit is the size of the hare (2026-12-28)');
   });
   check('a pose under way outlives the row being drawn again, and one done on the way out is seen (2026-12-24)', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');

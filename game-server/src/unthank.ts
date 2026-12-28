@@ -20,7 +20,7 @@ import type { Creature, Session } from "./zone-types";
 import type { Exit } from "./world";
 import { cap, isNight, isDusk, nameMatches, fullMoonTonight } from "./zone-util";
 import { chance, pick, randInt } from "./rng";
-import { AGGRESSIVE, STARVE_HUNTERS, THIEVES, STARVING_AT, HOLLOW, PRESENCE_ROOM_MS } from "./zone-data";
+import { AGGRESSIVE, BEAST_THIEVES, STARVE_HUNTERS, THIEVES, STARVING_AT, HOLLOW, PRESENCE_ROOM_MS } from "./zone-data";
 import { UNTHANK_ROOMS, HOOKMEN, BRIDGE_HOLDER, BRIDGE_ROOMS, GAZE_HOUNDS, TOLL_POST } from "./north-life";
 import { NORTH_GROUND } from "./north-ground";
 import { townRat } from "./north-rats";
@@ -742,6 +742,16 @@ export function preyShut(z: ZoneDO, c: Creature, room: string): boolean {
   if (UNTHANK_ROOMS.has(room)) return !UNTHANK_ROOMS.has(c.roomId) && !(STARVE_HUNTERS.has(c.templateId) && (c.hunger ?? 0) >= STARVING_AT && !town_.watched(z));
   return z.regionOf(room) === "goodleave" && z.regionOf(c.roomId) !== "goodleave";
 }
+/** THE WAY HOME THROUGH THE STREET (2026-12-28), asked only of an animal walking home from off its
+ *  ground, when no way it was left goes any nearer (ai.ts). There is a way round by the moss, but a
+ *  walk home steers by the shortest (routes.ts): shut out here, it stepped back and forth between
+ *  two fields for good. An errand, a hunt or a fright never opens it. */
+export function homeByStreet<E extends { to_room: string }>(z: ZoneDO, c: Creature, ways: E[], walk: (from: string, to: string) => number): E[] {
+  if (!c.home || UNTHANK_ROOMS.has(c.roomId) || !ways.some((e) => UNTHANK_ROOMS.has(e.to_room))) return [];
+  if (THIEVES.has(c.templateId) && !BEAST_THIEVES.includes(c.templateId)) return []; // no robber comes in
+  const far = walk(c.roomId, c.home);
+  return ways.filter((e) => UNTHANK_ROOMS.has(e.to_room) && !z.world!.entryRooms.has(e.to_room) && walk(e.to_room, c.home!) < far);
+}
 /** The ways a wild thing takes in the north: not up into Goodleave, which is a climb, and
  *  not into Unthank off the fields, unless it is starving or the road home runs through. */
 export function wildWays<E extends { to_room: string }>(z: ZoneDO, c: Creature, ways: E[]): E[] {
@@ -756,7 +766,7 @@ export function wildWays<E extends { to_room: string }>(z: ZoneDO, c: Creature, 
   if (UNTHANK_ROOMS.has(c.roomId) || !ways.some((e) => UNTHANK_ROOMS.has(e.to_room))) return ways;
   if (STARVE_HUNTERS.has(c.templateId) && (c.hunger ?? 0) >= STARVING_AT && !town_.watched(z)) return ways; // a full town has a watch on it
   const here = pieces(z).get(c.roomId), home = c.home ? pieces(z).get(c.home) : undefined;
-  if (home !== undefined && home !== here && !THIEVES.has(c.templateId)) return ways;
+  if (home !== undefined && home !== here && (!THIEVES.has(c.templateId) || BEAST_THIEVES.includes(c.templateId))) return ways; // no robber comes in
   const open = ways.filter((e) => !UNTHANK_ROOMS.has(e.to_room));
   return open.length ? open : ways;
 }

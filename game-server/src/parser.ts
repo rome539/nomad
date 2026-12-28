@@ -39,6 +39,7 @@ export type Verb =
   | "census"
   | "beasts"
   | "skies"
+  | "nightvision"
   | "name"
   | "rest"
   | "eat"
@@ -187,6 +188,7 @@ export const VERB_ALIASES: Record<string, Verb> = {
   census: "census",
   beasts: "beasts",
   skies: "skies",
+  nightvision: "nightvision",
   name: "name", rename: "name", callme: "name",
   rest: "rest", sleep: "rest", sit: "rest", camp: "rest",
   // THE GESTURES. Fixed words, no free text. `sit` is already rest's and

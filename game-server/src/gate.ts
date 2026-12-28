@@ -48,7 +48,7 @@ import * as light from "./light";
 import { parse, type Command } from "./parser";
 import { mapRegionOf, worldGrid, findOnPaper, foundLine } from "./lore";
 import { MAP_QUARTERS } from "./detail";
-import { dropCarried, describePlayer, lookOnPlayer, selfExamine, cmdCensus, cmdBeasts, cmdSkies, cmdInventory, keepingNamed, keepingLooked, emoteLine, harmonicaTune, holdsHarmonica } from "./verbs";
+import { dropCarried, describePlayer, lookOnPlayer, selfExamine, cmdCensus, cmdBeasts, cmdSkies, cmdNightVision, cmdInventory, keepingNamed, keepingLooked, emoteLine, harmonicaTune, holdsHarmonica } from "./verbs";
 
 export async function cmdForge(z: ZoneDO, session: Session, arg: string): Promise<void> {
   const world = z.world!;
@@ -3327,6 +3327,7 @@ export async function handleGatehouse(z: ZoneDO, session: Session, text: string)
   if (v === "census") return cmdCensus(z, session);
   if (v === "beasts") return cmdBeasts(z, session, cmd.arg);
   if (v === "skies") return cmdSkies(z, session);
+  if (v === "nightvision") return cmdNightVision(z, session, cmd.arg);
   if (v === "who") { // who's by the fire, not who's in the dungeon
     const folk = gatehouseFolk(z);
     return z.send(session, folk.length === 1

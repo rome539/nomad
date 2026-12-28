@@ -2789,11 +2789,13 @@ export const GRAVE_FLESH = new Set([...PLACES_DEAD, ...TIERS, BELLMAN, ALDERMAN,
 
 // Behavior families — creatures that DO a thing, not just fight:
 // THIEVES snatch an unsealed item on a hit and run; kill them to get it back.
+// The animals among them, the mountain's rare blood (mig 247): they rob a pack, but they
+// are wild things and walk home like any other (unthank.wildWays).
+export const BEAST_THIEVES = ["the-old-raven", "the-raiding-fox", "the-bone-dropper"];
 export const THIEVES = new Set([
   // the cave's creatures (mig 409, 2026-11-24)
   "digger", "the-overman",
-  // mig 247, the mountain's rare blood: the-old-raven, the-raiding-fox, the-bone-dropper
-  "the-old-raven", "the-raiding-fox", "the-bone-dropper",
+  ...BEAST_THIEVES,
 "cutpurse", "cutthroat", "footpad", "wayman",
   // The strand thief (mig 191) works the wrack line, and does not think of it
   // as stealing, because the sea does not own things either.

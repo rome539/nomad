@@ -17780,10 +17780,10 @@ var MOB_SPRITE = {
   "gaze-hound": 15, "the-pale-courser": 18, "hookman": 29, "the-old-hookman": 27, "the-bridge-holder": 37,
   // Goodleave
   "lodger": 27, "the-landlord": 30, "door-tier": 28, "the-first-tier": 30, "the-bellman": 25, "the-alderman": 36,
-  // the forest
-  "fallow-doe": 14, "white-doe": 15, "red-squirrel": 2, "thornback": 29, "long-hare": 29, "badger": 6, "old-badger": 9, "the-tall-stag": 52, "beater": 28, "master-beater": 30, "netman": 31, "the-huntsman": 35,
-  // the downs
-  "down-pony": 25, "rabbit": 3, "the-chalk-man": 56, "buzzard": 12, "the-grey-dam": 30, "mound-keeper": 29, "black-mound-keeper": 34,
+  // the forest (the squirrel has as much body in it as the rat: rome, 2026-12-28)
+  "fallow-doe": 14, "white-doe": 15, "red-squirrel": 4.7, "thornback": 29, "long-hare": 29, "badger": 6, "old-badger": 9, "the-tall-stag": 52, "beater": 28, "master-beater": 30, "netman": 31, "the-huntsman": 35,
+  // the downs (the rabbit is the hare's size: rome, 2026-12-28)
+  "down-pony": 25, "rabbit": 6, "the-chalk-man": 56, "buzzard": 12, "the-grey-dam": 30, "mound-keeper": 29, "black-mound-keeper": 34,
   // the farms and the lake
   "farm-pig": 13, "reiver": 28, "straw-man": 31, "lake-duck": 6, "slough": 25, "heaper": 37, "under-rower": 34, "wet-pony": 35,
   // the quarry

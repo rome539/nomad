@@ -1098,7 +1098,7 @@ export function roofDark(z: ZoneDO, s: Session, inDen: boolean): string {
   const lit = z.pictureLit(s) > 0 || (!fire && (z.roomLit(roomId) || z.roomHasBearer(roomId, s)));
   return lit ? `${out}, and past the light ${dark}.` : fire ? `${out}, and there is only ${fire} to see by in here.` : `${out}, and ${dark}.`;
 }
-export function skyClause(z: ZoneDO, roomId: string): string {
+export function skyClause(z: ZoneDO, roomId: string, asDay = false): string {
   if (roomId === boilRoom(z)) return " The floor is a river of rats, pouring through.";
   const water = waterHere(z, roomId); // the one water check (12.1)
   if (water.ford) {
@@ -1236,7 +1236,7 @@ export function skyClause(z: ZoneDO, roomId: string): string {
     return " " + pick(ECLIPSE_AFTER_LINES);
   }
   // the moon only when it can be seen, as the ambient and the picture (B14)
-  if (isBloodMoon() && !weatherNow(z, roomId)) return " " + pick(BLOOD_MOON_LINES);
+  if (!asDay && isBloodMoon() && !weatherNow(z, roomId)) return " " + pick(BLOOD_MOON_LINES);
   if (north) return north;
   if (region === "wood") {
     switch (phaseOf(z, "rut")) {

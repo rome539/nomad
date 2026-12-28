@@ -9,6 +9,7 @@ import { BADGERS, CHALK_MAN, CHALK_WAY, DOWN_ROOMS, FOREST_ROOMS, GREY_DAM, KEEP
 import { chance } from "./rng";
 import * as forest from "./forest";
 import * as stag from "./stag";
+export { bolts as stagBolts, boltTold as stagTold } from "./stag";
 import * as huntsman from "./huntsman";
 import * as downs from "./downs";
 import * as farms from "./farms";

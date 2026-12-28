@@ -179,7 +179,7 @@ import { FORGE_STOCK, SMELTS,
   CREATURE_HEAL_PER_MIN, HUNGER_MAX, HUNGRY_AT, WANDER_MIN_MS, WANDER_MAX_MS, 
   FLEE_BELOW, FLEE_CHANCE, COMBAT_NOISE_EVERY_MS, NOISE_HEED_ODDS, DOGPILE_CAP, CROWD_CAP, LINKDEAD_MS, RAIN_NOISE_MASK,
   huntRareBloodsAsBase, ARMOR_SLOTS, BLEED_TICKS, BLEED_STACK_CAP, BLEED_KILL_ODDS, BANDAGE_FRACTION, TRACE_LIFE_MS, TRACE_CAP, CARVE_CAP, ROT_MS, PICKED_CLEAN_MS, LORE_LINE,
-  WEATHER_NIGHT, NIGHT_COMET, SUMMIT_BOSSES, SUN_LINES, HOLLOW, BLOODLESS, GRAVE_FLESH, DROWNED_GOD, GOD_ROUSE_MS, KING_WORDS, THIEVES, RUNNERS, BROODERS, SENTINELS, AGGRESSIVE, HOUND_WAKE_MS, HOUND_HEADS,
+  WEATHER_NIGHT, NIGHT_COMET, DAY_CYCLE_MS, SUMMIT_BOSSES, SUN_LINES, HOLLOW, BLOODLESS, GRAVE_FLESH, DROWNED_GOD, GOD_ROUSE_MS, KING_WORDS, THIEVES, RUNNERS, BROODERS, SENTINELS, AGGRESSIVE, HOUND_WAKE_MS, HOUND_HEADS,
   BLOOD_MOON_EYES_ROOM, BLOOD_MOON_EYES_DARK,
   SNOW_NOISE_MULT,
   RING_KEY, RING_LAST_KEY_ODDS, UNFORCED_KEYS, MOON_DOOR_KEY, TIDE_DOOR_KEY, RIDDLE_DOOR_KEY, MOON_DOOR_OPEN, MOON_DOOR_OPEN_BLOOD, MOON_DOOR_SHUT, TIDE_DOOR_OPEN, TIDE_DOOR_SHUT, TIDE_DOOR_SILT, DOOR_PRIZE_BOXES, STAYS_HOME_BOXES, PRIZE_EMPTY_ODDS, PRIZE_EMPTY_LINES,
@@ -2099,6 +2099,7 @@ export class ZoneDO implements DurableObject {
       session.openedHeavy = displaced.openedHeavy;
       session.staggered = displaced.staggered;
       session.resting = displaced.resting;
+      session.nightVision = displaced.nightVision;
       session.hp = displaced.hp;
       session.roomId = displaced.roomId;
       session.target = displaced.target;
@@ -2311,7 +2312,7 @@ export class ZoneDO implements DurableObject {
     return {
       pubkey: s.pubkey, hp: s.hp, roomId: s.roomId,
       exhaustion: s.exhaustion, healingDue: s.healingDue, target: s.target, pvpTarget: s.pvpTarget,
-      resting: s.resting, away: s.away, linkdeadUntil: s.linkdeadUntil,
+      resting: s.resting, nightVision: s.nightVision, away: s.away, linkdeadUntil: s.linkdeadUntil,
       // A parked WebSocket keeps its browser panels through hibernation. Keep
       // their command state alongside the body so waking does not dismiss them
       // or leave their buttons talking to a forgotten stance. Fresh connections
@@ -3035,6 +3036,7 @@ export class ZoneDO implements DurableObject {
       case "census": return verbs.cmdCensus(this, session);
       case "beasts": return verbs.cmdBeasts(this, session, cmd.arg);
       case "skies": return verbs.cmdSkies(this, session);
+      case "nightvision": return verbs.cmdNightVision(this, session, cmd.arg);
       case "name": return verbs.cmdName(this, session, cmd.arg);
       case "rest": return verbs.cmdRest(this, session);
       case "guard": case "lean": case "crouch": return verbs.cmdPose(this, session, cmd.verb);
@@ -8904,6 +8906,9 @@ export class ZoneDO implements DurableObject {
   public describeRoom(session: Session, full = true, itemized = false): string {
     const world = this.world!;
     const room = world.rooms.get(session.roomId)!;
+    // Irongate's night vision (verbs.cmdNightVision): after dark the text is the day's. What is
+    // dark at noon too, a cave or a gloamed hall, is dark still.
+    const asDay = !!session.nightVision && isNight() && !DARK_ROOMS.has(room.id) && !events.gloamed(this, room.id), night = isNight() && !asDay;
     // Catch-up: the world only announces a phase change ONCE, live, to
     // whoever's in an outdoor room at that exact tick. Walk in after rain's
     // already started and you'd never be told at all — the violet line here
@@ -8922,7 +8927,7 @@ export class ZoneDO implements DurableObject {
     // The lightless deep: without a flame you see nothing here — not the room,
     // not its exits, not what shares it with you. Any flame resolves it all:
     // yours, one on the floor, or one in a companion's hand (litFor).
-    if (!this.litFor(session)) {
+    if (!this.litFor(session) && !asDay) {
       // The one generic line read identically whether you were in the deep's
       // permanent dark or an outdoor courtyard the night-clock just shrouded —
       // no telling the two apart (rome, 2026-07-22: "not really much telling
@@ -9027,10 +9032,10 @@ export class ZoneDO implements DurableObject {
     // THE WEATHER AND THE SKY WEAR THE LORE LOOK (rome, 2026-11-07), as the last
     // hand on storied gear does: LORE_LINE at the head of a line tells the page
     // to draw it so, and the page takes the mark off.
-    const sky = indoors ? "" : events.skyClause(this, room.id);
+    const sky = indoors ? "" : events.skyClause(this, room.id, asDay);
     // ...said once: the hour line below carries the weather in the air, so the
     // clause that says only that weather again is left out (events.saysWeather).
-    const hourSaysWx = !indoors && OUTDOOR_ROOMS.has(room.id) && (isNight() || eclipsePhase() !== "active") ? events.weatherSky(this, room.id) : "";
+    const hourSaysWx = !indoors && OUTDOOR_ROOMS.has(room.id) && (night || eclipsePhase() !== "active") ? events.weatherSky(this, room.id) : "";
     let skyAt = -1;
     if (sky && !events.saysWeather(sky, hourSaysWx)) { lines.push(LORE_LINE + sky.trim()); skyAt = lines.length - 1; }
     // The night-clock itself gets a line too, same legibility rule as
@@ -9040,14 +9045,14 @@ export class ZoneDO implements DurableObject {
     // skyClause already describes a blood moon; do not repeat it here.
     // ...BUT WEATHER IN THE AIR IS WHAT THE NIGHT IS (2026-11-10): snow, fog or
     // rain in the picture, and the words said an open black sky or the moon.
-    const nightWx = !indoors && OUTDOOR_ROOMS.has(room.id) && isNight() ? events.weatherSky(this, room.id) : "";
+    const nightWx = !indoors && OUTDOOR_ROOMS.has(room.id) && night ? events.weatherSky(this, room.id) : "";
     // THE STARS TURNING AND FALLING are the sky as it is, so they are said in
     // this same line wherever the page draws them (2026-11-11).
-    const starSky = !indoors && OUTDOOR_ROOMS.has(room.id) && isNight() ? this.skyFor(room.id) : "";
+    const starSky = !indoors && OUTDOOR_ROOMS.has(room.id) && night ? this.skyFor(room.id) : "";
     const starry = starSky === "night" || starSky === "moon";
     const nightAt = lines.length;
     if (nightWx) lines.push(LORE_LINE + WEATHER_NIGHT[nightWx]);
-    else if (!indoors && OUTDOOR_ROOMS.has(room.id) && isNight() && !isBloodMoon()) {
+    else if (!indoors && OUTDOOR_ROOMS.has(room.id) && night && !isBloodMoon()) {
       // the full moon by its kind, so the words say the moon the sky is drawing
       const [moonIs, groundIs] = MOON_KIND_ROOM[moonKind()] ?? MOON_KIND_ROOM.plain!;
       lines.push(LORE_LINE + (isFullMoon()
@@ -9085,7 +9090,7 @@ export class ZoneDO implements DurableObject {
     if (starry || starSky === "blood") { const ex = events.nightExtras(Date.now(), !starry); if (ex) lines.push(LORE_LINE + ex); }
     const hallFog = events.hallFogLine(this, room.id); // the fog come into the halls (events.hallFogged)
     if (hallFog) lines.push(LORE_LINE + hallFog);
-    const roofDark = events.roofDark(this, session, !!indoors);
+    const roofDark = asDay ? "" : events.roofDark(this, session, !!indoors);
     if (roofDark) lines.push(LORE_LINE + roofDark);
     // ...AND THE WOOD'S WEATHER AT A CAVE MOUTH (2026-12-01), as its picture shows it (skyFor reads the wood outside).
     if (CAVE_MOUTHS.has(room.id)) {
@@ -9093,12 +9098,13 @@ export class ZoneDO implements DurableObject {
       if (mouthWx) lines.push(LORE_LINE + mouthWx);
     }
     // ...AND EVERY OTHER PART OF THE DAY (rome, 2026-11-08), the same look.
-    if (!indoors && OUTDOOR_ROOMS.has(room.id) && !isNight()) {
-      const day = events.dayLine(this, room.id);
+    if (!indoors && OUTDOOR_ROOMS.has(room.id) && !night) {
+      const at = asDay ? Date.now() - DAY_CYCLE_MS / 2 : Date.now(); // by night vision, the same hour of the day just gone
+      const day = events.dayLine(this, room.id, at);
       if (day) lines.push(LORE_LINE + day);
       // THE COMET BY DAY (rome, 2026-11-11), under the open skies that draw it.
       const daySky = this.skyFor(room.id);
-      if ((daySky === "day" || daySky === "dawn" || daySky === "dusk") && cometNight()) lines.push(LORE_LINE + NIGHT_COMET);
+      if ((asDay ? events.sunOut(this, room.id, at) : daySky === "day" || daySky === "dawn" || daySky === "dusk") && cometNight(worldDay(at))) lines.push(LORE_LINE + NIGHT_COMET);
     }
 
     const exits = world.exits.get(room.id) ?? [];
@@ -9175,10 +9181,10 @@ export class ZoneDO implements DurableObject {
       // Or the light is in somebody's hand. Say whose work you're seeing by —
       // in the dark it is the difference between the room being lit and you
       // wondering why you can suddenly see (rome, 2026-08-03).
-      else if (this.isDark(room.id) && !this.carriesLight(session) && !lamps.lit(this, room.id) && this.roomHasBearer(room.id, session)) {
+      else if (!asDay && this.isDark(room.id) && !this.carriesLight(session) && !lamps.lit(this, room.id) && this.roomHasBearer(room.id, session)) {
         lines.push("Somebody else's light holds the dark off this room.");
       }
-      else if (this.isDark(room.id) && !this.carriesLight(session) && cave.lampLights(this, room.id)) {
+      else if (!asDay && this.isDark(room.id) && !this.carriesLight(session) && cave.lampLights(this, room.id)) {
         lines.push("The lamp-man's lamp is open, and its yellow light lies over everything here.");
       }
       if (room.id === cave.RING_ROOM && this.openDoors.has(cave.RING_DOOR)) lines.push("The tenth stone in the middle stands up on its edge, and steps go down under it into the cold.");
@@ -9293,7 +9299,7 @@ export class ZoneDO implements DurableObject {
       // In fog the tell already says "you cannot read it" — so the glance must
       // not then hand over its exact wounds and its haul in the same breath.
       const fogged = events.foggy(this, room.id);
-      const redEyes = isBloodMoon() && HOLLOW.has(creature.templateId) && !notBone.blank(creature.templateId) ? BLOOD_MOON_EYES_ROOM : "";
+      const redEyes = !asDay && isBloodMoon() && HOLLOW.has(creature.templateId) && !notBone.blank(creature.templateId) ? BLOOD_MOON_EYES_ROOM : "";
       lines.push(`${cap(t.name)} is here${fogged ? "" : this.bearsClause(creature)}${tell ? `, ${tell}` : ""}${fogged ? "" : redEyes}.${!fogged && creature.hp < t.max_hp ? ` (${this.condition(creature)})` : ""}`);
     }
     // THE DEAD ON THE GROUND, named (2026-11-10: a look said only that something

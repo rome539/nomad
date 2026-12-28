@@ -17,10 +17,10 @@ const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
   await build({
-    stdin: { contents: "export * as unthank from './unthank'; export {BEAST_ACTS as ACTS} from './town-acts'; export {isNight, isDusk} from './zone-util'; export {INDOOR_ROOMS as INDOORS, SHELTER_ROOMS as SHELTERS, DAY_CYCLE_MS as CYCLE} from './zone-data'; export {materialOf as MAT, repairCost as MEND, materialDamp as DAMP} from './zone-data'; export {PLACES_WATER} from './north-places'; export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as sound from './sound'; export {VANTAGE_ROOMS, SEA_INSTRUMENTS} from './zone-data'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {loadInventory} from './world'; export * as trade from './trade'; export * as inspect from './inspect'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS} from './zone-data';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export * as unthank from './unthank'; export {BEAST_ACTS as ACTS} from './town-acts'; export {isNight, isDusk} from './zone-util'; export {INDOOR_ROOMS as INDOORS, SHELTER_ROOMS as SHELTERS, DAY_CYCLE_MS as CYCLE} from './zone-data'; export {materialOf as MAT, repairCost as MEND, materialDamp as DAMP} from './zone-data'; export {PLACES_WATER} from './north-places'; export {ZoneDO} from './zone'; export * as verbs from './verbs'; export * as chips from './chips'; export * as den from './den'; export * as sound from './sound'; export {VANTAGE_ROOMS, SEA_INSTRUMENTS} from './zone-data'; export * as gate from './gate'; export * as events from './events'; export * as ai from './ai'; export {parse} from './parser'; export {loadInventory} from './world'; export * as trade from './trade'; export * as inspect from './inspect'; export {LURKERS, REFLECTING_ROOMS, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS} from './zone-data'; export {UNTHANK_ROOMS} from './north-life'; export * as stag from './stag'; export {FOREST_ROOMS, FOREST_WATER} from './places-life';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
-  const { ACTS, unthank, isNight, isDusk, INDOORS, SHELTERS, CYCLE, MAT, MEND, DAMP, ZoneDO, trade, inspect, loadInventory, verbs, chips, den, gate, sound, VANTAGE_ROOMS, SEA_INSTRUMENTS, events, ai, parse, LURKERS, REFLECTING_ROOMS, PLACES_WATER, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  const { stag, FOREST_WATER, FOREST_ROOMS, UNTHANK_ROOMS, ACTS, unthank, isNight, isDusk, INDOORS, SHELTERS, CYCLE, MAT, MEND, DAMP, ZoneDO, trade, inspect, loadInventory, verbs, chips, den, gate, sound, VANTAGE_ROOMS, SEA_INSTRUMENTS, events, ai, parse, LURKERS, REFLECTING_ROOMS, PLACES_WATER, FISHING_ROOMS, JOB_PARCEL, SLOT_WORD, TRAIT_DOES, FOOD_KEEPS, OUTDOOR_ROOMS } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
   const statement = (query, args = []) => ({
@@ -45,6 +45,110 @@ try {
   const look = async (s, arg) => { told.length = 0; await verbs.cmdLook(z, s, arg); return told.join('\n'); };
   const room = (s) => { told.length = 0; return z.describeRoom(s, true, true); };
   const world = z.world; let myDen;
+
+  // 0. AN ANIMAL FAR FROM HOME WALKS HOME, past Unthank or through it: there is a long way
+  // round, so the street stayed shut to it, and it paced two fields for good (2026-12-28)
+  {
+    const now = Date.now(), home = 'the-low-pasture', kept = new Map(z.creatures);
+    const walk = async (id, st, hunger) => {
+      const t = world.mobTemplates.get(id), c = { id: 'far', templateId: id, roomId: st, home, hp: t.max_hp, maxHp: t.max_hp, hunger, target: null, nextWanderAt: 0, grudges: [] };
+      z.creatures.clear(); z.creatures.set('far', c); z.byRoomValid = false;
+      let town = 0, n = 0;
+      for (; n < 200 && c.roomId !== home; n++) { c.hunger = hunger; c.huntAt = now + 1e9; await ai.creatureMoves(z, c, now, 'wander', true); if (UNTHANK_ROOMS.has(c.roomId)) town++; }
+      return { at: c.roomId, n, town };
+    };
+    for (const id of ['the-raiding-fox', 'the-old-raven', 'the-bone-dropper', 'hill-fox', 'grey-wolf']) for (const st of ['the-turnip-patch', 'the-first-hedge', 'the-orchard-wall', 'the-first-leg']) for (const hunger of [40, 60]) {
+      const r = await walk(id, st, hunger);
+      assert.equal(r.at, home, `${id} gets home from ${st} at hunger ${hunger}`);
+    }
+    assert.equal((await walk('footpad', 'the-first-hedge', 40)).town, 0, 'a footpad never comes in');
+    // off home on an errand, or running, it stays out of the street
+    for (const id of ['red-hind', 'grey-wolf']) for (const [st, water] of [['the-first-hedge', 'the-headland'], ['the-orchard-wall', 'the-bean-rows'], ['the-churchyard-stile', 'the-turnip-patch']]) for (const mode of ['wander', 'flee']) {
+      const t = world.mobTemplates.get(id), c = { id: 'far', templateId: id, roomId: st, home, hp: t.max_hp, maxHp: t.max_hp, hunger: 10, target: null, nextWanderAt: 0, grudges: [], wateringTo: water };
+      z.creatures.clear(); z.creatures.set('far', c); z.byRoomValid = false;
+      for (let n = 0; n < 8; n++) { c.wateringTo = water; await ai.creatureMoves(z, c, now, mode, true); assert.ok(!UNTHANK_ROOMS.has(c.roomId), `${id} at ${st} (${mode}) keeps out of the town`); }
+    }
+    z.creatures.clear(); for (const [k, v] of kept) z.creatures.set(k, v);
+    z.byRoomValid = false;
+  }
+
+  // 0b. THE TALL STAG'S OWN WAYS (2026-12-28): off every exit and path, never into or out of a
+  // dead end, taken when somebody puts him up or he breaks from a fight, and by him alone
+  {
+    const now = Date.now(), kept = new Map(z.creatures), dead = (r) => world.exits.get(r).filter((e) => FOREST_ROOMS.has(e.to_room)).length < 2;
+    let n = 0, from;
+    for (const r of FOREST_ROOMS) for (const e of stag.ownWays(z, r)) {
+      n++; if (stag.ownWays(z, r).length > 1) from ??= r;
+      assert.ok(FOREST_ROOMS.has(e.to_room) && !dead(r) && !dead(e.to_room), r + ' to ' + e.to_room);
+      assert.ok(!world.exits.get(r).some((x) => x.to_room === e.to_room), 'no exit goes there');
+      assert.ok(z.roomDist(r, e.to_room) >= 5, 'and it is a walk round');
+    }
+    assert.ok(n > 60, 'he has ways enough: ' + n);
+    // driven at a dead end he still ends in it, and what comes out in water shows no way
+    let shut = 0;
+    for (const r of FOREST_ROOMS) {
+      const on = world.exits.get(r).filter((e) => FOREST_ROOMS.has(e.to_room)).map((e) => e.to_room);
+      if (on.length > 1 && on.some((p) => on.every((x) => x === p || dead(x)))) { shut++; assert.equal(stag.ownWays(z, r).length, 0, r + ' lets him out of the trap'); }
+    }
+    assert.ok(shut >= 4, 'there is ground to corner him on: ' + shut);
+    for (const r of FOREST_ROOMS) if (!FOREST_WATER.has(r) && stag.ownWays(z, r).length && stag.ownWays(z, r).every((e) => FOREST_WATER.has(e.to_room))) {
+      stag.bolts(z, { id: 'w', templateId: 'the-tall-stag', roomId: r }, now);
+      const at = me.roomId; me.roomId = r; assert.match(stag.look(z, me, 'sign', now), /into water/, r); me.roomId = at;
+    }
+    const put = (id) => {
+      const t = world.mobTemplates.get(id), c = { id: 'run', templateId: id, roomId: from, home: from, hp: t.max_hp, maxHp: t.max_hp, hunger: 0, target: null, nextWanderAt: 0, grudges: [] };
+      z.creatures.clear(); z.creatures.set('run', c); z.byRoomValid = false; return c;
+    };
+    const own = new Set(stag.ownWays(z, from).map((e) => e.to_room)), was = me.roomId;
+    me.roomId = from; told.length = 0;
+    let c = put('the-tall-stag'); c.target = me.pubkey;
+    await ai.creatureMoves(z, c, now, 'flee', false, false, true);
+    assert.ok(own.has(c.roomId), 'out of a fight he goes his own way');
+    assert.equal(told.filter((l) => /tall stag/.test(l)).length, 1, 'told once: ' + told.join(' / '));
+    assert.match(told.join(' '), /where there is no way through/);
+    assert.match(stag.look(z, me, 'sign', now), /where there is no way through/, 'and a close look at his sign says so');
+    c = put('the-tall-stag'); told.length = 0;
+    stag.tick(z, c, now); stag.tick(z, c, now + 5_000);
+    assert.ok(own.has(c.roomId), 'put up on foot he does the same');
+    c = put('red-hind'); c.target = me.pubkey;
+    await ai.creatureMoves(z, c, now, 'flee', false);
+    assert.ok(!own.has(c.roomId), 'nothing else knows them');
+    me.roomId = was; z.events.delete('stag');
+    z.creatures.clear(); for (const [k, v] of kept) z.creatures.set(k, v);
+    z.byRoomValid = false;
+    console.log('stag: ' + n + ' ways of his own, from ' + [...FOREST_ROOMS].filter((r) => stag.ownWays(z, r).length).length + ' of ' + FOREST_ROOMS.size + ' rooms');
+  }
+
+  // 0c. NIGHT VISION (2026-12-28): one key's alone, and at night the room's text is the day's
+  {
+    const real = Date.now, lit = z.litFor, was = me.roomId, key = me.pubkey;
+    delete z.litFor; // the real dark
+    try {
+      const base = Math.floor(real() / CYCLE) * CYCLE;
+      let noon, dark; // an ordinary day, and a night with no moon, half a cycle on
+      for (let i = 0; i < 200 && !dark; i++) {
+        noon = base + i * CYCLE + CYCLE * 0.15; Date.now = () => noon + CYCLE / 2;
+        me.roomId = 'the-long-ride';
+        if (/pitch black/i.test(room(me))) dark = noon + CYCLE / 2;
+      }
+      assert.ok(dark, 'a night with no moon');
+      told.length = 0; verbs.cmdNightVision(z, me, 'on'); assert.ok(!me.nightVision && told.length === 1, 'nobody else has it');
+      me.pubkey = 'acee4b2c6111c160a8eb3b68da327ea3242b41136cda46d376af762d768db612';
+      for (const id of ['the-long-ride', 'the-first-hedge', 'the-road-beeches']) {
+        me.roomId = id;
+        Date.now = () => noon; const day = room(me);
+        Date.now = () => dark; assert.match(room(me), /pitch black/i, 'off, the night is the night');
+        told.length = 0; verbs.cmdNightVision(z, me, '');
+        assert.ok(me.nightVision && told.length === 2, 'one word turns it on, and shows the room');
+        assert.equal(room(me), day, id + ' reads as it does by day');
+        assert.equal(z.litFor(me), false, 'and it is as dark as ever for everything else');
+        verbs.cmdNightVision(z, me, ''); assert.ok(!me.nightVision); assert.match(room(me), /pitch black/i, 'and off again');
+      }
+      me.roomId = [...world.rooms.keys()].find((r) => z.regionOf(r) === 'cave' && z.isDark(r) && !z.roomLit(r));
+      verbs.cmdNightVision(z, me, 'on'); assert.match(room(me), /pitch dark/i, 'a cave is dark by day too');
+    } finally { Date.now = real; z.litFor = lit; me.roomId = was; me.pubkey = key; me.nightVision = undefined; }
+    assert.equal(parse('nightvision off').arg, 'off');
+  }
 
   // 1. ONE RULE FOR WHO IS SEEN: a crawler gone back into the dark mid-fight is in
   // no list, so the visible one beside it is '1' and a named look reads that one

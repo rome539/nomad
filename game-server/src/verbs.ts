@@ -3139,6 +3139,18 @@ export function cmdSkies(z: ZoneDO, session: Session): void {
   z.send(session, lines.join("\n"));
 }
 
+// NIGHT VISION, for the same one key (2026-12-28), to read the world after dark. The room's text
+// comes out as it does by day (zone.describeRoom) and nothing else changes: not the picture, not
+// what is said in the dark, not what can be seen, fought or picked up. Off, the night reads as it is.
+export function cmdNightVision(z: ZoneDO, session: Session, arg = ""): void {
+  if (session.pubkey !== CENSUS_PUBKEY) return z.send(session, "The night keeps its own dark.");
+  const a = arg.trim().toLowerCase();
+  if (a && a !== "on" && a !== "off") return z.send(session, "nightvision, nightvision on, or nightvision off.");
+  session.nightVision = a ? a === "on" : !session.nightVision;
+  z.send(session, session.nightVision ? "Night vision is on. At night a room's text reads as it does by day." : "Night vision is off. The night reads as it is.");
+  if (isNight() && !z.outOfWorld(session)) z.send(session, z.describeRoom(session, true, true));
+}
+
 // THE CENSUS'S MEMORY (2026-10-21). One reading an hour of every kind's count,
 // the last CENSUS_KEEP of them, so the census can say which way a number is
 // going and not only where it stands. Catch-up takes its readings in memory

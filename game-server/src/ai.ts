@@ -1687,6 +1687,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     if (mode === "flee") exits = tollmen.towardMen(z, creature, exits); // a hookman gives ground toward the others
     exits = goodleave.keepsIn(z, creature, exits); // Goodleave's own never leave it
     exits = wildPlaces.keepsIn(z, creature, exits); // nor do the forest's or the downs', and nothing walks out on the lake
+    const beforeTown = exits; // the street with them, for a walk home (unthank.homeByStreet)
     exits = unthank.wildWays(z, creature, exits); // the north: not up into Goodleave, not into the town off the fields
     exits = ratWays(creature, exits); // the town's own rats, and Goodleave's (north-rats.ts)
     // Every gate is the dungeon's threshold — cold air and the way out. No
@@ -1836,7 +1837,9 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
         // distances, and the only case that actually needs them.
         const far = walk(creature.roomId, anchor);
         const closer = exits.filter((e) => walk(e.to_room, anchor) < far);
+        const street = closer.length || anchor !== creature.home ? [] : unthank.homeByStreet(z, creature, beforeTown, walk);
         if (closer.length) exits = closer;
+        else if (street.length) exits = street;
         // Walled in: every way that closes on home goes through a hideaway or a
         // gate. Cross it in one step rather than turn round forever.
         else {
@@ -1845,7 +1848,9 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
         }
       } else if (d > TERRITORY_RADIUS) {
         const closer = exits.filter((e) => (near.get(e.to_room) ?? Infinity) < d);
+        const street = closer.length || anchor !== creature.home ? [] : unthank.homeByStreet(z, creature, beforeTown, walk);
         if (closer.length) exits = closer;
+        else if (street.length) exits = street;
         else {
           const t = thresholdStep(z, creature, creature.roomId, anchor, allWays);
           if (t) { exits = [{ dir: t.dir, to_room: t.to_room } as typeof exits[number]]; through = t.through; }
@@ -2045,6 +2050,9 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     exits = [...exits, ...ownPaths];
     if (exits.length === 0) return;
 
+    // THE TALL STAG RUNS BY WAYS OF HIS OWN, where nothing can follow (stag.ts).
+    const stagWay = mode === "flee" ? wildPlaces.stagBolts(z, creature, now) : undefined;
+    if (stagWay) exits = [stagWay];
     let exit = exits[randInt(0, exits.length - 1)];
     let investigating = false;
     let deadWay: typeof exits[number] | undefined; // the way to the dead, asked at most once (below)
@@ -2336,7 +2344,8 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       // A GREAT RING OF KEYS is never quiet (keys.ts): it is in every line it walks.
       const ring = !hush && keys.carriesRing(z, creature);
       const jingle = (line: string) => ring ? line.replace(/\.$/, ", keys clinking at its belt.") : line;
-      if (!hush) z.roomFeed(from, jingle(viaPath?.out ?? outLine), undefined, false);
+      if (stagWay) wildPlaces.stagTold(z, from, creature.roomId, exit.dir);
+      if (!hush && !stagWay) z.roomFeed(from, jingle(viaPath?.out ?? outLine), undefined, false);
       const inLine = mode !== "flee" ? (walksAsPeople(tmpl.id) ? "comes in." : "creeps in.")
         : runner ? "skitters in, already looking for the next way out."
         : hurt ? hurt.in_.replace(/ \{dir\}/g, "") : pick(fleeFam.in_).replace("{ground}", groundWord(z.regionOf(creature.roomId), creature.roomId));
@@ -2344,7 +2353,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       // (its load, its hunger or what it is about, its wounds), read by each viewer.
       // ...AND IN THE LOOK'S OWN STYLE (rome, 2026-11-11): the bold of an animal in
       // the room's look ("arrive" in the page), not a faded feed line.
-      if (!hush) z.roomFeed(creature.roomId, viaPath || mode === "flee"
+      if (!hush && !stagWay) z.roomFeed(creature.roomId, viaPath || mode === "flee"
         ? jingle(viaPath?.in_ ?? `${cap(tmpl.name)} ${inLine}`)
         : (s: Session) => arrivalLine(z, creature, tmpl, s.pubkey, jingle), undefined, false, "arrive");
       if (!hush) z.roomSound(
