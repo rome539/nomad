@@ -118,7 +118,7 @@ const code = [
 new Function("ctx", "_scene", "_sky", "_mobs", "_flood", "_veil", "document", code)(
   ctx, sceneEl, skyEl, mobsEl, floodEl, veilEl, { getElementById: (id) => (id === "fogmixm" ? fogMix : null) });
 
-const strip = (v) => (v || "").replace(/^url\(|\?v=\d+\)$/g, "");
+const strip = (v) => (v || "").replace(/^url\(|\?v=\d+[-\dc]*\)$/g, "");
 // A fresh room every time: paintScene remembers, and a test that leaned on the
 // previous call's leftovers would pass for the wrong reason.
 let room = 0;
@@ -829,7 +829,7 @@ t("...and stands its nomads out on the paving", Number(mobsEl.dataset.floorLine)
 // torch plate takes its night plate's; a plate without one keeps the veil.
 ctx.setMasks({ "gully-day": 1, "gully-night": 1 });
 ctx.paint("mountain", "fog", "gully", "fm-day", 0, 0, "", 0, 0, false, 0, 0);
-t("fog by day is laid through the plate's own mask", veilEl.className === "f-day masked" && /^\/room-fog\/gully-day\.webp\?v=\d+$/.test(veilEl.dataset.mask) && /gully-day\.webp/.test(fogCtx.drew[fogCtx.drew.length - 1]), veilEl.className + " " + veilEl.dataset.mask);
+t("fog by day is laid through the plate's own mask", veilEl.className === "f-day masked" && /^\/room-fog\/gully-day\.webp\?v=\d+[-\dc]*$/.test(veilEl.dataset.mask) && /gully-day\.webp/.test(fogCtx.drew[fogCtx.drew.length - 1]), veilEl.className + " " + veilEl.dataset.mask);
 ctx.paint("mountain", "fog", "gully", "fm-torch", 1, 0, "", 0, 0, false, 1, 0);
 t("...a torch at night takes the night plate's mask", veilEl.className === "f-night masked" && /gully-night\.webp/.test(veilEl.dataset.mask) && /gully-night\.webp/.test(fogCtx.drew[fogCtx.drew.length - 1]), veilEl.className + " " + veilEl.dataset.mask);
 ctx.paint("mountain", "fog", "scree", "fm-none", 0, 0, "", 0, 0, false, 0, 0);

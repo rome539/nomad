@@ -5512,11 +5512,11 @@ function rarityClass(r) {
 // tier, nothing else does. The test is a TRUTHY slot, because a row that ships
 // without the field at all (an older frame) must read as "not gear" rather than
 // colour every ration on the shelf, which a not-equal-empty-string test would
-// have done for undefined. The loose rock is slotted and is not gear.
+// have done for undefined. The loose rock wears common, as it says beside its name.
 function gearNameSpan(name, rarity, slot) {
   var s = document.createElement("span");
   s.textContent = name;
-  if (rarity && slot && String(name).indexOf("loose rock") === -1) s.className = rarityClass(rarity);
+  if (rarity && slot) s.className = rarityClass(rarity);
   return s;
 }
 // Paint a line that carries one or more rarity markers, ANYWHERE in it. The
@@ -7982,23 +7982,32 @@ function closeBench() { benchEl.classList.remove("open"); hideModalChat(); }
 // THE RARITY IN WORDS, NOT ONLY IN COLOUR (2026-12-08): gear says its tier beside its
 // name in the pack, the barter and the forge, in both layouts. The typed lists do too.
 function rarityLabel(nm, it) {
-  if (!it.rarity || !it.slot || String(it.name).indexOf("loose rock") !== -1) return;
+  if (!it.rarity || !it.slot) return; // the free rock too: every piece's line reads the same (2026-12-28)
   var r = document.createElement("span"); r.className = "rar"; r.textContent = " [" + it.rarity + "]"; nm.appendChild(r);
+}
+// A TWO-TAP BUTTON ASKS WITHOUT MOVING (2026-12-28): "repair \\u2014 sure?" was wider than "repair",
+// and dropped to the next row from under the finger. It keeps its size and says "sure?".
+function askSure(b, label) {
+  b.style.width = b.getBoundingClientRect().width + "px"; b.style.paddingLeft = b.style.paddingRight = "0";
+  b.textContent = "sure?"; b.setAttribute("aria-label", label + ", sure?"); b.classList.add("arm");
+}
+function unaskSure(b, label) {
+  b.style.width = b.style.paddingLeft = b.style.paddingRight = "";
+  b.textContent = label; b.removeAttribute("aria-label"); b.classList.remove("arm");
 }
 function benchItemNode(it, place) {
   var wrap = document.createElement("div");
   wrap.className = "bitem";
   var nm = document.createElement("div");
   nm.className = "nm";
-  // The item's name wears its rarity colour (gear only - food, keys, trophies
-  // and the free rock stay plain, same law as the floor lines).
+  // The item's name wears its rarity colour (gear only - food, keys and trophies stay plain).
   var nmsp = document.createElement("span");
   nmsp.textContent = it.name;
   // Gear only, and the test is a TRUTHY slot: a row that ships without the
   // field at all (an older frame) must read as "not gear" rather than colour
   // every ration on the shelf, which a not-equal-empty-string test would have
   // done for undefined.
-  if (it.rarity && it.slot && it.name.indexOf("loose rock") === -1) nmsp.className = rarityClass(it.rarity);
+  if (it.rarity && it.slot) nmsp.className = rarityClass(it.rarity);
   // WHAT KIND OF GEAR IT IS (rome, 2026-10-18), inside the name span so the
   // compact rows carry it too (they clone that span). The typed list says the
   // same word (zone-data SLOT_WORD - keep the two in step).
@@ -8077,14 +8086,18 @@ function benchItemNode(it, place) {
   }
   // Two-tap actions: the first arms it, the second does it. The cls arg sets the
   // look ("burn" for the destructive one; "scrap" reads as an ordinary action).
+  var mendSaid = document.createElement("div"); mendSaid.className = "mendcost";
   function armBtn(label, action, cls, single) {
     var b = document.createElement("button");
     b.type = "button"; b.className = cls || "burn"; b.textContent = label;
-    var armed = false, t = null;
+    var armed = false, t = null, price = action === "repair" ? it.mend : "";
     b.addEventListener("click", function () {
       if (!armed) {
-        armed = true; b.textContent = label + " \\u2014 sure?"; b.classList.add("arm");
-        t = setTimeout(function () { armed = false; b.textContent = label; b.classList.remove("arm"); }, 3000);
+        armed = true; askSure(b, label);
+        // What a repair takes is said once it is asked for, on the side the row grows
+        // toward, so the button stays under the finger: the compact reader sits on the floor of its window.
+        if (price) { mendSaid.textContent = "Repair: " + price; if (acts.closest(".mud-reader")) acts.before(mendSaid); else acts.after(mendSaid); }
+        t = setTimeout(function () { armed = false; unaskSure(b, label); if (price) mendSaid.remove(); }, price ? 6000 : 3000);
       } else {
         if (t) clearTimeout(t);
         if (single) benchSend(action, rows[0]); else fire(action);
@@ -8160,8 +8173,6 @@ function benchItemNode(it, place) {
   if (place === "pack" && !it.equipped) armBtn("drop", "drop", "drop", true);
   var risks = document.createElement("div"); risks.className = "risks";
   Array.from(acts.querySelectorAll(".burn, .scrap, .drop")).forEach(function (b) { risks.appendChild(b); });
-  // What a repair takes, in words of its own: the button stays one word.
-  if (it.mend) { var mc = document.createElement("div"); mc.className = "mendcost"; mc.textContent = "Repair: " + it.mend; wrap.appendChild(mc); }
   wrap.appendChild(acts);
   wrap.appendChild(risks);
   return wrap;
@@ -9096,7 +9107,7 @@ function forgeSheetNode(it) {
   }
   var mend = document.createElement("div");
   mend.className = "cost " + (it.mend ? "no" : "ok");
-  mend.textContent = it.mend ? "The mend wants " + it.mend + " at the vice." + (it.part ? " You have enough for part of it: " + it.part + "." : "") : "Sound.";
+  mend.textContent = it.mend ? "The mend wants " + it.mend + " at the vice" + (it.short ? " (" + it.short + ")." : ".") : "Sound.";
   wrap.appendChild(mend);
   // The vice is right there. A piece the bench can read is a piece it can mend,
   // including one sitting in the lockbox or the vault - the server looks in
@@ -9109,8 +9120,8 @@ function forgeSheetNode(it) {
       b.type = "button"; b.textContent = label;
       b.addEventListener("click", function () {
         if (sure) { forgeSend(action, String(it.id)); return; }
-        sure = true; b.textContent = label + " \\u2014 sure?"; b.classList.add("arm");
-        setTimeout(function () { sure = false; b.textContent = label; b.classList.remove("arm"); }, 3000);
+        sure = true; askSure(b, label);
+        setTimeout(function () { sure = false; unaskSure(b, label); }, 3000);
       });
       return b;
     };
@@ -12048,7 +12059,14 @@ var FOG_V  = "59";        // /room-fog/ fog masks by distance (scripts/plate-fog
 var FX_V   = "99";       // /room-fx/  depth maps and the torch index (scripts/plate-fx.py)
 // Keep cached assets outside this redraw. The indexes also list new names.
 // Rooms redrawn since BG_V last moved: only their pictures and maps are fetched again.
-function sceneRevision(s) { return s.indexOf("goodleave-loft-") >= 0 ? "-4" : s.indexOf("goodleave-chair-") >= 0 || /goodleave-(gate|house)-lit-/.test(s) ? "-2" : s.indexOf("unthank-churchyard-") >= 0 || /goodleave-(gate|house|market|church|bell|lock-up|deck|street-lit|street-night-torch)([-.]|$)/.test(s) ? "-1" : ""; }
+function sceneRevision(s) { var r = s.indexOf("goodleave-loft-") >= 0 ? "-4" : s.indexOf("goodleave-chair-") >= 0 || /goodleave-(gate|house)-lit-/.test(s) ? "-2" : s.indexOf("unthank-churchyard-") >= 0 || /goodleave-(gate|house|market|church|bell|lock-up|deck|street-lit|street-night-torch)([-.]|$)/.test(s) ? "-1" : ""; return r + (cleaned(s) ? "c" : ""); }
+// The rooms whose pictures had the sky's pink taken off (2026-12-28), by name without the hour.
+var CLEANED = " alder back-lands bare-rock-frozen barrow black-tarns boulder bridge cairn camp-tail causeway chalk-road common corrie-floor corrie-rim eyot fallen-bridge farmyard ferry ferry-hard fields fold fort-approach fort-drowned fort-overworks fort-wall fort-waste furze gate-sally-port gate-the-bridge-house gate-the-broom-house gate-the-carriage-house gate-the-ferry-house gate-the-first-milestone gate-the-gate-arch gate-the-relay-house gate-the-shelter-crag gate-the-shieling gate-the-slabs gate-the-stell gate-the-timber-stack gate-the-village-smithy gate-the-withy-hut gate-unthank-gatehouse gate-weeper-arch glade glass goodleave-chair goodleave-chair-lit goodleave-deck goodleave-deck-lit goodleave-far-downs goodleave-far-road goodleave-front-gate goodleave-front-gate-open goodleave-wall grey-fells gully heath holding hounds-lair hunting-lodge hunting-oaks hunting-ride lake-island lake-island-frozen lake-landing lake-landing-frozen lake-shore lake-shore-frozen levels marsh-carr mended-bridge quarry quarry-bench quarry-rim road-hedges road-oaks salt-common salt-fields salt-street scree shiel-common shiel-fields shiel-street shore-road slab staithe standing-stones summer-huts sunken the-burned-village the-cart-ruts the-deep-mark the-dens the-frost-heaved-paving the-hall-floor the-heart-of-it the-kept-road the-last-shelter the-lodge-loft the-moon-glade the-ochre-shelf the-pits the-summit towers unthank-churchyard unthank-street unthank-yards valley-road walled-hill waste-fields wet wood wood-bailey wood-birch wood-burnt wood-felling wood-holly wood-osier works ";
+function cleaned(s) {
+  var n = s.slice(s.lastIndexOf("/") + 1).split(".")[0];
+  for (; n; n = n.slice(0, Math.max(0, n.lastIndexOf("-")))) if (CLEANED.indexOf(" " + n + " ") >= 0) return true;
+  return false;
+}
 function mobRevision(id) { return id === "straw-man" || id === "the-alderman" ? "-1" : ""; }
 var BUILD = "__BUILD__";        // stamped at serve time; compared against the world's
 

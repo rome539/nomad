@@ -837,7 +837,7 @@ try {
       assert.match(tmpl(S).description, /wooden board/, 'its words say there is wood in it');
       assert.deepEqual(me.items.map((c) => gate.viceTakes(z, c)), [true, false], 'the bench offers the one and not the other');
       const said = await run(gate.cmdSalvage, 'bronze-faced shield');
-      assert.match(said, /2 bundles of split wood for the pile\. The bronze is beaten too thin to save\./); assert.doesNotMatch(said, /iron/);
+      assert.match(said, /2 split wood for the pile\. The bronze is beaten too thin to save\./); assert.doesNotMatch(said, /iron/);
       assert.deepEqual(db.prepare("SELECT item_id, COUNT(*) n FROM player_items WHERE id <> 't1' GROUP BY item_id").all().map((r) => [r.item_id, r.n]), [['split-wood', 2]]);
       assert.match(await run(gate.cmdSalvage, 'tenor bell'), /can make nothing of the Tenor Bell — it was cast in one piece, in bell bronze/); assert.ok(!gone('t1'), 'and it is still yours');
       assert.match(readFileSync(join(root, 'src', 'gate.ts'), 'utf8'), /salv: gear && viceTakes\(z, c\),/, 'the window goes by the same rule');
@@ -936,7 +936,7 @@ try {
       const stuffs = ['scrap-iron', 'leather-offcuts', 'bone-offcuts', 'split-wood', 'linen-strips'];
       const say = async (arg) => { const w = me.ws; me.ws = ws; const r = await run(gate.cmdRepair, arg); me.ws = w; return r; };
       const button = () => sheet.at(-1).pack.find((r) => r.row === 'c1').mend;
-      const bare = button(), price = bare.replace(' (you have not got it)', ''); assert.ok(bare !== price && !/part/.test(price), 'it says you have bare of it: ' + bare);
+      const bare = button(), price = bare.replace(/ \(you have 0.*\)$/, ''); assert.ok(bare !== price, 'it says you have none of it: ' + bare); assert.match(price, /^\d+ [a-z ]+(, \d+ [a-z ]+)*$/, 'plain numbers: ' + price);
       assert.ok((await say('')).includes(': ' + bare), 'the bare list has the same words: ' + price + ' / ' + told.join(' | '));
       await wipe(); put('c1', C.id, { cond: 40 }); stuffs.forEach((id) => { for (let i = 0; i < 15; i++) put(id + i, id, { in: 'vault' }); }); await load(); await gate.sendBench(z, me);
       assert.equal(button(), price, 'with plenty, the whole price');

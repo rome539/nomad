@@ -3020,6 +3020,15 @@ export const keepingNamed = (arg: string): Keeping | undefined => {
 export const keepingLooked = (arg: string): Keeping | undefined =>
   /(^|\s)(pack|lock ?box|vault|deep keep)$/i.test(arg.trim()) ? keepingNamed(arg) : undefined;
 
+/** THE LINE AFTER 'Which one?' ANSWERS IT (2026-12-28): 'all', 'vault' or a number by itself. By
+ *  the fire it was said out loud. Only the very next line, so later talk is still talk. */
+export function inventoryAnswer(session: Session, text: string): string {
+  const of = session.invAwaits, a = text.trim();
+  session.invAwaits = undefined;
+  if (!of) return text;
+  return keepingNamed(a) || (/^\d$/.test(a) && Number(a) >= 1 && Number(a) <= of) ? `inv ${a}` : text;
+}
+
 export async function cmdInventory(z: ZoneDO, session: Session, arg = ""): Promise<void> {
   let which = keepingNamed(arg);
   if (z.inCombat(session)) {
@@ -3031,13 +3040,14 @@ export async function cmdInventory(z: ZoneDO, session: Session, arg = ""): Promi
   const boarded = worksBar(z, session);
   const atGate = z.world!.entryRooms.has(session.roomId) && !boarded;
   const shelf = den.shelfNamed(z, session); // your den's, or what the cold or the dead keep: the window's last column
-  const offers: [Keeping, string][] = [["all", "Everything"], ["pack", `Your pack (${z.slotsUsed(session.items)}/${z.packCap(session)})`], ["lockbox", "Your lockbox"]];
+  const offers: [Keeping, string][] = [["all", "All"], ["pack", `Your pack (${z.slotsUsed(session.items)}/${z.packCap(session)})`], ["lockbox", "Your lockbox"]];
   if (atGate) offers.push(["vault", "Your vault"]);
   if (shelf) offers.push(["shelf", shelf]);
   if (/^\d+$/.test(arg.trim())) which = offers[Number(arg) - 1]?.[0] ?? which; // the fourth is the vault at a gate and the shelf at home
   if (!which) {
+    session.invAwaits = offers.length;
     session.invAsked = true; session.lookPick = undefined; // a number now means this list, never an older one
-    return z.send(session, ["Which one?", ...offers.map(([, name], i) => `  ${i + 1}. ${name}`), "('inv 2' or 'inv pack' opens the pack.)"].join("\n"));
+    return z.send(session, ["Which one?", ...offers.map(([, name], i) => `  ${i + 1}. ${name}`), "('2' or 'pack' opens the pack.)"].join("\n"));
   }
   if (which === "shelf" && !shelf) return z.send(session, "There is no shelf of yours here.");
   if (which === "vault" && !atGate) return z.send(session, boarded ?? "The vault's riveted door is set deep in the gatehouse. It is not here.");

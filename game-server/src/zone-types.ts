@@ -52,6 +52,7 @@ export interface Session {
   bountying?: boolean; // which away it is: true = the keeper's bounty board (modal or typed)
   lookPick?: import("./inspect").LookPick; // the things the last look could have meant, for 'look 2'
   nightVision?: boolean; // the one key's own: at night the room's text reads as it does by day (verbs.cmdNightVision)
+  invAwaits?: number; // inv has just asked 'Which one?' of this many: the very next line may answer it bare
   invAsked?: boolean; // the last 'Which one?' was inv's, so 'look 2' is the second of those
   sorting?: boolean; // which away it is: true = a typed 'inventory' keeping-sort
   stepText?: boolean; // stepped out via a TYPED barter/forge/inventory (text, no modal)

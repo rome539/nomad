@@ -483,7 +483,7 @@ try{
    },ground,sky,torch);
    await page.waitForFunction(path=>demo.painted()===path,{timeout:5000},expected);
    const image=await page.$eval('#scene',el=>el.style.backgroundImage);
-   assert.ok(image.includes(expected+'?v='+bgStamp+(ground==='unthank-churchyard'?'-1':'')+'"'),image);
+   assert.ok(image.includes(expected+'?v='+bgStamp+(ground==='unthank-churchyard'?'-1c':'c')+'"'),image);
    if(process.env.TOWN_SCREENSHOTS && ground==='unthank-churchyard'){
     await new Promise(resolve=>setTimeout(resolve,700));
     await page.screenshot({path:path.join(process.env.TOWN_SCREENSHOTS,path.basename(expected,'.webp')+'.png')});

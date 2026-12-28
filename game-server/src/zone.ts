@@ -2881,6 +2881,7 @@ export class ZoneDO implements DurableObject {
     // in the gatehouse, at the counter and out on the ground.
     if (await aliases.handle(this, session, frame.text)) return slowlog.route(this.slow, "alias");
     frame.text = aliases.expand(session, frame.text);
+    frame.text = verbs.inventoryAnswer(session, frame.text); // 'all', to inv's own question
 
     // IN THE GATEHOUSE (away, at a gate): the sanctuary is a ROOM now, not a
     // switch. The dungeon can't reach you and you can still be heard — known

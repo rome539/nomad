@@ -994,10 +994,8 @@ export function forgeCost(itemId: string, iron: number): { iron: number; stuff: 
 export const STUFF_WORD: Record<string, string> = {
   [SCRAP_ID]: "scrap", [LEATHER_ID]: "leather", [BONE_BITS_ID]: "bone and horn", [WOOD_ID]: "split wood", [LINEN_ID]: "linen strips",
 };
-// "a handful of scrap iron" x3 -> "3 handfuls of scrap iron".
-export function stuffCount(name: string, n: number): string {
-  return n === 1 ? name : name.replace(/^an? (\w+) of /, (_m, w: string) => `${n} ${w}s of `);
-}
+// The same, where a price is read out: "3 scrap iron, 1 linen".
+export const PRICE_WORD: Record<string, string> = { ...STUFF_WORD, [SCRAP_ID]: "scrap iron", [LINEN_ID]: "linen", [IRON_ID]: "forge iron" };
 // The gate keeper deals in kind: barter value ≥ this and his manner changes.
 // What clears the bar is never written down anywhere a player can read.
 export const RICH_TENDER = 15;

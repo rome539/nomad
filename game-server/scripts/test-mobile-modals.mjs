@@ -360,17 +360,19 @@ try {
   await page.evaluate(()=>{modalLayout='classic';syncModalLayout();renderForge(modalStates.forge)});
   assert.match(await page.$eval('#fread .bitem .nm',e=>e.textContent),/a chitin harness · armor/,'and classic');
   await page.setViewport({width:1280,height:800});await page.evaluate(()=>closeForge());
-  // what a repair takes is a line of its own, and the button stays one word (2026-12-28)
+  // what a repair takes is said only once repair is pressed, clear of the buttons, which stay one word (2026-12-28)
   for(const layout of ['compact','classic'])for(const width of [390,1280]){
     await page.setViewport({width,height:800});
     const r=await page.evaluate(({b,layout})=>{closeForge();closeTrade();closeBench();modalLayout=layout;syncModalLayout();
-      renderBench({...b,atGate:true,inGatehouse:true,loadouts:[],pack:[{...b.pack[0],rows:['m'],row:'m',mend:'12 handfuls of scrap iron (enough for part of it: 10 handfuls of scrap iron)'}]});
+      renderBench({...b,atGate:true,inGatehouse:true,loadouts:[],pack:[{...b.pack[0],rows:['m'],row:'m',mend:'12 bone and horn, 3 scrap iron (you have 10 bone and horn, 0 scrap iron)'}]});
       if(layout==='compact')document.querySelector('#bpack .mud-row').click();
-      const root=document.querySelector(layout==='compact'?'#bench .mud-reader':'#bpack .bitem'),line=root.querySelector('.mendcost'),btns=[...root.querySelectorAll('.acts button')],rep=btns.find(x=>x.textContent==='repair');
-      const l=line.getBoundingClientRect(),before=rep.getBoundingClientRect().width;rep.click();const box=root.getBoundingClientRect();
-      return {text:line.textContent,armed:rep.textContent,wide:rep.getBoundingClientRect().width,before,inside:l.left>=box.left-1&&l.right<=box.right+1&&btns.every(x=>x.getBoundingClientRect().right<=box.right+1),clear:btns.every(x=>x.getBoundingClientRect().top>=l.bottom-1)}},{b:bench,layout});
-    assert.match(r.text,/^Repair: 12 handfuls/);assert.equal(r.armed,'repair \u2014 sure?');assert.ok(r.inside&&r.clear&&r.wide<170,layout+' '+width+' '+JSON.stringify(r));
+      const root=document.querySelector(layout==='compact'?'#bench .mud-reader':'#bpack .bitem'),quiet=!/Repair:/.test(root.textContent),btns=[...root.querySelectorAll('.acts button')],rep=btns.find(x=>x.textContent==='repair');
+      const from=rep.getBoundingClientRect(),before=from.width;rep.click();const line=root.querySelector('.mendcost'),l=line.getBoundingClientRect(),still=Math.abs(rep.getBoundingClientRect().top-from.top)<from.height/2,box=root.getBoundingClientRect();
+      return {quiet,still,text:line.textContent,armed:rep.textContent,wide:rep.getBoundingClientRect().width,before,inside:l.left>=box.left-1&&l.right<=box.right+1&&btns.every(x=>x.getBoundingClientRect().right<=box.right+1),clear:btns.every(x=>layout==='compact'?x.getBoundingClientRect().top>=l.bottom-1:x.getBoundingClientRect().bottom<=l.top+1)}},{b:bench,layout});
+    assert.match(r.text,/^Repair: 12 bone/);assert.equal(r.armed,'sure?');assert.ok(r.quiet&&r.still&&r.wide===r.before&&r.inside&&r.clear&&r.wide<170,layout+' '+width+' '+JSON.stringify(r));
     if(process.env.SHOT)await page.screenshot({path:process.env.SHOT+layout+width+'.png'});
+    if(layout==='classic'&&width===390)assert.match(await page.evaluate(()=>benchItemNode({row:'r',name:'a loose rock',slot:'weapon',rarity:'common',cond:20,condWord:'battered'},'pack').querySelector('.nm').textContent),/^a loose rock · weapon \[common\] \u2014 battered$/,'the free rock reads like every other piece');
+    if(width===390){await new Promise(r=>setTimeout(r,6200));assert.equal(await page.evaluate(()=>/Repair:/.test(document.querySelector('#bench').textContent)),false,'and it goes again when not confirmed, '+layout);}
   }
   await page.evaluate(()=>closeBench());
   // the kind, the rarity in words and the seal, in all three windows and both layouts
@@ -412,11 +414,11 @@ try {
       // the forge offers a spare beside the mend: two taps, and it names the piece (2026-12-26)
       await page.evaluate(()=>{fopen='41';renderForge({scrap:9,recipes:[],read:[{id:41,name:'a marrow crown',where:'pack',rarity:'epic',cond:'battered',mend:'3 iron',mendable:true,spare:'spare (failing, mint #12)'}]});sent=[]});
       if(at)await page.evaluate(()=>{listViews.forge.selected='fread';refreshListView('forge');document.querySelector('#fread .mud-row').click()});
-      const tapSpare=()=>page.evaluate(s=>{const b=[...document.querySelectorAll(s+' button')].filter(x=>x.textContent.startsWith('use spare'));if(b.length!==1)throw Error('spare buttons: '+b.length);b[0].click();return {sent:sent.slice(),wide:b[0].getBoundingClientRect().right-innerWidth}},at?'#forge .mud-reader':'#fread');
+      const tapSpare=()=>page.evaluate(s=>{const b=[...document.querySelectorAll(s+' button')].filter(x=>(x.ariaLabel||x.textContent).startsWith('use spare'));if(b.length!==1)throw Error('spare buttons: '+b.length);b[0].click();return {sent:sent.slice(),wide:b[0].getBoundingClientRect().right-innerWidth}},at?'#forge .mud-reader':'#fread');
       const first=await tapSpare();assert.equal(first.sent.length,0,'one tap only asks, '+layout);assert(first.wide<=0,'and it fits, '+layout);
       const f2=(await tapSpare()).sent.at(-1);assert.deepEqual([f2.action,String(f2.row)],['spare','41'],'the second tap uses it, '+layout);
       // ...and the mend asks the same way
-      const tapMend=()=>page.evaluate(s=>{sent=[];const b=[...document.querySelectorAll(s+' button')].find(x=>x.textContent.startsWith('mend'));b.disabled=false;b.click();return {n:sent.length,says:b.textContent,last:sent.at(-1)}},at?'#forge .mud-reader':'#fread');
+      const tapMend=()=>page.evaluate(s=>{sent=[];const b=[...document.querySelectorAll(s+' button')].find(x=>(x.ariaLabel||x.textContent).startsWith('mend'));b.disabled=false;b.click();return {n:sent.length,says:b.textContent,last:sent.at(-1)}},at?'#forge .mud-reader':'#fread');
       const m1=await tapMend();assert.equal(m1.n,0,'one tap does not mend, '+layout);assert.match(m1.says,/sure\?/);assert.equal((await tapMend()).last.action,'mend','the second does, '+layout);
     }
     await page.evaluate(()=>closeForge());
