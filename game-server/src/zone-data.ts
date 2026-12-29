@@ -11770,16 +11770,16 @@ export const JOB_WANTS: JobWants[] = [
   // ...and the five who came after (2026-12-23, new-folk.ts). What each wants is what they work with.
   { id: "the-smith", name: "the smith", regions: ["north"], town: { he: "he", him: "him", his: "his" }, bands: [[1, 3]], kinds: { gather: 1 }, pays: TOWN_GOODS, board: 1,
     asks: [
-      { item: "scrap-iron", n: 3, say: "three handfuls of scrap iron", diff: 2, pays: [["torch", 3], ["dried-meat", 2]] },
-      { item: "split-wood", n: 3, say: "three bundles of split wood", diff: 1, pays: [["torch", 3], ["hardtack", 2]] },
-      { item: "ironstone", n: 4, say: "four lumps of ironstone", diff: 3, pays: [["torch", 3], ["smoked-haunch", 3]] },
+      { item: "scrap-iron", n: 5, say: "five handfuls of scrap iron", diff: 2, pays: [["iron", 1], ["dried-meat", 2]] },
+      { item: "split-wood", n: 3, say: "three bundles of split wood", diff: 1, pays: [["iron", 1], ["torch", 2]] },
+      { item: "ironstone", n: 4, say: "four lumps of ironstone", diff: 3, pays: [["iron", 2], ["smoked-haunch", 2]] },
     ] },
   { id: "the-baker", name: "the baker", regions: ["north"], town: { he: "she", him: "her", his: "her" }, bands: [[1, 3]], kinds: { gather: 1 }, pays: TOWN_GOODS, board: 1,
     asks: [
-      { item: "field-beans", n: 2, say: "two handfuls of field beans", diff: 1, pays: [["hardtack", 4]] },
-      { item: "hazelnuts", n: 3, say: "three handfuls of hazelnuts", diff: 1, pays: [["hardtack", 5]] },
-      { item: "blackberries", n: 3, say: "three handfuls of blackberries", diff: 1, pays: [["hardtack", 5]] },
-      { item: "windfall-apples", n: 2, say: "two lots of windfall apples", diff: 1, pays: [["dried-meat", 3]] },
+      { item: "field-beans", n: 2, say: "two handfuls of field beans", diff: 1, pays: [["bloodroot-poultice", 1], ["linen-dressing", 2]] },
+      { item: "hazelnuts", n: 3, say: "three handfuls of hazelnuts", diff: 1, pays: [["iron", 1], ["dried-meat", 1]] },
+      { item: "blackberries", n: 3, say: "three handfuls of blackberries", diff: 1, pays: [["bloodroot-poultice", 1], ["linen-dressing", 2], ["dried-meat", 1]] },
+      { item: "windfall-apples", n: 2, say: "two lots of windfall apples", diff: 1, pays: [["iron", 1], ["hardtack", 2]] },
     ] },
   { id: "the-lamplighter", name: "the lamplighter", regions: ["north"], town: { he: "he", him: "him", his: "his" }, bands: [[1, 3]], kinds: { gather: 1 }, pays: TOWN_GOODS, board: 1,
     asks: [
@@ -11788,14 +11788,14 @@ export const JOB_WANTS: JobWants[] = [
   // ...and the two who come when the town has grown (town.ts)
   { id: "the-tanner", name: "the tanner", regions: ["north"], town: { he: "she", him: "her", his: "her" }, bands: [[1, 3]], kinds: { gather: 1 }, pays: TOWN_GOODS, board: 1,
     asks: [
-      { item: "hare-pelt", n: 2, say: "two hares' pelts", diff: 1, pays: [["leather-offcuts", 3], ["hardtack", 1]] },
-      { item: "roe-hide", n: 1, say: "a roe hide", diff: 2, pays: [["leather-offcuts", 3], ["dried-meat", 1]] },
-      { item: "fallow-hide", n: 1, say: "a fallow hide", diff: 2, pays: [["leather-offcuts", 3], ["dried-meat", 1]] },
-      { item: "hind-hide", n: 1, say: "a red hind's hide", diff: 2, pays: [["leather-offcuts", 4], ["dried-meat", 1]] },
+      { item: "hare-pelt", n: 2, say: "two hares' pelts", diff: 1, pays: [["wolf-pelt", 1], ["dried-meat", 2]] },
+      { item: "roe-hide", n: 1, say: "a roe hide", diff: 2, pays: [["wolf-pelt", 1], ["dried-meat", 1]] },
+      { item: "fallow-hide", n: 1, say: "a fallow hide", diff: 2, pays: [["wolf-pelt", 1], ["salt-fish", 1]] },
+      { item: "hind-hide", n: 1, say: "a red hind's hide", diff: 2, pays: [["pale-pelt", 1], ["dried-meat", 1]] },
     ] },
   { id: "the-carter", name: "the carter", regions: ["north"], town: { he: "he", him: "him", his: "his" }, bands: [[1, 3]], kinds: { gather: 2, witness: 1 }, pays: { ...TOWN_GOODS, witness: "kit" }, board: 1,
     asks: [
-      { item: "hempen-cord", n: 1, say: "a length of hempen cord", diff: 2, pays: [["smoked-haunch", 3]] },
+      { item: "hempen-cord", n: 1, say: "a length of hempen cord", diff: 2, pays: [["strongbox-key", 1], ["dried-meat", 1]] },
       { item: "split-wood", n: 3, say: "three bundles of split wood", diff: 1, pays: [["torch", 3], ["hardtack", 2]] },
       { item: "leather-offcuts", n: 3, say: "three handfuls of leather offcuts", diff: 1, pays: [["dried-meat", 3]] },
     ] },
@@ -11803,7 +11803,7 @@ export const JOB_WANTS: JobWants[] = [
     asks: [
       { item: "lake-char", n: 2, say: "two lake char", diff: 2, pays: [["salt-fish", 4]] },
       { item: "split-wood", n: 2, say: "two bundles of split wood", diff: 1, pays: [["torch", 2], ["hardtack", 2]] },
-      { item: "hempen-cord", n: 1, say: "a length of hempen cord", diff: 2, pays: [["smoked-haunch", 3]] },
+      { item: "hempen-cord", n: 1, say: "a length of hempen cord", diff: 2, pays: [["strongbox-key", 1], ["salt-fish", 1]] },
     ] },
   { id: "the-islander", name: "the islander", regions: ["north"], town: { he: "he", him: "him", his: "his" }, bands: [[1, 3]], kinds: { gather: 1 }, pays: TOWN_GOODS, board: 1,
     asks: [
@@ -11824,9 +11824,9 @@ export const JOB_WANTS: JobWants[] = [
     ] },
   { id: "the-ploughwoman", name: "the ploughwoman", regions: ["north"], town: { he: "she", him: "her", his: "her" }, bands: [[1, 3]], kinds: { gather: 1 }, pays: TOWN_GOODS, board: 1,
     asks: [
-      { item: "leather-offcuts", n: 3, say: "three handfuls of leather offcuts", diff: 1, pays: [["hardtack", 4]] },
-      { item: "scrap-iron", n: 2, say: "two handfuls of scrap iron", diff: 2, pays: [["dried-meat", 3], ["hardtack", 1]] },
-      { item: "blackberries", n: 2, say: "two handfuls of blackberries", diff: 1, pays: [["hardtack", 4]] },
+      { item: "leather-offcuts", n: 3, say: "three handfuls of leather offcuts", diff: 1, pays: [["iron", 1], ["dried-meat", 1]] },
+      { item: "scrap-iron", n: 5, say: "five handfuls of scrap iron", diff: 2, pays: [["iron", 1], ["dried-meat", 2]] },
+      { item: "blackberries", n: 2, say: "two handfuls of blackberries", diff: 1, pays: [["bloodroot-poultice", 1], ["linen-dressing", 2]] },
     ] },
 ];
 /** THE SKINNER BUYS TROPHIES (2026-12-22, trades.ts): any trophy in the game, so many
@@ -11906,6 +11906,13 @@ export const JOB_KIT_PAY: [string, number][][] = [
   [["torch", 2], ["linen-dressing", 2], ["hardtack", 2]],
   [["torch", 3], ["linen-dressing", 2], ["bloodroot-poultice", 1], ["dried-meat", 2]],
   [["torch", 4], ["linen-dressing", 3], ["bloodroot-poultice", 1], ["smoked-haunch", 3]],
+];
+/** ...and what the reeve gives, by difficulty 1-3, one or the other of the two (2026-12-29: torches and dinners were
+ *  what everybody in the town paid in, and nobody goes out of their way for a dinner). */
+export const REEVE_KIT_PAY: [string, number][][][] = [
+  [[["iron", 1], ["linen-dressing", 2], ["dried-meat", 2]], [["wolf-pelt", 1], ["linen-dressing", 2], ["dried-meat", 2]]],
+  [[["iron", 2], ["bloodroot-poultice", 1], ["dried-meat", 2]], [["boar-tusk", 2], ["bloodroot-poultice", 1], ["smoked-haunch", 2]]],
+  [[["iron", 3], ["bloodroot-poultice", 1], ["smoked-haunch", 2]], [["wardens-key", 1], ["bloodroot-poultice", 1], ["smoked-haunch", 2]]],
 ];
 /** WHAT IS IN THE BUNDLE, by difficulty 1-5: one of these is your share once the
  *  keeper has cut it open. Never gear: the world has gear enough (rome, 2026-12-06).

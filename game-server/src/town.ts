@@ -309,14 +309,56 @@ export function brought(z: ZoneDO, j: Job, s: Session, good = j.n ?? 1): boolean
   if (k || good) gave(z, s, k ?? "food");
   return true;
 }
+/** There is a house waiting on iron. */
+const wantsIron = (z: ZoneDO): boolean => { const to = stepOf(z) + 1; return to <= FULL && has(z, "iron") < needs(to, "iron"); };
 /** What the reeve would have brought, just now: whatever the town is nearest to being without. */
 export function asks(z: ZoneDO): (JobAsk & { why: string })[] {
   const step = stepOf(z), to = Math.min(FULL, step + 1), builds = step < FULL, out: (JobAsk & { why: string })[] = [];
-  if (has(z, "wood") < needs(to, "wood")) out.push({ item: WOOD_ID, n: 4, say: "four bundles of split wood", diff: 2, pays: [["smoked-haunch", 3]], why: builds && daysOf(z, "wood") >= 4 ? "There is a house pegged out with string, and not the timber to put it up." : "There is not timber enough in the yard to see the town through." });
-  if (builds && has(z, "iron") < needs(to, "iron")) out.push({ item: IRON_ID, n: 2, say: "two bars of forge iron", diff: 2, pays: [["salt-fish", 3], ["torch", 2]], why: "There is a house wants straps, and none to put on it." });
-  if (builds && has(z, "stone") < needs(to, "stone")) out.push({ item: CUT_STONE_ID, n: 2, say: "two blocks of cut stone", diff: 3, pays: [["smoked-haunch", 5]], why: "There is a house wants a doorstep, and something under it." });
+  if (has(z, "wood") < needs(to, "wood")) out.push({ item: WOOD_ID, n: 4, say: "four bundles of split wood", diff: 2, pays: [["iron", 1], ["smoked-haunch", 2]], why: builds && daysOf(z, "wood") >= 4 ? "There is a house pegged out with string, and not the timber to put it up." : "There is not timber enough in the yard to see the town through." });
+  if (wantsIron(z)) out.push({ item: IRON_ID, n: 2, say: "two bars of forge iron", diff: 2, pays: [["wardens-key", 1], ["bloodroot-poultice", 1], ["smoked-haunch", 2]], why: "There is a house wants straps, and none to put on it." });
+  if (builds && has(z, "stone") < needs(to, "stone")) out.push({ item: CUT_STONE_ID, n: 2, say: "two blocks of cut stone", diff: 3, pays: [["iron", 2], ["smoked-haunch", 3]], why: "There is a house wants a doorstep, and something under it." });
   return out;
 }
+
+// ---- what it can pay ----------------------------------------------------------------------------------------
+export type Fare = "hungry" | "cold" | "lean" | "good";
+const DINNERS = new Set(["hardtack", "dried-meat", "smoked-haunch", "salt-fish"]), SMALL = new Set(["linen-dressing", "torch"]);
+/** What a town job pays, by how the town is off (2026-12-29). Short of anything: what it is really for, and no dinner
+ *  with it. Doing well: a dinner more, then one more of the thing itself, and at the full a torch or a dressing. A key
+ *  is one key however well they do, and it is another dinner that goes with it. Shut up, it is as it always was.
+ *  And the reeve hands out no iron with a house waiting on it: it is pelts till there is enough. */
+export function pays(z: ZoneDO, base: [string, number][], by = ""): { goods: [string, number][]; fare?: Fare } {
+  const step = stepOf(z), none = by === "the-reeve" && step !== SHUT && wantsIron(z), goods = base.map(([id, n]): [string, number] => [none && id === IRON_ID ? "wolf-pelt" : id, n]);
+  if (step === SHUT || !goods.length) return { goods };
+  const more = (id: string): void => { const at = goods.find(([x]) => x === id); if (at) at[1]++; else goods.push([id, 1]); };
+  const fare: Fare | undefined = daysOf(z, "food") < 1 ? "hungry" : daysOf(z, "wood") < 1 ? "cold" : faring(z).short ? "lean" : undefined;
+  if (fare) {
+    if (!DINNERS.has(goods[0]![0])) return { goods: goods.filter(([id]) => !DINNERS.has(id)), fare };
+    goods[0]![1] = Math.max(1, goods[0]![1] - 1); // a dinner is what it pays, so it is one the less
+    return { goods, fare };
+  }
+  if (step < FILLING) return { goods };
+  const dinner = goods.find(([id]) => DINNERS.has(id))?.[0] ?? "dried-meat";
+  more(dinner);
+  if (step >= BUSY) {
+    const thing = goods.some(([id]) => id.endsWith("-key")) ? undefined : goods.find(([id]) => !DINNERS.has(id) && !SMALL.has(id))?.[0] ?? goods[0]![0];
+    more(thing ?? dinner);
+  }
+  if (step >= FULL) more(goods.some(([id]) => id === "torch") ? "torch" : "linen-dressing");
+  return { goods, fare: "good" };
+}
+/** ...and with some of it done by other hands: no dinner, or the last thing off the end of it. */
+export function less(goods: [string, number][]): [string, number][] {
+  const [first, ...rest] = goods;
+  if (!first) return goods;
+  if (DINNERS.has(first[0])) return [[first[0], Math.max(1, first[1] - 1)], ...rest];
+  return goods.some(([id]) => DINNERS.has(id)) ? goods.filter(([id]) => !DINNERS.has(id)) : rest.length ? goods.slice(0, -1) : [[first[0], Math.max(1, first[1] - 1)]];
+}
+/** ...and what is said with it, of the day the note was written: the town may be off some other way by now. */
+const WHY: Record<Exclude<Fare, "good">, string> = { hungry: "There was hardly one for us.", cold: "There wasn't the wood to cook our own.", lean: "We'd been going without, ourselves." };
+export const fareSaid = (fare: Fare, goods: [string, number][], he: string): string =>
+  fare === "good" ? ` "There's a bit over what it used to be," ${he} says. "We were doing well enough for it when I wrote that out."`
+    : ` "${goods.some(([id]) => DINNERS.has(id)) ? "I had to make it a dinner less" : "I'd no dinner to put with it"}," ${he} says. "${WHY[fare]}"`;
 
 // ---- what there is to see of it ----------------------------------------------------------------------------
 const swap = (text: string, a: string, b: string): string => text.replace(a, b);

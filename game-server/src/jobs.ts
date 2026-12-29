@@ -42,7 +42,7 @@ import {
   DETAILED_MAP, VAULT_CAP, JOB_NOTE, SEA_ROOMS, INDOOR_ROOMS, DARK_ROOMS, PREYS_ON, HOLLOW, FLIERS,
   JOB_KINDS, JOB_WANTS, JOB_CHURN_MIN_MS, JOB_CHURN_MAX_MS, JOB_KEEP_MS, JOB_FIND, JOB_PARCEL,
   JOB_REGION_WORD, JOB_REGION_DANGER, JOB_FOOD_PAY, JOB_FIND_SHARE, JOB_CULL_FLOOR, JOB_FIND_WHY,
-  JOB_WALK_TOP, JOB_FIGHT_BARS, JOB_KIT_PAY, JOB_FORT_REGIONS, JOB_TOTAL_BARS, JOB_MANY, JOB_HORDE, JOB_BEASTS, JOB_LAIR_BEASTS,
+  JOB_WALK_TOP, JOB_FIGHT_BARS, JOB_KIT_PAY, REEVE_KIT_PAY, JOB_FORT_REGIONS, JOB_TOTAL_BARS, JOB_MANY, JOB_HORDE, JOB_BEASTS, JOB_LAIR_BEASTS,
   JOB_THIN_TOO, JOB_KILLER_WEIGHT, JOB_ANY_MIN, JOB_ANY_MAX, JOB_BANDS, JOB_SHELF_ODDS, JOB_SHELF_PAY,
   JOB_CAUSE_WEIGHT, JOB_STARVED_SHARE, JOB_NEAR_GATE, MOON_DOOR_KEY,
   type JobKind, type JobPay, type JobWants,
@@ -89,7 +89,8 @@ export interface Job {
   twice?: boolean;       // several: two great beasts, and more pay for the second
   diff: number;          // 1-5
   pay: JobPay;           // what it is paid in
-  goods?: [string, number][]; // shelf: what it pays
+  goods?: [string, number][]; // shelf, goods: what it pays; kit: what the town could spare, on a note taken of it
+  fare?: town.Fare;      // on a town's note: how the town was off when it was written, if that changed the pay
   say?: string;          // gather, one of a town's people: what is wanted, in their words
   why?: string;          // the trouble it answers, in a few words (7.1); none for work with no cause
   own?: string;          // on nobody's board: which of a farmer's, the skinner's or the wright's pieces of work it is
@@ -425,8 +426,20 @@ function shelfGoods(z: ZoneDO, shop: string, diff: number): [string, number][] |
 }
 /** The posting as it stands now: goods that have gone off the shelf since are food instead. */
 function offered(z: ZoneDO, shop: string, j: Job): Job {
+  if (TOWN.has(j.by) && (j.pay === "goods" || j.pay === "kit")) { // ...and what the town can spare for it (town.pays)
+    const { goods, fare } = town.pays(z, j.pay === "kit" ? kitOf(j) : j.goods ?? [], j.by);
+    return { ...j, goods, fare };
+  }
   return j.pay === "shelf" && !onShelf(z, shop, j.goods ?? []) ? { ...j, pay: "food", goods: undefined } : j;
 }
+/** The note this one took of a posting, while it runs. */
+export function written(z: ZoneDO, who: string, id: string): TakenJob | undefined {
+  let last: TakenJob | undefined;
+  for (const t of z.jobsTaken.values()) if (t.by === who && t.job.id === id && !t.settling && t.at >= (last?.at ?? 0)) last = t;
+  return last;
+}
+/** What the board says it pays: as it stands, or as it was written for whoever has it on a note. */
+const standsAt = (z: ZoneDO, s: Session, j: Job): Job => written(z, s.pubkey, j.id)?.job ?? offered(z, shopOf(z, s.roomId), j);
 /** Whose shelf a note's goods came off: its own word, else the board still carrying
  * (or remembering) the posting, else the Door's (a note taken before 5.1). */
 export function heldShop(z: ZoneDO, t: TakenJob): string {
@@ -986,7 +999,11 @@ function jobLineBare(z: ZoneDO, j: Job): string {
 }
 function pips(d: number): string { return "●".repeat(d) + "○".repeat(5 - d); }
 /** What the pay is, said on the board before you take it. */
-function kitOf(j: Job): [string, number][] { return JOB_KIT_PAY[Math.min(j.diff, JOB_KIT_PAY.length) - 1] ?? JOB_KIT_PAY[0]; }
+function kitOf(j: Job): [string, number][] {
+  if (j.goods?.length) return j.goods; // as it was written on the note
+  if (j.by === "the-reeve") { const two = REEVE_KIT_PAY[Math.min(j.diff, REEVE_KIT_PAY.length) - 1] ?? REEVE_KIT_PAY[0]!; return two[Number.parseInt(j.id, 36) % 2 || 0]!; }
+  return JOB_KIT_PAY[Math.min(j.diff, JOB_KIT_PAY.length) - 1] ?? JOB_KIT_PAY[0];
+}
 function payWord(z: ZoneDO, j: Job): string {
   if (j.own && !j.goods?.length) return "nothing: it is for everyone";
   const more = j.twice ? ", and more for the second" : "";
@@ -1240,7 +1257,7 @@ function owe(z: ZoneDO, s: Session, t: TakenJob, take: Settling["take"]): Settli
     : j.kind === "carry" ? t.load ? `The keeper here cuts the string on the parcel, and puts ${supply.word(t.load[0])} on a shelf that had next to none.` : "The keeper here takes the parcel, looks at the seal and puts it away."
     : j.kind === "gather" ? `${The} takes what you gathered and counts it.`
     : `${The} cuts the cord, opens the oilskin and takes ${w.his} part.`;
-  const pay: Settling["pay"] = [];
+  const pay: Settling["pay"] = [], whole = j.pay === "kit" ? kitOf(j) : j.goods ?? [], given = lost ? town.less(whole) : whole;
   let map: string | undefined;
   let word = false;
   if (j.pay === "word") word = true;
@@ -1249,9 +1266,9 @@ function owe(z: ZoneDO, s: Session, t: TakenJob, take: Settling["take"]): Settli
     const [item, n] = pick(JOB_FIND_SHARE[j.diff - 1] ?? JOB_FIND_SHARE[0])!;
     pay.push({ itemId: item, n, verb: "You keep" });
   } else if (j.pay === "kit") {
-    kitOf(j).forEach(([item, n], i) => pay.push({ itemId: item, n, verb: i === 0 ? `${He} kits you out for the road:` : `${He} adds` }));
+    given.forEach(([item, n], i) => pay.push({ itemId: item, n, verb: i === 0 ? `${He} kits you out for the road:` : `${He} adds` }));
   } else if (j.pay === "goods") {
-    j.goods!.forEach(([item, n], i) => pay.push({ itemId: item, n, verb: `${He} ${i === 0 ? "pays you" : "adds"}` }));
+    given.forEach(([item, n], i) => pay.push({ itemId: item, n, verb: `${He} ${i === 0 ? "pays you" : "adds"}` }));
   } else if (j.pay === "shelf" && !lost) {
     j.goods!.forEach(([item, n], i) => pay.push({ itemId: item, n, verb: i === 0 ? "Off his shelf he hands you" : "He adds", shelf: true }));
   } else {
@@ -1266,7 +1283,7 @@ function owe(z: ZoneDO, s: Session, t: TakenJob, take: Settling["take"]): Settli
     const [food, n] = JOB_FOOD_PAY[Math.max(0, j.diff - 2)];
     pay.push({ itemId: food, n, verb: j.kind === "fetch" ? "For the farther walk he adds" : `For the second place ${w.he} adds` });
   }
-  return { to: s.pubkey, said, take, pay, map, word, done: [] };
+  return { to: s.pubkey, said: said + (j.fare && !(lost && j.fare === "good") ? town.fareSaid(j.fare, given, w.he) : ""), take, pay, map, word, done: [] };
 }
 
 const paying = new Set<string>(); // hand-ins being paid out right now, so a second frame waits
@@ -1393,7 +1410,7 @@ export function boardLines(z: ZoneDO, s: Session, by?: string): string[] {
   const board = boardHere(z, s); // first of what readHere numbers, so its numbers are these
   if (present(z, s).length) readHere(z, s, by);
   else { readOf.delete(s); const b = boardsHere(z, s)[0]; if (b) b.seen[s.pubkey] = board.map((j) => j.id); } // 'job take 1' is the first of THESE
-  const lines = board.map((j, i) => `  ${i + 1}. ${jobLine(z, j)} ${pips(j.diff)} Pays: ${payWord(z, offered(z, shopOf(z, s.roomId), j))}.${crossedOff(z, j) ? " (crossed off)" : done.has(j.id) ? " (taken)" : ""}`);
+  const lines = board.map((j, i) => `  ${i + 1}. ${jobLine(z, j)} ${pips(j.diff)} Pays: ${payWord(z, standsAt(z, s, j))}.${crossedOff(z, j) ? " (crossed off)" : done.has(j.id) ? " (taken)" : ""}`);
   if (posters(z, s).length) return board.flatMap((j, i) => by && j.by !== by ? [] : i && board[i - 1].by === j.by ? [lines[i]] : [`Work ${voiceOf(j.by).the} wants done:`, lines[i]]);
   return lines.length ? ["Work the keeper wants done:", ...lines] : ["The keeper has no work posted just now."];
 }
@@ -1447,7 +1464,7 @@ export async function boardFrame(z: ZoneDO, s: Session) {
   const done = new Set(doneOf(z, s));
   const held = await heldNotes(z, s, true);
   return {
-    jobs: board.map((j) => ({ id: j.id, line: jobLine(z, j), diff: j.diff, pay: payWord(z, offered(z, shopOf(z, s.roomId), j)), done: done.has(j.id), gone: crossedOff(z, j), note: held.find(([, h]) => h.job.id === j.id)?.[0] ?? null })),
+    jobs: board.map((j) => ({ id: j.id, line: jobLine(z, j), diff: j.diff, pay: payWord(z, standsAt(z, s, j)), done: done.has(j.id), gone: crossedOff(z, j), note: held.find(([, h]) => h.job.id === j.id)?.[0] ?? null })),
     // every note you hold is its own row, and its buttons name it
     notes: held.map(([id, t]) => ({ id, line: jobLine(z, t.job), progress: progressLine(z, t), pay: payWord(z, t.job) })),
     carrying: liveNotes(z, s.items).length > 0, // as take() asks: a note set aside in the lockbox does not stop you
@@ -1512,4 +1529,4 @@ export function chips(z: ZoneDO, s: Session, now = Date.now()): string[] {
   return list.flatMap((id, i) => done.has(id) || !up.some((j) => j.id === id && (!by || j.by === by) && !crossedOff(z, j)) ? [] : [`job take ${i + 1}`]);
 }
 
-export const _test = { MAKERS, nearestGate, condHolds, DAY_MS, doorsOf, moonComes, beastsOf };
+export const _test = { standsAt, offered, owe, payWord, MAKERS, nearestGate, condHolds, DAY_MS, doorsOf, moonComes, beastsOf };

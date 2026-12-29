@@ -3202,16 +3202,22 @@ export class ZoneDO implements DurableObject {
   // other (fire-fear breaks from it, a lurker can't spring in its glow). It burns
   // its remaining life down and guts out (tickLights), and the dark returns.
   public roomLit(roomId: string): boolean {
-    const until = this.groundTorch.get(roomId);
-    if (!!until && Date.now() < until) return true;
-    // ...and a campfire is the same open flame, bigger (campfire.ts).
-    if (campfire.burning(this, roomId)) return true;
+    if (this.flameDown(roomId)) return true;
     if (unthank.lit(this, roomId)) return true; // the town's one lamp, and the baker's oven (unthank.ts)
     if (wildPlaces.alight(this, roomId)) return true; // a rick on fire (farms.ts)
     // A FIREKEEPER'S CLAMP burns while he does. Not a torch on the floor with a
     // clock on it — a banked mound that has been alight for days and will be
     // alight tomorrow. Kill him and the wood takes its dark back.
     return this.roomHasFirekeeper(roomId);
+  }
+
+  /** A torch burning on the floor here, or a campfire, which is the same open flame, bigger (campfire.ts). */
+  private flameDown(roomId: string): boolean {
+    return this.torchDown(roomId) || campfire.burning(this, roomId);
+  }
+  /** A torch on the floor here, burning, that somebody could take up: no oven, no lamp and no fire. */
+  public torchDown(roomId: string): boolean {
+    return Date.now() < (this.groundTorch.get(roomId) ?? 0);
   }
 
   /** Is somebody's fire burning here? (A living firekeeper, tending it.) */
@@ -3290,10 +3296,17 @@ export class ZoneDO implements DurableObject {
   // the picture stayed black because it only asked about your own. The same
   // lights nightLitPicture counts outside, counted in here.
   public indoorLitPicture(session: Session): boolean {
-    if (this.inDen.has(session.pubkey) || this.inGatehouse.has(session.pubkey)) return false;
-    const roomId = session.roomId;
-    if (OUTDOOR_ROOMS.has(roomId) || !this.isDark(roomId)) return false;
-    return this.roomLit(roomId) || this.roomHasBearer(roomId, session);
+    if (this.inGatehouse.has(session.pubkey)) return false;
+    const roomId = session.roomId, door = this.inDen.get(session.pubkey);
+    if (door !== undefined) { // behind a den's door: a light in the hand of somebody behind it with you, and none from outside
+      for (const s of this.sessions.values()) if (s !== session && s.roomId === roomId && this.inDen.get(s.pubkey) === door && this.carriesLight(s)) return true;
+      return false;
+    }
+    if (OUTDOOR_ROOMS.has(roomId)) return false;
+    // A HOUSE IS NO DARK ROOM, and at night its picture is as black as one (2026-12-29: somebody
+    // else's torch lit the words in a farmhouse and not the picture). A flame brought in counts as
+    // your own does, and the page knows the hours it shows at. What burns there always is in the picture.
+    return (this.isDark(roomId) ? this.roomLit(roomId) : this.flameDown(roomId)) || this.roomHasBearer(roomId, session);
   }
 
   /** The picture's `torch`: 1 when the plate is drawn lit (sendStatus, and the tick's re-send). */
@@ -9201,11 +9214,12 @@ export class ZoneDO implements DurableObject {
       if (this.roomHasFirekeeper(room.id)) lines.push("A charcoal clamp stands smouldering under its turf, a low red seam breathing at the foot of it — banked days ago, and warm the whole way round.");
       else if (campfire.burning(this, room.id)) lines.push("A campfire burns here, crackling low, and the warmth of it reaches a good way out.");
       else if (room.id === "the-lantern-stump" && this.roomLit(room.id)) lines.push("The lantern stump is burning — the road has its light back, for as long as the torch in it lasts.");
-      else if (this.roomLit(room.id)) lines.push("A torch burns on the floor here, throwing the dark back off the walls.");
+      else if (this.torchDown(room.id)) lines.push("A torch burns on the floor here, throwing the dark back off the walls.");
       // Or the light is in somebody's hand. Say whose work you're seeing by —
       // in the dark it is the difference between the room being lit and you
       // wondering why you can suddenly see (rome, 2026-08-03).
-      else if (!asDay && this.isDark(room.id) && !this.carriesLight(session) && !lamps.lit(this, room.id) && this.roomHasBearer(room.id, session)) {
+      // A house after dark is the same (2026-12-29), but for one with torches of its own burning.
+      else if (!asDay && (this.isDark(room.id) ? !this.roomLit(room.id) : roofDark && !events.FIRELIT[room.id]) && !this.carriesLight(session) && !lamps.lit(this, room.id) && this.roomHasBearer(room.id, session)) {
         lines.push("Somebody else's light holds the dark off this room.");
       }
       else if (!asDay && this.isDark(room.id) && !this.carriesLight(session) && cave.lampLights(this, room.id)) {
@@ -10669,7 +10683,7 @@ export class ZoneDO implements DurableObject {
   // fortress this way, 2026-12-14). Without it, sound carries as it always has.
   // This is player hearing only: creatures hear through creatureNoise, never here.
   public roomSound(sourceRoomId: string, template: string, excludeRoomId?: string, cls?: string, loud = false,
-    snd?: { mob?: string; act: "echo" | "pipe" | "idle" | "footstep" | "rustle" | "wings" | "bigwings" | "metal" | "impact" | "murmur" | "scream" | "move" | "flee" | "feed" | "fight" | "clash" | "call" | "keys" | "whistle" | "harmonica" | "bell" | "wetbell" | "rubble" | "stoneshift" | "scurry" | "cough" | TownNoise },
+    snd?: { mob?: string; act: "echo" | "pipe" | "idle" | "footstep" | "rustle" | "wings" | "bigwings" | "metal" | "impact" | "murmur" | "scream" | "move" | "flee" | "feed" | "fight" | "clash" | "call" | "keys" | "whistle" | "harmonica" | "bell" | "wetbell" | "rubble" | "stoneshift" | "scurry" | "cough" | "platenear" | "mailnear" | TownNoise },
     opts?: { heardIn?: (roomId: string) => boolean }): void {
     const world = this.world;
     if (!world) return;

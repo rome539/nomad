@@ -4312,6 +4312,11 @@ var HARP_TUNES = ["4 4 -4 5 5 -5 6 -6 6", "6 -6 6 5 -4 4", "-2 -3 4 -4 -3 -2", "
   "6 7 7*.5 -8*.5 7*.5 -7*.5 -6 -6 -6 -8 -8*.5 8*.5 -8*.5 7*.5 -7 6*2"];
 var HARP_TAB = null; // the tab the last harmonica line printed, read by its sound
 var ACTION_SOUNDS = {
+  // Somebody else's armor, a room off: the same one sound as your own (armourShake), through the wall. A wall
+  // that takes the top off plate leaves nothing of mail, which is all top, so mail has a thinner one.
+  // Not "platewalk": that is your own, and waits for your own step.
+  platenear: function (t, o) { armourShake(t, o, true); },
+  mailnear: function (t, o) { if (o.frequency) o.frequency.value = 4000; armourShake(t, o, false); },
   echo: function (t, out) {
     var o = actx.createOscillator();
     o.type = "square";
@@ -19677,17 +19682,11 @@ function poseAt(a, now) {
     x = -SWAY * Math.min(1, t / 1.2) * 1.5;
     if (f.up !== undefined) air = lift * Math.min(1, t / 1.2);
     s *= 1 - 0.08 * Math.min(1, t / 1.5);
-  } else if (a.state === "reel" || a.state === "downed") {
-    // Overreached, spent, or knocked out of the air: the hit shudder, held.
+  } else if (a.state === "reel" || a.state === "downed" || a.state === "daze") {
+    // Overreached, stunned, or knocked out of the air: the hit shudder, held.
     name = a.recoil;
     x = Math.sin(t * 9) * 0.02;
     lean = 0.02 * Math.sin(t * 5);
-  } else if (a.state === "daze") {
-    name = a.recoil;
-    // Rung, and not over it: it rocks from side to side, and leans the way it goes
-    // (rome, 2026-12-29: a fiftieth of its width was not to be seen).
-    x = Math.sin(t * 4.4) * 0.09;
-    lean = 0.06 * Math.sin(t * 4.4);
   } else if (a.state === "hurt") {
     // Still up, but it has been opened. Low, slow, and it sags.
     name = a.calm && Math.floor(t / 4) % 3 === 0 ? calmNow(t / 4) : "idle";

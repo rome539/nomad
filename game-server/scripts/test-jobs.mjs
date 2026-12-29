@@ -675,7 +675,7 @@ try {
     const stock = (n) => z.fenceMats.set(gateMod.shopKey(shop, 'iron'), { n, at: Date.now() });
     const wolves = (who) => { for (const id of ['w1', 'w2']) jobs.noteKill(z, who, id, 'grey-wolf', 'the-deer-lawn'); };
     const bars = (who) => db.prepare("SELECT count(*) n FROM player_items WHERE pubkey = ? AND item_id = 'iron'").get(who.pubkey).n;
-    const boardPay = async () => [jobs.boardLines(z, me)[1], (await jobs.boardFrame(z, me)).jobs[0].pay];
+    const boardPay = async (who = me) => [jobs.boardLines(z, who)[1], (await jobs.boardFrame(z, who)).jobs[0].pay];
     const pal = { pubkey: 'pal', name: 'Pal', roomId: gate, items: [], away: false, hp: 100, maxHp: 100, ws: { send: () => {} } };
     z.sessions.set(pal.pubkey, pal);
     wipe(); stock(2);
@@ -684,8 +684,9 @@ try {
     assert.equal(iron(), 2, 'a posting alone takes nothing off the shelf');
     await jobs.take(z, me, ij); assert.equal(iron(), 1, 'the first note puts one by');
     await jobs.take(z, pal, ij); assert.equal(iron(), 0, 'the second its own');
-    for (const said of await boardPay()) assert.match(said, /food from his stores/, 'none left: it now offers food');
+    for (const said of await boardPay()) assert.match(said, /forge iron, off his shelf/, 'whoever has it on a note reads what the note says');
     const third = { ...pal, pubkey: 'third', items: [] }; z.sessions.set(third.pubkey, third);
+    for (const said of await boardPay(third)) assert.match(said, /food from his stores/, 'none left: it now offers food');
     assert.match(await jobs.take(z, third, ij), /gone off the shelf, so it pays food/, 'and says so to the third');
     for (const who of [me, pal, third]) wolves(who);
     assert.match(await jobs.handIn(z, me), /Off his shelf he hands you a bar of forge iron/);

@@ -1758,13 +1758,16 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     const loudest = armorWt > 0 && armorWt >= packWt && armorWt >= heldWt ? "armor"
       : packWt > 0 && packWt >= heldWt ? (z.packIsIron(session) ? "iron" : "haul")
       : heldWt > 0 ? "held" : "bare";
+    const plate = armorWt >= ARMOR_PLATE_KG; // worn armor past a mail coat's weight is plate, and mail under it
     z.roomSound(session.roomId, loudest === "armor"
-      ? "The clank and grind of armor plate, {dir} — someone moving heavy and unhurried."
+      ? plate ? "The clank and grind of armor plate, {dir} — someone moving heavy and unhurried."
+        : "The shift and clink of armor, {dir} — someone moving."
       : loudest === "haul"
         ? "The creak and shift of a heavy pack, {dir} — someone moving under a load."
         : loudest === "bare"
           ? "A stone knocked loose, {dir} — someone moving."
-          : "The knock and shift of loose iron, {dir} — someone moving under a load.");
+          : "The knock and shift of loose iron, {dir} — someone moving under a load.",
+      undefined, undefined, false, loudest === "armor" ? { act: plate ? "platenear" : "mailnear" } : undefined);
     z.creatureNoise(session.roomId);
     // You hear your OWN racket too — the noise the load law makes was invisible to
     // the person making it, so a heavy delver watched things wander in for no
@@ -1783,8 +1786,8 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
             : loudest === "haul"
               ? "Your pack creaks and shifts under its load — that carried far."
               : `${foot} — a small sound, but it carried.`,
-        // ...and with sound on you hear it: plate past a mail coat's weight, mail under it
-        loudest === "armor" ? `amb sfx-${armorWt >= ARMOR_PLATE_KG ? "platewalk" : "mailwalk"}` : "amb");
+        // ...and with sound on you hear it
+        loudest === "armor" ? `amb sfx-${plate ? "platewalk" : "mailwalk"}` : "amb");
     }
   }
   z.refreshRoomCtx(from);
@@ -2459,7 +2462,7 @@ export async function cmdGet(z: ZoneDO, session: Session, arg: string, fromDive 
   // (cmdDrop's counterpart, or a dead hand's). Taking it up puts what's LEFT of
   // its burn back in your hand and the room goes back to needing it. Matched
   // only when no unlit torch actually lies here (that one is ordinary loot).
-  if (!itemId && z.roomLit(session.roomId) && /\b(torch|brand|light|flame|fire)\b/i.test(arg)) {
+  if (!itemId && z.torchDown(session.roomId) && /\b(torch|brand|light|flame|fire)\b/i.test(arg)) {
     if (z.carriesLight(session)) return z.send(session, "Your hand already holds a light — leave this one burning where it is.");
     // Same gate as `light` (light.ts blockedFromLight): a hand full of a
     // two-hander can't take it, and you can't drop your guard for it with

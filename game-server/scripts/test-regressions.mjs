@@ -3648,7 +3648,7 @@ try {
       if (f.alert !== undefined && m[1] !== 'thornback') { assert.equal(got.recoil, 'alert', m[1]); alert++; }
     }
     assert.ok(alert > 150, 'found ' + alert);
-    for (const at of ['a.phase === "hit"', 'a.state === "reel" || a.state === "downed"', 'a.state === "daze"']) {
+    for (const at of ['a.phase === "hit"', 'a.state === "reel" || a.state === "downed" || a.state === "daze"']) {
       const i = pub.indexOf('} else if (' + at + ') {'); assert.ok(i > 0 && /name = a\.recoil;/.test(pub.slice(i, i + 200)), at);
     }
   });
@@ -3666,7 +3666,7 @@ try {
     f.shakesOff(z, c, { name: 'a wolf' }, now + 6000); assert.equal(said.length, 1, 'not over it yet');
     f.shakesOff(z, c, { name: 'a wolf' }, now + 8000); assert.match(said[1], /shakes off the daze/); assert.equal(c.dazedUntil, undefined); assert.equal(timedPose(c, now + 8000), '');
     const reel = pub.slice(pub.indexOf('a.state === "daze"')), x = Number(reel.match(/x = Math\.sin\(t \* [\d.]+\) \* ([\d.]+)/)[1]);
-    assert.ok(x >= 0.07 && x <= 0.12, 'wide enough to see');
+    assert.equal(x, 0.02, 'as wide as a missed swing, and no wider');
     assert.equal(timedPose({ templateId: 'wild-boar', blownUntil: now + 1000 }, now), 'reel', 'spent by a charge is not dazed');
   });
   check('a kill goes down where it stands, and its body stays there until more come in', () => {
@@ -7885,7 +7885,7 @@ try {
   });
   check('your own armor on the move is made metal, plate or mail, and comes as the step lands (2026-12-29)', () => {
     const verbsSrc = readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8');
-    assert.ok(verbsSrc.includes('loudest === "armor" ? `amb sfx-${armorWt >= ARMOR_PLATE_KG ? "platewalk" : "mailwalk"}` : "amb"'));
+    assert.ok(verbsSrc.includes('loudest === "armor" ? `amb sfx-${plate ? "platewalk" : "mailwalk"}` : "amb"')); assert.ok(verbsSrc.includes('const plate = armorWt >= ARMOR_PLATE_KG;'));
     const told = verbsSrc.indexOf('Your armor knocks and creaks as you go'), shown = verbsSrc.lastIndexOf('z.send(session, z.enterDescribe(session));', told);
     assert.ok(shown > 0 && !/\bawait\b/.test(verbsSrc.slice(shown, told).replace(/\/\/.*/g, '')), 'told in the same breath as the room, so the step has not been taken yet');
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
@@ -7897,6 +7897,11 @@ try {
       if (kind) SND[kind](0);
       assert.equal(out.length, 0, 'it waits for the step'); now += wait; SND.step(0); late.shift()(); SND.step(0); late.shift()(); return out.join();
     };
+    // somebody else's, a room off (2026-12-29): the line was there and nothing was heard with it
+    assert.ok(verbsSrc.includes('loudest === "armor" ? { act: plate ? "platenear" : "mailnear" } : undefined'));
+    { const near = pub.match(/  platenear: function[^\n]*\n  mailnear: function[^\n]*/)[0], out = [], A = new Function('armourShake', 'return {' + near + '};')((t, o, plate) => out.push([t, o, plate])), wall = { frequency: { value: 1500 } }, bare = {};
+      A.platenear(1, wall); assert.equal(wall.frequency.value, 1500); A.mailnear(2, wall); assert.equal(wall.frequency.value, 4000, 'or none of it comes through'); A.mailnear(3, bare); assert.deepEqual(out, [[1, wall, true], [2, wall, false], [3, bare, false]], 'one sound each');
+      assert.ok(!/^  (platewalk|mailwalk):/m.test(pub.slice(pub.indexOf('var ACTION_SOUNDS = {'), pub.indexOf('Object.keys(ACTION_SOUNDS)'))), 'under names of their own, or your own step loses its armor'); }
     assert.equal(walk(''), 'grass,grass'); assert.equal(walk('platewalk'), 'grass,plate,grass', 'with the one step, and not the next'); assert.equal(walk('mailwalk'), 'grass,mail,grass');
     assert.equal(walk('platewalk', 3000), 'grass,grass', 'not one long after');
     const take = new Function(pub.slice(pub.indexOf('var ARMOUR_LINKS'), pub.indexOf('function armourShake(')) + 'return armourTake;')();
@@ -10148,7 +10153,7 @@ try {
       if (keepOff) {
         assert.ok(fellen >= 4 && pigs.every((p) => !p.wild?.gone)); assert.equal(bigRaid.grateful(z, t), true); assert.equal(bigRaid.grateful(z, t + bigRaid.GRATEFUL_MS + 1), false);
         assert.deepEqual(new Set(wFarmWork.work(z, t).owed.p.filter((o) => o.chore === 'reivers').map((o) => o.farm)).size, 4, 'all four farms know');
-        assert.equal(wFarmWork.payFor(f, 'crop', 0, true)[0][1], wFarmWork.payFor(f, 'crop', 0)[0][1] + 1); assert.equal(wFarmWork.payFor(f, 'crop', 1, true).length, 2);
+        { const p = (...a) => wFarmWork.payFor(f, 'crop', ...a), meal = (x) => x.at(-1)[1]; assert.equal(meal(p(0, true, 5)), meal(p(0, false, 5)) + 1); assert.deepEqual(p(1, true, 5), p(0, true, 5)); }
       } else { assert.equal(pigs.filter((p) => p.wild?.gone).length, 4, 'one from every sty'); assert.equal(bigRaid.grateful(z, t), false); assert.equal(wFarms.ricks(z).left, wFarms.RICKS - 1); }
     }
   });
@@ -10216,7 +10221,11 @@ try {
       for (const r of [f.sty, f.barn, f.crop.from, f.crop.to]) assert.ok(z.world.rooms.has(r), r);
       assert.ok(wWorks.STIES.includes(f.sty)); assert.ok(z.roomDist(f.crop.from, f.crop.to) <= 2);
       assert.ok(f.crop.word.test(f.crop.chip), 'the button says a word it knows');
-      assert.equal(wFarmWork.payFor(f, 'barn', 0).length, 2); assert.equal(wFarmWork.payFor(f, 'barn', 1).length, 1, 'less, when the farm is short');
+      { // the pay turns about (2026-12-29): goods every time, a meal with them unless the farm is short, and never two kinds of work with a key up on one farm in one day
+        const { FARMS, payFor } = wFarmWork, kinds = ['barn', 'nest', 'beast', 'reivers', 'rats', 'crop', 'pigs', 'fire', 'wall'], key = (p) => p.some(([id]) => id.endsWith('-key'));
+        for (const x of FARMS) for (const c of kinds) { const four = [0, 1, 2, 3].map((d) => JSON.stringify(payFor(x, c, 0, false, d))); assert.equal(new Set(four).size, 4, c + ' pays four ways'); assert.deepEqual(payFor(x, c, 2, false, 1), payFor(x, c, 0, false, 1).slice(0, -1), 'short: no meal'); }
+        for (let d = 0; d < 4; d++) { for (const x of FARMS) assert.ok(kinds.filter((c) => key(payFor(x, c, 0, false, d))).length <= 1); for (const c of kinds) { assert.equal(new Set(FARMS.map((x) => JSON.stringify(payFor(x, c, 0, false, d)))).size, 4, 'four farms, four ways'); for (const x of FARMS) assert.ok(!key(payFor(x, c, 0, false, d, true)), 'one key'); } }
+      }
     }
   });
   check('the farmers, the new trades and the cats have a frame asked for, for everything they are said to do (2026-12-23)', () => {
@@ -10988,7 +10997,7 @@ try {
   });
   check('the reeve asks for what the town is short of, a tanner makes twice the leather, and the men in a lost farm are over and above the count', () => {
     const { z } = northWorld(), C = T_town, put = (o, step = 1) => { z.country.places.unthank = { step, n: { food: 48, wood: 24, iron: 0, stone: 0, at: 0, ...o } }; };
-    put({ wood: 40 }); assert.deepEqual(C.asks(z).map((a) => a.item), ['iron']); put({ wood: 6, iron: 2 }); assert.deepEqual(C.asks(z).map((a) => a.item), ['split-wood']); put({ wood: 120, iron: 24 }, 2); assert.deepEqual(C.asks(z).map((a) => a.item), ['cut-stone']);
+    put({ wood: 40 }); assert.deepEqual(C.asks(z).map((a) => a.item), ['iron']); assert.deepEqual(C.asks(z)[0].pays, [['wardens-key', 1], ['bloodroot-poultice', 1], ['smoked-haunch', 2]], 'and pays a key for it'); put({ wood: 6, iron: 2 }); assert.deepEqual(C.asks(z).map((a) => a.item), ['split-wood']); put({ wood: 120, iron: 24 }, 2); assert.deepEqual(C.asks(z).map((a) => a.item), ['cut-stone']);
     const pelts = () => { z.fenceMats.set(T_gate.shopKey('north', 'leather-offcuts'), { n: 0, at: Date.now() }); T_supply.takeIn(z, 'north', 'wolf-pelt'); return T_gate.matLeft(z, 'north', 'leather-offcuts'); };
     assert.equal(pelts(), 2); put({}); assert.equal(pelts(), 1);
     const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8'); assert.equal(ai.match(/if \(c\.wild\?\.squat\) (continue|return false);/g).length, 3); assert.match(ai, /!c\.asleep \|\| c\.wild\?\.gone\) continue;/, 'a pig is not asleep against one that was stolen');
@@ -11270,13 +11279,16 @@ try {
   check('work in Unthank: each posts their own and pays no gear, and the keeper keeps his four (2026-12-22)', () => {
     const J = northData.JOB_WANTS;
     assert.equal(J[0].id, 'keeper');
-    const food = new Set(['hardtack', 'dried-meat', 'smoked-haunch', 'salt-fish', 'linen-dressing', 'bloodroot-poultice', 'honeycomb', 'torch', 'leather-offcuts']);
+    const food = new Set(['hardtack', 'dried-meat', 'smoked-haunch', 'salt-fish', 'linen-dressing', 'bloodroot-poultice', 'honeycomb', 'torch', 'iron', 'wolf-pelt', 'boar-tusk', 'pale-pelt', 'strongbox-key', 'wardens-key']);
     for (const w of J.filter((x) => x.town)) {
       assert.ok(unthank.PEOPLE.some((p) => p.id === w.id) || /^the-(smith|baker|lamplighter|boat-keeper|islander|tanner|carter|goat-wife|goatherd|ploughwoman)$/.test(w.id), w.id);
       assert.deepEqual(w.regions, ['north']);
       assert.ok(!('gear' in w.pays) && Object.values(w.pays).every((p) => ['kit', 'goods', 'share'].includes(p)));
       for (const a of w.asks ?? []) for (const [id] of a.pays) assert.ok(food.has(id), w.id + ' pays ' + id);
     }
+    // one thing worth the having, and not only dinners (2026-12-29)
+    for (const id of ['the-smith', 'the-baker', 'the-tanner', 'the-ploughwoman']) for (const a of J.find((x) => x.id === id).asks) assert.ok(a.pays.some(([x]) => ['iron', 'wolf-pelt', 'pale-pelt', 'bloodroot-poultice'].includes(x)), id + ' for ' + a.item);
+    for (const two of northData.REEVE_KIT_PAY) { assert.equal(two.length, 2); for (const k of two) for (const [id] of k) assert.ok(food.has(id), 'the reeve pays ' + id); }
     const vz = { variantBase: new Map([['snow-hare', 'mountain-hare'], ['the-pale-courser', 'gaze-hound']]) };
     for (const id of ['the-pale-courser', 'gaze-hound', 'grey-wolf', 'wild-boar']) assert.equal(T_jobs.hunterAfoot(vz, id), true, 'the reeve wants thinned: ' + id);
     for (const id of ['snow-hare', 'mountain-hare', 'red-hind', 'tawny-owl', 'hill-eagle']) assert.equal(T_jobs.hunterAfoot(vz, id), false, 'and never: ' + id);
@@ -12333,8 +12345,9 @@ try {
         const read = await say(''); assert.match(read, /nest in the Pear Trees/); assert.match(read, /Put down the grey wolf that is about the farm/); assert.match(read, /Put down four of them, anywhere on Southfold's ground/);
         // the rats: counted on this farm's ground and no other, and paid when they are all down
         await say(at('rats')); assert.ok(note()); const t = z.jobsTaken.get(note().journalId); put('far', 'rat', 'the-oat-field'); fells('far'); assert.equal(t.count ?? 0, 0, "not the widow's rats");
+        { const P = z.country.places['farm:' + F] ??= {}, was = P.step, rats = () => farmWorkT.posts(z, s, now).find((j) => j.own === 'rats').goods, mine = rats(); assert.deepEqual(mine, t.job.goods); P.step = T_steading.WELL; assert.deepEqual(rats(), mine, 'the farm reads out what the note says'); const by = t.by; t.by = 'somebody'; assert.notDeepEqual(rats(), mine, 'and today\'s pay to anybody else'); t.by = by; P.step = was; }
         fells('r1'); fells('fx'); assert.equal(t.count, 1); assert.match(T_jobs.noteRead(z, note()), /One of the four is down\..*8 hours left/); put('r5', 'rat'); for (const r of ['r2', 'r3', 'r4']) fells(r);
-        assert.equal(T_jobs.ready(z, t), true); let had = s.items.length; assert.match(await say('hand in'), /asks how big they were.*note goes back/); assert.equal(note(), undefined); assert.ok(s.items.length > had - 1);
+        const promised = t.job.goods.reduce((a, [, n]) => a + n, 0), today = JSON.parse(z.events.get('farmwork').data); now += DAY_CYCLE_MS; assert.equal(T_jobs.ready(z, t), true); let had = s.items.length; assert.match(await say('hand in'), /asks how big they were.*note goes back/); now = noon; z.events.set('farmwork', { phase: 'idle', until: 9e15, data: JSON.stringify({ ...today, owed: {} }) }); assert.equal(note(), undefined); assert.equal(s.items.length, had - 1 + promised, 'what the note said, though the day has turned');
         // once in a day: a nest makes four more in six minutes, and that was a haunch each time
         for (const r of ['q1', 'q2', 'q3', 'q4', 'q5']) put(r, 'rat'); assert.ok(!owns().includes('rats')); assert.match(await say(''), /done your share of them today/); now += DAY_CYCLE_MS; assert.ok(owns().includes('rats'), 'and again tomorrow');
         // one of them killed and something else had the rest: that is done, told on the beat, and stays done when more come
@@ -17866,7 +17879,7 @@ try {
 
   check('underground, a light that is not yours lights the picture as it lights the words, and the picture turns when it comes or goes (2026-12-01)', () => {
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zone, /if \(OUTDOOR_ROOMS\.has\(roomId\) \|\| !this\.isDark\(roomId\)\) return false;\s*return this\.roomLit\(roomId\) \|\| this\.roomHasBearer\(roomId, session\);/, 'a dark room indoors no longer counts the floor torch or a companion\'s light');
+    assert.match(zone, /return \(this\.isDark\(roomId\) \? this\.roomLit\(roomId\) : this\.flameDown\(roomId\)\) \|\| this\.roomHasBearer\(roomId, session\);/, 'a dark room indoors no longer counts the floor torch or a companion\'s light');
     assert.match(zone, /this\.nightLitPicture\(session\) \|\| this\.indoorLitPicture\(session\) \|\| cave\.lampLights/, 'the picture no longer asks the indoor lights');
     assert.match(zone, /torch: !seesArt\(session\.pubkey\) \? undefined : \(session\.artTorch = this\.pictureLit\(session\)\)/, 'the status frame and the re-send no longer share one light test');
     assert.match(zone, /this\.pictureLit\(s\) !== \(s\.artTorch \?\? 0\)( \|\| turn !== \(s\.artGround \?\? 0\))?\) this\.sendStatus\(s\)/, 'someone else\'s light coming or going leaves the picture as it was');
@@ -22313,6 +22326,42 @@ try {
     t = townOf(4, [0, 0, 0, 0], { food: 0, wood: 0 }); t.run(10); assert.equal(t.n().short, 10, 'an hour without both is one hour');
     t = townOf(1, 0, { food: 0, short: 47 }); t.T.places.unthank.fell = t.T.ran - 2 * t.H; t.run(5); assert.deepEqual([t.at(), t.n().short], [1, 48], 'not twice in a day, and not forgotten either'); assert.deepEqual(t.run(24)[0], [17, 0]); t.run(200); assert.equal(t.at(), 0);
   });
+  check('what a town job pays goes by how the town is off, on the board and on the note alike (2026-12-29)', () => {
+    const well = { food: 100, wood: 60 }, pays = (step, store, base) => T_town.pays(townOf(step, 2, { ...well, ...store }).z, base);
+    const smith = [['iron', 1], ['dried-meat', 2]], key = [['wardens-key', 1], ['bloodroot-poultice', 1], ['smoked-haunch', 2]], baker = [['bloodroot-poultice', 1], ['linen-dressing', 2]], bone = [['linen-dressing', 3], ['bloodroot-poultice', 1]], ale = [['smoked-haunch', 3]], isle = [['smoked-haunch', 2], ['linen-dressing', 1]], lamp = [['torch', 4], ['linen-dressing', 1]];
+    for (const b of [smith, key, baker, bone, ale, isle, lamp]) {
+      const was = JSON.stringify(b);
+      assert.deepEqual(pays(0, { food: 0, wood: 0 }, b), { goods: b }, 'shut up, as it was'); assert.deepEqual(pays(1, {}, b), { goods: b });
+      for (const step of [1, 2, 3, 4]) for (const st of [{ food: 0 }, { wood: 0 }, { short: 3 }, {}]) for (const [id, n] of pays(step, st, b).goods) { assert.ok(n >= 1); if (id.endsWith('-key')) assert.equal(n, 1, 'one key'); }
+      assert.equal(JSON.stringify(b), was, 'the posting itself is not written on');
+    }
+    assert.deepEqual(pays(4, { food: 1 }, smith), { goods: [['iron', 1]], fare: 'hungry' }, 'short comes before how big it is');
+    assert.deepEqual(pays(2, { wood: 1 }, key), { goods: [['wardens-key', 1], ['bloodroot-poultice', 1]], fare: 'cold' });
+    assert.deepEqual(pays(2, { short: 3 }, ale), { goods: [['smoked-haunch', 2]], fare: 'lean' }); assert.deepEqual(pays(1, { food: 1 }, isle).goods, [['smoked-haunch', 1], ['linen-dressing', 1]], 'never a bandage and nothing else');
+    assert.deepEqual([2, 3, 4].map((n) => pays(n, {}, smith).goods), [[['iron', 1], ['dried-meat', 3]], [['iron', 2], ['dried-meat', 3]], [['iron', 2], ['dried-meat', 3], ['linen-dressing', 1]]]);
+    assert.deepEqual(pays(3, {}, key).goods, [['wardens-key', 1], ['bloodroot-poultice', 1], ['smoked-haunch', 4]]); assert.deepEqual(pays(3, {}, baker).goods, [['bloodroot-poultice', 2], ['linen-dressing', 2], ['dried-meat', 1]]);
+    assert.deepEqual(pays(3, {}, bone).goods, [['linen-dressing', 3], ['bloodroot-poultice', 2], ['dried-meat', 1]]); assert.deepEqual(pays(3, {}, ale).goods, [['smoked-haunch', 5]]); assert.deepEqual(pays(4, {}, lamp).goods, [['torch', 6], ['linen-dressing', 1], ['dried-meat', 1]]);
+    const { offered, owe, payWord, standsAt } = T_jobs._test; const z = townOf(3, 2, well).z; z.world = { itemTemplates: new Map() };
+    for (const job of [{ id: '4', by: 'the-smith', kind: 'gather', pay: 'goods', goods: smith, diff: 2 }, { id: '4', by: 'the-reeve', kind: 'hunt', pay: 'kit', diff: 3 }]) {
+      const mine = offered(z, 'north', job); assert.equal(mine.pay, job.pay); z.country.places.unthank.step = 1; z.country.places.unthank.n.food = 0;
+      const o = owe(z, { pubkey: 'p' }, { job: mine }, []); assert.deepEqual(o.pay.map((p) => [p.itemId, p.n]), mine.goods, 'the note pays what it said, however the town is now');
+      assert.match(o.said, /were doing well enough for it when I wrote/); for (const [id] of mine.goods) assert.ok(payWord(z, mine).includes(id)); assert.match(owe(z, { pubkey: 'p' }, { job: offered(z, 'north', job) }, []).said, /no dinner to put with it.*hardly one for us/);
+      assert.doesNotMatch(owe(z, { pubkey: 'p' }, { job }, []).said, /dinner|doing well/, 'a note from before pays as it did'); Object.assign(z.country.places.unthank, { step: 3 }); z.country.places.unthank.n.food = 100;
+    }
+    // the reeve gives out no iron with a house waiting on it; anybody else does
+    const iron2 = [['iron', 2], ['smoked-haunch', 3]], at1 = (iron, by) => T_town.pays(townOf(1, 2, { ...well, iron }).z, iron2, by).goods;
+    assert.deepEqual(at1(0, 'the-reeve'), [['wolf-pelt', 2], ['smoked-haunch', 3]]); assert.deepEqual(at1(2, 'the-reeve'), iron2); assert.deepEqual(at1(0, 'the-smith'), iron2); assert.deepEqual(T_town.pays(townOf(4, 2, well).z, iron2, 'the-reeve').goods[0], ['iron', 3], 'full: no house to wait on it');
+    // nobody gives a bar for less scrap than the fire would want for it
+    for (const w of northData.JOB_WANTS.filter((x) => x.town)) for (const a of w.asks ?? []) if (a.item === 'scrap-iron') assert.ok(a.n >= northData.SMELT_SCRAP_PER_IRON * a.pays.find(([x]) => x === 'iron')[1], w.id);
+    // some of it done by other hands: it says it pays less, and does
+    assert.deepEqual([key, ale, bone, [['iron', 2]]].map(T_town.less), [key.slice(0, 2), [['smoked-haunch', 2]], bone.slice(0, 1), [['iron', 1]]]);
+    { const zz = townOf(3, 2, { ...well, iron: 24 }).z; zz.world = { itemTemplates: new Map() }; const job = offered(zz, 'north', { id: '4', by: 'the-reeve', kind: 'several', pay: 'kit', diff: 3, parts: [{ id: 'gone', tmpl: 'grey-wolf', name: 'a wolf', n: 1 }, { tmpl: 'wild-boar', name: 'a boar', n: 1 }] });
+      const o = owe(zz, { pubkey: 'p' }, { job, tally: [0, 1] }, []); assert.match(o.said, /pays a little less/); assert.doesNotMatch(o.said, /a bit over/); assert.deepEqual(o.pay.map((p) => [p.itemId, p.n]), T_town.less(job.goods)); assert.ok(o.pay.length < job.goods.length); }
+    // and the board says what your note says, for as long as you have it
+    { const zz = townOf(3, 2, well).z; zz.world = { itemTemplates: new Map() }; zz.jobsTaken = new Map(); const s = { pubkey: 'p', roomId: 'the-alehouse', items: [] }, j = { id: '4', by: 'the-smith', kind: 'gather', pay: 'goods', goods: smith, diff: 2 }, says = (who = s) => payWord(zz, standsAt(zz, who, j));
+      const good = says(); zz.jobsTaken.set('n', { job: offered(zz, 'north', j), at: 1, by: 'p' }); zz.country.places.unthank.n.food = 0; assert.equal(says(), good); assert.notEqual(says({ ...s, pubkey: 'q' }), good); zz.jobsTaken.clear(); assert.notEqual(says(), good); }
+    const his = { id: '1', by: 'keeper', kind: 'carry', pay: 'kit', diff: 1 }; assert.equal(offered(z, 'north', his), his, 'a gate keeper is not of the town');
+  });
   check('the reeve wants what the next house wants, and nothing for a house there is no room for (audit Q, 2026-12-24)', () => {
     const asks = (step, store) => T_town.asks(townOf(step, 2, store).z).map((a) => a.item);
     assert.deepEqual(asks(1, { wood: 38, iron: 2 }), ['split-wood']); assert.deepEqual(asks(1, { wood: 39, iron: 2 }), []); assert.deepEqual(asks(1, { wood: 39, iron: 1 }), ['iron']); assert.deepEqual(asks(2, { wood: 50, iron: 4, stone: 5 }), ['cut-stone']);
@@ -22710,6 +22759,26 @@ try {
     const shut = groundP.groundTurn(z); cord({ out: true }); assert.equal(gate(), G, 'one side cut opens nothing');
     cord({ in: true, out: true }); assert.equal(gate(), G + '-open'); assert.notEqual(groundP.groundTurn(z), shut);
     for (const g of [G, G + '-open']) for (const s of ['day', 'night', 'night-torch', 'snow']) assert.ok(sent.includes('room-bg/' + g + '-' + s + '.webp'), g + '-' + s);
+  });
+  check('in a house at night somebody else\'s torch, or one on the floor, lights the picture as it does the words (2026-12-29)', () => {
+    const P = ZoneDO.prototype, z = Object.create(P), s = { pubkey: 'p', roomId: 'southfold-house', items: [] }, q = { pubkey: 'q', roomId: 'southfold-house', items: [] }; let torch = false;
+    Object.assign(z, { inDen: new Map(), inGatehouse: new Set(), groundTorch: new Map(), campfires: new Map(), creatures: new Map(), sessions: new Map([['p', s], ['q', q]]), isDark: () => false, outOfWorld: () => false, carriesLight: (w) => w === q && torch, roomLit: () => true });
+    const lit = () => P.indoorLitPicture.call(z, s);
+    assert.equal(lit(), false, 'what always burns in a house is in its own picture'); torch = true; assert.equal(lit(), true); q.roomId = 'southfold-gate'; assert.equal(lit(), false, 'gone out with it'); torch = false;
+    z.groundTorch.set('southfold-house', Date.now() + 9e4); assert.equal(lit(), true, 'on the floor'); z.groundTorch.set('southfold-house', 1); assert.equal(lit(), false, 'burnt down');
+    z.isDark = () => true; assert.equal(lit(), true, 'a dark room as before'); z.inDen.set('p', 'd'); assert.equal(lit(), false, 'not behind your own door');
+    // ...but for whoever is behind it with you, and nobody behind the next one
+    z.groundTorch.set('southfold-house', Date.now() + 9e4); q.roomId = 'southfold-house'; torch = true; assert.equal(lit(), false, 'a torch outside the door'); z.inDen.set('q', 'e'); assert.equal(lit(), false, 'another door'); z.inDen.set('q', 'd'); assert.equal(lit(), true, 'in the same den'); torch = false; assert.equal(lit(), false);
+    // a torch on the floor is a torch: no oven and no lamp (it was told of in the bakehouse, and could be picked up there)
+    z.groundTorch.clear(); assert.equal(z.torchDown('the-bakehouse'), false); assert.equal(z.roomLit('the-bakehouse'), true); z.groundTorch.set('the-bakehouse', Date.now() + 9e4); assert.equal(z.torchDown('the-bakehouse'), true);
+    const at = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), zs = at('zone.ts');
+    assert.match(zs, /else if \(this\.torchDown\(room\.id\)\) lines\.push\("A torch burns on the floor here/); assert.match(at('verbs.ts'), /if \(!itemId && z\.torchDown\(session\.roomId\) && /);
+    // and whose light it is, in a house after dark as in the open
+    const cond = zs.match(/else if \((!asDay && \(this\.isDark\(room\.id\) \? .*)\) \{\n\s*lines\.push\("Somebody else's light holds the dark off this room\."\)/)[1];
+    const says = (id, { asDay = false, dark = false, roofDark = '', lamp = false, own = false, other = true } = {}) => !!new Function('asDay', 'room', 'roofDark', 'events', 'lamps', 'session', 'return ' + cond).call({ isDark: () => dark, roomLit: () => lamp, carriesLight: () => own, roomHasBearer: () => other }, asDay, { id }, roofDark, { FIRELIT: { 'the-alehouse': 'x' } }, { lit: () => false }, {});
+    const night = { roofDark: 'It is night outside' }; assert.equal(says('southfold-house', night), true); assert.equal(says('southfold-house'), false, 'not by day'); assert.equal(says('the-alehouse', night), false, 'it has a torch of its own'); assert.equal(says('southfold-house', { ...night, own: true }), false); assert.equal(says('southfold-house', { ...night, other: false }), false);
+    assert.equal(says('a-field', { dark: true }), true); assert.equal(says('the-lamp-court', { dark: true, lamp: true }), false, 'the lamp has it lit already');
+    assert.match(readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8'), /const lit = z\.pictureLit\(s\) > 0; /, 'and the words ask the picture, and nothing else');
   });
   // 2026-12-28: a torch carried into a room its own lamps light showed nothing at all.
   check('a torch in a lit part of Goodleave adds its own light, and without one there is none (2026-12-28)', () => {
