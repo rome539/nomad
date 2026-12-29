@@ -113,24 +113,27 @@ const POSE_GROW = { "brown-bear": { "inspect-upright": 1.3 },
   // shrinks the pose the same way, still from its feet.
   "thrice-dead": { "rise": 0.85 }, "twice-dead": { "rise": 0.85 },
   // THE TOWNSPEOPLE SAT AS TALL AS THEY STOOD (rome, 2026-12-28): the drover on his stool came to
-  // 99 in 100 of himself standing. Everybody who sits comes to 85 now, hat and all (a mallet in the
-  // air not counted), and the drover's four are cut by the one amount, so his stool keeps its size.
-  "the-old-drover": { "sit-hat-down": 0.859, "tell-him-wrong": 0.859, "turn-the-harmonica": 0.859, "play": 0.859 },
-  "the-carter": { "punch-the-strap": 0.942, "lay-out-the-road": 0.868 },
-  "the-skinner": { "sit-with-a-mug": 0.97 },
-  "the-bonesetter": { "feel-a-wrist": 0.944 },
-  "the-tanner": { "scrape-her-arms": 0.91, "sit-with-a-mug": 0.985 },
-  "the-goatherd": { "work-the-loom": 0.951 },
-  "the-ploughwoman": { "darn-the-strap": 0.907 },
-  "the-boat-keeper": { "splice-a-rope": 0.975, "scrape-an-oar": 0.975 },
-  "the-young-farmer": { "watch-the-window": 0.963 },
-  "the-reeve": { "write": 0.936, "sit-with-a-mug": 0.943 },
-  "the-wright": { "draw-in-the-ale": 0.982 },
-  "the-baker": { "sit-shoes-off": 0.93 },
-  "the-old-farmer": { "sit-at-the-table": 0.919 },
-  "the-weaver": { "work-the-loom": 0.901 },
-  "the-islander": { "sit-with-room": 0.909, "sit-at-supper": 0.897 },
-  "the-goat-wife": { "milk": 0.985 },
+  // 99 in 100 of himself standing. Cut to 85 they were still too big: knees and coats are drawn so
+  // broad that they filled as much of the picture sat as stood. Everybody who sits comes to about 74
+  // now, hat and all (a mallet in the air not counted), and the skinner, bonesetter, tanner, young
+  // farmer, weaver and wright, who stand narrow, to 70. The drover's four are cut by the one amount,
+  // so his stool keeps its size.
+  "the-old-drover": { "sit-hat-down": 0.74, "tell-him-wrong": 0.74, "turn-the-harmonica": 0.74, "play": 0.74 },
+  "the-carter": { "punch-the-strap": 0.820, "lay-out-the-road": 0.756 },
+  "the-skinner": { "sit-with-a-mug": 0.799 },
+  "the-bonesetter": { "feel-a-wrist": 0.777 },
+  "the-tanner": { "scrape-her-arms": 0.749, "sit-with-a-mug": 0.811 },
+  "the-goatherd": { "work-the-loom": 0.828 },
+  "the-ploughwoman": { "darn-the-strap": 0.790 },
+  "the-boat-keeper": { "splice-a-rope": 0.849, "scrape-an-oar": 0.849 },
+  "the-young-farmer": { "watch-the-window": 0.793 },
+  "the-reeve": { "write": 0.815, "sit-with-a-mug": 0.821 },
+  "the-wright": { "draw-in-the-ale": 0.809 },
+  "the-baker": { "sit-shoes-off": 0.810 },
+  "the-old-farmer": { "sit-at-the-table": 0.800 },
+  "the-weaver": { "work-the-loom": 0.742 },
+  "the-islander": { "sit-with-room": 0.791, "sit-at-supper": 0.781 },
+  "the-goat-wife": { "milk": 0.858 },
 };
 const BODY_SCALE = {
   "the-pilot": 0.933, "the-drove-master": 0.973, "wood-stag": 0.970,

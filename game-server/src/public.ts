@@ -12069,7 +12069,7 @@ function cleaned(s) {
   for (; n; n = n.slice(0, Math.max(0, n.lastIndexOf("-")))) if (CLEANED.indexOf(" " + n + " ") >= 0) return true;
   return false;
 }
-function mobRevision(id) { return /^(straw-man|the-(alderman|baker|boat-keeper|bonesetter|carter|goat-wife|goatherd|islander|old-drover|old-farmer|ploughwoman|reeve|skinner|tanner|weaver|wright|young-farmer))$/.test(id) ? "-1" : ""; }
+function mobRevision(id) { return /^(straw-man|the-alderman)$/.test(id) ? "-1" : /^the-(baker|boat-keeper|bonesetter|carter|goat-wife|goatherd|islander|old-drover|old-farmer|ploughwoman|reeve|skinner|tanner|weaver|wright|young-farmer)$/.test(id) ? "-2" : ""; }
 var BUILD = "__BUILD__";        // stamped at serve time; compared against the world's
 
 // ---------------------------------------------------------------------------
@@ -18093,7 +18093,7 @@ var MOB_ANIM = {
   "the-stander":       { n: 8, aspect: 1.014, f: {"idle":0,"come-down":1,"alert":2,"move-a":3,"move-b":4,"attack":5,"sweep":6,"death":7} },
   "the-ploughwoman":   { n: 9, aspect: 0.734, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"tie-the-shell":4,"comb-the-heap":5,"ease-the-shoulders":6,"darn-the-strap":7,"turn-the-back":8} },
   "the-goatherd":      { n: 8, aspect: 0.806, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"blow-the-horn":4,"throw-a-pebble":5,"work-the-loom":6,"turn-the-back":7} },
-  "the-goat-wife":     { n: 8, aspect: 0.656, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"turn-a-cheese":4,"milk":5,"taste":6,"turn-the-back":7} },
+  "the-goat-wife":     { n: 8, aspect: 0.585, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"turn-a-cheese":4,"milk":5,"taste":6,"turn-the-back":7} },
   "lace-picker":       { n: 8, aspect: 1.067, f: {"idle":0,"untie":1,"come-up":2,"alert":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "white-doe":            { n: 8, aspect: 1.028, f: {"idle":0,"alert":1,"rest":2,"graze":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "wet-pony":             { n: 8, aspect: 1.144, f: {"idle":0,"look-round":1,"alert":2,"move-a":3,"move-b":4,"attack":5,"sweep":6,"death":7} },
@@ -18103,13 +18103,13 @@ var MOB_ANIM = {
   "the-wright":           { n: 9, aspect: 0.871, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"pace-it-out":4,"bend-to-the-model":5,"peg-the-trestle":6,"swing-the-mallet":7,"draw-in-the-ale":8} },
   "the-widow":            { n: 8, aspect: 0.635, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"pick-the-grubs":4,"set-the-pans":5,"grind-the-billhook":6,"turn-the-back":7} },
   "the-white-cat":        { n: 8, aspect: 0.793, f: {"idle":0,"lie-in-the-sun":1,"wait":2,"hunt":3,"keep-dry":4,"arch":5,"move-a":6,"move-b":7} },
-  "the-weaver":           { n: 8, aspect: 0.591, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"cut-the-nettles":4,"work-the-loom":5,"set-out-acorns":6,"turn-the-back":7} },
+  "the-weaver":           { n: 8, aspect: 0.56, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"cut-the-nettles":4,"work-the-loom":5,"set-out-acorns":6,"turn-the-back":7} },
   "the-tanner":           { n: 9, aspect: 0.809, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"turn-the-pit":4,"scrape-her-arms":5,"show-the-leather":6,"sit-with-a-mug":7,"turn-the-back":8} },
   "the-tall-stag":        { n: 9, aspect: 1.121, f: {"idle":0,"alert":1,"stand-at-bay":2,"graze":3,"rest":4,"move-a":5,"move-b":6,"attack":7,"death":8} },
   "the-tabby":            { n: 8, aspect: 1.029, f: {"idle":0,"lie-in-the-sun":1,"wait":2,"hunt":3,"keep-dry":4,"arch":5,"move-a":6,"move-b":7} },
   "the-smith":            { n: 9, aspect: 0.847, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"turn-a-shoe":4,"oil-the-tongs":5,"stand-cap-in-hand":6,"hold-the-tray":7,"turn-the-back":8} },
   "the-skinner":          { n: 9, aspect: 0.725, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"scrape-the-hide":4,"choose-a-knife":5,"sell-the-wire":6,"sit-with-a-mug":7,"turn-the-back":8} },
-  "the-reeve":            { n: 8, aspect: 0.559, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"write":4,"pin-the-notice":5,"sit-with-a-mug":6,"turn-the-back":7} },
+  "the-reeve":            { n: 8, aspect: 0.555, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"write":4,"pin-the-notice":5,"sit-with-a-mug":6,"turn-the-back":7} },
   "the-quarry-master":    { n: 8, aspect: 1.059, f: {"idle":0,"sight-along-the-wall":1,"rise":2,"alert":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "the-pale-courser":     { n: 9, aspect: 1.164, f: {"idle":0,"watch":1,"alert":2,"rest":3,"feed":4,"move-a":5,"move-b":6,"attack":7,"death":8} },
   "the-old-hookman":      { n: 8, aspect: 0.995, f: {"idle":0,"watch":1,"alert":2,"move-a":3,"move-b":4,"take-hold":5,"attack":6,"death":7} },
@@ -18117,7 +18117,7 @@ var MOB_ANIM = {
   "the-old-drover":       { n: 9, aspect: 0.776, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"sit-hat-down":4,"lean-and-watch":5,"tell-him-wrong":6,"turn-the-harmonica":7,"play":8} },
   "the-landlord":         { n: 8, aspect: 1.012, f: {"idle":0,"count-heads":1,"rise":2,"alert":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "the-lamplighter":      { n: 9, aspect: 0.553, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"trim-the-wick":4,"up-the-ladder":5,"prop-the-flower":6,"ask-after-lamps":7,"turn-the-back":8} },
-  "the-islander":         { n: 9, aspect: 0.7, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"weed-one-row":4,"scrub-the-step":5,"sit-with-room":6,"sit-at-supper":7,"turn-the-back":8} },
+  "the-islander":         { n: 9, aspect: 0.697, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"weed-one-row":4,"scrub-the-step":5,"sit-with-room":6,"sit-at-supper":7,"turn-the-back":8} },
   "the-huntsman":         { n: 8, aspect: 0.968, f: {"idle":0,"read-the-print":1,"blow-the-horn":2,"alert":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "the-grey-dog":         { n: 8, aspect: 1.079, f: {"idle":0,"lie-and-watch":1,"look-up":2,"sit":3,"bark":4,"move-a":5,"move-b":6,"rest":7} },
   "the-grey-dam":         { n: 9, aspect: 1.152, f: {"idle":0,"rest":1,"rise":2,"alert":3,"feed":4,"move-a":5,"move-b":6,"attack":7,"death":8} },

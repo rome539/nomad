@@ -5762,10 +5762,10 @@ try {
     for (const [g, n] of [['gate-lit', '-2'], ['house-lit', '-2'], ['loft-lit', '-4'], ['loft', '-4'], ['street-lit', '-1'], ['street', '-1'], ['market-lit', '-1']]) { assert.equal(rev('/room-bg/goodleave-' + g + '-night-torch.webp'), n, g); assert.equal(rev('goodleave-' + g + '-night-torch'), n, g); }
     const mob = Function(/function mobRevision\(id\) \{[^\n]*\}/.exec(pub)[0] + 'return mobRevision;')();
     assert.deepEqual(['the-alderman', 'straw-man', 'the-bellman'].map(mob), ['-1', '-1', ''], 'and so has a redrawn creature');
-    // everybody in Unthank who sits comes to 85 in 100 of what they stand (2026-12-28): kept by the builder, and fetched again
+    // everybody in Unthank who sits comes to about three quarters of what they stand (2026-12-28): kept by the builder, and fetched again
     { const strips = readFileSync(new URL('./build-mob-strips.mjs', import.meta.url), 'utf8'), grow = Function(strips.match(/const POSE_GROW = \{[\s\S]*?\n\};/)[0] + 'return POSE_GROW;')();
       const sits = Object.entries(grow).filter(([id]) => /^the-/.test(id)); assert.equal(sits.length, 16);
-      for (const [id, poses] of sits) { assert.equal(mob(id), '-1', id); for (const [pose, n] of Object.entries(poses)) { assert.ok(n < 1 && n > 0.85, id + ' ' + pose); assert.match(pub, new RegExp('"' + id + '":\\s*\\{ n: \\d+, aspect: [\\d.]+, f: \\{[^}]*"' + pose + '":\\d')); } }
+      for (const [id, poses] of sits) { assert.equal(mob(id), '-2', id); for (const [pose, n] of Object.entries(poses)) { assert.ok(n > 0.7 && n < 0.87, id + ' ' + pose); assert.match(pub, new RegExp('"' + id + '":\\s*\\{ n: \\d+, aspect: [\\d.]+, f: \\{[^}]*"' + pose + '":\\d')); } }
       assert.equal(new Set(Object.values(grow['the-old-drover'])).size, 1, 'his stool is one size'); assert.equal(Object.keys(grow['the-old-drover']).length, 4); assert.equal(mob('the-smith'), '', 'who never sits'); }
     assert.equal(rev(''), ''); assert.equal(rev('/room-bg/causeway-day-flood.webp'), 'c', 'the flood of a cleaned room with it');
     assert.match(pub, /plateRevision = scene \? sceneRevision\(scene\) : ""/, 'the picture asks');
