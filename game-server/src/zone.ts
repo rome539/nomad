@@ -7851,7 +7851,7 @@ export class ZoneDO implements DurableObject {
     const pool: string[] = [];
     for (const [id, room] of world.rooms) {
       if ((room.region ?? "") !== band) continue;
-      if (world.entryRooms.has(id) || room.is_safe === 1) continue;
+      if (world.entryRooms.has(id) || room.is_safe === 1 || wildPlaces.onWater(id)) continue; // nor out on open water (2026-12-29)
       if ((this.ground.get(id) ?? []).includes(itemId)) continue;
       if (this.roamed.has(`${itemId}@${id}`)) continue;
       pool.push(id);
@@ -8424,15 +8424,16 @@ export class ZoneDO implements DurableObject {
   // wear, its roll, its scar, its rot, a cracked seal. A death does this, and so
   // does a stiffened body when its hold runs out (body.ts).
   public async spillCarried(fell: string, scattered: CarriedItem[]): Promise<void> {
+    // The ledger first, then the whole spill in one go, with no wait in the middle of it:
+    // somebody rowing off (or picking up) between two pieces cost them their wear and
+    // engraving (2026-12-29). It lands where the boat has got to by then.
+    for (const c of scattered) if (c.serial !== null) await voidMint(this.env.DB, c.serial);
+    fell = wildPlaces.bodyRoom(this, fell);
     // Journals fall instanced (their pages ride the book to whoever loots it);
     // everything else spills as plain loot.
     this.ground.set(fell, [...(this.ground.get(fell) ?? []), ...scattered.filter((c) => !c.journalId && !c.inviteCode).map((c) => c.itemId)]);
     for (const c of scattered) if (!c.journalId && !c.inviteCode) this.stampFresh(fell, c.itemId);
     for (const c of scattered) {
-      // The seal cracks first, for everything: a sealed map or journal falls
-      // as its own copy, and the continue below used to skip this line, so
-      // its seal stayed live on the ledger forever (found 2026-10-23).
-      if (c.serial !== null) await voidMint(this.env.DB, c.serial);
       if (c.journalId || c.inviteCode) { this.dropInstance(fell, c.itemId, c.journalId, c.inviteCode); continue; }
       if (this.world!.itemTemplates.get(c.itemId)?.edible && !FOOD_KEEPS.has(c.itemId)) {
         this.rot.push({ itemId: c.itemId, roomId: fell, at: Date.now() + ROT_MS });
@@ -8449,9 +8450,9 @@ export class ZoneDO implements DurableObject {
       // The scar: an engraved piece writes its owner's death into the ledger,
       // and the mark rides the stones for whoever takes it up next. Your gear
       // loses you — and carries you.
-      if (c.loreId) await deedsBump(this.env.DB, c.loreId, "deaths");
     }
     this.armStrayDecay(fell); // rock, torch, physic — anything renewable spilled where you fell spoils, unless this is its spawn floor
+    for (const c of scattered) if (c.loreId && !c.journalId && !c.inviteCode) await deedsBump(this.env.DB, c.loreId, "deaths");
   }
 
   public async onPlayerDeath(victim: Session, tmpl: MobTemplate | null, slayerName?: string, vital = false): Promise<void> {
@@ -8565,7 +8566,7 @@ export class ZoneDO implements DurableObject {
         : `${victim.name} is slain by ${slayer}.`,
     );
     if (slayerName) this.roomFeed(fell, `${slayerName} stands over the body.`, victim.pubkey, false);
-    if (onBody.length) this.send(victim, `Your body stiffens where it fell in ${this.world!.rooms.get(fell)?.name ?? "the place you fell"}, the hands locked round your kit. Nobody can take it from you there. Get back to it within ${Math.round(BODY_HOLD_MS / 60_000)} minutes and 'fetch' it, before it lets go.`);
+    if (onBody.length) this.send(victim, `Your body stiffens where it fell in ${this.world!.rooms.get(fell)?.name ?? "the place you fell"}, the hands locked round your kit. Nobody can take it from you there.${body.inBoat(this, fell) ? " It lies in the boat, and goes where the boat goes." : ""} Get back to it within ${Math.round(BODY_HOLD_MS / 60_000)} minutes and 'fetch' it, before it lets go.`);
     this.roomSound(fell, "A scream, cut short, {dir}.");
     this.creatureNoise(fell);
     this.addTrace(fell, { kind: "blood", at: Date.now(), label: victim.name, id: "nomad" }); // the picture lays a nomad there
@@ -9229,7 +9230,7 @@ export class ZoneDO implements DurableObject {
         // find is visible before you stoop, which is the whole thrill.
         const shown = cap(this.floorLootName(itemId, room.id));
         if (shownCure[itemId] <= (curing[itemId] ?? 0)) lines.push(`${shown} hangs in the smoke-racks, curing.`);
-        else loose.push(`${shown} lies here.`);
+        else loose.push(`${shown} ${wildPlaces.lies(this, room.id, itemId)}.`);
       }
       // A body a creature's vital shot stiffened, its owner's alone (body.ts).
       lines.push(...body.roomLines(this, room.id, session.pubkey));

@@ -1,0 +1,55 @@
+# THE OLD ROAD AND THE GILL, let out by three where they pass south of the wider lake (2026-12-29).
+
+!region road
+
+## the-drain-mouths | The Drain Mouths
+The bank stands higher here and the drains go through it closer together, a stone mouth to every ten strides. They have been made with a lip and a drooping brow. Whoever built the road gave one of them a tongue, and either nobody noticed or nobody made him take it out.
+!at 26 10
+> east the-long-embankment
+> west the-open-stretch
+
+## the-long-embankment | The Long Embankment
+The road goes on along the top of its bank as level as a shelf, and the land falls off from it on either hand. The kerbs are still up. At one place the turf has slid, and it can be seen that the bank is built in layers, chalk and then clay and then brushwood, like a cake.
+!at 27 10
+> east the-leaning-rail
+> west the-drain-mouths
+
+## the-leaning-rail | The Leaning Rail
+A rail was put up along the south side of the road for people to hold to, and all of it leans, posts and all, toward the east. The top is worn to a waist wherever a hand would come. Knots of rag have been tied to it, and pulled out thin.
+!at 28 10
+> east the-saddle-gap
+> west the-long-embankment
+
+## the-white-race | The White Race
+The beck comes out of the squeeze in a temper and goes down over ledges, white from side to side, with a path of sorts along the edge of it. The rock is slick. An iron staple has been let into the wall at shoulder height, then another, and the rope that went through them is gone.
+!at 26 12
+> east the-hand-ledge
+> west the-gill-narrows
+
+## the-hand-ledge | The Hand Ledge
+The path has gone into the beck and what is left is a ledge along the wall, a foot wide, with a groove cut above it for the fingers. It goes on for twenty strides. The groove is packed with moss, except in the places where a hand has to go.
+!at 27 12
+> east the-slack-below
+> west the-white-race
+
+## the-slack-below | The Slack Below
+The walls lean back and the beck lets go of what it was carrying. There is a bank of gravel with a stranded tree on it, stripped white, roots and all, lying with its head upstream. Wool hangs from every twig. There is enough to stuff a pillow.
+!at 28 12
+> east the-shepherds-ford
+> west the-hand-ledge
+
+## the-open-stretch | attachment
+!existing
+> east the-drain-mouths
+
+## the-saddle-gap | attachment
+!existing
+> west the-leaning-rail
+
+## the-gill-narrows | attachment
+!existing
+> east the-white-race
+
+## the-shepherds-ford | attachment
+!existing
+> west the-slack-below

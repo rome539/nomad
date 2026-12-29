@@ -191,7 +191,8 @@ export const alight = farms.alight;
 export const drowned = lake.drowned, drownedLine = lake.drownedLine, fishes = lake.fishes, takesCatch = lake.takesCatch;
 /** A step onto the water, or along it. True: refused, and told why. */
 export const bars = (z: ZoneDO, s: Session, to: string): boolean => farNorth.trips(z, s) || lake.keelHeld(z, s, to) || boat.bars(z, s, to);
-export const noBoat = boat.noBoat, onWater = boat.onWater;
+// passed on by name, never copied: a copy taken while the files are still loading is empty
+export { noBoat, onWater, lies, bodyKey, bodyRoom } from "./boat";
 
 /** What a wanderer typed, if it is something only these places have an answer to. */
 export async function does(z: ZoneDO, s: Session, cmd: Command): Promise<boolean> {

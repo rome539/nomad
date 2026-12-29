@@ -154,11 +154,9 @@ A pit floored with iron bars laid across the road, to stop stock coming down off
 ## the-open-stretch | The Open Stretch
 The cuttings and the hedges give out and the road runs across the top of the world on an embankment, with the whole eastern country laid out beyond it: grey folds of hill, one on the next, going up. There is nothing to stand behind out here for a quarter of a mile in any direction.
 > west the-cattle-grid
-> east the-saddle-gap
 
 ## the-saddle-gap | The Wind Gap
 The road takes a saddle between two shoulders of hill, and the wind takes the saddle. It comes through hard enough to lean on and it does not stop. The grass here grows one way. Anything you say goes east whether you meant it to or not, and anything said east of you never arrives.
-> west the-open-stretch
 > east the-eighth-milestone
 
 ## the-eighth-milestone | The Eighth Milestone

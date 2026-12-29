@@ -14260,6 +14260,28 @@ var FRAME_DROP = { "forgotten-king": { death: 0.03 },
 // STANDING IN THE LAKE, NOT ON IT: set down by this share of the sprite's height, and
 // nothing drawn below the water. Killed, it goes under.
 var WADES = { "under-rower": 0.42 };
+// ...AND WHAT FLOATS SITS IN IT (rome, 2026-12-29), out on the open lake only: where the water
+// comes to on each frame, down from the top of its cell. A duck feeding goes in to the shoulder;
+// one coming down out of the air is not in it yet. "loot" is the bag of whatever lies here.
+// "dead" is anybody else who died out there. The rest swim or wade: the heron to its knees.
+var AFLOAT = {
+  "lake-duck": { idle: 0.78, attack: 0.71, graze: 0.62, rest: 0.75, death: 0.72 },
+  "heaper": { idle: 0.62, "pat-the-dam": 0.62, alert: 0.62, "move-a": 0.62, "move-b": 0.62, attack: 0.64, sweep: 0.64, death: 0.8 },
+  "wet-pony": { idle: 0.56, "look-round": 0.56, alert: 0.68, "move-a": 0.57, "move-b": 0.57, attack: 0.57, sweep: 0.72, death: 0.84 },
+  "otter": { idle: 0.62, alert: 0.66, rest: 0.76, feed: 0.72, "move-a": 0.62, "move-b": 0.62, attack: 0.68, death: 0.76 },
+  "grey-heron": { idle: 0.84, "alert-alarm": 0.84, rest: 0.84, graze: 0.84, "move-a": 0.84, "move-b": 0.84, attack: 0.84, death: 0.86 },
+  "loot": { bag: 0.68 }, "dead": { death: 0.86 }
+};
+function floatAt(id, k) { // the water's line on frame k of this one, or 0: not on the lake, or not a floater
+  var f = mobsEl && mobsEl.dataset && mobsEl.dataset.wet === "1" ? AFLOAT[id] || AFLOAT.dead : null, spec = f && MOB_ANIM[id];
+  if (spec) for (var n in f) if (spec.f[n] === k) return f[n];
+  return 0;
+}
+function waterCut(el, line) { // nothing drawn below the water; written only when it changes
+  if ((el._cut || 0) === line) return;
+  el._cut = line;
+  el.style.maskImage = el.style.webkitMaskImage = line ? "linear-gradient(to bottom,#000 " + (line * 100 - 3).toFixed(1) + "%,transparent " + (line * 100 + 1).toFixed(1) + "%)" : "";
+}
 var SEAT_ON = {
   "sunken-throne": { up: 0.305, s: 1.09 },  // the Forgotten King: the redrawn seat drawn at the live king's size (rome, 2026-10-24)
   "marrow-seat":   { up: 0.03, s: 0.95 },   // the Marrow-King
@@ -16496,6 +16518,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
         mobsEl.dataset.floorLeft = String(floor[0]);
         mobsEl.dataset.floorRight = String(floor[1]);
         mobsEl.dataset.bodyAhead = bodyAhead ? "1" : "";
+        mobsEl.dataset.wet = scene.indexOf("/room-bg/lake-water-") === 0 && scene.indexOf("-frozen") < 0 ? "1" : ""; // the open lake, not the ice on it
       }
       fitMobRow();
     }
@@ -17317,6 +17340,9 @@ var fxMobFailAt = {}; // sprite id -> when its shadow strip last failed to load
 function fxMobs(box) {
   var gl = fxGl, out = [];
   if (!mobsEl) return out;
+  // OPEN WATER TAKES NO SHADOW (rome, 2026-12-29): the under-rower's lay on the lake as on
+  // a floor, legs and all, the half of it that is under the water with the rest.
+  if (mobsEl.dataset.wet === "1") return out;
   var els = [].slice.call(mobsEl.querySelectorAll(".mob:not(.dead)")).concat([].slice.call(mobsEl.querySelectorAll(".mob[data-loot]")));
   for (var i = 0; i < els.length && out.length < FX_MOBS; i++) {
     var el = els[i], loot = el.dataset.loot, id = loot ? "loot:" + loot : el.dataset.sheet || el.dataset.id;
@@ -17364,7 +17390,7 @@ function fxWade(box) {
       if (fall > .004 + pull + (fxTex.clamp === 2 ? .12 * (1 - FL) : 0) && !(fxTex.shore && foot < (fxTex.shore[3] ? ((r.left + r.width / 2 - box.left) / box.width > fxTex.shore[2] && (r.left + r.width / 2 - box.left) / box.width < fxTex.shore[3] ? fxTex.shore[0] : 0) : fxTex.shore[0] - fxTex.shore[1] * FL))) cut = Math.min(r.height * .9, (fxTex.walls && fxTex.walls[2] === 4 ? FL * .012 : FL * .5 * fall) * box.height); // walls 4: one waterline for the room, on the creatures too
     }
     var m = cut > 1 ? "linear-gradient(to top, rgba(0,0,0,.5) " + cut.toFixed(1) + "px, #000 " + (cut + 3).toFixed(1) + "px)" : "";
-    if (el.style.webkitMaskImage !== m) { el.style.webkitMaskImage = m; el.style.maskImage = m; }
+    if (el.style.webkitMaskImage !== m) { el.style.webkitMaskImage = m; el.style.maskImage = m; el._cut = 0; }
   }
 }
 // Let go of all but the FX_MOB_KEEP most recently seen. What is on the row now
@@ -19125,6 +19151,12 @@ function fitMobRow() {
       el.style.top = (rowH - item.h * item.fit + depth / scale) + "px";
       // ...set down by as much as its death was drawn high (FRAME_DROP), as it fell
       var low = (typeof FRAME_DROP !== "undefined" && el.dataset && FRAME_DROP[el.dataset.id] && FRAME_DROP[el.dataset.id].death) || 0;
+      // ...and on the lake the dead float, and the bag sits in the water (AFLOAT)
+      if (typeof AFLOAT !== "undefined" && el.dataset && (MOB_ANIM[el.dataset.id] || el.dataset.loot)) {
+        var wl = el.dataset.loot ? (mobsEl.dataset.wet === "1" ? AFLOAT.loot.bag : 0) : floatAt(el.dataset.id, MOB_ANIM[el.dataset.id].f.death);
+        if (wl) low = 1 - wl;
+        waterCut(el, wl);
+      }
       el.style.transform = low ? "translateY(" + (low * 100).toFixed(1) + "%)" : "none";
     }
   }
@@ -20043,6 +20075,10 @@ function stepAnims() {
       if (p.k === a.spec.f.death) wade = Math.min(1, 0.12 + (a.phase === "death" ? a.t : 0) * 0.35); // drawn lying low in its cell already
       drop += wade;
       a.el.style.maskImage = a.el.style.webkitMaskImage = "linear-gradient(to bottom,#000 " + ((1 - wade) * 100 - 4).toFixed(1) + "%,transparent " + ((1 - wade) * 100 + 1).toFixed(1) + "%)";
+    } else if (typeof AFLOAT !== "undefined") {
+      var wl = floatAt(a.id, p.k);
+      if (wl) drop = 1 - wl;
+      waterCut(a.el, wl);
     }
     a.el.style.backgroundPositionX = (p.k * 100 / (a.spec.n - 1)) + "%";
     if (MOB_EYES[a.id]) eyeColour(a, p.k);

@@ -116,7 +116,7 @@ try {
     { const was = grey.roomId; grey.roomId = 'the-birdless-acre'; z.jobBoards.clear(); assert.ok(wanted(closed)); grey.roomId = was; }
     // the sea cave's own crabs are behind the tide door and are never called loose; the great one keeps its place, and one out on the shore is fair
     { const crabs = [...z.creatures.values()].filter((c) => c.templateId === 'devil-crab' && shut.has(c.roomId)); assert.equal(crabs.length, 4);
-      const named = () => jobs._test.beastsOf(z, 'crossing', closed).map((b) => b.c); z.jobBoards.clear(); assert.ok(!crabs.some((c) => named().includes(c))); assert.ok(named().some((c) => c.templateId === 'the-great-crab'));
+      const named = () => jobs._test.beastsOf(z, 'crossing', closed).map((b) => b.c); z.jobBoards.clear(); assert.ok(!crabs.some((c) => named().includes(c))); assert.ok(named().some((c) => /^the-great(-devil)?-crab$/.test(c.templateId)));
       const was = crabs[0].roomId; crabs[0].roomId = 'the-crab-pools'; assert.ok(named().includes(crabs[0])); crabs[0].roomId = was; }
     z.jobBoards.delete('wood');
     // two places of one name are told apart, wherever a job names them

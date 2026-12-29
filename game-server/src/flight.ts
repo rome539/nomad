@@ -10,10 +10,12 @@ import { groupsChanged } from "./group-revision";
 import type { ZoneDO } from "./zone";
 import { searchRooms } from "./room-distances";
 import type { Creature } from "./zone-types";
-import { forageGround, floodFeeds, floodedHere, hungers, bodyFor, eatingNow, roomFor, markArrived } from "./ai";
+import { forageGround, floodFeeds, floodedHere, hungers, bodyFor, deadEatsAt, eatingNow, roomFor, markArrived } from "./ai";
 import { MOUNTAIN_QUARTER_ROOMS } from "./detail";
 import { cap, isNight } from "./zone-util";
 import * as beasts from "./beasts";
+import { iced } from "./lake-ice";
+import { LAKE_ROOMS, SWIMS } from "./works-life";
 import {
   CARRION_ROOMS, CORPSE_TRACES, CROWD_CAP, FLIGHT_CHECK_MS, FLIGHT_LOOK_MS, FLIGHT_MIN_MS, FLIGHT_MS_PER_ROOM, FLIGHT_RANGE, FLIGHT_REST_MS,
   FLIGHT_STAY_MS, FOOD_FLIERS, GRAZERS, HUNGRY_AT, INDOOR_ROOMS, NOCTURNAL, OUTDOOR_REGIONS, OUTDOOR_ROOMS, PREYS_ON, SCAVENGERS, TERRITORY_RADIUS, WOUNDED_FRACTION,
@@ -48,6 +50,10 @@ const underSky = (z: ZoneDO, room: string): boolean => {
   return OUTDOOR_ROOMS.has(room) || OUTDOOR_REGIONS.has(region);
 };
 
+/** Somewhere for this bird to put its feet: not the open lake, unless it is one that goes on the
+ *  water (2026-12-29: one flew to a body out there and walked about on the lake). */
+const footing = (z: ZoneDO, c: Creature, room: string): boolean => !LAKE_ROOMS.has(room) || SWIMS.has(c.templateId) || iced(z);
+
 /** A full room draws no more birds, the same limit walking animals keep (roomFor, by size). */
 const hasSpace = (z: ZoneDO, room: string, templateId: string): boolean => roomFor(z, room, templateId);
 
@@ -58,7 +64,7 @@ function nearHome(z: ZoneDO, c: Creature, home: string, now: number): string {
   const world = z.world!;
   for (const room of z.nearby(home, TERRITORY_RADIUS).keys()) {
     if (z.regionOf(room) !== z.regionOf(home) || !underSky(z, room) || world.entryRooms.has(room) || world.safeRooms.has(room)) continue;
-    if (hasSpace(z, room, c.templateId) && !keptOff(c, room, now)) return room;
+    if (footing(z, c, room) && hasSpace(z, room, c.templateId) && !keptOff(c, room, now)) return room;
   }
   return home;
 }
@@ -78,7 +84,7 @@ function findFood(
   return searchRooms(z, c.roomId, FLIGHT_RANGE, (reach) => {
     for (const room of reach.keys()) {
       if (z.regionOf(room) !== region || !underSky(z, room) || world.entryRooms.has(room) || world.safeRooms.has(room) || summit.includes(room)) continue;
-      if (keptOff(c, room, now)) continue;
+      if (keptOff(c, room, now) || !footing(z, c, room)) continue;
       if (feeds(room) && hasSpace(z, room, c.templateId)) {
         const dist = reach.get(room)!;
         return nearToo || dist > TERRITORY_RADIUS ? { room, dist } : undefined;
@@ -96,20 +102,33 @@ const eatsOnlyDead = (c: Creature, line: string): boolean =>
 const eatsDead = (c: Creature, line: string): boolean =>
   eatsOnlyDead(c, line) || SCAVENGERS.has(c.templateId) || SCAVENGERS.has(line);
 
+/** Ready to fly to a body: as hungry as it has to be to eat one at its feet, and at any
+ *  hour (2026-12-29: a bird ate the dead at 20 and flew to them only at 50, and never
+ *  after dark, so a body lay whole half the day). Live food still waits for HUNGRY_AT
+ *  and the bird's own hours. */
+const wantsDead = (c: Creature, line: string): boolean =>
+  eatsDead(c, line) && hungers(c.templateId) && (c.hunger ?? 0) >= deadEatsAt(c.templateId);
+const inHours = (c: Creature, now: number): boolean => NOCTURNAL.has(c.templateId) ? isNight(now) : !isNight(now);
+/** A body it can walk to from here, and was not run off. */
+const deadNear = (z: ZoneDO, c: Creature, now: number): boolean => {
+  for (const room of z.nearby(c.roomId, TERRITORY_RADIUS).keys()) if (bodyIn(z, c, room) && footing(z, c, room) && !keptOff(c, room, now)) return true;
+  return false;
+};
+
 /** The next meal to fly to: the dead first, for anything that eats them. A gull looked
  *  for the nearest thing it eats, alive or dead, and the crossing always has a rat or a
  *  crab within a walk, so no gull ever flew to a body (2026-12-08). */
-function nextMeal(z: ZoneDO, c: Creature, line: string, now: number, nearToo: boolean): { room: string; dist: number } | undefined {
-  return (eatsDead(c, line) ? findFood(z, c, line, now, true, (room) => bodyIn(z, c, room)) : undefined)
-    ?? (eatsOnlyDead(c, line) ? undefined : findFood(z, c, line, now, nearToo));
+function nextMeal(z: ZoneDO, c: Creature, line: string, now: number, nearToo: boolean, live: boolean): { room: string; dist: number } | undefined {
+  return (wantsDead(c, line) ? findFood(z, c, line, now, true, (room) => bodyIn(z, c, room)) : undefined)
+    ?? (!live || eatsOnlyDead(c, line) ? undefined : findFood(z, c, line, now, nearToo));
 }
 
-/** Out feeding, one that hunts and scavenges both does not settle for live prey while
+/** The next body, for a bird that is down and still wants one (one that eats only the dead went
+ *  home to rest with others lying about, 2026-12-29). Out feeding, one that hunts and scavenges both does not settle for live prey while
  *  there is a body to fly to: none it can walk to, and one in reach. */
 function bodyAfield(z: ZoneDO, c: Creature, line: string, now: number): { room: string; dist: number } | undefined {
-  if (eatsOnlyDead(c, line) || !eatsDead(c, line) || !lookedRound(c, now) || now < (c.flightRestUntil ?? 0)) return undefined;
-  if (NOCTURNAL.has(c.templateId) ? !isNight(now) : isNight(now)) return undefined;
-  for (const room of z.nearby(c.roomId, TERRITORY_RADIUS).keys()) if (bodyIn(z, c, room) && !keptOff(c, room, now)) return undefined;
+  if (!eatsDead(c, line) || !lookedRound(c, now) || now < (c.flightRestUntil ?? 0)) return undefined;
+  if (deadNear(z, c, now)) return undefined;
   const body = findFood(z, c, line, now, true, (room) => bodyIn(z, c, room));
   if (!body) c.flightRestUntil = now + FLIGHT_LOOK_MS; // not searched for again every check
   return body;
@@ -125,7 +144,7 @@ function preyHasLeft(z: ZoneDO, c: Creature, line: string, now: number): boolean
   if (!(PREYS_ON.get(c.templateId) ?? PREYS_ON.get(line))?.size && !eatsOnlyDead(c, line)) return false;
   if (!lookedRound(c, now)) return false;
   // It walks the ground round where it landed, so prey it can walk to has not left.
-  for (const room of z.nearby(c.awayAt ?? c.roomId, TERRITORY_RADIUS).keys()) if (foodIn(z, c, line, room) && !keptOff(c, room, now)) return false;
+  for (const room of z.nearby(c.awayAt ?? c.roomId, TERRITORY_RADIUS).keys()) if (foodIn(z, c, line, room) && footing(z, c, room) && !keptOff(c, room, now)) return false;
   return true;
 }
 
@@ -154,7 +173,7 @@ export function grounded(z: ZoneDO, c: Creature, now: number): string | undefine
   if (eatingNow(c, now)) return "eating";
   if (c.awayUntil !== undefined) return "down-away";
   if (now < (c.flightRestUntil ?? 0)) return "resting";
-  if (NOCTURNAL.has(c.templateId) ? !isNight(now) : isNight(now)) return "out-of-hours";
+  if (!eatsDead(c, line) && !inHours(c, now)) return "out-of-hours"; // the dead are flown to at any hour
   if (eatsDead(c, line) && bodyIn(z, c, c.roomId)) return "on-a-body";
   return "found-nothing";
 }
@@ -164,7 +183,7 @@ function homeAlready(z: ZoneDO, c: Creature, now: number): boolean {
   if (c.roomId !== (c.home ?? c.roomId)) return false;
   c.awayUntil = undefined; c.awayAt = undefined;
   c.nextWanderAt = now;
-  if (hungers(c.templateId) && c.hunger >= HUNGRY_AT) c.flightRestUntil = now + FLIGHT_REST_MS;
+  if (wantsDead(c, lineOf(z, c.templateId)) || (hungers(c.templateId) && c.hunger >= HUNGRY_AT)) c.flightRestUntil = now + FLIGHT_REST_MS;
   z.noteCreaturesChanged();
   return true;
 }
@@ -188,8 +207,8 @@ function land(z: ZoneDO, c: Creature, now: number): void {
   const t = z.world!.mobTemplates.get(c.templateId)!;
   const home = c.home ?? c.roomId;
   let to = c.flightTo && z.world!.rooms.has(c.flightTo) ? c.flightTo : home;
-  if (!hasSpace(z, to, c.templateId)) {
-    if (to !== home) { // the room filled while it flew: it turns for home instead
+  if (!hasSpace(z, to, c.templateId) || !footing(z, c, to)) {
+    if (to !== home) { // the room filled while it flew, or the ice went: it turns for home instead
       const dist = z.nearby(to, FLIGHT_RANGE).get(home) ?? FLIGHT_RANGE;
       c.flightTo = home;
       c.aloft = now + Math.max(FLIGHT_MIN_MS, dist * FLIGHT_MS_PER_ROOM);
@@ -207,7 +226,7 @@ function land(z: ZoneDO, c: Creature, now: number): void {
   if (wentHome) {
     c.awayUntil = undefined;
     c.awayAt = undefined;
-    if (hungers(c.templateId) && c.hunger >= HUNGRY_AT) c.flightRestUntil = now + FLIGHT_REST_MS;
+    if (wantsDead(c, lineOf(z, c.templateId)) || (hungers(c.templateId) && c.hunger >= HUNGRY_AT)) c.flightRestUntil = now + FLIGHT_REST_MS;
   } else {
     // DOWN, IT WALKS (rome, 2026-11-07). It was held in the one room it landed
     // in for the whole stay; now it hunts or picks over the rooms round it on
@@ -260,10 +279,11 @@ export function tick(z: ZoneDO, now: number): void {
     // at a body went home on the next check with the meal hardly begun.
     if (eatingNow(c, now)) continue;
     const hungry = hungers(c.templateId) && c.hunger >= HUNGRY_AT;
+    const dead = wantsDead(c, line);
     if (c.awayUntil !== undefined) {
-      const body = hungry && now < c.awayUntil ? bodyAfield(z, c, line, now) : undefined;
+      const body = dead && now < c.awayUntil ? bodyAfield(z, c, line, now) : undefined;
       if (body) takeOff(z, c, body.room, body.dist, now);
-      else if (!hungry || now >= c.awayUntil) {
+      else if (now >= c.awayUntil || !(hungry || (dead && (deadNear(z, c, now) || !lookedRound(c, now))))) { // come for a body, it stays until it has eaten
         if (homeAlready(z, c, now)) continue;
         const home = c.home ?? c.roomId;
         const dist = z.nearby(c.roomId, FLIGHT_RANGE).get(home) ?? FLIGHT_RANGE;
@@ -272,8 +292,7 @@ export function tick(z: ZoneDO, now: number): void {
         // A hunter's meal walks off, where a scavenger's does not: it looks again
         // for what it eats, near or far, and in the wrong hours or with nothing
         // in reach it goes home.
-        const inHours = NOCTURNAL.has(c.templateId) ? isNight(now) : !isNight(now);
-        const food = inHours ? nextMeal(z, c, line, now, true) : undefined;
+        const food = nextMeal(z, c, line, now, true, inHours(c, now));
         if (food) takeOff(z, c, food.room, food.dist, now);
         else if (!homeAlready(z, c, now)) {
           const home = c.home ?? c.roomId;
@@ -282,12 +301,12 @@ export function tick(z: ZoneDO, now: number): void {
       }
       continue;
     }
-    if (!hungry || now < (c.flightRestUntil ?? 0)) continue;
-    if (NOCTURNAL.has(c.templateId) ? !isNight(now) : isNight(now)) continue; // out in its own hours
+    const live = hungry && inHours(c, now); // after live food in its own hours, after the dead at any
+    if (!(live || dead) || now < (c.flightRestUntil ?? 0)) continue;
     // A carrion bird already standing on its meal does not fly; one with bodies
     // two or three rooms off flies to them instead of passing them over.
     if (eatsDead(c, line) && bodyIn(z, c, c.roomId)) continue;
-    const food = nextMeal(z, c, line, now, false);
+    const food = nextMeal(z, c, line, now, false, live);
     if (food) takeOff(z, c, food.room, food.dist, now);
     else c.flightRestUntil = now + FLIGHT_LOOK_MS * (0.75 + Math.random() * 0.5); // spread out, so the birds don't all search on one beat
   }

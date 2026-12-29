@@ -331,11 +331,9 @@ The bottom of the hill. The road levels and turns east along the valley. A stone
 ## the-beckside-road | The Beckside Road
 The beck runs alongside, quick and shallow over brown stones, close enough that a wheel must have gone in it now and then. The bank has been faced with boulders to stop it taking any more of the road.
 > west the-foot-of-the-steep
-> east the-alder-bend
 
 ## the-alder-bend | The Alder Bend
 The road bends round a stand of alders with their feet in the wet. It is close in here and greenish, and the stones are slippery with leaves. Something has been stripping the bark from the smaller trees, up as high as a deer can reach.
-> west the-beckside-road
 > east the-green-wall
 
 ## the-green-wall | The Green Wall

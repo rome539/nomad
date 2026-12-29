@@ -6093,6 +6093,30 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
     "walls|gap|beck|jam|wood|narrows":
       "The walls in the narrows are polished smooth at shoulder height by packs and bodies squeezing through. The jam of wood above you is whole branches and part of a gate, locked solid. The water through the gap is white and loud.",
   },
+  "the-drain-mouths": {
+    "mouth":
+      "The stone lips are stained in a beard below, black and green. Laying an ear to the one with the tongue gets the drain's own breath, cool, and the scrape of grit a long way in.",
+  },
+  "the-long-embankment": {
+    "layers":
+      "The brushwood is hazel, laid all one way, and still has bark on it. There is a layer near the bottom that is neither chalk nor clay, a hand thick and black, with a good many buckles in it.",
+  },
+  "the-leaning-rail": {
+    "rail":
+      "It is oak, split and not sawn, and pegged. In the lee of every post there is a scoop in the ground, about right for one person crouching. The last has been lined with stones.",
+  },
+  "the-white-race": {
+    "staple":
+      "It has been leaded in, and well. The inside of the curve is bright, where a rope has run, and the wall beside it has the marks of knuckles, or a thing that wore at the same height.",
+  },
+  "the-hand-ledge": {
+    "groove":
+      "It was cut from below, by somebody standing in the water. Halfway along it dips, and rises again, as if that part had been cut by a different and much shorter man.",
+  },
+  "the-slack-below": {
+    "tree":
+      "It is an ash, and there are none in the gill. The roots have closed on a stone the size of a head and brought it along. Some of the wool has been combed.",
+  },
   "the-saddle-gap": {
     "saddle|gap|grass|wind|road":
       "The grass lies flat and long, all pointing east. Stones on the road's verge have small drifts of grit piled on their west sides. A tattered strip of cloth is caught on a thorn at the saddle's lip, flapping east.",
@@ -8052,7 +8076,7 @@ const EAST_QUARTER_ROOMS: Record<string, string[]> = {
     "the-fallen-avenue", "the-relay-house", "the-weighbridge", "the-cut-bank",
     "the-sixth-milestone", "the-drowned-ford", "the-fallen-elm", "the-verge-shrine",
     "the-long-rise", "the-chalk-cut", "the-seventh-milestone", "the-tollkeepers-ruin",
-    "the-hawthorn-narrows", "the-drove-pound", "the-cattle-grid", "the-open-stretch",
+    "the-hawthorn-narrows", "the-drove-pound", "the-cattle-grid", "the-open-stretch", "the-drain-mouths", "the-long-embankment", "the-leaning-rail",
     "the-saddle-gap", "the-eighth-milestone", "the-scarp-foot", "the-scarp-spring",
     "the-quarry-turn", "the-paving-end",
   ],
@@ -8070,7 +8094,7 @@ const EAST_QUARTER_ROOMS: Record<string, string[]> = {
     "the-mill-loft", "the-millpond", "the-dam-walk", "the-tail-race", "the-osier-island",
     "the-flood-mead", "the-cattle-drink", "the-marl-hole", "the-hatchpool",
     "the-plank-crossing", "the-hanging-wood", "the-force", "the-fall-shelter",
-    "the-scree-run", "the-otter-holt", "the-gill-foot", "the-gill-pot", "the-rowan-gill",
+    "the-scree-run", "the-otter-holt", "the-gill-foot", "the-gill-pot", "the-rowan-gill", "the-white-race", "the-hand-ledge", "the-slack-below",
     "the-sunken-alders", "the-gill-narrows", "the-shepherds-ford", "the-spring-line",
     "the-beck-head", "the-beck-stair",
   ],

@@ -429,7 +429,7 @@ try {
     // The scatter loop is too wide to run here, so this reads it: the void must
     // come before the instanced drop's continue, or maps and journals skip it.
     const src = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    const loop = src.slice(src.indexOf('for (const c of scattered) {'), src.indexOf('this.armStrayDecay(fell);'));
+    const loop = src.slice(src.indexOf('public async spillCarried('), src.indexOf('this.armStrayDecay(fell);')); // all of them first, since 2026-12-29
     const v = loop.indexOf('voidMint('), d = loop.indexOf('this.dropInstance(');
     assert.ok(v >= 0 && d >= 0 && v < d, 'voidMint has to run before the dropInstance continue');
   });
@@ -3065,7 +3065,7 @@ try {
         const L = b.split('\n'); if (L[1] !== '!existing') rooms.set(L[0].split(' ')[0], f.startsWith('goodleave') ? 'goodleave' : 'north');
       }
     }
-    assert.equal(rooms.size, 1163);
+    assert.equal(rooms.size, 1211);
     const of = (g) => [...rooms].filter(([, r]) => r === g).map(([id]) => id);
     const M = northMod;
     for (const [g, table] of [['north', M.NORTH_GROUND], ['goodleave', M.GOODLEAVE_GROUND]]) {
@@ -3083,7 +3083,7 @@ try {
     // each has one close look at the least, and its first word is one the room uses
     for (const r of rooms.keys()) assert.ok(Object.keys(ROOM_FEATURES[r] ?? {}).length, r + ' can be looked at closer');
     // water and food reach the animals; nothing grows in Goodleave
-    assert.equal(M.NORTH_WATER.length, 27 + 53 + 109);
+    assert.equal(M.NORTH_WATER.length, 27 + 53 + 109 + 35);
     for (const r of M.NORTH_WATER) assert.ok(NORTH_T_WATER.has(r), r);
     for (const r of M.NORTH_FORAGE) { assert.ok(NORTH_T_FORAGE.has(r), r); assert.equal(rooms.get(r), 'north', r); }
     // the deck is under the sky and the rest of Goodleave is not
@@ -9110,8 +9110,8 @@ try {
   // THE FOREST AND THE DOWNS (2026-12-22, wild-places.ts), on their real map.
   const { notBone, wildP, wForest, wStag, wHunt, wDowns, wLife, wWorks, wFarms, wFarmWork, wFolk, newFolk, wLake, wSlough, wToTheDead, wKillersShare, wBoat, farNorth, farLife, farLand, wQuarry, wParse, bigHunt, bigRaid, lakeIce, openMounds, wFrozen, stoneP, wRoute, wInkRooms, wKin, T_MOB_LORE, T_exert, T_RAW_FISH, T_CURE, T_COOK, T_WANTS, T_STOCK } = await import(pathToFileURL(output).href);
   const wildWorld = (files = ['north-forest', 'north-downs']) => {
-    const rooms = new Map(), exits = new Map();
-    for (const f of files) {
+    const rooms = new Map(), exits = new Map(), LET_OUT = new Set(['north-lake', 'north-waters', 'north-climbs']); // the water put into them in 2026-12-29 has a file of its own
+    for (const f of new Set(files.flatMap((f) => LET_OUT.has(f) ? [f, 'north-wider-lake'] : [f]))) {
       let at = null, floor = 0;
       for (const l of readFileSync(new URL('../regions/' + f + '.rooms', import.meta.url), 'utf8').split('\n')) {
         let m;
@@ -9333,6 +9333,59 @@ try {
     [...wWorks.LAKE_ROOMS, ...wWorks.LAKE_COUNTRY, ...wWorks.FARM_ROOMS, ...wWorks.QUARRY_ROOMS, ...wWorks.STIES, ...wWorks.FARM_DOORS, ...wWorks.MUD, ...wWorks.DUCK_PLACES, ...wWorks.DAM_DROWNS, ...wWorks.HAUL, ...wWorks.MINE_FLIES, ...Object.keys(wWorks.UNDER_LEDGE), ...Object.values(wWorks.UNDER_LEDGE).flat(), wWorks.DAM, wWorks.RICK_YARD, wWorks.MASTERS_FACE].forEach(real);
     for (let i = 1; i < wWorks.HAUL.length; i++) assert.ok(z.world.exits.get(wWorks.HAUL[i - 1]).some((e) => e.to_room === wWorks.HAUL[i]), wWorks.HAUL[i]);
   });
+  check('what is dropped out on the lake lies in the boat, goes where it goes, keeps its wear, and comes ashore; nothing is left lying on the water (2026-12-29)', () => {
+    const { z, s } = wildWorld(SHORE), N = 'the-north-water', W = 'the-boats-way', H = 'the-north-landing';
+    for (const k of ['groundCond', 'groundLore', 'groundRolled', 'groundHeart', 'groundStack', 'groundFreshAt', 'groundInstances', 'groundTorch']) z[k] = new Map();
+    z.rot = []; z.regrow = []; z.roamed = new Set(); z.armStrayDecay = () => {}; z.world.groundSpawns = [];
+    const said = []; z.send = (_s, l) => said.push(l);
+    s.roomId = H; z.ground.set(H, ['rock']);
+    assert.ok(step(z, s, 'south')); assert.equal(s.roomId, N);
+    assert.deepEqual(z.ground.get(H), ['rock'], 'what lies on the bank stays on the bank');
+    for (const c of [40, 70]) { z.ground.set(N, [...(z.ground.get(N) ?? []), 'short-sword']); T_floorstamp.lay(z, 'short-sword', N, { c, l: 'mark' + c }); }
+    z.ground.set(N, [...z.ground.get(N), 'raw-meat', 'iron']); z.rot.push({ itemId: 'raw-meat', roomId: N, at: 77 }, { itemId: 'raw-meat', roomId: 'elsewhere', at: 5 });
+    z.groundInstances.set(N, [{ itemId: 'journal', journalId: 'j1' }]); z.groundTorch.set(N, 99);
+    assert.equal(wBoat.lies(z, N, 'iron'), 'lies in the bottom of the boat'); assert.equal(wBoat.lies(z, H, 'iron'), 'lies here');
+    const dir = z.world.exits.get(N).find((e) => e.to_room === W).dir; assert.ok(step(z, s, dir));
+    assert.ok(!z.ground.has(N) && !z.groundInstances.has(N) && !z.groundTorch.has(N), 'nothing stays on the water');
+    assert.deepEqual([...z.ground.get(W)].sort(), ['iron', 'raw-meat', 'short-sword', 'short-sword']);
+    assert.equal(z.groundCond.get('short-sword@' + W), 70, 'the top sword is on top'); assert.equal(z.groundStack.get('short-sword@' + W)[0].l, 'mark40', 'and the one under it is itself');
+    assert.ok(!z.groundCond.has('short-sword@' + N) && !z.groundStack.has('short-sword@' + N));
+    assert.deepEqual(z.rot.map((r) => r.roomId), [W, 'elsewhere'], 'the meat keeps its clock'); assert.equal(z.groundTorch.get(W), 99);
+    // rowed ashore, it is put up on the bank
+    assert.ok(step(z, s, z.world.exits.get(W).find((e) => e.to_room === N).dir)); assert.ok(step(z, s, z.world.exits.get(N).find((e) => e.to_room === H).dir));
+    assert.equal(s.roomId, H); assert.ok(said.some((l) => /put up on the bank/.test(l))); assert.equal(z.ground.get(H).length, 5); assert.equal(z.groundInstances.get(H)[0].journalId, 'j1');
+    // nobody in it (the rower died): it comes in with everything aboard
+    assert.ok(step(z, s, 'south')); z.ground.set(N, ['iron']); s.roomId = 'the-south-landing';
+    wBoat.beat(z, noon); wBoat.beat(z, noon + wBoat.ADRIFT_MS + 5_000); assert.equal(wBoat.boat(z).at, H); assert.ok(!z.ground.has(N)); assert.equal(z.ground.get(H).filter((i) => i === 'iron').length, 2);
+    // left lying from before, or by the thaw; but what the lake grows stays
+    z.world.groundSpawns = [{ room_id: W, item_id: 'mussels', regrows: 1 }]; z.ground.set(W, ['mussels', 'iron', 'mussels']);
+    assert.equal(wBoat.lies(z, W, 'mussels'), 'lies here');
+    wBoat.beat(z, noon + wBoat.ADRIFT_MS + 60_000); assert.deepEqual(z.ground.get(W), ['mussels'], 'its own one stays'); assert.ok(z.ground.get(H).includes('mussels'));
+    // what the world itself had put out there comes in, and is still the world's; a second of the same goes back to turn up elsewhere
+    let t = noon + wBoat.ADRIFT_MS + 120_000; z.ground.set(H, []);
+    for (const r of [N, 'the-cold-water']) { z.ground.set(r, ['scrap-iron']); z.roamed.add('scrap-iron@' + r); }
+    wBoat.beat(z, t); assert.deepEqual(z.ground.get(H), ['scrap-iron']); assert.deepEqual([...z.roamed], ['scrap-iron@' + H]); assert.deepEqual(z.regrow.map((r) => [r.itemId, r.roomId]), [['scrap-iron', H]]);
+    assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /private pickGroundHome[^]*?room\.is_safe === 1 \|\| wildPlaces\.onWater\(id\)\) continue;/, 'and nothing more is put there');
+  });
+  check('whoever is in the boat hears what was put up on the bank; nothing goes to a landing that is under the lake; and a stiffened body goes with the boat (2026-12-29)', () => {
+    const { z, s } = wildWorld([...SHORE, 'north-waters']), N = 'the-north-water', W = 'the-boats-way', H = 'the-north-landing';
+    for (const k of ['groundCond', 'groundLore', 'groundRolled', 'groundHeart', 'groundStack', 'groundFreshAt', 'groundInstances', 'groundTorch']) z[k] = new Map();
+    z.rot = []; z.regrow = []; z.roamed = new Set(); z.armStrayDecay = () => {}; z.world.groundSpawns = [];
+    const said = new Map(); z.send = (p, l) => said.set(p.pubkey, [...(said.get(p.pubkey) ?? []), l]);
+    s.roomId = H; const o = friend(z, 'o', H); assert.ok(wBoat.boards(z, o, 'boat')); assert.ok(step(z, s, 'south')); z.ground.set(N, ['iron']);
+    assert.equal(wBoat.bodyKey(z, N), 'boat', 'a body out there is the boat\'s'); assert.equal(wBoat.bodyKey(z, H), H);
+    assert.equal(wBoat.bodyRoom(z, 'boat'), N); assert.ok(step(z, s, 'south')); assert.equal(wBoat.bodyRoom(z, 'boat'), W, 'and goes where it goes');
+    assert.equal(wBoat.bodyRoom(z, N), H, 'one from the ice is in at the landing'); assert.equal(wBoat.bodyRoom(z, 'the-doe-lawn'), 'the-doe-lawn');
+    assert.ok(step(z, s, 'north')); assert.ok(step(z, s, 'north')); assert.ok(said.get('o').some((l) => /brings the boat in.*put up on the bank/.test(l)), 'the passenger is told');
+    const low = farLand.LOWER_LAKE[0]; z.events.set('dam', { phase: 'idle', until: 0, data: '{}' });
+    z.events.set('boat-low', { phase: 'idle', until: 0, data: JSON.stringify({ at: farLand.LOWER_LAKE[1], tied: 'below-the-dam' }) }); z.ground.set(low, ['iron']);
+    if (wLake.drowned(z, 'below-the-dam')) { wBoat.beat(z, noon + 9e6); assert.ok(!z.ground.get('below-the-dam')?.length && z.ground.get('the-walls-end')?.includes('iron'), 'not under the lake'); }
+    else assert.fail('the dam should stand here');
+    const bs = readFileSync(new URL('../src/body.ts', import.meta.url), 'utf8');
+    assert.match(bs, /const roomId = bodyKey\(z, fell\)/); assert.match(bs, /loadContainer\(z, b\.pubkey, keepingOf\(key\)\);\n\s+const roomId = bodyRoom\(z, key\);/);
+    const sp = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), fn = sp.slice(sp.indexOf('async spillCarried('), sp.indexOf('async onPlayerDeath('));
+    assert.ok(!/await/.test(fn.slice(fn.indexOf('this.ground.set(fell'), fn.indexOf('this.armStrayDecay(fell)'))), 'a spill lands all in one go');
+  });
   check('the boat takes everybody in it, stays where it is left, and nobody crosses without it', () => {
     const { z, s } = wildWorld(SHORE);
     s.roomId = 'the-south-landing';
@@ -9345,10 +9398,32 @@ try {
     assert.equal(step(z, left, 'south'), false, 'and it has gone');
     assert.ok(step(z, o, 'south'), 'anybody aboard may row');
     assert.equal(s.roomId, 'the-boats-way');
-    step(z, s, 'south');
+    for (const d of ['east', 'east', 'east', 'east', 'south', 'east', 'south', 'west']) assert.ok(step(z, s, d), d);
     assert.deepEqual([o.roomId, wBoat.boat(z).at, wBoat.boat(z).tied], ['the-island-landing', 'the-island-landing', 'the-island-landing']);
     for (const n of [1, 2, 3, 4]) wBoat.boards(z, friend(z, 'x' + n, 'the-island-landing'), 'boat');
-    assert.equal(wBoat.inBoat(z).length, wBoat.SEATS); assert.equal(step(z, s, 'north'), false, 'four, and no more');
+    assert.equal(wBoat.inBoat(z).length, wBoat.SEATS); assert.equal(step(z, s, 'east'), false, 'four, and no more');
+  });
+  check('the island is ten moves from either shore, with one way up onto it, on its east side (2026-12-29)', () => {
+    const { z } = wildWorld([...SHORE, 'north-waters']), wet = new Set(wBoat.MIDDLE.water);
+    const far = (from) => { const d = new Map([[from, 0]]), q = [from]; for (const r of q) for (const e of z.world.exits.get(r) ?? []) if (!d.has(e.to_room) && (wet.has(e.to_room) || e.to_room === 'the-island-landing')) { d.set(e.to_room, d.get(r) + 1); if (wet.has(e.to_room)) q.push(e.to_room); } return d.get('the-island-landing'); };
+    assert.deepEqual([far('the-north-landing'), far('the-south-landing')], [10, 10]);
+    const isle = ['the-island-landing', 'the-island-garden', 'the-west-rocks', 'the-island-house', 'the-east-point'];
+    const ways = isle.flatMap((r) => z.world.exits.get(r).filter((e) => !isle.includes(e.to_room)).map((e) => [r, e.dir, e.to_room]));
+    assert.deepEqual(ways, [['the-island-landing', 'east', 'the-far-water']]);
+    for (const [r, d, back] of [['the-far-water', 'west', 'the-island-landing'], ['the-island-garden', 'east', 'the-island-landing'], ['the-island-garden', 'north', 'the-east-point'], ['the-east-point', 'south', 'the-island-garden'], ['the-island-landing', 'west', 'the-island-garden']]) assert.equal(z.world.exits.get(r).find((e) => e.dir === d)?.to_room, back);
+    for (const r of [...wet, ...isle]) for (const e of z.world.exits.get(r) ?? []) assert.ok(z.world.exits.get(e.to_room)?.some((b) => b.to_room === r) || !z.world.exits.has(e.to_room), `${r} ${e.dir} has a way back`);
+    const mig = ['458_the_islands_steps_face_east', '459_the_lake_is_wider'].map((m) => readFileSync(new URL('../migrations/' + m + '.sql', import.meta.url), 'utf8')).join('\n'), rooms = readFileSync(new URL('../regions/north-lake.rooms', import.meta.url), 'utf8');
+    const last = new Map([...mig.matchAll(/description = '((?:[^']|'')+)'\s+WHERE id = '([\w-]+)'/g)].map((m) => [m[2], m[1].replaceAll("''", "'")])); assert.equal(last.size, 4);
+    for (const [r, d] of last) assert.ok(rooms.includes(d), r + ': the region file says the same');
+    // every water of the lake has its own words for the ice, and every room let into the country a close look
+    const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), ice = src('lake-ice.ts') + src('far-ice.ts'), looks = src('far-looks.ts') + src('detail.ts') + src('north-places-looks.ts');
+    for (const r of wWorks.LAKE_ROOMS) assert.ok(ice.includes(`"${r}": "`), r + ' under ice');
+    const fresh = [...readFileSync(new URL('../migrations/460_the_new_water.sql', import.meta.url), 'utf8').matchAll(/^  \('([\w-]+)', 'door'/gm)].map((m) => m[1]); assert.equal(fresh.length, 54);
+    for (const r of fresh) assert.ok(looks.includes(`"${r}": {`), r + ' looked at closely');
+    // the dead that walk the old road go every step of it, there and back
+    const road = new Map(); let at = null; for (const f of readdirSync(new URL('../regions/', import.meta.url))) for (const l of readFileSync(new URL('../regions/' + f, import.meta.url), 'utf8').split('\n')) { const h = /^## (\S+) \|/.exec(l), e = /^> \S+\s+(\S+)/.exec(l); if (h) at = h[1]; else if (e) (road.get(at) ?? road.set(at, new Set()).get(at)).add(e[1]); }
+    const route = [...src('zone-data.ts').match(/home: "the-old-road", captain: "bone-knight"[^[]*\[([\s\S]*?)\]/)[1].matchAll(/"([\w-]+)"/g)].map((m) => m[1]), stretch = route.slice(route.indexOf('the-drove-pound'), route.lastIndexOf('the-drove-pound') + 1);
+    assert.ok(stretch.includes('the-long-embankment')); for (let i = 1; i < stretch.length; i++) assert.ok(road.get(stretch[i - 1])?.has(stretch[i]), stretch[i - 1] + ' to ' + stretch[i]);
   });
   check('the lake never keeps anybody: you can swim off the island, it does not kill, and an empty boat comes back', () => {
     const { z, s } = wildWorld(SHORE);
@@ -9569,8 +9644,8 @@ try {
   });
   check('the lands round the north: a room is in one land and has a close look of its own, the moss takes you only off its planks, and the houses are ends (2026-12-26)', () => {
     const { z } = wildWorld(FAR), all = Object.values(farLand.FAR_LANDS).flat(); assert.equal(new Set(all).size, all.length, 'one land each');
-    const on = [...readFileSync(new URL('../src/far-looks.ts', import.meta.url), 'utf8').matchAll(/^  "([\w-]+)": \{\n    "([^"]+)":/gm)]; assert.equal(on.length, 403);
-    const words = FAR.concat('north-gates').map((f) => readFileSync(new URL('../regions/' + f + '.rooms', import.meta.url), 'utf8')).join('\n');
+    const on = [...readFileSync(new URL('../src/far-looks.ts', import.meta.url), 'utf8').matchAll(/^  "([\w-]+)": \{\n    "([^"]+)":/gm)]; assert.equal(on.length, 451);
+    const words = FAR.concat('north-gates', 'north-wider-lake').map((f) => readFileSync(new URL('../regions/' + f + '.rooms', import.meta.url), 'utf8')).join('\n');
     for (const [, r, k] of on) { const text = new RegExp('^## ' + r + ' \\|.*\\n([\\s\\S]*?)(?=\\n## |$(?![\\s\\S]))', 'm').exec(words)[1]; assert.ok(new RegExp('\\b' + k + '\\b', 'i').test(text), r + ': ' + k); }
     const planks = new Set(farLand.FAR_LANDS.moss.filter((r) => !farLand.FAR_GROUND.mire.includes(r))); assert.ok(planks.size && farLand.FAR_GROUND.mire.every((r) => !planks.has(r)));
     for (const r of ['inside-the-cheese-hut', 'inside-the-middle-hut', 'inside-the-far-hut']) assert.equal(z.world.exits.get(r).length, 1, r + ' is an end');
@@ -10012,7 +10087,7 @@ try {
     z.loadOf = () => northData.NOISY_LOAD + 1; s.hp = 60;
     lakeIce.tick(z, t += 90_000); assert.match(said.at(-1), /The ice bends/); lakeIce.tick(z, t += 3_000); assert.equal(s.roomId, 'the-north-water');
     assert.ok(step(z, s, 'south')); lakeIce.tick(z, t += 5_000); assert.equal(s.roomId, 'the-boats-way', 'keep moving and it holds');
-    lakeIce.tick(z, t += lakeIce.STANDS_MS + 1); assert.equal(s.roomId, 'the-island-landing', 'stand, and it does not'); assert.equal(s.hp, 60 - 18);
+    lakeIce.tick(z, t += lakeIce.STANDS_MS + 1); assert.equal(s.roomId, 'the-north-landing', 'stand, and it does not'); assert.equal(s.hp, 60 - 18); s.roomId = 'the-island-landing';
     assert.ok(lakeIce.lookLines(z, 'the-boats-way', t)[0].includes('hole'));
     assert.ok(wBoat.swim(z, s, t)); assert.match(said.at(-1), /ice from here/); assert.ok(wBoat.boards(z, { ...s, roomId: 'the-south-landing' }, 'boat')); assert.match(said.at(-1), /fast in the ice/);
     z.loadOf = () => 0; s.roomId = 'the-cold-water'; s.hp = 1; hare.roomId = 'the-still-water'; const rower = put('under-rower', 'the-drowned-timber', { aloft: 9e15 });
@@ -10626,9 +10701,9 @@ try {
   const northWorld = () => {
     const rooms = new Map(), exits = new Map();
     let at = null;
-    for (const n of [1, 2, 3, 4, 5]) for (const l of readFileSync(new URL('../regions/the-north-road-' + n + '.rooms', import.meta.url), 'utf8').split('\n')) {
+    for (const n of ['the-north-road-1', 'the-north-road-2', 'the-north-road-3', 'the-north-road-4', 'the-north-road-5', 'north-wider-lake']) for (const l of readFileSync(new URL('../regions/' + n + '.rooms', import.meta.url), 'utf8').split('\n')) {
       const h = /^## (\S+) \| (.*)$/.exec(l), e = /^> (\S+) (\S+)/.exec(l);
-      if (h) { at = h[1]; rooms.set(at, { id: at, name: h[2], region: 'north', description: '' }); exits.set(at, []); }
+      if (h) { at = h[1]; if (!rooms.has(at) || h[2] !== 'attachment') { rooms.set(at, { id: at, name: h[2], region: 'north', description: '' }); exits.set(at, []); } }
       else if (e) exits.get(at).push({ dir: e[1], to_room: e[2] });
       else if (at && l && !/^[#!>]/.test(l)) rooms.get(at).description += l;
     }
@@ -21522,6 +21597,52 @@ try {
     eatsOffKill(z, fed, 'red-hind', now, undefined, 'r');
     assert.equal(Math.round(fed.hunger), 50, 'with no body on the floor the killer gets the whole kill (30 of it), as before');
   });
+  check('the birds that eat the dead fly to a body a little hungry, by day or night, and stay to eat it; live prey still waits for hunger and daylight (2026-12-29)', () => {
+    const names = Array.from({ length: 30 }, (_, i) => `m${i}`);
+    const kinds = ['carrion-vulture', 'buzzard', 'scarp-raven', 'great-gull', 'eyrie-holder', 'hill-eagle', 'rabbit', 'rat'];
+    const world = { rooms: new Map(names.map((id) => [id, { id }])), entryRooms: new Set(), safeRooms: new Set(), mobSpawns: [],
+      exits: new Map(names.map((n, i) => [n, [i - 1, i + 1].filter((j) => names[j]).map((j) => ({ to_room: names[j] }))])),
+      mobTemplates: new Map(kinds.map((id) => [id, { id, name: `a ${id}`, max_hp: 40 }])) };
+    const nearby = (from, depth) => new Map(names.map((n, i) => [n, Math.abs(i - names.indexOf(from))]).filter(([, d]) => d <= depth).sort((a, b) => a[1] - b[1]));
+    let noon = Date.UTC(2026, 5, 21); while (isNight(noon) || isNight(noon + 3_600_000)) noon += 600_000;
+    let night = noon; while (!isNight(night) || !isNight(night + 3_600_000)) night += 600_000;
+    const mk = (templateId, hunger, prey) => {
+      const bird = { id: 'b', templateId, roomId: 'm5', home: 'm5', hunger, hp: 40, nextWanderAt: 0 };
+      const z = { world, nearby, regionOf: () => 'mountain', variantBase: new Map(), sessions: new Map(), traces: new Map(),
+        creatures: new Map([['b', bird]]), groups: { at: 0, packs: {}, gone: {} }, noteCreaturesChanged() {}, refreshRoomCtx() {}, roomFeed() {}, fxPose() {},
+        creaturesInRoom: (r) => [...z.creatures.values()].filter((c) => c.roomId === r && c.aloft === undefined) };
+      if (prey) z.creatures.set('p', { id: 'p', templateId: prey, roomId: 'm20', hp: 5 });
+      else z.traces.set('m20', [{ kind: 'remains', at: noon, label: 'a gaze-hound', id: 'gaze-hound', meat: 34 }]);
+      return { z, bird, beat: (t) => { z.groups.flownAt = 0; flightTick(z, t); } };
+    };
+    for (const kind of ['carrion-vulture', 'buzzard', 'scarp-raven', 'great-gull', 'eyrie-holder']) for (const [when, t] of [['day', noon], ['night', night]]) {
+      const b = mk(kind, 25); b.beat(t);
+      assert.equal(b.bird.flightTo, 'm20', `${kind} flies to the body by ${when}`);
+      b.beat(b.bird.aloft); assert.equal(b.bird.roomId, 'm20', `${kind} comes down on it by ${when}`);
+      b.beat(b.bird.awayUntil - 8 * 60_000); assert.equal(b.bird.aloft, undefined, `${kind} stays by it until it has eaten`);
+      b.bird.hunger = 0; b.beat(b.bird.awayUntil - 7 * 60_000); assert.equal(b.bird.flightTo, 'm5', `${kind} flies home fed`);
+      const full = mk(kind, 15); full.beat(t); assert.equal(full.bird.aloft, undefined, `${kind} not hungry stays home`);
+    }
+    // eaten by others first: home, and a rest, never back and forth
+    const late = mk('carrion-vulture', 25); late.beat(night); late.beat(late.bird.aloft); late.z.traces.clear(); late.beat(night + 5 * 60_000);
+    assert.equal(late.bird.flightTo, 'm5'); late.beat(late.bird.aloft); assert.ok(late.bird.flightRestUntil > night + 20 * 60_000, 'home hungry, it rests');
+    // ...but with another lying about, it goes on to that one first
+    const more = mk('carrion-vulture', 25); more.beat(night); more.beat(more.bird.aloft); more.z.traces.clear(); more.beat(night + 100_000 - 5_000);
+    more.z.traces.set('m10', [{ kind: 'remains', at: noon, label: 'a gaze-hound', id: 'gaze-hound', meat: 34 }]); more.beat(night + 5 * 60_000); assert.equal(more.bird.flightTo, 'm10', 'the next body before home');
+    // live prey: hungry and in daylight only
+    const go = (h, t) => { const b = mk('buzzard', h, 'rabbit'); b.beat(t); return b.bird.flightTo; };
+    assert.equal(go(60, noon), 'm20'); assert.equal(go(25, noon), undefined); assert.equal(go(100, night), undefined);
+    // nor down on the open lake, but on the ice it does (2026-12-29)
+    for (const [phase, goes] of [['idle', undefined], ['active', 'the-plumb-water']]) {
+      const b = mk('carrion-vulture', 25); b.z.traces.clear(); b.z.events = new Map([['lakeice', { phase }]]);
+      const lake = 'the-plumb-water';
+      b.z.world = { ...world, rooms: new Map([...world.rooms, [lake, { id: lake }]]) }; b.z.nearby = (from, depth) => new Map([...nearby(from === lake ? 'm6' : from, depth), [lake, from === lake ? 0 : 2]]);
+      b.z.traces.set('the-plumb-water', [{ kind: 'remains', at: noon, label: 'a gaze-hound', id: 'gaze-hound', meat: 34 }]);
+      b.beat(noon); assert.equal(b.bird.flightTo, goes, 'the lake is ' + phase);
+      if (goes) { b.z.events.get('lakeice').phase = 'idle'; b.beat(b.bird.aloft); assert.equal(b.bird.flightTo, 'm5', 'the ice went while it flew: home'); }
+    }
+    const eagle = mk('hill-eagle', 100); eagle.beat(night); assert.equal(eagle.bird.aloft, undefined, 'a bird that does not eat the dead stays down at night');
+  });
   check('a bird on its own kill\'s third flies for other food, eyrie-holders fly out to feed, and the hunger log says why a bird is down (2026-12-21)', () => {
     const names = Array.from({ length: 30 }, (_, i) => `m${i}`);
     const exits = new Map(names.map((n, i) => [n, [i - 1, i + 1].filter((j) => names[j]).map((j) => ({ to_room: names[j] }))]));
@@ -22680,7 +22801,7 @@ try {
   });
   check('a body lies as low as it fell, a rabbit hops, and what lies still is quiet (2026-12-24)', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
-    assert.match(pub, /FRAME_DROP\[el\.dataset\.id\]\.death\) \|\| 0;\s*el\.style\.transform = low \? "translateY\("/);
+    assert.match(pub, /FRAME_DROP\[el\.dataset\.id\]\.death\) \|\| 0;[\s\S]{0,600}?el\.style\.transform = low \? "translateY\("/);
     assert.match(pub, /a\.id === "rabbit" \|\| a\.id === "the-dancer"\) air = /);
     const quiet = new Function('return ' + pub.match(/var IDLE_QUIET = (.*);/)[1])();
     for (const st of ['held:lie-in-state', 'held:rest', 'held:keep-the-post', 'rest', 'hunt']) assert.ok(quiet.test(st), st);
@@ -22717,6 +22838,35 @@ try {
     c.wild = {}; assert.equal(wildP.onHisPole({ ...z, creatures: new Map([['x', c]]) }, 'the-other-straw-man'), undefined, 'gone from it at night');
     const chips = readFileSync(new URL('../src/chips.ts', import.meta.url), 'utf8');
     assert.match(chips, /pole && seen\.length < ROOM_DRAWN\) \{ seen\.push\(pole\.templateId\); who\.push\(pole\.id\); doing\.push\("held:keep-the-post"\)/);
+  });
+  check('on the open lake nothing throws a shadow, and the duck and the bag sit in the water, not on it (2026-12-29)', () => {
+    const at = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+    const pub = at('public.ts'), fn = (n) => { const i = pub.indexOf('function ' + n + '('); return pub.slice(i, pub.indexOf('\n}\n', i) + 2); };
+    const table = pub.match(/var AFLOAT = [\s\S]*?\n\};/)[0];
+    const make = (wet) => new Function('mobsEl', 'MOB_ANIM', table + fn('floatAt') + fn('waterCut') + 'return { floatAt: floatAt, waterCut: waterCut, AFLOAT: AFLOAT };')({ dataset: { wet } }, { 'lake-duck': { f: { idle: 0, up: 1, glide: 2, landing: 3, attack: 4, graze: 5, rest: 6, death: 7 } }, hare: { f: { idle: 0, death: 1 } }, ...strips });
+    // everything that goes out there without a boat, on every frame it is drawn in, and whoever dies there (2026-12-29)
+    const strips = {}, swimmers = ['heaper', 'wet-pony', 'otter', 'grey-heron'];
+    for (const id of swimmers) strips[id] = { f: JSON.parse(pub.match(new RegExp('\\n  "' + id + '": +\\{ n:[^\\n]*?f: (\\{[^}]*\\})'))[1]) };
+    const lake = make('1'), land = make('');
+    for (const id of swimmers) for (const [pose, k] of Object.entries(strips[id].f)) { const l = lake.floatAt(id, k); assert.ok(l > 0.5 && l < 0.9, id + ' is in the water: ' + pose); assert.equal(land.floatAt(id, k), 0); }
+    assert.ok(lake.floatAt('hare', 1) > 0.8, 'the dead float'); assert.equal(land.floatAt('hare', 1), 0);
+    for (const k of [0, 4, 5, 6, 7]) { const l = lake.floatAt('lake-duck', k); assert.ok(l > 0.5 && l < 0.85, 'in the water on frame ' + k); assert.equal(land.floatAt('lake-duck', k), 0, 'whole on land'); }
+    for (const k of [1, 2, 3]) assert.equal(lake.floatAt('lake-duck', k), 0, 'in the air it is whole');
+    assert.equal(lake.floatAt('hare', 0), 0); assert.ok(lake.AFLOAT.loot.bag > 0.5 && lake.AFLOAT.loot.bag < 0.85);
+    const el = { style: {} }; lake.waterCut(el, 0.7); assert.match(el.style.maskImage, /transparent 71\.0%/); lake.waterCut(el, 0); assert.equal(el.style.maskImage, '', 'whole again off the lake');
+    assert.match(fn('fxWade'), /el\._cut = 0;/, 'a flood that clears the mask has it cut again');
+    assert.match(pub, /dataset\.wet = scene\.indexOf\("\/room-bg\/lake-water-"\) === 0 && scene\.indexOf\("-frozen"\) < 0/, 'the open lake only, never the ice or the shore');
+    assert.match(fn('fxMobs'), /if \(mobsEl\.dataset\.wet === "1"\) return out;/);
+  });
+  check('the new water has under-rowers in it, and ducks where there is weed for them (2026-12-29)', () => {
+    const sql = readFileSync(new URL('../migrations/461_who_lives_on_the_new_water.sql', import.meta.url), 'utf8'), water = readFileSync(new URL('../regions/north-wider-lake.rooms', import.meta.url), 'utf8');
+    const rows = [...sql.matchAll(/\('(spawn-([a-z-]+)@([a-z-]+)#\d)', '([a-z-]+)', '([a-z-]+)'\)/g)];
+    assert.equal(rows.length, 8); assert.equal(new Set(rows.map((r) => r[1])).size, 8);
+    for (const [, , t, r, tmpl, room] of rows) {
+      assert.equal(t, tmpl); assert.equal(r, room); assert.ok(wWorks.LAKE_ROOMS.has(room), room); assert.ok(water.includes(room), room + ' is one of the new ones');
+      if (tmpl === 'lake-duck') assert.ok(FORAGE_ROOMS.has(room) && settlesOn('lake-duck', room), room + ' feeds a duck');
+    }
+    assert.equal(rows.filter((r) => r[4] === 'under-rower').length, 4);
   });
   check('the under-rower stands in the lake, and no boat is said to have him in it (walked, 2026-12-24)', () => {
     const at = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');

@@ -57,7 +57,7 @@ export const RUN_ROOMS = new Set<string>([
   // the road's beck, mill and gill
   "the-shallow-ford", "the-plank-bridge", "the-broken-culvert", "the-drowned-ford", "the-postern-ditch",
   "the-drain-mouth", "the-culvert", "the-beck-mouth", "the-trap-line", "the-mill-leat", "the-drowned-mill",
-  "the-tail-race", "the-osier-island", "the-hatchpool", "the-plank-crossing", "the-gill-pot", "the-rowan-gill",
+  "the-tail-race", "the-osier-island", "the-hatchpool", "the-plank-crossing", "the-gill-pot", "the-rowan-gill", "the-white-race", "the-hand-ledge", "the-slack-below",
   "the-shepherds-ford", "the-beck-head", "the-beck-lane", "the-otter-holt", "the-flood-mead", "the-spring-line",
   "the-beck-stair", "the-well-house", "the-spring-head",
   // the dens' mill

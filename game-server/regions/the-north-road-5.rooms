@@ -175,11 +175,9 @@ The head of the valley, where the path turns east to go round it. The hill stand
 ## the-empty-fold | The Empty Fold
 A square fold with high walls and the gate gone. The floor is old dung turned to black earth, and nettles. Bones are heaped in one corner, picked and bleached, more than one winter's worth, and they were stacked there tidily.
 > west the-valley-top
-> east the-beck-rise
 
 ## the-beck-rise | The Beck Rise
 The beck begins here. It comes out from under a mossy rock without any fuss, fully made, cold as iron, over a bed of cress. A coin has been pressed into a crack in the rock, and there are cracks beside it where others might have been.
-> west the-empty-fold
 > east the-upper-pasture
 
 ## the-upper-pasture | The Upper Pasture

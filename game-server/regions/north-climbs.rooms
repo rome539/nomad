@@ -119,63 +119,61 @@ The climb is over all at once. The ground goes back flat and stony and pale, wit
 
 ## the-upper-shoulder | The Upper Shoulder
 The path leaves the corner stone and goes on up the back of the shoulder, narrower, with a drop on the one hand. The beck can still be heard down there. Some stones have been set along the edge, and one is gone, and the gap has been marked.
-!at 30 -15
+!at 33 -15
 > north the-hand-cut-path
 > south the-east-shoulder
 
 ## the-hand-cut-path | The Hand-Cut Path
 It crosses the hillside at a slant, cut in a hand's breadth on the upper side and built up a hand's breadth on the lower. Whoever made it was never going to be thanked. Grass has gone over most, but the feet still find it.
-!at 30 -16
+!at 33 -16
 > north the-juniper-bend
 > south the-upper-shoulder
 
 ## the-juniper-bend | The Juniper Bend
 Junipers stand at the bend, dark and close, like a small group that has stopped talking. The berries are blue and taste of medicine. The bark is stripped from the nearest in long threads, and there is a bird's nest made entirely of them.
-!at 30 -17
+!at 33 -17
 > south the-hand-cut-path
 > west the-stream-head
 
 ## the-stream-head | The Stream Head
 Water begins here, under a stone, with no more noise than a person drinking. It is the start of the beck. The stone has a face scratched on it, two dots and a line, and there are pins dropped in the first pool, bent, every one.
-!at 29 -17
+!at 32 -17
 > west the-boulder-garden
 > east the-juniper-bend
 
 ## the-boulder-garden | The Boulder Garden
 Rocks as big as huts have come down and lodged against one another, and the path finds its way through as it can. Ferns fill all the gaps. There is a dry space beneath the largest, with a floor of twigs and small white bones.
-!at 28 -17
+!at 31 -17
 > north the-steep-turf
 > east the-stream-head
 
 ## the-steep-turf | The Steep Turf
 There is nothing for it but the hill. Toe holds have been kicked in the turf, one above another, by so many that they have become a sort of ladder. The grass on each side is as slippery as hair. It is best not to look round.
-!at 28 -18
+!at 31 -18
 > south the-boulder-garden
 > west the-leaning-stone
 
 ## the-leaning-stone | The Leaning Stone
 One tall grey stone by the path, leaning out over the valley. It did not grow there. The foot is packed with smaller ones, and has been packed again since. The path goes by it on the upper side, though the lower one is wider.
-!at 27 -18
+!at 30 -18
 > west the-shelf-of-bones
 > east the-steep-turf
 
 ## the-shelf-of-bones | The Shelf of Bones
 A ledge runs under a face of rock, and the big birds have used it for dropping things. Hedgehogs and joints of deer lie smashed on the slab below. Some of it is old enough to have moss in the hollows, and some is still pink.
-!at 26 -18
+!at 29 -18
 > north the-second-stone
 > east the-leaning-stone
 
 ## the-second-stone | The Second Stone
 Another stone, broader, and set square across the way. The path splits and goes round it on both sides and meets again behind. There is a shallow cup cut in each of its faces. They have been filled with small white pebbles, to the brim.
-!at 26 -19
+!at 29 -19
 > south the-shelf-of-bones
-> west the-bare-neck
 
 ## the-bare-neck | The Bare Neck
 The hill narrows to a neck of naked rock with a long fall on each hand. It is wide enough. Nothing lives on it, not a tuft, not a snail. Halfway over, a line has been cut across from edge to edge, as if to say that from here on it is something else.
 !at 25 -19
 > west the-stones-approach
-> east the-second-stone
 
 ## the-stones-approach | The Stone's Approach
 The rock widens again to turf, very short, very green, with two rows of low stones going forward through it. They stand in pairs, near enough to touch both. No rabbit has been here. There are no droppings of any kind, nor a feather.

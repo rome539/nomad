@@ -72,7 +72,6 @@
 
 ## the-cold-water | attachment
 !existing
-> east the-shelving-water
 
 ## the-far-water | attachment
 !existing
@@ -106,25 +105,24 @@ The water is flat and green, and holds the point and its cone of stones upside d
 
 ## the-shelving-water | The Shelving Water
 The bottom slants away from the bank in a long slope of small grey stones, neat as a roof. Things have slid down it. There is a cartwheel part of the way, and a trough, and a groove going on past them both.
-!at 25 -5
+!at 28 -5
 > south the-still-water
-> west the-cold-water
 
 ## the-pasture-water | The Pasture Water
 The shore is a stone's throw off, low and green, with a wall running down to it. The bed is grass under here. It has gone brown, but it is grass, all combed over, and a gate stands shut in the middle of it.
-!at 26 -3
+!at 29 -3
 > south the-gatepost-water
 > west the-far-water
 
 ## the-gatepost-water | The Gatepost Water
 Two stone gateposts stand up out of the lake to the height of a hand. The boat goes between them, since that is where the way was. Rings of rust run down from the hinges, and on top of the left one is a very old nest.
-!at 26 -2
+!at 29 -2
 > north the-pasture-water
 > west the-windy-water
 
 ## the-islands-back | The Island's Back
 The island goes straight up out of the water on this side, all rock and ivy, with no place to put a foot. Birds have whitened it. At the water line is a slot in the rock like a letter box, and the lake goes in and out of it with a gulp.
-!at 24 -2
+!at 27 -2
 > south the-bright-water
 > east the-windy-water
 
@@ -136,14 +134,14 @@ The boat swings here without being asked. A slow wheel of water goes round, twen
 
 ## the-pike-water | The Pike Water
 A shelf of weed hangs over a drop, and pike lie along the edge of it like knives in a drawer. They do not trouble to move. The biggest has a bright spoon in the corner of its jaw, and has had it long enough for the flesh to grow round.
-!at 25 -1
+!at 28 -1
 > north the-windy-water
 > south the-quiet-reach
 > west the-bright-water
 
 ## the-quiet-reach | The Quiet Reach
 A corner of the lake that all the currents miss. Everything lost on it ends up here at last. Feathers, corks, a child's boat with a rag for its sail, an oar, half of another, all lie together and nudge one another with a small wooden noise.
-!at 25 0
+!at 28 0
 > north the-pike-water
 
 ## the-shoal-water | The Shoal Water
@@ -325,48 +323,44 @@ The end of it. The water leans on a long bar of stones that the river piled up t
 Planks go by, sawn, planed, and with nails in, from something that was a house or a boat. They have been going round this part for a long time. Each has a bald place in the slime where somebody has caught hold of it and let it go.
 !at 25 5
 > south the-eel-beds
-> east the-spoon-springs
 
 ## the-eel-beds | The Eel Beds
 The mud is soft and deep and full of round holes, and out of every hole there is a small face. They draw in as the boat comes over, whole streets of them, and come out again when it has gone. Baskets lie among them, long, with their lids off.
 !at 25 6
 > north the-plank-drift
 > west the-chapel-water
-> east the-overhang-water
 
 ## the-wall-water | The Wall Water
 The field wall that gave up at the shore did not give up. It goes on down here, green and furry, quite straight, with a stile in it. The stile has been used by something with a belly, and the step is clean.
-!at 26 3
+!at 29 3
 > south the-trough-water
 > east the-pastures-drowned-end
 
 ## the-trough-water | The Trough Water
 A row of stone troughs stands on the lake bed, brim full, which cannot be helped. They are in a line along what was a farm track. The boat's keel has scored the rims of all but the third, which has something lying in it.
-!at 26 4
+!at 29 4
 > north the-wall-water
 > south the-spoon-springs
 
 ## the-spoon-springs | The Spoon Springs
 Springs come up here from beneath the hill, and the lake is as cold as iron and perfectly clear. The bottom is white sand, always boiling, a little, in small round places. A spoon and a ring go up and down in one of them.
-!at 26 5
+!at 29 5
 > north the-trough-water
 > south the-overhang-water
-> west the-plank-drift
 > east the-sheltered-water
 
 ## the-overhang-water | The Overhang Water
 Rock leans out above the water, low, and the boat has to go in under it with heads down. Drips fall from the roof, each on its own spot. There are shelves at the back that are dry, and scales on them, and the end of a fish.
-!at 26 6
+!at 29 6
 > north the-spoon-springs
-> west the-eel-beds
 
 ## the-pastures-drowned-end | The Pasture's Drowned End
 Grass slopes down into the lake, and carries on being a slope. The boat floats over tussocks, thistles, and a scratching post with the hair on it yet. It was a good field. The best of it is always the part that goes under.
-!at 27 3
+!at 30 3
 > north the-walls-end
 > west the-wall-water
 
 ## the-sheltered-water | The Sheltered Water
 The hill comes down close, and the lake lies in under it as in the crook of an arm. A boat has been kept here. There is a ring let into the rock, and the green on the rock has been rubbed off in the shape of a side.
-!at 27 5
+!at 30 5
 > west the-spoon-springs

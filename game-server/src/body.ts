@@ -18,6 +18,7 @@ import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
 import { loadContainer } from "./containers";
 import { type CarriedItem, hasTrait, setContainer, setEquipped, setItemConditions } from "./world";
+import { bodyKey, bodyRoom } from "./boat";
 import { BODY_HOLD_MS, BODY_SWEEP_MS } from "./zone-data";
 
 export const BODY_PREFIX = "body:";
@@ -40,6 +41,11 @@ function note(z: ZoneDO, roomId: string, b: Body): void {
   if (had) had.at = Math.min(had.at, b.at);
   else list.push(b);
   bodies.set(roomId, list);
+}
+// The bodies lying in a room, and the name each is kept under: out on the lake that is the
+// boat's, so a body goes where the boat goes (2026-12-29).
+function* lying(z: ZoneDO, roomId: string): Generator<[string, Body]> {
+  for (const [key, list] of [...ix(z).bodies]) if (bodyRoom(z, key) === roomId) for (const b of list) yield [key, b];
 }
 function forget(z: ZoneDO, roomId: string, pubkey: string): void {
   const { bodies } = ix(z);
@@ -71,8 +77,9 @@ export function batches<T>(xs: T[]): T[][] {
 }
 
 // The vital death: everything still in hand goes onto the body.
-export async function stiffen(z: ZoneDO, victim: Session, rows: CarriedItem[], roomId: string): Promise<void> {
+export async function stiffen(z: ZoneDO, victim: Session, rows: CarriedItem[], fell: string): Promise<void> {
   if (!rows.length) return;
+  const roomId = bodyKey(z, fell); // in the boat, on the water
   const now = Date.now();
   // the wear the fight put on it goes onto the body with it, never a free mend (B35)
   await setItemConditions(z.env.DB, rows.filter((c) => z.isGear(c.itemId)));
@@ -87,15 +94,20 @@ export async function stiffen(z: ZoneDO, victim: Session, rows: CarriedItem[], r
 }
 
 export function hasBody(z: ZoneDO, roomId: string, pubkey: string): boolean {
-  return (ix(z).bodies.get(roomId) ?? []).some((b) => b.pubkey === pubkey);
+  for (const [, b] of lying(z, roomId)) if (b.pubkey === pubkey) return true;
+  return false;
 }
+
+/** Fell out on the water: it is in the boat. */
+export const inBoat = (z: ZoneDO, fell: string): boolean => bodyKey(z, fell) !== fell;
 
 // What a room says about the bodies in it.
 export function roomLines(z: ZoneDO, roomId: string, viewer: string, now = Date.now()): string[] {
-  return (ix(z).bodies.get(roomId) ?? []).map((b) => {
-    if (b.pubkey !== viewer) return `${b.name}'s body lies here, gone stiff, the hands locked round everything it carried.`;
+  return [...lying(z, roomId)].map(([key, b]) => {
+    const here = key.startsWith("boat") ? "lies in the bottom of the boat" : "lies here"; // the boat's own names (boat.ts)
+    if (b.pubkey !== viewer) return `${b.name}'s body ${here}, gone stiff, the hands locked round everything it carried.`;
     const mins = Math.max(1, Math.ceil((b.at + BODY_HOLD_MS - now) / 60_000));
-    return `Your own body lies here, stiff, the hands still locked round your kit. ('fetch' to work it loose; it lets go in ${mins} minute${mins === 1 ? "" : "s"}.)`;
+    return `Your own body ${here}, stiff, the hands still locked round your kit. ('fetch' to work it loose; it lets go in ${mins} minute${mins === 1 ? "" : "s"}.)`;
   });
 }
 
@@ -104,10 +116,11 @@ export function roomLines(z: ZoneDO, roomId: string, viewer: string, now = Date.
 // shelves and the stores as before.
 export async function reclaim(z: ZoneDO, session: Session): Promise<boolean> {
   if (!ix(z).loaded) await load(z); // a zone just woken has not swept yet
-  if (!hasBody(z, session.roomId, session.pubkey)) return false;
-  const keeping = keepingOf(session.roomId);
+  const at = [...lying(z, session.roomId)].find(([, b]) => b.pubkey === session.pubkey)?.[0];
+  if (at === undefined) return false;
+  const keeping = keepingOf(at);
   const held = await loadContainer(z, session.pubkey, keeping);
-  if (!held.length) { forget(z, session.roomId, session.pubkey); return false; }
+  if (!held.length) { forget(z, at, session.pubkey); return false; }
   const worn = new Set(((await z.env.DB.prepare("SELECT id FROM player_items WHERE pubkey = ? AND container = ? AND equipped = 1")
     .bind(session.pubkey, keeping).all<{ id: string }>()).results ?? []).map((r) => r.id));
   // WHAT YOU WORE GOES BACK ON FIRST, by the pickup's own rule: an empty slot,
@@ -139,7 +152,7 @@ export async function reclaim(z: ZoneDO, session: Session): Promise<boolean> {
     took++;
   }
   const left = held.length - took;
-  if (!left) forget(z, session.roomId, session.pubkey);
+  if (!left) forget(z, at, session.pubkey);
   z.send(session, took === 0
     ? "You kneel over your own body, but there is no room on you for any of it. Make room first."
     : `You kneel over your own body and work the stiff fingers open, one at a time. ${took} thing${took === 1 ? "" : "s"} back in your hands${left ? `; ${left} more you have no room for, and the body keeps hold of them.` : ", and the body lets go of the last of it."}`);
@@ -155,10 +168,11 @@ export async function sweep(z: ZoneDO, now: number): Promise<void> {
   i.lastSweep = now;
   if (!i.loaded) await load(z);
   const cut = now - BODY_HOLD_MS;
-  for (const [roomId, list] of [...i.bodies]) {
+  for (const [key, list] of [...i.bodies]) {
     for (const b of [...list]) {
       if (b.at > cut) continue;
-      const held = await loadContainer(z, b.pubkey, keepingOf(roomId));
+      const held = await loadContainer(z, b.pubkey, keepingOf(key));
+      const roomId = bodyRoom(z, key);
       const due = held.filter((c) => (c.containerAt ?? 0) <= cut);
       if (due.length) {
         await z.spillCarried(roomId, due);
@@ -171,7 +185,7 @@ export async function sweep(z: ZoneDO, now: number): Promise<void> {
       }
       const rest = held.filter((c) => (c.containerAt ?? 0) > cut);
       if (rest.length) b.at = Math.min(...rest.map((c) => c.containerAt ?? now));
-      else forget(z, roomId, b.pubkey);
+      else forget(z, key, b.pubkey);
     }
   }
 }

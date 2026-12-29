@@ -18,6 +18,7 @@ import * as lore from "./lore";
 import { iced } from "./lake-ice"; // frozen over, it is ground, and the boat is fast in it
 import { drowned } from "./lake";
 import { LOWER_LAKE } from "./north-far";
+import * as load from "./boat-load"; // what is lying in the bottom of it
 
 const WATER = new Set(LAKE_WATER);
 const ISLAND = new Set([...PLACES_GROUND.island!].filter((r) => r !== "the-bare-rock"));
@@ -61,6 +62,21 @@ function keep(z: ZoneDO, l: Lake, b: Boat): void {
 }
 const lakeThere = (z: ZoneDO): boolean => z.world!.rooms?.has(HOME);
 const present = (z: ZoneDO, room: string): Session[] => [...z.sessions.values()].filter((s) => s.roomId === room && !z.outOfWorld(s));
+/** How a loose thing lies in this room: in the bottom of the boat, out on the water in it. */
+export const lies = (z: ZoneDO, room: string, item: string): string => {
+  if (!WATER.has(room) || iced(z) || boat(z, lakeOf(room)).at !== room || !load.aboard(z, room, item)) return "lies here";
+  return `lies in the bottom of the ${named(lakeOf(room))}`;
+};
+/** Where a body is kept (body.ts), and where that is now. On the water it is the boat it lies in,
+ *  by the boat's own name; one that fell on the ice, and the ice has gone, is in at the landing. */
+export const bodyKey = (z: ZoneDO, room: string): string => WATER.has(room) && !iced(z) && boat(z, lakeOf(room)).at === room ? lakeOf(room).key : room;
+export const bodyRoom = (z: ZoneDO, key: string): string => {
+  const l = LAKES.find((k) => k.key === key);
+  if (l) return boat(z, l).at;
+  return WATER.has(key) && !iced(z) && boat(z, lakeOf(key)).at !== key ? dock(z, lakeOf(key)) : key;
+};
+/** The landing this boat goes home to: where it was last tied, unless that is under the lake again. */
+const dock = (z: ZoneDO, l: Lake): string => { const { tied } = boat(z, l); return drowned(z, tied) ? l.home : tied; };
 /** Who is in it: everybody, on the water; on land, those who have said so. */
 export function inBoat(z: ZoneDO, l: Lake = MIDDLE): Session[] {
   const at = boat(z, l).at, here = present(z, at);
@@ -98,21 +114,23 @@ export function walked(z: ZoneDO, s: Session, from: string): void {
   const ashore = !WATER.has(to);
   if (ashore || !others.length) crew(z, l).clear();
   keep(z, l, { at: to, tied: ashore ? to : WATER.has(from) ? b.tied : from });
-  z.send(s, WATER.has(from) ? (ashore ? `The ${named(l)} comes in and touches. You step out, and make it fast.` : "You lean on the oars, and the lake goes by.") : `You step down into the ${named(l)}, push off, and take the oars.`);
-  for (const o of others) carry(z, o, s, from, to, ashore, l);
+  const brought = WATER.has(from) && load.shift(z, from, to);
+  z.send(s, WATER.has(from) ? (ashore ? `The ${named(l)} comes in and touches. You step out, and make it fast.${brought ? ONTO_BANK : ""}` : "You lean on the oars, and the lake goes by.") : `You step down into the ${named(l)}, push off, and take the oars.`);
+  for (const o of others) carry(z, o, s, from, to, ashore, l, brought);
   z.refreshRoomCtx(from);
   z.refreshRoomCtx(to);
 }
 /** A map goes on being drawn, whoever has the oars, and whether or not there is a boat. */
 export const inks = (z: ZoneDO, s: Session): void => { lore.inkRooms(z, s).catch((e) => console.error("ink", e)); };
+const ONTO_BANK = " What was lying in the bottom of it is put up on the bank.";
 /** Taken along, as the ferryman takes a man: moved, and shown where he is. */
-function carry(z: ZoneDO, o: Session, rower: Session, from: string, to: string, ashore: boolean, l: Lake): void {
+function carry(z: ZoneDO, o: Session, rower: Session, from: string, to: string, ashore: boolean, l: Lake, brought: boolean): void {
   o.target = null;
   for (const c of z.creatures.values()) if (c.target === o.pubkey && c.roomId === from) c.target = null; // what was after them is behind them
   o.roomId = to;
   o.movedAt = Date.now();
   z.sendStatus(o);
-  z.send(o, ashore ? `${rower.name} brings the ${named(l)} in, and you all get out.` : `${rower.name} rows.`);
+  z.send(o, ashore ? `${rower.name} brings the ${named(l)} in, and you all get out.${brought ? ONTO_BANK : ""}` : `${rower.name} rows.`);
   z.send(o, z.enterDescribe(o));
   inks(z, o);
 }
@@ -198,7 +216,14 @@ function adrift(z: ZoneDO, l: Lake, now: number): void {
   for (const s of [...z.sessions.values()]) {
     if (!l.water.has(s.roomId) || s.roomId === b.at || s.hp <= 0 || !z.reachable(s)) continue;
     soak(s, now);
-    land(z, s, b.tied, `The ${named(l)} has gone from under you. You swim, and it is further than it looked, and you come up on the stones at the landing.`);
+    land(z, s, dock(z, l), `The ${named(l)} has gone from under you. You swim, and it is further than it looked, and you come up on the stones at the landing.`);
+  }
+  // Nothing lies on open water: what has no boat under it comes in to the landing.
+  const bank = dock(z, l);
+  for (const room of l.water) if (room !== b.at && load.shift(z, room, bank)) {
+    z.roomFeed(bank, "The lake has brought something in, and left it along the edge.", undefined, false);
+    z.refreshRoomCtx(room);
+    z.refreshRoomCtx(bank);
   }
   const out = ISLAND.has(b.at) || b.at === "the-bare-rock";
   if (!WATER.has(b.at) && !out) return;                                        // tied up at the shore: it stays
@@ -206,8 +231,9 @@ function adrift(z: ZoneDO, l: Lake, now: number): void {
   if (wanted) { if (b.empty !== undefined) keep(z, l, { ...b, empty: undefined }); return; }
   if (b.empty === undefined) { keep(z, l, { ...b, empty: now }); return; }
   if (now - b.empty < (out ? LEFT_OUT_MS : ADRIFT_MS)) return;
-  const to = out ? HOME : b.tied, was = b.at;
+  const to = out ? HOME : bank, was = b.at;
   keep(z, l, { at: to, tied: to });
+  if (WATER.has(was)) load.shift(z, was, to); // and whatever is lying in it
   if (out) z.roomFeed(was, "The boat has worked its rope off the ring. It is a good way out, and going.", undefined, false);
   z.roomFeed(to, `The ${named(l)} comes in off the lake with nobody in it, and knocks against the stones, and stays.`, undefined, false);
   z.refreshRoomCtx(was);

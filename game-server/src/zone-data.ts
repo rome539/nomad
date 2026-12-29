@@ -2708,9 +2708,9 @@ export const SQUADS: { home: string; captain: string; escort: string; route: str
     "the-fifth-milestone", "the-carters-rest", "the-broken-culvert", "the-elm-avenue", "the-weighbridge",
     "the-cut-bank", "the-sixth-milestone", "the-drowned-ford", "the-fallen-elm", "the-verge-shrine",
     "the-long-rise", "the-chalk-cut", "the-seventh-milestone", "the-tollkeepers-ruin",
-    "the-hawthorn-narrows", "the-drove-pound", "the-cattle-grid", "the-open-stretch", "the-saddle-gap",
+    "the-hawthorn-narrows", "the-drove-pound", "the-cattle-grid", "the-open-stretch", "the-drain-mouths", "the-long-embankment", "the-leaning-rail", "the-saddle-gap",
     "the-eighth-milestone", "the-scarp-foot", "the-quarry-turn", "the-paving-end", "the-quarry-turn",
-    "the-scarp-foot", "the-eighth-milestone", "the-saddle-gap", "the-open-stretch", "the-cattle-grid",
+    "the-scarp-foot", "the-eighth-milestone", "the-saddle-gap", "the-leaning-rail", "the-long-embankment", "the-drain-mouths", "the-open-stretch", "the-cattle-grid",
     "the-drove-pound", "the-hawthorn-narrows", "the-tollkeepers-ruin", "the-seventh-milestone",
     "the-chalk-cut", "the-long-rise", "the-verge-shrine", "the-fallen-elm", "the-drowned-ford",
     "the-sixth-milestone", "the-cut-bank", "the-weighbridge", "the-elm-avenue", "the-broken-culvert",
@@ -8953,11 +8953,11 @@ export const LANDMARK_NEAR = 6;
 export const LANDMARK_MID = 25;
 export interface Landmark { name: string; x: number; y: number; reach: number; near: string; mid: string; far: string; within?: Region /* a region standing on it, which cannot take a bearing on it */; needs?: string /* only once this room is in the world */ }
 export const LANDMARKS: Landmark[] = [
-  { name: "the mountain", x: 90, y: 2, reach: 200,
+  { name: "the mountain", x: 93, y: 2, reach: 200,
     near: "The mountain is simply there, filling everything, and the top of it is somewhere behind your own head.",
     mid: "The mountain stands up out of the haze {dir}, with the snow still lying on the north side of it.",
     far: "Right on the edge of sight {dir} there is a shape too regular for cloud and too big for anything else: the mountain, a long way off." },
-  { name: "the scarp", x: 28, y: 10, reach: 70,
+  { name: "the scarp", x: 31, y: 10, reach: 70,
     near: "The scarp stands over you {dir}, grey and sheer, with the road going up the face of it in stages.",
     mid: "A grey wall of rock lies across the country {dir} — the scarp, where the road stops pretending it can stay level.",
     far: "Something pale and level breaks the country {dir}, low down: the scarp, and the tilt of ground running up to it." },
@@ -8965,7 +8965,7 @@ export const LANDMARKS: Landmark[] = [
     near: "The wood is right there {dir}, a wall of trunks with the light going green a few yards inside it.",
     mid: "The wood lies dark along the whole of the {dir}, and you cannot see one thing that is happening inside it.",
     far: "There is a dark line low on the {dir} that does not move with the weather. That is the wood." },
-  { name: "the channel", x: 55, y: 10, reach: 55,
+  { name: "the channel", x: 58, y: 10, reach: 55,
     near: "The water is {dir} of you and moving, wide enough that the far bank is a matter of detail rather than distance.",
     mid: "The channel shows {dir} as a flat bright band with nothing standing on it.",
     far: "Far {dir} the country stops and there is a line of light along the end of it, which is the water." },
@@ -8973,7 +8973,7 @@ export const LANDMARKS: Landmark[] = [
     near: "The Weeper's Arch stands over the ground {dir}, and whatever it was part of is not there any more.",
     mid: "The arch is up {dir}, one standing shape in a country that has stopped standing.",
     far: "A thin upright breaks the skyline {dir}, small with distance and too straight to have grown: the Weeper's Arch." },
-  { name: "the bridge", x: 47, y: 4, reach: 30,
+  { name: "the bridge", x: 50, y: 4, reach: 30,
     near: "The bridge's piers march out into the water {dir}, four of them, and the arch is gone off three.",
     mid: "The bridge stands {dir} in the water, in pieces, and the pieces are still enormous.",
     far: "Out {dir} there are uprights in the water in a line, evenly spaced, which nothing natural does." },
@@ -8981,7 +8981,7 @@ export const LANDMARKS: Landmark[] = [
     near: "The Boundary Oak is {dir}, wide enough that four people could stand inside the trunk of it.",
     mid: "One tree stands up over the rest {dir}, older than everything round it.",
     far: "A single crown breaks the canopy {dir}." },
-  { name: "the Shingle Stair", x: 68, y: 9, reach: 10,
+  { name: "the Shingle Stair", x: 71, y: 9, reach: 10,
     near: "The Shingle Stair goes up {dir} off the beach, and the mountain starts at the top of it.",
     mid: "The ground steps up {dir} in shingle terraces — the stair, and the way onto the hill.",
     far: "The land rises {dir} in a series of pale steps." },
@@ -10179,9 +10179,9 @@ export const ROAD_RULES: [string, RegExp][] = [
   // the oaks and the gill, each its own picture now. First, so they win over the
   // older lines below that once gave these rooms the cart ruts or the alders.
   ["road-hedges", /^the-(elder-hedge|sunken-lane|green-lane|holloway|thorn-lane|sunken-drove|thorn-gap|hollow-way|hawthorn-narrows|grid-lane|deep-lane|fuel-road|hollow-lane|hedge-gap|holly-bank|blackthorn-lane)$/],
-  ["road-moor", /^the-(long-rise|open-stretch|sheep-trod|hill-gate|stony-rise|tops|sheepwalk|boundary-dyke|west-brow|peat-track|heather-bench|turf-stack-ruin|moor-gate)$/],
+  ["road-moor", /^the-(long-rise|open-stretch|drain-mouths|long-embankment|leaning-rail|sheep-trod|hill-gate|stony-rise|tops|sheepwalk|boundary-dyke|west-brow|peat-track|heather-bench|turf-stack-ruin|moor-gate)$/],
   ["road-oaks", /^the-(gap-in-the-trees|wood-gate|first-oaks|wood-bank|hanger|holly-scarp|spring-line-oaks|seep-edge)$/],
-  ["road-gill", /^the-(shallow-ford|drowned-ford|stepping-stones|beck-mouth|cattle-drink|hatchpool|force|gill-foot|gill-pot|rowan-gill|gill-narrows|shepherds-ford|beck-gully|gully-steps|beck-ford|alder-gill|gully-mouth)$/],
+  ["road-gill", /^the-(shallow-ford|drowned-ford|stepping-stones|beck-mouth|cattle-drink|hatchpool|force|gill-foot|gill-pot|rowan-gill|white-race|hand-ledge|slack-below|gill-narrows|shepherds-ford|beck-gully|gully-steps|beck-ford|alder-gill|gully-mouth)$/],
   // THE WAGONWAY (mig 433): stone blocks with the grass between them, then the moor's
   // brow, then the shore. First among the old lines so its own ids win.
   ["the-frost-heaved-paving", /^the-(wagonway-foot|rail-bed|wagon-cutting|wagon-culvert|sleeper-stack|embankment|passing-loop|brake-bank)$/],
@@ -10346,11 +10346,11 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["hunting-ride", /^the-(broken-pale|pollards|browsing-line|salters-leap|antler-tree|park-pond|plane-lawn|fern-lawn|roaring-stand|long-chase|park-gate)$/],
   ["wet", /^the-(wet-edge|stilt-roots|snapped-alder|burners-platform|leaning-trunks|rooted-mud|boars-trough|sows-bank|mud-steps|black-channel|tussock-sedge|carr-gate)$/],
   ["beck", /^the-(meadow-hatch|deep-grass|vole-runs|trout-bend|hay-meadow|slow-bend|polished-bank|yellow-bank|reed-margin|island-thorn|backwater|old-withy|stepping-place|watermint)$/],
-  ["lake-water", /^the-(peat-water|snag-water|pad-water|jettys-reach|shelving-water|pasture-water|gatepost-water|islands-back|turning-water|pike-water|quiet-reach|shoal-water|beaver-water|barrel-water|dams-slack|hedge-water|boulder-water|silt-fan|drift-pile|carried-gate|red-shallows|long-sill|kettle-hole|quay-water|wall-tops|sunk-yard|root-water|sunk-orchard|bottle-bank|still-arm|gravel-bars|millwheel|heron-post|long-brown-water|reed-end|south-shoal|chapel-water|foot-of-the-lake|plank-drift|eel-beds|wall-water|trough-water|spoon-springs|overhang-water|pastures-drowned-end|sheltered-water)$/],
+  ["lake-water", /^the-(peat-water|snag-water|pad-water|jettys-reach|shelving-water|pasture-water|gatepost-water|islands-back|turning-water|pike-water|quiet-reach|shoal-water|beaver-water|barrel-water|plumb-water|long-reach|grey-acre|clear-lane|sunk-cairn|stake-net|brown-edge|middle-water|corked-lines|foam-road|standing-mast|kitchen-side|smooth-water|cold-seam|ivy-water|shelfs-edge|old-mooring|whitened-water|furrows|drowned-lane|barge-berth|dams-slack|hedge-water|boulder-water|silt-fan|drift-pile|carried-gate|red-shallows|long-sill|kettle-hole|quay-water|wall-tops|sunk-yard|root-water|sunk-orchard|bottle-bank|still-arm|gravel-bars|millwheel|heron-post|long-brown-water|reed-end|south-shoal|chapel-water|foot-of-the-lake|plank-drift|ridge-tiles|chimney-water|paved-ford|hearthstones|drowned-well|three-carts|timber-float|old-channel|sand-boils|sunk-ropewalk|wide-brown|undercut|eel-beds|wall-water|trough-water|spoon-springs|overhang-water|pastures-drowned-end|sheltered-water)$/],
   ["heath", /^the-(slipping-sand|marram-hold|sand-brow|buried-pines|fire-black-heath|lizard-wall|rowan-turn|gravel-chute|slate-steps|dry-fall|resting-stone|bilberry-slope)$/],
   ["boulder", /^the-(rock-ribs|echo-cut|harebell-crag|fell-edge|boulder-garden|shelf-of-bones)$/],
   ["slab", /^the-(bare-neck)$/],
-  ["cairn", /^the-(upper-shoulder|hand-cut-path|juniper-bend|stream-head|steep-turf|leaning-stone|second-stone|stones-approach|goat-gate|first-leg|low-bend|built-corner|hurdle-rest|drip-bend|steep-leg|milk-stone|high-bend|gorse-leg|last-pull|top-hurdle)$/],
+  ["cairn", /^the-(upper-shoulder|hand-cut-path|juniper-bend|stream-head|steep-turf|leaning-stone|second-stone|first-grass|carriers-step|knee-stones|stones-approach|goat-gate|first-leg|low-bend|built-corner|hurdle-rest|drip-bend|steep-leg|milk-stone|high-bend|gorse-leg|last-pull|top-hurdle)$/],
   ["grey-fells", /^the-(downs-last-turf|lee-rock|farthest-cairn|clint-field|threaded-scree|table-rock|bleached-ledges|hare-flat|scraped-boulder|ash-tree-cliff|bog-cotton-dip|split-pavement|buzzard-crag|middle-fell|whin-sill|rock-basin|fox-rocks|pebble-fish|bare-mile|windbreak|thin-grass|lying-thorns|turf-stripes|sleepers|fell-crossroads|gryke-garden|overhung-ledge|stone-rings|slab-path|mossy-cleft|long-boulder|curlew-ground|pale-stones|birch-side|hare-gap|grit-slope|limestone-stair|ringing-rock|corner-crag|bent-birches)$/],
   ["wood-birch", /^the-(woods-grey-edge|white-stand|pine-crown|quiet-end|beard-lichens|lynx-log|peeled-birches|mushroom-rings|root-lane|split-boulder-birch|goat-fence|bowing-ferns|calving-lawn|ant-city|heart-of-the-birches|low-branches|cut-clearing|rock-birches|woodpeckers-tree|slots|fallen-pine|whispering-stand|bark-pit|brown-stream|sap-trees|hinds-bed|bilberry-floor|stags-rub|timber-slide|thrush-stone|lower-birches|elbow-birches|leaf-drift|bracket-tree|grown-over-gate)$/],
   ["hut-inside", /^(inside-the-(cheese|middle|far)-hut|the-old-hut)$/],
@@ -10373,7 +10373,7 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["farmhouse", /^(northfold|nettle|southfold|endacre)-house$/],
   ["farm-barn", /^(the-long-barn|northfold-barn|nettle-barn)$/],
   ["farm-sty", /^(the-north-sty|nettle-sty|southfold-sty|endacre-sty)$/],
-  ["lake-shore", /^(the-(reeded-bay|rushes-end|moss-shore|soft-flats|lake-stile|flat-shore|low-shore|mud-flats|duck-bay|wet-meadow|east-shore|low-pasture|ponies-drinking-place|wet-hoofprints|walls-end|lake-path|boat-hard|stony-point|willow-point|sunk-posts|heron-shallows|rotten-punt|kingfisher-bank|stony-shore|beckmouth|wrenched-stumps|washed-stones|white-shingle|heaped-dam|sunken-path|boat-ribs|felled-willows|bell-post)|below-the-dam)$/],
+  ["lake-shore", /^(the-(reeded-bay|rushes-end|moss-shore|soft-flats|lake-stile|flat-shore|low-shore|mud-flats|duck-bay|wet-meadow|east-shore|low-pasture|coffin-rest|bleaching-ground|ditch-bridge|ponies-drinking-place|wet-hoofprints|walls-end|lake-path|boat-hard|stony-point|willow-point|boat-nails|basket-willows|sunk-posts|heron-shallows|rotten-punt|kingfisher-bank|stony-shore|fish-stones|beckmouth|wrenched-stumps|washed-stones|white-shingle|heaped-dam|sunken-path|boat-ribs|felled-willows|bell-post)|below-the-dam)$/],
   ["lake-landing", /^the-(north-landing|south-landing|old-causeway)$/],
   ["boat-keepers-house", /^the-(boat-keepers-house)$/],
   ["lake-water", /^the-(north-water|weed-beds|boats-way|cold-water|lily-water|lee-water|dark-water|drop-off|still-water|far-water|drowned-timber|windy-water|rocking-water|islands-shadow|bright-water|deep-hole|south-water)$/],
@@ -10412,7 +10412,7 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["valley-road", /^the-(steep-paving|foot-of-the-steep|damp-stones|hookmens-thorn)$/],
   ["the-kept-road", /^the-(falling-road|levels-edge|raised-road|levels-turn|bank-road)$/],
   ["beck", /^the-(little-beck|beck-steps)$/],
-  ["alder", /^the-(alder-bend)$/],
+  ["alder", /^the-(alder-bend|alder-stools)$/],
   ["shell", /^the-(shell-road|shore-path|shell-drift|tern-bank|driftwood-heap|brackish-pool|old-tideline)$/],
   ["shore-road", /^the-(low-rise|levels-end|gull-stones)$/],
   ["reed", /^the-(reed-bank)$/],
@@ -10425,12 +10425,12 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["cairn", /^the-(herds-way|worn-step)$/],
   ["road-moor", /^the-(unnumbered-stone|pine-clump|dry-verge|road-pond|dyke-end|last-ling|common-turn|thorn-row|goat-stones|two-posts|bank-turn|common-road|burnt-thorn|long-dip|spring-stones|down-road|valley-turn|valley-foot|bracken-fall|goat-walk|long-common|far-common|rowan-post|stone-bield|town-ditch|bank-foot|bank-walk|dug-bank|boundary-thorn|owl-post|slack-hollow|turf-fold|bank-gap|meeting-of-banks|high-bank|fallen-post|bank-head|common-gate|bank-stile|beck-terrace|valley-path|valley-top|far-hill-sight|east-shoulder|flat-stones|dew-hollow|goat-lawn|pony-ring|old-bounds|tussocks|swept-stone|low-swell|bee-bank|three-trods|dropped-stones|heel-notch)$/],
   // older pictures, each on the rooms whose own words are what it shows (2026-12-24)
-  ["salt-common", /^the-(beckside-road|beck-bridge|beck-crossing|beck-rise|drove-pool)$/],
+  ["salt-common", /^the-(beckside-road|faced-bank|washed-paving|beck-bridge|beck-crossing|beck-rise|drove-pool)$/],
   ["wet", /^the-(alder-shade|deer-wallow|alder-pool|wet-alders|trodden-mud)$/],
   ["ford", /^the-(bleached-posts|sight-of-water|ford-stones)$/],
   ["wood-birch", /^the-(birch-scrub)$/],
   ["slab", /^the-(hoof-worn-stones|bare-shoulder)$/],
-  ["shiel-fields", /^the-(hill-pasture|wall-stile|upper-pasture|dropped-wall|beckside-stile|pasture-wall|herds-gate|green-wall|herds-turn|pasture-end|long-pasture|walls-back|hay-shelf|steep-grass|lone-gatepost)$/],
+  ["shiel-fields", /^the-(hill-pasture|wall-stile|upper-pasture|nettle-walk|double-wall|thistle-slope|dropped-wall|beckside-stile|pasture-wall|herds-gate|green-wall|herds-turn|pasture-end|long-pasture|walls-back|hay-shelf|steep-grass|lone-gatepost)$/],
   ["shiel-common", /^the-(rowan-shelf)$/],
 ];
 export const GOODLEAVE_RULES: [string, RegExp][] = [
@@ -11411,7 +11411,7 @@ export const SPATE_COURSE = [
   // room the water will not carry you out of.
   "the-force", "the-fall-shelter", "the-scree-run", "the-otter-holt",
   "the-gill-foot", "the-gill-pot", "the-rowan-gill", "the-sunken-alders",
-  "the-gill-narrows", "the-shepherds-ford", "the-spring-line", "the-beck-head",
+  "the-gill-narrows", "the-white-race", "the-hand-ledge", "the-slack-below", "the-shepherds-ford", "the-spring-line", "the-beck-head",
 ];
 export const SPATE_ROOMS = new Set<string>(SPATE_COURSE);
 // The rat-tide's rate (BOIL_BITE), and for the same reason: this is weather, and

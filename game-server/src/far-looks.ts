@@ -1630,4 +1630,197 @@ export const FAR_LOOKS: Record<string, Record<string, string>> = {
     "board":
       "Foot passenger, a half. Horse and rider, two. A cart, four, a coach, a shilling. A coffin goes for the same as a cart, but the bearers are free. Something has been painted out at the bottom, that began with 'Drowned'.",
   },
+  // THE WIDER LAKE, and the ways let out to go round it (2026-12-29)
+  "the-plumb-water": {
+    "cords":
+      "Each cord is knotted at every fathom, and the knots have been counted over with a thumb until they shine. The leads are church lead, off a roof. One still has half a letter on it.",
+  },
+  "the-long-reach": {
+    "plank":
+      "The holes go down in size from one end to the other, as neat as a set of pipes. The wood round each is worn, by a finger, or by something the shape of one.",
+  },
+  "the-grey-acre": {
+    "skin":
+      "It is not oil and does not come off on a finger. A finger put in it comes out dry to the first joint and wet above. The corners are square, and somebody has put a peeled stick in at each.",
+  },
+  "the-clear-lane": {
+    "stems":
+      "They are sliced slantwise, clean as leeks, and not one has bled into the water. The nearest dozen have been tied off with grass, in bows.",
+  },
+  "the-sunk-cairn": {
+    "stones":
+      "The bottom ones are as big as a bushel and go up by steady degrees to the size of a loaf. The flat one on top has been wiped. There is no weed on it, though there is weed on every other.",
+  },
+  "the-stake-net": {
+    "mesh":
+      "It was made by two people. One tied left over right, and one right over left, and they met in the middle at a knot as big as a fist.",
+  },
+  "the-brown-edge": {
+    "line":
+      "Watched for long enough it leans to the east. Along it, exactly along it, goes a string of small bubbles, as though something on the bottom were walking the boundary.",
+  },
+  "the-middle-water": {
+    "lake":
+      "It stands a little higher in the middle than at the sides, or looks to. The boat, let alone, slides off it backward the way it came.",
+  },
+  "the-corked-lines": {
+    "corks":
+      "Each has a face of three cuts, two eyes and a mouth, and each mouth is different. The one that faces away has been given no face at all, but its hat is the best of them.",
+  },
+  "the-foam-road": {
+    "froth":
+      "It is stiff, like beaten egg, and holds a print. There are prints in it, of birds, and one that is only like a bird's.",
+  },
+  "the-standing-mast": {
+    "block":
+      "The wheel in it is wood, and turns. It has been greased. A hand laid on the rope finds that it is not slack, and that the weight at the bottom end is patient.",
+  },
+  "the-kitchen-side": {
+    "cups":
+      "They are all white with a blue line. The halves lie side by side, turned the same way up, and would go together again if there were anybody to stoop for them.",
+  },
+  "the-smooth-water": {
+    "tongue":
+      "It is as smooth as a table and about as long as a street. At the far end of it something has made a single ring, and the ring stays the size it is.",
+  },
+  "the-cold-seam": {
+    "fish":
+      "They are perch, striped, with their fins up. The rows are in order of size. There is a gap in the nearer one, about the length of an arm, and the fish on each side of it are leaning away.",
+  },
+  "the-ivy-water": {
+    "ivy":
+      "The stems are as thick as a wrist where they leave the rock. Little pale roots hang from them into the lake, a fringe of them, and all the tips are curled round a pebble, or a snail, or one another.",
+  },
+  "the-shelfs-edge": {
+    "bell":
+      "It has a wreath cast round the shoulder and a name, which is a woman's. The sand in it has been smoothed off level with the rim, and there is a white pebble set in the middle.",
+  },
+  "the-old-mooring": {
+    "trunk":
+      "The rope grooves are as deep as a thumb and all on the one side, the side toward the deep hole. A tally is cut along the top, in fives, to a hundred and something, and is not finished.",
+  },
+  "the-whitened-water": {
+    "bones":
+      "Fish, mostly, and the thin ribs of eels. They lie in a ring with nothing at all in the middle of it, and whatever let them fall took care about the middle.",
+  },
+  "the-furrows": {
+    "weed":
+      "It grows a foot high in the furrows and not at all between. Seen from above it is ripe, if weed can be, all bent the one way with some weight at the tip.",
+  },
+  "the-drowned-lane": {
+    "signpost":
+      "The letters were cut and then blacked, and the black has held. Five miles, it says on the arm that points along. The arm that points down has no number on it, only the name of the same place.",
+  },
+  "the-barge-berth": {
+    "posts":
+      "There are bands on them of different colours, where the lake has stood at one time and another. The highest band is over your head. There is a rope's end on the ninth post, spliced, and the splice is a good one.",
+  },
+  "the-ridge-tiles": {
+    "birds":
+      "They are the kind children make, with a pinched beak and two pricks for eyes, and were baked with the tiles. All of them look down on the side where the yard would be.",
+  },
+  "the-chimney-water": {
+    "pots":
+      "Three have rags in, rammed hard, blue stuff with a stripe. The fourth has a rim that is black, and the black comes off on the finger like soot.",
+  },
+  "the-paved-ford": {
+    "shoes":
+      "They have wooden soles and a brass clip. The stockings are grey, darned at the heel in a red that somebody must have minded, and are rolled as carefully as a pair of eggs.",
+  },
+  "the-hearthstones": {
+    "pot":
+      "It has three short legs and a mended handle. The lid fits, and there is a stone on top of the lid, and on the stone there is another.",
+  },
+  "the-drowned-well": {
+    "well":
+      "The bucket is down. The rope goes from the beam over the coping and in through that second surface, and there are wet marks on the coping where it has been drawn up and set down.",
+  },
+  "the-three-carts": {
+    "collars":
+      "They are stuffed with straw, and stitched, and one has a row of brass bells. An eel has gone through all three and is lying along them like a scarf.",
+  },
+  "the-timber-float": {
+    "trunks":
+      "There is a mark hammered into the end of each, a crown and a number. The numbers go from one to thirty-one, and nineteen is there twice.",
+  },
+  "the-old-channel": {
+    "leaves":
+      "They are hazel, and alder, and one that is not off any tree about here, broad and red with a tooth to it. Every so often there is a gap in the file, always of the same length.",
+  },
+  "the-sand-boils": {
+    "sand":
+      "It is white, and so fine that it hangs. What comes up in it goes round, is looked at, as it were, and is drawn back down. The bead has been up at least twice.",
+  },
+  "the-sunk-ropewalk": {
+    "rope":
+      "It is hemp for the first few yards and after that it is not. What it turns to is darker, and finer, and was plaited in by someone who did not mean the join to be noticed.",
+  },
+  "the-wide-brown": {
+    "bath":
+      "It is bone dry inside. Down one side somebody has scratched a line for each crossing. All of them are on the left, and on the right there is only the one, begun and left off.",
+  },
+  "the-undercut": {
+    "roots":
+      "They are alder roots, red as raw meat where the water keeps them wet. They have been parted in one place, like a curtain, and a few long threads of weed are caught there at the height of a table.",
+  },
+  "the-boat-nails": {
+    "nails":
+      "They have gone together in lumps, but the lumps keep the line of the planks, bow and stern and thwart. In the smallest boat there is a ring of them by itself, in the middle, where a mast might go, or a child sit.",
+  },
+  "the-basket-willows": {
+    "basket":
+      "The weave is close and good for two hands' breadth, and then changes to a much older pattern, and then stops. It is too long for eggs and too narrow for washing.",
+  },
+  "the-fish-stones": {
+    "stones":
+      "There are eleven, in order of height. The lowest would come to a child's waist. Its groove is worn as deep as any of the others, on the left-hand side.",
+  },
+  "the-coffin-rest": {
+    "pipes":
+      "The bowls are all full. They were filled, and tamped, and never lit, one to each bearer it may be, or one for whoever could not have his.",
+  },
+  "the-bleaching-ground": {
+    "turf":
+      "There is no telling it with the hand, only with the eye. In the row nearest the lake the pale squares overlap a little, as they would if they had been put down in a hurry, or by somebody going backward.",
+  },
+  "the-ditch-bridge": {
+    "hair":
+      "It is long, and wet, and smells of weed. The tufts are at even distances. The last is on the lake side, on the end of the rail, and has been wound round the wood three times.",
+  },
+  "the-first-grass": {
+    "hollow":
+      "It is polished, and fits. On the stone where the feet go there are two worn places, and they are turned a little inward, the way a tired man's are.",
+  },
+  "the-carriers-step": {
+    "notches":
+      "They come in pairs, the width of a pair of shoulders. There are broad ones and narrow ones. The narrowest pair is at the low end, and there the stone has been cut down specially.",
+  },
+  "the-knee-stones": {
+    "stones":
+      "None has been shaped. They were picked for being all alike, and there is a thin line scratched across each a finger from the top, as a neck might be shown by someone who could not draw.",
+  },
+  "the-nettle-walk": {
+    "thread":
+      "It is linen, good thread, waxed. It goes from stem to stem at the height of the wrist the whole way along, and wherever it has been broken it has been knotted.",
+  },
+  "the-double-wall": {
+    "walls":
+      "One is the better built. The other is taller by a single course. Down at the foot, where nobody would look for it, a stone has been taken out of each at the same place, to make a hole as big as a loaf.",
+  },
+  "the-thistle-slope": {
+    "thistles":
+      "The cuts are old, and all come from the right. Round the tall one the grass has been trodden down in a ring at the length of a stick, and trodden for some time.",
+  },
+  "the-faced-bank": {
+    "hand":
+      "It was drawn round, and then cut along the drawing. The little finger stops at the first joint. The palm is smoother than the rest, and is just the height to put your own to.",
+  },
+  "the-washed-paving": {
+    "slabs":
+      "The writing is numbers, for the most part, and runs along the edge where the next slab would have hidden it. On one, very small, it says that the man who laid this was owed for eleven days.",
+  },
+  "the-alder-stools": {
+    "stumps":
+      "Five in the one ring, and all of a height, and the sixth lower and set back a little out of the circle. The top of that one has been padded with moss.",
+  },
 };

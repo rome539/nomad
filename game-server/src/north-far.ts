@@ -31,15 +31,15 @@ export const FAR_LANDS: Record<string, string[]> = {
   meadows: list(`meadow-hatch deep-grass vole-runs trout-bend hay-meadow slow-bend polished-bank yellow-bank reed-margin island-thorn
     backwater old-withy stepping-place watermint`),
   openwater: list(`peat-water snag-water pad-water jettys-reach shelving-water pasture-water gatepost-water islands-back turning-water
-    pike-water quiet-reach shoal-water beaver-water barrel-water dams-slack hedge-water`),
+    pike-water quiet-reach shoal-water beaver-water barrel-water plumb-water long-reach grey-acre clear-lane sunk-cairn stake-net brown-edge middle-water corked-lines foam-road standing-mast kitchen-side smooth-water cold-seam ivy-water shelfs-edge old-mooring whitened-water furrows drowned-lane barge-berth dams-slack hedge-water`),
   lowerlake: list(`boulder-water silt-fan drift-pile carried-gate red-shallows long-sill kettle-hole quay-water wall-tops sunk-yard
     root-water sunk-orchard bottle-bank still-arm gravel-bars millwheel heron-post long-brown-water reed-end
-    south-shoal chapel-water foot-of-the-lake plank-drift eel-beds wall-water trough-water spoon-springs
+    south-shoal chapel-water foot-of-the-lake plank-drift ridge-tiles chimney-water paved-ford hearthstones drowned-well three-carts timber-float old-channel sand-boils sunk-ropewalk wide-brown undercut eel-beds wall-water trough-water spoon-springs
     overhang-water pastures-drowned-end sheltered-water`),
   sandclimb: list(`slipping-sand marram-hold sand-brow buried-pines fire-black-heath lizard-wall rowan-turn gravel-chute slate-steps
     dry-fall resting-stone bilberry-slope rock-ribs echo-cut harebell-crag fell-edge`),
   valleyclimb: list(`upper-shoulder hand-cut-path juniper-bend stream-head boulder-garden steep-turf leaning-stone shelf-of-bones
-    second-stone bare-neck stones-approach`),
+    second-stone first-grass carriers-step knee-stones bare-neck stones-approach`),
   goatroad: list(`goat-gate first-leg low-bend built-corner hurdle-rest drip-bend steep-leg milk-stone high-bend gorse-leg last-pull
     top-hurdle`),
   huts: ["inside-the-cheese-hut", "inside-the-middle-hut", "inside-the-far-hut", ...list(`trodden-green lower-hut milking-stand kid-pen middle-hut cheese-hut hay-rick leaders-post far-hut salt-stone
@@ -86,7 +86,7 @@ export const FAR_GROUND: Record<string, string[]> = {
   dune: list(`slipping-sand marram-hold sand-brow buried-pines`),
   green: list(`drove-edge meadow-hatch deep-grass trout-bend hay-meadow yellow-bank island-thorn old-withy stepping-place watermint
     broken-pale salters-leap park-pond plane-lawn roaring-stand park-gate upper-shoulder hand-cut-path juniper-bend
-    stream-head steep-turf leaning-stone second-stone stones-approach goat-gate first-leg low-bend built-corner
+    stream-head steep-turf leaning-stone second-stone first-grass carriers-step knee-stones stones-approach goat-gate first-leg low-bend built-corner
     hurdle-rest drip-bend steep-leg milk-stone high-bend gorse-leg last-pull top-hurdle trodden-green hay-rick
     salt-stone outfield-wall lookout-rock upper-spring old-hut-green`),
   crag: list(`rock-ribs echo-cut harebell-crag fell-edge boulder-garden shelf-of-bones bare-neck`),
@@ -190,10 +190,10 @@ export const FAR_FLOOR: Record<string, string> = Object.fromEntries([
   ...floors("wood", list(`first-plank ash-poles sag cotton-heads log-raft black-pools forked-plank peat-islands causeway-end brushwood-road
     sundew-bed handrail laid-trunk bog-oak wet-stair sounding-boards turf-raft mended-planks pole-markers old-cutting
     tar-pot midge-water boulder-planks peat-water snag-water pad-water jettys-reach shelving-water pasture-water
-    gatepost-water islands-back turning-water pike-water quiet-reach shoal-water beaver-water barrel-water dams-slack
+    gatepost-water islands-back turning-water pike-water quiet-reach shoal-water beaver-water barrel-water plumb-water long-reach grey-acre clear-lane sunk-cairn stake-net brown-edge middle-water corked-lines foam-road standing-mast kitchen-side smooth-water cold-seam ivy-water shelfs-edge old-mooring whitened-water furrows drowned-lane barge-berth dams-slack
     hedge-water boulder-water silt-fan drift-pile carried-gate red-shallows long-sill kettle-hole quay-water wall-tops
     sunk-yard root-water sunk-orchard bottle-bank still-arm gravel-bars millwheel heron-post long-brown-water reed-end
-    south-shoal chapel-water foot-of-the-lake plank-drift eel-beds wall-water trough-water spoon-springs
+    south-shoal chapel-water foot-of-the-lake plank-drift ridge-tiles chimney-water paved-ford hearthstones drowned-well three-carts timber-float old-channel sand-boils sunk-ropewalk wide-brown undercut eel-beds wall-water trough-water spoon-springs
     overhang-water pastures-drowned-end sheltered-water`)),
   ...floors("mud", list(`sour-corner bloodwort-bed swallowed-fence rust-springs bog-edge green-lawn trembling-ground drowned-birches
     butter-hole heather-tussocks peat-face slough-hole sunk-cart sucking-pools rushes leather-shoes iron-pan dark-seep
@@ -208,7 +208,7 @@ export const FAR_FLOOR: Record<string, string> = Object.fromEntries([
     long-chase park-gate meadow-hatch deep-grass vole-runs trout-bend hay-meadow slow-bend polished-bank yellow-bank
     island-thorn old-withy watermint slipping-sand marram-hold sand-brow buried-pines fire-black-heath lizard-wall
     rowan-turn bilberry-slope fell-edge upper-shoulder hand-cut-path juniper-bend stream-head boulder-garden
-    steep-turf leaning-stone second-stone stones-approach goat-gate first-leg low-bend built-corner hurdle-rest
+    steep-turf leaning-stone second-stone first-grass carriers-step knee-stones stones-approach goat-gate first-leg low-bend built-corner hurdle-rest
     steep-leg gorse-leg last-pull top-hurdle downs-last-turf hare-flat bog-cotton-dip middle-fell bare-mile thin-grass
     turf-stripes sleepers fell-crossroads stone-rings mossy-cleft curlew-ground pale-stones birch-side calving-lawn
     trodden-green lower-hut kid-pen middle-hut cheese-hut hay-rick leaders-post far-hut outfield-wall billy-pen

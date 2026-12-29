@@ -1,0 +1,455 @@
+# THE LAKE IS THREE WIDER (2026-12-29). Its island and its east side went out by three,
+# with new water between them and the landings; the shore, and the ways past it, were let
+# out to match. The island's own rooms are in north-lake.rooms.
+
+!region north
+
+## the-plumb-water | The Plumb Water
+Somebody has been measuring here. Cords hang down from a row of corks, each with a lead on the end of it, and no two of them stop at the same depth. The last cork has no cord. It has been given a knot of red wool instead.
+!at 25 -5
+> south the-stake-net
+> east the-long-reach
+> west the-cold-water
+
+## the-long-reach | The Long Reach
+There is more lake than there was from the shore. The oars go in and come out and nothing on either hand seems to have moved for it. A plank has been floating alongside for some while with a row of holes bored in it, and nothing through any of them.
+!at 26 -5
+> east the-grey-acre
+> west the-plumb-water
+
+## the-grey-acre | The Grey Acre
+A field's worth of the lake has a different skin on it, dull, like breath on a knife. It has corners. The boat goes over the edge with no more than a tick against the planks, and the drip off the oars makes no rings.
+!at 27 -5
+> south the-lee-water
+> east the-shelving-water
+> west the-long-reach
+
+## the-clear-lane | The Clear Lane
+The lilies give out on both sides and leave a way between, as wide as two boats. Cut stems stand along the edges of it under the surface, all at one height. They have been cut with something sharp, lately, and nothing has been let float away.
+!at 23 -4
+> north the-boats-way
+> south the-middle-water
+> east the-sunk-cairn
+> west the-lily-water
+
+## the-sunk-cairn | The Sunk Cairn
+A heap of stones comes up from the bottom to an arm's length under the keel, built, with a flat one laid on top. It must be four times the height of a man. The stones have all come from the beach, and all come by boat.
+!at 24 -4
+> north the-cold-water
+> south the-corked-lines
+> east the-stake-net
+> west the-clear-lane
+
+## the-stake-net | The Stake Net
+Black stakes stand in a long curve, with the rags of a net between them. The mesh has rotted to lace. It still catches, for there is a boot in it, and a hay fork, and a string of duck's feathers, each hung up with a yard of space to itself.
+!at 25 -4
+> north the-plumb-water
+> west the-sunk-cairn
+
+## the-brown-edge | The Brown Edge
+The peat water comes this far and stops. There is brown on the one hand and clear on the other, and a line between that curls and puts out fingers but does not break. A fish crosses it, goes out like a candle, and does not come on again.
+!at 22 -3
+> north the-lily-water
+> south the-turning-water
+> east the-middle-water
+> west the-dark-water
+
+## the-middle-water | The Middle Water
+Landings, dam and island are all about as far away as each other, and the lake has got its shoulders up between. Voices carry here from places too far off to see. They are ordinary voices, talking of bread and boots, and they stop if they are answered.
+!at 23 -3
+> north the-clear-lane
+> south the-foam-road
+> east the-corked-lines
+> west the-brown-edge
+
+## the-corked-lines | The Corked Lines
+Lines run out here from the rocks of the island, buoyed on corks that are cut like little men. They sit up to the chest in the lake with their hats on, and turn, all together, to face the boat. It is only the drift. One is facing the other way.
+!at 24 -3
+> north the-sunk-cairn
+> south the-standing-mast
+> west the-middle-water
+
+## the-foam-road | The Foam Road
+A stripe of froth lies along the lake as wide as a cart, off the slow wheel of water to the west. It keeps its edges. Sticks and straws ride along it in one direction, on the left, and in the other, on the right.
+!at 23 -2
+> north the-middle-water
+> south the-smooth-water
+> east the-standing-mast
+> west the-turning-water
+
+## the-standing-mast | The Standing Mast
+The top of a mast stands up out of the lake, a yard of it, with an iron band and a block still hanging. Whatever it belongs to is upright on the bottom. The rope through the block goes down with it, and is wet on one side and dry on the other.
+!at 24 -2
+> north the-corked-lines
+> south the-cold-seam
+> east the-kitchen-side
+> west the-foam-road
+
+## the-kitchen-side | The Kitchen Side
+The house on the island stands just above, and this is the side it throws things from. Eggshells lie on the bed of the lake in a long pale drift, and the bones of fish, and a great many broken cups. Not one is broken in more than two.
+!at 25 -2
+> south the-ivy-water
+> west the-standing-mast
+
+## the-smooth-water | The Smooth Water
+Nothing breaks the top of the lake here, though it is lumpy enough all round. It lies in a long smooth tongue and gives back the boat, and whoever is in it, a very little late. There is a smell of cut cucumber, that comes off a big fish, or a great many.
+!at 23 -1
+> north the-foam-road
+> south the-deep-hole
+> east the-cold-seam
+> west the-rocking-water
+
+## the-cold-seam | The Cold Seam
+A strip of cold crosses the lake under the boat, no wider than a door. The planks tick as they go over. Fish hang along both sides of it in rows with their noses to the edge, like people at a kerb, and none of them goes across.
+!at 24 -1
+> north the-standing-mast
+> south the-shelfs-edge
+> east the-ivy-water
+> west the-smooth-water
+
+## the-ivy-water | The Ivy Water
+The back of the island is close, and its ivy has come down off the rock and gone on growing out along the top of the lake. It makes a mat, with leaves as big as saucers. The oars come up with a runner round them each time, not tight.
+!at 25 -1
+> north the-kitchen-side
+> south the-old-mooring
+> east the-islands-shadow
+> west the-cold-seam
+
+## the-shelfs-edge | The Shelf's Edge
+The bed of the lake shelves away on the west side into the deep hole, and all along the brink of it lies whatever was too heavy to be carried over. There is an anvil, and a millstone, and a bell with its mouth up, full of sand.
+!at 24 0
+> north the-cold-seam
+> south the-hedge-water
+> east the-old-mooring
+> west the-deep-hole
+
+## the-old-mooring | The Old Mooring
+A stone with an iron eye in it sits on the bottom, and a chain comes up from that to a float made of a whole tree trunk. The trunk is grooved all over by ropes. It would hold a ship. There has never been anything on this lake bigger than a barge.
+!at 25 0
+> north the-ivy-water
+> south the-furrows
+> east the-whitened-water
+> west the-shelfs-edge
+
+## the-whitened-water | The Whitened Water
+Birds have used the bald rock to the east for so long that the lake is white for some way round it, like the water milk has been rinsed out in. Small bones lie on the bottom in a ring, very clean. They were dropped from above, and from one height.
+!at 26 0
+> north the-islands-shadow
+> south the-drowned-lane
+> east the-bare-rock
+> west the-old-mooring
+
+## the-furrows | The Furrows
+The plough went over this before the lake did. The furrows lie side by side along the bottom, soft at the edges, and the weed has come up in rows, like a crop. Somebody had begun to harrow it. The harrow is there, stopped halfway along the ninth.
+!at 25 1
+> north the-old-mooring
+> east the-drowned-lane
+> west the-hedge-water
+
+## the-drowned-lane | The Drowned Lane
+Two banks run along the bottom with a lane between them, and the boat goes up it like a cart. A signpost stands at a turning, with both its arms under. The one reads as you would expect. The other has been unscrewed, and put back on to point straight down.
+!at 26 1
+> north the-whitened-water
+> east the-barge-berth
+> west the-furrows
+
+## the-barge-berth | The Barge Berth
+Barges lay up here, side by side, to be loaded. The posts they were tied to stand a foot out of the lake, nine of them, each with a collar worn in it by rope. A slab of dressed stone lies on the bottom between every two, where it slipped off the plank.
+!at 27 1
+> west the-drowned-lane
+
+## the-ridge-tiles | The Ridge Tiles
+The ridge of a roof runs along just under the boat, tile after tile, with a stone ball at the end of it. Moss has kept its green. A row of small birds is sitting along the ridge, made of clay, and there is an empty peg where another ought to be.
+!at 26 3
+> south the-hearthstones
+> east the-chimney-water
+
+## the-chimney-water | The Chimney Water
+A chimney comes up from the bottom and stops an inch below the top, square, with four pots on it. Bubbles come out of one of them, a few at a time, quite steadily. The other three have been stopped up with rags.
+!at 27 3
+> south the-drowned-well
+> east the-paved-ford
+> west the-ridge-tiles
+
+## the-paved-ford | The Paved Ford
+There was a ford here when this was a stream, and the setts of it cross the bottom in a broad stripe with a row of tall stones to show the edge. It is not a ford now. A pair of shoes stands at the near end, side by side, and their stockings are rolled up in them.
+!at 28 3
+> south the-three-carts
+> east the-wall-water
+> west the-chimney-water
+
+## the-hearthstones | The Hearthstones
+Floors lie on the bottom in a row, five of them, with not a wall left standing between. Each has its hearth. The stones of four are black. The fifth is a new one, or has never been used, and has an iron pot hung over it on a hook, with the lid on.
+!at 26 4
+> north the-ridge-tiles
+> south the-timber-float
+> east the-drowned-well
+
+## the-drowned-well | The Drowned Well
+A well stands on the bed of the lake, with a coping round it and a beam across. It is a queer thing to look down into from a boat. The water in the well is not the same as the water it is under, and has a top to it, that shines.
+!at 27 4
+> north the-chimney-water
+> south the-old-channel
+> east the-three-carts
+> west the-hearthstones
+
+## the-three-carts | The Three Carts
+Three bays of a shed stand on the bottom with the thatch still on, waving. A cart is backed into each. The shafts have been propped up on trestles the way it is done at the end of a week, and there are collars hung on the pegs.
+!at 28 4
+> north the-paved-ford
+> south the-sand-boils
+> east the-trough-water
+> west the-drowned-well
+
+## the-timber-float | The Timber Float
+Trunks have been pinned side by side with a chain across, to be floated off somewhere, and never were. They are more under than over. A hut has been knocked together in the middle, the size of a privy, with a bench inside it and a view of the lake through a heart cut in the door.
+!at 26 5
+> north the-hearthstones
+> south the-sunk-ropewalk
+> east the-old-channel
+> west the-plank-drift
+
+## the-old-channel | The Old Channel
+The river keeps to its own bed under all this and can be felt pulling at the boat, a slow hard pull like a dog on a lead. It is colder than the lake, and clear. Leaves go by down there in single file, much faster than anything on top.
+!at 27 5
+> north the-drowned-well
+> south the-wide-brown
+> east the-sand-boils
+> west the-timber-float
+
+## the-sand-boils | The Sand Boils
+Springs push up through the bottom, and the sand over them heaves and smokes and settles like porridge. There are a dozen or so. Each has thrown up a ring round itself, with a mouse's skull or a blue bead or a tooth jigging in the middle, never quite let go.
+!at 28 5
+> north the-three-carts
+> south the-undercut
+> east the-spoon-springs
+> west the-old-channel
+
+## the-sunk-ropewalk | The Sunk Ropewalk
+Posts go away under the water in two rows, dead straight, with pegs in them, for making rope along. The rope is there. One strand of it has been laid the whole length of the walk and made fast at both ends, and it is thicker at the far end than at this.
+!at 26 6
+> north the-timber-float
+> east the-wide-brown
+> west the-eel-beds
+
+## the-wide-brown | The Wide Brown
+The lake is at its broadest here, and brown, and has hardly anything in it. A tin bath goes by. It rides well and has been caulked with tar at the seams, and there is a cushion in the bottom, and a paddle made from the back of a chair.
+!at 27 6
+> north the-old-channel
+> east the-undercut
+> west the-sunk-ropewalk
+
+## the-undercut | The Undercut
+The old river cut deep under its bank on this side, and the lake has come up over both. There is a long low roof of roots down there and a dark place beneath it. Something has carried in all the white stones from round about and put them along the front in a row.
+!at 28 6
+> north the-sand-boils
+> east the-overhang-water
+> west the-wide-brown
+
+## the-boat-nails | The Boat Nails
+Boats were broken up on this bit of shore, or burnt, and it is all nails, square ones, thousands, lying in the outline of the boats they came from. There were seven boats. Whoever finds a nail out of its place puts it back, by the look of it.
+!at 26 -6
+> east the-basket-willows
+> west the-rotten-punt
+
+## the-basket-willows | The Basket Willows
+Willows grow in a square plot by the lake, cut back to the knuckle so often that each is all fist. The rods have been sorted into bundles by their colour, red and yellow and a green that is almost black. Half a basket sits on the ground, with its ribs sticking up.
+!at 27 -6
+> east the-fish-stones
+> west the-boat-nails
+
+## the-fish-stones | The Fish Stones
+Flat stones have been set up on their edges along the shore, for splitting fish against, and the grass between them is rank and very green. Each has a groove in the top to hold the knife. The scales have never washed off. They lie in the cracks like coins too small to spend.
+!at 28 -6
+> east the-kingfisher-bank
+> west the-basket-willows
+
+## the-coffin-rest | The Coffin Rest
+A long flat stone on two short ones stands beside the path, where the bearers could put down what they were carrying and wait for the boat. The top has a dip worn in it, at each end and in the middle. Clay pipes are pushed into the turf all round, stems down, dozens of them.
+!at 25 2
+> east the-bleaching-ground
+> west the-bell-post
+
+## the-bleaching-ground | The Bleaching Ground
+The turf is short and very fine here, and sheets were laid on it to whiten. They have left their shapes behind, paler, in rows, down to the edge of the lake. The grass in them grows a different way. One shape has arms.
+!at 26 2
+> east the-ditch-bridge
+> west the-coffin-rest
+
+## the-ditch-bridge | The Ditch Bridge
+Three planks go over a ditch that runs down into the lake, brim full and not moving. There is a handrail on the one side only. Tufts of coarse grey hair are caught along the underside of it, as if something had gone below that did not care to go across.
+!at 27 2
+> east the-low-pasture
+> west the-bleaching-ground
+
+## the-first-grass | The First Grass
+The rock lets a little turf back on to itself, a tongue of it, thin as cloth, and the path at once goes softer. Everybody who has come over the neck has sat down here. There is a hollow worn for it, with room for one, and a flat stone to put the feet on.
+!at 26 -19
+> east the-carriers-step
+> west the-bare-neck
+
+## the-carriers-step | The Carriers' Step
+A step has been cut out of the bank at the height of a man's hip, long enough for three packs to stand on, so that they could be put off and got on again without bending. The edge of it is rounded and greasy. Straps have sawn a row of notches in the lip.
+!at 27 -19
+> east the-knee-stones
+> west the-first-grass
+
+## the-knee-stones | The Knee Stones
+Little stones stand in the turf on both sides of the path, no higher than the knee, tilted in toward it. They have been pushed over at various times and set up again. The packing round their feet is fresh. So is the moss that somebody has wrapped round the smallest.
+!at 28 -19
+> east the-second-stone
+> west the-carriers-step
+
+## the-nettle-walk | The Nettle Walk
+Nettles stand shoulder high along the foot of the pasture, where beasts lay so long that the ground has never got over it. A path has been kept open through them, just the one body wide. The stems on both sides are wound with thread, to hold them back.
+!at 26 -14
+> east the-double-wall
+> west the-empty-fold
+
+## the-double-wall | The Double Wall
+Two field walls run side by side up the hill with a gap between them that would not take a cat. They were built by neighbours. Each is as high as it could be got, and the stones on top were plainly put there from a ladder.
+!at 27 -14
+> east the-thistle-slope
+> west the-nettle-walk
+
+## the-thistle-slope | The Thistle Slope
+Grass and thistles go up in long steps, worn by beasts walking always along and never up. Every thistle has had its head taken off with a stick. They stand like that all over the slope, hundreds, except for one in the middle, which is six feet high.
+!at 28 -14
+> east the-beck-rise
+> west the-double-wall
+
+## the-faced-bank | The Faced Bank
+The boulders that hold up the road go on along the foot of the bank here, fitted as close as teeth. Someone was proud of them. The mason has cut his mark on every tenth, and beside the last of the marks there is a hand, life size, with the fingers spread.
+!at 26 -9
+> east the-washed-paving
+> west the-beckside-road
+
+## the-washed-paving | The Washed Paving
+The beck has been over the road at some time and taken every grain of dirt out of it, and the old paving lies as bare as a kitchen floor. The slabs are bigger than anyone would think who had only seen the tops. They have writing on the edges.
+!at 27 -9
+> east the-alder-stools
+> west the-faced-bank
+
+## the-alder-stools | The Alder Stools
+Alders have been cut to the ground beside the road and have come up again in rings, each ring a room with a door left in it. The stumps inside have been dressed to sit on. There are chips about, orange as carrot, and a wedge has been left standing in a log.
+!at 28 -9
+> east the-alder-bend
+> west the-washed-paving
+
+## the-cold-water | attachment
+!existing
+> east the-plumb-water
+> south the-sunk-cairn
+
+## the-lee-water | attachment
+!existing
+> north the-grey-acre
+
+## the-shelving-water | attachment
+!existing
+> west the-grey-acre
+
+## the-boats-way | attachment
+!existing
+> south the-clear-lane
+
+## the-lily-water | attachment
+!existing
+> east the-clear-lane
+> south the-brown-edge
+
+## the-turning-water | attachment
+!existing
+> north the-brown-edge
+> east the-foam-road
+
+## the-dark-water | attachment
+!existing
+> east the-brown-edge
+
+## the-deep-hole | attachment
+!existing
+> north the-smooth-water
+> east the-shelfs-edge
+
+## the-rocking-water | attachment
+!existing
+> east the-smooth-water
+
+## the-islands-shadow | attachment
+!existing
+> west the-ivy-water
+> south the-whitened-water
+
+## the-hedge-water | attachment
+!existing
+> north the-shelfs-edge
+> east the-furrows
+
+## the-bare-rock | attachment
+!existing
+> west the-whitened-water
+
+## the-wall-water | attachment
+!existing
+> west the-paved-ford
+
+## the-trough-water | attachment
+!existing
+> west the-three-carts
+
+## the-plank-drift | attachment
+!existing
+> east the-timber-float
+
+## the-spoon-springs | attachment
+!existing
+> west the-sand-boils
+
+## the-eel-beds | attachment
+!existing
+> east the-sunk-ropewalk
+
+## the-overhang-water | attachment
+!existing
+> west the-undercut
+
+## the-rotten-punt | attachment
+!existing
+> east the-boat-nails
+
+## the-kingfisher-bank | attachment
+!existing
+> west the-fish-stones
+
+## the-bell-post | attachment
+!existing
+> east the-coffin-rest
+
+## the-low-pasture | attachment
+!existing
+> west the-ditch-bridge
+
+## the-bare-neck | attachment
+!existing
+> east the-first-grass
+
+## the-second-stone | attachment
+!existing
+> west the-knee-stones
+
+## the-empty-fold | attachment
+!existing
+> east the-nettle-walk
+
+## the-beck-rise | attachment
+!existing
+> west the-thistle-slope
+
+## the-beckside-road | attachment
+!existing
+> east the-faced-bank
+
+## the-alder-bend | attachment
+!existing
+> west the-alder-stools
