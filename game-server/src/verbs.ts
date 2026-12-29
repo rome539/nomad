@@ -1,4 +1,5 @@
 import { move as movePhase, type SlowFrame } from "./slowlog";
+import { noneToLift } from "./farm-work";
 import { healCreature } from "./creature-health";
 import * as grass from "./grass";
 import * as finds from "./finds";
@@ -2478,7 +2479,7 @@ export async function cmdGet(z: ZoneDO, session: Session, arg: string, fromDive 
     z.markSimDirty();
     return;
   }
-  if (!itemId) return z.send(session, "That isn't lying around here.");
+  if (!itemId) return z.send(session, noneToLift(z, session, arg) ?? "That isn't lying around here.");
   const tmpl = z.world!.itemTemplates.get(itemId)!;
   if (z.foodCapped(session, itemId)) return z.send(session, z.foodFullNote());
   if (z.torchCapped(session, itemId)) return z.send(session, z.torchFullNote());

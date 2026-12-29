@@ -122,6 +122,7 @@ try {
   // 0c. NIGHT VISION (2026-12-28): one key's alone, and at night the room's text is the day's
   {
     const real = Date.now, lit = z.litFor, was = me.roomId, key = me.pubkey;
+    const beasts = z.creatures; z.creatures = new Map(); z.byRoomValid = false; // a wolf that chance put there is bolder by night, and says so
     delete z.litFor; // the real dark
     try {
       const base = Math.floor(real() / CYCLE) * CYCLE;
@@ -146,7 +147,7 @@ try {
       }
       me.roomId = [...world.rooms.keys()].find((r) => z.regionOf(r) === 'cave' && z.isDark(r) && !z.roomLit(r));
       verbs.cmdNightVision(z, me, 'on'); assert.match(room(me), /pitch dark/i, 'a cave is dark by day too');
-    } finally { Date.now = real; z.litFor = lit; me.roomId = was; me.pubkey = key; me.nightVision = undefined; }
+    } finally { Date.now = real; z.litFor = lit; me.roomId = was; me.pubkey = key; me.nightVision = undefined; z.creatures = beasts; z.byRoomValid = false; }
     assert.equal(parse('nightvision off').arg, 'off');
   }
 

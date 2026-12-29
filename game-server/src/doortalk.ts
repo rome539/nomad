@@ -13,6 +13,7 @@
 import type { ZoneDO } from "./zone";
 import type { Session, Creature } from "./zone-types";
 import { pick } from "./rng";
+import { plural } from "./zone-util";
 import {
   KEEPER_DOOR_NEAR, KEEPER_THIN_FLOOR, KEEPER_WEAR_LINES, WORKS_WEAR_MS, JOB_FORT_REGIONS,
   STARVING_AT, HOLLOW, SENTINELS, GUARDIANS, ROOTED, STARVE_HUNTERS, AGGRESSIVE, KEEPER_DOOR_DANGER, FOOD_FLIERS,
@@ -28,12 +29,6 @@ export function homeRegions(z: ZoneDO, gate: string): ReadonlySet<string> {
 }
 
 const bare = (name: string): string => name.replace(/^(a|an|the)\s+/i, "");
-function plural(name: string): string {
-  const b = bare(name);
-  if (/brood$/.test(b)) return b;
-  if (/wolf$/.test(b)) return b.replace(/f$/, "ves");
-  return b + (/(x|s|ch|sh)$/.test(b) ? "es" : "s");
-}
 /** "by the Shingle Stair": a room's name mid-sentence. */
 function by(z: ZoneDO, room: string): string {
   const n = z.world!.rooms.get(room)?.name ?? "";

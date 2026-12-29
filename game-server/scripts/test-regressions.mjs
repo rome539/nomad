@@ -10385,12 +10385,19 @@ try {
     assert.ok(!wFarmWork.lifts(z, s, 'bundle', FNOON), 'not from here');
     for (let i = 0; i < wFarmWork.LOADS; i++) assert.ok(carry(FNOON + i * 10_000));
     assert.ok(!carry(FNOON + 90_000), 'done for today');
+    // and the field says why there is none, to whoever asks for it by its name (2026-12-29)
+    const why = (t, arg = 'bundle') => { s.roomId = f.crop.from; return wFarmWork.noneToLift(z, s, arg, t); };
+    assert.match(why(FNOON + 90_000), /are in\./); assert.equal(why(FNOON + 90_000, 'rock'), null);
+    assert.match(why(FNOON + DAY_CYCLE_MS / 2 + DAY_CYCLE_MS), /too dark/); assert.equal(why(FNOON + DAY_CYCLE_MS), null, 'there is some to be had');
+    assert.match(readFileSync(new URL('../src/verbs.ts', import.meta.url), 'utf8'), /noneToLift\(z, session, arg\) \?\? "That isn't lying around here\."/);
+    assert.equal((readFileSync(new URL('../src/farm-work.ts', import.meta.url), 'utf8').match(/in before dark, and before it rains, /g) ?? []).length, 2, 'the board and the note both say that dark ends it');
+    assert.equal((readFileSync(new URL('../src/farm-work.ts', import.meta.url), 'utf8').match(/\$\{PAID\}/g) ?? []).length, 2, '...and what it takes to be paid');
     assert.deepEqual(wFarmWork.work(z, FNOON).owed.p.map((o) => o.farm + ':' + o.chore), ['the-old-farmer:crop']);
     assert.ok(carry(FNOON + DAY_CYCLE_MS), 'and wanted again tomorrow'); assert.equal(wFarmWork.work(z, FNOON + DAY_CYCLE_MS).owed.p.length, 1, 'what is owed keeps');
     const dry = !NORTH_T_OUT.has(f.crop.from); if (dry) NORTH_T_OUT.add(f.crop.from);
     z.events.set('rain', { phase: 'active', until: Number.MAX_SAFE_INTEGER, bands: ['north'] });
     wFarmWork.beat(z, FNOON + DAY_CYCLE_MS + 5_000);
-    assert.equal(wFarmWork.work(z, FNOON + DAY_CYCLE_MS).shut['the-old-farmer:crop'], 'wet'); if (dry) NORTH_T_OUT.delete(f.crop.from);
+    assert.equal(wFarmWork.work(z, FNOON + DAY_CYCLE_MS).shut['the-old-farmer:crop'], 'wet'); assert.match(why(FNOON + DAY_CYCLE_MS + 6_000), /rain got to/); assert.match(why(FNOON + 2 * DAY_CYCLE_MS), /stop raining first/); if (dry) NORTH_T_OUT.delete(f.crop.from);
   });
   await checkAsync('pigs are driven home at dusk, a room at a time, and stay; the last one in is what is paid for', async () => {
     const { z, s, put } = farmWorld(), pig = put('farm-pig', 'the-pig-run', { home: 'the-north-sty' }), far = put('farm-pig', 'northfold-barn', { home: 'the-north-sty' });
@@ -12312,6 +12319,46 @@ try {
         const { z, s, who, note, say, own } = make(); who('the-wright'); const j = own('the-wright')[0]; await say(''); await say('take 1'); assert.equal(j.own, 'wood');
         await tradesT.stacked(z, s, 'wood', j.n - 1); assert.ok(note()); assert.match(T_jobs.noteRead(z, note()), new RegExp((j.n - 1) + ' of the ' + j.n)); await tradesT.stacked(z, s, 'iron', 9); assert.ok(note());
         let drawn = 0; z.sendCtx = () => { drawn += note() ? 0 : 1; }; await tradesT.stacked(z, s, 'wood', 1); assert.equal(note(), undefined, 'and she has it back'); assert.equal(drawn, 1, 'and the button goes with it');
+      }
+      // a farmer sees what is on the farm (2026-12-29): a nest in the pear trees, and the young farmer asked for pears
+      {
+        const { z, s, who, note, say } = make(), F = 'the-young-farmer'; who(F); z.jobsTaken.clear();
+        for (const [a, b] of [['southfold-house', 'southfold-gate'], ['southfold-gate', 'the-pear-trees'], ['endacre-house', 'the-oat-field']]) for (const [x, y] of [[a, b], [b, a]]) { z.world.rooms.set(x, { id: x, name: x === 'the-pear-trees' ? 'The Pear Trees' : x, region: 'north', description: '' }); z.world.exits.set(x, [...(z.world.exits.get(x) ?? []).filter((e) => e.to_room !== y), { dir: 'south', to_room: y }]); }
+        for (const [id, name] of [['rat', 'a scabby rat'], ['brood-rat', 'a swollen brood-rat'], ['grey-wolf', 'a grey wolf'], ['hill-fox', 'a hill fox']]) z.world.mobTemplates.set(id, { id, name, max_hp: 20, armor: 0, dmg_min: 1, dmg_max: 3 });
+        const put = (id, templateId, roomId = 'the-pear-trees', o = {}) => z.creatures.set(id, { id, templateId, roomId, hp: 5, home: roomId, ...o }), owns = () => farmWorkT.posts(z, s, now).map((j) => j.own), at = (own) => 'take ' + (owns().indexOf(own) + 1);
+        const fells = (id) => { const c = z.creatures.get(id); z.creatures.delete(id); T_jobs.noteKill(z, s, id, c.templateId, c.roomId); };
+        const none = owns(); for (const x of ['rats', 'nest', 'beast']) assert.ok(!none.includes(x), 'nothing wrong, nothing asked: ' + x);
+        put('r1', 'rat'); put('r2', 'rat'); put('r3', 'rat'); put('fx', 'hill-fox'); assert.deepEqual(owns(), none, 'three rats and a fox are a farm');
+        put('r4', 'rat'); assert.ok(owns().includes('rats')); put('m', 'brood-rat'); put('w', 'grey-wolf'); for (const x of ['rats', 'nest', 'beast']) assert.ok(owns().includes(x), x);
+        const read = await say(''); assert.match(read, /nest in the Pear Trees/); assert.match(read, /Put down the grey wolf that is about the farm/); assert.match(read, /Put down four of them, anywhere on Southfold's ground/);
+        // the rats: counted on this farm's ground and no other, and paid when they are all down
+        await say(at('rats')); assert.ok(note()); const t = z.jobsTaken.get(note().journalId); put('far', 'rat', 'the-oat-field'); fells('far'); assert.equal(t.count ?? 0, 0, "not the widow's rats");
+        fells('r1'); fells('fx'); assert.equal(t.count, 1); assert.match(T_jobs.noteRead(z, note()), /One of the four is down\..*8 hours left/); put('r5', 'rat'); for (const r of ['r2', 'r3', 'r4']) fells(r);
+        assert.equal(T_jobs.ready(z, t), true); let had = s.items.length; assert.match(await say('hand in'), /asks how big they were.*note goes back/); assert.equal(note(), undefined); assert.ok(s.items.length > had - 1);
+        // once in a day: a nest makes four more in six minutes, and that was a haunch each time
+        for (const r of ['q1', 'q2', 'q3', 'q4', 'q5']) put(r, 'rat'); assert.ok(!owns().includes('rats')); assert.match(await say(''), /done your share of them today/); now += DAY_CYCLE_MS; assert.ok(owns().includes('rats'), 'and again tomorrow');
+        // one of them killed and something else had the rest: that is done, told on the beat, and stays done when more come
+        await say(''); await say(at('rats')); const u = z.jobsTaken.get(note().journalId); fells('q1'); assert.equal(T_jobs.ready(z, u), false);
+        for (const c of [...z.creatures.values()]) if (c.templateId === 'rat') z.creatures.delete(c.id);
+        assert.equal(T_jobs.ready(z, u), false, 'the mother is a rat too'); z.creatures.delete('m'); assert.equal(T_jobs.ready(z, u), true); z.world.rooms.set('the-rick-yard', { id: 'the-rick-yard', name: 'The Rick Yard', region: 'north', description: '' }); z.said.length = 0; farmWorkT.beat(z, now); assert.match(z.said.join(' '), /Something else has had the last of the rats/);
+        put('q9', 'rat'); assert.equal(T_jobs.ready(z, u), true); assert.match(await say('hand in'), /note goes back/); put('m', 'brood-rat'); now = noon;
+        // the animal read of is the animal taken on, or the list is read again
+        await say(''); const n1 = at('beast'); z.creatures.delete('w'); put('w2', 'grey-wolf'); assert.match(await say(n1), /changed since you read it/); assert.equal(note(), undefined); z.creatures.delete('w2'); put('w', 'grey-wolf');
+        // while they will not see you a note of this kind does not run, and what was done in that time is still done
+        await say(''); await say(at('beast')); { const x = z.jobsTaken.get(note().journalId), was = x.at; unthank.remember(z, 'p', now); assert.equal(x.at, was); assert.ok(x.wait > 7 * 3_600_000); assert.match(T_jobs.noteRead(z, note()), /16 hours left/); z.events.delete('unthank'); T_jobs._test && await T_jobs.drop(z, s); }
+        // the wolf, wherever it has got to; and the nest, when somebody else had her
+        await say(''); await say(at('beast')); z.creatures.get('w').roomId = 'the-oat-field'; fells('w'); assert.match(await say('hand in'), /which way it was facing/);
+        await say(''); await say(at('nest')); z.creatures.delete('m'); assert.match(await say('hand in'), /puts it away\. The nest is cleared, and by other hands/); assert.equal(note(), undefined);
+        // a man-eater is asked for whatever it is, and a day going by ends none of it
+        put('b', 'hill-fox', 'the-pear-trees', { manHunter: 1 }); await say(''); await say(at('beast')); now += DAY_CYCLE_MS; assert.match(T_jobs.noteRead(z, note()), /still about/); now = noon;
+      }
+      // one load left and none of them yours: two is what is paid for, so it is not offered, and a note for it is lost
+      {
+        const { z, s, who, note, say } = make(), F = 'the-widow'; who(F); z.jobsTaken.clear();
+        const crop = () => farmWorkT.posts(z, s, now).findIndex((x) => x.own === 'crop'), left = (n, mine) => z.events.set('farmwork', { phase: 'idle', until: 9e15, data: JSON.stringify({ day: Math.floor(now / DAY_CYCLE_MS), in: { [F]: n }, hands: { [`${F}:crop`]: { p: mine } }, shut: {}, watch: {}, owed: {} }) });
+        left(4, 0); assert.ok(crop() >= 0, 'two left'); await say(''); await say('take ' + (crop() + 1)); assert.ok(note()); const t = z.jobsTaken.get(note().journalId);
+        left(5, 1); assert.ok(crop() >= 0, 'one carried and one to carry'); assert.equal(farmWorkT.standing(z, t, 'p', now).is, 'open');
+        left(5, 0); assert.equal(crop(), -1); assert.equal(farmWorkT.standing(z, t, 'p', now).is, 'lost'); assert.match(await say(''), /all but one load/);
       }
       // a farmer pays what was done, and the note with it; and one whose day has gone is only put away
       {
@@ -20297,7 +20344,7 @@ try {
   });
   check("a hunt note on a revenant lying in its false death is not lost (B60, 2026-12-11)", () => {
     const src = readFileSync(join(root, "jobs.ts"), 'utf8');
-    assert.ok(src.includes("return t.job.kind === \"hunt\" && !t.done && !z.creatures.has(t.job.target!) && !rising.isFallen(z, t.job.target!);"), "return t.job.kind === \"hunt\" && !t.done && !z.creatures.has(");
+    assert.ok(src.includes('return t.job.kind === "hunt" && !t.done && goneFor(z, t.job);') && src.includes('const goneFor = (z: ZoneDO, j: Job): boolean => !there(z, j.target!) &&') && src.includes('z.creatures.has(id) || rising.isFallen(z, id);'), 'down is not gone');
   });
   check("the load-time cull takes a beast a keeper's note names last of all (B61, 2026-12-11)", () => {
     const src = readFileSync(join(root, "ai.ts"), 'utf8');

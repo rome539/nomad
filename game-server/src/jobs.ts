@@ -37,7 +37,7 @@ import { loadHeld } from "./stacks";
 import { type CarriedItem, type MobTemplate, type World, insertLoot, removeItemRow, setContainer, voidMint } from "./world";
 import { randInt, pick, chance, uuid } from "./rng";
 import * as events from "./events";
-import { cap, nameMatches, isNight, isFullMoon } from "./zone-util";
+import { cap, nameMatches, isNight, isFullMoon, plural } from "./zone-util";
 import {
   DETAILED_MAP, VAULT_CAP, JOB_NOTE, SEA_ROOMS, INDOOR_ROOMS, DARK_ROOMS, PREYS_ON, HOLLOW, FLIERS,
   JOB_KINDS, JOB_WANTS, JOB_CHURN_MIN_MS, JOB_CHURN_MAX_MS, JOB_KEEP_MS, JOB_FIND, JOB_PARCEL,
@@ -64,6 +64,7 @@ import * as trades from "./trades";
 
 export type JobCond = "night" | "low-water" | "full-moon" | "snow";
 /** One line of a job that names several: a beast by its own id, or so many of a kind. */
+/** Both, on a beast by name: any other of that name in that country is as good (2026-12-29). */
 export interface JobPart { id?: string; tmpl?: string; name: string; n: number }
 export interface Job {
   id: string;            // short, unique on the board
@@ -74,6 +75,7 @@ export interface Job {
   also?: string;         // witness wager: a second place, for more
   target?: string;       // hunt: the creature's id; cull: the template; gather: the item
   name?: string;         // hunt: what it is called, kept for when it is gone
+  tmpl?: string;         // hunt: its kind; any of that name in that country is as good as the one it was posted for. None on a man-hunter's: that one and no other
   n?: number;            // cull / gather: how many
   from?: string;         // carry: the gate the parcel is taken up at
   to?: string;           // carry: the gate it goes to
@@ -109,6 +111,7 @@ export interface Settling {
 export interface TakenJob {
   job: Job;
   at: number;            // when it was taken
+  wait?: number;         // a farmer's: time it did not run, while they would not see you (unthank.remember)
   by: string;            // who took it (the note may be in other hands by now)
   done?: boolean;        // hunt: killed; witness: seen
   also?: boolean;        // witness wager: the second place seen too
@@ -267,11 +270,20 @@ function spot(z: ZoneDO, id: string | undefined): string {
 }
 /** "a grey wolf" and 3: "3 grey wolves". */
 function some(name: string, n: number): string { return n === 1 ? name : `${n} ${plural(name)}`; }
-function plural(name: string): string {
-  const bare = name.replace(/^(a|an|the)\s+/i, "");
-  if (/brood$/.test(bare)) return bare;
-  if (/wolf$/.test(bare)) return bare.replace(/f$/, "ves");
-  return bare + (/(x|s|ch|sh)$/.test(bare) ? "es" : "s");
+const COUNT = ["none", "one", "two", "three", "four", "five", "six"];
+/** "a handful of scrap iron" and 3: "three handfuls of scrap iron". What is many already goes by the lot. */
+export function manyOf(name: string, n: number): string {
+  if (n === 1) return name;
+  const many = COUNT[n] ?? String(n), few = /^a few (.+)$/i.exec(name)?.[1] ?? (/^(a|an|the) /i.test(name) ? undefined : name);
+  if (few) return `${many} lots of ${few}`;
+  const [, head, rest] = /^(.+?)( (?:of|off) .+)?$/.exec(name)!;
+  return `${many} ${plural(head)}${rest ?? ""}`;
+}
+/** What is on a note of several, two of one name put together; `of`, which of its lines those are. */
+function byName(j: Job): { name: string; n: number; of: number[] }[] {
+  const out: { name: string; n: number; of: number[] }[] = [];
+  j.parts!.forEach((p, i) => { const same = out.find((x) => x.name === p.name); if (same) { same.n += p.n; same.of.push(i); } else out.push({ name: p.name, n: p.n, of: [i] }); });
+  return out;
 }
 function listed(words: string[], last = "and"): string { return words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} ${last} ${words.at(-1)}`; }
 /** A place and the country it lies in, for whoever does not know where it is
@@ -288,7 +300,7 @@ function walkDiff(n: number): number { return Math.min(JOB_WALK_TOP, clampDiff(n
 function weightOf(t: MobTemplate): number { return t.max_hp * (1 + t.armor / 4) * (t.dmg_min + t.dmg_max) / 2; }
 /** How hard one beast is to kill. Underground a fight is one harder (the dark, and
  *  nowhere to run), but the ground alone never makes a four of it. */
-function fightDiff(t: MobTemplate, region: string): number {
+export function fightDiff(t: MobTemplate, region: string): number {
   if (t.is_boss) return 5;
   const tier = 1 + JOB_FIGHT_BARS.filter((b) => weightOf(t) >= b).length;
   return tier < 3 && (JOB_REGION_DANGER[region] ?? 0) >= 2 ? tier + 1 : tier;
@@ -604,7 +616,7 @@ const MAKERS: Record<JobKind, Maker> = {
     const live = beastsOf(z, region, now).filter((x) => inBand(x.diff, band));
     if (!live.length) return null;
     const { c, t, diff, great, near } = weighed(live, (x) => !!x.near); // one seen near a gate weighs heavier (7.1)
-    return { id: newId(z), by: w.id, kind: "hunt", region, target: c.id, name: t.name, great: great || undefined, pay: w.pays.hunt, diff,
+    return { id: newId(z), by: w.id, kind: "hunt", region, target: c.id, tmpl: c.templateId, name: t.name, great: great || undefined, pay: w.pays.hunt, diff,
       why: near ? `It has been seen close by ${roomName(z, near)}.` : undefined };
   },
   carry(z, w, region) {
@@ -715,7 +727,7 @@ const MAKERS: Record<JobKind, Maker> = {
       const weight = named.reduce((a, x) => a + weightOf(x.t), 0) + thin.reduce((a, x) => a + weightOf(x.k.t) * x.n, 0);
       const diff = rate(Math.max(...named.map((x) => x.diff), ...thin.map((x) => fightDiff(x.k.t, region))), weight, bodies);
       if (!inBand(diff, band)) continue;
-      const parts: JobPart[] = [...named.map((x) => ({ id: x.c.id, name: x.t.name, n: 1 })), ...thin.map((x) => ({ tmpl: x.k.id, name: x.k.t.name, n: x.n }))];
+      const parts: JobPart[] = [...named.map((x) => ({ id: x.c.id, tmpl: x.c.templateId, name: x.t.name, n: 1 })), ...thin.map((x) => ({ tmpl: x.k.id, name: x.k.t.name, n: x.n }))];
       return { id: newId(z), by: w.id, kind: "several", region, parts, twice: named.filter((x) => x.diff >= 4).length > 1 || undefined, pay: w.pays.several, diff };
     }
     return null;
@@ -845,7 +857,7 @@ export function tickJobs(z: ZoneDO, now: number): void {
   if (now - (cargoSwept.get(z) ?? 0) >= CARGO_SWEEP_MS) { cargoSwept.set(z, now); clearCargo(z); }
   // A job held too long lapses: the note is only paper now, and he will burn it.
   for (const [id, t] of z.jobsTaken) {
-    if (now - t.at > JOB_KEEP_MS && !t.settling) closeNote(z, id); // what is owed is never forgotten
+    if (now - t.at - (t.wait ?? 0) > JOB_KEEP_MS && !t.settling) closeNote(z, id); // what is owed is never forgotten
   }
   // A witness sees what it came to see: whoever stands there holding the note.
   for (const s of z.sessions.values()) {
@@ -897,8 +909,11 @@ function condPhrase(cond: JobCond | undefined): string {
 export function noteKill(z: ZoneDO, killer: Session, creatureId: string, templateId: string, roomId: string): void {
   // One kill is one tick on one note: several notes in hand never make one
   // body pay several times over (B58).
-  for (const [, t] of liveNotes(z, killer.items)) {
-    if (t.job.kind === "hunt" && t.job.target === creatureId && !t.done) {
+  // The note that names this one beast comes first, and a man-hunter's before that: no other will do for it.
+  const names = (j: Job): number => j.kind === "hunt" && j.target === creatureId ? (j.tmpl ? 1 : 2) : j.parts?.some((p) => p.id === creatureId) ? 1 : 0;
+  for (const [, t] of liveNotes(z, killer.items).sort((a, b) => names(b[1].job) - names(a[1].job))) {
+    if (t.job.own && FARM.has(t.job.by) && farmWork.killed(z, killer, t, creatureId, templateId, roomId)) return;
+    if (t.job.kind === "hunt" && (t.job.target === creatureId || (!!t.job.tmpl && t.job.tmpl === templateId && z.regionOf(roomId) === t.job.region)) && !t.done) {
       t.done = true; z.markSimDirty();
       z.send(killer, `That was the one on ${voiceOf(t.job.by).the}'s note. Take it to ${voiceOf(t.job.by).to}.`);
       return;
@@ -909,7 +924,7 @@ export function noteKill(z: ZoneDO, killer: Session, creatureId: string, templat
       return;
     } else if (t.job.kind === "several") {
       const parts = t.job.parts!, tally = (t.tally ??= parts.map(() => 0));
-      const i = parts.findIndex((p, k) => tally[k] < p.n && (p.id ? p.id === creatureId : p.tmpl === templateId && z.regionOf(roomId) === t.job.region));
+      const i = parts.findIndex((p, k) => tally[k] < p.n && ((!!p.id && p.id === creatureId) || (!!p.tmpl && p.tmpl === templateId && z.regionOf(roomId) === t.job.region)));
       if (i === -1) continue;
       tally[i]++; z.markSimDirty();
       z.send(killer, partsLeft(z, t).length ? `That one was on ${voiceOf(t.job.by).the}'s note. ${progressLine(z, t)}` : `That is the last of them on ${voiceOf(t.job.by).the}'s note. Take it to ${voiceOf(t.job.by).to}.`);
@@ -917,10 +932,21 @@ export function noteKill(z: ZoneDO, killer: Session, creatureId: string, templat
     }
   }
 }
-/** A beast named on a note of several that died, and not by the hand that held it. */
+const there = (z: ZoneDO, id: string): boolean => z.creatures.has(id) || rising.isFallen(z, id); // a revenant down is not gone (B60)
+/** How many of a beast's name there are to be had in a country, the one it was posted for or any other. */
+function alike(z: ZoneDO, tmpl: string | undefined, region: string, now = Date.now()): number {
+  let n = 0;
+  if (tmpl) for (const c of z.creatures.values()) if (c.templateId === tmpl && c.hp > 0 && z.regionOf(c.roomId) === region && !outOfReach(z, c, now)) n++;
+  return n;
+}
+/** A beast by name that is gone, with none of its name left there to do instead. */
+const goneFor = (z: ZoneDO, j: Job): boolean => !there(z, j.target!) && !alike(z, j.tmpl, j.region);
+/** A beast named on a note of several that died, and not by the hand that held it. Two of one name want two alive. */
 function lostPart(z: ZoneDO, t: TakenJob, i: number): boolean {
   const p = t.job.parts![i];
-  return !!p.id && !(t.tally?.[i]) && !z.creatures.has(p.id) && !rising.isFallen(z, p.id); // a revenant down is not gone (B60)
+  if (!p.id || t.tally?.[i] || there(z, p.id)) return false;
+  const before = t.job.parts!.filter((q, k) => k !== i && q.id && q.tmpl === p.tmpl && !t.tally?.[k] && (k < i || there(z, q.id))).length;
+  return alike(z, p.tmpl, t.job.region) <= before;
 }
 /** What on a note of several is still to be done, the lost ones left out. */
 function partsLeft(z: ZoneDO, t: TakenJob): number[] {
@@ -943,14 +969,14 @@ function jobLineBare(z: ZoneDO, j: Job): string {
       if (j.manHunter) return `${cap(j.name ?? "a beast")} ${inRegion(j.region)} has killed one of us, and it will again. ${He} wants it dead.`;
       return j.great ? `${He} wants ${j.name} dead. It keeps its place ${inRegion(j.region)}.` : `${cap(j.name ?? "a beast")} is loose ${inRegion(j.region)}. ${He} wants it dead.`;
     case "several":
-      return `${He} wants these put down ${inRegion(j.region)}: ${listed(j.parts!.map((p) => some(p.name, p.n)))}.`;
+      return `${He} wants these put down ${inRegion(j.region)}: ${listed(byName(j).map(({ name, n }) => some(name, n)))}.`;
     case "carry":
       return `A sealed parcel, taken up at ${roomName(z, j.from)} and handed in at ${roomName(z, j.to)}.`;
     case "witness":
-      return `Stand at ${at(z, j.room, j.cond, true)} and tell ${w.him} what you saw${j.also ? `, and ${placed(z, j.also)} as well, for more` : ""}.`;
+      return `Stand at ${at(z, j.room, j.cond, true)} and tell ${w.him} what you saw.${j.also ? ` See ${at(z, j.also, j.cond, true)}${j.cond ? "" : ","} as well, for more.` : ""}`;
     case "gather":
       if (j.say) return `${He} wants ${j.say}.`;
-      return `${j.n} of ${world.itemTemplates.get(j.target!)?.name ?? "something"}, from ${regionWord(j.region)}.`;
+      return `${cap(manyOf(world.itemTemplates.get(j.target!)?.name ?? "something", j.n ?? 1))}, from ${regionWord(j.region)}.`;
     case "cull": {
       const name = (id: string) => plural(world.mobTemplates.get(id)?.name ?? "a beast");
       if (j.any) return `Too much hunts ${inRegion(j.region)}. Put down ${j.n}, any mix of ${listed(j.any.map(name))}.`;
@@ -983,10 +1009,14 @@ export function progressLine(z: ZoneDO, t: TakenJob): string {
   const j = t.job, to = voiceOf(j.by).to;
   if (t.settling) return `Handed in, and ${voiceOf(j.by).the} still owes you for it.`;
   if (j.own) return standing(z, t).say;
-  if (j.kind === "hunt") return t.done ? `It is dead. Take the note to ${to}.` : !z.creatures.has(j.target!) && !rising.isFallen(z, j.target!) ? "Word is it is dead, and not by the hand that held this note." : "It is still out there.";
+  if (j.kind === "hunt") return t.done ? `It is dead. Take the note to ${to}.` : goneFor(z, j) ? "Word is it is dead, and not by the hand that held this note." : "It is still out there.";
   if (j.kind === "cull") return `${t.count ?? 0} of ${j.n} so far.`;
   if (j.kind === "several") {
-    const said = j.parts!.map((p, i) => `${cap(p.n > 1 ? plural(p.name) : p.name)}: ${lostPart(z, t, i) ? "dead, and not by the hand that held this note" : p.n > 1 ? `${t.tally?.[i] ?? 0} of ${p.n}` : t.tally?.[i] ? "done" : "still to do"}.`).join(" ");
+    const said = byName(j).map(({ name, n, of }) => {
+      const done = of.reduce((a, i) => a + (t.tally?.[i] ?? 0), 0), gone = of.filter((i) => lostPart(z, t, i)).length;
+      if (n === 1) return `${cap(name)}: ${gone ? "dead, and not by the hand that held this note" : done ? "done" : "still to do"}.`;
+      return `${cap(plural(name))}: ${done} of ${n}${!gone ? "" : done + gone < n ? `, and ${COUNT[gone] ?? gone} ${gone === 1 ? "is" : "are"} dead by another hand` : `, and the ${gone === 1 ? "other is" : "rest are"} dead by another hand`}.`;
+    }).join(" ");
     return partsLeft(z, t).length || lostHunt(z, t) ? said : `${said} Take the note to ${to}.`;
   }
   if (j.kind === "witness") return t.done ? (j.also && !t.also ? "Seen. The second place is still to see, if you want the more." : `Seen. Take the note to ${to}.`) : "Not seen yet.";
@@ -1118,7 +1148,7 @@ export async function drop(z: ZoneDO, s: Session, noteId?: string): Promise<stri
 /** Nothing on it can be done any more, and nothing was: someone else got there first. */
 function lostHunt(z: ZoneDO, t: TakenJob): boolean {
   if (t.job.kind === "several") return t.job.parts!.every((_, i) => lostPart(z, t, i));
-  return t.job.kind === "hunt" && !t.done && !z.creatures.has(t.job.target!) && !rising.isFallen(z, t.job.target!); // B60
+  return t.job.kind === "hunt" && !t.done && goneFor(z, t.job);
 }
 /** Can this job be handed in here, now? Returns the refusal, or null. */
 async function readyHere(z: ZoneDO, s: Session, t: TakenJob, id: string): Promise<string | null> {
@@ -1135,7 +1165,7 @@ async function readyHere(z: ZoneDO, s: Session, t: TakenJob, id: string): Promis
   }
   if (j.kind === "cull") return (t.count ?? 0) >= (j.n ?? 1) ? null : `${cap(voiceOf(j.by).he)} wants ${j.n}. You have put down ${t.count ?? 0}.`;
   if (j.kind === "several") return partsLeft(z, t).length ? `That is not all of it. ${progressLine(z, t)}` : null;
-  if (j.kind === "hunt") return t.done ? null : !z.creatures.has(j.target!) && !rising.isFallen(z, j.target!) ? "It is dead, and not by the hand that held this note. There is nothing to pay." : "It is still out there.";
+  if (j.kind === "hunt") return t.done ? null : goneFor(z, j) ? "It is dead, and not by the hand that held this note. There is nothing to pay." : "It is still out there.";
   return t.done ? null : `You have not stood at ${at(z, j.room, j.cond, true)} yet.`; // witness
 }
 
@@ -1370,8 +1400,7 @@ export function boardLines(z: ZoneDO, s: Session, by?: string): string[] {
 /** A hunt whose beast is dead: it stays where it stands on the board, so the numbers
  *  under it do not move, but it can no longer be taken (dot, 2026-12-07). */
 function crossedOff(z: ZoneDO, j: Job): boolean {
-  const gone = (id: string) => !z.creatures.has(id) && !rising.isFallen(z, id); // a revenant down is not gone (B60)
-  return j.kind === "hunt" ? gone(j.target!) : !!j.parts?.some((p) => p.id && gone(p.id));
+  return j.kind === "hunt" ? goneFor(z, j) : !!j.parts?.some((p, i) => p.id && lostPart(z, { job: j, at: 0, by: "" }, i));
 }
 const STILL_OWED = "You have handed that one in, and you are still owed for it. Hand it in again and the paying will be finished.";
 /** Your notes by their ids, in the pack and (at a gate) the lockbox; at a gate also
@@ -1404,10 +1433,10 @@ async function whichNote(z: ZoneDO, s: Session, words: string, box: boolean): Pr
 }
 const noteOf = (t: TakenJob): string => `${cap(voiceOf(t.job.by).the)}'s note`;
 function noteLine(z: ZoneDO, t: TakenJob): string {
-  const left = Math.max(0, JOB_KEEP_MS - (Date.now() - t.at));
+  const left = Math.max(0, JOB_KEEP_MS + (t.wait ?? 0) - (Date.now() - t.at));
   const hours = Math.max(1, Math.round(left / 3_600_000));
   const prog = progressLine(z, t);
-  if (t.job.own && FARM.has(t.job.by)) return `${jobLine(z, t.job)}${prog ? " " + prog : ""}`; // the day is what it has, and the farm says when that has gone
+  if (t.job.own && FARM.has(t.job.by) && !farmWork.waits(t.job.own)) return `${jobLine(z, t.job)}${prog ? " " + prog : ""}`; // the day is what it has, and the farm says when that has gone
   return `${jobLine(z, t.job)}${prog ? " " + prog : ""} (${hours} hour${hours === 1 ? "" : "s"} left to do it)`;
 }
 export async function mineLines(z: ZoneDO, s: Session, box = false): Promise<string[]> {

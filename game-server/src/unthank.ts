@@ -1035,7 +1035,10 @@ export function remember(z: ZoneDO, pubkey: string, now = Date.now()): void {
   const struck = Object.fromEntries(Object.entries(book(z)).filter(([, until]) => until > now));
   // the time on a job of theirs does not run while they will not see you to settle it
   const more = now + SHUN_MS - Math.max(now, struck[pubkey] ?? 0), items = z.sessions.get(pubkey)?.items;
-  for (const [id, j] of z.jobsTaken ?? []) if (byId().has(j.job.by) && !(j.job.own && FARMER_IDS.has(j.job.by)) && items?.some((c) => c.journalId === id)) j.at += more;
+  for (const [id, j] of z.jobsTaken ?? []) if (byId().has(j.job.by) && items?.some((c) => c.journalId === id)) {
+    if (!(j.job.own && FARMER_IDS.has(j.job.by))) j.at += more;
+    else if (farmWork.waits(j.job.own)) j.wait = (j.wait ?? 0) + more; // the day it was taken stands: what was done since is told by it
+  }
   struck[pubkey] = now + SHUN_MS;
   z.events.set("unthank", { phase: "idle", until: Number.MAX_SAFE_INTEGER, data: JSON.stringify({ struck }) });
   z.markSimDirty?.();

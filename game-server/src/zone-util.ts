@@ -496,3 +496,16 @@ export function morphOf(creatureId: string, templateId: string, table: Record<st
 export function saveMark(roomId: string, hp: number, e?: { units: number; mode: string; walkingUntil?: number }): string {
   return roomId + "|" + hp + "|" + (e ? e.units + "|" + e.mode + "|" + (e.walkingUntil ?? "") : "");
 }
+/** "a grey wolf": "grey wolves". A beast or a thing by its name, for more than one of them. */
+export function plural(name: string): string {
+  const bare = name.replace(/^(a|an|the)\s+/i, "");
+  const [, head, rest] = /^(.+?)( (?:of|from|who) .+)?$/.exec(bare) ?? ["", bare, bare];
+  if (rest) return plural(head) + rest; // "a man from Unthank": the men
+  if (/(brood|deer|crayfish)$/.test(bare) || /^something /i.test(bare)) return bare;
+  if (/(wolf|thief)$/.test(bare)) return bare.replace(/f$/, "ves");
+  if (/wife$/.test(bare)) return bare.replace(/fe$/, "ves");
+  if (/man$/i.test(bare)) return bare.replace(/an$/, "en");
+  if (/tooth$/.test(bare)) return bare.replace(/tooth$/, "teeth");
+  if (/[^aeiou]y$/.test(bare)) return bare.replace(/y$/, "ies");
+  return bare + (/(x|s|ch|sh)$/.test(bare) ? "es" : "s");
+}

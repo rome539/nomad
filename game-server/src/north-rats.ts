@@ -26,7 +26,7 @@ export const LEAVE_RATS = rows({
 });
 const roomsOf = (list: Row[]): string[] => list.map((r) => r.room);
 
-const RATS = new Set(["rat", "fleet-rat", "albino-rat", "brood-rat"]);
+export const RATS = new Set(["rat", "fleet-rat", "albino-rat", "brood-rat"]);
 const LEAVE = new Set(Object.values(GOODLEAVE_GROUND).flat());
 /** A home a rat keeps (zone-data tiedHome). Goodleave is no living region, so its rats keep theirs already. */
 export const NORTH_LARDERS = new Set([...roomsOf(FARM_RATS), ...roomsOf(WORKS_RATS), ...roomsOf(YARD_RATS)]);

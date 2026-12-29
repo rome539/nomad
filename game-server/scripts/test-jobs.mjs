@@ -156,7 +156,7 @@ try {
     // the race: two at one gate read one board and may take the same posting
     const them = { pubkey: 'other-jobber', name: 'Other', roomId: me.roomId, items: [], away: false, hp: 100, maxHp: 100, ws: { send: () => {} } };
     z.sessions.set(them.pubkey, them);
-    let h; for (let i = 0; i < 400 && !h; i++) h = jobs.postBoard(z, key(me.roomId), now).find((j) => j.kind === 'hunt');
+    let h; for (let i = 0; i < 400 && !h; i++) h = jobs.postBoard(z, key(me.roomId), now).find((j) => j.kind === 'hunt' && [...z.creatures.values()].filter((c) => c.templateId === j.tmpl).length === 1); // the only one of its name
     assert.match(await jobs.take(z, me, h), /writes it out/, 'one takes the hunt');
     assert.match(await jobs.take(z, them, h), /writes it out/, 'and another the same one: whoever kills it first');
     // ONE RACE PER BEAST (2026-12-07): its board comes down, the notes are still
@@ -289,9 +289,9 @@ try {
     assert.match(await jobs.handIn(z, me), /hears you out/);
     const k = board('hunt');
     await jobs.take(z, me, k);
-    const saved = z.creatures.get(k.target); z.creatures.delete(k.target);
+    const saved = [...z.creatures.values()].filter((c) => c.id === k.target || c.templateId === k.tmpl); for (const c of saved) z.creatures.delete(c.id); // and every other of its name
     assert.match(await jobs.handIn(z, me), /not by your hand.*nothing to pay/, 'someone else killed it: closed unpaid');
-    z.creatures.set(saved.id, saved);
+    for (const c of saved) z.creatures.set(c.id, c);
     assert.equal(has(JOB_NOTE), 0, 'burnt');
   }
   // CULL: counted kills of that kind in that country
@@ -327,7 +327,7 @@ try {
     let j; for (let i = 0; i < 400 && !(j && j.cond === 'night' && j.also); i++) j = board('witness');
     assert.ok(j.cond === 'night' && j.also, 'a night witness with a second place');
     // each place says the country it lies in, for whoever does not know it (2026-12-06)
-    assert.match(jobs.jobLine(z, j), /^Stand at .+, (?:out on|on|in|by|at) (?:the [a-z ]+|the lake's island), by night and tell him what you saw, and .+, (?:out on|on|in|by|at) (?:the [a-z ]+|the lake's island), as well, for more\.$/, 'both places carry their country');
+    assert.match(jobs.jobLine(z, j), /^Stand at .+, (?:out on|on|in|by|at) (?:the [a-z ]+|the lake's island), by night and tell him what you saw\. See .+, (?:out on|on|in|by|at) (?:the [a-z ]+|the lake's island), by night as well, for more\.$/, 'both places carry their country');
     at(gate);
     await jobs.take(z, me, j);
     let day = now; while (isNight(day)) day += 60_000;
@@ -644,7 +644,7 @@ try {
         if (j.kind === 'hunt') { const c = z.creatures.get(j.target); hunted.set(c.templateId, j.diff); if (T(c.templateId).is_boss) assert.equal(j.diff, 5, 'a boss is five'); else assert.ok(j.diff <= 4, 'and nothing else alone is'); }
         if (j.kind === 'cull' && !j.any) assert.ok(j.n >= 2 && j.n <= alive(j.target, j.region) / 2, 'never more than half of what is alive');
         if (j.any) assert.ok(j.any.length > 1 && j.n <= j.any.reduce((a, id) => a + alive(id, j.region), 0) / 2, 'nor of all of them together');
-        for (const p of j.parts ?? []) if (p.tmpl) assert.ok(p.n <= alive(p.tmpl, j.region) / 2, 'nor on a note of several');
+        for (const p of j.parts ?? []) if (p.tmpl && !p.id) assert.ok(p.n <= alive(p.tmpl, j.region) / 2, 'nor on a note of several');
         if (['hunt', 'cull', 'several', 'gather'].includes(j.kind)) { if (j.pay === 'shelf') shelf++; else food++; }
         if (j.pay === 'shelf') {
           assert.ok(JOB_SHELF_PAY[j.diff - 1].some((g) => JSON.stringify(g) === JSON.stringify(j.goods)), 'goods worth its dots');
@@ -788,6 +788,34 @@ try {
     await note({ ...two, diff: 5, twice: true });
     jobs.noteKill(z, me, wolf.id, 'dire-wolf', 'x'); jobs.noteKill(z, me, bear.id, 'the-chain-breaker', 'x');
     assert.match(await jobs.handIn(z, me), /He pays you[\s\S]*For the second of them he adds/);
+    // ANY OF THAT NAME, IN THAT COUNTRY (2026-12-29): a hunt that said "a snow hare" meant one hare of eight, and never said which
+    const lawn = 'the-deer-lawn', twin = (id) => z.creatures.set(id, { ...wolf, id, roomId: lawn, home: lawn }), rid = [...z.creatures.values()].filter((c) => c.templateId === 'dire-wolf' && c.id !== wolf.id);
+    for (const c of rid) z.creatures.delete(c.id);
+    const one = { kind: 'hunt', diff: 3, target: wolf.id, tmpl: 'dire-wolf', name: 'a dire wolf' };
+    twin('tw1'); const hj = await note(one); z.creatures.delete(wolf.id);
+    assert.match(jobs.progressLine(z, myJob()), /still out there/, 'the one it was posted for is dead, and there is another');
+    jobs.noteKill(z, me, 'tw1', 'dire-wolf', gate); assert.ok(!myJob().done, 'not one killed somewhere else');
+    jobs.noteKill(z, me, 'tw1', 'dire-wolf', lawn); assert.ok(myJob().done); z.creatures.delete('tw1');
+    assert.match(await jobs.handIn(z, me), /hears you out/);
+    z.creatures.set(wolf.id, wolf); await note(one); z.creatures.delete(wolf.id); assert.match(await jobs.handIn(z, me), /That one is dead, and not by your hand/, 'none left');
+    z.creatures.set(wolf.id, wolf); twin('tw1'); await note({ ...one, tmpl: undefined, manHunter: true }); jobs.noteKill(z, me, 'tw1', 'dire-wolf', lawn); assert.ok(!myJob().done, 'a man-hunter is that one and no other');
+    const pair = { kind: 'several', diff: 4, parts: [wolf.id, 'tw1'].map((id) => ({ id, tmpl: 'dire-wolf', name: 'a dire wolf', n: 1 })) };
+    // one of the two dead by another hand, and one alive: it said the rest were dead
+    await note(pair); z.creatures.delete('tw1'); assert.match(jobs.progressLine(z, myJob()), /^Dire wolves: 0 of 2, and one is dead by another hand\.$/); twin('tw1');
+    // two notes in the pack: the beast one of them names is that note's kill, whichever was written first
+    await note(one); const loose = myJob(); { const { id, ...held } = one; z.jobsTaken.set('mh-note', { job: { ...held, id: 'mh', by: 'keeper', region: 'wood', pay: 'food', tmpl: undefined, manHunter: true }, at: Date.now(), by: me.pubkey }); }
+    me.items.push({ rowId: 'mh-row', itemId: JOB_NOTE, serial: null, equipped: false, journalId: 'mh-note' });
+    jobs.noteKill(z, me, wolf.id, 'dire-wolf', lawn); assert.ok(z.jobsTaken.get('mh-note').done && !loose.done, 'the man-hunter first'); me.items = me.items.filter((c) => c.rowId !== 'mh-row'); z.jobsTaken.delete('mh-note');
+    for (const [a, b] of [['the old hookman', 'old hookmen'], ['a strand thief', 'strand thieves'], ['a roe deer', 'roe deer'], ['a cave crayfish', 'cave crayfish'], ['a swarm of red mites', 'swarms of red mites'], ['the Chalk Man', 'Chalk Men'], ['a man from Unthank', 'men from Unthank'], ['a grey wolf', 'grey wolves']])
+      assert.equal(jobs.jobLine(z, { kind: 'several', by: 'keeper', region: 'wood', parts: [{ tmpl: 'x', name: a, n: 2 }] }), `He wants these put down in the wood: 2 ${b}.`);
+    twin('tw2'); assert.equal(jobs.jobLine(z, await note(pair)), 'He wants these put down in the wood: 2 dire wolves.');
+    jobs.noteKill(z, me, 'tw2', 'dire-wolf', lawn); z.creatures.delete('tw2'); assert.match(jobs.progressLine(z, myJob()), /^Dire wolves: 1 of 2\.$/);
+    z.creatures.delete('tw1'); assert.match(jobs.progressLine(z, myJob()), /^Dire wolves: 1 of 2\.$/, 'the other will do'); 
+    z.creatures.delete(wolf.id); assert.match(await jobs.handIn(z, me), /pays a little less/, 'one, and no more to be had');
+    z.creatures.set(wolf.id, wolf); for (const c of rid) z.creatures.set(c.id, c);
+    // what is wanted is said in words, and the second place says when
+    for (const [name, n, said] of [['a handful of scrap iron', 3, 'three handfuls of scrap iron'], ['a few limpets', 2, 'two lots of limpets'], ['windfall pears', 2, 'two lots of windfall pears'], ['a knucklebone rosary', 2, 'two knucklebone rosaries'], ['a tooth off the summit', 2, 'two teeth off the summit'], ['a hoof fungus', 3, 'three hoof funguses'], ["a crab's claw", 2, "two crab's claws"], ['a bundle of split wood', 1, 'a bundle of split wood']]) assert.equal(jobs.manyOf(name, n), said);
+    assert.match(jobs.jobLine(z, { kind: 'witness', by: 'keeper', region: 'wood', room: lawn, also: lawn, cond: 'night' }), /, by night and tell him what you saw\. See .*, in the wood, by night as well, for more\.$/);
     // ANY KIND: rare blood counts with its line, other things do not
     await note({ kind: 'cull', diff: 5, any: ['grey-wolf', 'coyote'], n: 3 });
     jobs.noteKill(z, me, 'a', 'dire-wolf', 'the-deer-lawn'); jobs.noteKill(z, me, 'b', 'coyote', 'the-deer-lawn'); jobs.noteKill(z, me, 'c', 'roe-deer', 'the-deer-lawn');
