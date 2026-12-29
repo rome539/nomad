@@ -408,12 +408,20 @@ export function towardMen(z: ZoneDO, c: Creature, exits: Exit[]): Exit[] {
 
 // ---- falling, and coming back ------------------------------------------------------------
 /** One of them is dead. */
+// Both normal deaths and the bridge battle can remove a guard.
+export function forgetGuard(z: ZoneDO, c: Creature): void {
+  const told = states.get(z)?.told;
+  if (!told?.size) return;
+  if (c.templateId === BRIDGE_HOLDER) return told.clear();
+  if (HOOKS.has(c.templateId)) for (const [pk, id] of told) if (id === c.id) told.delete(pk);
+}
 export function fell(z: ZoneDO, c: Creature, killer?: Session): void {
   if (!his(c)) { // down at one blow, he is struck all the same, and the other one has seen it
     if (killer) { hold.struck(z, c, killer, Date.now()); if (killer.roomId === c.roomId) joinIn(z, c.roomId, killer, hold.sideOf(c)); }
     return hold.manDown(z);
   }
   if (HOOKS.has(c.templateId)) {
+    forgetGuard(z, c);
     const h = holderIn(z, c.roomId);
     if (!h) return;
     h.menDown = (h.menDown ?? 0) + 1;
@@ -460,3 +468,5 @@ export function cameBack(z: ZoneDO, now: number, at = TOLL_POST): void {
     c.nextWanderAt = now + randInt(4_000, 15_000);
   }
 }
+
+export const _test = { reminders: (z: ZoneDO) => states.get(z)?.told.size ?? 0 };

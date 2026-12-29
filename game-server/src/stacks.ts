@@ -5,6 +5,7 @@
 // everything that is one of a kind (gear, maps, books, food on its way to
 // rotting) comes back as itself. Nothing about what is saved changes: whoever
 // moves, spends or burns from a stack asks for real rows first (stackRows).
+import type { Session } from "./zone-types";
 import type { ZoneDO } from "./zone";
 import { BOX_COLS, boxItem, removeItemRows, type BoxRow, type CarriedItem } from "./world";
 import { perishes, rottedAway } from "./containers";
@@ -111,6 +112,21 @@ export async function handful(z: ZoneDO, pubkey: string, container: string, item
 /** Spent by the count, seal or no seal. A loose rock is, though it is a weapon as well: the vault
  *  seals it on the way in, and a sealed rock is still a rock (what worked stone is mended with). */
 export const isStuff = (z: ZoneDO, itemId: string): boolean => z.stackable(itemId, null) || itemId === ROCK_ID;
+
+/** Read-only repair and forge count. Containers report partial escrow on
+ * the stack itself. Pack pieces must be checked against the open cart. */
+export function escrowRows(session: Session): ReadonlySet<string> | undefined {
+  const laid = session.buying?.escrow;
+  if (!laid?.length) return;
+  const rows = new Set<string>();
+  for (const e of laid) rows.add(e.row);
+  return rows;
+}
+export function looseCount(z: ZoneDO, c: CarriedItem, laid: ReadonlySet<string> | undefined, fungible?: boolean): number {
+  if (c.equipped || (c.serial !== null && !(fungible ?? isStuff(z, c.itemId)))) return 0;
+  if (c.laid === undefined && laid?.has(c.rowId)) return 0;
+  return unlaid(c);
+}
 
 /** What a hand reaching for n of a kind takes, oldest first. A stray seal does not
  *  hide a loose thing (zone.takeLooseAcross), but it does hold a piece of gear back.

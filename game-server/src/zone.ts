@@ -46,7 +46,7 @@ import * as chase from "./chase";
 //   out : { v:0, t:"ctx", suggest }           client UI helper, not protocol
 import type { Env } from "./env";
 import { perishes } from "./containers";
-import { loadHeld, kindRows, many, unlaid, isStuff } from "./stacks";
+import { loadHeld, kindRows, many, escrowRows, looseCount, isStuff } from "./stacks";
 import {
   loadWorld,
   getOrCreatePlayer,
@@ -130,6 +130,7 @@ import * as jobs from "./jobs";
 import * as wanderer from "./wanderer";
 import type { TownNoise } from "./town-acts";
 import * as unthank from "./unthank";
+import * as cutter from "./letter-cutter";
 import * as posters from "./market-posters";
 import * as trades from "./trades";
 import * as bridge from "./bridge";
@@ -822,6 +823,16 @@ export class ZoneDO implements DurableObject {
     public env: Env,
   ) {}
 
+  // Scratch space for this awake world's dialogue only. Keep it separate
+  // from both sim_kv and the player records. Open only on overflow.
+  private dialogueCacheOpen = false;
+  public openDialogueCache(): SqlStorage {
+    const sql = this.state.storage.sql;
+    sql.exec("CREATE TABLE IF NOT EXISTS town_dialogue_cache (speaker TEXT PRIMARY KEY, progress TEXT NOT NULL)");
+    this.dialogueCacheOpen = true;
+    return sql;
+  }
+
   public async savedLoadouts(pubkey: string): Promise<import("./loadouts").Loadout[]> {
     return await this.state.storage.get<import("./loadouts").Loadout[]>("loadouts:" + pubkey) ?? [];
   }
@@ -1185,6 +1196,9 @@ export class ZoneDO implements DurableObject {
     // once, hydrates from it unchanged, and is written to rows at the end of
     // init (the blob deleted only after, so a crash between keeps the backup).
     simstore.ensureTable(this.state.storage);
+    // No previous instance's dialogue survives a wake. An in-place world
+    // reload can still have live conversation state in this instance.
+    if (!this.dialogueCacheOpen) this.state.storage.sql.exec("DROP TABLE IF EXISTS town_dialogue_cache");
     // Independent rollback preparations. Neither is enabled in normal operation.
     this.sim.walksTogether = this.env?.SIM_WALKS_TOGETHER === "1";
     this.sim.groupsInMeta = this.env?.SIM_GROUPS_IN_META === "1";
@@ -3382,6 +3396,7 @@ export class ZoneDO implements DurableObject {
       const other = verbs.findPlayerIn(this, session.roomId, arg);
       if (other) return pvp.attackPlayer(this, session, other);
       if (wanderer.named(this, session.roomId, arg)) return this.send(session, wanderer.UNTOUCHED_TEXT);
+      if (cutter.struck(this, session, arg)) return;
       const local = unthank.named(this, session.roomId, arg);
       if (local) return unthank.strike(this, session, local);
       return this.send(session, "Nothing by that name is here to fight.");
@@ -4129,14 +4144,10 @@ export class ZoneDO implements DurableObject {
     // A fungible material (scrap iron, a trophy) carries no title — count every
     // copy, seal or not. A stray seal on a fungible (an old barter bug) must not
     // hide it from the forge or the vice. Non-fungibles still count unsealed.
-    const fungible = isStuff(this, itemId);
-    // What is laid on the keeper's counter is spoken for (2026-12-28): a stack in a
-    // keeping says how much of it is (loadHeld), a thing in the pack is looked up.
-    const laid = session.buying?.escrow;
+    const fungible = isStuff(this, itemId), laid = escrowRows(session);
     let n = 0;
     for (const pool of pools) {
-      for (const c of pool) if (c.itemId === itemId && !c.equipped && (fungible || c.serial === null))
-        n += c.laid === undefined && laid?.some((e) => e.row === c.rowId) ? 0 : unlaid(c);
+      for (const c of pool) if (c.itemId === itemId) n += looseCount(this, c, laid, fungible);
     }
     return n;
   }
@@ -9348,7 +9359,7 @@ export class ZoneDO implements DurableObject {
     }
     const other = indoors ? "" : wanderer.roomLine(this, room.id);
     if (other) lines.push(other);
-    if (!indoors) lines.push(...bridge.roomLines(this, room.id), ...bridgeHold.roomLines(this, room.id), ...unthank.roomLines(this, room.id)); // the bridge, and the people of Unthank
+    if (!indoors) lines.push(...bridge.roomLines(this, room.id), ...bridgeHold.roomLines(this, room.id), ...unthank.roomLines(this, room.id), ...cutter.roomLines(this, session)); // the bridge, and the people of Unthank
     return lines.join("\n");
   }
 
@@ -9661,10 +9672,11 @@ export class ZoneDO implements DurableObject {
       const name = world.mobTemplates.get(c.templateId)?.name;
       if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
     }
-    if (!counts.size) return "";
+    const pale = cutter.roomLines(this, session).map((l) => "\n" + l).join(""); // the dark does not hide the letter-cutter
+    if (!counts.size) return pale;
     const said = [...counts].map(([name, n]) => countedName(name, n));
     const list = said.length === 1 ? said[0]! : `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]}`;
-    return `\n${LORE_LINE}Something is standing in it with you, close: ${list}.`;
+    return `\n${LORE_LINE}Something is standing in it with you, close: ${list}.${pale}`;
   }
 
   /** Not in this viewer's room list (2026-12-07: ONE RULE for the list, a

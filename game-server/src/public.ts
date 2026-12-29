@@ -1506,6 +1506,10 @@ export const PAGE = `<!doctype html>
   body[data-view="image"] #mobs.t-fog img, body[data-view="image"] #mobs.t-fog .mob { filter: brightness(.78) saturate(.35) contrast(.80) drop-shadow(0 3px 6px rgba(0,0,0,.75)) var(--mobfog, ); }
   body[data-view="image"] #mobs.t-rain img, body[data-view="image"] #mobs.t-rain .mob { filter: brightness(.58) saturate(.70) contrast(1.04) drop-shadow(0 3px 6px rgba(0,0,0,.75)) var(--mobfog, ); }
   body[data-view="image"] #mobs.t-snow img, body[data-view="image"] #mobs.t-snow .mob { filter: brightness(.82) saturate(.45) contrast(.92) drop-shadow(0 3px 6px rgba(0,0,0,.75)) var(--mobfog, ); }
+  /* THE LETTER-CUTTER is seen in the dark and through (letter-cutter.ts). She is
+     only ever drawn on a rainy night with every flame out, so one grade does for her: paler than the night on the ground round her, and no light
+     comes off her. The fade is opacity, which the hour's filters leave alone. */
+  body[data-view="image"] #mobs .mob[data-id="the-letter-cutter"] { opacity: .64; filter: brightness(.8) saturate(.35) var(--mobfog, ); }
   #mobs img, #mobs .mob {
     display: block;
     width: auto;
@@ -5021,7 +5025,7 @@ function mobsCameIn(ids, rid, doing) {
 var TOWN_SOUND = {};
 var TOWN_NOISES = {
   quill: "write",
-  tap: "pin-the-notice turn-the-fish lean-and-watch turn-the-harmonica bend-to-the-model set-out-acorns lay-out-the-road punch-the-strap turn-a-cheese throw-a-pebble darn-the-strap",
+  tap: "pin-the-notice turn-the-fish lean-and-watch turn-the-harmonica bend-to-the-model set-out-acorns lay-out-the-road punch-the-strap turn-a-cheese throw-a-pebble darn-the-strap cut-the-letters",
   mug: "sit-with-a-mug draw-in-the-ale sit-at-supper",
   slide: "work-the-peel",
   flap: "shake-the-blanket",
@@ -5059,6 +5063,7 @@ function townNoise(id, state) {
 function townSteps(ids, el) {
   var k = (mobsBefore || []).indexOf(ids[0]);
   if (k < 0 || (mobsDoing[k] || "").indexOf("as:") !== 0) return false;
+  if (ids[0] === "the-letter-cutter") return true; // she has no footstep (letter-cutter.ts)
   if (soundOn && soundFull() && actx) try { ACTION_SOUNDS[/-dog$|-cat$|tabby$/.test(ids[0]) ? "pads" : "paces"](actx.currentTime + 0.02, VOX.out(mobPan(ids[0], el))); } catch (e) {}
   return true;
 }
@@ -12071,7 +12076,7 @@ function cleaned(s) {
   for (; n; n = n.slice(0, Math.max(0, n.lastIndexOf("-")))) if (CLEANED.indexOf(" " + n + " ") >= 0) return true;
   return false;
 }
-function mobRevision(id) { return /^(straw-man|door-tier|lodger|the-(bellman|first-tier|landlord))$/.test(id) ? "-1" : /^the-(alderman|baker|boat-keeper|goat-wife|goatherd|old-drover|reeve|skinner|tanner)$/.test(id) ? "-2" : /^the-(bonesetter|carter|islander|old-farmer|ploughwoman|weaver|wright|young-farmer)$/.test(id) ? "-3" : ""; }
+function mobRevision(id) { return /^(straw-man|door-tier|lodger|the-(bellman|first-tier|landlord|grey-dog|black-dog))$/.test(id) ? "-1" : /^the-(alderman|baker|boat-keeper|goat-wife|goatherd|old-drover|reeve|skinner|tanner)$/.test(id) ? "-2" : /^the-(bonesetter|carter|islander|old-farmer|ploughwoman|weaver|wright|young-farmer)$/.test(id) ? "-3" : ""; }
 var BUILD = "__BUILD__";        // stamped at serve time; compared against the world's
 
 // ---------------------------------------------------------------------------
@@ -17306,7 +17311,7 @@ function fxRun() {
 // picture, one frame, keyed apart from the creatures by "loot:".
 // THE MITES THROW NONE (rome, 2026-12-03): a swarm spread thin over the stone is no
 // body standing in the light.
-var FX_NO_SHADOW = { "stone-mites": 1, "red-mites": 1 };
+var FX_NO_SHADOW = { "stone-mites": 1, "red-mites": 1, "the-letter-cutter": 1 };
 var fxMobFailAt = {}; // sprite id -> when its shadow strip last failed to load
 function fxMobs(box) {
   var gl = fxGl, out = [];
@@ -17793,8 +17798,9 @@ var MOB_SPRITE = {
   // THE PEOPLE OF UNTHANK AND THEIR DOGS (2026-12-22). Sized before their strips are cut:
   // nothing with no row in MOB_ANIM is drawn (paintMobs), so they wait on the pictures.
   "the-reeve": 31, "the-skinner": 33, "the-bonesetter": 29, "the-alewife": 31,
-  "the-old-drover": 31, "the-wright": 32,
-  "the-grey-dog": 11, "the-black-dog": 11,
+  "the-old-drover": 31, "the-wright": 32, "the-letter-cutter": 27,
+  // the dogs stand just under half a person, and the cats come to about four tenths, over the rats they hunt (rome, 2026-12-29)
+  "the-grey-dog": 6.2, "the-black-dog": 5.9,
   // THE REST OF THE NORTH (2026-12-24). Each is set by the height it STANDS at beside the living
   // men (about 46 of the picture), measured on its strip: a box that holds a raised arm or a pole is
   // taller than the body in it, and one whose first frame kneels is measured by its walk.
@@ -17818,7 +17824,7 @@ var MOB_SPRITE = {
   // the lands round it (2026-12-26): the Stander is as tall as the stones, and the lace-picker reared up is over a man's head
   "the-waller": 29, "the-ploughwoman": 31, "the-goat-wife": 25, "the-goatherd": 30, "lace-picker": 36, "the-stander": 60,
   // the cats
-  "the-ginger-cat": 4, "the-tabby": 3, "the-white-cat": 3,
+  "the-ginger-cat": 5.6, "the-tabby": 4.4, "the-white-cat": 4.2,
   "wayman": 28,               // 1.75
   "road-carrier": 32,         // 1.85  a tall figure, as the prose has it
   "the-miller": 34,           // 1.75 (28 until his redraw came out smaller)
@@ -18093,6 +18099,7 @@ var MOB_SPRITE = {
 // studies were generated with - idle, move-a, move-b, up, down, glide, landing -
 // and each creature simply has the ones it was drawn with.
 var MOB_ANIM = {
+  "the-letter-cutter":   { n: 8, aspect: 0.513, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"cut-the-letters":4,"clean-the-letters":5,"look-at-you":6,"turn-the-back":7} },
   "the-waller":        { n: 8, aspect: 1.133, f: {"idle":0,"weigh-a-stone":1,"whistle":2,"alert":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "the-stander":       { n: 8, aspect: 1.014, f: {"idle":0,"come-down":1,"alert":2,"move-a":3,"move-b":4,"attack":5,"sweep":6,"death":7} },
   "the-ploughwoman":   { n: 9, aspect: 0.734, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"tie-the-shell":4,"comb-the-heap":5,"ease-the-shoulders":6,"darn-the-strap":7,"turn-the-back":8} },
@@ -18123,7 +18130,7 @@ var MOB_ANIM = {
   "the-lamplighter":      { n: 9, aspect: 0.553, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"trim-the-wick":4,"up-the-ladder":5,"prop-the-flower":6,"ask-after-lamps":7,"turn-the-back":8} },
   "the-islander":         { n: 9, aspect: 0.613, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"weed-one-row":4,"scrub-the-step":5,"sit-with-room":6,"sit-at-supper":7,"turn-the-back":8} },
   "the-huntsman":         { n: 8, aspect: 0.968, f: {"idle":0,"read-the-print":1,"blow-the-horn":2,"alert":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
-  "the-grey-dog":         { n: 8, aspect: 1.079, f: {"idle":0,"lie-and-watch":1,"look-up":2,"sit":3,"bark":4,"move-a":5,"move-b":6,"rest":7} },
+  "the-grey-dog":         { n: 8, aspect: 1.186, f: {"idle":0,"lie-and-watch":1,"look-up":2,"sit":3,"bark":4,"move-a":5,"move-b":6,"rest":7} },
   "the-grey-dam":         { n: 9, aspect: 1.152, f: {"idle":0,"rest":1,"rise":2,"alert":3,"feed":4,"move-a":5,"move-b":6,"attack":7,"death":8} },
   "the-ginger-cat":       { n: 8, aspect: 1.125, f: {"idle":0,"lie-in-the-sun":1,"wait":2,"hunt":3,"keep-dry":4,"arch":5,"move-a":6,"move-b":7} },
   "the-first-tier":       { n: 8, aspect: 0.957, f: {"idle":0,"tie-the-way":1,"alert":2,"move-a":3,"move-b":4,"pay-out-the-cord":5,"attack":6,"death":7} },
@@ -18132,7 +18139,7 @@ var MOB_ANIM = {
   "the-bridge-holder":    { n: 8, aspect: 1.057, f: {"idle":0,"ask-the-toll":1,"alert":2,"move-a":3,"move-b":4,"attack":5,"sweep":6,"death":7} },
   "the-bonesetter":       { n: 9, aspect: 0.76, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"kneel-in-the-beds":4,"wipe-the-table":5,"look-down-a-throat":6,"feel-a-wrist":7,"turn-the-back":8} },
   "the-boat-keeper":      { n: 8, aspect: 0.618, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"splice-a-rope":4,"scrape-an-oar":5,"look-out-over-it":6,"turn-the-back":7} },
-  "the-black-dog":        { n: 8, aspect: 1.326, f: {"idle":0,"lie-and-watch":1,"nose-the-hand":2,"sit":3,"bark":4,"move-a":5,"move-b":6,"rest":7} },
+  "the-black-dog":        { n: 8, aspect: 1.461, f: {"idle":0,"lie-and-watch":1,"nose-the-hand":2,"sit":3,"bark":4,"move-a":5,"move-b":6,"rest":7} },
   "the-bellman":          { n: 8, aspect: 0.984, f: {"idle":0,"listen":1,"ring":2,"alert":3,"move-a":4,"move-b":5,"attack":6,"death":7} },
   "the-baker":            { n: 8, aspect: 0.841, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"work-the-peel":4,"sit-shoes-off":5,"sell-the-loaves":6,"turn-the-back":7} },
   "the-alewife":          { n: 8, aspect: 0.646, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"taste-the-pot":4,"ladle-it-out":5,"turn-the-fish":6,"turn-the-back":7} },

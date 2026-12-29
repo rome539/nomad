@@ -14,6 +14,7 @@ import * as huntsman from "./huntsman";
 import * as downs from "./downs";
 import * as farms from "./farms";
 import * as unthank from "./unthank";
+import * as cutter from "./letter-cutter";
 import * as petFriends from "./pet-friends";
 import * as smokes from "./smokes";
 import * as tollmen from "./tollmen";
@@ -198,7 +199,7 @@ export async function does(z: ZoneDO, s: Session, cmd: Command): Promise<boolean
   if (await lamps.does(z, s, cmd)) return true;
   switch (cmd.verb) {
     case "touch":
-      return lake.touches(z, s, arg) || unthank.pats(z, s, arg);
+      return lake.touches(z, s, arg) || unthank.pats(z, s, arg) || cutter.touched(z, s, arg);
     case "feed": return petFriends.feeds(z, s, arg);
     case "offer": return /\bto\b/i.test(arg) && petFriends.feeds(z, s, arg); // held out to nobody, a cat's skull is something to sell
     case "wash": return downs.wipes(z, s) || await lake.reachesIn(z, s);

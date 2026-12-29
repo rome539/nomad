@@ -72,7 +72,7 @@ export const POSE_SOUND: Record<string, TownNoise> = {
   "turn-the-pit": "pour", "scrape-her-arms": "scrape", "show-the-leather": "strain",
   "mend-the-axle": "mallet", "punch-the-strap": "tap", "ask-the-trestles": "mutter", "lay-out-the-road": "tap",
   milk: "pour", "turn-a-cheese": "tap", taste: "sigh", "throw-a-pebble": "tap", "the-goatherd:blow-the-horn": "horn",
-  "tie-the-shell": "jingle", "comb-the-heap": "scrape", "ease-the-shoulders": "strain", "darn-the-strap": "tap",
+  "tie-the-shell": "jingle", "comb-the-heap": "scrape", "ease-the-shoulders": "strain", "darn-the-strap": "tap", "cut-the-letters": "tap",
   idle: "sigh",
   "lie-and-watch": "pant", rest: "snuffle", sit: "pant",
   "lie-in-the-sun": "purr", wait: "mew", hunt: "leaves", "keep-dry": "purr", arch: "spit",

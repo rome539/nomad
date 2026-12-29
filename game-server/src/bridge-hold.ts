@@ -149,6 +149,7 @@ function mint(z: ZoneDO, id: string, side: "town" | "nomad" | undefined, now: nu
 function send(z: ZoneDO, men: Creature[]): void {
   for (const c of men) {
     for (const s of z.sessions.values()) { if (s.target === c.id) s.target = null; if (s.seizedBy === c.id) s.seizedBy = undefined; }
+    tollmen.forgetGuard(z, c);
     z.creatures.delete(c.id);
   }
   z.noteCreaturesChanged();

@@ -18,6 +18,7 @@ import * as town from "./town";
 import * as settle from "./settle";
 import * as catHunt from "./cat-hunt";
 import * as events from "./events";
+import * as cutter from "./letter-cutter";
 
 const REMEMBERS_MS = 7 * 24 * 3_600_000, KEEPS = 120;
 const STOOD_MS = 8_000;                                    // you have stopped, before either takes it up
@@ -51,7 +52,7 @@ function fed(z: ZoneDO, c: Cat, pk: string): void {
 }
 
 // ---- of the moment -------------------------------------------------------------------------------------
-interface Going { pk: string; until: number; there?: boolean; last?: string }
+interface Going { pk: string; until: number; there?: boolean; last?: string; balks?: boolean }
 interface State { cats: Map<string, Going>; dogs: Map<string, Going>; next: Map<string, number> }
 const states = new WeakMap<ZoneDO, State>();
 function state(z: ZoneDO): State {
@@ -120,6 +121,10 @@ const PARTS: Record<string, string> = {
   "the-grey-dog": "Behind you the grey dog has stopped, where the houses do, and sat down. That is as far as it goes.",
   "the-black-dog": "Behind you the black dog has stopped, all at once, as if there were a line on the ground, and is watching to see how far you mean to go.",
 };
+const BALKS: Record<string, string> = {
+  "the-grey-dog": "The grey dog has stopped behind you with all its hair up. It looks past you, and whines once, and will not come.",
+  "the-black-dog": "The black dog has stopped behind you as if it had come to a wall. It looks from your face to something that is not your face, and will not come.",
+};
 function dogComes(z: ZoneDO, st: State, s: Session, now: number): void {
   const key = s.pubkey + "|dog";
   if (now < (st.next.get(key) ?? 0) || [...st.dogs.values()].some((g) => g.pk === s.pubkey)) return;
@@ -136,8 +141,16 @@ function dogComes(z: ZoneDO, st: State, s: Session, now: number): void {
 function walks(z: ZoneDO, st: State, id: string, g: Going, now: number): void {
   const s = z.sessions.get(g.pk);
   if (now >= g.until || !s || s.hp <= 0) return drop(z, st.dogs, id, now);
+  const her = cutter.room(z); // even a dog seeing someone off will leave when she comes
+  if (her && g.last === her) return drop(z, st.dogs, id, now);
   if (g.there) return; // it has stopped, and is seeing them off
   if (z.inCombat(s) || unthank.shunned(z, s.pubkey, now)) return drop(z, st.dogs, id, now);
+  if (her && s.roomId === her) {
+    if (!g.balks && about(z, s)) z.send(s, z.litFor(s) ? BALKS[id]! : "Behind you, the feet that were coming along have stopped, all at once.");
+    g.balks = true;
+    return;
+  }
+  g.balks = false;
   if (UNTHANK_ROOMS.has(s.roomId)) { if (open(s.roomId)) g.last = s.roomId; return; } // it waits for them outside a door
   g.there = true; g.until = now + LEFT_MS; // out of the town, and it is not coming: it goes to where they were last, and looks after them
   if (about(z, s)) z.send(s, z.litFor(s) ? PARTS[id]! : "Behind you, the feet that were coming along have stopped.");

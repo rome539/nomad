@@ -23,6 +23,7 @@
 // record, and the keeper reads the notable rows from memory, loaded once when
 // the world wakes (load) and added to as things happen. Nothing here goes into
 // the world's saved state.
+import * as cutter from "./letter-cutter";
 import * as doortalk from "./doortalk";
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
@@ -213,6 +214,7 @@ export function slain(z: ZoneDO, killer: Session, tmpl: MobTemplate, roomId: str
 
 // Every wanderer's death. A wanderer's steel, or a boss, makes it news.
 export function died(z: ZoneDO, victim: Session, tmpl: MobTemplate | null, slayerName?: string): void {
+  cutter.owes(z, victim.name, regionOfRoom(z, victim.roomId)); // and in the north she has a name to cut
   if (slayerName) record(z, victim.roomId, "killed", victim.name, slayerName, true);
   else record(z, victim.roomId, "died", victim.name, tmpl?.name ?? "", !!tmpl?.is_boss);
 }

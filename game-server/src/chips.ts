@@ -12,6 +12,7 @@ import * as posters from "./market-posters";
 import * as drover from "./drover";
 import * as wildPlaces from "./wild-places";
 import * as unthank from "./unthank";
+import * as cutter from "./letter-cutter";
 import * as bridge from "./bridge";
 import * as bridgeHold from "./bridge-hold";
 import * as goodleave from "./goodleave";
@@ -263,7 +264,10 @@ export function sendCtx(z: ZoneDO, session: Session, foes?: string): void {
   if (bridge.wantsStone(z, session)) suggest.push("lay stone");
   if (!fighting) suggest.push(...works.chips(z, session)); // timber, at a boarded gate (works.ts)
   if (!fighting && posters.here(z, session)) suggest.push("read"); // the market paper (market-posters.ts)
-  if (!fighting) suggest.push(...trades.chips(z, session)); // the people of Unthank (trades.ts)
+  if (!fighting) {
+    suggest.push(...trades.chips(z, session));
+    cutter.chips(z, session, suggest);
+  }
   suggest.push(...wildPlaces.chips(z, session)); // the boat, a burning rick, chalk in your eyes (wild-places.ts)
   if (!fighting) suggest.push(...drover.chips(z, session)); // the old drover's tune (drover.ts)
   for (const d of goodleave.tiedWays(z, session.roomId)) suggest.push(`cut ${d}`); // goodleave.ts
@@ -358,7 +362,9 @@ export function sendCtx(z: ZoneDO, session: Session, foes?: string): void {
     doing.push(wanderer.folkState(z)); eyes.push("");
   }
   // ...and the people of Unthank and their two dogs (unthank.ts).
-  for (const one of unthank.drawn(z, session)) {
+  const townsfolk = unthank.drawn(z, session);
+  cutter.drawn(z, session, Date.now(), townsfolk);
+  for (const one of townsfolk) {
     seen.push(one.id); who.push("");
     doing.push(one.state); eyes.push("");
   }

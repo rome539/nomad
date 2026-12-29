@@ -100,10 +100,28 @@ function told(z: ZoneDO, x: News, by: [string, string], room?: string): [string,
   const fill = (s: string): string => s.replace(/\{who\}/g, () => x.who).replace(/\{what\}/g, () => what).replace(/\{What\}/g, () => cap(what)).replace(/\{where\}/g, () => where);
   return [cap(fill(by[0])), fill(by[1])];
 }
+// An ID can suppress a repeat only while the news is still circulating.
+export function trimHeard(z: ZoneDO, listeners: Map<string, Set<number>>): void {
+  const current = fresh(z);
+  if (!current.length) { listeners.clear(); return; }
+  const live = new Set(current.map(x => x.n));
+  for (const [pk, heard] of listeners) {
+    for (const id of heard) if (!live.has(id)) heard.delete(id);
+    if (!heard.size) listeners.delete(pk);
+  }
+}
 /** What this one could tell this nomad that they have not had from anybody: `had` is what they have. */
 export function gossip(z: ZoneDO, name: string, mine: number, had: Set<number>, nomad: string, room?: string): string | null {
-  const x = fresh(z).reverse().find((n) => n.knows & mine && !had.has(n.n) && (n.who !== nomad || YOURS[n.k]));
+  const news = book(z).news, ran = z.country?.ran ?? 0;
+  let x: News | undefined;
+  for (let i = news.length - 1; i >= 0; i--) {
+    const n = news[i];
+    if (ran - n.at < STALE_MS && (n.knows & mine) && !had.has(n.n) && (n.who !== nomad || YOURS[n.k])) { x = n; break; }
+  }
   if (!x) return null;
+  // News is appended in increasing ID order. Only trim between sweeps if
+  // another story would overflow this listener's twelve-story window.
+  if (had.size >= KEEPS) for (const id of had) if (id < news[0].n) had.delete(id);
   had.add(x.n);
   const [a, b] = told(z, x, x.who === nomad ? YOURS[x.k]! : pick(TOLD[x.k]), room);
   return `"${a}," says ${name}. "${b}"`;

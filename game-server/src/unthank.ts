@@ -40,6 +40,7 @@ import * as steading from "./steading";
 import * as town_ from "./town";
 import * as acts from "./town-acts";
 import * as catHunt from "./cat-hunt";
+import * as cutter from "./letter-cutter";
 import { FARM_ROOMS, HOUSES } from "./works-life";
 import { NEW_FOLK, BAKER, LAMPLIGHTER, BOATWOMAN, CATS, CAT_DOING, CAT_COMES, RAW_FISH, LAMP_COURT, BAKEHOUSE, LAMP_LIT, OVEN_LIT } from "./new-folk";
 import type { Cat, CatFrame } from "./new-folk";
@@ -92,6 +93,7 @@ export const PEOPLE: Person[] = [
       "\"Everybody who dies here goes in the book,\" the reeve says. \"By name. I don't care who they were.\"",
       "\"The ones at the east end came up from the strip with what they could carry,\" says the reeve. \"There was room. We made room.\"",
       "\"Nobody goes up there,\" the reeve says, and does not look at the hill when she says it.",
+      "\"The letters want doing again,\" says the reeve. She thinks. \"No,\" she says. \"They've been done.\"",
     ],
   },
   {
@@ -128,6 +130,7 @@ export const PEOPLE: Person[] = [
       "\"It grows on the wet ground, the good stuff,\" the bonesetter says. \"And I've two knees like gateposts.\"",
       "\"The straps on my table are for the kicking,\" says the bonesetter. \"Not for the pain. People always think it's for the pain.\"",
       "\"I've a bench in the garden so that I can see who's coming in at the gate before they tell me what's wrong with them,\" the bonesetter says.",
+      "\"There's one I've never been asked to look at,\" the bonesetter says. \"Kneeling on wet ground, at her age, with every torch in the town out. I've only ever seen her in the rain.\"",
     ],
   },
   {
@@ -165,6 +168,7 @@ export const PEOPLE: Person[] = [
       "\"You keep them slow,\" the old drover says. \"That's the whole of it. Slow gets there fat.\"",
       "\"The bell-wether's got a grave,\" says the old drover. \"My father dug it. Better than some people get.\"",
       "\"They used to come down off the hill and buy,\" the old drover says. \"Good coats on them. Then one year the gates were tied.\"",
+      "\"The dogs won't go in the churchyard some nights,\" says the old drover. \"I don't go in after them. I've never lost anything in there I wanted.\"",
     ],
   },
   {
@@ -194,11 +198,13 @@ let folk: Person[] | undefined;
 const everyone = (): Person[] => folk ??= [...PEOPLE, ...FARMERS, ...NEW_FOLK];
 /** ...and those of them who are here to be met: some come only when the town has grown, and some go (town.ts). */
 const about = (z: ZoneDO): Person[] => everyone().filter((p) => town_.lives(z, p.id));
-export const nameOf = (id: string): string => BY_ID.get(id)?.name ?? "somebody";
+export const nameOf = (id: string): string => byId().get(id)?.name ?? "somebody";
 /** Whose farm is lost sleeps at the alehouse (steading.ts). */
 const homeOf = (z: ZoneDO, p: Person): string => steading.burnt(z, p.id) ? "the-alehouse" : p.home;
 const onFarm = (id: string): boolean => FARMER_IDS.has(id);
-const BY_ID = { get: (id: string): Person | undefined => everyone().find((p) => p.id === id), has: (id: string): boolean => everyone().some((p) => p.id === id) };
+// Lazy like everyone(): roster imports are circular during module startup.
+let roster: Map<string, Person> | undefined;
+const byId = (): ReadonlyMap<string, Person> => roster ??= new Map(everyone().map(p => [p.id, p]));
 
 type DogFrame = "lie-and-watch" | "rest" | "sit" | "walk";
 /** `look` is what it is, and `at` what it is doing about you, by the frame it is in. */
@@ -222,11 +228,17 @@ const BARRED_NIGHT = "The door through to the back has its bar down, and there i
 const MOON_NIGHT = "The door through to the back has its bar down. There is no light under it, and somebody on the other side is holding very still.";
 
 // ---- where they are -------------------------------------------------------------
+// Only the alternating turn, last line, greeting day, quarrel and relative
+// speaker order affect future answers. The order outlives the cooldown.
+interface Voice { odd: boolean; last: number; day: number; row: number; when: number }
 interface Town {
   at: Map<string, string | null>; // person or dog -> room; null is gone in
   step: Map<string, number>;      // when each next takes a step
   shutUntil: number;
-  said: Map<string, number>;      // "pubkey|person" -> how many of their lines you have had
+  conversations: Map<string, Map<string, Voice>>;
+  away: Map<string, string>; // compact progress for returning players, only while this world is awake
+  overflow?: SqlStorage;
+  sweepAt: number;
   talkAt: Map<string, number>;    // "pubkey|person" -> when they would speak again
   barked: Map<string, number>;    // creature -> not again until
   barkedAt?: number;              // when they last barked at anything
@@ -244,8 +256,62 @@ interface Act { frame: string; at: number; until: number }
 const towns = new WeakMap<ZoneDO, Town>();
 function town(z: ZoneDO): Town {
   let t = towns.get(z);
-  if (!t) { t = { at: new Map(), step: new Map(), shutUntil: 0, said: new Map(), talkAt: new Map(), barked: new Map(), nextAt: 0, acts: new Map(), alert: null, arched: -ARCH_AGAIN_MS, catsUp: false, stops: new Map(), had: new Map(), metAt: 0 }; towns.set(z, t); }
+  if (!t) { t = { at: new Map(), step: new Map(), shutUntil: 0, conversations: new Map(), away: new Map(), sweepAt: 0, talkAt: new Map(), barked: new Map(), nextAt: 0, acts: new Map(), alert: null, arched: -ARCH_AGAIN_MS, catsUp: false, stops: new Map(), had: new Map(), metAt: 0 }; towns.set(z, t); }
   return t;
+}
+// Roster order is fixed for the lifetime of this instance. No session,
+// player save, or serialized world data owns these records.
+type SavedVoice = [index: number, odd: number, last: number, day: number, row: number, when: number];
+function conversation(t: Town, pk: string): Map<string, Voice> | undefined {
+  const live = t.conversations.get(pk);
+  if (live) return live;
+  let packed = t.away.get(pk);
+  if (packed === undefined && t.overflow) {
+    for (const row of t.overflow.exec<{progress: string}>("SELECT progress FROM town_dialogue_cache WHERE speaker = ?", pk)) packed = row.progress;
+    if (packed !== undefined) t.overflow.exec("DELETE FROM town_dialogue_cache WHERE speaker = ?", pk);
+  }
+  if (!packed) return;
+  const back = new Map<string, Voice>();
+  for (const [i, odd, last, day, row, when] of JSON.parse(packed) as SavedVoice[]) {
+    back.set(everyone()[i].id, { odd: !!odd, last, day, row, when });
+  }
+  t.away.delete(pk);
+  t.conversations.set(pk, back);
+  return back;
+}
+function speaking(t: Town, pk: string, id: string, now: number): Voice {
+  let people = conversation(t, pk);
+  if (!people) t.conversations.set(pk, people = new Map());
+  let v = people.get(id);
+  if (!v) people.set(id, v = { odd: false, last: -1, day: -1, row: -1, when: 0 });
+  v.when = now + TALK_AGAIN_MS;
+  return v;
+}
+// Match the town's 120 familiar faces. Eviction must not reset a player's
+// next line or change the speaker selected by bare talk.
+const AWAY_LIMIT = 120;
+function tidyTalk(z: ZoneDO, t: Town, now: number): void {
+  if (now < t.sweepAt) return;
+  t.sweepAt = now + 30_000;
+  for (const [key, until] of t.talkAt) if (now >= until) t.talkAt.delete(key);
+  for (const [pk, people] of t.conversations) {
+    if (z.sessions.has(pk)) continue;
+    const rows: SavedVoice[] = [];
+    for (const [id, v] of people) {
+      rows.push([everyone().findIndex(p => p.id === id), +v.odd, v.last, v.day, v.row, v.when]);
+    }
+    t.away.set(pk, JSON.stringify(rows));
+    t.conversations.delete(pk);
+  }
+  if (t.away.size > AWAY_LIMIT) {
+    const sql = t.overflow ??= z.openDialogueCache();
+    for (const [pk, packed] of t.away) {
+      sql.exec("INSERT OR REPLACE INTO town_dialogue_cache (speaker, progress) VALUES (?, ?)", pk, packed);
+      t.away.delete(pk);
+      if (t.away.size <= AWAY_LIMIT) break;
+    }
+  }
+  if (t.had.size) gab.trimHeard(z, t.had);
 }
 /** The town is on the map at all (its rooms ship later than its code). */
 export function stands(z: ZoneDO): boolean { return !!z.world?.rooms.has("the-town-green"); }
@@ -264,7 +330,7 @@ const TROUBLE_MS = 20 * 60_000; // the dogs lie on that side of the town this lo
 const grounds = new WeakMap<ZoneDO, petLife.PetGround & { at: number; scaredTill: number; troubleTill: number }>();
 function ground(z: ZoneDO, now: number): petLife.PetGround {
   let g = grounds.get(z);
-  if (!g) grounds.set(z, g = { at: -Infinity, scaredTill: 0, troubleTill: 0, trouble: null, farmSide: "the-named-graves", outside: (r) => outside(z, r), door: (id) => doorOf(z, BY_ID.get(id)!), rats: (r) => ratHomes(z).has(r), mood: life.CALM, everyone: everyone(), lives: (id) => town_.lives(z, id), burnt: (id) => steading.burnt(z, id), raining: (r) => events.raining(z, r), roofed: (r) => INDOORS.has(r), market: false, blood: false, lampsOut: false });
+  if (!g) grounds.set(z, g = { at: -Infinity, scaredTill: 0, troubleTill: 0, trouble: null, farmSide: "the-named-graves", outside: (r) => outside(z, r), door: (id) => doorOf(z, byId().get(id)!), ratHomes: () => ratHomes(z), byId: byId(), mood: life.CALM, everyone: everyone(), lives: (id) => town_.lives(z, id), burnt: (id) => steading.burnt(z, id), raining: (r) => events.raining(z, r), roofed: (r) => INDOORS.has(r), market: false, blood: false, lampsOut: false });
   if (now - g.at >= MOOD_MS || now < g.at) {
     if (now < g.at) g.scaredTill = g.troubleTill = 0;
     g.at = now;
@@ -289,12 +355,12 @@ function outside(z: ZoneDO, room: string): string | null {
   return z.world!.exits.get(room)?.find((e) => UNTHANK_ROOMS.has(e.to_room) && !INDOORS.has(e.to_room))?.to_room ?? null;
 }
 export const indoors = (room: string): boolean => INDOORS.has(room);
-/** Where the town's rats live. They are asked after three times a beat, and move house about never. */
-const ratsBy = new WeakMap<ZoneDO, { n: number; at: Set<string> }>();
+// One pass per set of cat decisions. A birth and death can leave the
+// population unchanged, so never carry these homes into another read.
 function ratHomes(z: ZoneDO): ReadonlySet<string> {
-  let r = ratsBy.get(z);
-  if (!r || r.n !== z.creatures.size) ratsBy.set(z, r = { n: z.creatures.size, at: new Set([...z.creatures.values()].filter((c) => townRat(c) && c.hp > 0).map((c) => c.home ?? c.roomId)) });
-  return r.at;
+  const homes = new Set<string>();
+  z.creatures.forEach(c => { if (c.hp > 0 && townRat(c)) homes.add(c.home!); });
+  return homes;
 }
 /** Something in the street, or close outside it, that would take one of them: which side it is on. */
 function stalked(z: ZoneDO): string | null {
@@ -322,15 +388,47 @@ const ROOFED = new Set([...NORTH_GROUND.built!, ...FAR_INDOORS]);
 const roofed = (room: string): boolean => ROOFED.has(room);
 /** Every room that is the inside of somebody's house: whoever goes in from there goes through to the back. */
 const INDOORS = new Set([...ROOFED, ...PLACES_INDOORS]);
-/** Where each of the cats has taken itself (pet-life.ts), and what for... */
-const catSpot = (z: ZoneDO, c: Cat, now: number): petLife.CatSpot => petLife.catSpots(ground(z, now), CATS, now)[CATS.indexOf(c)]!;
-export const catPlace = (z: ZoneDO, c: Cat, now: number): string => catSpot(z, c, now).room;
-/** ...unless it is out after one of the town's rats (cat-hunt.ts), or has seen somebody it knows (pet-friends.ts). */
-const catWants = (z: ZoneDO, c: Cat, now: number): string => catHunt.yardOf(z, c) ?? petFriends.catGoes(z, c) ?? catPlace(z, c, now);
-/** ...and each of the dogs. */
-export const dogPlace = (z: ZoneDO, d: Dog, now: number): string => petFriends.dogGoes(z, d.id) ?? petLife.dogSpot(ground(z, now), d, now).room;
+// Shared only within a synchronous town pass or a single room read.
+// Hunt and friendship overrides always come from the live world.
+class PetChoices {
+  private group?: petLife.Crowd;
+  private watchingAt?: string | null;
+  watching(c: Cat): string | undefined {
+    if (this.watchingAt === undefined) {
+      const at = cutter.room(this.z);
+      this.watchingAt = at && !events.raining(this.z, at) && cutter.goes(this.z, this.now) === at ? at : null;
+    }
+    return this.watchingAt ? cutter.watchedBy(this.z, c.id, this.now, this.watchingAt) : undefined;
+  }
+  private cats?: petLife.CatSpot[];
+  private dogs?: petLife.DogSpot[];
+  constructor(private z: ZoneDO, readonly now: number) {}
+  cat(c: Cat): petLife.CatSpot {
+    this.cats ??= petLife.catSpots(ground(this.z, this.now), CATS, this.now, this.group);
+    return this.cats[CATS.indexOf(c)];
+  }
+  dog(d: Dog): petLife.DogSpot {
+    const i = DOGS.indexOf(d);
+    if (this.dogs?.[i]) return this.dogs[i];
+    const g = ground(this.z, this.now);
+    if (!g.trouble) this.group ??= petLife.crowd(g, this.now);
+    let choice = petLife.dogSpot(g, d, this.now, this.group);
+    const her = cutter.room(this.z); // neither of them will be where the letter-cutter is
+    if (choice.room === her) choice = { room: [d.day, d.night, ...d.round].find((r) => r !== her)!, kind: "lie" };
+    if (i >= 0) (this.dogs ??= [])[i] = choice;
+    return choice;
+  }
+}
+export const catPlace = (z: ZoneDO, c: Cat, now: number): string => new PetChoices(z, now).cat(c).room;
+const catWants = (z: ZoneDO, c: Cat, choices: PetChoices): string =>
+  catHunt.yardOf(z, c) ?? petFriends.catGoes(z, c) ?? choices.watching(c) ?? choices.cat(c).room;
+export const dogPlace = (z: ZoneDO, d: Dog, now: number): string => petFriends.dogGoes(z, d.id) ?? new PetChoices(z, now).dog(d).room;
 /** A dog lying in a room with nothing on its mind. */
-export const idleDog = (z: ZoneDO, room: string, now: number): Dog | undefined => town(z).alert || ground(z, now).trouble ? undefined : dogsIn(z, room, now).find((d) => dogPlace(z, d, now) === room);
+export function idleDog(z: ZoneDO, room: string, now: number): Dog | undefined {
+  if (town(z).alert || ground(z, now).trouble) return;
+  const pets = new PetChoices(z, now);
+  return dogsIn(z, room, now, pets).find(d => (petFriends.dogGoes(z, d.id) ?? pets.dog(d).room) === room);
+}
 
 // The wright's way to the bridge and back: the town, the road, and the bridge itself.
 const ISLE = new Set(PLACES_GROUND.island), SHORE = new Set(PLACES_GROUND.lakeside);
@@ -340,7 +438,7 @@ const TRIP = new Set([...UNTHANK_ROOMS, ...NORTH_GROUND.road, ...BRIDGE_ROOMS]);
 /** Between a farm and the town, and for a call on the other end of it. */
 const ALL = new Set([...TRIP, ...FARM_ROOMS, ...FIELDS]);
 /** One step of the way from `a` to `b`, by the town's own rooms, or by the road if either end is out on it. */
-function stepToward(z: ZoneDO, a: string, b: string, outside = false): Exit | undefined {
+export function stepToward(z: ZoneDO, a: string, b: string, outside = false): Exit | undefined {
   const world = z.world!, by = [FARM_ROOMS, ISLE, SHORE, UNTHANK_ROOMS, HUTS, FIELDS, TRIP].find((set) => set.has(a) && set.has(b)) ?? ALL;
   const from = new Map<string, Exit | null>([[a, null]]);
   const queue = [a];
@@ -364,7 +462,7 @@ const sameWay = (z: ZoneDO, p: Person, at: string, to: string, now: number): boo
 /** Two who like each other, both on their way somewhere, stop where they have met. */
 const STOP_MS: [number, number] = [35_000, 70_000], STOP_ODDS = 0.6;
 function meets(z: ZoneDO, id: string, name: string, room: string, now: number): void {
-  const t = town(z), going = (x: string): boolean => t.at.get(x) === room && now >= (t.stops.get(x)?.until ?? 0) && placeOf(z, BY_ID.get(x)!, now) !== room;
+  const t = town(z), going = (x: string): boolean => t.at.get(x) === room && now >= (t.stops.get(x)?.until ?? 0) && placeOf(z, byId().get(x)!, now) !== room;
   if (INDOORS.has(room) || !going(id)) return;
   const other = everyone().find((p) => p.id !== id && going(p.id) && life.friends(id, p.id));
   const r = life.row(now, (x) => town_.lives(z, x));
@@ -409,16 +507,18 @@ function walk(z: ZoneDO, id: string, name: string, want: string | null, door: st
   const at = t.at.get(id);
   if (at === undefined) { t.at.set(id, want); return; } // the first look at the town: they are where they are
   if (at === want) return;
-  if ((!heels && now < (t.step.get(id) ?? 0)) || now < (t.stops.get(id)?.until ?? 0)) return;
+  const leavingHer = !!at && DOG_IDS.has(id) && at === cutter.room(z);
+  if (!leavingHer && ((!heels && now < (t.step.get(id) ?? 0)) || now < (t.stops.get(id)?.until ?? 0))) return;
   if (t.catsUp && CAT_IDS.has(id)) return; // nor does a cat go anywhere with its back up
-  if (t.alert && DOG_IDS.has(id)) return; // a dog that has heard something stays where it is
+  if (!leavingHer && t.alert && DOG_IDS.has(id)) return; // a dog that has heard something stays where it is
   t.step.set(id, now + randInt(...STEP_MS));
-  const Name = cap(name), man = BY_ID.has(id);
+  const Name = cap(name), man = byId().has(id);
   // without a light it is a step, and nobody in particular
   const Who = man ? "Somebody" : DOG_IDS.has(id) ? "Something on four feet" : "Something small and quiet";
   const go = (room: string, seen: string, heard: string, cls?: string): void => z.roomFeed(room, (s) => z.litFor(s) ? seen : heard, undefined, false, cls);
   // Under a roof you are in their house already, and it is a door at the back of it (2026-12-28).
   if (at === null) {
+    if (DOG_IDS.has(id) && door === cutter.room(z)) return;
     t.at.set(id, door);
     if (INDOORS.has(door)) go(door, `A door opens at the back, and ${name} comes through.`, "A door opens at the back, and somebody comes through.", "feed sfx-latch");
     else go(door, `A bar is lifted, and ${name} comes out.`, "A bar is lifted, and somebody comes out.", "feed sfx-latch");
@@ -433,6 +533,7 @@ function walk(z: ZoneDO, id: string, name: string, want: string | null, door: st
   }
   const e = stepToward(z, at, goal, CAT_IDS.has(id) || DOG_IDS.has(id)); // a cat or a dog goes round by the lane, not in at the alehouse and out at the back
   if (!e) { t.at.set(id, want); return; }
+  if (DOG_IDS.has(id) && e.to_room === cutter.room(z)) return; // not past her
   // ...and with them anybody they like who is going the same way: up from the table together, and off home
   const along = man ? everyone().find((p) => p.id !== id && t.at.get(p.id) === at && life.friends(id, p.id) && now >= (t.stops.get(p.id)?.until ?? 0) && sameWay(z, p, at, e.to_room, now)) : undefined;
   for (const one of along ? [id, along.id] : [id]) { t.at.set(one, e.to_room); t.step.set(one, t.step.get(id)!); }
@@ -454,6 +555,7 @@ export function tick(z: ZoneDO, now: number): void {
   const t = town(z);
   if (now < t.nextAt) return;
   t.nextAt = now + 2_000;
+  tidyTalk(z, t, now);
   bridge.tick(z, now); // the river, and whether the wright goes out
   for (const [key, act] of t.acts) if (now >= act.until) t.acts.delete(key);
   if (t.catsUp && now >= t.arched + ARCH_MS) { t.catsUp = false; catsChanged(z, now); } // drawn over it, too: they stayed arched on the screen (2026-12-25)
@@ -466,12 +568,23 @@ export function tick(z: ZoneDO, now: number): void {
   smokes.tick(z, now);
   for (const p of everyone()) if (town_.lives(z, p.id)) walk(z, p.id, p.name, placeOf(z, p, now), doorOf(z, p), now); else t.at.delete(p.id);
   town_.tick(z);
+  cutter.tick(z, now); // the one who does the letters
   petFriends.tick(z, now);
-  for (const d of DOGS) walk(z, d.id, d.name, dogPlace(z, d, now), d.day, now, !!petFriends.dogGoes(z, d.id));
+  let pets = new PetChoices(z, now);
+  for (const d of DOGS) {
+    const following = petFriends.dogGoes(z, d.id);
+    walk(z, d.id, d.name, following ?? pets.dog(d).room, d.day, now, !!following);
+  }
   for (const c of CATS) if (z.world!.rooms.has(c.day)) {
-    const spot = catSpot(z, c, now);
-    if (!t.catsUp) catHunt.tick(z, c, t.at.get(c.id) ?? null, spot.kind === "hunt" && !petFriends.catGoes(z, c) ? spot.room : null, now, (frame, ms) => show(z, c.id, frame, ms, now));
-    walk(z, c.id, c.name, catWants(z, c, now), c.day, now);
+    const spot = pets.cat(c);
+    // Only an existing hunt can jump. Discard the batch after that hunt
+    // even if a replacement rat has already restored the old head count.
+    if (!t.catsUp) {
+      const hunting = catHunt.yardOf(z, c);
+      catHunt.tick(z, c, t.at.get(c.id) ?? null, spot.kind === "hunt" && !petFriends.catGoes(z, c) && !pets.watching(c) ? spot.room : null, now, (frame, ms) => show(z, c.id, frame, ms, now));
+      if (hunting) pets = new PetChoices(z, now);
+    }
+    walk(z, c.id, c.name, catWants(z, c, pets), c.day, now);
   }
   fishy(z, now);
   drover.tick(z, now); // his tune, at dusk
@@ -481,17 +594,18 @@ export function tick(z: ZoneDO, now: number): void {
   redraw(z, now);
 }
 /** What each of them is drawn at in a room, before anything of the moment. */
-const framesIn = (z: ZoneDO, room: string, now: number): [string, string][] => [
+const framesIn = (z: ZoneDO, room: string, now: number, pets = new PetChoices(z, now)): [string, string][] => [
   ...peopleIn(z, room, now).map((p): [string, string] => { const { frame } = personDoing(z, p, room, now); return [p.id, frame + (frame === "idle" && smokes.smoking(z, p.id, now) ? "~smoke" : "")]; }),
-  ...dogsIn(z, room, now).map((d): [string, string] => [d.id, dogDoing(z, d, room, now).frame]),
-  ...catsIn(z, room, now).map((c): [string, string] => [c.id, catDoing(z, c, room, now)])];
+  ...dogsIn(z, room, now, pets).map((d): [string, string] => [d.id, dogDoing(z, d, room, now, pets).frame]),
+  ...catsIn(z, room, now, pets).map((c): [string, string] => [c.id, catDoing(z, c, room, now, pets)])];
 const lastFrames = new WeakMap<ZoneDO, Map<string, Map<string, string>>>();
 /** One who takes up something else without going anywhere is drawn at it then and there (2026-12-28). Comings and goings send their own picture. */
 function redraw(z: ZoneDO, now: number): void {
+  const pets = new PetChoices(z, now);
   const was = lastFrames.get(z), is = new Map<string, Map<string, string>>();
   for (const s of z.sessions.values()) {
     if (is.has(s.roomId) || !THEIRS.has(s.roomId) || z.outOfWorld(s)) continue;
-    const frames = new Map(framesIn(z, s.roomId, now)), before = was?.get(s.roomId);
+    const frames = new Map(framesIn(z, s.roomId, now, pets)), before = was?.get(s.roomId);
     is.set(s.roomId, frames);
     if (before && [...frames].some(([id, f]) => (before.get(id) ?? f) !== f)) z.refreshRoomCtx(s.roomId);
   }
@@ -501,20 +615,27 @@ function redraw(z: ZoneDO, now: number): void {
 /** Where one of them is now. Asked before the first beat after a restart, it is where the
  *  hour puts them, so the town is never empty for a moment to somebody standing in it. */
 export function whereIs(z: ZoneDO, id: string, now = Date.now()): string | null {
+  return location(z, id, now);
+}
+function location(z: ZoneDO, id: string, now: number, pets?: PetChoices): string | null {
   if (!town_.lives(z, id)) return null;
   const at = town(z).at.get(id);
   if (at !== undefined) return at;
-  const p = BY_ID.get(id);
+  const p = byId().get(id);
   if (p) return placeOf(z, p, now);
   const cat = CATS.find((c) => c.id === id);
-  return cat ? catPlace(z, cat, now) : dogPlace(z, DOGS.find((d) => d.id === id)!, now);
+  pets ??= new PetChoices(z, now);
+  if (cat) return pets.cat(cat).room;
+  return petFriends.dogGoes(z, id) ?? pets.dog(DOGS.find((d) => d.id === id)!).room;
 }
 const peopleIn = (z: ZoneDO, room: string, now = Date.now()): Person[] => everyone().filter((p) => whereIs(z, p.id, now) === room);
 /** Who of them is in a room, by id. */
 export const idsAt = (z: ZoneDO, room: string, now = Date.now()): string[] => stands(z) ? peopleIn(z, room, now).map((p) => p.id) : [];
-const dogsIn = (z: ZoneDO, room: string, now = Date.now()): Dog[] => DOGS.filter((d) => whereIs(z, d.id, now) === room);
+const dogsIn = (z: ZoneDO, room: string, now = Date.now(), pets = new PetChoices(z, now)): Dog[] => DOGS.filter((d) => location(z, d.id, now, pets) === room);
 
-const catsIn = (z: ZoneDO, room: string, now = Date.now()): Cat[] => CATS.filter((c) => whereIs(z, c.id, now) === room);
+const catsIn = (z: ZoneDO, room: string, now = Date.now(), pets = new PetChoices(z, now)): Cat[] => CATS.filter((c) => location(z, c.id, now, pets) === room);
+/** The name of a dog that is in a room. */
+export const dogNameAt = (z: ZoneDO, room: string, now: number): string | undefined => { const d = dogsIn(z, room, now)[0]; return d && cap(d.name); };
 /** The one iron lamp, from when it is lit at dusk until the light comes. Nobody goes up the ladder for a blood moon. */
 export function lampLit(z: ZoneDO, room: string, now = Date.now()): boolean {
   if (room !== LAMP_COURT || !stands(z) || town_.lampsOut(z)) return false;
@@ -536,7 +657,7 @@ function fishy(z: ZoneDO, now: number): void {
 /** `touch the cat`. True when it was one of theirs you meant. */
 export function pats(z: ZoneDO, s: Session, arg: string): boolean {
   const who = named(z, s.roomId, arg.trim());
-  if (!who || BY_ID.has(who.id)) return false;
+  if (!who || byId().has(who.id)) return false;
   if ("pat" in who) z.send(s, who.pat);
   else z.send(s, who.id === "the-black-dog" ? "The black dog has its nose in your hand before you have finished holding it out." : "The grey dog lets you. It goes on watching over the top of your arm.");
   return true;
@@ -576,39 +697,39 @@ function talk(z: ZoneDO, now: number): void {
 /** The next thing one of them has to say to this one: every other time it is about how matters stand, when there
  *  is something to say of that. */
 function says(z: ZoneDO, s: Session, p: Person, now: number): string {
-  const t = town(z), key = s.pubkey + "|" + p.id, n = t.said.get(key) ?? 0, here = stood(z, s.roomId, now), lately = newsHere(z, p.id, here, now), all = sayings(z, p, here);
-  t.said.set(key, n + 1);
+  const t = town(z), v = speaking(t, s.pubkey, p.id, now), odd = v.odd, here = stood(z, s.roomId, now), lately = newsHere(z, p.id, here, now), all = sayings(z, p, here);
+  v.odd = !odd;
   const known = gab.familiar(z, s.pubkey), friend = town_.gaveLately(z, s.pubkey), day = Math.floor(now / DAY_CYCLE_MS); // as they stood before today
   gab.met(z, s.pubkey, now);
   const smoke = smokes.greets(z, s, p.id);
-  if ((known || friend || smoke) && t.said.get(key + "|day") !== day) { // a word first for somebody they know, once in a day
-    t.said.set(key + "|day", day);
+  if ((known || friend || smoke) && v.day !== day) { // a word first for somebody they know, once in a day
+    v.day = day;
     const hello = smoke && (!(known || friend) || day % 2) ? smoke : gab.greets(p.id, s.name, friend, here);
     if (hello) return hello;
   }
-  if (n % 2) { // ...then, turn about, what they have heard, what they think of whoever they have fallen out with, and how things are
+  if (odd) { // ...then, turn about, what they have heard, what they think of whoever they have fallen out with, and how things are
     let had = t.had.get(s.pubkey);
     if (!had) t.had.set(s.pubkey, had = new Set());
     const heard = gab.gossip(z, p.name, bitOf(p.id), had, s.name, s.roomId);
     if (heard) return heard;
     const r = life.row(now, (id) => town_.lives(z, id));
-    if (r?.state === "cold" && r.pair.includes(p.id) && t.said.get(key + "|row") !== r.nth) { t.said.set(key + "|row", r.nth); return gab.ROWS[r.nth]!.of[r.pair.indexOf(p.id)]!; }
+    if (r?.state === "cold" && r.pair.includes(p.id) && v.row !== r.nth) { v.row = r.nth; return gab.ROWS[r.nth]!.of[r.pair.indexOf(p.id)]!; }
   }
-  if (lately && (n % 2 === 0 || (p.id === "the-wright" && !UNTHANK_ROOMS.has(s.roomId)))) return lately;
-  return nextOf(t, key, p, all);
+  if (lately && (!odd || (p.id === "the-wright" && !UNTHANK_ROOMS.has(s.roomId)))) return lately;
+  return nextOf(v, p, all);
 }
 /** The next of theirs after the last one you had, of those that go here: what goes changes with the room. */
-function nextOf(t: Town, key: string, p: Person, all: string[]): string {
-  const from = (t.said.get(key + "|last") ?? -1) + 1, next = all.find((x) => p.says.indexOf(x) >= from) ?? all[0]!;
-  t.said.set(key + "|last", p.says.indexOf(next));
+function nextOf(v: Voice, p: Person, all: string[]): string {
+  const from = v.last + 1, next = all.find((x) => p.says.indexOf(x) >= from) ?? all[0]!;
+  v.last = p.says.indexOf(next);
   return next;
 }
 /** Over a cigarette (smokes.ts): the last thing he heard that you have not, or how things are, or whatever he has to say. */
 export function passesOn(z: ZoneDO, s: Session, id: string, now: number): void {
-  const t = town(z), p = BY_ID.get(id)!, here = stood(z, s.roomId, now);
+  const t = town(z), p = byId().get(id)!, v = speaking(t, s.pubkey, id, now), here = stood(z, s.roomId, now);
   let had = t.had.get(s.pubkey);
   if (!had) t.had.set(s.pubkey, had = new Set());
-  z.send(s, gab.gossip(z, p.name, bitOf(id), had, s.name, s.roomId) ?? newsHere(z, id, here, now) ?? nextOf(t, s.pubkey + "|" + id, p, sayings(z, p, here)), "lore sfx-mutter");
+  z.send(s, gab.gossip(z, p.name, bitOf(id), had, s.name, s.roomId) ?? newsHere(z, id, here, now) ?? nextOf(v, p, sayings(z, p, here)), "lore sfx-mutter");
   t.talkAt.set(s.pubkey + "|" + id, now + TALK_AGAIN_MS);
   acts.broken(z, s.roomId, now);
   speak(z, id, s, now);
@@ -616,20 +737,22 @@ export function passesOn(z: ZoneDO, s: Session, id: string, now: number): void {
 /** In the middle of something the whole room is watching, or of `frame` in particular. */
 export const busy = (z: ZoneDO, id: string, now: number, frame?: string): boolean => { const a = town(z).acts.get(id); return !!a && now < a.until && (!frame || a.frame === frame); };
 /** Where they were going, and not on the way. */
-export const settled = (z: ZoneDO, id: string, now: number): boolean => placeOf(z, BY_ID.get(id)!, now) === whereIs(z, id, now) && now >= (town(z).stops.get(id)?.until ?? 0);
+export const settled = (z: ZoneDO, id: string, now: number): boolean => placeOf(z, byId().get(id)!, now) === whereIs(z, id, now) && now >= (town(z).stops.get(id)?.until ?? 0);
 export const notSpeaking = (z: ZoneDO, a: string, b: string, now: number): boolean => { const r = life.row(now, (id) => town_.lives(z, id)); return r?.state === "cold" && r.pair.includes(a) && r.pair.includes(b); };
 /** `talk`: the one of them here who was meant. With no name, whoever has gone longest without speaking to this one. */
 export function meant(z: ZoneDO, s: Session, name: string, now = Date.now()): string | undefined {
   if (!stands(z)) return undefined;
-  const here = peopleIn(z, s.roomId, now), at = town(z).talkAt, last = (p: Person): number => at.get(s.pubkey + "|" + p.id) ?? 0;
+  const here = peopleIn(z, s.roomId, now);
   const parts = (x: string): string[] => x.toLowerCase().split(/[\s-]+/).filter((w) => w && w !== "the");
   // from the front of a word of the name only: "her" is not the goatherd
   if (name) return name.length > 2 ? here.find((p) => parts(name).every((w) => parts(p.name).some((n) => n.startsWith(w))))?.id : undefined;
-  return here.sort((a, b) => last(a) - last(b))[0]?.id;
+  if (here.length < 2) return here[0]?.id;
+  const people = conversation(town(z), s.pubkey);
+  return here.sort((a, b) => (people?.get(a.id)?.when ?? 0) - (people?.get(b.id)?.when ?? 0))[0]?.id;
 }
 /** ...and what they say back, there and then. */
 export function answers(z: ZoneDO, s: Session, id: string, now = Date.now()): string {
-  const t = town(z), p = BY_ID.get(id)!, line = says(z, s, p, now);
+  const t = town(z), p = byId().get(id)!, line = says(z, s, p, now);
   t.talkAt.set(s.pubkey + "|" + id, now + TALK_AGAIN_MS); // and does not start again of their own accord on the heels of it
   t.talkAt.set(`${s.pubkey}|in|${s.roomId}`, now + PRESENCE_ROOM_MS);
   acts.broken(z, s.roomId, now); // the street does not talk over it
@@ -757,11 +880,12 @@ export const turnAway = (z: ZoneDO, id: string, to: Session, now = Date.now()): 
 /** A look at one of them. A dog lying down does something about it. */
 export function look(z: ZoneDO, s: Session, who: Person | Dog | Cat, now = Date.now()): string {
   if ("pat" in who) {
-    const frame = catDoing(z, who, s.roomId, now);
-    return `${who.look} ${(frame !== "arch" && catHunt.doing(z, who, s.roomId)?.look) || (frame === "wait" && catWaits(z, who, s.roomId, now)?.look) || who.at[frame]}`;
+    const pets = new PetChoices(z, now);
+    const frame = catDoing(z, who, s.roomId, now, pets);
+    return `${who.look} ${(frame !== "arch" && catHunt.doing(z, who, s.roomId)?.look) || (frame === "wait" && catWaits(z, who, s.roomId, now, pets)?.look) || who.at[frame]}`;
   }
   if (!("at" in who)) return who.look;
-  const { frame, look: at } = dogDoing(z, who, s.roomId, now);
+  const { frame, look: at } = dogDoing(z, who, s.roomId, now, new PetChoices(z, now));
   if (!at && (frame === "lie-and-watch" || frame === "rest")) show(z, who.id, who.id === "the-black-dog" ? "nose-the-hand" : "look-up", LOOK_MS, now, s);
   return `${who.look} ${at ?? who.at[frame]}`;
 }
@@ -775,48 +899,53 @@ function personDoing(z: ZoneDO, p: Person, room: string, now: number): { frame: 
   return at.words || !p.doing[room] ? { frame: "idle", words: at.words ?? "standing about" } : { frame: p.pose[room], words: p.doing[room] };
 }
 /** What a cat is at. */
-function catDoing(z: ZoneDO, c: Cat, room: string, now: number): CatFrame {
-  const up = town(z).arched, want = catWants(z, c, now);
+function catDoing(z: ZoneDO, c: Cat, room: string, now: number, pets: PetChoices): CatFrame {
+  const up = town(z).arched, want = catWants(z, c, pets);
   if (now >= up && now < up + ARCH_MS) return "arch";
   const hunt = catHunt.doing(z, c, room);
   if (hunt) return hunt.frame;
   if (room !== want) return "walk";
+  if (cutter.room(z) === room) return "wait"; // and looks at her
   if (petFriends.catGoes(z, c)) return "wait";
-  return CAT_FRAME[catSpot(z, c, now).kind];
+  return CAT_FRAME[pets.cat(c).kind];
 }
 const CAT_FRAME: Record<petLife.CatKind, CatFrame> = { sun: "lie-in-the-sun", step: "wait", fish: "wait", with: "wait", hunt: "hunt", dry: "keep-dry" };
 /** What one that is waiting is waiting for, where it is not the place that says so: in the words of the room, and of a look. */
-function catWaits(z: ZoneDO, c: Cat, room: string, now: number): { words: string; look: string } | undefined {
+function catWaits(z: ZoneDO, c: Cat, room: string, now: number, pets: PetChoices): { words: string; look: string } | undefined {
   const He = c.id === "the-ginger-cat" ? "He" : "She";
+  if (cutter.room(z) === room) return { words: "sitting very upright, watching one place, and not blinking", look: `${He} is looking hard at one place. Now and then the head turns a little, as if the place had moved.` };
   if (petFriends.catGoes(z, c)) return { words: "sitting very upright, looking up at somebody it knows", look: `${He} is looking up, and has something to say, and is choosing when.` };
-  const { kind, who } = catSpot(z, c, now);
+  const { kind, who } = pets.cat(c);
   if (kind === "fish") return { words: "sitting very upright, looking up at the fish on the wall", look: `${He} is looking at the fish, all the way along the line and all the way back.` };
   if (kind !== "with") return undefined;
-  const p = who ? BY_ID.get(who) : undefined;
+  const p = who ? byId().get(who) : undefined;
   if (!p) return { words: "sitting very upright by the step, in case of crumbs", look: `${He} is not looking at the step. ${He} knows where the step is.` };
   return whereIs(z, p.id, now) === room ? { words: `sitting very upright, not far from ${p.name}`, look: `${He} has taken to ${p.name} lately, and would rather it were not talked about.` }
     : { words: "sitting very upright, waiting for a door to open", look: `${He} is waiting for ${p.name}, and has all day.` };
 }
 /** ...in words: the white one has heard nothing, and is only up because the others are. */
 const catWords = (c: Cat, f: CatFrame): string => f === "arch" && c.arch ? c.arch : CAT_DOING[f];
-const catIs = (z: ZoneDO, c: Cat, room: string, now: number): string => {
-  const f = catDoing(z, c, room, now);
-  return (f !== "arch" && catHunt.doing(z, c, room)?.words) || (f === "wait" && catWaits(z, c, room, now)?.words) || catWords(c, f);
+const catIs = (z: ZoneDO, c: Cat, room: string, now: number, pets: PetChoices): string => {
+  const f = catDoing(z, c, room, now, pets);
+  return (f !== "arch" && catHunt.doing(z, c, room)?.words) || (f === "wait" && catWaits(z, c, room, now, pets)?.words) || catWords(c, f);
 };
 /** What a dog is at, the same two ways. */
-function dogDoing(z: ZoneDO, d: Dog, room: string, now: number): { frame: DogFrame; words: string; look?: string } {
+function dogDoing(z: ZoneDO, d: Dog, room: string, now: number, pets: PetChoices): { frame: DogFrame; words: string; look?: string } {
   const alert = town(z).alert;
   if (alert && now < alert.until) {
     const near = alert.way === room;
     return { frame: "sit", words: now < alert.at + BARK_MS ? `on its feet, barking ${near ? "at something close by" : `toward ${placeName(z, alert.way)}`}`
       : near ? "sitting up, with its eye on something close by" : `sitting up and looking out past ${placeName(z, alert.way)}` };
   }
-  if (room !== dogPlace(z, d, now)) return { frame: "walk", words: "trotting through" };
+  if (room !== (petFriends.dogGoes(z, d.id) ?? pets.dog(d).room)) {
+    if (cutter.near(z, room)) return { frame: "sit", words: "stopped where it is with its hair up, and it will not come any farther", look: "It has stopped, with its hair up, and it is not you it is looking at." };
+    return { frame: "walk", words: cutter.room(z) === room ? "on its way out, with its tail down" : "trotting through" };
+  }
   if (petFriends.dogGoes(z, d.id)) {
     const s = petFriends.walksWith(z, d.id, room);
     return s ? { frame: "sit", words: `sitting by ${s.name}`, look: "It is sitting up, and looking at one face and no other." } : { frame: "sit", words: "sitting up, looking the way somebody went", look: "It is sitting up, looking the way somebody went." };
   }
-  const { kind, who } = petLife.dogSpot(ground(z, now), d, now), p = who ? BY_ID.get(who) : undefined;
+  const { kind, who } = pets.dog(d), p = who ? byId().get(who) : undefined;
   if (kind === "guard") return { frame: "lie-and-watch", words: "lying with its head up, facing out of the town", look: "It is lying with its head up, facing out of the town, and it does not turn round for you." };
   if (kind === "rest") return { frame: "rest", words: "asleep by the wall, with one ear up" };
   return { frame: "lie-and-watch", words: p && whereIs(z, p.id, now) === room ? `lying down not far from ${p.name}, with its ears up` : "lying down with its ears up" };
@@ -827,15 +956,15 @@ const THEIRS: ReadonlySet<string> = new Set([...Object.values(life.LOOKOUT).map(
  *  what the whole room is watching. */
 function atIt(z: ZoneDO, room: string, now: number): acts.Doer[] {
   if (!THEIRS.has(room)) return [];
-  const t = town(z), out: acts.Doer[] = [];
+  const t = town(z), out: acts.Doer[] = [], pets = new PetChoices(z, now);
   const add = (who: Person | Dog | Cat, as: string, lines: string[] | undefined): void => {
     const frame = lines === acts.COMPANY ? "company" : as;
     if (lines && now >= (t.acts.get(who.id)?.until ?? 0)) out.push({ id: who.id, name: who.name, frame, lines: lines.map((l) => l.replace("{A}", cap(who.name))) });
   };
   const here = peopleIn(z, room, now);
   for (const p of here) { const { frame } = personDoing(z, p, room, now); if (frame !== "walk") add(p, frame, frame === "idle" && !(p.doing[room] && !spotOf(z, p, now)?.words) ? (here.length > 1 ? acts.COMPANY : undefined) : acts.ACTS[p.id]?.[room]); }
-  for (const d of dogsIn(z, room, now)) if (!petFriends.dogGoes(z, d.id)) { const { frame } = dogDoing(z, d, room, now); add(d, frame, acts.BEAST_ACTS[`${room}:${frame}`] ?? acts.BEAST_ACTS[frame]); }
-  for (const c of catsIn(z, room, now)) { const frame = catDoing(z, c, room, now); add(c, frame, (frame !== "arch" && catHunt.doing(z, c, room)?.lines) || (acts.BEAST_ACTS[`${c.id}:${frame}`] ?? acts.BEAST_ACTS[frame])); }
+  for (const d of dogsIn(z, room, now, pets)) if (!petFriends.dogGoes(z, d.id)) { const { frame } = dogDoing(z, d, room, now, pets); add(d, frame, acts.BEAST_ACTS[`${room}:${frame}`] ?? acts.BEAST_ACTS[frame]); }
+  for (const c of catsIn(z, room, now, pets)) { const frame = catDoing(z, c, room, now, pets); add(c, frame, (frame !== "arch" && catHunt.doing(z, c, room)?.lines) || (acts.BEAST_ACTS[`${c.id}:${frame}`] ?? acts.BEAST_ACTS[frame])); }
   return out;
 }
 /** ...and what an ear against the way in makes of them (`listen`). */
@@ -864,11 +993,12 @@ export function drawn(z: ZoneDO, s: Session, now = Date.now()): { id: string; st
 /** The lines a look at the room adds. */
 export function roomLines(z: ZoneDO, room: string, now = Date.now()): string[] {
   if (!stands(z)) return [];
+  const pets = new PetChoices(z, now);
   const out = peopleIn(z, room, now).map((p) => `${cap(p.name)} is here, ${personDoing(z, p, room, now).words}.`);
   const paper = room === GREEN ? greenLine(z) : posters.line(z, room);
   if (paper) out.unshift(paper);
-  for (const d of dogsIn(z, room, now)) out.push(`${cap(d.name)} is here, ${dogDoing(z, d, room, now).words}.`);
-  for (const c of catsIn(z, room, now)) out.push(`${cap(c.name)} is here, ${catIs(z, c, room, now)}.`);
+  for (const d of dogsIn(z, room, now, pets)) out.push(`${cap(d.name)} is here, ${dogDoing(z, d, room, now, pets).words}.`);
+  for (const c of catsIn(z, room, now, pets)) out.push(`${cap(c.name)} is here, ${catIs(z, c, room, now, pets)}.`);
   if (lampLit(z, room, now)) out.unshift(LAMP_LIT);
   if (room === BAKEHOUSE && lit(z, room, now)) out.unshift(OVEN_LIT);
   if (isNight(now) && roofed(room) && !HUT_ROOMS.has(room) && shutUp(z, room, now)) {
@@ -904,7 +1034,7 @@ export function remember(z: ZoneDO, pubkey: string, now = Date.now()): void {
   const struck = Object.fromEntries(Object.entries(book(z)).filter(([, until]) => until > now));
   // the time on a job of theirs does not run while they will not see you to settle it
   const more = now + SHUN_MS - Math.max(now, struck[pubkey] ?? 0), items = z.sessions.get(pubkey)?.items;
-  for (const [id, j] of z.jobsTaken ?? []) if (BY_ID.has(j.job.by) && !(j.job.own && FARMER_IDS.has(j.job.by)) && items?.some((c) => c.journalId === id)) j.at += more;
+  for (const [id, j] of z.jobsTaken ?? []) if (byId().has(j.job.by) && !(j.job.own && FARMER_IDS.has(j.job.by)) && items?.some((c) => c.journalId === id)) j.at += more;
   struck[pubkey] = now + SHUN_MS;
   z.events.set("unthank", { phase: "idle", until: Number.MAX_SAFE_INTEGER, data: JSON.stringify({ struck }) });
   z.markSimDirty?.();
@@ -912,7 +1042,7 @@ export function remember(z: ZoneDO, pubkey: string, now = Date.now()): void {
 /** Somebody has raised a hand to one of them. */
 export function strike(z: ZoneDO, s: Session, who: Person | Dog | Cat, now = Date.now()): void {
   const Who = cap(who.name);
-  if (!BY_ID.has(who.id)) {
+  if (!byId().has(who.id)) {
     if ("pat" in who) return z.send(s, `${Who} is not there when the blow is. It is on top of something, washing a foot, and has never seen you before in its life.`);
     z.send(s, `${Who} is not there when the blow is. It stands off at the length it has judged you to be, and looks at you.`);
     return;
@@ -998,5 +1128,5 @@ export function wildWays<E extends { to_room: string }>(z: ZoneDO, c: Creature, 
 }
 
 
-export const linesOf = (id: string): string[] => BY_ID.get(id)?.says ?? [];
-export const _test = { town };
+export const linesOf = (id: string): string[] => byId().get(id)?.says ?? [];
+export const _test = { town, nextOf, tidyTalk };

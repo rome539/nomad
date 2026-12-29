@@ -32,7 +32,7 @@ export interface Mood {
 }
 export const CALM: Mood = { short: false, plenty: false, timber: false, danger: false, raided: false, good: false };
 export interface Ground {
-  mood: Mood; everyone: Person[];
+  mood: Mood; everyone: Person[]; byId?: ReadonlyMap<string, Person>;
   lives(id: string): boolean; burnt(id: string): boolean; raining(room: string): boolean; roofed(room: string): boolean;
   market: boolean; blood: boolean; lampsOut: boolean;
 }
@@ -77,24 +77,36 @@ export function row(now: number, lives: (id: string) => boolean): Row | null {
   return { nth, pair, state: d === 0 ? "falls" : d < 4 ? "cold" : "mends" };
 }
 const cold = (g: Ground, now: number, a: string, b: string): boolean => { const r = row(now, g.lives); return r?.state === "cold" && r.pair.includes(a) && r.pair.includes(b); };
-const likes = (g: Ground, now: number, p: Person): Person[] => (LIKES[p.id] ?? []).filter((id) => g.lives(id) && !cold(g, now, p.id, id)).map((id) => g.everyone.find((x) => x.id === id)!).filter(Boolean);
+// Only the roster is static. Check availability and quarrels on every visit.
+export function person(g: Ground, id: string): Person | undefined {
+  return g.byId ? g.byId.get(id) : g.everyone.find(p => p.id === id);
+}
+function friend(g: Ground, now: number, p: Person, id: string): Person | undefined {
+  return g.lives(id) && !cold(g, now, p.id, id) ? person(g, id) : undefined;
+}
+const nobody: readonly string[] = [];
 export const friends = (a: string, b: string): boolean => !!LIKES[a]?.includes(b) || !!LIKES[b]?.includes(a);
 
 // ---- by day ----------------------------------------------------------------------------------------
 const dry = (g: Ground, p: Person, room: string): string => !g.roofed(room) && g.raining(room) ? p.dry : room;
-/** The highest of them. A place twice as likely as another comes up twice as often. */
-export function choose<T extends { room: string; who?: string }>(who: string, n: number, of: [T, number][]): T {
-  let best = of[0]![0], top = -1;
-  for (const [spot, w] of of) { const v = w <= 0 ? -1 : roll(who, spot.who ?? spot.room, n) ** (1 / w); if (v > top) { top = v; best = spot; } }
-  return best;
+// Evaluate in the original order and replace only on a strictly higher
+// score: two equal rolls (e.g. two dry routes to one room) keep the first.
+export function score(who: string, key: string, n: number, weight: number): number {
+  return weight <= 0 ? -1 : roll(who, key, n) ** (1 / weight);
 }
 const slotOf = (p: Person, now: number): number => Math.floor(now / SLOT + roll(p.id, "slot", 0)); // no two of them get up together
-const work = (g: Ground, p: Person, now: number): [Spot, number][] => p.day.map((r) => {
-  const room = dry(g, p, r);
-  return [{ room }, g.roofed(room) ? 1 : g.mood.danger ? 0.3 : g.mood.raided ? 0.7 : 1];
-});
-/** At their own work, whoever they would sooner be with. */
-const alone = (g: Ground, p: Person, now: number): Spot => choose(p.id, slotOf(p, now), work(g, p, now));
+// A visitor only needs the winning room. Keep the score for the worker,
+// who may still prefer a visit or the alehouse.
+function work(g: Ground, p: Person, n: number): { room: string; top: number } {
+  let best = "", top = -1;
+  for (const r of p.day) {
+    const room = dry(g, p, r);
+    const weight = g.roofed(room) ? 1 : g.mood.danger ? 0.3 : g.mood.raided ? 0.7 : 1;
+    const v = score(p.id, room, n, weight);
+    if (v > top) { best = room; top = v; }
+  }
+  return { room: best, top };
+}
 /** From the road, the nearest that a farmer can stand and see it. */
 export const LOOKOUT: Record<string, [string, string]> = {
   "the-old-farmer": ["the-farms-cross", "Northfold"], "the-weaver": ["the-lane-turn", "Nettle"], "the-young-farmer": ["the-south-lane", "Southfold"], "the-widow": ["the-farm-pond", "Endacre"],
@@ -103,14 +115,29 @@ function byDay(g: Ground, p: Person, now: number): Spot {
   const { mood } = g;
   if (p.id === BONESETTER && mood.hurt && (g.roofed(mood.hurt) || !g.raining(mood.hurt))) return { room: mood.hurt, words: "here to see to whoever is hurt, and looking them over already" };
   if (!p.stays && g.market) return { room: g.raining(GREEN) ? p.dry : GREEN };
-  const lost = g.burnt(p.id), of = lost ? [[{ room: HEARTH }, 1] as [Spot, number]] : work(g, p, now);
-  if (lost && !g.raining(LOOKOUT[p.id]![0])) of.push([{ room: LOOKOUT[p.id]![0], words: `standing at the side of the way, looking over at ${LOOKOUT[p.id]![1]}`, who: "lookout" }, mood.danger ? 0.1 : 0.7]);
-  if (p.id !== ALEWIFE && p.id !== BAKER) for (const f of likes(g, now, p)) if (!g.burnt(f.id)) {
-    const { room } = alone(g, f, now);
-    if (g.roofed(room) || !g.raining(room)) of.push([{ room, words: calling(f), who: f.id }, mood.danger && !g.roofed(room) ? 0.05 : 0.16]);
+  const lost = g.burnt(p.id), n = slotOf(p, now);
+  const job = lost ? { room: HEARTH, top: score(p.id, HEARTH, n, 1) } : work(g, p, n);
+  let best: Spot = { room: job.room }, top = job.top;
+  if (lost && !g.raining(LOOKOUT[p.id]![0])) {
+    const v = score(p.id, "lookout", n, mood.danger ? 0.1 : 0.7);
+    if (v > top) {
+      top = v;
+      best = { room: LOOKOUT[p.id]![0], words: `standing at the side of the way, looking over at ${LOOKOUT[p.id]![1]}`, who: "lookout" };
+    }
   }
-  if (!lost && !p.stays && p.id !== ALEWIFE && p.id !== DROVER && (p.doing[HEARTH] || AT_HEARTH[p.id])) of.push([{ room: HEARTH, words: AT_HEARTH[p.id], who: "pot" }, mood.short ? 0.5 : mood.plenty ? 0.03 : 0.1]);
-  return choose(p.id, slotOf(p, now), of);
+  if (p.id !== ALEWIFE && p.id !== BAKER) for (const id of LIKES[p.id] ?? nobody) {
+    const f = friend(g, now, p, id);
+    if (!f || g.burnt(f.id)) continue;
+    const { room } = work(g, f, slotOf(f, now));
+    if (!g.roofed(room) && g.raining(room)) continue;
+    const v = score(p.id, f.id, n, mood.danger && !g.roofed(room) ? 0.05 : 0.16);
+    if (v > top) { top = v; best = { room, words: calling(f), who: f.id }; }
+  }
+  if (!lost && !p.stays && p.id !== ALEWIFE && p.id !== DROVER && (p.doing[HEARTH] || AT_HEARTH[p.id])
+      && score(p.id, "pot", n, mood.short ? 0.5 : mood.plenty ? 0.03 : 0.1) > top) {
+    return { room: HEARTH, words: AT_HEARTH[p.id], who: "pot" };
+  }
+  return best;
 }
 const calling = (f: Person): string => `calling on ${f.name}, and in no hurry to go`;
 /** Two with nothing of their own to do at the alehouse, till now. */
@@ -141,7 +168,11 @@ function kindOf(g: Ground, p: Person, day: number, now: number): Kind {
 /** Who they are at the table of tonight, if anybody they like is at their own. */
 function hostOf(g: Ground, p: Person, day: number, now: number): Person | undefined {
   if (g.mood.danger || g.mood.raided) return undefined;
-  return likes(g, now, p).find((f) => homeRoom(f) && g.roofed(homeRoom(f)!) && !f.dusk?.startsWith("the-smithless") && f.id !== LAMPLIGHTER && !g.burnt(f.id) && kindOf(g, f, day, now) === "home");
+  for (const id of LIKES[p.id] ?? nobody) {
+    const f = friend(g, now, p, id);
+    const home = f && homeRoom(f);
+    if (f && home && g.roofed(home) && !f.dusk?.startsWith("the-smithless") && f.id !== LAMPLIGHTER && !g.burnt(f.id) && kindOf(g, f, day, now) === "home") return f;
+  }
 }
 /** When they get up to go: after dark a little, as a rule. */
 function goesBase(g: Ground, p: Person, day: number): number {
@@ -156,8 +187,13 @@ function goes(g: Ground, p: Person, day: number, now: number): number {
     for (const o of g.everyone) if (o.id !== ALEWIFE && g.lives(o.id) && kindOf(g, o, day, now) === "pot") last = Math.max(last, goes(g, o, day, now));
     return last + 3 * MIN;
   }
-  const f = roll(p.id, "with", day) < 0.5 ? likes(g, now, p)[0] : undefined; // up when the other one gets up, and home together
-  if (f && f.id !== ALEWIFE && kindOf(g, f, day, now) === kindOf(g, p, day, now)) return goesBase(g, f, day);
+  // Only the first available friend counts, even if they have other plans.
+  if (roll(p.id, "with", day) < 0.5) for (const id of LIKES[p.id] ?? nobody) {
+    const f = friend(g, now, p, id);
+    if (!f) continue;
+    if (f.id !== ALEWIFE && kindOf(g, f, day, now) === kindOf(g, p, day, now)) return goesBase(g, f, day);
+    break;
+  }
   return goesBase(g, p, day) + (p.id === WRIGHT && g.mood.timber && !g.mood.raided && !g.blood && kindOf(g, p, day, now) === "home" ? 25 * MIN : 0);
 }
 /** Whoever cannot sleep tonight: one night in three or so, and never when there is anything about. */

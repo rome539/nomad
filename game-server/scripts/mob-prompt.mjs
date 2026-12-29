@@ -623,6 +623,14 @@ const LINES = {
   "sit-at-supper": "Sitting upright on his own chair, both feet flat on the ground, a spoon in one hand and a bowl held in the other, not eating, looking across at a place in front of him where nobody is. The chair IS drawn, whole, under him",
   "turn-the-back": "Standing with the back turned square to the viewer, shoulders set, the head not looking round: having nothing to do with somebody",
 },
+"the-letter-cutter": {
+  "idle": "Standing still and upright on both feet, the mallet hanging in one hand and the chisel held loose in the other, her head bent a little to one side as if she were reading something",
+  "talk": "Facing the viewer, the chisel held up like a pencil in one hand, asking something and waiting for the answer",
+  "cut-the-letters": "Down on both knees, her back bent, the chisel held slanting in front of her in one hand and the mallet drawn a little way back in the other, her head close over the point of the chisel. The stone is NOT drawn",
+  "clean-the-letters": "Standing bent forward from the waist, both feet flat on the ground, picking at something at the height of her chest with a small bent pin held in finger and thumb, the other hand open and cupped under it, the mallet and the chisel pushed through her apron string. The stone is NOT drawn",
+  "look-at-you": "Turned square to the viewer with her chin up, the mallet and the chisel both lowered, looking straight out, carefully, the way you would read a word",
+  "turn-the-back": "Standing with the back turned square to the viewer, the apron strings tied behind her, the mallet hanging in one hand, the head not looking round",
+},
 "the-ginger-cat": {
   "idle": "Standing square, thick-necked, looking at the viewer as if the viewer were late",
   "lie-in-the-sun": "Fast asleep on flat ground, flopped over on his side, his head down and both eyes shut, all four legs stretched out loose in front of him. His head, his body, every leg and his tail all rest at one level along the bottom, and NOTHING hangs down below his belly",
@@ -1733,6 +1741,7 @@ const REDRAW = {
   "the-carter": ["idle", "talk", "move-a", "move-b", "mend-the-axle", "punch-the-strap", "ask-the-trestles", "lay-out-the-road", "turn-the-back"],
   "the-lamplighter": ["idle", "talk", "move-a", "move-b", "trim-the-wick", "up-the-ladder", "prop-the-flower", "ask-after-lamps", "turn-the-back"],
   "the-boat-keeper": ["idle", "talk", "move-a", "move-b", "splice-a-rope", "scrape-an-oar", "look-out-over-it", "turn-the-back"],
+  "the-letter-cutter": ["idle", "talk", "move-a", "move-b", "cut-the-letters", "clean-the-letters", "look-at-you", "turn-the-back"],
   "the-islander": ["idle", "talk", "move-a", "move-b", "weed-one-row", "scrub-the-step", "sit-with-room", "sit-at-supper", "turn-the-back"],
   "the-ginger-cat": ["idle", "lie-in-the-sun", "wait", "hunt", "keep-dry", "arch", "move-a", "move-b"],
   "the-tabby": ["idle", "lie-in-the-sun", "wait", "hunt", "keep-dry", "arch", "move-a", "move-b"],
@@ -2039,6 +2048,7 @@ const PENDING_DESC = {
   "the-carter": "A round, cheerful, dusty man with a whip through his belt that has never been unrolled. The knees of his breeches are leather, and so are the elbows of his coat. He looks past you to see what you are pulling, and is sorry for you.",
   "the-lamplighter": "A tall, thin, tidy old man with oil in the creases of his hands, and a taper stuck through the band of his hat like a feather. His coat has been mended with lamp wick. He is always looking a little above your head.",
   "the-boat-keeper": "A tall, rawboned woman, brown as an oar, in a long oilskin black with tar, with a grey plait down the front of it. Two iron rowlocks hang at her belt, and no oars go with them. While you are talking to her she looks at the lake, and while you are not she looks at you.",
+  "the-letter-cutter": "A thin old woman in a hood and a long stone-cutter's apron, grey with dust that does not come off on anything. She has a mallet in one hand and a chisel in the other, and there is no colour in her at all. You cannot see much of her face under the hood, but it is turned to you, and she is reading you.",
   "the-islander": "A spare old man with a white beard cut straight across, by himself, with garden shears. His shirt is clean. He opens his mouth when he sees you, and closes it, and has another try, like somebody with a door that sticks.",
   "the-ginger-cat": "A ginger tom the size of a loaf tin, with a torn ear and a neck as wide as his head.",
   "the-tabby": "A small striped cat, all corners, with a white chin and a rat's worth of scars.",
@@ -2160,6 +2170,7 @@ const PENDING_NAME = {
   "the-tanner": ["the tanner", "unthank"],
   "the-carter": ["the carter", "unthank"],
   "the-boat-keeper": ["the boat-keeper", "lake"],
+  "the-letter-cutter": ["the letter-cutter", "unthank"],
   "the-islander": ["the islander", "lake"],
   "the-ginger-cat": ["the ginger cat", "unthank"],
   "the-tabby": ["the tabby", "unthank"],
@@ -2572,6 +2583,7 @@ THE EYES ARE A MARKER COLOUR, NOT A DESIGN CHOICE. Draw the visible interior of 
 // Its entry is "whatever it was, it has hands and it knows what a purse is".
 // That is a degraded PERSON, and the picture has to start from a person.
 const MANSHAPED = {
+  "the-letter-cutter": "SHE IS A THIN OLD WOMAN, A STONE CUTTER, AT HER WORK. Two arms, two legs, a head: small, narrow and upright, about seventy, with strong wrists and big knuckles. A plain long-sleeved gown to the ankle with the sleeves pushed up to the elbow, a long heavy apron over it from the chest to the shins, tied behind with a string, plain flat shoes. A deep plain linen hood pulled well forward, the face set back in its shadow with only the nose, the cheek and the jaw catching the light, old, lined and calm. SHE HAS NO COLOUR: skin, hood, gown, apron and tools are all the one pale cold ash-grey, darker only in the ink lines and the folds. SHE IS ONE SOLID FIGURE with a clean edge all the way round, both feet drawn whole: not see-through, no mist, no glow, no trailing wisps, no floating, no fading away at the feet, no shroud, no sheet, no chains. Not a corpse, not a skeleton, not a ghoul: no wounds, no rot, no bones showing. A short round wooden mallet with a stubby handle and one plain iron chisel as long as her hand, the same two in every cell.",
   "thorn-man": "IT IS A COAT FULL OF BLACKTHORN IN THE SHAPE OF A MAN, WITH NOBODY IN IT. Two arms, two legs, a head: a big PALE ragged farm coat, faded to the colour of old sacking, with large black buttons done up in the WRONG holes so that it hangs crooked, and stuffed breeches tied at the ankle with twine. No feet and no hands, only stiff bunches of bare black twigs with long thorns at the cuffs and the ankles. THE STUFFING IS BARE BLACK THORN TWIGS, NOT STRAW: it has pushed out through the split seams at the shoulders, the elbows, the sides and the knees in short stiff tufts, black against the pale cloth, the thorns as long as a finger. The tufts are in the same places and the same size in every cell. The head is a tied sack, flat and lumpy, with a few black stitches where a mouth might go and a few thorn points come through it from inside. NO EYES, no holes for eyes, nothing lit, no carved grin, no pumpkin, no hat, no crown of thorns, no bones, no flesh, no straw, no leaves, no flowers. The same coat, the same wrong buttons, in every cell.",
   "the-chalk-man": "HE IS A HUGE STOOPED MAN MADE OF BROKEN CHALK, TORN UP OUT OF A HILLSIDE. Two arms, two legs, one head set low between massive hunched shoulders. The arms are thick and long, the hands reaching down to his knees, with big blunt fingers. HIS BODY IS ROUGH LUMPS OF OFF-WHITE CHALK packed hard together into ONE SOLID BODY, with deep dark cracks between the lumps and grey in the shadows, no gaps right through him and no loose pieces. A few BLACK FLINTS, broken and sharp, stick out of his upper back and out of the knuckles of both hands, short and thick, the same flints in the same places in every cell. A THICK MAT OF OLD TURF, dull olive-brown grass with dark earth and short roots along its torn edge, lies over the top of his head and both shoulders like a hide and hangs no lower than his ribs, close against the body, the same in every cell. HIS FACE IS CUT WITH A SPADE: two deep dark holes for eyes and one long dark slot for a mouth, with no nose, no teeth, and no light or glow in them. No clothes, and the body between the legs is plain broken chalk. No dust, no crumbs falling, no ground under him.",
   "straw-man": "IT IS A COAT FULL OF STRAW IN THE SHAPE OF A MAN, WITH NOBODY IN IT. Two arms, two legs, a head: a big dark ragged farm coat with large black buttons done up in the WRONG holes so it hangs crooked, stuffed breeches tied at the ankle with twine, no feet and no hands, only bunches of straw at the cuffs and the ankles. The head is a tied sack, flat and lumpy, with a few black stitches where a mouth might go. NO EYES, no holes for eyes, nothing lit, no carved grin, no pumpkin, no hat, no bones, no flesh. The same coat, the same wrong buttons, in every cell.",
@@ -2706,7 +2718,7 @@ const PEOPLE = new Set([
   "the-goat-wife", "the-goatherd", "the-ploughwoman", "the-waller",   // the huts, the Ox Fields, the Walled Hill (2026-12-26)
 ]);
 // A carrier holds its thing in its hands, so it is drawn as a body at work, not an animal.
-const worked = () => inSet("HOLLOW") || PEOPLE.has(id) || !!CARRIES[id];
+const worked = () => id === "the-letter-cutter" || inSet("HOLLOW") || PEOPLE.has(id) || !!CARRIES[id];
 // Every person in PEOPLE who is not one of the dead.
 const LIVING_MEN = { has: (x) => PEOPLE.has(x) && !(x === id && inSet("HOLLOW")) };
 // THE LIVING LOOK (rome, 2026-10-20). The strand thief's sheet is the THEME of
@@ -2904,7 +2916,7 @@ const SAY = {
 // any pixel with alpha as ink and keeps the alpha it finds, and the magenta key
 // simply finds nothing to take. The swap runs on the finished text, so every
 // magenta line in the prompt goes, wherever a template put it.
-const CLEAR_BG = new Set(["digger", "the-lamp-man", "twice-dead", "the-cook", "marrow-cantor", "the-drowned", "drowned-hulk", "the-reed-walker", "the-refuge-man", "the-sapper", "skeleton", "thrice-dead", "the-woodward", "road-carrier", "the-scaffold-hand", "the-long-warden", "the-miller", "the-keeper-of-the-holding", "fever-rat", "capercaillie", "straw-man", "thorn-man"]);
+const CLEAR_BG = new Set(["the-letter-cutter", "digger", "the-lamp-man", "twice-dead", "the-cook", "marrow-cantor", "the-drowned", "drowned-hulk", "the-reed-walker", "the-refuge-man", "the-sapper", "skeleton", "thrice-dead", "the-woodward", "road-carrier", "the-scaffold-hand", "the-long-warden", "the-miller", "the-keeper-of-the-holding", "fever-rat", "capercaillie", "straw-man", "thorn-man"]);
 // ...and every dead man's sheet is drawn clear, by rule (rome, 2026-12-24): anything
 // HOLLOW, old or new, never on magenta or green.
 const clearBg = (s) => !(CLEAR_BG.has(id) || inSet("HOLLOW")) ? s : s
@@ -2948,14 +2960,14 @@ console.log(greenBg(clearBg(`# ${id} — ${poses.length} poses, ${COLS}x${ROWS} 
 ${"-".repeat(72)}
 Use case: stylized-concept. Asset: NOMAD ${region || "world"} mob animation sprite sheet.
 
-Style: handmade dark ink contours, etched crosshatching, dry muted mineral browns/greys, bone highlights, subdued colour, old dungeon-crawler bestiary remastered as crisp illustrated cutout art. Not photographic, not smooth painted/3D, not cartoon, not voxel. ${LIVING_MEN.has(id) ? "Human anatomy must remain authentic: this is a living " + (WOMEN.has(id) ? "woman." : "man.") : LAND_DEAD[id] ? "Human anatomy must remain authentic: this is a dead man." : "Species anatomy must remain authentic."}
+Style: handmade dark ink contours, etched crosshatching, dry muted mineral browns/greys, bone highlights, subdued colour, old dungeon-crawler bestiary remastered as crisp illustrated cutout art. Not photographic, not smooth painted/3D, not cartoon, not voxel. ${LIVING_MEN.has(id) ? "Human anatomy must remain authentic: this is a living " + (WOMEN.has(id) ? "woman." : "man.") : id === "the-letter-cutter" ? "Human anatomy must remain authentic: this is an old woman." : LAND_DEAD[id] ? "Human anatomy must remain authentic: this is a dead man." : "Species anatomy must remain authentic."}
 
 Subject: ${name}. Exact game description: ${desc || "[PASTE THE IN-GAME DESCRIPTION HERE]"}
 
 ONE ${MANSHAPED[id] || LIVING_MEN.has(id) || LAND_DEAD[id] ? "FIGURE" : "ANIMAL"} PER CELL, AND THE SAME ONE IN EVERY CELL. The description above is the creature's entry in the game, not a brief for the picture: it may say how the thing is met, how it behaves, or how many of them there usually are. None of that is an instruction to draw more than one. Draw a SINGLE individual, alone, in every cell - never a pair, never a group, never a second one behind or beside it, however the description phrases it.
 ${MAN || (LIVING_MEN.has(id) ? "\n" + livingLook() + "\n" : "")}
 ${CONSTANT[id] || ""}
-${WHAT_IT_IS}${worked() ? withChair(ALONE_WORKED) : ALONE_ANIMAL}Create ${poses.length} full-body poses of this SAME individual in a strict ${COLS} COLUMNS by ${ROWS} ROWS sheet, ${COLS === ROWS ? "square" : "landscape"} ${W}x${H}. Each equal cell 512x512. Pure solid #FF00FF MAGENTA everywhere outside the creature. ${LIVING_MEN.has(id) || LAND_DEAD[id] ? CONTAIN.replace(/the animal/g, "the figure").replace(/THE ANIMAL/g, "THE FIGURE").replace(/the whole animal/g, "the whole figure").replace(/Not a claw, not a flipper, not a wingtip, not a tail, not a bill, not a foot,/, "Not a hand, not a foot, not a blade,").replace(/, a wing fully open/, "") : CONTAIN} ${CONSTANT[id] ? "Use the camera named above for this animal, the same in every cell." : "Consistent eye-level three-quarter camera, facing slightly toward the viewer's right."} Consistent physical body scale across poses; size ALL poses to fit ${flyer ? "the widest wingspan" : "the widest pose on the sheet"}.${flyer ? WINGSPAN : ""} Stable body proportions and markings. Feet aligned near the lower edge in ground poses${flyer ? "; body centred in the flight poses" : ""}.
+${WHAT_IT_IS}${worked() ? withChair(ALONE_WORKED) : ALONE_ANIMAL}Create ${poses.length} full-body poses of this SAME individual in a strict ${COLS} COLUMNS by ${ROWS} ROWS sheet, ${COLS === ROWS ? "square" : "landscape"} ${W}x${H}. Each equal cell 512x512. Pure solid #FF00FF MAGENTA everywhere outside the creature. ${LIVING_MEN.has(id) || LAND_DEAD[id] || id === "the-letter-cutter" ? CONTAIN.replace(/the animal/g, "the figure").replace(/THE ANIMAL/g, "THE FIGURE").replace(/the whole animal/g, "the whole figure").replace(/Not a claw, not a flipper, not a wingtip, not a tail, not a bill, not a foot,/, "Not a hand, not a foot, not a blade,").replace(/, a wing fully open/, "") : CONTAIN} ${CONSTANT[id] ? "Use the camera named above for this animal, the same in every cell." : "Consistent eye-level three-quarter camera, facing slightly toward the viewer's right."} Consistent physical body scale across poses; size ALL poses to fit ${flyer ? "the widest wingspan" : "the widest pose on the sheet"}.${flyer ? WINGSPAN : ""} Stable body proportions and markings. Feet aligned near the lower edge in ground poses${flyer ? "; body centred in the flight poses" : ""}.
 
 Reading order left to right, top row then bottom row:
 ${poses.map((p, i) => `${i + 1}. ${WORDING[p] || (LINES[id] && LINES[id][p]) || SAY[p] || p.replace(/-/g, " ")}`).join("\n")}

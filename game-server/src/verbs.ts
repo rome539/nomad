@@ -63,6 +63,7 @@ import * as cough from "./cough";
 import * as study from "./study";
 import * as wanderer from "./wanderer";
 import * as unthank from "./unthank";
+import * as cutter from "./letter-cutter";
 import * as posters from "./market-posters";
 import * as drover from "./drover";
 import * as bridge from "./bridge";
@@ -1007,7 +1008,7 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     const own = detail.ROOM_FEATURES[session.roomId] ?? {};
     const text = world.rooms.get(session.roomId)?.description ?? "";
     const head = Object.keys(own).find((aliases) => aliases.split("|")[0] === want);
-    if (head && new RegExp(`\\b${want}\\b`, "i").test(text)) return z.send(session, own[head]!, "lore");
+    if (head && new RegExp(`\\b${want}\\b`, "i").test(text)) return z.send(session, own[head]! + cutter.under(z, session.roomId, own[head]!), "lore");
   }
   // YOUR OWN KEEPINGS BY NAME (2026-12-28): 'look pack', 'look lockbox', and
   // 'look vault' at a gate lay out what is in them, as 'inv' does. A room with a
@@ -1035,6 +1036,8 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   if (!blind && !house && wanderer.named(z, session.roomId, arg)) return z.send(session, wanderer.LOOK_TEXT, "lore");
   const local = !blind && !house ? unthank.named(z, session.roomId, arg) : undefined; // the people of Unthank
   if (local) return z.send(session, unthank.look(z, session, local), "lore");
+  const pale = house ? null : cutter.look(z, session, arg); // the dark does not hide her
+  if (pale) return z.send(session, pale, "lore");
   // Only in the lockbox (rome, 2026-07-11: look reaches into your own keeping too):
   // after whoever is standing here by that name.
   if (things.length) return inspect.answer(z, session, things);
@@ -1127,7 +1130,7 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     if (placed) return z.send(session, placed, "lore");
     const feature = detail.lookFeature(session.roomId, lore.mapRegionOf(z, session.roomId), arg, world.rooms.get(session.roomId)?.description ?? "");
     // A region's record reads its newest rows under its own close look (chronicle.ts).
-    if (feature) return z.send(session, feature + await chronicle.under(z, session.roomId, feature), "lore");
+    if (feature) return z.send(session, feature + await chronicle.under(z, session.roomId, feature) + cutter.under(z, session.roomId, feature), "lore");
   }
   if (keeping === "vault") return cmdInventory(z, session, keeping); // away from a gate: where it is
   // In the dark, "nothing like that here" would be a lie dressed as an answer —
@@ -3774,6 +3777,8 @@ function heardIn(z: ZoneDO, roomId: string, cues?: ListenCue[], dir = ""): strin
   }
   const town = unthank.heardAt(z, roomId); // the people of Unthank, at their work
   if (town) { cues?.push({ act: town.noise, dir }); parts.push(town.words); }
+  const taps = cutter.heardAt(z, roomId);
+  if (taps) { cues?.push({ act: "tap", dir }); parts.push(taps); }
   if (parts.length > 0) return parts.join("; and ");
   if (events.tideFlooded(z, roomId)) return "deep water, moving slow and heavy";
   // Marsh-light weather keeps its lie even under a pressed ear.

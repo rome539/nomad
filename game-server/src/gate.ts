@@ -15,7 +15,7 @@ import type { Region } from "./world";
 import { playerFoodHeal } from "./world";
 import { provokeGrudges } from "./ai";
 import { loadContainer } from "./containers";
-import { handful, heldRows, kindRows, loadHeld, many, stackRows, unlaid } from "./stacks";
+import { handful, heldRows, escrowRows, looseCount, kindRows, loadHeld, many, stackRows, unlaid } from "./stacks";
 import { moveItems, settleItems, type Delivery, type Place, type Move } from "./gate-ledger";
 import { nowSec } from "./util";
 import { type ForgeRecipe, type CarriedItem, type ItemTemplate, parseTraits, insertLoot, voidMint, removeItemRow, setEquipped, setItemCondition, setContainer, withdrawContainer, mintClaim, setMintEvent, setItemLoreId, deedsCreate, deedsOwner, hasTrait, mapInkCount, journalLoad } from "./world";
@@ -2478,12 +2478,40 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
     const shelfHeld = shelf?.held ?? keep?.held ?? [];
     const loadouts = await z.savedLoadouts(session.pubkey);
     const spareOf = spareReader(z, session, z.benchGuard(session, "bench work") ? session.items : [...session.items, ...lockbox, ...vault], spares.keptIn(loadouts)); // where a spare may come from (spares.ts)
-    const atGate = z.gateServes(session), stuff = new Map<string, number>();
-    const have = (id: string): number => { let n = stuff.get(id); if (n === undefined) { n = z.countLooseIn([session.items, lockbox, vault], id, session); stuff.set(id, n); } return n; };
+    const atGate = z.gateServes(session);
     const counts = await lore.copyCounts(z, session, session.items, lockbox, vault, shelfHeld); // " (42 rooms)" after each map and journal, as the text list has it
-    const ser = (c: CarriedItem) => {
+    // Display only. Match countLooseIn for all repair prices in one pass,
+    // and skip it entirely if there is no damaged gear to price.
+    let stuff: Map<string, number> | undefined;
+    const have = (id: string): number => {
+      if (!stuff) {
+        stuff = new Map();
+        const laid = escrowRows(session);
+        for (const pool of [session.items, lockbox, vault]) {
+          for (let i = 0; i < pool.length; i++) {
+            const c = pool[i];
+            const n = looseCount(z, c, laid);
+            if (n) stuff.set(c.itemId, (stuff.get(c.itemId) ?? 0) + n);
+          }
+        }
+      }
+      return stuff.get(id) ?? 0;
+    };
+    // Only the template and rolls contribute to heldStat. Keep rolled
+    // copies independent and never reuse display data across redraws.
+    const plainStats = new Map<string, string>();
+    const statOf = (c: CarriedItem): string => {
+      const rolled = c.rolledMap?.size;
+      const cached = rolled ? undefined : plainStats.get(c.itemId);
+      if (cached !== undefined) return cached;
+      const text = z.heldStat(c).replace(/^ \(|\)$/g, "");
+      if (!rolled) plainStats.set(c.itemId, text);
+      return text;
+    };
+    const ser = (c: CarriedItem, stack: boolean, inPack: boolean) => {
       const t = world.itemTemplates.get(c.itemId);
       const gear = z.isGear(c.itemId);
+      const o = inPack ? light.lightOffer(z, session, c) : null;
       return {
         row: c.rowId,
         description: c.itemId === JOB_NOTE ? jobs.noteRead(z, c) : t?.description ?? "", // the note reads out its work, as 'look note' does
@@ -2492,7 +2520,7 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
         slot: t?.slot ?? "",
         sealed: c.serial !== null,
         serial: c.serial,
-        stack: z.stackable(c.itemId, c.serial, c.journalId),
+        stack,
         trophy: z.isTrophy(c.itemId), // cut off a body - not food, not a key, not tender
         key: z.isKey(c.itemId),       // opens something: a cache's key, or the heart
         food: !!t?.edible,            // something you can eat - its own vault shelf, apart from the banked wealth
@@ -2517,11 +2545,11 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
         fresh: (t?.edible && !FOOD_KEEPS.has(c.itemId)) ? foodWord(c.acquiredAt, c.itemId) : "", // perishable food's age, "" while fresh (flavor)
         // The numbers and every trait, this copy's rolls (099) with the rest: the
         // name folds in only the FIRST of them, as an adjective.
-        stat: z.heldStat(c).replace(/^ \(|\)$/g, ""),
+        stat: statOf(c),
         // A light in the pack can be lit or put out from the window, the same
         // words the typed list prints (light.lightOffer). Pack only. A lantern put
         // away still says how much fat is in it (rome, 2026-10-31).
-        ...(() => { const o = session.items.includes(c) ? light.lightOffer(z, session, c) : null; return o ? { lite: o.verb, lit: o.lit, well: o.well ?? "" } : isLantern(c.itemId) ? { well: light.wellCount(c.fuel ?? 0, c.itemId) } : {}; })(),
+        ...(o ? { lite: o.verb, lit: o.lit, well: o.well ?? "" } : isLantern(c.itemId) ? { well: light.wellCount(c.fuel ?? 0, c.itemId) } : {}),
       };
     };
     // Fungibles collapse to one entry with a count: every row of it from the pack,
@@ -2531,12 +2559,16 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
       const out: any[] = [];
       const at = new Map<string, number>();
       for (const c of items) {
-        const key = inspect.stackKey(z, c); // fresh meat and rotten are two stacks
-        if (z.stackable(c.itemId, c.serial, c.journalId) && at.has(key)) {
-          const e = out[at.get(key)!]; e.n += many(c); e.rows.push(c.rowId); continue;
+        const stack = z.stackable(c.itemId, c.serial, c.journalId);
+        if (stack) {
+          const key = inspect.stackKey(z, c); // fresh meat and rotten are two stacks
+          const index = at.get(key);
+          if (index !== undefined) {
+            const e = out[index]; e.n += many(c); e.rows.push(c.rowId); continue;
+          }
+          at.set(key, out.length);
         }
-        const e = ser(c) as any; e.n = many(c); e.rows = [c.rowId];
-        if (z.stackable(c.itemId, c.serial, c.journalId)) at.set(key, out.length);
+        const e = ser(c, stack, items === session.items) as any; e.n = many(c); e.rows = [c.rowId];
         out.push(e);
       }
       return out;

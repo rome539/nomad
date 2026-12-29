@@ -1046,10 +1046,40 @@ try {
       await wipe(); put('g1', 'gravestone-shield', { cond: 5 }); put('r1', 'loose-rock'); put('r2', 'loose-rock', { in: 'lockbox' }); put('r3', 'loose-rock', { in: 'vault' }); put('r4', 'loose-rock', { in: 'vault' }); for (let i = 0; i < 6; i++) put('s' + i, 'scrap-iron', i < 2 ? {} : { in: 'vault' }); await load();
       me.buying = { wants: [], paid: 0, escrow: [['r1', ''], ['r3', 'vault'], ['s0', ''], ['s2', 'vault'], ['s3', 'vault']].map(([row, from]) => ({ row, from })) };
       await gate.sendBench(z, me); assert.equal(of('g1').mend, '3 loose rocks (you have 2)', 'the counter is not counted');
+      const storedRows = () => db.prepare('SELECT * FROM player_items WHERE pubkey=? ORDER BY id').all(me.pubkey);
+      const beforeRows = storedRows(), beforePack = structuredClone(me.items), beforeFrame = sheet.at(-1);
+      for (let i = 0; i < 3; i++) {
+        await gate.sendBench(z, me);
+        assert.deepEqual(sheet.at(-1), beforeFrame, 'opening again preserves every stack, row and action');
+      }
+      const offer = me.buying;
+      me.buying = undefined;
+      await gate.sendBench(z, me);
+      assert.equal(of('g1').mend, '3 loose rocks', 'fresh counts include released materials');
+      me.buying = offer;
+      await gate.sendBench(z, me);
+      assert.deepEqual(sheet.at(-1), beforeFrame, 'escrow is read anew');
+      assert.deepEqual(storedRows(), beforeRows, 'redraw leaves stored rows unchanged');
+      assert.deepEqual(me.items, beforePack, 'redraw leaves carried items unchanged');
       assert.equal(z.countLooseIn(await z.gatePools(me), 'scrap-iron', me), 3, 'nor in a pile');
       await say('gravestone'); assert.ok(!gone('r1') && !gone('r3') && gone('r2') && gone('r4'), 'and what is on it is still there');
       await z.takeLooseAcross(me, 'scrap-iron', 99); assert.deepEqual(['s0', 's1', 's2', 's3', 's4', 's5'].map(gone), [false, true, false, false, true, true]);
       me.buying = undefined;
+      await wipe();
+      put('plain1', C.id); put('plain2', C.id); put('rolled', C.id, { rolled: 'quiet' });
+      put('stored', C.id, { in: 'vault', serial: 9002 });
+      await load();
+      const heldStat = z.heldStat;
+      let plainCalls = 0;
+      z.heldStat = function(c) {
+        if (c.itemId === C.id && !c.rolledMap?.size) plainCalls++;
+        return heldStat.call(this, c);
+      };
+      try { await gate.sendBench(z, me); } finally { z.heldStat = heldStat; }
+      assert.equal(plainCalls, 1, 'plain copies share one stat calculation per window');
+      for (const c of me.items) assert.equal(of(c.rowId).stat, z.heldStat(c).replace(/^ \(|\)$/g, ''));
+      assert.equal(sheet.at(-1).vault.find(r => r.row === 'stored').stat, of('plain1').stat);
+      assert.equal(sheet.at(-1).pack.length, 3, 'distinct gear copies stay distinct');
       me.ws = ws; z.gateServes = was; z.savedLoadouts = sets;
       // a stone going in the hand is not sent to a gate to be mended; a blade is
       for (const [id, cond, to] of [['loose-rock', 90, 30], ['throwing-shard', 90, 5], ['hammerstone', 90, 5], ['gravestone-shield', 90, 5]]) {

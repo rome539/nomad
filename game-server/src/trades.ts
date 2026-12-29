@@ -17,6 +17,7 @@ import * as settle from "./settle";
 import * as supply from "./supply";
 import { shopOf } from "./gate";
 import * as unthank from "./unthank";
+import * as cutter from "./letter-cutter";
 import { NEW_IDS } from "./new-folk";
 import * as bridge from "./bridge";
 import * as bridgeHold from "./bridge-hold";
@@ -325,8 +326,10 @@ export async function buys(z: ZoneDO, s: Session, arg: string, now = Date.now())
  *  True: that is what was meant. Anything else that is `talk`ed is said to the room, as ever (zone.ts). */
 export async function talk(z: ZoneDO, s: Session, arg: string, how: "talk" | "ask", now = Date.now()): Promise<boolean> {
   const word = arg.toLowerCase().replace(/[.,!?]/g, "").trim().replace(/^(to|with)\b\s*/, "").replace(/^the\b\s*/, "").replace(/\s*\b(about|for)\b.*$/, "");
-  const id = word || !arg.trim() ? unthank.meant(z, s, word, now) : undefined;
+  const targeted = !!word || !arg.trim();
+  const id = targeted ? unthank.meant(z, s, word, now) : undefined;
   if (!id) {
+    if (targeted && cutter.talked(z, s, word, now)) return true; // the one who does the letters
     if (how === "ask") z.send(s, "Nobody here has an answer for you. ('say <words>' speaks to everybody in the room.)");
     return how === "ask";
   }
