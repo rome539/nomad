@@ -78,12 +78,12 @@ const TOLD: Record<NewsKind, [string, string][]> = {
   slain: [["{What} is dead", "It was {who}, at {where}. I had them tell me it twice."], ["{who} has killed {what}", "At {where}. I'd like to have seen it. From a good way off."]],
   beast: [["{who} killed {what}, by {where}", "That's one the dogs can stop on about."], ["There was {what} came in close, by {where}", "{who} saw to it. I went and looked, after."]],
   stores: [["{who} put {what} by, in the yard", "For the town. I waited to hear what was wanted for it, and nothing was."], ["That's {who}'s, some of that in the yard", "Carried it in and went off again. Didn't stop to be thanked."]],
-  fed: [["{who} brought food in, for the pot", "Nobody had asked. That's what I keep coming back to."], ["You'll have {who} to thank for some of what's in that bowl", "I thought you ought to know it."]],
+  fed: [["{who} brought food in, for the pot", "Nobody had asked. That's what I keep coming back to."], ["You'll have {who} to thank for some of what's in the pot", "I thought you ought to know it."]],
   up: [["{What}", "That's how it's put down in the book, and it was no small thing getting it there."], ["You'll have heard", "{What}. I went and looked, to be sure of it."]],
   down: [["{What}", "That's how it's put down in the book. I'd sooner it wasn't."], ["You'll have heard", "{What}. I don't know what there is to say about it."]],
   "bridge-up": [["The bridge is up", "You can stop in the middle of it and there's something under you."], ["There's a cart been over the bridge", "Over it. Not round."]],
   "bridge-down": [["The river's had the bridge again", "All but the beams. We were most of a season's timber into that."], ["The bridge is gone", "I heard it go. I thought it was something else."]],
-  struck: [["{who} raised a hand to {what}", "Here, in the town. I'd shut the door on that one, if I were you."], ["You want to watch for {who}", "Struck {what}, and for nothing."]],
+  struck: [["{who} raised a hand to {what}", "In the town, and in front of people. I'd shut the door on that one, if I were you."], ["You want to watch for {who}", "Struck {what}, and for nothing."]],
   raid: [["They got what they came for, at the farms", "I've had it from three people, and there were more of them every time."], ["They've been at the farms again", "It'll be a thin while. You'll see it in the bowls."]],
 };
 /** ...and to the one whose doing it was. */
@@ -94,24 +94,57 @@ const YOURS: Partial<Record<NewsKind, [string, string]>> = {
 const GOOD = new Set<NewsKind>(["slain", "beast", "stores", "fed", "up", "bridge-up"]);
 const SAID_GOOD = ["Well. That's something.", "Go on. Did they?", "I'll believe that when I've seen it. No, I will. I'll go and see it.", "Somebody ought to say so to them.", "That's the best I've heard since the last one."];
 const SAID_BAD = ["No. Who told you that?", "I'd heard. I didn't like to be the one to say.", "Does the reeve know?", "I wondered why it had gone quiet.", "Well. We're still here."];
-function told(z: ZoneDO, x: News, by: [string, string]): [string, string] {
+function told(z: ZoneDO, x: News, by: [string, string], room?: string): [string, string] {
+  if (x.room === room) by = by.map((s) => s.replace(/\b(?:at|by) \{where\}/g, "here").replace(/\bAt \{where\}/g, "Here")) as [string, string]; // told where it happened
   const where = (z.world?.rooms.get(x.room)?.name ?? "the road").replace(/^The /, "the "), what = x.what || "nobody saw what";
   const fill = (s: string): string => s.replace(/\{who\}/g, () => x.who).replace(/\{what\}/g, () => what).replace(/\{What\}/g, () => cap(what)).replace(/\{where\}/g, () => where);
   return [cap(fill(by[0])), fill(by[1])];
 }
 /** What this one could tell this nomad that they have not had from anybody: `had` is what they have. */
-export function gossip(z: ZoneDO, name: string, mine: number, had: Set<number>, nomad: string): string | null {
+export function gossip(z: ZoneDO, name: string, mine: number, had: Set<number>, nomad: string, room?: string): string | null {
   const x = fresh(z).reverse().find((n) => n.knows & mine && !had.has(n.n) && (n.who !== nomad || YOURS[n.k]));
   if (!x) return null;
   had.add(x.n);
-  const [a, b] = told(z, x, x.who === nomad ? YOURS[x.k]! : pick(TOLD[x.k]));
+  const [a, b] = told(z, x, x.who === nomad ? YOURS[x.k]! : pick(TOLD[x.k]), room);
   return `"${a}," says ${name}. "${b}"`;
+}
+
+// ---- what can only be said in one place ---------------------------------------------------------------
+// Any of them may be on a call, at the market, on the grass or on the way somewhere when they speak. So a
+// line names what it means ("my wire", "the pot"), or it is in here by a piece of it: where it may be said,
+// and, for one that somebody would be waiting for, what is said anywhere else. The green is the market's:
+// the pot and the wire are out on it that day, and no other.
+export interface Stood { room: string; under: boolean; market: boolean }
+const HEARTH = "the-alehouse", GREEN = "the-town-green", SKINS = "the-skin-yard";
+export const PLACED: [piece: string, where: string[] | "in" | "out" | { not: string[] }, instead?: string][] = [
+  ["does not look at the hill", "out"],
+  ["has her back to the hill", "out", "The reeve does not look toward the door. \"I don't hear it,\" she says. \"Nor do you.\""],
+  ["Not that seat", [HEARTH]], ["Those mugs are people's", [HEARTH]], ["They want turning", ["the-alehouse-yard"]],
+  ["getting to look like yours", [HEARTH, GREEN], "\"I was just thinking somebody would want feeding,\" says the alewife. \"And there you are.\""],
+  ["Not over my pot", [HEARTH, GREEN], "\"Not me,\" says the alewife. \"I've to be able to taste.\""],
+  ["see you sat down", [HEARTH, "the-bonesetters", "the-physic-garden"], "\"Stand still, {N},\" says the bonesetter, and walks all the way round you. \"No, there's nothing wrong with you. I just like to see it.\""],
+  ["Mind the,", ["the-timber-yard", "the-wrights-shop"], "\"You're not in the way,\" says the wright, which is a good deal, from her."],
+  ["There's a smithy on the east street", { not: ["the-smithless-forge", "the-east-street"] }],
+  ["Take a heel", ["the-bakers-step", "the-bakehouse"]], ["I fill those too", ["the-lamplighters-house"]],
+  ["Mind the step", ["the-island-landing", "the-island-house"]], ["That's not muck", ["the-muck-heap"]],
+  ["seen you a long way off", "out", "\"{N},\" says the goatherd, after a time. \"I've still got it.\""],
+  // between two of them
+  ["holding that pen wrong", ["unthank-reeves-house"]], ["never a deer", [SKINS, GREEN]], ["left it in too long", [SKINS]],
+  ["The wall isn't", "in"], ["That share's had it", ["the-anvil-yard", "the-smiths-house"]], ["my last stop", ["the-bakehouse", "the-bakers-step"]],
+  ["One short", "out"], ["knocking on a cheese", ["inside-the-cheese-hut", "inside-the-middle-hut"]], ["Is that you, or the pot", [HEARTH, GREEN]],
+];
+/** The line, if it can be said here; what is said here instead of it; or null. */
+export function fits(line: string, here?: Stood): string | null {
+  const p = here && PLACED.find(([piece]) => line.includes(piece));
+  if (!p) return line;
+  const w = p[1], ok = w === "in" ? here.under : w === "out" ? !here.under : Array.isArray(w) ? w.includes(here.room) && (here.room !== GREEN || here.market) : !w.not.includes(here.room);
+  return ok ? line : p[2] ?? null;
 }
 
 // ---- two of them, and nobody minding you -------------------------------------------------------------
 type Two = { id: string; name: string };
 /** By the pair, in the order the names are in. {A} is the first. */
-const BANTER: Record<string, string[]> = {
+export const BANTER: Record<string, string[]> = {
   "the-reeve|the-bonesetter": ["\"You're holding that pen wrong,\" {B} tells {A}. \"It's not the pen,\" says {A}. \"It's what I have to write with it.\"", "\"How many did you see to this week?\" {A} asks. \"More than you'll need to write down,\" says {B}."],
   "the-reeve|the-old-farmer": ["\"Eight chairs, still?\" {A} asks. \"Eight,\" says {B}. {A} nods, as if it had been written down somewhere.", "\"You could send me a count of the pigs,\" says {A}. \"I could,\" says {B}, and that seems to be the end of it."],
   "the-skinner|the-old-drover": ["\"That was never a deer,\" says {B}. {A} thinks about it. \"It was sold to me as a deer,\" he says.", "\"I had a coat off your father,\" says {B}. \"Is that it?\" says {A}. \"This?\" says {B}. \"This is older than that.\""],
@@ -132,7 +165,7 @@ const BANTER: Record<string, string[]> = {
   "the-goat-wife|the-goatherd": ["\"One short,\" says {A}. \"She's behind you,\" says {B}. {A} does not turn round. \"I know where she is,\" she says.", "\"This one's sulked,\" says {A}, knocking on a cheese. {B} thinks. \"Which side?\" he says."],
 };
 /** When they have not anything of their own to say to one another. */
-const ANYBODY = [
+export const ANYBODY = [
   "\"Is that you, or the pot?\" {A} asks. \"Me, I think,\" says {B}.",
   "\"You've something on your back,\" {A} tells {B}. \"I know,\" says {B}. \"It's been there a week.\"",
   "\"I had something to tell you,\" says {A}. {B} waits. \"No,\" says {A}. \"It's gone.\"",
@@ -142,12 +175,12 @@ const ANYBODY = [
 /** The rows, in the order of town-life.QUARRELS: how it begins, what each says of the other while it lasts, and how it is mended. */
 export const ROWS: { falls: string; of: [string, string]; mends: string }[] = [
   { falls: "\"There's a nail in it,\" says {B}. \"It wanted a nail,\" says {A}. \"It wanted a peg!\" says {B}, and it goes on from there, and does not get any quieter.", of: ["\"I'll not say a word about her,\" says the smith. \"It was a good nail.\"", "\"I've nothing against him,\" says the wright. \"Or nails. Where nails go.\""], mends: "{B} holds something out on the flat of her hand. It is a nail. \"It held,\" she says. \"It would,\" says {A}, and that is all either of them says about it." },
-  { falls: "\"I have it down as eleven sacks,\" says {A}. \"It was ten,\" says {B}. \"I carried them.\" \"Then where,\" says {A}, \"is the other one?\" And now everybody is looking.", of: ["\"There are ten sacks in the store,\" says the reeve. \"I have written down eleven. I don't write things down wrong.\"", "\"She's put me in the book for a sack I never had,\" says the carter. \"In the book! In ink!\""], mends: "\"It was a one,\" says {A}, not loudly. \"I had made a one, and then I had made it again.\" {B} says that anybody might. She has him watch while she crosses it out." },
-  { falls: "\"You moved my hides,\" says {A}. \"They wanted moving,\" says {B}. \"They were mine to move,\" says {A}. There is a silence, and it has a smell.", of: ["\"There's a way of doing it,\" says the skinner, \"and there's her way of doing it.\"", "\"Nine years he's done it the one way,\" says the tanner. \"I moved them a yard. A yard!\""], mends: "\"They took better where you'd put them,\" says {A}, to the wall. \"I know they did,\" says {B}, and moves over to make room for him." },
+  { falls: "\"I have it down as eleven sacks,\" says {A}. \"It was ten,\" says {B}. \"I carried them.\" \"Then where,\" says {A}, \"is the other one?\" And neither of them says anything, as loudly as they can.", of: ["\"There are ten sacks in the store,\" says the reeve. \"I have written down eleven. I don't write things down wrong.\"", "\"She's put me in the book for a sack I never had,\" says the carter. \"In the book! In ink!\""], mends: "\"It was a one,\" says {A}, not loudly. \"I had made a one, and then I had made it again.\" {B} says that anybody might. She has him watch while she crosses it out." },
+  { falls: "\"You moved my hides,\" says {A}. \"They wanted moving,\" says {B}. \"They were mine to move,\" says {A}. There is a silence, and it has a smell.", of: ["\"There's a way of doing it,\" says the skinner, \"and there's her way of doing it.\"", "\"Nine years he's done it the one way,\" says the tanner. \"I moved them a yard. A yard!\""], mends: "\"They took better where you'd put them,\" says {A}, to his boots. \"I know they did,\" says {B}, and moves over to make room for him." },
   { falls: "\"Your pig,\" says {B}, \"has been through my beans.\" \"Which pig?\" says {A}. \"The one with beans in it,\" says {B}, and her voice is quite level, and he goes red to the ear.", of: ["\"She says it was my pig,\" says the old farmer. \"I asked him. He says not.\"", "\"I'm not speaking to him,\" says the widow. \"I've told him so.\""], mends: "{A} has a bag with him, and puts it down by {B}, and looks somewhere else. It is beans. \"He's sorry,\" he says. \"The pig,\" he says." },
   { falls: "\"You let it go out,\" says {B}. \"I never have,\" says {A}. \"I was up,\" says {B}. \"I'm always up. It was out.\" He has gone quite white, and he puts his hat on.", of: ["\"It has never been out,\" says the lamplighter. \"Not here. I should know if it had been out.\"", "\"I only said it was out,\" says the baker. \"I could see it wasn't there. I wish I'd not been looking.\""], mends: "\"There was a moth,\" says {A}. \"A big one. It got in at the pane I've no glass for.\" \"Oh, well,\" says {B}, \"a moth,\" and gives him the end off a loaf." },
-  { falls: "\"I made that for your back,\" says {A}, \"and you've made buckets of it.\" \"It holds water,\" says {B}. \"I know it holds water!\" says {A}. \"I made it!\"", of: ["\"Eleven days, that cloth,\" says the weaver. \"He's put it round a bucket.\"", "\"It was the best thing I had to put round it,\" says the young farmer. \"I thought she'd see that.\""], mends: "{A} drops a piece of cloth in {B}'s lap. It is coarse, and it has a loop at each corner. \"That's for buckets,\" she says. \"Now give me the other one.\"" },
-  { falls: "\"You pulled it when I'd said to rest it,\" says {A}. \"There's five of us or there's none,\" says {B}. \"Then there's none!\" says {A}, and people move their mugs.", of: ["\"I tell people to rest,\" says the bonesetter. \"I don't know why. I might as well tell the plough.\"", "\"He said a week,\" says the ploughwoman. \"You can't say a week to a field.\""], mends: "\"Go on, then,\" says {B}, and turns her back to him, and {A} puts a thumb to her shoulder. Something goes over with a click. \"A week,\" he says. \"Four days,\" says {B}. \"Four days,\" says {A}." },
+  { falls: "\"I made that for your back,\" says {A}, \"and you've made buckets of it.\" \"It holds water,\" says {B}. \"I know it holds water!\" says {A}. \"I made it!\"", of: ["\"Eleven days, that cloth,\" says the weaver. \"He's put it round a bucket.\"", "\"It was the best thing I had to put round it,\" says the young farmer. \"I thought she'd see that.\""], mends: "{A} puts a piece of cloth into {B}'s hands. It is coarse, and it has a loop at each corner. \"That's for buckets,\" she says. \"Now give me the other one.\"" },
+  { falls: "\"You pulled it when I'd said to rest it,\" says {A}. \"There's five of us or there's none,\" says {B}. \"Then there's none!\" says {A}, and you could have heard it from the road.", of: ["\"I tell people to rest,\" says the bonesetter. \"I don't know why. I might as well tell the plough.\"", "\"He said a week,\" says the ploughwoman. \"You can't say a week to a field.\""], mends: "\"Go on, then,\" says {B}, and turns her back to him, and {A} puts a thumb to her shoulder. Something goes over with a click. \"A week,\" he says. \"Four days,\" says {B}. \"Four days,\" says {A}." },
 ];
 /** What has been said today: nobody says the same thing twice in a day. */
 const today = new WeakMap<ZoneDO, { day: number; said: Set<string> }>();
@@ -158,7 +191,7 @@ function saidOn(z: ZoneDO, day: number): Set<string> {
 }
 export const pairKey = (a: string, b: string): string => BANTER[`${a}|${b}`] ? `${a}|${b}` : BANTER[`${b}|${a}`] ? `${b}|${a}` : "";
 /** Something for two of these to say to one another, and which two. Null: nothing just now. */
-export function between(z: ZoneDO, here: Two[], bit: Bit, row: Row | null, day: number): { line: string; two: [Two, Two] } | null {
+export function between(z: ZoneDO, here: Two[], bit: Bit, row: Row | null, day: number, at?: Stood): { line: string; two: [Two, Two] } | null {
   if (here.length < 2) return null;
   const by = (id: string): Two | undefined => here.find((p) => p.id === id);
   // a name after a full stop has its capital; after a question or a shout only if it is not who said it
@@ -176,14 +209,14 @@ export function between(z: ZoneDO, here: Two[], bit: Bit, row: Row | null, day: 
     const [a, b] = pick(pairs.filter(([p, q]) => x.knows & bit(p.id) && !(x.knows & bit(q.id))));
     x.knows |= bit(b.id);
     keep(z, book(z));
-    const [s1, s2] = told(z, x, pick(TOLD[x.k]));
+    const [s1, s2] = told(z, x, pick(TOLD[x.k]), at?.room);
     const back = pick(GOOD.has(x.k) ? SAID_GOOD : SAID_BAD).replace(/\.$/, ",");
     return { line: `"${s1}," ${a.name} tells ${b.name}. "${s2}" "${back}" says ${b.name}.`, two: [a, b] };
   }
-  const own = pairs.flatMap(([a, b]) => (BANTER[`${a.id}|${b.id}`] ?? []).filter((line) => !said.has(line)).map((line) => ({ line, a, b })));
+  const own = pairs.flatMap(([a, b]) => (BANTER[`${a.id}|${b.id}`] ?? []).filter((line) => !said.has(line) && fits(line, at)).map((line) => ({ line, a, b })));
   if (own.length && chance(0.6)) { const o = pick(own); said.add(o.line); return say(o.line, o.a, o.b); }
   if (chance(0.5)) return null; // most of the time they just get on
-  const any = ANYBODY.filter((line) => !said.has(line));
+  const any = ANYBODY.filter((line) => !said.has(line) && fits(line, at));
   if (!any.length) return null;
   const [a, b] = pick(pairs), line = pick(any);
   said.add(line);
@@ -208,23 +241,23 @@ export const GREETS: Record<string, [string, string]> = {
   "the-reeve": ["\"You again,\" the reeve says, and it is not unkind. \"I've stopped writing down which way you came.\"", "\"{N},\" says the reeve. \"There's a page with what you've brought us on it. I don't show people. I'm telling you it's there.\""],
   "the-skinner": ["\"I know those boots,\" says the skinner, before he has looked any higher.", "\"{N},\" says the skinner. He wipes his hand down his apron, looks at it, and thinks better of holding it out. \"Well. You know.\""],
   "the-bonesetter": ["\"You're walking better,\" the bonesetter says. \"Or I've got used to it.\"", "\"Sit down, {N},\" says the bonesetter. \"No, there's nothing wrong with you. I just like to see you sat down.\""],
-  "the-alewife": ["\"There's a bowl been getting to look like yours,\" says the alewife.", "\"{N}!\" says the alewife. \"There's a mug on that shelf with nobody's name on it. I'm only mentioning it.\""],
+  "the-alewife": ["\"There's a bowl been getting to look like yours,\" says the alewife.", "\"{N}!\" says the alewife. \"There's a mug on my shelf with nobody's name on it. I'm only mentioning it.\""],
   "the-old-drover": ["\"Still going up and down it, then,\" says the old drover. \"Good. A road likes that.\"", "\"Here's {N},\" says the old drover, to nobody, as if he were counting you through a gate."],
   "the-wright": ["\"Mind the,\" says the wright, and sees who it is. \"No. You know where it is.\"", "\"{N},\" says the wright. She knocks on your shoulder with two knuckles and listens. \"Sound,\" she says."],
-  "the-old-farmer": ["The old farmer finishes what he is doing and looks up. \"Oh, it's you,\" he says. He had been standing up straighter than that for a stranger.", "\"{N},\" says the old farmer. \"If I'd another pig to name, I'd ask you first. I'd not ask you after.\""],
+  "the-old-farmer": ["The old farmer looks round, and stops standing up so straight. \"Oh, it's you,\" he says.", "\"{N},\" says the old farmer. \"If I'd another pig to name, I'd ask you first. I'd not ask you after.\""],
   "the-weaver": ["The weaver has the edge of your sleeve between finger and thumb. \"You've worn that,\" she says. \"Good.\"", "\"Turn round, {N},\" says the weaver. She measures you across the back with her eye, and does not say what for."],
-  "the-young-farmer": ["\"I thought it was one of them,\" says the young farmer. \"Then I thought, no, I know that walk.\"", "\"{N},\" the young farmer says. He puts down what he is carrying to say it."],
-  "the-widow": ["The widow has not moved to put the wall behind her. It takes you a moment to see it.", "\"{N},\" says the widow. \"If you hear the horn, you needn't come. I'm only saying that you're on the list.\""],
+  "the-young-farmer": ["\"I thought it was one of them,\" says the young farmer. \"Then I thought, no, I know that walk.\"", "\"{N},\" the young farmer says. He stops looking past you to say it."],
+  "the-widow": ["The widow has let you come up on the side she was not watching. It takes you a moment to see it.", "\"{N},\" says the widow. \"If you hear the horn, you needn't come. I'm only saying that you're on the list.\""],
   "the-smith": ["\"Now then,\" says the smith, quite quietly, as if you had been in and out all day.", "\"{N},\" says the smith. \"If there's anything of yours comes loose. You don't have to ask. Well. You have to tell me.\""],
   "the-baker": ["\"You're up,\" says the baker. \"You're always up. I've started doing one over, in case.\"", "\"Here's {N},\" says the baker, and holds the thumb up. \"That's the same as everybody gets. I pressed it harder.\""],
   "the-lamplighter": ["\"I look out for you,\" says the lamplighter. \"I look out for everybody. But I'd got as far as wondering.\"", "\"{N},\" says the lamplighter. \"I did your side of the glass this week.\" He seems to think that there is a side of it that is yours."],
-  "the-boat-keeper": ["\"You came back over, then,\" says the boat-keeper. \"I count. I don't say anything. I count.\"", "\"{N},\" says the boat-keeper. \"Sit in the middle. I'd tell anybody that. I'm telling you twice.\""],
+  "the-boat-keeper": ["\"You came back, then,\" says the boat-keeper. \"I count. I don't say anything. I count.\"", "\"{N},\" says the boat-keeper. \"Sit in the middle. I'd tell anybody that. I'm telling you twice.\""],
   "the-islander": ["\"It's,\" says the islander. \"It's you. There! I had that ready.\"", "\"{N},\" says the islander, all in one go, and looks as if he might say it again."],
   "the-tanner": ["\"You don't stand off,\" says the tanner. \"I'd noticed. Most stand over there.\"", "\"{N},\" says the tanner. \"They gave me a key. I dare say they'll be giving you one. You want to have something ready to say.\""],
   "the-carter": ["\"There's a face!\" says the carter. \"I've passed you more than I've passed the milestone.\"", "\"{N}!\" says the carter. \"I don't carry people. I'd think about it.\""],
-  "the-goat-wife": ["\"You've still got the coat, then,\" says the goat-wife.", "\"{N},\" says the goat-wife. She cuts a sliver off something, looks at it, and eats it. \"That was nearly yours,\" she says."],
+  "the-goat-wife": ["\"You've still got the coat, then,\" says the goat-wife.", "\"{N},\" says the goat-wife. She finds a sliver of cheese in her apron, looks at it, and eats it. \"That was nearly yours,\" she says."],
   "the-goatherd": ["The goatherd lifts a hand. It is some time before he puts it down.", "\"{N},\" says the goatherd. He thinks. \"She'd have a goat called that,\" he says."],
   "the-ploughwoman": ["\"You've some of our field on your boots,\" says the ploughwoman. \"Keep it. There's more.\"", "\"{N}!\" says the ploughwoman. \"You'd go second from the right. I've thought about it.\""],
 };
 /** What one of them says on meeting a nomad they know, once in one of the world's days. */
-export const greets = (id: string, nomad: string, friend: boolean): string | undefined => GREETS[id]?.[friend ? 1 : 0].replace(/\{N\}/g, () => nomad);
+export const greets = (id: string, nomad: string, friend: boolean, here?: Stood): string | undefined => fits(GREETS[id]?.[friend ? 1 : 0] ?? "", here)?.replace(/\{N\}/g, () => nomad);

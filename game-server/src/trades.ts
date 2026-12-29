@@ -121,7 +121,7 @@ async function sell(z: ZoneDO, s: Session, word: string, now: number): Promise<s
     job: { id, by: SKINNER, kind: "gather", region: "north", target: item.itemId, n: 1, pay: "goods", diff: 1 }, at: now, by: s.pubkey,
     settling: {
       to: s.pubkey, bare: true, done: [], take: [{ rowId: item.rowId, serial: item.serial }],
-      said: `The skinner takes ${name} to the light, looks at the back of it, and hangs it on the wire.`,
+      said: `The skinner takes ${name} to the light, looks at the back of it, and ${s.roomId === "the-skin-yard" || (fair && s.roomId === "the-town-green") ? "hangs it on the wire" : "puts it by to go on his wire"}.`,
       pay: skinPay(z.world!.itemTemplates.get(item.itemId)?.barter ?? 0).map(([itemId, n], i) => ({ itemId, n, verb: i ? "He adds" : "He pays you" })),
     },
   });

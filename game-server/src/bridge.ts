@@ -210,7 +210,7 @@ export function wants(z: ZoneDO): string {
   if (s.stage >= WHOLE) return more || piers ? `The bridge is up. The wright lays wood by against the day the river takes the top off it${more ? `: ${more} more. ('give wood for the bridge', 'give iron for the bridge'. It pays nothing.)` : ", and has all of that she wants."}${piers}` : "The bridge is up, and the wright has all she wants laid by.";
   const c = STAGES[s.stage];
   const now = ready(s) ? `She has all she needs for ${c.name}.` : `Next is ${c.name}: ${stackWords(c.wood, c.iron)}, and she has ${stackWords(Math.min(s.wood, c.wood), Math.min(s.iron, c.iron)) || "none of it"}.`;
-  return `The wright wants timber and iron for the bridge. ${now}${more ? ` To finish it, ${more} more.` : " There is enough here to finish it."} ('give wood for the bridge', 'give iron for the bridge'. It pays nothing: the bridge is for everyone.)${piers}`;
+  return `The wright wants timber and iron for the bridge. ${now}${more ? ` To finish it, ${more} more.` : " She has enough by to finish it."} ('give wood for the bridge', 'give iron for the bridge'. It pays nothing: the bridge is for everyone.)${piers}`;
 }
 export const takes = (z: ZoneDO, word: string): "wood" | "iron" | null => {
   const name = (id: string) => z.world!.itemTemplates.get(id)?.name ?? id;
@@ -560,7 +560,7 @@ export function tick(z: ZoneDO, now: number): void {
 export function says(z: ZoneDO, now = Date.now()): string {
   const s = state(z);
   if (s.out) return `"Keep them off me and I'll have it up," says the wright. "That's all I need from anybody."`;
-  if ((s.rain ?? 0) >= HIGH_MS && risk(s, now) && !s.braced && !s.hit) return `"Listen to that river," says the wright. "Ten bundles, wedged in at the piers. It has to be while it's up. After's no use."`;
+  if ((s.rain ?? 0) >= HIGH_MS && risk(s, now) && !s.braced && !s.hit) return `"Have you looked at that river?" says the wright. "Ten bundles, wedged in at the piers. It has to be while it's up. After's no use."`;
   if (!passable(z) && levelsUp(z, WATH, now)) return `"The levels are under, and that's the road cut in two till they drain," says the wright. "People ask me what a bridge is for."`;
   if (s.stage >= WHOLE) return `"It's up," the wright says. "It's never up for good. People think you build a bridge once."`;
   if (s.fell && s.stage === BEAMS && !ready(s)) return `"It left me the beams," says the wright. "It left me the beams last time as well. I'll want wood."`;

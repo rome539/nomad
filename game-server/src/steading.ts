@@ -288,7 +288,7 @@ export function news(z: ZoneDO, by: string): string | null {
   if (!s) return null;
   const step = stepOf(z, by), who = unthank.nameOf(by);
   if (step === BURNT) return `"There's men asleep in ${s.lairName}," says ${who}. "In our blankets. In the middle of the day. If somebody had them out of there, I'd be back down that lane before they'd hit the ditch."`;
-  if (step === BARE) return `"I can feed whoever's here," says ${who}. "I can't feed whoever comes. You'll have to take less for it, and I'm sorry."`;
+  if (step === BARE) return `"I can feed my own," says ${who}. "I can't feed whoever comes. You'll have to take less for it, and I'm sorry."`;
   return step === WELL ? `"There's enough," says ${who}, and seems to listen to the word. "I keep going round and looking at it. There's enough."` : null;
 }
 /** The reeve, of whichever is worst off. */

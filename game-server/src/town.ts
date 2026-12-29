@@ -394,10 +394,10 @@ export function wants(z: ZoneDO): string {
 /** One of them, when there is something to say of the town. */
 export function news(z: ZoneDO, id: string): string | null {
   const step = stepOf(z), food = heap(daysOf(z, "food")), wood = heap(daysOf(z, "wood")), who = last(z);
-  if (id === "the-alewife") return food === 0 ? "\"There's the pot,\" says the alewife. \"That's what there is. I've put more water in it than I'd like my mother to know. If you've anything on you that a person could eat, I'll take it.\""
-    : food === 1 ? "\"I've two days on those shelves,\" says the alewife. \"I keep moving it about. I'd be glad of anything. I'm not proud.\""
+  if (id === "the-alewife") return food === 0 ? "\"There's the one pot,\" says the alewife, \"and that's what there is. I've put more water in it than I'd like my mother to know. If you've anything on you that a person could eat, I'll take it.\""
+    : food === 1 ? "\"I've two days on my shelves,\" says the alewife. \"I keep moving it about. I'd be glad of anything. I'm not proud.\""
     : who ? `"${who}'s fed people here that never saw ${who}'s face," says the alewife. "I tell them the name."` : null;
-  if (id === "the-wright") return wood === 0 ? "\"They've started on the fences,\" says the wright. \"I've had a man in here looking at my bench. The town wants wood, never mind the bridge.\"" : null;
+  if (id === "the-wright") return wood === 0 ? "\"They've started on the fences,\" says the wright. \"I've had a man in the shop looking at my bench. The town wants wood, never mind the bridge.\"" : null;
   if (id === "the-reeve") {
     const c = z.country.places[ID]?.n, near = denned(z), beast = near && z.world!.mobTemplates.get(near.templateId)?.name;
     if (step === SHUT) return "\"Half of them went back down the road,\" says the reeve. \"I've kept the pages. Wood, and something to eat, and a quiet week. I don't think it's a great deal to ask for.\"";
@@ -406,6 +406,6 @@ export function news(z: ZoneDO, id: string): string | null {
     if (c?.hit !== undefined && z.country.ran - c.hit < WEEK_MS) return "\"They had what they came for, that time,\" the reeve says of the reivers. \"If they do it again this week, there's people here won't stop to see the third.\"";
     return (c?.held ?? 0) > 0 && step < FULL ? "\"There's been somebody asking on the road if we've room,\" says the reeve. \"I said, give us a few days. Keep it like this and I'll say yes.\"" : null;
   }
-  return step === SHUT && SHUTS.has(id) ? `"There's nothing doing," says ${unthank.nameOf(id)}. "There's nobody to do it for. Ask at the alehouse, if you've something to eat, or the wright, if you've wood."` : null;
+  return step === SHUT && SHUTS.has(id) ? `"There's nothing doing," says ${unthank.nameOf(id)}. "There's nobody to do it for. Ask the alewife, if you've something to eat, or the wright, if you've wood."` : null;
 }
 export const nothingDoing = (id: string): string => `${cap(unthank.nameOf(id))} shakes ${id === "the-reeve" || id === BAKER || id === TANNER ? "her" : "his"} head. There is no work here just now, and nothing to pay for it with.`;

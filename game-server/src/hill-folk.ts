@@ -20,9 +20,9 @@ export const HILL_FOLK: Person[] = [
     look: "A short, solid woman with forearms like a smith's and a very clean apron. She smells of smoke and sour milk. There is a small knife hung at her waist, and she looks at your hands before she looks at the rest of you.",
     says: [
       "\"Shut that,\" says the goat-wife. You look round. There is nothing to shut. \"Whatever it was you came through,\" she says.",
-      "\"They'll have your coat,\" the goat-wife says. \"They won't eat it. They'll just have it.\"",
-      "\"Eleven weeks,\" says the goat-wife of the cheese. \"You turn it every day. Miss a day and it knows, and it sulks on that side for ever.\"",
-      "\"He has names for them,\" the goat-wife says. \"I've names for them as well. They're not the same names.\"",
+      "\"The goats'll have your coat,\" the goat-wife says. \"They won't eat it. They'll just have it.\"",
+      "\"Eleven weeks, a cheese,\" says the goat-wife. \"You turn it every day. Miss a day and it knows, and it sulks on that side for ever.\"",
+      "\"He has names for the goats,\" the goat-wife says. \"I've names for them as well. They're not the same names.\"",
     ],
   },
   {
@@ -38,8 +38,8 @@ export const HILL_FOLK: Person[] = [
     says: [
       "The goatherd opens his mouth, thinks about it, and shuts it again. \"Yes,\" he says.",
       "\"You don't go by the tarns with your boots done up in a bow,\" says the goatherd. \"I do mine in wire.\"",
-      "\"They won't go up to the stones,\" the goatherd says. \"I've one that ate a gate. She won't go up to the stones.\"",
-      "\"That's Alderman,\" the goatherd says, of a pair of horns on a post. \"He was a good leader. We'd call him in, and he'd think it was his idea.\"",
+      "\"The goats won't go up to the stones,\" the goatherd says. \"I've one that ate a gate. She won't go up to the stones.\"",
+      "\"The newest horns on the post are Alderman's,\" the goatherd says. \"He was a good leader. We'd call him in, and he'd think it was his idea.\"",
     ],
   },
   {
@@ -57,7 +57,7 @@ export const HILL_FOLK: Person[] = [
     says: [
       "\"Third from the left,\" the ploughwoman says. \"That's my place. You don't change. You'd go round in a circle.\"",
       "\"There were seven oxen,\" says the ploughwoman. \"There's five of us. We go a bit slower and we eat a bit less, and one of us can sing.\"",
-      "\"We keep their grass up,\" the ploughwoman says. \"Somebody might come up the road one day with an ox.\"",
+      "\"We keep the oxen's grass up,\" the ploughwoman says. \"Somebody might come up the road one day with an ox.\"",
       "\"That's not muck,\" the ploughwoman says. \"That's next year.\"",
     ],
   },

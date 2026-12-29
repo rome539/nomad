@@ -24,6 +24,7 @@ import * as tollmen from "./tollmen";
 import * as events from "./events";
 import * as drover from "./drover";
 import * as acts from "./town-acts";
+import { fits } from "./town-talk";
 
 export const SMOKE_MS = 4 * 60_000;
 const SHARE_MS = 2 * 60_000, SHARE_ODDS = 0.02, LATER_MS = 8 * 60_000; // a beat, once they are stood together, and not on top of the last
@@ -42,16 +43,16 @@ export const TAKES: Record<string, { how: "lights" | "keeps" | "no"; line: strin
   "the-bonesetter": { how: "keeps", line: "\"Those,\" says the bonesetter, \"are half of what I listen to through people's backs.\" He goes on about it for some time. Then he takes it, and puts it in his top pocket. \"You wouldn't have another?\" he says.", name: "\"{N},\" says the bonesetter. \"How is the chest?\" He pats his own top pocket while he says it." },
   "the-tanner": { how: "keeps", line: "The tanner tucks it behind her ear, where it goes slowly brown. \"Not over the pits,\" she says. \"After.\"", name: "\"{N},\" says the tanner. \"I had that one of yours on the step, after. I had it slowly.\"" },
   "the-goatherd": { how: "keeps", line: "The goatherd puts it away inside his coat, a long way in. \"For the winter,\" he says.", name: "The goatherd has seen you a long way off. \"{N},\" he says. \"I've still got it.\"" },
-  "the-ploughwoman": { how: "keeps", line: "\"I'll have that when the field's done,\" says the ploughwoman, and puts it behind her ear. She looks at the field. \"I'll have that in the spring,\" she says.", name: "\"{N}!\" says the ploughwoman. \"I've three of them put by. I'm going to have them all at once.\"" },
+  "the-ploughwoman": { how: "keeps", line: "\"I'll have that when the field's done,\" says the ploughwoman, and puts it behind her ear. She thinks about the field. \"I'll have that in the spring,\" she says.", name: "\"{N}!\" says the ploughwoman. \"I've three of them put by. I'm going to have them all at once.\"" },
   "the-boat-keeper": { how: "keeps", line: "The boat-keeper drops it in a tin with a cork seal, on top of some hooks. \"It'll keep,\" she says. \"Things do, in there.\"", name: "\"{N},\" says the boat-keeper. \"Your tin's getting full.\" She seems to think that it is yours." },
   "the-young-farmer": { how: "no", line: "The young farmer steps back from it, and then is ashamed of himself. \"It's only the end of it,\" he says. \"The lit end. You go on.\"" },
   "the-reeve": { how: "no", line: "\"I gave it up,\" says the reeve. She looks at it for a while longer than that takes to say. \"Put it away, please.\"" },
   "the-alewife": { how: "no", line: "\"Not over my pot,\" says the alewife. \"There's enough goes in it.\"" },
-  "the-wright": { how: "no", line: "The wright looks at it, and at the shavings, and at you. \"No,\" she says. \"Think.\"" },
+  "the-wright": { how: "no", line: "The wright looks at it, and at the shavings all down her front, and at you. \"No,\" she says. \"Think.\"" },
   "the-baker": { how: "no", line: "\"I'm up to here in smoke,\" says the baker, and shows you where, with a white hand. \"You have it. You enjoy it for me.\"" },
   "the-lamplighter": { how: "no", line: "\"I put flames where they are wanted,\" says the lamplighter, \"and that isn't one of the places.\" But he does look to see how it is made." },
   "the-old-farmer": { how: "no", line: "\"Twist, I'd have had,\" says the old farmer. \"I don't know what that is. It's got paper on it.\"" },
-  "the-weaver": { how: "no", line: "\"It gets in the cloth,\" says the weaver. She has already moved the cloth." },
+  "the-weaver": { how: "no", line: "\"It gets in the cloth,\" says the weaver. She has already moved her sleeve." },
   "the-widow": { how: "no", line: "\"He had one of those,\" says the widow. \"Every night, at the gate.\" She shakes her head, and closes your hand over it." },
   "the-islander": { how: "no", line: "The islander takes it, and smells it, and says, \"Oh,\" and gives it back quite quickly. \"I should want another one,\" he says. \"And there isn't, out here. There isn't another one.\"" },
   "the-goat-wife": { how: "no", line: "\"The goats would have it off me,\" says the goat-wife. \"They'd have it lit.\"" },
@@ -99,7 +100,7 @@ function gave(z: ZoneDO, pk: string, id: string): void {
 /** A word for somebody who has given this one a few. */
 export function greets(z: ZoneDO, s: Session, id: string): string | undefined {
   const b = book(z)[short(s.pubkey)];
-  return b && (b.n[id] ?? 0) >= FEW && ran(z) - b.at < REMEMBERS_MS ? TAKES[id]?.name?.replace("{N}", () => s.name) : undefined;
+  return b && (b.n[id] ?? 0) >= FEW && ran(z) - b.at < REMEMBERS_MS ? fits(TAKES[id]?.name ?? "", unthank.stood(z, s.roomId, Date.now()))?.replace("{N}", () => s.name) || undefined : undefined;
 }
 
 // ---- of the moment ---------------------------------------------------------------------------------------
@@ -235,7 +236,7 @@ async function hands(z: ZoneDO, s: Session, id: string, now: number): Promise<bo
     z.send(s, st.lit.has(id) ? `${name} has one going already. He puts yours behind his ear.` : WET.replace("{P}", name));
   } else if (!first && !smoker) {
     z.send(s, t.how === "keeps" ? `${name} puts it with the other one.` : `${name} shakes a head at it, as before.`);
-  } else z.send(s, first ? t.line : ANOTHER[id]!, "lore sfx-mutter");
+  } else z.send(s, first ? fits(t.line, unthank.stood(z, s.roomId, now))! : ANOTHER[id]!, "lore sfx-mutter");
   unthank.speak(z, id, s, now);
   acts.broken(z, s.roomId, now);
   if (t.how === "no") return true;

@@ -902,7 +902,41 @@ try {
       assert.match(said, /2 split wood for the pile\. The bronze is beaten too thin to save\./); assert.doesNotMatch(said, /iron/);
       assert.deepEqual(db.prepare("SELECT item_id, COUNT(*) n FROM player_items WHERE id <> 't1' GROUP BY item_id").all().map((r) => [r.item_id, r.n]), [['split-wood', 2]]);
       assert.match(await run(gate.cmdSalvage, 'tenor bell'), /can make nothing of the Tenor Bell — it was cast in one piece, in bell bronze/); assert.ok(!gone('t1'), 'and it is still yours');
-      assert.match(readFileSync(join(root, 'src', 'gate.ts'), 'utf8'), /salv: gear && viceTakes\(z, c\),/, 'the window goes by the same rule');
+      assert.match(readFileSync(join(root, 'src', 'gate.ts'), 'utf8'), /salv: \(gear \|\| c\.itemId === IRON_ID\) && viceTakes\(z, c\),/, 'the window goes by the same rule');
+    }
+    // A BAR OF IRON GOES BACK TO THE SCRAP IT WAS (2026-12-28): the same five, in the pack, the box or the vault
+    {
+      const count = () => Object.fromEntries(db.prepare('SELECT item_id || container k, COUNT(*) n FROM player_items WHERE pubkey = ? GROUP BY k').all(me.pubkey).map((r) => [r.k, r.n])), salvage = (a) => run(gate.cmdSalvage, a);
+      await wipe(); put('i1', 'iron'); await load(); assert.ok(gate.viceTakes(z, me.items[0])); assert.match(gate.salvageList(z, me), /\n {2}a bar of forge iron$/);
+      assert.match(await salvage('iron'), /^You clamp the bar in the vice and cut it down cold\. 5 scrap iron\.$/); assert.deepEqual(count(), { 'scrap-iron': 5 }); assert.equal(me.items.length, 5);
+      assert.doesNotMatch(await salvage('iron'), /clamp/, 'and there is none left'); assert.deepEqual(count(), { 'scrap-iron': 5 }, 'scrap is not a bar');
+      await run(gate.cmdSmelt, ''); assert.deepEqual(count(), { iron: 1 }, 'there and back, and nobody is the richer');
+      // more than one: the pack's first, then the box and the vault, and the scrap goes back where its bar was
+      await wipe(); put('i1', 'iron'); put('b1', 'iron', { in: 'lockbox' }); for (let n = 0; n < 4; n++) put('v' + n, 'iron', { in: 'vault' }); await load();
+      assert.match(await salvage('3 iron'), /3 bars, 15 scrap iron\. 2 came out of the lockbox and the vault, and the scrap goes back there\./); assert.deepEqual(count(), { ironvault: 3, 'scrap-iron': 5, 'scrap-ironlockbox': 5, 'scrap-ironvault': 5 });
+      assert.match(await salvage('all iron'), /You carry no iron\. Say how many/); assert.equal(count().ironvault, 3, 'all is never the whole vault'); assert.match(await salvage('iron 9'), /3 bars, 15 scrap iron\..*That is all the iron you have\./); assert.equal(count().ironvault, undefined);
+      await wipe(); for (let n = 0; n < 3; n++) put('i' + n, 'iron'); await load(); assert.match(await salvage('all bars of iron'), /3 bars, 15 scrap iron\./); assert.deepEqual(count(), { 'scrap-iron': 15 });
+      // the button, one at a time, wherever it lies; and what is on the keeper's counter stays there
+      for (const from of ['', 'lockbox', 'vault']) { await wipe(); put('i1', 'iron', { in: from }); put('i2', 'iron', { in: from }); await load(); assert.match(await gate.benchSalvage(z, me, 'i1'), /cut it down cold/); assert.deepEqual(count(), { ['iron' + from]: 1, ['scrap-iron' + from]: 5 }); assert.doesNotMatch(await gate.benchSalvage(z, me, 'i1') ?? '', /cold/); }
+      const was = me.buying; me.buying = { escrow: [{ row: 'i2' }] }; assert.match(await gate.benchSalvage(z, me, 'i2'), /on the keeper's counter/); assert.doesNotMatch(await salvage('iron'), /cold/); assert.ok(!gone('i2')); me.buying = was;
+      // asked for more than there is; and "bar" with a pinch bar beside it is asked about, though three of them can only be iron
+      await wipe(); for (let n = 0; n < 3; n++) put('i' + n, 'iron'); await load(); const fifty = await salvage('50 iron'); assert.match(fifty, /3 bars, 15 scrap iron\. That is all the iron you have\./); assert.doesNotMatch(fifty, /go at once/);
+      await wipe(); for (let n = 0; n < 23; n++) put('v' + n, 'iron', { in: 'vault' }); await load(); assert.match(await salvage('30 iron'), /20 bars, 100 scrap iron\..*That is as many as go at once\./); assert.deepEqual(count(), { ironvault: 3, 'scrap-ironvault': 100 });
+      await wipe(); for (let n = 0; n < 3; n++) put('i' + n, 'iron'); put('p1', 'pinch-bar'); await load(); assert.doesNotMatch(await salvage('bar'), /cold|crank/); assert.deepEqual(count(), { iron: 3, 'pinch-bar': 1 }); me.lookPick = undefined;
+      assert.match(await salvage('2 bars'), /2 bars, 10 scrap iron/); assert.deepEqual(count(), { iron: 1, 'pinch-bar': 1, 'scrap-iron': 10 });
+      // the lot in one write; lost before it is done it is all still there, and lost after it is done it is done
+      { const normal = env.DB.batch; let writes = 0;
+        try {
+          await wipe(); for (let n = 0; n < 2; n++) { put('i' + n, 'iron'); put('b' + n, 'iron', { in: 'lockbox' }); put('v' + n, 'iron', { in: 'vault' }); } await load();
+          env.DB.batch = async () => { throw new Error('cut'); }; await assert.rejects(() => salvage('6 iron'), /cut/); assert.deepEqual(count(), { iron: 2, ironlockbox: 2, ironvault: 2 }); assert.equal(me.items.length, 2, 'back in the pack');
+          env.DB.batch = async (l) => { writes++; await normal(l); throw new Error('cut'); }; assert.match(await salvage('6 iron'), /6 bars, 30 scrap iron/); assert.equal(writes, 1); assert.deepEqual(count(), { 'scrap-iron': 10, 'scrap-ironlockbox': 10, 'scrap-ironvault': 10 }); assert.equal(me.items.filter((c) => c.itemId === 'scrap-iron').length, 10);
+          // two of the same words on the heels of each other: every bar once
+          env.DB.batch = normal; await wipe(); for (let n = 0; n < 4; n++) put('i' + n, 'iron'); await load(); await Promise.all([gate.cmdSalvage(z, me, '4 iron'), gate.cmdSalvage(z, me, '4 iron')]); assert.deepEqual(count(), { 'scrap-iron': 20 }); assert.equal(me.items.length, 20);
+        } finally { env.DB.batch = normal; } }
+      // no room for all of it: the rest is on the vault shelf
+      await wipe(); for (let n = 0; n < 20; n++) put('fill' + n, 'warden-plate'); put('i1', 'iron'); await load(); assert.match(await salvage('iron'), /goes on the vault shelf/); assert.equal((count()['scrap-iron'] ?? 0) + (count()['scrap-ironvault'] ?? 0), 5);
+      assert.deepEqual(['iron', '3 iron', 'iron 3', 'all iron', 'a bar of iron', 'bars', 'iron cap', 'scrap iron', '3', 'pinch bar'].map(gate.barsMeant), [1, 3, 3, 'all', 1, 1, null, null, null, null]);
+      const page = readFileSync(join(root, 'src', 'public.ts'), 'utf8'); assert.equal(page.match(/it\.salv && !it\.slot.*armBtn\("scrap", "salvage", "scrap", true\);/g)?.length, 2, 'a scrap button on a bar, in the pack and in the keeping, one a press');
     }
     // THE TOWN'S DOGS AND CATS GO WHERE THEY CHOOSE (2026-12-28), on the real map: each place there, in
     // the open, reached on foot by the lanes, and mostly kept to once it is reached

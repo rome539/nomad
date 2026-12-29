@@ -15,7 +15,7 @@ import type { Region } from "./world";
 import { playerFoodHeal } from "./world";
 import { provokeGrudges } from "./ai";
 import { loadContainer } from "./containers";
-import { handful, heldRows, loadHeld, many, stackRows, unlaid } from "./stacks";
+import { handful, heldRows, kindRows, loadHeld, many, stackRows, unlaid } from "./stacks";
 import { moveItems, settleItems, type Delivery, type Place, type Move } from "./gate-ledger";
 import { nowSec } from "./util";
 import { type ForgeRecipe, type CarriedItem, type ItemTemplate, parseTraits, insertLoot, voidMint, removeItemRow, setEquipped, setItemCondition, setContainer, withdrawContainer, mintClaim, setMintEvent, setItemLoreId, deedsCreate, deedsOwner, hasTrait, mapInkCount, journalLoad } from "./world";
@@ -1469,6 +1469,11 @@ type SalvageOutput = { item: CarriedItem; to: "" | "lockbox" | "vault" };
 // copy, owner, seal and location. A retry after commit therefore does nothing.
 async function exchangeSalvage(db: D1Database, pk: string, source: CarriedItem,
     from: SalvageOutput["to"], outputs: SalvageOutput[]): Promise<boolean> {
+  const batch = salvageWrites(db, pk, source, from, outputs), result = await db.batch(batch);
+  return result[result.length - 1].results.length === 1;
+}
+/** The writes for one piece, the last of which says by what it returns whether it was still there. */
+function salvageWrites(db: D1Database, pk: string, source: CarriedItem, from: SalvageOutput["to"], outputs: SalvageOutput[]): D1PreparedStatement[] {
   const match = "id = ? AND pubkey = ? AND item_id = ? AND container = ? AND signed_serial IS ?";
   const args = [source.rowId, pk, source.itemId, from, source.serial];
   const exists = "EXISTS (SELECT 1 FROM player_items WHERE " + match + ")";
@@ -1479,21 +1484,88 @@ async function exchangeSalvage(db: D1Database, pk: string, source: CarriedItem,
   if (source.serial !== null) batch.push(db.prepare("UPDATE mints SET voided_at = ? WHERE serial = ? AND " + exists)
     .bind(Math.floor(now / 1000), source.serial, ...args));
   batch.push(db.prepare("DELETE FROM player_items WHERE " + match + " RETURNING id").bind(...args));
-  const result = await db.batch(batch);
-  return result[result.length - 1].results.length === 1;
+  return batch;
+}
+
+// A BAR GOES BACK TO SCRAP (rome, 2026-12-28): the vice cuts a bar of iron down to the
+// same scrap that went into it, so going back and forth gains nobody anything.
+const viceGives = (itemId: string, rarity: string): Stuff[] => itemId === IRON_ID ? [{ id: SCRAP_ID, n: SMELT_SCRAP_PER_IRON }] : salvageYield(itemId, rarity);
+const spokenFor = (session: Session, c: CarriedItem): boolean => !!session.buying?.escrow.some((e) => e.row === c.rowId);
+const BARS_AT_ONCE = 20; // as many as the window moves in a press
+/** `salvage iron`, `salvage 3 iron`, `salvage all bars`: how many bars were meant, or null if it was not bars. */
+export function barsMeant(arg: string): number | "all" | null {
+  const m = /^(?:(\d{1,3}|all|every|the|my|an?|one)(?: of)?(?: the| my)? )?(?:(?:forge )?irons?|(?:forge )?(?:iron )?bars?|bars? of (?:forge )?iron)(?: (\d{1,3}|all))?$/.exec(arg.trim().toLowerCase());
+  if (!m) return null;
+  const n = m[2] ?? m[1] ?? "1";
+  return /^(all|every)$/.test(n) ? "all" : /^\d+$/.test(n) ? Number(n) : 1;
+}
+/** Bars into the vice: the pack's first, then out of the box and the vault, each one's scrap going back where it
+ *  came from. "All" is all you carry: nobody means the whole vault by it. Null: there is no bar to be had. */
+async function breakBars(z: ZoneDO, session: Session, want: number | "all"): Promise<Broken | null> {
+  if (want === 0) return { line: "None, then." };
+  const mine = session.items.filter((c) => c.itemId === IRON_ID && !spokenFor(session, c));
+  const n = Math.min(BARS_AT_ONCE, want === "all" ? mine.length : want);
+  const bars: { item: CarriedItem; from: "" | "lockbox" | "vault" }[] = mine.slice(0, n).map((item) => ({ item, from: "" }));
+  const laid = session.buying?.escrow.map((e) => e.row) ?? [];
+  for (const from of ["lockbox", "vault"] as const) if (bars.length < Math.max(1, n))
+    bars.push(...(await kindRows(z, session.pubkey, from, IRON_ID, Math.max(1, n) - bars.length, laid)).map((item) => ({ item, from })));
+  if (!bars.length) return null;
+  if (want === "all" && !mine.length) return { line: "You carry no iron. Say how many ('salvage 3 iron') and it comes out of your lockbox or vault." };
+  const short = (want === "all" ? mine.length : want) > bars.length ? bars.length === BARS_AT_ONCE ? " That is as many as go at once." : " That is all the iron you have." : "";
+  if (bars.length === 1) {
+    const b = bars[0]!, out = await (b.from ? boxedInVice(z, session, b.item, b.from) : inVice(z, session, b.item));
+    return out.done ? { ...out, line: out.line + short } : out;
+  }
+  // All of them in one write. What the pack gives leaves it before anything is waited on, as in inVice.
+  const box = bars.some((b) => b.from === "lockbox") ? (await loadHeld(z, session.pubkey, ["lockbox"]))[0] : [];
+  const going = bars.filter((b) => !spokenFor(session, b.item) && (b.from || session.items.includes(b.item))), ids = new Set(going.map((b) => b.item.rowId));
+  session.items = session.items.filter((c) => !ids.has(c.rowId));
+  const pack = { ...session, items: session.items.slice() }, boxNow = box.filter((c) => !ids.has(c.rowId));
+  const plan = going.map((b) => ({ ...b, outputs: Array.from({ length: SMELT_SCRAP_PER_IRON }, (): SalvageOutput => {
+    const item = { rowId: uuid(), itemId: SCRAP_ID, serial: null, equipped: false, condition: 100 };
+    const to = b.from === "" ? z.packRoom(pack, SCRAP_ID) ? "" : "vault" : b.from === "lockbox" && !z.hasRoom(boxNow, SCRAP_ID, LOCKBOX_CAP, "lockbox") ? "vault" : b.from;
+    if (to === "") pack.items.push(item); else if (to === "lockbox") boxNow.push(item);
+    return { item, to };
+  }) }));
+  let done = plan;
+  if (plan.length) {
+    const writes = plan.map((b) => salvageWrites(z.env.DB, session.pubkey, b.item, b.from, b.outputs));
+    try {
+      const result = await z.env.DB.batch<{ id: string }>(writes.flat());
+      let last = -1;
+      done = plan.filter((_, i) => result[last += writes[i]!.length]!.results.length === 1);
+    } catch (error) { // the answer may be lost and the work done: what is in the ledger now is what happened
+      const { results } = await z.env.DB.prepare("SELECT id FROM player_items WHERE pubkey = ? AND id IN (SELECT value FROM json_each(?))")
+        .bind(session.pubkey, JSON.stringify(plan.flatMap((b) => [b.item.rowId, b.outputs[0]!.item.rowId]))).all<{ id: string }>();
+      const there = new Set(results.map((r) => r.id));
+      for (const b of plan) if (!b.from && there.has(b.item.rowId)) session.items.push(b.item);
+      done = plan.filter((b) => there.has(b.outputs[0]!.item.rowId));
+      if (!done.length) throw error;
+    }
+  }
+  if (!done.length) return { line: "The iron has already gone." };
+  for (const b of done) for (const o of b.outputs) if (!o.to) session.items.push(o.item);
+  const cut = done.length, kept = done.filter((b) => b.from).length, boxes = new Set(done.map((b) => b.from).filter(Boolean)), shelved = done.some((b) => b.outputs.some((o) => o.to !== b.from));
+  const from = [...boxes].map((b) => `the ${b}`).join(" and ");
+  return { done: true, line: `You clamp the bars in the vice one after another and cut them down cold: ${cut} bar${cut === 1 ? "" : "s"}, ${priceWords([{ id: SCRAP_ID, n: cut * SMELT_SCRAP_PER_IRON }])}.`
+    + (kept ? ` ${kept === cut ? "They" : kept} came out of ${from}, and the scrap goes back there.` : "")
+    + (shelved ? " What there was no room for goes on the vault shelf." : "") + short };
 }
 
 // Break a piece of gear down in the bench vice. Shared by the typed command
 // and the bench modal; returns the line to show either way.
-export async function salvageCore(z: ZoneDO, session: Session, carried: CarriedItem): Promise<string> {
+interface Broken { line: string; done?: boolean; shelved?: boolean }
+export const salvageCore = async (z: ZoneDO, session: Session, carried: CarriedItem): Promise<string> => (await inVice(z, session, carried)).line;
+async function inVice(z: ZoneDO, session: Session, carried: CarriedItem): Promise<Broken> {
   const tmpl = z.world!.itemTemplates.get(carried.itemId)!;
-  if (tmpl.id === "loose-rock" || tmpl.id === "hammerstone") return "It's a rock.";
+  if (spokenFor(session, carried)) return { line: `${cap(tmpl.name)} is on the keeper's counter.` };
+  if (tmpl.id === "loose-rock" || tmpl.id === "hammerstone") return { line: "It's a rock." };
   // The renewable rusted pick gives no scrap — the vice would be a bottomless
   // iron faucet otherwise (take → salvage → wait → repeat). More rust than metal.
-  if (NO_SALVAGE.has(tmpl.id)) return `The vice can make nothing of ${tmpl.name} — ${NO_SALVAGE.get(tmpl.id)}.`;
-  if (tmpl.slot === "") return `There's no salvage in ${tmpl.name}.`;
-  const outs = salvageYield(tmpl.id, tmpl.rarity);
-  if (!outs.length) return `There is nothing in ${tmpl.name} for the vice to pull apart. It's stone.`;
+  if (NO_SALVAGE.has(tmpl.id)) return { line: `The vice can make nothing of ${tmpl.name} — ${NO_SALVAGE.get(tmpl.id)}.` };
+  if (tmpl.slot === "" && tmpl.id !== IRON_ID) return { line: `There's no salvage in ${tmpl.name}.` };
+  const outs = viceGives(tmpl.id, tmpl.rarity);
+  if (!outs.length) return { line: `There is nothing in ${tmpl.name} for the vice to pull apart. It's stone.` };
   // The vice cracks the seal itself now (rome: sealed gear gets every option an
   // unsealed piece has). The mint is voided honestly as the steel goes in — the
   // same release as a drop or a trade, just on the way to scrap.
@@ -1502,7 +1574,7 @@ export async function salvageCore(z: ZoneDO, session: Session, carried: CarriedI
   // order awaited the mint/equip writes before the splice, so a double frame
   // could splice(-1,1) an unrelated pack item and both frames grant scrap.
   const idx = session.items.indexOf(carried);
-  if (idx === -1) return "That's already gone from your pack.";
+  if (idx === -1) return { line: "That's already gone from your pack." };
   session.items.splice(idx, 1);
   const outputs: SalvageOutput[] = [];
   const projected = { ...session, items: session.items.slice() };
@@ -1515,7 +1587,7 @@ export async function salvageCore(z: ZoneDO, session: Session, carried: CarriedI
       if (to) shelved = true;
       else projected.items.push(item);
     }
-    if (!await exchangeSalvage(z.env.DB, session.pubkey, carried, "", outputs)) return "That's already gone from your pack.";
+    if (!await exchangeSalvage(z.env.DB, session.pubkey, carried, "", outputs)) return { line: "That's already gone from your pack." };
   } catch (error) {
     // A lost reply can follow a successful commit. Never restore a spent
     // item unless the database still has it in this pack.
@@ -1530,7 +1602,9 @@ export async function salvageCore(z: ZoneDO, session: Session, carried: CarriedI
       .bind(first.rowId, session.pubkey).first()) throw error;
   }
   for (const { item, to } of outputs) if (!to) session.items.push(item);
-  return `You crank ${tmpl.name} into the vice and break it down.${wasSealed ? " The gate's seal cracks as it goes in." : ""} ${priceWords(outs)} for the pile.${viceLoses(tmpl.id)}${shelved ? " What the pack can't carry of it goes on the vault shelf." : ""}`;
+  const spill = shelved ? " What the pack can't carry of it goes on the vault shelf." : "";
+  if (tmpl.id === IRON_ID) return { done: true, shelved, line: `You clamp the bar in the vice and cut it down cold. ${priceWords(outs)}.${spill}` };
+  return { done: true, shelved, line: `You crank ${tmpl.name} into the vice and break it down.${wasSealed ? " The gate's seal cracks as it goes in." : ""} ${priceWords(outs)} for the pile.${viceLoses(tmpl.id)}${spill}` };
 }
 
 // WHAT THE VICE TAKES AND GIVES IS A NUMBER AND A STUFF (rome, 2026-12-28): "2 scrap iron, 1 leather".
@@ -1556,18 +1630,29 @@ const viceLoses = (id: string): string => VICE_LOSES[id] ? " " + VICE_LOSES[id] 
 // typed command reaches only the pack. A piece in use says so (rome, 2026-12-02).
 export const viceTakes = (z: ZoneDO, c: CarriedItem): boolean => {
   const t = z.world!.itemTemplates.get(c.itemId);
-  return !!t && t.slot !== "" && t.id !== "loose-rock" && t.id !== "hammerstone" && !NO_SALVAGE.has(t.id) && salvageYield(t.id, t.rarity).length > 0;
+  return !!t && (t.id === IRON_ID || t.slot !== "") && t.id !== "loose-rock" && t.id !== "hammerstone" && !NO_SALVAGE.has(t.id) && viceGives(t.id, t.rarity).length > 0;
 };
 export function salvageList(z: ZoneDO, session: Session): string {
-  const can = session.items.filter((c) => viceTakes(z, c));
-  if (!can.length) return "Salvage what? Nothing in your pack is worth the vice.";
-  return ["Salvage what? The vice could take apart:", ...can.map((c) => `  ${z.gearName(c.itemId)}${c.equipped ? " — in use" : ""}`)].join("\n");
+  const can = session.items.filter((c) => viceTakes(z, c) && c.itemId !== IRON_ID), bars = session.items.filter((c) => c.itemId === IRON_ID).length;
+  if (!can.length && !bars) return "Salvage what? Nothing in your pack is worth the vice.";
+  return ["Salvage what? The vice could take apart:", ...can.map((c) => `  ${z.gearName(c.itemId)}${c.equipped ? " — in use" : ""}`),
+    ...(bars ? [bars > 1 ? `  ${bars} bars of forge iron` : "  a bar of forge iron"] : [])].join("\n");
 }
 
 export async function cmdSalvage(z: ZoneDO, session: Session, arg: string): Promise<void> {
   const bar = z.benchGuard(session, "bench work");
   if (bar) return z.send(session, bar);
   if (!arg) return z.send(session, salvageList(z, session));
+  const many = barsMeant(arg);
+  // "bar" by itself may be a pinch bar: it is iron if there is iron on you, and asked about if there are both
+  const iron = /iron/i.test(arg) || (session.items.some((c) => c.itemId === IRON_ID)
+    && !(many === 1 && session.items.some((c) => c.itemId !== IRON_ID && viceTakes(z, c) && /\bbar\b/i.test(z.gearName(c.itemId)))));
+  const cut = many !== null && iron ? await breakBars(z, session, many) : null;
+  if (cut) {
+    z.send(session, cut.line);
+    if (cut.done) gatehouseFeed(z, `${session.name} works the bench vice, breaking something down.`, session.pubkey);
+    return z.sendCtx(session);
+  }
   // the vice gives nothing back: two that differ are asked about first
   const chosen = await inspect.choose(z, session, arg, "salvage", ["pack", "equipped"], { prefer: (c) => c.kind === "owned" && viceTakes(z, c.item) });
   if (!chosen) return;
@@ -2118,13 +2203,15 @@ export async function benchSalvage(z: ZoneDO, session: Session, row: string): Pr
     if (held) return salvageBoxed(z, session, held.item, held.from as "lockbox" | "vault");
     return "You aren't carrying that.";
   }
-async function salvageBoxed(z: ZoneDO, session: Session, carried: CarriedItem, key: "lockbox" | "vault"): Promise<string> {
+const salvageBoxed = async (z: ZoneDO, session: Session, carried: CarriedItem, key: "lockbox" | "vault"): Promise<string> => (await boxedInVice(z, session, carried, key)).line;
+async function boxedInVice(z: ZoneDO, session: Session, carried: CarriedItem, key: "lockbox" | "vault"): Promise<Broken> {
   const tmpl = z.world!.itemTemplates.get(carried.itemId)!;
-  if (tmpl.id === "loose-rock" || tmpl.id === "hammerstone") return "It's a rock.";
-  if (NO_SALVAGE.has(tmpl.id)) return `The vice can make nothing of ${tmpl.name} — ${NO_SALVAGE.get(tmpl.id)}.`;
-  if (tmpl.slot === "") return `There's no salvage in ${tmpl.name}.`;
-  const outs = salvageYield(tmpl.id, tmpl.rarity);
-  if (!outs.length) return `There is nothing in ${tmpl.name} for the vice to pull apart. It's stone.`;
+  if (spokenFor(session, carried)) return { line: `${cap(tmpl.name)} is on the keeper's counter.` };
+  if (tmpl.id === "loose-rock" || tmpl.id === "hammerstone") return { line: "It's a rock." };
+  if (NO_SALVAGE.has(tmpl.id)) return { line: `The vice can make nothing of ${tmpl.name} — ${NO_SALVAGE.get(tmpl.id)}.` };
+  if (tmpl.slot === "" && tmpl.id !== IRON_ID) return { line: `There's no salvage in ${tmpl.name}.` };
+  const outs = viceGives(tmpl.id, tmpl.rarity);
+  if (!outs.length) return { line: `There is nothing in ${tmpl.name} for the vice to pull apart. It's stone.` };
   const wasSealed = carried.serial !== null;
   const boxNow = key === "lockbox" ? (await loadHeld(z, session.pubkey, ["lockbox"]))[0].filter(c => c.rowId !== carried.rowId) : [];
   const outputs: SalvageOutput[] = [];
@@ -2136,9 +2223,11 @@ async function salvageBoxed(z: ZoneDO, session: Session, carried: CarriedItem, k
     if (to !== key) spilled = true;
     else if (key === "lockbox") boxNow.push(item);
   }
-  if (!await exchangeSalvage(z.env.DB, session.pubkey, carried, key, outputs)) return "That has already gone from the box.";
+  if (!await exchangeSalvage(z.env.DB, session.pubkey, carried, key, outputs)) return { line: "That has already gone from the box." };
   const box = key === "vault" ? "the vault" : "the lockbox";
-  return `You lift ${tmpl.name} out of ${box}, crank it into the vice and break it down.${wasSealed ? " The gate's seal cracks as it goes in." : ""} ${priceWords(outs)} go back into ${box}.${viceLoses(tmpl.id)}${spilled ? " What the lockbox can't hold of it goes on the vault shelf." : ""}`;
+  const spill = spilled ? " What the lockbox can't hold of it goes on the vault shelf." : "";
+  if (tmpl.id === IRON_ID) return { done: true, shelved: spilled, line: `You lift a bar out of ${box}, clamp it in the vice and cut it down cold. ${priceWords(outs)}, back into ${box}.${spill}` };
+  return { done: true, shelved: spilled, line: `You lift ${tmpl.name} out of ${box}, crank it into the vice and break it down.${wasSealed ? " The gate's seal cracks as it goes in." : ""} ${priceWords(outs)} go back into ${box}.${viceLoses(tmpl.id)}${spill}` };
 }
 
 export async function benchRepair(z: ZoneDO, session: Session, row: string): Promise<string | undefined> {
@@ -2414,7 +2503,7 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
         mend: atGate && gear && !PAST_MENDING.has(c.itemId) && Math.round(c.condition) < 100 ? mendLine(z, c, have) : "", // what a repair takes, on its own line
         // ...and whether the vice gives anything for it: stone gives nothing
         // (salvageYield), so no scrap button to bait that refusal either.
-        salv: gear && viceTakes(z, c),
+        salv: (gear || c.itemId === IRON_ID) && viceTakes(z, c),
         equipped: !!c.equipped,
         cond: gear ? c.condition : null,
         spare: gear && Math.round(c.condition) < 100 ? spareOf(c) : "",

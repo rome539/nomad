@@ -105,10 +105,10 @@ export const PEOPLE: Person[] = [
     pose: { "the-skin-yard": "scrape-the-hide", "the-town-green": "sell-the-wire", "the-skinners-lane": "choose-a-knife", "the-alehouse": "sit-with-a-mug" },
     look: "A long, stooped man in a leather apron gone black, bare-armed, his hands stained brown to the wrist from the pits. He has a way of looking at whatever you are wearing as if working out what it was.",
     says: [
-      "\"That one on the end of the wire,\" says the skinner. \"I had it nine years ago and I still don't know what it is.\"",
+      "\"There's one on the end of my wire,\" says the skinner. \"I had it nine years ago and I still don't know what it is.\"",
       "\"Oak bark and time,\" the skinner says. \"There isn't a third thing.\"",
       "\"There's dogs on the downs nobody owns,\" says the skinner. \"Tall ones. Somebody did, once. You could see that in how they stand.\"",
-      "\"Go by the lane if you've a dog with you,\" says the skinner. He looks round for the dog.",
+      "\"Not down my lane, if you've a dog with you,\" says the skinner. He looks round for the dog.",
     ],
   },
   {
@@ -125,8 +125,8 @@ export const PEOPLE: Person[] = [
     says: [
       "\"That'll want seeing to one day,\" the bonesetter says, of nothing you can feel.",
       "\"It grows on the wet ground, the good stuff,\" the bonesetter says. \"And I've two knees like gateposts.\"",
-      "\"The straps are for the kicking,\" says the bonesetter. \"Not for the pain. People always think it's for the pain.\"",
-      "\"The bench is there so I can see who's coming in at the gate before they tell me what's wrong with them,\" the bonesetter says.",
+      "\"The straps on my table are for the kicking,\" says the bonesetter. \"Not for the pain. People always think it's for the pain.\"",
+      "\"I've a bench in the garden so that I can see who's coming in at the gate before they tell me what's wrong with them,\" the bonesetter says.",
     ],
   },
   {
@@ -141,9 +141,11 @@ export const PEOPLE: Person[] = [
     look: "A broad, quick woman with her hair tied up in a cloth and a long spoon through her apron string. She has a scald mark on one arm in the shape of a handle. She has already looked to see if you are thin.",
     says: [
       "\"Not that seat,\" says the alewife, before you have looked at it.",
-      "\"It's got fish in it,\" the alewife says of the pot. \"And some that isn't fish.\"",
+      "\"There's fish in the pot,\" the alewife says. \"And some that isn't fish.\"",
       "\"Those mugs are people's,\" says the alewife. \"Some of them are coming back.\"",
-      "\"There was no toll on that bridge when I was a girl,\" the alewife says. \"You walked over it. That was all you did.\"",
+      "\"They want turning,\" the alewife says of the fish. \"You turn them, and then they want turning.\"",
+      "\"You're thin,\" says the alewife. \"I say it to everybody. I'm not saying it to be polite.\"",
+      "\"There was no toll on the bridge when I was a girl,\" the alewife says. \"You walked over it. That was all you did.\"",
     ],
   },
   {
@@ -158,7 +160,7 @@ export const PEOPLE: Person[] = [
     pose: { "the-alehouse-yard": "sit-hat-down", "the-town-green": "tell-him-wrong", "the-drove-corner": "lean-and-watch", "the-alehouse": "turn-the-harmonica" },
     look: "A very old man in a long coat that has been rained on for sixty years, with a stick worn to the shape of his hand. A harmonica makes a square in his breast pocket. He counts you as you come up, under his breath, and gets to one.",
     says: [
-      "\"Two hundred head through here in a morning,\" says the old drover. \"You couldn't hear yourself swear.\"",
+      "\"Two hundred head through this town in a morning,\" says the old drover. \"You couldn't hear yourself swear.\"",
       "\"You keep them slow,\" the old drover says. \"That's the whole of it. Slow gets there fat.\"",
       "\"The bell-wether's got a grave,\" says the old drover. \"My father dug it. Better than some people get.\"",
       "\"They used to come down off the hill and buy,\" the old drover says. \"Good coats on them. Then one year the gates were tied.\"",
@@ -178,9 +180,9 @@ export const PEOPLE: Person[] = [
     look: "A lean woman with sawdust in her eyebrows and a flat pencil behind each ear. Two of her fingers stop at the first joint. She taps things as she passes them and listens to the sound.",
     says: [
       "\"It wasn't the water took it,\" says the wright. \"I want that known.\"",
-      "\"I can cut it,\" the wright says. \"I can cut every piece of it here. Getting it there is what I can't do.\"",
+      "\"I can cut it,\" the wright says. \"I can cut every piece of it in my own yard. Getting it there is what I can't do.\"",
       "\"Ash bends, oak doesn't,\" says the wright. \"Most people are one or the other as well.\"",
-      "\"That's seven years, that stack,\" the wright says. \"You can't hurry it. You can only have started.\"",
+      "\"The oldest of my stacks is seven years,\" the wright says. \"You can't hurry it. You can only have started.\"",
     ],
   },
 ];
@@ -376,7 +378,7 @@ function meets(z: ZoneDO, id: string, name: string, room: string, now: number): 
 /** Something passes between two of them, for whoever is in the room to overhear. */
 function overheard(z: ZoneDO, room: string, now: number): boolean {
   const t = town(z), here = peopleIn(z, room, now).filter((p) => now >= (t.acts.get(p.id)?.until ?? 0) && (now < (t.stops.get(p.id)?.until ?? 0) || spotOf(z, p, now)?.room === room));
-  const said = gab.between(z, here, bitOf, life.row(now, (id) => town_.lives(z, id)), Math.floor(now / DAY_CYCLE_MS));
+  const said = gab.between(z, here, bitOf, life.row(now, (id) => town_.lives(z, id)), Math.floor(now / DAY_CYCLE_MS), stood(z, room, now));
   if (!said) return false;
   acts.tell(z, room, said.line, "mutter", "lore");
   for (const p of said.two) show(z, p.id, "talk", TALK_MS, now);
@@ -573,32 +575,39 @@ function talk(z: ZoneDO, now: number): void {
 /** The next thing one of them has to say to this one: every other time it is about how matters stand, when there
  *  is something to say of that. */
 function says(z: ZoneDO, s: Session, p: Person, now: number): string {
-  const t = town(z), key = s.pubkey + "|" + p.id, n = t.said.get(key) ?? 0, lately = news(z, p.id, now), all = sayings(z, p);
+  const t = town(z), key = s.pubkey + "|" + p.id, n = t.said.get(key) ?? 0, here = stood(z, s.roomId, now), lately = newsHere(z, p.id, here, now), all = sayings(z, p, here);
   t.said.set(key, n + 1);
   const known = gab.familiar(z, s.pubkey), friend = town_.gaveLately(z, s.pubkey), day = Math.floor(now / DAY_CYCLE_MS); // as they stood before today
   gab.met(z, s.pubkey, now);
   const smoke = smokes.greets(z, s, p.id);
   if ((known || friend || smoke) && t.said.get(key + "|day") !== day) { // a word first for somebody they know, once in a day
     t.said.set(key + "|day", day);
-    const hello = smoke && (!(known || friend) || day % 2) ? smoke : gab.greets(p.id, s.name, friend);
+    const hello = smoke && (!(known || friend) || day % 2) ? smoke : gab.greets(p.id, s.name, friend, here);
     if (hello) return hello;
   }
   if (n % 2) { // ...then, turn about, what they have heard, what they think of whoever they have fallen out with, and how things are
     let had = t.had.get(s.pubkey);
     if (!had) t.had.set(s.pubkey, had = new Set());
-    const heard = gab.gossip(z, p.name, bitOf(p.id), had, s.name);
+    const heard = gab.gossip(z, p.name, bitOf(p.id), had, s.name, s.roomId);
     if (heard) return heard;
     const r = life.row(now, (id) => town_.lives(z, id));
     if (r?.state === "cold" && r.pair.includes(p.id) && t.said.get(key + "|row") !== r.nth) { t.said.set(key + "|row", r.nth); return gab.ROWS[r.nth]!.of[r.pair.indexOf(p.id)]!; }
   }
-  return lately && (n % 2 === 0 || (p.id === "the-wright" && !UNTHANK_ROOMS.has(s.roomId))) ? lately : all[(lately ? n >> 1 : n) % all.length];
+  if (lately && (n % 2 === 0 || (p.id === "the-wright" && !UNTHANK_ROOMS.has(s.roomId)))) return lately;
+  return nextOf(t, key, p, all);
+}
+/** The next of theirs after the last one you had, of those that go here: what goes changes with the room. */
+function nextOf(t: Town, key: string, p: Person, all: string[]): string {
+  const from = (t.said.get(key + "|last") ?? -1) + 1, next = all.find((x) => p.says.indexOf(x) >= from) ?? all[0]!;
+  t.said.set(key + "|last", p.says.indexOf(next));
+  return next;
 }
 /** Over a cigarette (smokes.ts): the last thing he heard that you have not, or how things are, or whatever he has to say. */
 export function passesOn(z: ZoneDO, s: Session, id: string, now: number): void {
-  const t = town(z), p = BY_ID.get(id)!;
+  const t = town(z), p = BY_ID.get(id)!, here = stood(z, s.roomId, now);
   let had = t.had.get(s.pubkey);
   if (!had) t.had.set(s.pubkey, had = new Set());
-  z.send(s, gab.gossip(z, p.name, bitOf(id), had, s.name) ?? news(z, id, now) ?? pick(sayings(z, p)), "lore sfx-mutter");
+  z.send(s, gab.gossip(z, p.name, bitOf(id), had, s.name, s.roomId) ?? newsHere(z, id, here, now) ?? nextOf(t, s.pubkey + "|" + id, p, sayings(z, p, here)), "lore sfx-mutter");
   t.talkAt.set(s.pubkey + "|" + id, now + TALK_AGAIN_MS);
   acts.broken(z, s.roomId, now);
   speak(z, id, s, now);
@@ -627,8 +636,11 @@ export function answers(z: ZoneDO, s: Session, id: string, now = Date.now()): st
   return line;
 }
 
-/** ...without what is not so any more: a wall that is up does not want mending. */
-const sayings = (z: ZoneDO, p: { id: string; says: string[] }): string[] => p.id === YOUNG_FARMER && !stonework.gapsLeft(z) ? p.says.filter((x) => !x.includes("mend that wall")) : p.says;
+/** Where something is said, for what may be said there (town-talk.PLACED). */
+export const stood = (z: ZoneDO, room: string, now: number): gab.Stood => ({ room, under: INDOORS.has(room), market: trading(z, now) });
+/** What they have to say here, without what is not so any more: a wall that is up does not want mending. */
+export const sayings = (z: ZoneDO, p: { id: string; says: string[] }, here: gab.Stood): string[] => p.says.filter((x) => gab.fits(x, here) && !(p.id === YOUNG_FARMER && x.includes("mend that wall") && !stonework.gapsLeft(z)));
+const newsHere = (z: ZoneDO, id: string, here: gab.Stood, now: number): string | null => { const x = news(z, id, now); return x && gab.fits(x, here); };
 const COUNT = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 /** What one of them has to say that is only true now. */
 export function news(z: ZoneDO, id: string, now = Date.now()): string | null {
@@ -644,7 +656,7 @@ export function news(z: ZoneDO, id: string, now = Date.now()): string | null {
     if (lost) return lost;
     const hill = lamps.reeveSays(z);
     if (hill && lamps.pressing(z)) return hill;
-    if (z.events.get("townwakes")?.phase === "active") return "The reeve has her back to the hill. \"I don't hear it,\" she says. \"Nor do you.\"";
+    if (z.events.get("townwakes")?.phase === "active") return "The reeve has her back to the hill. \"I don't hear it,\" she says. \"Nor do you.\""; // indoors: town-talk.PLACED
     if (hill && chance(0.5)) return hill; // not all she ever says, for as long as there is a lamp lit
     let n = 0;
     for (const c of z.creatures.values()) if (c.hp > 0 && GAZE_HOUNDS.includes(c.templateId)) n++;

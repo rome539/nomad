@@ -242,10 +242,11 @@ export const trouble = (z: ZoneDO, f: Farm): number => stolen(z, f) + (burnt(z) 
 /** It can pay more than it need: they were all kept off, or the farm is doing well. */
 const flush = (z: ZoneDO, f: Farm, now: number): boolean => bigRaid.grateful(z, now) || steading.stepOf(z, f.by) === steading.WELL;
 const nameOf = (z: ZoneDO, id: string): string => z.world!.itemTemplates.get(id)?.name ?? "something";
-const THANKS: Record<Chore, string> = {
+/** Paid wherever they are found: nothing here is of what can be seen from the yard. */
+export const THANKS: Record<Chore, string> = {
   wall: "has been down to look at the wall, and pushed it",
-  crop: "looks at what is in under the roof, and then at the sky", pigs: "has counted them, and they come out right",
-  barn: "asks if anybody came, and hears you out", reivers: "takes hold of your arm for a moment, and lets go of it", fire: "looks at the black side of the rick, and at the rest of it, that is not black",
+  crop: "asks if it is all in, and all dry, and lets a breath go", pigs: "has counted them, and they come out right",
+  barn: "asks if anybody came, and hears you out", reivers: "takes hold of your arm for a moment, and lets go of it", fire: "asks how much of the rick is black, and then how much of it is not, and nods at that",
 };
 /** Everything one farmer owes you, claimed in one step and then paid as a job is (jobs.payOut). */
 async function settle(z: ZoneDO, s: Session, f: Farm, now: number): Promise<string | null> {

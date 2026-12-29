@@ -28,7 +28,7 @@ export const NEW_FOLK: Person[] = [
     says: [
       "\"There's a smithy on the east street,\" the smith says. \"Good hearth. Good bellows. It's not mine. They've been very decent about it, they keep saying I should. No.\"",
       "\"He'd begun a nail,\" the smith says. \"It wants one heat and four blows. I look at it most evenings.\"",
-      "\"Two of us pulled that handcart up from the strip,\" says the smith. \"And I got here.\"",
+      "\"Two of us pulled my handcart up from the strip,\" says the smith. \"And I got here.\"",
       "\"I like it in the yard,\" says the smith. \"You can hear what you're doing. When it rains I stop. Iron doesn't mind waiting.\"",
     ],
   },
@@ -61,10 +61,10 @@ export const NEW_FOLK: Person[] = [
     pose: { "the-lamplighters-house": "trim-the-wick", "the-lamp-court": "up-the-ladder", "the-north-lane": "prop-the-flower", "the-town-green": "ask-after-lamps" },
     look: "A tall, thin, tidy old man with oil in the creases of his hands, and a taper stuck through the band of his hat like a feather. His coat has been mended with lamp wick. He is always looking a little above your head.",
     says: [
-      "\"Eight panes,\" says the lamplighter. \"I've five of them in glass. I carried it here in a feather bed. The feathers we ate, in a manner of speaking. We sold them.\"",
+      "\"Eight panes, in that lamp of mine,\" says the lamplighter. \"I've five of them in glass. I carried it here in a feather bed. The feathers we ate, in a manner of speaking. We sold them.\"",
       "\"I fill those too,\" the lamplighter says, of the lamps with the names of houses that are not in this town. \"It'd be a poor thing to be found with them empty.\"",
       "\"There were two hundred and six, where I had my round,\" says the lamplighter. \"And here's the one. I do it properly. It takes no time at all.\"",
-      "\"People think it's for seeing by,\" the lamplighter says. \"It's so that somebody can see there's a town.\"",
+      "\"People think a lamp's for seeing by,\" the lamplighter says. \"It's so that somebody can see there's a town.\"",
     ],
   },
   {
@@ -97,9 +97,9 @@ export const NEW_FOLK: Person[] = [
     look: "A spare old man with a white beard cut straight across, by himself, with garden shears. His shirt is clean. He opens his mouth when he sees you, and closes it, and has another try, like somebody with a door that sticks.",
     says: [
       "\"Mind the step,\" the islander says. He thinks about it. \"There. That's what you say. I knew there was something.\"",
-      "\"I do hers when mine's done,\" the islander says, of the garden. \"There's never the time.\"",
+      "\"I do her rows when mine are done,\" the islander says. \"There's never the time.\"",
       "\"You'll have come in the boat,\" says the islander. \"Did she say anything? No. No, she wouldn't.\"",
-      "\"There was a house under this one,\" the islander says. \"You can see the steps to it, off the back, when it's still. I don't look when it's still.\"",
+      "\"There was a house under mine,\" the islander says. \"You can see the steps to it, off the back, when it's still. I don't look when it's still.\"",
     ],
   },
   {
@@ -114,7 +114,7 @@ export const NEW_FOLK: Person[] = [
     pose: { "the-skin-yard": "turn-the-pit", "the-strangers-row": "scrape-her-arms", "the-town-green": "show-the-leather", "the-alehouse": "sit-with-a-mug" },
     look: "A tall, stooping woman, brown to the shoulder, brown as a boot, and pale above that as if she had been dipped. She has a very soft leather apron and very hard hands. She stands downwind of you without appearing to think about it.",
     says: [
-      "\"I'd a yard on the strip,\" says the tanner. \"You'll not have seen it. You'll have smelt it, if you came by. I walked up here behind the smell of this one.\"",
+      "\"I'd a yard on the strip,\" says the tanner. \"You'll not have seen it. You'll have smelt it, if you came by. I walked up here behind the smell of this town's.\"",
       "\"He does it slower than me,\" the tanner says of the skinner, \"and he does it better. I've told him the first part.\"",
       "\"They gave me a key,\" says the tanner. \"Then they all stood there. I think I was meant to say something. I went in and shut the door, and then I had to come out again and thank them.\"",
       "\"Hare's no good for boots,\" says the tanner. \"It's no good for anything. Bring me it anyway. There's a use for thin.\"",
@@ -132,9 +132,9 @@ export const NEW_FOLK: Person[] = [
     pose: { "the-carters-halt": "mend-the-axle", "the-newcomers-street": "punch-the-strap", "the-town-green": "ask-the-trestles", "the-alehouse": "lay-out-the-road" },
     look: "A round, cheerful, dusty man with a whip through his belt that has never been unrolled. The knees of his breeches are leather, and so are the elbows of his coat. He looks past you to see what you are pulling, and is sorry for you.",
     says: [
-      "\"Came up from the strip with that cart empty,\" says the carter. \"Empty! First time in my life. I kept looking round at it.\"",
+      "\"Came up from the strip with my cart empty,\" says the carter. \"Empty! First time in my life. I kept looking round at it.\"",
       "\"A road's only a road if something goes both ways on it,\" the carter says. \"Else it's a drain.\"",
-      "\"There's two hands painted on that wall at the Halt,\" says the carter. \"I've asked. They're neither of them wrong.\"",
+      "\"There's two hands painted on the wall at the Halt,\" says the carter. \"I've asked. They're neither of them wrong.\"",
       "\"I don't carry people,\" the carter says. \"I did once. They talk to you.\"",
     ],
   },
