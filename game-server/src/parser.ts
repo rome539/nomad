@@ -118,7 +118,7 @@ export type Verb =
 export interface Command {
   verb: Verb;
   arg: string; // rest of the line, lowercased and trimmed ("" if none)
-  how?: "talk" | "ask"; // a `say` that may be meant for one of the townspeople (trades.talk)
+  how?: "talk" | "ask" | "read"; // "read" is a bare `read`: the paper on the wall, if there is one (market-posters.ts). Else a `say` that may be meant for one of the townspeople (trades.talk)
 }
 
 // Unknown input. `suggestion` is a real command the input was probably
@@ -449,6 +449,7 @@ export function parse(input: string, suggest = true): ParseResult | null {
     const dir = DIRECTIONS[rest];
     return { verb, arg: dir ?? rest };
   }
+  if (head === "read" && !rest) return { verb, arg: rest, how: "read" };
   return { verb, arg: rest };
 }
 

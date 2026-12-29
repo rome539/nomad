@@ -6,12 +6,14 @@
 //   the barn      at night: sit up in it. Something tries the door, and you had better stir
 //   the reivers   a man dropped before they had the pig home, or the fire put out
 //   the wall      at Southfold, a gap closed with cut stone (stonework.ts)
-// Nobody holds a note. They can see what was done, and pay whoever did it when asked: in
+// Each writes a note for whoever takes a piece of it on (2026-12-28). They can see what was done, and
+// pay whoever did it when asked, note or no note: in
 // food, dressings and goods, and through the door if it is night. A farm short of a pig, or
 // of a rick, pays less till it has made that good (farms.ts).
 import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
-import { cap, fullMoonTonight, isDusk, isNight } from "./zone-util";
+import type { CarriedItem } from "./world";
+import { cap, fullMoonTonight, isDusk, isNight, nameMatches } from "./zone-util";
 import { chance, pick, randInt, uuid } from "./rng";
 import { FARM_ROOMS, PIG, RICK_YARD } from "./works-life";
 import { FARMERS, FARMER_IDS, OLD_FARMER, WEAVER, WIDOW, YOUNG_FARMER } from "./farm-folk";
@@ -143,7 +145,7 @@ export async function drives(z: ZoneDO, s: Session, arg: string, now = Date.now(
   if (c.roomId === from) { z.send(s, "The pig leans back against you, and stays where it is."); return true; }
   c.nextWanderAt = Math.max(c.nextWanderAt ?? 0, now + STAY_PUT_MS); // it stops where it was put
   const dir = z.world!.exits.get(from)?.find((e) => e.to_room === c.roomId)?.dir;
-  z.send(s, `You get behind the pig and lean, and it goes ${dir ?? "on"}, talking.`);
+  z.send(s, `You get behind the pig and lean, and it goes ${dir ?? "on"}, grunting.`, undefined, undefined, [{ mob: PIG, act: "call", dir: dir ?? "" }]); // and it is heard, going that way
   if (!isDusk(now)) return true;
   const w = work(z, now), key = `${f.by}:pigs`, hands = w.hands[key] ?? {};
   hands[s.pubkey] = (hands[s.pubkey] ?? 0) + 1;
@@ -258,12 +260,15 @@ async function settle(z: ZoneDO, s: Session, f: Farm, now: number): Promise<stri
   keep(z, w);
   const bad = trouble(z, f), pay = new Map<string, number>();
   for (const o of due) for (const [item, n] of payFor(f, o.chore, bad, flush(z, f, now))) pay.set(item, (pay.get(item) ?? 0) + n);
+  // the note it was taken on goes with it, in the same step
+  const notes = jobs.notesOf(z, s, f.by).filter(([, t]) => due.some((o) => o.chore === t.job.own && o.at >= t.at));
+  for (const [c] of notes) z.jobsTaken.delete(c.journalId!);
   const id = "farm-" + uuid();
   z.jobsTaken.set(id, {
     job: { id, by: f.by, kind: "gather", region: "north", target: due[0]!.chore, n: 1, pay: "goods", diff: 1 }, at: now, by: s.pubkey,
     settling: {
-      to: s.pubkey, bare: true, done: [], take: [],
-      said: `${cap(f.the)} ${THANKS[due.at(-1)!.chore]}.${bad && !flush(z, f, now) ? ` "It's not what it should be," comes the answer, with a look at ${f.his} own boots. "It's what there is."` : ""}`,
+      to: s.pubkey, bare: true, done: [], take: notes.map(([c]) => ({ rowId: c.rowId, serial: c.serial })),
+      said: `${cap(f.the)} ${THANKS[due.at(-1)!.chore]}.${bad && !flush(z, f, now) ? ` "It's not what it should be," comes the answer, with a look at ${f.his} own boots. "It's what there is."` : ""}${notes.length ? ` The note goes back in ${f.his} pocket.` : ""}`,
       pay: [...pay].map(([itemId, n], i) => ({ itemId, n, verb: i ? "And there is" : "You are given" })),
     },
   });
@@ -273,22 +278,23 @@ async function settle(z: ZoneDO, s: Session, f: Farm, now: number): Promise<stri
   z.sendStatus(s);
   return said;
 }
-function wants(z: ZoneDO, s: Session, f: Farm, now: number): string[] {
-  const w = work(z, now), out: string[] = [], night = isNight(now), bad = trouble(z, f);
+/** What a farm wants done now. `chore`: it can be taken on, and `say` is what the note says; the rest is only told. */
+function wants(z: ZoneDO, s: Session, f: Farm, now: number): { line: string; chore?: Chore; say?: string }[] {
+  const w = work(z, now), out: { line: string; chore?: Chore; say?: string }[] = [], Who = cap(f.the), night = isNight(now), bad = trouble(z, f);
   const pays = (c: Chore): string => {
     const all = new Map<string, number>();
     for (const [id, n] of payFor(f, c, bad, flush(z, f, now))) all.set(id, (all.get(id) ?? 0) + n);
     return ` Pays: ${[...all].map(([id, n]) => n > 1 ? `${nameOf(z, id)} ×${n}` : nameOf(z, id)).join(" and ")}.`;
   };
-  if (cropOpen(z, w, f, now)) out.push(`  Get ${f.crop.all} in before it rains, ${f.crop.at}: ${LEFT[LOADS - (w.in[f.by] ?? 0)]?.replace(" more", "") ?? "six"} to carry.${pays("crop")}`);
-  else if (w.shut[`${f.by}:crop`] === "wet") out.push(`  ${cap(f.crop.all)} got wet. There is nothing to be done about it today.`);
+  if (cropOpen(z, w, f, now)) out.push({ chore: "crop", say: `${Who} wants ${f.crop.all} in before it rains, from ${f.crop.at}.`, line: `Get ${f.crop.all} in before it rains, ${f.crop.at}: ${LEFT[LOADS - (w.in[f.by] ?? 0)]?.replace(" more", "") ?? "six"} to carry.${pays("crop")}` });
+  else if (w.shut[`${f.by}:crop`] === "wet") out.push({ line: `${cap(f.crop.all)} got wet. There is nothing to be done about it today.` });
   const down = f.by === YOUNG_FARMER ? stonework.gapsLeft(z) : 0;
-  if (down) out.push(`  The wall by the gate is down in ${["no", "one place", "two places", "three places"][down]}. Two blocks of cut stone would close a gap, and it is a pick and a strong back that gets them. ('mend wall', at the gate)${pays("wall")}`);
-  if (isDusk(now)) { const n = astray(z, f).length; if (n) out.push(`  ${n === 1 ? "There is a pig" : "There are pigs"} still out. Get behind and drive ${n === 1 ? "it" : "them"} in, before dark.${pays("pigs")}`); }
+  if (down) out.push({ chore: "wall", say: `${Who} wants a gap closed in the wall by the gate, with two blocks of cut stone.`, line: `The wall by the gate is down in ${["no", "one place", "two places", "three places"][down]}. Two blocks of cut stone would close a gap, and it is a pick and a strong back that gets them. ('mend wall', at the gate)${pays("wall")}` });
+  if (isDusk(now)) { const n = astray(z, f).length; if (n) out.push({ chore: "pigs", say: `${Who} wants the pigs that are still out driven in before dark.`, line: `${n === 1 ? "There is a pig" : "There are pigs"} still out. Get behind and drive ${n === 1 ? "it" : "them"} in, before dark.${pays("pigs")}` }); }
   if (isDusk(now) || night) {
     const v = w.watch[s.pubkey];
-    if (v?.farm === f.by) { if (!v.ok) out.push(`  You have said you will sit up in ${f.barnName}${night ? "" : ", once it is dark"}.`); }
-    else out.push(`  Sit up in ${f.barnName} tonight. ('job take barn')${pays("barn")}`);
+    if (v?.farm === f.by) { if (!v.ok) out.push({ line: `You have said you will sit up in ${f.barnName}${night ? "" : ", once it is dark"}.` }); }
+    else out.push({ chore: "barn", say: `${Who} wants somebody to sit up in ${f.barnName} tonight.`, line: `Sit up in ${f.barnName} tonight.${pays("barn")}` });
   }
   return out;
 }
@@ -299,10 +305,56 @@ const farmerAt = (z: ZoneDO, s: Session, now: number): { f: Farm; door: boolean 
   const p = FARMERS.find((x) => x.home === s.roomId);
   return p && !steading.burnt(z, p.id) && unthank.stands(z) && !unthank.shut(z, now) && unthank.whereIs(z, p.id, now) === null ? { f: byId.get(p.id)!, door: true } : null;
 };
+/** The farmer behind the barred door here, by night: nobody the room shows. */
+export const doorOf = (z: ZoneDO, s: Session, now = Date.now()): string | undefined => { const at = farmerAt(z, s, now); return at?.door ? at.f.by : undefined; };
+/** What the farmer here has to be taken on, as postings (jobs.ts, own work). */
+export function posts(z: ZoneDO, s: Session, now = Date.now()): jobs.Job[] {
+  const at = farmerAt(z, s, now);
+  if (!at || (at.door && fullMoonTonight(now) === "blood")) return [];
+  const f = at.f;
+  return wants(z, s, f, now).filter((w) => w.chore).map((w) => ({ id: `${jobs.OWN}${f.by}:${w.chore}`, by: f.by, kind: "gather", region: "north", own: w.chore, say: w.say, pay: "goods", goods: payFor(f, w.chore!, trouble(z, f), flush(z, f, now)), diff: w.chore === "crop" || w.chore === "pigs" ? 1 : 2 }));
+}
+/** How it stands with a piece of work somebody has a note for. */
+export function standing(z: ZoneDO, t: jobs.TakenJob, who: string, now = Date.now()): jobs.Stands {
+  const f = byId.get(t.job.by)!, chore = t.job.own as Chore, w = work(z, now), key = `${f.by}:${chore}`;
+  const lost = (say: string): jobs.Stands => ({ is: "lost", say: `${say} There is nothing to pay on it.` }), open = (say: string): jobs.Stands => ({ is: "open", say });
+  if ((w.owed[who] ?? []).some((o) => o.farm === f.by && o.chore === chore && o.at >= t.at)) return { is: "done", say: `It is done. Take the note to ${f.the}.` };
+  if (steading.burnt(z, f.by)) return lost("The farm has been burnt out.");
+  if (chore === "wall") return stonework.gapsLeft(z) ? open("The wall is down still.") : lost("The wall is up again, and by other hands.");
+  if (w.day !== farms.nightOf(t.at)) return lost("That day has gone.");
+  if (chore === "crop") return w.shut[key] === "wet" ? lost("The rain got to it first.") : w.shut[key] ? lost("It is all in, and by other hands.") : isNight(now) ? lost("It got dark with some of it still out.") : open(`${cap(COUNT[w.in[f.by] ?? 0]!)} of the ${COUNT[LOADS]} loads ${w.in[f.by] === 1 ? "is" : "are"} in. It takes two of them to be paid.`);
+  if (chore === "pigs") return w.shut[key] ? lost("They are all in, and by other hands.") : !isDusk(now) ? lost("It got dark before you had them in.") : astray(z, f).length ? open("They are not all in yet.") : lost("They have gone in by themselves.");
+  return isDusk(now) || isNight(now) ? open(`A quarter of an hour of the dark in ${f.barnName} will do it.`) : lost("That night has gone.");
+}
+const COUNT = ["none", "one", "two", "three", "four", "five", "six"];
+/** One of them taken on: the note is written, and a barn is sat up in from then. */
+export async function takes(z: ZoneDO, s: Session, j: jobs.Job, now = Date.now()): Promise<string> {
+  const f = byId.get(j.by)!, w = work(z, now), v = w.watch[s.pubkey];
+  if (j.own === "barn" && v && !v.ok && v.farm !== f.by) return `"You've told ${byId.get(v.farm)!.the} you'd sit up over there," says ${f.the}. "I'd not take you off them."`;
+  // your word was always enough for the barn, and it is still, with somebody else's note in your pack
+  const held = j.own === "barn" && jobs.carrying(z, s);
+  let said = held ? `You have a note on you already, so ${f.the} does not write another. "Your word will do."` : await jobs.take(z, s, j);
+  const full = j.own === "barn" && said.startsWith(jobs.PACK_FULL);
+  if (full) said = `You have no room in your pack for a note, so ${f.the} does not write one. "Your word will do."`;
+  if (j.own !== "barn" || (!held && !full && !jobs.owes(z, s.pubkey, f.by, "barn"))) return said;
+  const fresh = work(z, now); // read again: the note was waited on
+  fresh.watch[s.pubkey] = { farm: f.by };
+  sitting.get(z)?.delete(s.pubkey);
+  keep(z, fresh);
+  return `${said} "Sit where you can see the door," says ${f.the}. "And don't shut your eyes. They know when you've shut your eyes." A quarter of an hour of the dark will do it.`;
+}
+/** A note of theirs held out: paid if the work is done, put by if it never can be, and handed back if there is some left to do. */
+export async function handsIn(z: ZoneDO, s: Session, note: CarriedItem, t: jobs.TakenJob, now = Date.now()): Promise<string> {
+  const f = byId.get(t.job.by)!, st = standing(z, t, s.pubkey, now);
+  if (st.is === "done") { const paid = await settle(z, s, f, now); if (paid) return paid; }
+  if (st.is !== "lost") return `${cap(f.the)} reads the note and gives it back. ${st.say}`;
+  await jobs.doneWith(z, s, note);
+  return `${cap(f.the)} reads the note, and puts it away. ${st.say}`;
+}
 /** Is it this one whose work `job` would be about, here? */
 export const answersFor = (z: ZoneDO, s: Session, id: string, now = Date.now()): boolean => { const at = farmerAt(z, s, now); return !!at && !at.door && at.f.by === id; };
 /** `job`, beside a farmer or at their door by night. True: it was theirs to answer. */
-export async function job(z: ZoneDO, s: Session, arg: string, now = Date.now()): Promise<boolean> {
+export async function job(z: ZoneDO, s: Session, arg: string, now = Date.now(), by?: string): Promise<boolean> {
   const at = farmerAt(z, s, now), said = arg.trim().toLowerCase();
   if (!at || (said && !/^(list|here|all|hand in|handin|turn in|done|take\b.*|accept\b.*)$/.test(said))) return false;
   const { f, door } = at;
@@ -312,20 +364,19 @@ export async function job(z: ZoneDO, s: Session, arg: string, now = Date.now()):
   const paid = await settle(z, s, f, now);
   if (paid) z.send(s, door ? `The bar comes up a hand's breadth. ${paid}` : paid, "gain");
   if (/^(take|accept)/.test(said)) {
-    const w = work(z, now), v = w.watch[s.pubkey];
-    if (!/barn|sit|watch|night|rick/.test(said)) z.send(s, `"Go on, then," says ${f.the}. "I'll see it when it's done."`);
-    else if (!isDusk(now) && !isNight(now)) z.send(s, `"It's broad day," says ${f.the}. "Come and ask me when it's going."`);
-    else if (v?.farm === f.by) z.send(s, v.ok ? `"You've done tonight," says ${f.the}. "Go and sleep."` : "You have said you will already.");
-    else if (v && !v.ok) z.send(s, `"You've told ${byId.get(v.farm)!.the} you'd sit up over there," says ${f.the}. "I'd not take you off them."`);
-    else {
-      w.watch[s.pubkey] = { farm: f.by };
-      sitting.get(z)?.delete(s.pubkey);
-      keep(z, w);
-      z.send(s, `"Sit where you can see the door," says ${f.the}. "And don't shut your eyes. They know when you've shut your eyes." It is ${f.barnName}, and a quarter of an hour of the dark will do it.`);
-    }
+    const v = work(z, now).watch[s.pubkey], up = posts(z, s, now);
+    const word = said.replace(/^(take|accept)\s*/, ""), which: Chore | undefined = /barn|sit|watch|night|rick/.test(word) ? "barn" : /pig|sow|boar/.test(word) ? "pigs" : /wall|gap|stone/.test(word) ? "wall" : f.crop.word.test(bare(word)) || nameMatches(f.crop.all, bare(word)) ? "crop" : undefined;
+    const j = up.find((x) => x.own === which);
+    if (j) z.send(s, await takes(z, s, j, now));
+    else if (which === "barn" && !isDusk(now) && !isNight(now)) z.send(s, `"It's broad day," says ${f.the}. "Come and ask me when it's going."`);
+    else if (which === "barn" && v?.farm === f.by) z.send(s, v.ok ? `"You've done tonight," says ${f.the}. "Go and sleep."` : "You have said you will already.");
+    else z.send(s, `"Not that," says ${f.the}. "Not now." ('job' says what is wanted.)`);
+  } else if (/^(hand|turn|done)/.test(said) && jobs.stray(z, s)) {
+    if (!paid) z.send(s, jobs.stray(z, s)!);
   } else {
-    const list = wants(z, s, f, now);
-    if (list.length) z.send(s, [door ? `${cap(f.the)} says through the door what is wanted:` : `${cap(f.the)} wants:`, ...list].join("\n"));
+    const n = jobs.readHere(z, s, by, now), list = wants(z, s, f, now);
+    if (list.length) z.send(s, [door ? `${cap(f.the)} says through the door what is wanted:` : `${cap(f.the)} wants:`, ...list.map((x) => `  ${x.chore ? `${n.get(`${jobs.OWN}${f.by}:${x.chore}`)}. ` : ""}${x.line}`),
+      ...(list.some((x) => x.chore) ? ["'job take <number>' takes one on, and there is a note of it; 'job hand in' settles it."] : [])].join("\n"));
     else if (!paid) z.send(s, `"Nothing just now," says ${f.the}. "There will be."`);
   }
   if (!door) unthank.speak(z, f.by, s, now);
@@ -358,8 +409,9 @@ export function chips(z: ZoneDO, s: Session, now = Date.now()): string[] {
   if (isDusk(now) && z.creaturesInRoom(s.roomId).some((c) => c.templateId === PIG && c.home !== c.roomId && c.hp > 0)) out.push("drive pig");
   const at = farmerAt(z, s, now);
   if (at && (at.door || z.litFor(s)) && !unthank.shunned(z, s.pubkey, now)) { // a farmer in the dark is not told of; a door is known
-    out.push("job list");
-    if ((isDusk(now) || isNight(now)) && (!w.watch[s.pubkey] || (w.watch[s.pubkey]!.ok && w.watch[s.pubkey]!.farm !== at.f.by))) out.push("job take barn");
+    const mine = jobs.chips(z, s, now); // what was read out, by its number, or the note that is in your hand
+    out.push("job list", ...mine);
+    if (!mine.length && (isDusk(now) || isNight(now)) && (!w.watch[s.pubkey] || (w.watch[s.pubkey]!.ok && w.watch[s.pubkey]!.farm !== at.f.by))) out.push("job take barn");
   }
   return out;
 }

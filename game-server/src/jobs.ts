@@ -57,6 +57,8 @@ import * as herds from "./herds";
 import * as unthank from "./unthank";
 import { FARMERS, WEAVER, WIDOW } from "./farm-folk";
 import { UNTHANK_ROOMS } from "./north-life";
+import * as farmWork from "./farm-work";
+import * as trades from "./trades";
 
 export type JobCond = "night" | "low-water" | "full-moon" | "snow";
 /** One line of a job that names several: a beast by its own id, or so many of a kind. */
@@ -86,6 +88,7 @@ export interface Job {
   goods?: [string, number][]; // shelf: what it pays
   say?: string;          // gather, one of a town's people: what is wanted, in their words
   why?: string;          // the trouble it answers, in a few words (7.1); none for work with no cause
+  own?: string;          // on nobody's board: which of a farmer's, the skinner's or the wright's pieces of work it is
   manHunter?: boolean;   // hunt: a man-hunter, posted while it lives and taken down when it dies (12.4)
 }
 /** WHAT A HAND-IN OWES, fixed in one step before anything is taken or paid, and
@@ -125,20 +128,104 @@ interface Voice { the: string; he: string; him: string; his: string; to: string 
 const KEEPER: Voice = { the: "the keeper", he: "he", him: "him", his: "his", to: "a gate" };
 const TOWN = new Map(JOB_WANTS.filter((w) => w.town).map((w): [string, Voice] => [w.id, { the: w.name, ...w.town!, to: w.name }]));
 const FARM = new Map(FARMERS.map((p): [string, Voice] => { const she = p.id === WEAVER || p.id === WIDOW; return [p.id, { the: p.name, he: she ? "she" : "he", him: she ? "her" : "him", his: she ? "her" : "his", to: p.name }]; }));
-export const voiceOf = (by: string): Voice => TOWN.get(by) ?? FARM.get(by) ?? KEEPER;
+const TRADE = new Map<string, Voice>([["the-skinner", { the: "the skinner", he: "he", him: "him", his: "his", to: "the skinner" }], ["the-wright", { the: "the wright", he: "she", him: "her", his: "her", to: "the wright" }]]);
+export const voiceOf = (by: string): Voice => TOWN.get(by) ?? FARM.get(by) ?? TRADE.get(by) ?? KEEPER;
+const nobodysKeeper = (by: string): boolean => voiceOf(by) !== KEEPER;
+export const OWN = "own:"; // the id of work on nobody's board: this, whose it is, and which
 const AT = "at:"; // a townsman's board is kept under this and who they are
 const atGate = (z: ZoneDO, s: Session): boolean => !!z.world?.entryRooms?.has(s.roomId);
 /** Whoever is here with a board of their own. */
 const posters = (z: ZoneDO, s: Session): string[] => atGate(z, s) ? [] : unthank.idsAt(z, s.roomId).filter((id) => TOWN.has(id));
+/** Whoever is here who has work of any kind to give, a farmer behind a barred door too. */
+export function present(z: ZoneDO, s: Session, now = Date.now()): string[] {
+  if (atGate(z, s)) return [];
+  const door = farmWork.doorOf(z, s, now);
+  return [...unthank.idsAt(z, s.roomId, now).filter(nobodysKeeper), ...(door ? [door] : [])];
+}
 /** Whose boards can be read from here: the gate's, or those of the people standing here. */
 function keysHere(z: ZoneDO, s: Session): string[] {
   const here = posters(z, s);
-  return here.length ? here.map((id) => AT + id) : [boardKeyAt(z, s.roomId)];
+  return here.length ? here.map((id) => AT + id) : present(z, s).length ? [] : [boardKeyAt(z, s.roomId)];
+}
+// THE NUMBERS GO WITH WHOEVER READ THEM (2026-12-28). In Unthank the list was kept on the board of whoever
+// stood first in the room, and they come and go: somebody walked in, and "2" was no job, or some other one.
+// One list to a wanderer, the last they read off anybody but a keeper: a restart loses it, and they read it again.
+const lists = new WeakMap<ZoneDO, Map<string, string[]>>();
+const townList = (z: ZoneDO, s: Session): string[] | undefined => lists.get(z)?.get(s.pubkey);
+/** Everything wanted by whoever is here, read and numbered: the boards first, then what is on nobody's board. */
+export function readHere(z: ZoneDO, s: Session, by?: string, now = Date.now()): Map<string, number> {
+  const ids = [...(posters(z, s).length ? boardHere(z, s, now) : []), ...ownPosts(z, s, now)].map((j) => j.id);
+  let all = lists.get(z);
+  if (!all) lists.set(z, all = new Map());
+  all.set(s.pubkey, ids);
+  for (const [k, b] of z.jobBoards) if (k.startsWith(AT)) delete b.seen[s.pubkey]; // a list saved on one of their boards, from before this
+  if (by) readOf.set(s, by); else readOf.delete(s);
+  return new Map(ids.map((id, i): [string, number] => [id, i + 1]));
+}
+// WORK ON NOBODY'S BOARD (2026-12-28): what a farmer wants comes of how the farm stands, the skinner buys
+// and the wright builds. None of the six wrote anything down, so there was no telling you had taken it on.
+// Each is a posting like any other now, `own` saying which: made fresh whenever it is asked for.
+const ownPosts = (z: ZoneDO, s: Session, now = Date.now()): Job[] => atGate(z, s) ? [] : [...trades.posts(z, s, now), ...farmWork.posts(z, s, now)];
+/** How a piece of own work stands, for whoever holds the note. */
+export interface Stands { is: "open" | "done" | "lost"; say: string }
+function standing(z: ZoneDO, t: TakenJob): Stands {
+  let who = t.by; // the note may have changed hands, and it is the hand that holds it that does the work
+  for (const s of z.sessions.values()) if (s.items.some((c) => c.itemId === JOB_NOTE && !!c.journalId && z.jobsTaken.get(c.journalId) === t)) who = s.pubkey;
+  return FARM.has(t.job.by) ? farmWork.standing(z, t, who) : trades.standing(z, t, who);
+}
+/** The notes of one of them in this pack, by id. */
+export const notesOf = (z: ZoneDO, s: Session, by: string): [CarriedItem, TakenJob][] => liveNotes(z, s.items).filter(([, t]) => t.job.by === by);
+/** The notes in this pack that somebody here wrote, all of them or those the words mean. */
+export function notesHere(z: ZoneDO, s: Session, words: string, now = Date.now()): [CarriedItem, TakenJob][] {
+  const here = present(z, s, now), a = words.trim().toLowerCase(), any = /^((the|his|her|my) )?(it|that|note|job|work)?$/.test(a), listed = /^\d+$/.test(a) ? townList(z, s)?.[Number(a) - 1] : undefined;
+  return liveNotes(z, s.items).filter(([, t]) => here.includes(t.job.by) && (any || (listed ? t.job.id === listed : nameMatches(jobWords(z, t.job), a))));
+}
+/** Own work that is done, and only wants handing in. */
+export const ready = (z: ZoneDO, t: TakenJob): boolean => !!t.job.own && standing(z, t).is === "done";
+/** A note of own work is finished with: the work, and the paper. */
+export async function doneWith(z: ZoneDO, s: Session, note: CarriedItem): Promise<void> {
+  closeNote(z, note.journalId!);
+  await takeAway(z, s, { item: note, boxed: false });
+  z.sendStatus(s);
+}
+export const PACK_FULL = "Your pack is full.";
+/** Whose the note in this pack is, when nobody here wrote it. */
+export function stray(z: ZoneDO, s: Session): string | undefined {
+  const mine = liveNotes(z, s.items), here = present(z, s);
+  if (!mine.length || mine.some(([, t]) => here.includes(t.job.by))) return undefined;
+  const w = voiceOf(mine[0]![1].job.by);
+  return `That note is ${w.the}'s. Take it to ${w.to}.`;
+}
+/** Somebody's note is in this pack already, with work on it. */
+export const carrying = (z: ZoneDO, s: Session): boolean => liveNotes(z, s.items).length > 0;
+/** Has this one a note for that, written or on its way? */
+export const owes = (z: ZoneDO, who: string, by: string, own: string): boolean => [...z.jobsTaken.values()].some((t) => t.by === who && t.job.by === by && t.job.own === own && !t.settling);
+/** What a note is called: whose it is (2026-12-28). One whose work has lapsed is only paper. */
+export function noteName(z: ZoneDO, noteId: string | undefined): string | undefined {
+  const t = noteId ? z.jobsTaken.get(noteId) : undefined;
+  return t && `a note from ${voiceOf(t.job.by).the}`;
+}
+/** Work of one of the town's that is posted still, whether they are here or not. */
+function townJob(z: ZoneDO, s: Session, id: string, now: number): Job | undefined {
+  if (id.startsWith(OWN)) {
+    const by = id.split(":")[1]!;
+    return present(z, s, now).includes(by) ? ownPosts(z, s, now).find((j) => j.id === id) : { id, by, kind: "gather", region: "north", pay: "goods", diff: 1, own: id };
+  }
+  for (const [k, b] of z.jobBoards) if (k.startsWith(AT) && now < b.next) { const j = b.jobs.find((x) => x.id === id); if (j) return j; }
+  return undefined;
+}
+const notHere = (by: string): string => { const w = voiceOf(by); return `That is ${w.the}'s work, and ${w.the} is not here now. Find ${w.him}, and ask again.`; };
+/** 'job take 2' in the town, when it is the work of somebody who has walked off: says whose. */
+export function walkedOff(z: ZoneDO, s: Session, arg: string, now = Date.now()): string | null {
+  const m = /^(?:take|accept|do)\s+(\d+)$/i.exec(arg.trim());
+  if (!m || atGate(z, s)) return null;
+  const id = townList(z, s)?.[Number(m[1]) - 1], j = id ? townJob(z, s, id, now) : undefined;
+  return j && !present(z, s, now).includes(j.by) ? notHere(j.by) : null;
 }
 /** Can this work be settled here? */
-const settledHere = (z: ZoneDO, s: Session, j: Job): boolean => TOWN.has(j.by) ? posters(z, s).includes(j.by) : !posters(z, s).length;
+const settledHere = (z: ZoneDO, s: Session, j: Job): boolean => nobodysKeeper(j.by) ? present(z, s).includes(j.by) : !present(z, s).length;
 /** Who is reading the paper you put down here. */
-const voiceHere = (z: ZoneDO, s: Session): Voice => voiceOf(posters(z, s)[0] ?? "keeper");
+const voiceHere = (z: ZoneDO, s: Session): Voice => voiceOf(present(z, s)[0] ?? "keeper");
 
 // ---- WHERE THINGS ARE ----------------------------------------------------------
 function gates(z: ZoneDO): string[] {
@@ -771,6 +858,7 @@ export function jobLine(z: ZoneDO, j: Job): string {
 function jobLineBare(z: ZoneDO, j: Job): string {
   const world = z.world!;
   const w = voiceOf(j.by), He = cap(w.he);
+  if (j.own) return j.say ?? "";
   switch (j.kind) {
     case "fetch":
       return `Something lies at ${roomName(z, j.room)}, ${inRegion(j.region)}: ${j.lair ? "a bundle, and whoever carried it in there did not come out" : JOB_FIND_WHY[j.region]?.[Number.parseInt(j.id, 36) % (JOB_FIND_WHY[j.region]?.length || 1)] ?? "left there, and wanted back"}. Bring it to ${w === KEEPER ? "any gate" : w.him}${j.bonusTo ? `, and more for it at ${roomName(z, j.bonusTo)}` : ""}.`;
@@ -797,6 +885,7 @@ function pips(d: number): string { return "●".repeat(d) + "○".repeat(5 - d);
 /** What the pay is, said on the board before you take it. */
 function kitOf(j: Job): [string, number][] { return JOB_KIT_PAY[Math.min(j.diff, JOB_KIT_PAY.length) - 1] ?? JOB_KIT_PAY[0]; }
 function payWord(z: ZoneDO, j: Job): string {
+  if (j.own && !j.goods?.length) return "nothing: it is for everyone";
   const more = j.twice ? ", and more for the second" : "";
   if (j.pay === "shelf") return `${goodsWord(z, j.goods ?? [])}, off his shelf${more}`;
   if (j.pay === "share") return "your share of what is in it";
@@ -816,6 +905,7 @@ function goodsWord(z: ZoneDO, goods: [string, number][]): string {
 export function progressLine(z: ZoneDO, t: TakenJob): string {
   const j = t.job, to = voiceOf(j.by).to;
   if (t.settling) return `Handed in, and ${voiceOf(j.by).the} still owes you for it.`;
+  if (j.own) return standing(z, t).say;
   if (j.kind === "hunt") return t.done ? `It is dead. Take the note to ${to}.` : !z.creatures.has(j.target!) && !rising.isFallen(z, j.target!) ? "Word is it is dead, and not by the hand that held this note." : "It is still out there.";
   if (j.kind === "cull") return `${t.count ?? 0} of ${j.n} so far.`;
   if (j.kind === "several") {
@@ -831,7 +921,7 @@ export function progressLine(z: ZoneDO, t: TakenJob): string {
 async function heldRows(z: ZoneDO, s: Session, itemId: string, bound?: string): Promise<{ item: CarriedItem; boxed: boolean }[]> {
   const mine = (c: CarriedItem) => c.itemId === itemId && (bound === undefined || c.journalId === bound);
   const out = s.items.filter(mine).map((item) => ({ item, boxed: false }));
-  if (posters(z, s).length) return out; // the lockbox is at the gates
+  if (present(z, s).length) return out; // the lockbox is at the gates
   for (const c of await loadContainer(z, s.pubkey, "lockbox")) if (mine(c)) out.push({ item: c, boxed: true });
   return out;
 }
@@ -849,13 +939,17 @@ export function findJob(z: ZoneDO, s: Session, arg: string, now = Date.now()): J
   if (Number.isFinite(n) && String(n) === a) {
     // THE NUMBER IS THE ONE YOU READ (2026-12-06): a board that turned over between
     // reading and taking gave 'take 1' to whatever was first on the new one.
+    if (present(z, s, now).length) {
+      const list = townList(z, s), id = list?.[n - 1];
+      return !list ? "stale" : id ? townJob(z, s, id, now) ?? "stale" : undefined;
+    }
     const bs = keysHere(z, s).map((k) => z.jobBoards.get(k));
     const seen = bs[0]?.seen[s.pubkey];
     if (bs.some((b) => !b || now >= b.next) || !seen) return "stale";
     const id = seen[n - 1];
     return id ? bs.flatMap((b) => b!.jobs).find((j) => j.id === id) : undefined;
   }
-  const board = boardHere(z, s, now);
+  const board = [...boardHere(z, s, now), ...ownPosts(z, s, now).filter((j) => !FARM.has(j.by))]; // a farmer has words of their own for theirs (farm-work.ts)
   return board.find((j) => j.id === a) ?? board.find((j) => nameMatches(jobWords(z, j), a));
 }
 /** What a job answers to when typed: its line, and its beasts one at a time ("wolf", not only "wolves"). */
@@ -879,7 +973,8 @@ export async function take(z: ZoneDO, s: Session, job: Job): Promise<string> {
 async function takeOne(z: ZoneDO, s: Session, job: Job): Promise<string> {
   const have = liveNotes(z, s.items)[0]?.[1].job.by, w = voiceOf(job.by), He = cap(w.he);
   if (have) return `You are already carrying a note of ${voiceOf(have) === KEEPER ? "his" : voiceOf(have).the + "'s"}. Finish that work, or drop it, first.`;
-  if (!boardHere(z, s).some((j) => j.id === job.id)) return "That job has come off the board.";
+  if (nobodysKeeper(job.by) && !present(z, s).includes(job.by)) return notHere(job.by);
+  if (!(job.own ? ownPosts(z, s) : boardHere(z, s)).some((j) => j.id === job.id)) return "That job has come off the board.";
   if (doneOf(z, s).includes(job.id)) return "You have taken that one already. It stands for someone else.";
   if (crossedOff(z, job)) return `${He} has crossed that one off. It is dead already.`;
   if (job.kind === "carry" && s.roomId !== job.from) return `The parcel is taken up at ${roomName(z, job.from)}, not here.`;
@@ -892,7 +987,7 @@ async function takeOne(z: ZoneDO, s: Session, job: Job): Promise<string> {
   const mine = offered(z, shop, job); // what he can put by for this note, asked and done in one step
   const noteId = "job-" + uuid();
   const note = z.reserveItem(s, JOB_NOTE, { condition: 100, journalId: noteId });
-  if (!note) return `Your pack is full. Make room for ${w.his} note first.`;
+  if (!note) return `${PACK_FULL} Make room for ${w.his} note first.`;
   const paper = [note];
   if (job.kind === "carry") {
     const parcel = z.reserveItem(s, JOB_PARCEL, { condition: 100, journalId: noteId }); // this parcel, for this note
@@ -912,7 +1007,7 @@ async function takeOne(z: ZoneDO, s: Session, job: Job): Promise<string> {
   // the parcel is packed off his shelf now, if he still has it to pack
   const load = job.load && (matLeft(z, shop, job.load[0]) ?? 0) >= job.load[1] ? job.load : undefined;
   if (load) for (let i = 0; i < load[1]; i++) takeMat(z, shop, load[0]);
-  z.jobsTaken.set(noteId, { job: { ...mine }, held, shop: held ? shop : undefined, load, loadShop: load ? shop : undefined, at: Date.now(), by: s.pubkey, count: job.kind === "cull" ? 0 : undefined, tally: job.parts?.map(() => 0) });
+  z.jobsTaken.set(noteId, { job: { ...mine }, held, shop: held ? shop : undefined, load, loadShop: load ? shop : undefined, at: Date.now(), by: s.pubkey, count: job.kind === "cull" || job.own ? 0 : undefined, tally: job.parts?.map(() => 0) });
   const tb = boardsHere(z, s).find((b) => b.jobs.some((j) => j.id === job.id));
   if (tb) tb.done[s.pubkey] = [...(tb.done[s.pubkey] ?? []), job.id]; // one taking of a posting each
   const got = await settle.gift(z, s, paper);
@@ -989,6 +1084,7 @@ export async function handIn(z: ZoneDO, s: Session, noteId?: string): Promise<st
     const t = z.jobsTaken.get(id);
     if (!t || t.settling) continue;
     const w = voiceOf(t.job.by);
+    if (t.job.own && settledHere(z, s, t.job)) { first ??= progressLine(z, t); continue; } // theirs to settle (trades.handsIn)
     if (!settledHere(z, s, t.job)) { first ??= `That note is ${w.the}'s. Take it to ${w.to}.`; continue; }
     if (lostHunt(z, t)) {
       // SOMEONE ELSE GOT THERE FIRST (dot, 2026-12-07): the keeper closes the note
@@ -1186,11 +1282,10 @@ async function give(z: ZoneDO, s: Session, itemId: string, n: number, verb: stri
 const readOf = new WeakMap<Session, string>();
 /** `by`: only the work of this one of those standing here, under the numbers it has on the whole of the board. */
 export function boardLines(z: ZoneDO, s: Session, by?: string): string[] {
-  if (by) readOf.set(s, by); else readOf.delete(s);
   const done = new Set(doneOf(z, s));
-  const board = boardHere(z, s);
-  const b = boardsHere(z, s)[0];
-  if (b) b.seen[s.pubkey] = board.map((j) => j.id); // 'job take 1' is the first of THESE
+  const board = boardHere(z, s); // first of what readHere numbers, so its numbers are these
+  if (present(z, s).length) readHere(z, s, by);
+  else { readOf.delete(s); const b = boardsHere(z, s)[0]; if (b) b.seen[s.pubkey] = board.map((j) => j.id); } // 'job take 1' is the first of THESE
   const lines = board.map((j, i) => `  ${i + 1}. ${jobLine(z, j)} ${pips(j.diff)} Pays: ${payWord(z, offered(z, shopOf(z, s.roomId), j))}.${crossedOff(z, j) ? " (crossed off)" : done.has(j.id) ? " (taken)" : ""}`);
   if (posters(z, s).length) return board.flatMap((j, i) => by && j.by !== by ? [] : i && board[i - 1].by === j.by ? [lines[i]] : [`Work ${voiceOf(j.by).the} wants done:`, lines[i]]);
   return lines.length ? ["Work the keeper wants done:", ...lines] : ["The keeper has no work posted just now."];
@@ -1221,7 +1316,8 @@ async function whichNote(z: ZoneDO, s: Session, words: string, box: boolean): Pr
   }
   let of = notes.filter(([, t]) => nameMatches(jobWords(z, t.job), a));
   if (box && /^\d+$/.test(a)) {
-    const job = findJob(z, s, a);
+    const listed = present(z, s).length ? townList(z, s)?.[Number(a) - 1] : undefined;
+    const job = listed ? { id: listed } : findJob(z, s, a);
     if (job === "stale") return { say: "The board has turned over since you read it. 'job' shows it as it is now." };
     of = notes.filter(([, t]) => t.job.id === job?.id);
   }
@@ -1234,6 +1330,7 @@ function noteLine(z: ZoneDO, t: TakenJob): string {
   const left = Math.max(0, JOB_KEEP_MS - (Date.now() - t.at));
   const hours = Math.max(1, Math.round(left / 3_600_000));
   const prog = progressLine(z, t);
+  if (t.job.own && FARM.has(t.job.by)) return `${jobLine(z, t.job)}${prog ? " " + prog : ""}`; // the day is what it has, and the farm says when that has gone
   return `${jobLine(z, t.job)}${prog ? " " + prog : ""} (${hours} hour${hours === 1 ? "" : "s"} left to do it)`;
 }
 export async function mineLines(z: ZoneDO, s: Session, box = false): Promise<string[]> {
@@ -1303,9 +1400,10 @@ export async function cmdJob(z: ZoneDO, s: Session, arg: string, atBoard: boolea
 export function chips(z: ZoneDO, s: Session, now = Date.now()): string[] {
   const mine = liveNotes(z, s.items);
   if (mine.length) return mine.some(([, t]) => settledHere(z, s, t.job)) ? ["job hand in"] : [];
-  const by = readOf.get(s), bs = boardsHere(z, s), seen = bs[0]?.seen[s.pubkey] ?? [], done = new Set(doneOf(z, s));
-  if (bs.some((b) => now >= b.next)) return [];
-  return seen.flatMap((id, i) => done.has(id) || !bs.some((b) => b.jobs.some((j) => j.id === id && (!by || j.by === by) && !crossedOff(z, j))) ? [] : [`job take ${i + 1}`]);
+  const by = readOf.get(s), bs = boardsHere(z, s), list = (present(z, s, now).length ? townList(z, s) : bs[0]?.seen[s.pubkey]) ?? [];
+  if (!list.length) return []; // nothing read, and this is asked on every beat
+  const done = new Set(doneOf(z, s)), up = [...bs.filter((b) => now < b.next).flatMap((b) => b.jobs), ...(list.some((id) => id.startsWith(OWN)) ? ownPosts(z, s, now) : [])];
+  return list.flatMap((id, i) => done.has(id) || !up.some((j) => j.id === id && (!by || j.by === by) && !crossedOff(z, j)) ? [] : [`job take ${i + 1}`]);
 }
 
 export const _test = { MAKERS, nearestGate, condHolds, DAY_MS };

@@ -130,6 +130,7 @@ import * as jobs from "./jobs";
 import * as wanderer from "./wanderer";
 import type { TownNoise } from "./town-acts";
 import * as unthank from "./unthank";
+import * as posters from "./market-posters";
 import * as trades from "./trades";
 import * as bridge from "./bridge";
 import * as bridgeHold from "./bridge-hold";
@@ -3011,9 +3012,9 @@ export class ZoneDO implements DurableObject {
     switch (cmd.verb) {
       case "invite": return invites.command(this, session, cmd.arg);
       case "help": return this.send(session, HELP_TEXT);
-      case "look": return verbs.cmdLook(this, session, cmd.arg);
+      case "look": return verbs.cmdLook(this, session, cmd.how === "read" && posters.here(this, session) ? "poster" : cmd.arg);
       case "go": return verbs.cmdGo(this, session, cmd.arg, false, this.slow);
-      case "say": if (cmd.how && await trades.talk(this, session, cmd.arg, cmd.how)) return; return verbs.cmdSay(this, session, cmd.arg);
+      case "say": if (cmd.how && cmd.how !== "read" && await trades.talk(this, session, cmd.arg, cmd.how)) return; return verbs.cmdSay(this, session, cmd.arg);
       case "shout": return verbs.cmdShout(this, session, cmd.arg);
       case "ring": return verbs.cmdRing(this, session, cmd.arg);
       case "attack": return this.cmdAttack(session, cmd.arg);
@@ -9226,9 +9227,10 @@ export class ZoneDO implements DurableObject {
       for (const inst of this.groundInstances.get(room.id) ?? []) {
         const t = world.itemTemplates.get(inst.itemId);
         if (!t) continue;
+        const paper = inst.itemId === JOB_NOTE ? jobs.noteName(this, inst.journalId) ?? t.name : "";
         loose.push(MAP_ITEMS.has(inst.itemId)
           ? `${cap(t.name)} lies here, unrolled and going soft in the damp.`
-          : inst.itemId === JOB_NOTE ? `${cap(t.name)} lies here, folded small.`
+          : paper ? `${cap(paper)} lies here, folded small.`
           : inst.itemId === JOB_FIND ? `${cap(t.name)} lies here, wrapped tight and tied off.`
           : inst.itemId === JOB_PARCEL ? `${cap(t.name)} lies here, its seals unbroken.`
           : `${cap(t.name)} lies here, its pages open to the dark.`);
@@ -9983,6 +9985,7 @@ export class ZoneDO implements DurableObject {
   // trait DOES once the piece is worn; the name just advertises that it's there.
   public displayName(c: CarriedItem): string {
     const base = this.world!.itemTemplates.get(c.itemId)?.name ?? c.itemId;
+    if (c.itemId === JOB_NOTE) return jobs.noteName(this, c.journalId) ?? base; // whose it is
     return this.rolledName(c.itemId, base, c.rolledMap);
   }
 

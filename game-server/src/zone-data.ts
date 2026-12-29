@@ -10401,7 +10401,8 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["goodleave-far-road", /^the-(ramp-turn|townward-stones|ramp-road|downs-fork|downs-road|windy-mile|yew-stump|upper-step|walkers-fork|worn-ramp|armys-turn|wheelless-cart|flint-heap)$/],
   ["goodleave-far-downs", /^the-(tent-rings|hare-down|north-slope|north-path|pale-ridge|foot-of-the-down|slant-path|armys-corner|flint-track|mule-graves|supply-halt|trampled-down|cook-pits|armys-wait|deep-ruts|rutted-edge|buried-flagstones|thyme-bank|track-side|dew-pan|hills-skirt|chalk-scar|wind-bent-thorn|worn-turf|lark-ground|grass-terraces|butterfly-bank|broken-chalk|mound-side|hare-forms|white-path|crossing-paths|barrow-path)$/],
   ["chalk-road", /^the-(first-chalk|white-road|shallow-cutting|step-in-the-road|last-rise)$/],
-  ["unthank-street", /^(the-(west-bar|east-bar|west-street|shut-shops|town-green|drove-corner|east-street|newer-houses)|unthank-gatehouse)$/],
+  ["unthank-street", /^(the-(west-bar|east-bar|west-street|shut-shops|drove-corner|east-street|newer-houses)|unthank-gatehouse)$/],
+  ["unthank-green", /^the-(town-green)$/], // its own picture since 2026-12-28, and another while the market is on it (ground-now.ts)
   ["unthank-churchyard", /^(the-(named-graves)|unthank-churchyard)$/],
   ["alehouse", /^the-(alehouse)$/],
   ["workshop", /^(the-(smithless-forge|bonesetters|wrights-shop|bar-loft)|unthank-reeves-house)$/],

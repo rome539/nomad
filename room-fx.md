@@ -92,7 +92,7 @@ From `game-server/`:
 PLATE_FX_MODEL=~/.plate-fx/depth.onnx ~/.plate-fx/bin/python scripts/plate-fog.py
 ```
 
-The same script also makes a **snow light** for every ground with a snow plate: wherever its night-torch plate is orange (red well over blue - the rest of a torch plate is night blue), smoothed so only the light and not the painted ground is kept (`room-fog/<ground>-snowlight.webp`). It needs only the night-torch plate. Snow has no torch plate, so at night with a torch the client adds the snow plate itself, coloured like the flame, through that light map.
+The same script also makes a **snow light** for every ground with a snow plate: wherever its night-torch plate is orange (red well over blue - the rest of a torch plate is night blue), smoothed so only the light and not the painted ground is kept (`room-fog/<ground>-snowlight.webp`). It needs only the night-torch plate. Snow has no torch plate, so at night with a torch the client shows the snow plate itself, turned the torch plates' own orange (`#torchwarm`), through that light map. It is shown and never added on: added to near-white snow the light washes out pale yellow.
 
 It skips plates that already have a mask, so a new plate only costs its own. Add `--force` to rebuild every mask, for example after changing the curve at the top of the script. Depth maps for plates outside `room-fx` are cached in `~/.plate-fx/depth-cache/`. **After any change, bump `FOG_V` in `public.ts`.** A plate without a mask falls back to the old veil by height, so a missing mask is never a hole.
 

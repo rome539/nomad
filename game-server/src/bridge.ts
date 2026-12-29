@@ -34,6 +34,7 @@ import { BRIDGE_ROOMS, LOW_LEVELS, TOLL_POST, UNTHANK_ROOMS, WATH } from "./nort
 import * as events from "./events";
 import * as chronicle from "./chronicle";
 import * as settle from "./settle";
+import * as trades from "./trades";
 import * as tollmen from "./tollmen";
 import * as hold from "./bridge-hold";
 import * as unthank from "./unthank";
@@ -268,6 +269,7 @@ export async function give(z: ZoneDO, who: Session, arg: string): Promise<boolea
   unthank.speak(z, WRIGHT, who); // ...and the buttons with it
   z.refreshRoomCtx(YARD);
   await settle.thefts(z, who.pubkey, [...gone]);
+  await trades.stacked(z, who, kind, rows.length);
   return true;
 }
 

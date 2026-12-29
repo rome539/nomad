@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 
 SRC = "public/room-bg/"
-GROUNDS = ["unthank-street", "unthank-yards", "unthank-churchyard", "gate-unthank-gatehouse"]
+GROUNDS = ["unthank-street", "unthank-green", "unthank-yards", "unthank-churchyard", "gate-unthank-gatehouse"]
 # The gatehouse keeps its lamp, which is glass: only the neighbour's torch goes out, on the left of this share of the picture.
 ONLY_LEFT = {"gate-unthank-gatehouse": (.34, .47)}
 WARM = 26        # red over blue, smoothed, at which ground counts as lit by a torch

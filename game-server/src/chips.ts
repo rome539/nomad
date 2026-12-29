@@ -8,6 +8,7 @@ import type { Session, Creature, Trace } from "./zone-types";
 import * as campfire from "./campfire";
 import * as tollmen from "./tollmen";
 import * as trades from "./trades";
+import * as posters from "./market-posters";
 import * as drover from "./drover";
 import * as wildPlaces from "./wild-places";
 import * as unthank from "./unthank";
@@ -32,7 +33,7 @@ import * as light from "./light";
 import { chipName, nameMatches, shortName, isNight, isFullMoon, eclipsePhase } from "./zone-util";
 import { hasTrait } from "./world";
 import * as trail from "./trail";
-import {
+import { JOB_NOTE,
   LURKERS, DIR_ORDER, TORCH_ITEM, isLantern, lumpMs, wellMs, FAT_ITEM, seesArt,
   FISHING_ROOMS, TRADE_CHIP, BOUNTY_CHIP, FORGE_CHIP, BENCH_CHIP, DEN_CHIP, MAP_ITEMS, NOT_A_BOOK, DETAILED_MAP, DROWNERS,
   SMOKEHOUSE_ROOMS, CURE_RECIPES, COOK_RECIPES, MILESTONES, DEN_BUILDS,
@@ -261,6 +262,7 @@ export function sendCtx(z: ZoneDO, session: Session, foes?: string): void {
   if (bridge.wantsStraps(z, session)) suggest.push("mend straps");
   if (bridge.wantsStone(z, session)) suggest.push("lay stone");
   if (!fighting) suggest.push(...works.chips(z, session)); // timber, at a boarded gate (works.ts)
+  if (!fighting && posters.here(z, session)) suggest.push("read"); // the market paper (market-posters.ts)
   if (!fighting) suggest.push(...trades.chips(z, session)); // the people of Unthank (trades.ts)
   suggest.push(...wildPlaces.chips(z, session)); // the boat, a burning rick, chalk in your eyes (wild-places.ts)
   if (!fighting) suggest.push(...drover.chips(z, session)); // the old drover's tune (drover.ts)
@@ -419,7 +421,7 @@ export function sendCtx(z: ZoneDO, session: Session, foes?: string): void {
     }
     for (const inst of z.groundInstances.get(session.roomId) ?? []) {
       const t = world.itemTemplates.get(inst.itemId);
-      if (t) suggest.push(`get ${shortName(t.name)}`);
+      if (t) suggest.push(`get ${inst.itemId === JOB_NOTE ? "note" : shortName(t.name)}`);
     }
   }
   // Journal in hand and a foe to watch: study it. NOT IN A FIGHT (2026-08-22) —

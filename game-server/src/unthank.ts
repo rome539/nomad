@@ -25,6 +25,7 @@ import * as bridge from "./bridge";
 import * as bridgeHold from "./bridge-hold";
 import * as lamps from "./goodleave-lamps";
 import { greenLine } from "./north-events";
+import * as posters from "./market-posters";
 import * as bigHunt from "./big-hunt";
 import * as drover from "./drover";
 import * as life from "./town-life";
@@ -864,7 +865,8 @@ export function drawn(z: ZoneDO, s: Session, now = Date.now()): { id: string; st
 export function roomLines(z: ZoneDO, room: string, now = Date.now()): string[] {
   if (!stands(z)) return [];
   const out = peopleIn(z, room, now).map((p) => `${cap(p.name)} is here, ${personDoing(z, p, room, now).words}.`);
-  if (room === GREEN) { const fair = greenLine(z); if (fair) out.unshift(fair); }
+  const paper = room === GREEN ? greenLine(z) : posters.line(z, room);
+  if (paper) out.unshift(paper);
   for (const d of dogsIn(z, room, now)) out.push(`${cap(d.name)} is here, ${dogDoing(z, d, room, now).words}.`);
   for (const c of catsIn(z, room, now)) out.push(`${cap(c.name)} is here, ${catIs(z, c, room, now)}.`);
   if (lampLit(z, room, now)) out.unshift(LAMP_LIT);
@@ -902,7 +904,7 @@ export function remember(z: ZoneDO, pubkey: string, now = Date.now()): void {
   const struck = Object.fromEntries(Object.entries(book(z)).filter(([, until]) => until > now));
   // the time on a job of theirs does not run while they will not see you to settle it
   const more = now + SHUN_MS - Math.max(now, struck[pubkey] ?? 0), items = z.sessions.get(pubkey)?.items;
-  for (const [id, j] of z.jobsTaken ?? []) if (BY_ID.has(j.job.by) && items?.some((c) => c.journalId === id)) j.at += more;
+  for (const [id, j] of z.jobsTaken ?? []) if (BY_ID.has(j.job.by) && !(j.job.own && FARMER_IDS.has(j.job.by)) && items?.some((c) => c.journalId === id)) j.at += more;
   struck[pubkey] = now + SHUN_MS;
   z.events.set("unthank", { phase: "idle", until: Number.MAX_SAFE_INTEGER, data: JSON.stringify({ struck }) });
   z.markSimDirty?.();
@@ -997,3 +999,4 @@ export function wildWays<E extends { to_room: string }>(z: ZoneDO, c: Creature, 
 
 
 export const linesOf = (id: string): string[] => BY_ID.get(id)?.says ?? [];
+export const _test = { town };

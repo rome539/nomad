@@ -90,13 +90,15 @@ async function reach(z: ZoneDO, s: Session, place: Place): Promise<Candidate[]> 
   if (!floorShown(z, s)) return [];
   const count = (ids: string[], inst: boolean): Candidate[] => [...new Set(ids)].map((itemId) =>
     ({ kind: "floor", itemId, inst, sig: inst ? "" : floorSig(z, itemId, s.roomId), n: ids.filter((i) => i === itemId).length }));
-  return [...count(z.ground.get(s.roomId) ?? [], false), ...count((z.groundInstances.get(s.roomId) ?? []).map((g) => g.itemId), true)];
+  const laid = z.groundInstances.get(s.roomId) ?? [], note = (g: { itemId: string }) => g.itemId === JOB_NOTE; // each note is its own paper, and named for whoever wrote it
+  return [...count(z.ground.get(s.roomId) ?? [], false), ...count(laid.filter((g) => !note(g)).map((g) => g.itemId), true),
+    ...laid.filter(note).map((g): Candidate => ({ kind: "floor", itemId: g.itemId, inst: true, sig: g.journalId ?? "", n: 1 }))];
 }
 
 // ---- WHICH OF THEM IS MEANT ----------------------------------------------------------------
 const idOf = (c: Candidate): string => c.kind === "owned" ? c.item.itemId : c.kind === "recipe" ? c.recipe.itemId : c.itemId;
 const nameOf = (z: ZoneDO, s: Session, c: Candidate): string => c.kind === "owned" ? z.displayName(c.item)
-  : c.kind === "floor" && !c.inst ? z.floorName(c.itemId, s.roomId) : z.world!.itemTemplates.get(idOf(c))?.name ?? idOf(c);
+  : c.kind === "floor" && !c.inst ? z.floorName(c.itemId, s.roomId) : (c.kind === "floor" && c.itemId === JOB_NOTE && jobs.noteName(z, c.sig)) || (z.world!.itemTemplates.get(idOf(c))?.name ?? idOf(c));
 
 // The words the parser drops from what is typed are dropped from the name too, or
 // "the horn of the deep" could never be typed in full.
@@ -113,7 +115,7 @@ function sameAs(z: ZoneDO, c: Candidate): string {
   if (c.kind === "recipe" || c.kind === "stock") return `${c.kind}|${idOf(c)}`;
   if (c.kind === "floor") {
     if (!c.inst && z.stackable(c.itemId, null)) return `stack|${c.itemId}|${c.itemId === DEEP_HEART ? c.sig : ""}`;
-    return `floor|${c.inst}|${c.itemId}`;
+    return `floor|${c.inst}|${c.itemId}|${c.inst ? c.sig : ""}`;
   }
   const i = c.item;
   if (z.stackable(i.itemId, i.serial, i.journalId) && !i.loreId && !i.inviteCode) {

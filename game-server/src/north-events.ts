@@ -32,6 +32,8 @@ import * as bigHunt from "./big-hunt";
 import * as bigRaid from "./big-raid";
 import * as lakeIce from "./lake-ice";
 import * as openMounds from "./open-mounds";
+import * as posters from "./market-posters";
+import { snowed } from "./events";
 
 const NORTH = new Set(["north"]), HILL = new Set(["goodleave"]);
 export const EAST_BAR = "the-east-bar", GREEN = "the-town-green";
@@ -114,27 +116,35 @@ function market(z: ZoneDO, now: number): void {
   const st = arc(z, "market");
   switch (st.phase) {
     case "idle":
-      if (now < st.until) return;
-      if (!unthank.stands(z) || phase(z, "tollwalk") !== "idle") { st.until = NEVER; return; }
+      if (st.until >= NEVER) return;
+      if (now < st.until && !snowed(z, GREEN)) return posters.putUp(z);
+      if (!unthank.stands(z) || snowed(z, GREEN) || phase(z, "tollwalk") !== "idle") { // nobody holds a market in the snow (2026-12-28)
+        const up = st.data !== undefined;
+        over(st);
+        if (up) posters.takeDown(z); // no market after all
+        return;
+      }
       if (!morning(now)) { st.until = nextTime(now, isDawn); return; } // it is on the post for tomorrow
       st.phase = "telegraph";
       st.until = now + TELEGRAPH_MS;
+      posters.putUp(z);
       feedTown(z, "Somebody is knocking trestles together on the Green, and somebody else is telling them how.");
       return;
     case "telegraph":
-      if (now < st.until) return;
-      if (isNight(now) || isDusk(now)) return over(st);
+      if (isNight(now) || isDusk(now) || snowed(z, GREEN)) { over(st); return posters.takeDown(z); }
+      if (now < st.until || isDawn(now)) return; // it opens in the full light, which is what its picture shows
       st.phase = "active";
       st.until = now + 2 * 3_600_000; // never past this day; dusk is what ends it
       st.data = String(now);           // which market it is (trades.ts)
       z.roomFeedBands(NORTH, "A handbell goes up and down in Unthank. It is market day there.", "evt");
       return;
     case "active":
-      if (now < st.until && !isNight(now) && !isDusk(now)) return;
+      if (now < st.until && !isNight(now) && !isDusk(now) && !snowed(z, GREEN)) return;
       st.phase = "aftermath";
       st.until = now + AFTERMATH_MS;
       st.data = undefined;
       feedTown(z, "The trestles come down on the Green. What was not sold is carried home, and most of the town goes in at the alehouse door.");
+      posters.takeDown(z);
       return;
     default:
       if (now >= st.until) over(st);
@@ -144,9 +154,10 @@ function feedTown(z: ZoneDO, line: string): void { for (const r of UNTHANK_ROOMS
 /** What the Green says about it. */
 export function greenLine(z: ZoneDO): string | null {
   const st = z.events.get("market");
-  if (st?.phase === "telegraph") return "A fresh notice is pinned over the others: MARKET, TODAY, TILL DUSK. The first of the trestles are up.";
-  if (st?.phase === "idle" && st.until < NEVER) return "A fresh notice is pinned over the others: MARKET, IN THE MORNING.";
-  return unthank.trading(z) ? "It is market day. Trestles stand all over the grass, with eggs in straw, and cloth, and split fish, and one cheese that nobody will come down on, and most of the town is in among them." : null;
+  const paper = posters.line(z, GREEN);
+  if (!paper) return null;
+  if (st?.phase === "telegraph") return paper + " The trestles go up when the light is good.";
+  return unthank.trading(z) ? paper + " It is market day. Trestles stand all over the grass, with eggs in straw, and cloth, and split fish, and loaves, and one cheese that nobody will come down on, and most of the town is in among them." : paper;
 }
 
 // ---- the town wakes ------------------------------------------------------------------------

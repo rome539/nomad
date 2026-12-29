@@ -63,11 +63,12 @@ import * as cough from "./cough";
 import * as study from "./study";
 import * as wanderer from "./wanderer";
 import * as unthank from "./unthank";
+import * as posters from "./market-posters";
 import * as drover from "./drover";
 import * as bridge from "./bridge";
 import * as bridgeHold from "./bridge-hold";
 import * as styles from "./styles";
-import {
+import { JOB_NOTE,
   SURFACE_BANDS, SKY_ROOFED, SKY_UNDER, OUTDOOR_ROOMS,
   POSES, poseAtRoom, COURTESIES, WAVE_ARMED, WHISTLE_WAKE, WIND_TELLS,
   GREET_ANSWER, GREET_WRONG, GREET_SILENCE, GREET_THIEF, KEEN_HOLLOW_JOIN,
@@ -918,6 +919,8 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
 
   const bodies = house ? null : goodleave.lookBodies(z, session, arg); // Goodleave's dead, and who lies among them
   if (bodies) { z.send(session, bodies, "lore"); return z.sendCtx(session); } // one found lying among them can be struck: its button now
+  const paper = house || blind ? null : posters.read(z, session.roomId, arg); // Unthank's market papers
+  if (paper) return z.send(session, paper, "lore");
   const sign = house || blind ? null : wildPlaces.look(z, session, arg); // the stag's signs, a squirrel's store (wild-places.ts)
   if (sign) return z.send(session, sign, "lore");
 
@@ -4377,7 +4380,7 @@ export function takeGroundInstance(z: ZoneDO, roomId: string, arg: string): Grou
   if (!here?.length) return null;
   const idx = here.findIndex((g) => {
     const t = z.world!.itemTemplates.get(g.itemId);
-    return t && nameMatches(t.name, arg);
+    return t && nameMatches((g.itemId === JOB_NOTE ? jobs.noteName(z, g.journalId) : undefined) ?? t.name, arg);
   });
   if (idx === -1) return null;
   const [inst] = here.splice(idx, 1);
@@ -4389,7 +4392,7 @@ export function takeGroundInstance(z: ZoneDO, roomId: string, arg: string): Grou
 // id, so its pages (journal_logs, keyed to that id) find it again — the whole
 // point of the thing being stealable.
 export async function getInstanced(z: ZoneDO, session: Session, inst: GroundInstance): Promise<void> {
-  const tmpl = z.world!.itemTemplates.get(inst.itemId)!;
+  const own = z.world!.itemTemplates.get(inst.itemId)!, paper = inst.itemId === JOB_NOTE ? jobs.noteName(z, inst.journalId) : undefined, tmpl = paper ? { ...own, name: paper } : own;
   if (!z.packRoom(session, inst.itemId)) {
     z.dropInstance(session.roomId, inst.itemId, inst.journalId, inst.inviteCode); // put it back down
     return z.send(session, `Your pack is full (${z.packCap(session)} slots) — no room for ${tmpl.name}.`);

@@ -448,6 +448,8 @@ export function bountyGuard(z: ZoneDO, session: Session): string | null {
 // board itself, taking work on and settling it are at a gate that serves you,
 // through the door like the rest of the gatehouse.
 export async function cmdJobs(z: ZoneDO, session: Session, arg: string): Promise<void> {
+  if (await trades.takesOrHands(z, session, arg)) return; // off whoever here it belongs to
+  if (/^(list|here|all)?$/i.test(arg.trim()) && await trades.everybody(z, session)) return;
   if (await farmWork.job(z, session, arg)) return; // ...or beside one of the farmers (farm-work.ts)
   if (await trades.job(z, session, arg)) return; // beside one of the people of Unthank (trades.ts)
   if (!z.gateServes(session) || /^(drop|abandon|quit|give up)$/i.test(arg.trim())) {
