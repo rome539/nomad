@@ -18,10 +18,13 @@ const all = (await readdir(here)).filter(f => /^test-.*\.mjs$/.test(f) && f !== 
 const picked = words.length ? all.filter(f => words.some(w => f.includes(w))) : all;
 await mkdir(logs, { recursive: true });
 
+// THESE TWO SIGN LOGINS AND LETTERS AGAINST A SERVER ON THE REAL CLOCK, so a run
+// on a shifted clock (a blood moon) gives them the real one: they failed every time.
+const REAL_CLOCK = new Set(['test-security.mjs', 'test-security-runtime.mjs']);
 function run(file) {
   return new Promise(resolve => {
     const started = Date.now();
-    const child = spawn(process.execPath, [join(here, file)], { cwd: join(here, '..'), env: process.env });
+    const child = spawn(process.execPath, [join(here, file)], { cwd: join(here, '..'), env: REAL_CLOCK.has(file) ? { ...process.env, CLOCK_SHIFT_H: '0' } : process.env });
     let out = '';
     child.stdout.on('data', d => { out += d; });
     child.stderr.on('data', d => { out += d; });

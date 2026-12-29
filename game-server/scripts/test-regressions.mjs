@@ -5761,12 +5761,14 @@ try {
     assert.equal(rev('/room-bg/goodleave-street-night.webp'), '', 'the street in the dark was not drawn again');
     for (const [g, n] of [['gate-lit', '-2'], ['house-lit', '-2'], ['loft-lit', '-4'], ['loft', '-4'], ['street-lit', '-1'], ['street', '-1'], ['market-lit', '-1']]) { assert.equal(rev('/room-bg/goodleave-' + g + '-night-torch.webp'), n, g); assert.equal(rev('goodleave-' + g + '-night-torch'), n, g); }
     const mob = Function(/function mobRevision\(id\) \{[^\n]*\}/.exec(pub)[0] + 'return mobRevision;')();
-    assert.deepEqual(['the-alderman', 'straw-man', 'the-bellman'].map(mob), ['-1', '-1', ''], 'and so has a redrawn creature');
+    assert.deepEqual(['the-alderman', 'straw-man', 'the-bellman', 'rat'].map(mob), ['-2', '-1', '-1', ''], 'and so has a redrawn creature');
     // everybody in Unthank who sits comes to about three quarters of what they stand (2026-12-28): kept by the builder, and fetched again
     { const strips = readFileSync(new URL('./build-mob-strips.mjs', import.meta.url), 'utf8'), grow = Function(strips.match(/const POSE_GROW = \{[\s\S]*?\n\};/)[0] + 'return POSE_GROW;')();
-      const sits = Object.entries(grow).filter(([id]) => /^the-/.test(id)); assert.equal(sits.length, 16);
-      for (const [id, poses] of sits) { assert.equal(mob(id), '-2', id); for (const [pose, n] of Object.entries(poses)) { assert.ok(n > 0.7 && n < 0.87, id + ' ' + pose); assert.match(pub, new RegExp('"' + id + '":\\s*\\{ n: \\d+, aspect: [\\d.]+, f: \\{[^}]*"' + pose + '":\\d')); } }
-      assert.equal(new Set(Object.values(grow['the-old-drover'])).size, 1, 'his stool is one size'); assert.equal(Object.keys(grow['the-old-drover']).length, 4); assert.equal(mob('the-smith'), '', 'who never sits'); }
+      const dead = ['door-tier', 'lodger', 'the-landlord', 'the-first-tier', 'the-bellman', 'the-alderman'], sits = Object.entries(grow).filter(([id]) => /^the-/.test(id) && !dead.includes(id)); assert.equal(sits.length, 16);
+      // and Goodleave's dead are smaller crouched than stood, the blow with the alert so nobody swells as he strikes
+      for (const id of dead) { assert.ok(grow[id].alert > 0.8 && grow[id].alert < 0.9, id); assert.ok(grow[id].attack < 0.95 && grow[id].attack > grow[id].alert, id); assert.ok(mob(id), id); }
+      for (const [id, poses] of sits) { assert.equal(mob(id), /kneel|mend-the-axle|tie-the-shell|flowers|acorns|weed|pig|peg-the/.test(Object.keys(poses).join()) ? '-3' : '-2', id); for (const [pose, n] of Object.entries(poses)) { assert.ok(n > 0.7 && n < 0.89, id + ' ' + pose); assert.match(pub, new RegExp('"' + id + '":\\s*\\{ n: \\d+, aspect: [\\d.]+, f: \\{[^}]*"' + pose + '":\\d')); } }
+      assert.equal(new Set(Object.values(grow['the-old-drover'])).size, 1, 'his stool is one size'); assert.equal(Object.keys(grow['the-old-drover']).length, 4); assert.equal(mob('the-smith'), '', 'who never sits'); assert.equal(grow['the-wright']['peg-the-trestle'], 0.82, 'and her crouch is cut too'); }
     assert.equal(rev(''), ''); assert.equal(rev('/room-bg/causeway-day-flood.webp'), 'c', 'the flood of a cleaned room with it');
     assert.match(pub, /plateRevision = scene \? sceneRevision\(scene\) : ""/, 'the picture asks');
     assert.match(pub, /plateRevision = sceneRevision\(name\)/, 'and the effects ask');
