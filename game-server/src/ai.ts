@@ -919,7 +919,7 @@ export function creatureTell(z: ZoneDO, creature: Creature, viewer: string): str
     if (!creature.target && winded(creature, now)) return "blown, sides going like a bellows, out of running";
     if (!creature.target && creature.fled && creature.fledAt && now - creature.fledAt < FLEE_SHOWN_MS) return "only just come in at speed, and still on the move";
     if (FLIERS.has(creature.templateId) && creature.groundedUntil && now < creature.groundedUntil) return "knocked out of the air, floundering on the ground";
-    if (creature.stunned) return "reeling and dazed";
+    if (creature.stunned || (creature.dazedUntil && now < creature.dazedUntil)) return "reeling and dazed";
     if (creature.staggerUntil && now < creature.staggerUntil) return "thrown off-balance by its own wild swing";
     if (creature.bleedTicks && creature.bleedTicks > 0) return "bleeding freely, dark spatter on the stone";
     if (creature.rouseAt && Date.now() < creature.rouseAt && WINDS_UP[creature.templateId]) return WINDS_UP[creature.templateId].state;

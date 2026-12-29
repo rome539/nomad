@@ -311,10 +311,11 @@ async function lodgerTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
 }
 
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+/** How many bodies the words count and the picture draws: one number, so nothing on either side says which is which. */
+export function laid(z: ZoneDO, room: string): number { return TOWN_ROOMS.has(room) ? (DEAD[room]?.[0] ?? 0) + lodgersLying(z, room).length : 0; }
 /** The bodies in the room: the real ones, and whoever is lying among them. */
 export function roomLines(z: ZoneDO, room: string): string[] {
-  if (!TOWN_ROOMS.has(room)) return [];
-  const lying = lodgersLying(z, room).length, n = (DEAD[room]?.[0] ?? 0) + lying;
+  const n = laid(z, room);
   if (!n) return [];
   const where = DEAD[room]?.[1] ?? "on the floor, laid out straight";
   return [n === 1 ? `A body lies ${where}.` : `${COUNT[n] ?? "A great many"} bodies lie ${where}.`];
@@ -793,7 +794,7 @@ export function walked(z: ZoneDO, s: Session, from: string, now = Date.now()): v
     chase.lostYou(z, c, s, now);
     woke = true;
   }
-  if (woke) z.roomSound(from, "A bed creaks {dir}, or a board does, as if somebody had got up.");
+  if (woke) z.roomSound(from, "Cloth drags on the ground {dir}, as if somebody had got up.");
 }
 /** One of them is dead. */
 export function fell(z: ZoneDO, c: Creature): void {

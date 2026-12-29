@@ -159,7 +159,7 @@ for (const [id, { f }] of Object.entries(anim)) {
   // reason travel is: which calm pose comes round depends on where the rotation
   // started, so asking only offset 0 asks whether it comes round on this
   // creature's first ever breath rather than whether it comes round at all.
-  for (const st of ["", "hunt", "fight", "flee", "reel", "hurt", "eyeing", "watch"])
+  for (const st of ["", "hunt", "fight", "flee", "reel", "daze", "hurt", "eyeing", "watch"])
     for (let off = 0; off < (box.CALM.filter((k) => f[k] !== undefined).length || 1); off++)
       for (let t = 0; t < 40; t += 0.05) rec(mk({ state: st, t, actOff: off }));   // the idle cycle is slow
   for (let t = 0; t < 2; t += 0.05) {

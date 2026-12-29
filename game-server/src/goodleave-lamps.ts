@@ -2,7 +2,7 @@
 // (goodleave-parts.ts), and each has one lamp.
 //
 //   winning   put down everybody in the part, light its lamp (two of tallow or fat, two of linen),
-//             and somebody stays an hour. Four lots of two come to put it out. Whoever has
+//             and somebody stays twenty minutes. Four lots of two come to put it out. Whoever has
 //             been put down in a part stays down half an hour, so that a big one can be cleared.
 //   held      lit, its ways untied, nobody of the town in it, and its boxes stay empty. After
 //             two days there are people from Unthank at work in it by day.
@@ -37,9 +37,9 @@ import * as settle from "./settle";
 import * as town from "./town";
 
 const MIN = 60_000, HOUR = 60 * MIN;
-export const STAND_MS = HOUR, STEP_OFF_MS = 10 * MIN, DOWN_MS = 30 * MIN;
-export const SENT_AT = [10 * MIN, 22 * MIN, 34 * MIN, 46 * MIN], SENT = 2;
-export const SET_BACK_MS = 10 * MIN;              // ...and what each that gets to the lamp takes off the hour
+export const STAND_MS = 20 * MIN, STEP_OFF_MS = 10 * MIN, DOWN_MS = 30 * MIN;
+export const SENT_AT = [4 * MIN, 8 * MIN, 12 * MIN, 16 * MIN], SENT = 2;
+export const SET_BACK_MS = 3 * MIN;               // ...and what each that gets to the lamp takes off that
 export const BURNS_MS = 72 * HOUR, PAIRS = 2;      // a full lamp: so many of tallow or fat and as many of linen
 const PAIR_MS = BURNS_MS / PAIRS;
 export const COME_EVERY_MS = 12 * HOUR, WARNED_MS = 5 * MIN;
@@ -201,7 +201,8 @@ function standBeat(z: ZoneDO, p: Part, dt: number, now: number): void {
     for (const s of at) z.send(s, "The lamp has burnt steady for a good while. Along the edge of its light there are the marks of feet, a row of them, toes toward you, and none of them has come any further.");
     keep(z, now);
   }
-  if (st.sent < SENT_AT.length && st.ms >= SENT_AT[st.sent]!) {
+  if (st.ms < STAND_MS && st.sent < SENT_AT.length && st.ms >= SENT_AT[st.sent]!) {
+    while (st.sent + 1 < SENT_AT.length && st.ms >= SENT_AT[st.sent + 1]!) st.sent++; // a lamp lit when the hour was longer: one pair, not all that are owed
     st.sent++;
     send(z, p, SENT, now);
     keep(z, now);
@@ -474,6 +475,8 @@ export function fell(z: ZoneDO, c: Creature, killer: Session): void {
 
 // ---- what there is to see ------------------------------------------------------------------------------------------
 const HOW = ["It has burnt very low, and the light goes in and out with it.", "It has burnt a good way down.", "It is burning well."];
+/** What the flame says of itself. One that is still being stood for never reads as won (2026-12-29). */
+const flame = (z: ZoneDO, id: string): string => state(z).stand[id] ? "The flame is small and new, and something is moving past the edge of the light. It should not be left yet." : HOW[low(z, id)]!;
 const low = (z: ZoneDO, id: string): number => { const l = state(z).lit[id]; return !l ? 2 : l.until - ran(z) < 12 * HOUR ? 0 : l.until - ran(z) < 40 * HOUR ? 1 : 2; };
 const OPEN = new Set(GOODLEAVE_DECK);
 /** The lanterns in each picture of the town by its own lamps, in words (2026-12-28). */
@@ -494,7 +497,7 @@ export function lookLines(z: ZoneDO, room: string, now = Date.now()): string[] {
   const p = PART_OF.get(room), out: string[] = [];
   if (!p) return out;
   const on = lit(z, room);
-  if (room === p.lamp) out.push(on ? `A big lamp ${p.hangs} is lit. ${HOW[low(z, p.id)]!}` : `There is a big lamp ${p.hangs}, and it is dry.`);
+  if (room === p.lamp) out.push(on ? `A big lamp ${p.hangs} is lit. ${flame(z, p.id)}` : `There is a big lamp ${p.hangs}, and it is dry.`);
   if (on && !ONE_LAMP.has(room) && (!OPEN.has(room) || lanternHour(now))) out.push(`${LANTERNS[terrainOf(room, "", "goodleave")]}, from ${room === p.lamp ? "the big one" : `the lamp at ${lampName(z, p)}`}.`);
   if (room === "the-charter-stone" && PARTS.some((q) => country.hands(z, EVER(q.id)).length)) out.push("Under the last line of the charter there are names, new ones, cut with a knife.");
   const at = p.work.find(([r]) => r === room);
@@ -507,7 +510,7 @@ export function look(z: ZoneDO, room: string, arg: string): string | null {
   if (p?.lamp === room && /^(lamps?|light|wick)$/.test(a)) {
     if (!lit(z, room)) return "It holds as much as a bucket. It has been cleaned out, and dried, and hung up again. There is no fat in it and no linen for a wick. It would want two cakes of tallow, or two lumps of fat off anything that carries it, and two handfuls of linen.";
     const l = state(z).lit[p.id];
-    return `It is lit. ${HOW[low(z, p.id)]!}${l && l.until - ran(z) < BURNS_MS - PAIR_MS / 2 ? " There is room in it for more tallow or fat, and the wick wants linen." : ""}`;
+    return `It is lit. ${flame(z, p.id)}${l && l.until - ran(z) < BURNS_MS - PAIR_MS / 2 ? " There is room in it for more tallow or fat, and the wick wants linen." : ""}`;
   }
   if (room === "the-charter-stone" && /^(names?|new names?|knife)$/.test(a)) {
     const by = PARTS.map((q): [Part, string] => [q, country.roll(z, EVER(q.id))]).filter(([, r]) => r);

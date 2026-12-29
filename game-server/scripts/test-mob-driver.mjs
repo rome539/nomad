@@ -461,6 +461,9 @@ t("a bird with no takeoff drawn does not invent one", gp !== "takeoff", "pose=" 
   t("...and strikes from the air after it", at(reels, "attack", ctx.ATTACK_S / 2).air > 0);
   const swDown = up("eagle-owl"); ctx.applyState(["hunt"]); ctx.applyState(["downed"]);
   t("knocked out of the air mid-swoop it comes down", !swDown.swoop && swDown.landing === true && at(swDown, "idle", 2).air === 0);
+  ctx.applyState(["hunt"]); ctx.applyState(["daze"]); t("...and a stunned one stays up too", reels.swoop === true);
+  const wide = (st) => { const b = mk("wild-boar"); ctx.set([b]); ctx.applyState([st]); let m = 0; for (let i = 0; i < 40; i++) m = Math.max(m, Math.abs(at(b, "idle", i / 10).x)); return m; };
+  t("a stunned animal rocks wide, one spent by its charge does not", wide("daze") > .07 && wide("reel") < .03, wide("daze") + " " + wide("reel"));
   const footReel = mk("eagle-owl"); ctx.set([footReel]); ctx.applyState(["hunt"]); ctx.applyState(["reel"]);
   t("one on the floor that reels is still on the floor", !footReel.swoop && at(footReel, "idle", 2).air === 0);
   const over = up("eagle-owl"); ctx.applyState(["hunt"]); ctx.applyState([""]);

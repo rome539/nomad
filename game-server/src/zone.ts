@@ -5669,11 +5669,7 @@ export class ZoneDO implements DurableObject {
       styles.keepAloft(this, creature, tmpl, now); // a bird up stays up until a line brings it down
       // Rung senseless by a blunt blow: it loses this whole action, then clears.
       if (creature.stunned) {
-        creature.stunned = false;
-        const watcher = [...this.sessions.values()].find(
-          (s) => s.roomId === creature.roomId && (s.target === creature.id || creature.target === s.pubkey),
-        );
-        if (watcher) this.send(watcher, `${cap(tmpl.name)} shakes off the daze.`);
+        styles.dazed(this, creature, tmpl, now);
         continue;
       }
       // SLOW TO NOTICE (mig 321): a sloth goes on chewing for its first beats of
@@ -6675,6 +6671,7 @@ export class ZoneDO implements DurableObject {
       const eatingSeen = ai.eatingShown(this, creature, now);
       const eatingWas = creature.eatingSeen ?? "";
       if (eatingSeen !== (creature.eatingSeen ?? "")) { creature.eatingSeen = eatingSeen; this.refreshRoomCtx(creature.roomId); }
+      if (creature.dazedUntil) styles.shakesOff(this, creature, tmpl, now);
       // ...and so does any pose that runs out on a clock (chips.timedPose).
       const poseSeen = chips.timedPose(creature, now);
       if (poseSeen !== (creature.poseSeen ?? "")) { creature.poseSeen = poseSeen || undefined; this.refreshRoomCtx(creature.roomId); }

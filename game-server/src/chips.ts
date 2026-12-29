@@ -324,7 +324,8 @@ export function sendCtx(z: ZoneDO, session: Session, foes?: string): void {
         // knocked out of the air (styles.thrownAt): on the ground, floundering, so
         // the picture brings it down; a bird that only reels stays up (public.ts)
         : FLIERS.has(creature.templateId) && creature.groundedUntil && now < creature.groundedUntil ? "downed"
-        : creature.stunned || (creature.staggerUntil && now < creature.staggerUntil) || (creature.blownUntil && now < creature.blownUntil) ? "reel"
+        : creature.stunned || (creature.dazedUntil && now < creature.dazedUntil) ? "daze"
+        : (creature.staggerUntil && now < creature.staggerUntil) || (creature.blownUntil && now < creature.blownUntil) ? "reel"
         : held ? "held:" + held
         : creature.target === session.pubkey ? "hunt"
         : creature.target ? "fight"
@@ -758,7 +759,7 @@ export function sendCtx(z: ZoneDO, session: Session, foes?: string): void {
   }
   try {
     session.ws.send(JSON.stringify({ v: 0, t: "ctx", suggest: unique, combat: fighting, door, home, build: BUILD_ID, rid: session.roomId, mobs: seesArt(session.pubkey) ? seen : undefined, who: seesArt(session.pubkey) && who.some(Boolean) ? who : undefined, loose: loose || undefined, chests: chests.length ? chests : undefined,
-      dead: seesArt(session.pubkey) && dead.length ? dead : undefined, doing: seesArt(session.pubkey) && Object.keys(doing).length ? doing : undefined,
+      dead: seesArt(session.pubkey) && dead.length ? dead : undefined, laid: (seesArt(session.pubkey) && z.litFor(session) && goodleave.laid(z, session.roomId)) || undefined, doing: seesArt(session.pubkey) && Object.keys(doing).length ? doing : undefined,
       eyes: seesArt(session.pubkey) && eyes.some(Boolean) ? eyes : undefined }));
   } catch {}
 }
@@ -787,6 +788,7 @@ export function timedPose(creature: Creature, now: number): string {
   if (!creature.target && creature.windedUntil && now < creature.windedUntil) return "blown";
   if (!creature.target && creature.fled && creature.fledAt && now - creature.fledAt < FLEE_SHOWN_MS) return "fled";
   if (FLIERS.has(creature.templateId) && creature.groundedUntil && now < creature.groundedUntil) return "downed";
+  if (creature.stunned || (creature.dazedUntil && now < creature.dazedUntil)) return "daze";
   if ((creature.staggerUntil && now < creature.staggerUntil) || (creature.blownUntil && now < creature.blownUntil)) return "reel";
   return "";
 }

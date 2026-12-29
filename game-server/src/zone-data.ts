@@ -499,6 +499,7 @@ export const NOISE_CAP = 0.85;
 // 15 kg is mail-and-up (a light kit, under 10, stays quiet-flavored); the noise ROLL is separate.
 export const NOISY_LOAD = 15;
 export const LOUD_SELF_COOLDOWN_MS = 15_000; // ...but tell the noisemaker at most this often, so continuous marching isn't a line every step
+export const ARMOR_PLATE_KG = 9;    // worn armor this heavy is heard as plate on the move, lighter as mail (the walking cue)
 export const PARTING_PER_WEIGHT = 0.027; // odds per kilo of load the fight bills you one blow as you flee it (30×0.027 ≈ cap)
 export const PARTING_CAP = 0.80;
 export const ENTRY_STEALTH_MIN = 0.25;  // the lightest tread still wakes a sleeper this fraction of the full WAKE_ENTER roll
@@ -518,7 +519,6 @@ export const POISE_CAP = 0.75;        // ...capped here — never full immunity
 // than a body wears), on top of the worn weight. Food stays free.
 export const PACK_WEIGHT_SHARE = 0.5; // the share of a packed thing's kilos that counts as load
 export const PACK_QUIET_KG = 3;       // a pack loading you past this many kilos rides heavy and loud (burdened)
-export const ARMOR_PLATE_KG = 9;    // worn armor this heavy is heard as plate on the move, lighter as mail (the walking cue)
 export const QUICK_LOAD = 6;        // under this many kilos a delver reads as nimble: a foe's miss is your footwork, not its stumble
 export const BALANCE_KG = 3;        // a balanced piece carries this many kilos lighter, a cumbersome one this many heavier
 
@@ -7077,6 +7077,9 @@ export const CHARGERS = new Set([STAG, THORNBACK, "wild-boar", "old-boar", "red-
 export const CHARGE_MULT = 2;
 export const CHARGE_REST_MS = 20_000;   // this long without landing a blow and it is standing again: the next one is a charge
 export const BLOWN_MS = 5_000;          // one round: what you swing next lands on an animal that has nothing left
+// A blow that stuns costs it one turn, and that turn comes in the same beat as the blow, so the
+// picture was never told (2026-12-29). It is seen to sway for two rounds after.
+export const DAZE_SHOWN_MS = 2 * COMBAT_ROUND_MS - 500; // just short, so it ends on the round and not after it
 export const BLOWN_TAKEN_MULT = 1.5;
 // HEAVIES are huge and fresh at the start: a landed blow can knock you down
 // (your next swing is lost). Every blow it lands tires it, and a tired one hits

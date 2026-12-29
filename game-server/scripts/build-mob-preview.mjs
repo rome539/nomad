@@ -453,6 +453,7 @@ fs.writeFileSync(OUT, `<!doctype html><meta charset="utf-8"><title>NOMAD mobs</t
  <button data-st="flee">fleeing</button>
  <button data-st="hurt">wounded</button>
  <button data-st="reel">reeling</button>
+ <button data-st="daze">dazed</button>
  <span class="n">build ${STAMP} · MOB_V ${MOB_V} · ${Object.keys(ANIM).length} animated · ${withAtk} strike · ${withDeath} die</span>
 </div>
 <div id="stage"><div id="sky"></div><div id="scene"></div><div id="mobs"></div><canvas id="weather-particles" aria-hidden="true" style="display:none;position:fixed;pointer-events:none;z-index:0"></canvas></div>

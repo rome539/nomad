@@ -1913,7 +1913,7 @@ export function slitLine(z: ZoneDO, session: Session): string {
   const world = z.world!;
   const seen: string[] = [];
   for (const c of z.creaturesInRoom(d.roomId)) {
-    if (c.hidden || c.aloft !== undefined) continue;
+    if (c.hidden || c.aloft !== undefined || z.mossUnseen(c, session)) continue;
     seen.push(world.mobTemplates.get(c.templateId)?.name ?? "something");
   }
   for (const s of z.sessions.values()) {

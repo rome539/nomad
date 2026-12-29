@@ -1782,8 +1782,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
             : loudest === "haul"
               ? "Your pack creaks and shifts under its load — that carried far."
               : `${foot} — a small sound, but it carried.`,
-        // ...and with sound on you hear it (2026-12-04): your own armor on the move,
-        // plate's grind past a mail coat's weight (ARMOR_PLATE_KG), mail's rustle under it
+        // ...and with sound on you hear it: plate past a mail coat's weight, mail under it
         loudest === "armor" ? `amb sfx-${armorWt >= ARMOR_PLATE_KG ? "platewalk" : "mailwalk"}` : "amb");
     }
   }
@@ -1940,7 +1939,7 @@ function pointable(z: ZoneDO, session: Session, arg: string): { what: string; re
   if (wanderer.named(z, roomId, arg)) return { what: "the nomad", ref: "w:" };
   // Anything alive in the room, by its own name.
   for (const c of z.creatures.values()) {
-    if (c.roomId !== roomId || c.hidden) continue;
+    if (c.roomId !== roomId || c.hidden || z.mossUnseen(c, session)) continue;
     const t = z.world!.mobTemplates.get(c.templateId);
     if (t && nameMatches(t.name, arg)) return { what: t.name, ref: `c:${c.id}` };
   }
@@ -2046,7 +2045,7 @@ export function cmdKeen(z: ZoneDO, session: Session, arg: string): void {
     // roll since it shipped; keening hands the player the first move. It must
     // be a thing that is NOT fighting you — a wight mid-lunge does not mourn.
     const hollow = [...z.creatures.values()].find(
-      (c) => c.roomId === session.roomId && !c.target && !c.asleep && !c.hidden
+      (c) => c.roomId === session.roomId && !c.target && !c.asleep && !c.hidden && !z.mossUnseen(c, session)
         && HOLLOW.has(z.variantBase.get(c.templateId) ?? c.templateId),
     );
     if (hollow) {
@@ -2119,7 +2118,7 @@ const LANDMARK_GREETINGS: Record<string, Partial<Record<"wave" | "nod" | "brow",
 // world. Nothing fixed on you answers: a man mid-lunge is not being polite.
 function greetAnswered(z: ZoneDO, session: Session): boolean {
   for (const c of z.creatures.values()) {
-    if (c.roomId !== session.roomId || c.target || c.hidden || c.asleep) continue;
+    if (c.roomId !== session.roomId || c.target || c.hidden || c.asleep || z.mossUnseen(c, session)) continue;
     const id = z.variantBase.get(c.templateId) ?? c.templateId;
     const tmpl = z.world!.mobTemplates.get(c.templateId);
     if (!tmpl) continue;
@@ -3469,12 +3468,14 @@ export function cmdRest(z: ZoneDO, session: Session): void {
   // hasn't turned on you yet — a rat in the corner is a knife waiting to be
   // drawn. (A hidden lurker doesn't block it: you don't know it's there, and
   // resting into its jaws is exactly the risk it lives on.)
+  // (Nor a lodger lying among Goodleave's dead, nor a sloth you have not made out in
+  // its moss: refusing you, by name, gave both away. 2026-12-29.)
   // (Nor does one that is OFF THE MAP — the summit's animal out over the world
   // is not sharing the room with you, and an empty ring is a legal place to
   // sleep. It landing on you while you lie in it is the risk, and that is a
   // different rule; see ai.drakePassage.)
   const menace = [...z.creatures.values()].find(
-    (c) => c.roomId === session.roomId && !c.hidden && c.aloft === undefined,
+    (c) => c.roomId === session.roomId && !c.hidden && c.aloft === undefined && !z.mossUnseen(c, session),
   );
   if (menace) {
     const mt = z.world!.mobTemplates.get(menace.templateId)!;

@@ -29,7 +29,7 @@ import {
   CUTTHROATS, FEINT_ODDS, FOLK, FOLK_GUARD_AT, FOLK_RECKLESS_AT, STANCE, COMBAT_ROUND_MS,
   WEAKEST_HUNTERS, WEAKEST_SWITCH_GAP, TURNING_BOARS, BOAR_TURN_AT, BLUFFERS, BLUFF_HOLD_MS, BLUFF_LEAVE_ODDS, BLUFF_REARM_MS,
   STALKERS, STALK_STILL_MS, STALK_GIVEUP_MS, STALK_RANGE,
-  CHARGERS, CHARGE_MULT, CHARGE_REST_MS, BLOWN_MS, BLOWN_TAKEN_MULT,
+  CHARGERS, CHARGE_MULT, CHARGE_REST_MS, BLOWN_MS, BLOWN_TAKEN_MULT, DAZE_SHOWN_MS,
   HEAVIES, HEAVY_KNOCK_ODDS,
   PACKS, PACK_LEADS, PACK_FLANK_MULT, PACK_LEADERLESS_MS,
   HARRIERS, HARRY_COMMIT_AT, HARRY_HOLD_ODDS, HARRY_NIP_MULT, HARRY_HOLD_LINES, HARRY_PILE_LINE,
@@ -539,6 +539,22 @@ export function keepAloft(z: ZoneDO, creature: Creature, tmpl: MobTemplate, now:
   creature.airborneUntil = undefined;
   z.roomFeed(creature.roomId, `${cap(tmpl.name)} comes down out of the air and settles.`, undefined, false);
   z.refreshRoomCtx(creature.roomId);
+}
+
+/** Rung by a blow: the turn it loses for it, and how long it is seen to sway after. */
+const watching = (z: ZoneDO, c: Creature): Session | undefined =>
+  [...z.sessions.values()].find((s) => s.roomId === c.roomId && (s.target === c.id || c.target === s.pubkey));
+export function dazed(z: ZoneDO, c: Creature, tmpl: MobTemplate, now: number): void {
+  c.stunned = false;
+  c.dazedUntil = now + DAZE_SHOWN_MS;
+  const s = watching(z, c);
+  if (s) z.send(s, `${cap(tmpl.name)} sways from side to side, too dazed to strike back.`);
+}
+export function shakesOff(z: ZoneDO, c: Creature, tmpl: MobTemplate, now: number): void {
+  if (now < c.dazedUntil!) return;
+  c.dazedUntil = undefined;
+  const s = watching(z, c);
+  if (s) z.send(s, `${cap(tmpl.name)} shakes off the daze.`);
 }
 
 // A throw landed on a bird. While it is up, the hits add up, and enough of them

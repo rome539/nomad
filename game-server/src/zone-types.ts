@@ -224,6 +224,7 @@ export interface Creature {
   windedUntil?: number; // ms until it has its breath back; until then it will not run, whatever it is
   lastBlowAt?: number;  // styles.ts: when it last landed a blow (a charger charges from a standstill; a heavy rests back to fresh)
   blownUntil?: number;  // styles.ts: a charger spent by its charge; takes extra until then
+  dazedUntil?: number;  // styles.ts: rung by a blow, and still swaying from it: the picture and the words only, it has lost its one turn already
   exertion?: CreatureEffort; // durable species-specific effort and recovery clock
   fatigue?: number;     // legacy save field, no longer used for combat
   leads?: boolean;      // styles.ts: the lead animal of the pack fighting in this room

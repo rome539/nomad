@@ -170,7 +170,7 @@ function townWakes(z: ZoneDO, now: number): void {
       if (lamps.count(z) >= PARTS.length) { st.until = now + 3_600_000; return; } // there is nobody left in it to get up
       st.phase = "telegraph";
       st.until = now + TELEGRAPH_MS;
-      z.roomFeedBands(HILL, "All through the town beds are creaking. Somebody coughs, somewhere, and somebody answers it with another.", "evt");
+      z.roomFeedBands(HILL, "All through the town boards are creaking, and cloth drags. Somebody coughs, somewhere, and somebody answers it with another.", "evt");
       return;
     case "telegraph":
       st.phase = "active";
@@ -193,7 +193,7 @@ function townWakes(z: ZoneDO, now: number): void {
 export function clause(z: ZoneDO, roomId: string, region: string | undefined): string {
   if (region === "goodleave") {
     switch (phase(z, "townwakes")) {
-      case "telegraph": return lamps.held(z, roomId) ? " Beds are creaking, a good way off." : " Beds are creaking, above you and below.";
+      case "telegraph": return lamps.held(z, roomId) ? " Boards are creaking, a good way off." : " Boards are creaking, above you and below.";
       case "active": return lamps.held(z, roomId) ? " Somewhere past the light there are feet, and low voices. None of them comes in." : " The town is up. Feet go by, and low voices.";
       default: return "";
     }

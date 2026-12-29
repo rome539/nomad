@@ -3015,8 +3015,16 @@ var SND = {
   // waits that beat and then reads it.
   step: function (t) {
     var self = this, wait = Math.max(0, (t - actx.currentTime) * 1000) + 90;
-    setTimeout(function () { if (actx && soundOn) self._stepOn(actx.currentTime + 0.01, soundFull() ? sndGround : ""); }, wait);
+    setTimeout(function () {
+      if (!actx || !soundOn) return;
+      var on = Date.now() - armourAt < 400 ? armourOn : ""; armourAt = 0;
+      self._stepOn(actx.currentTime + 0.01, soundFull() ? sndGround : "");
+      if (on) armourShake(actx.currentTime + 0.03, aout(), on === "plate");
+    }, wait);
   },
+  // they wait for the step, and are heard as it lands (armourShake)
+  platewalk: function () { armourOn = "plate"; armourAt = Date.now(); },
+  mailwalk: function () { armourOn = "mail"; armourAt = Date.now(); },
   _stepOn: function (t, ground) {
     if (ground === "quiet") return;
     var k = SCAPE_VOL; // the plain step below is not new, and keeps its level
@@ -3256,6 +3264,7 @@ var scape = null;          // the live layers, built on first need
 var scapeAmb = null;       // the last soundscape the world sent
 var scapeHpFrac = 1;       // health as a fraction, for the heartbeat
 var scapeStaLeft = 50;     // stamina left of 50, for the breathing
+var armourOn = "", armourAt = 0; // your armor was heard on this move: heard as the step lands (armourShake)
 var sndGround = "";        // what the next footstep lands in
 var SCAPE_GLIDE = 1.2;     // seconds a layer takes to settle on a new level
 // EVERY NEW SOUND AT 70% (rome, 2026-10-13): the whole place came down by
@@ -4019,6 +4028,7 @@ function sndInit() {
   }
   if (!actx) {
     try { actx = new AudioContext(); } catch (e) { return; }
+    if (typeof armourMake === "function") { armourNext = {}; armourMake(true); armourMake(false); }
     amaster = actx.createGain();
     amaster.gain.value = 0;
     actx.__exitGain = actx.createGain();
@@ -4330,10 +4340,6 @@ var ACTION_SOUNDS = {
       VOX.ring(at, g, o);
     });
   },
-  // your own armor as you walk (2026-12-25): straps taking the weight, and a dull knock
-  // under them. Not the wardens' tread, which was a scrape and a hiss on every stride.
-  platewalk: function (t, o) { ownArmour(t, o, 1); },
-  mailwalk: function (t, o) { ownArmour(t, o, 0); },
   impact: function (t, o) { VOX.step(t, .7, o); VOX.clicks(t + .08, { f: 850, k: 4, gap: .07, q: .8, d: .04, g: .13 }, o); },
   murmur: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 1000, d: .8, g: .3, a: .15 }, o); VOX.voc(t + .1, { w: "triangle", f: [[0, 110], [.25, 135], [.6, 85]], d: .65, fm: [[650, 1.2]], n: 1.2, g: .2, a: .08 }, o); },
   breathing: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 550, d: .85, g: .25, a: .25 }, o); },
@@ -5122,17 +5128,58 @@ function armourTread(t, o, weight) {
   SND._burst(t, { type: "lowpass", freq: 560, sweep: 180, q: .7, dur: .13, gain: .48 * weight * SCAPE_VOL, atk: .003, out: o });
   SND._burst(t + .035, { type: "bandpass", freq: 970, q: .7, dur: .055, gain: .18 * weight * SCAPE_VOL, atk: .004, out: o });
 }
-// Low and short, all of it: two steps, the second softer and never quite on the beat.
-function ownArmour(t, o, plate) {
-  for (var i = 0; i < 2; i++) {
-    var at = t + i * (.5 + Math.random() * .07), k = i ? .7 : 1;
-    // leather creaking as the weight comes on to it
-    VOX.hiss(at, { type: "bandpass", f: 300, sw: 390, q: 3.2, d: .17, g: .2 * k, a: .05 }, o);
-    // plate knocking on the padding under it, or a mail coat dropping back against you
-    VOX.hiss(at + .13, { type: "lowpass", f: plate ? 250 : 180, sw: 110, q: .8, d: plate ? .11 : .15, g: (plate ? .5 : .36) * k, a: .006 }, o);
-    // one buckle
-    VOX.clicks(at + .2, { f: plate ? 760 : 980, k: 1, q: 1.6, d: .028, g: (plate ? .03 : .018) * k }, o);
+// YOUR OWN ARMOR (2026-12-29), worked out sample by sample and not made of tones and hiss: each
+// piece is a sheet with a crowd of notes of its own, knocked, and stopped dead by its strap in a
+// few hundredths of a second, so it clacks and never rings. It comes as your foot lands, piece
+// after piece from the shin up, and swings back once. Never the same twice.
+function armourTake(rate, plate) {
+  var n = Math.floor(rate * .75), x = new Float32Array(n), R = function (a, b) { return a + Math.random() * (b - a); };
+  function note(at, f, dec, g) {
+    var k = Math.floor(at * rate), m = Math.min(n - k, Math.floor(dec * 7 * rate)), w = 2 * Math.PI * f / rate, ph = R(0, 6.28), rise = rate * .0007;
+    for (var i = 0; i < m; i++) x[k + i] += g * Math.min(1, i / rise) * Math.exp(-i / (dec * rate)) * Math.sin(w * i + ph);
   }
+  function piece(low, high) { var p = []; for (var i = 0; i < 30; i++) { var f = low * Math.pow(high / low, Math.random()); p.push([f, R(.005, .013) * (f < 700 ? 1.4 : 1), R(.4, 1) / (1 + Math.pow(f / 1500, 1.3))]); } return p; }
+  function knock(p, at, g) { // metal never meets once: it chatters shut
+    for (var c = 0, a = at; c < 3; c++, a += R(.004, .012)) for (var i = 0; i < p.length; i++) note(a, p[i][0], p[i][1], g * p[i][2] * R(.5, 1) * (c ? .45 / c : 1));
+  }
+  function rub(at, d, g, f) { // the padding and the straps taking it
+    var k = Math.floor(at * rate), m = Math.floor(d * rate), a = 0, b = 0, c = 1 - Math.exp(-6.28 * f / rate), h = 1 - Math.exp(-6.28 * f * .3 / rate);
+    for (var i = 0; i < m && k + i < n; i++) { var v = R(-1, 1); a += c * (v - a); b += h * (a - b); x[k + i] += g * (a - b) * Math.pow(Math.sin(Math.PI * i / m), 2) * (.7 + .3 * Math.sin(i / rate * 170)); }
+  }
+  if (plate) {
+    var shin = piece(420, 3400), hip = piece(300, 2600), chest = piece(210, 1900), arm = piece(520, 3900);
+    knock(shin, .01, .8); knock(hip, R(.055, .075), 1); knock(chest, R(.1, .13), .75); knock(arm, R(.15, .19), .4);
+    var swing = R(.25, .29); knock(hip, swing, .3); knock(arm, swing + R(.012, .026), .14);
+    rub(.02, .38, .5, 700);
+  } else {
+    // a coat of small links dropping against you, and swinging back
+    for (var i = 0; i < 340; i++) {
+      var back = i > 230, at = back ? .27 + .2 * Math.sqrt(Math.random()) * R(.4, 1) : .01 + .2 * Math.pow(Math.random(), 1.3), g = (.12 + .88 * Math.pow(Math.random(), 2)) * (back ? .35 : 1), f = R(1500, 3600);
+      note(at, f, R(.002, .006), g); note(at, f * R(1.4, 1.9), R(.0015, .004), g * .6);
+    }
+    rub(0, .4, .7, 900);
+  }
+  // the ground and the walls near you give a little of it back
+  var dry = x.slice(), lp = 0, top = 0;
+  [[.011, .2], [.019, .16], [.031, .12], [.047, .08], [.068, .05]].forEach(function (r) { var d = Math.floor(r[0] * rate); for (var i = d; i < n; i++) x[i] += dry[i - d] * r[1]; });
+  var c2 = 1 - Math.exp(-6.28 * (plate ? 3000 : 4200) / rate);
+  for (var q = 0; q < n; q++) { lp += c2 * (x[q] - lp); x[q] = lp * Math.min(1, (n - q) / (rate * .05)); top = Math.max(top, Math.abs(x[q])); }
+  for (q = 0; q < n; q++) x[q] /= top;
+  return x;
+}
+// Each is made while nothing is going on and kept for the next time: worked out as the foot came
+// down it held the picture up, and came late.
+var armourNext = {};
+function armourMake(plate) {
+  var go = function () { if (actx && !armourNext[plate]) armourNext[plate] = armourTake(actx.sampleRate, plate); };
+  setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 5000 }); else go(); }, plate ? 1500 : 2500);
+}
+function armourShake(t, o, plate) {
+  var x = armourNext[plate] || armourTake(actx.sampleRate, plate), b = actx.createBuffer(1, x.length, actx.sampleRate), s = actx.createBufferSource(), g = actx.createGain();
+  b.getChannelData(0).set(x);
+  s.buffer = b; g.gain.value = (plate ? .34 : .2) * SCAPE_VOL;
+  s.connect(g); g.connect(o); s.start(t);
+  armourNext[plate] = null; armourMake(plate);
 }
 function armourTravel(t, o, n, gap, kind) {
   var stride = gap * (kind === "watch" ? 2.5 : kind === "heavy" || kind === "captain" ? 2.3 : 1.95);
@@ -5320,7 +5367,7 @@ var IDLE_MIN_S = 8, IDLE_MAX_S = 20, idleNext = 0;
 // from where it stands), and from the room's own list when you play in words.
 // Never in a fight: then the fight is the only thing worth hearing.
 // What it is doing that keeps it quiet. Laid out, at its post, or busy with somebody is not standing about.
-var IDLE_QUIET = /^(rest|fight|hunt|flee|aloft|reel|lurk|lurk-lit|held:(rest|lie-in-state|keep-the-post|idle|hold|walk))$/;
+var IDLE_QUIET = /^(rest|fight|hunt|flee|aloft|reel|daze|lurk|lurk-lit|held:(rest|lie-in-state|keep-the-post|idle|hold|walk))$/;
 function mobIdle() {
   if (!CREATURE_SOUND || !soundOn || !soundFull() || !actx || lastCombat || inGatehouseNow) return "";
   var can = anims.length
@@ -6746,7 +6793,7 @@ async function connect() {
         landDue = {}; landOpen = false; landDeaths = null;
         clearTimeout(landTimer); landTimer = 0; // the old room's touchdown never lands on the new room's
       }
-      updateMobs(f.mobs, f.doing, f.dead, f.loose, f.chests);
+      updateMobs(f.mobs, f.doing, f.dead, f.loose, f.chests, f.laid);
       mobsCameIn(f.mobs, f.rid, f.doing);
       inGatehouseNow = !!f.gh; // in the tavern the input line is a mouth
       doorIsDen = f.door === "den"; // ...and on den ground the door is a house's
@@ -17556,7 +17603,7 @@ function viewForRoom(f) {
   // Coming out of it, the creatures of the room behind you do not come too: theirs is
   // the row the page is holding until this room's own arrives.
   if (!bare && (f.rid !== mobRid || f.terrain === "gatehouse" || f.place === "den")) {
-    lastMobFrame = null; mobLoose = 0; mobChests = [];
+    lastMobFrame = null; mobLoose = 0; mobChests = []; mobLaid = 0;
     mobHold = 0; mobPending = null; mobPendingRest = null; mobPendingDead = null;
   }
   applyView(true);
@@ -18751,7 +18798,20 @@ function lootBag(n) {
   for (var i = 0; i < LOOT_BAGS.length; i++) if (n >= LOOT_BAGS[i].at) return LOOT_BAGS[i];
   return null;
 }
-function updateMobs(ids, doing, dead, loose, chests) {
+// GOODLEAVE'S DEAD (2026-12-29): the words counted them and the picture showed none. Each
+// is the lodger's own body, since a lodger lying still among them must look like the rest.
+// They keep their places whoever comes or goes, behind everybody, and when one of them gets
+// up it is his place that is left empty, and there that he stands.
+// [middle, as a share of the picture's width; how far behind the standing line; how much smaller]
+var LAID = [[.2,.03,.9],[.76,.03,.9],[.48,.09,.78],[.3,.1,.78],[.67,.1,.78],[.38,.02,.9],[.58,.03,.9],[.13,.09,.78],[.85,.09,.78],[.93,.02,.9]];
+var mobLaid = 0;
+function laidAt(i) {
+  var rid = String(typeof mobRid !== "undefined" ? mobRid : ""), h = 0, s = LAID[i] || [.1 + (i * .618) % .8, .06, .84];
+  for (var k = 0; k < rid.length; k++) h += rid.charCodeAt(k);
+  return { x: h % 2 ? 1 - s[0] : s[0], back: s[1], size: s[2], turn: (h + i) % 2 };
+}
+function updateMobs(ids, doing, dead, loose, chests, laid) {
+  mobLaid = Number(laid) || 0;
   mobLoose = Number(loose) || 0;
   mobChests = Array.isArray(chests) ? chests.filter(function (c) { return CHEST_ART[c]; }) : [];
   lastMobFrame = { ids: ids || [], doing: doing || null, dead: dead || [] };
@@ -18793,8 +18853,8 @@ function paintMobs(ids, doing, dead) {
   // you would walk into the next room and find their eyes lit, having watched
   // them stay cold through the moment the sky went over.
   var bag = viewMode === "image" ? lootBag(mobLoose) : null;
-  var chestsHere = viewMode === "image" ? mobChests : [];
-  var key = (typeof gatehouseFeast === "function" ? gatehouseFeast() : "") + "|" + bodies.join(",") + "|" + (bag ? "bag:" + bag.name + "|" : "") + (chestsHere.length ? "ch:" + chestsHere.join(",") + "|" : "") + (lastRed ? "R|" : "")
+  var chestsHere = viewMode === "image" ? mobChests : [], laidHere = viewMode === "image" ? mobLaid : 0;
+  var key = (typeof gatehouseFeast === "function" ? gatehouseFeast() : "") + "|" + bodies.join(",") + "|" + (bag ? "bag:" + bag.name + "|" : "") + (chestsHere.length ? "ch:" + chestsHere.join(",") + "|" : "") + (lastRed ? "R|" : "") + (laidHere ? "laid:" + laidHere + "|" : "")
     + list.map(function (e) { return e.id; }).join(",");
   // Sleep is NOT part of the key: a creature bedding down must not reflow the
   // row, which would throw away every animation running in it. It is applied
@@ -18835,8 +18895,13 @@ function paintMobs(ids, doing, dead) {
   var bySlot = function (l) { return l.slice().sort(function (p, q) { return p.slot - q.slot; }); };
   // Only within one room: the next room's hookman is not the one you left mid-pull.
   var rowNow = typeof mobRid !== "undefined" ? mobRid : undefined;
+  var sameRoom = mobsEl._rid === rowNow;
   var wasAir = {}, seenK = {}, oldA = mobsEl._rid === rowNow ? bySlot(anims) : [];
   mobsEl._rid = rowNow;
+  // one of the dead has got up, and he is the only one standing: he is where he lay
+  if (!sameRoom || list.length !== 1) mobsEl._rose = undefined;
+  if (sameRoom && list.length === 1 && laidHere < (mobsEl._laidN || 0) && /^(lodger|the-landlord)$/.test(list[0].id) && !oldA.length) mobsEl._rose = laidHere;
+  mobsEl._laidN = laidHere;
   for (var a1 = 0; a1 < oldA.length; a1++) {
     if (oldA[a1].away) continue; // gone up and out: not one of the ones still here
     var ak = oldA[a1].id + "#" + (seenK[oldA[a1].id] = (seenK[oldA[a1].id] || 0) + 1);
@@ -18889,6 +18954,15 @@ function paintMobs(ids, doing, dead) {
     var blift = (bvh - MAN_VH) / 2 / bvh;
     if (blift) bel.style.transform = "translateY(" + (-blift * 100).toFixed(1) + "%)";
     mobsEl.appendChild(bel);
+  }
+  for (var l0 = 0; l0 < laidHere; l0++) {
+    var lel = document.createElement("div"), lspec = MOB_ANIM.lodger;
+    lel.className = "mob dead";
+    lel.dataset.laid = String(l0);
+    lel.style.backgroundImage = "url(/mob/lodger.webp?v=" + MOB_V + mobRevision("lodger") + ")";
+    lel.style.backgroundSize = (lspec.n * 100) + "% 100%";
+    lel.style.backgroundPositionX = (lspec.f.death * 100 / (lspec.n - 1)) + "%";
+    mobsEl.appendChild(lel);
   }
   // The bag and the chests lie with the bodies: the same floor, the same rule
   // about the living.
@@ -19087,9 +19161,10 @@ function fitMobRow() {
   // A DRAKE STANDS IN A RANK OF ITS OWN (2026-12-10): drawn at its full size, it is
   // wider than half a phone, so counted in the two-abreast rule it shrank every
   // animal beside it to half. It is fitted alone; the others two abreast as before.
-  var living = [], bodies = [], widest = 0, alone = 0;
+  var living = [], bodies = [], laid = [], widest = 0, alone = 0;
   for (var i = 0; i < mobsEl.children.length; i++) {
     var c = mobsEl.children[i], h = Number(c.dataset.h || MAN_VH) * picth / 100;
+    if (c.dataset.laid) { laid.push(c); continue; }
     var w = Number(c.dataset.w || 0) * picth / 100;
     if (!w) w = c.naturalWidth && c.naturalHeight ? h * c.naturalWidth / c.naturalHeight : h;
     var dead = c.className === "mob dead";
@@ -19099,7 +19174,7 @@ function fitMobRow() {
   }
   var others = living.length - (alone ? 1 : 0);
   if (!widest) widest = alone;
-  if (!living.length && !bodies.length) return;
+  if (!living.length && !bodies.length && !laid.length) return;
   if (!widest) bodies.forEach(function (b) { widest = Math.max(widest, b.w); });
   // Crowds stay in the central floor area, instead of filling the screen edges.
   var left = Math.max(14, Number(mobsEl.dataset.floorLeft || 4)) / 100 * width;
@@ -19121,6 +19196,17 @@ function fitMobRow() {
   // the feet of whoever stood in the middle. Now the living are set out first,
   // each front rank in the gaps of the one behind it, and the dead go where
   // nobody is standing.
+  // Goodleave's dead: the same size in the same places, however the row is squeezed.
+  laid.forEach(function (el, i) {
+    var at = laidAt(i), lh = mobVh("lodger") * at.size * picth / 100 / scale, lw = lh * MOB_ANIM.lodger.aspect;
+    var mid = Math.max(lw * scale * .45, Math.min(width - lw * scale * .45, at.x * width));
+    el.style.position = "absolute";
+    el.style.width = lw + "px"; el.style.height = lh + "px";
+    el.style.left = (width / 2 + (mid - width / 2) / scale - lw / 2) + "px";
+    el.style.top = (rowH - lh - at.back * picth / scale) + "px";
+    el.style.zIndex = at.size < .85 ? "-3" : "-2";
+    el.style.transform = at.turn ? "scaleX(-1)" : "none";
+  });
   function slotW(item) { return item.w * item.fit * 1.12; }
   function ranksOf(group) {
     var ranks = [], rank = [], used = 0;
@@ -19188,6 +19274,7 @@ function fitMobRow() {
     items.forEach(function (item, k) { lo = Math.min(lo, xs[k]); hi = Math.max(hi, xs[k] + slotW(item)); });
     var slide = lo < floorL ? floorL - lo : hi > floorR ? floorR - hi : 0;
     if (slide) xs = xs.map(function (v) { return v + slide; });
+    if (living.length === 1 && mobsEl._rose !== undefined) xs[0] = Math.max(floorL, Math.min(floorR - slotW(items[0]), width / 2 + (laidAt(mobsEl._rose).x - .5) * width / scale - slotW(items[0]) / 2));
     var placedRank = [];
     // STAGGERED INSIDE A RANK TOO (rome, 2026-11-08: four in a straight line read
     // as a lineup). With three or more side by side, every other one stands a
@@ -19212,7 +19299,7 @@ function fitMobRow() {
   // reads fine; a body under the living never does. And the dead are not held
   // to the crowd's middle: they lie out to the room's own walls.
   var deadL = width / 2 - (Number(mobsEl.dataset.floorRight || 96) - Number(mobsEl.dataset.floorLeft || 4)) / 100 * width / scale / 2;
-  var deadR = width - deadL, laid = [];
+  var deadR = width - deadL, heaped = [];
   var ahead = mobsEl.dataset && mobsEl.dataset.bodyAhead === "1";
   bodies.forEach(function (item, i) {
     item.fit = Math.min(1, available / (item.w * 1.12));
@@ -19235,14 +19322,14 @@ function fitMobRow() {
       for (var x0 = deadL; x0 <= deadR - w + .5; x0 += 6) {
         var a = x0 + (w - lie) / 2, z = a + lie, cover = 0, heap = 0;
         for (var t = 0; t < taken.length; t++) cover += Math.max(0, Math.min(z, taken[t][1]) - Math.max(a, taken[t][0]));
-        for (var u = 0; u < laid.length; u++) heap += Math.max(0, Math.min(z, laid[u][1]) - Math.max(a, laid[u][0]));
+        for (var u = 0; u < heaped.length; u++) heap += Math.max(0, Math.min(z, heaped[u][1]) - Math.max(a, heaped[u][0]));
         var cost = cover * 1000 + heap * 4 + Math.abs(x0 + w / 2 - centre);
         if (cost < bestCost) { bestCost = cost; best = x0; }
       }
       if (best === null) best = centre - w / 2;
     }
     put(item, best, stay ? Number(item.el.dataset.depth) || 0 : forward * .9, true, i);
-    laid.push([best + (w - lie) / 2, best + (w + lie) / 2]);
+    heaped.push([best + (w - lie) / 2, best + (w + lie) / 2]);
   });
 }
 // THE PICTURE BOX, IN PIXELS. Read from the scene element itself rather than
@@ -19317,10 +19404,10 @@ function applyState(doing) {
     var wasUp = a.state === "aloft", wasSwoop = !!a.swoop;
     if (wasUp && (st === "hunt" || st === "fight") && SWOOPERS[a.id]) { a.swoop = true; a.swoopDrop = true; }
     // A SWOOPING BIRD THAT ONLY REELS STAYS UP (rome, 2026-11-07: they were coming
-    // down to fight from the floor). Overreaching or stunned is "reel" and it stays
+    // down to fight from the floor). Overreaching is "reel", stunned "daze", and it stays
     // in the air as the words have it; only knocked out of the air ("downed") or
     // the fight over brings it down.
-    else if (st !== "aloft" && st !== "hunt" && st !== "fight" && st !== "reel") a.swoop = false;
+    else if (st !== "aloft" && st !== "hunt" && st !== "fight" && st !== "reel" && st !== "daze") a.swoop = false;
     // out of the sky: it comes down (poseAt), ONCE, on its own clock (2026-12-10: the
     // mark was never cleared and ran on a.t, so every blow after it landed threw the
     // bird back up to height to land again). Going up again is what ends it early.
@@ -19380,6 +19467,7 @@ function mobActs(f) {
   return acts;
 }
 function poseAt(a, now) {
+  var lean = 0; // how far over it is, this frame: only a dazed one is
   // typeof-guarded: the strip audit lifts poseAt without the size table.
   var lift = (a.id === "the-drake" || a.id === "the-pale-drake"
     || typeof MOB_SPRITE === "undefined" || !MOB_SPRITE[a.id]) ? LIFT
@@ -19592,10 +19680,16 @@ function poseAt(a, now) {
     if (f.up !== undefined) air = lift * Math.min(1, t / 1.2);
     s *= 1 - 0.08 * Math.min(1, t / 1.5);
   } else if (a.state === "reel" || a.state === "downed") {
-    // Rung, and not over it: the hit shudder, held rather than decaying out.
+    // Overreached, spent, or knocked out of the air: the hit shudder, held.
     name = a.recoil;
     x = Math.sin(t * 9) * 0.02;
-    a.rot = 0.02 * Math.sin(t * 5);
+    lean = 0.02 * Math.sin(t * 5);
+  } else if (a.state === "daze") {
+    name = a.recoil;
+    // Rung, and not over it: it rocks from side to side, and leans the way it goes
+    // (rome, 2026-12-29: a fiftieth of its width was not to be seen).
+    x = Math.sin(t * 4.4) * 0.09;
+    lean = 0.06 * Math.sin(t * 4.4);
   } else if (a.state === "hurt") {
     // Still up, but it has been opened. Low, slow, and it sags.
     name = a.calm && Math.floor(t / 4) % 3 === 0 ? calmNow(t / 4) : "idle";
@@ -19746,7 +19840,7 @@ function poseAt(a, now) {
   var roof = typeof ROOF_HANGERS !== "undefined" && ROOF_HANGERS[a.id] && a.phase !== "death"
     && typeof MOB_SPRITE !== "undefined" && MOB_SPRITE[a.id];
   if (roof) air = a.el && a.el._roofAir !== undefined ? a.el._roofAir : ROOF_RISE / mobVh(a.id);
-  if (a.phase !== "hit") a.rot = 0;
+  if (a.phase !== "hit") a.rot = lean;
   // A KING FIGHTING FROM HIS THRONE STAYS IN IT (2026-12-21): he was drawn up on
   // his feet from the first blow, then sat back down for the rise. Seated (chips),
   // every frame is the seat until the rise itself plays.
