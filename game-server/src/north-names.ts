@@ -1,4 +1,5 @@
 import { FAR_LANDS, OPEN_WATER } from "./north-far";
+import { LAKE_ISLAND, LAKE_WATER } from "./north-places";
 // THE NAMES OF THE NORTH'S PLACES ON THE MAP (2026-12-25). The whole country wore
 // one name, THE NORTH ROAD, so coming in close told you nothing of the town, the
 // forest or the lake. Caption only, joined into zone-data.HAMLET_CAPTIONS: no
@@ -142,3 +143,26 @@ export const NORTH_CAPTION_ROOMS: Record<string, string[]> = {
     "the-drowned-tools", "the-masters-face",
   ],
 };
+
+// THE SAME NAMES, SAID IN A SENTENCE (2026-12-29). A job said "The Red Shallows, on the north
+// road", and that is out on the lower lake: a player walked the road from end to end for it.
+// Every place with a name on the map has its words here, and a room in none of them is the road's.
+export const NORTH_PLACE_WORDS: Record<string, string> = {
+  unthank: "in Unthank", forest: "in the hunting forest", lingheath: "on the ling heath", highdowns: "on the high downs",
+  downs: "on the downs", townfields: "in the town fields", farms: "on the farms", common: "on the common", lake: "by the lake",
+  pastures: "on the hill pastures", levels: "on the river levels", dunes: "in the dunes", riverbridge: "at the river bridge",
+  quarry: "at the quarry", mine: "in the mine", moss: "on the moss", furze: "in the furze", oxfields: "in the ox fields",
+  walledhill: "on the walled hill", oldpark: "in the old park", carr: "in the alder carr", meadows: "in the beck meadows",
+  lowerlake: "out on the lower lake", sandclimb: "on the sand climb", valleyclimb: "on the valley climb", goatroad: "on the goat road",
+  fells: "on the grey fells", birches: "in the birch wood", huts: "at the summer huts", tarns: "by the black tarns",
+  stones: "at the standing stones",
+};
+const PLACE_OF = new Map(Object.entries(NORTH_CAPTION_ROOMS).flatMap(([place, rooms]) => rooms.map((r): [string, string] => [r, place])));
+const OUT = new Set(LAKE_WATER), ISLE = new Set(LAKE_ISLAND);
+/** Where a room of the north country is, as a person would say it. */
+export function northPlace(room: string): string {
+  const place = PLACE_OF.get(room);
+  if (!place) return "on the north road";
+  if (ISLE.has(room) && room !== "the-bare-rock") return "on the lake's island";
+  return room === "the-bare-rock" || (place === "lake" && OUT.has(room)) ? "out on the lake" : NORTH_PLACE_WORDS[place]!;
+}

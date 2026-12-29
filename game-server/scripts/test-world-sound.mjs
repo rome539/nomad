@@ -420,12 +420,14 @@ check('listen sends real nearby cues but sealed doors and hidden lurkers stay qu
     groundWord:()=> 'stone', cap:s=>s, dirPhrase:s=>s, pick:a=>a[0],
     cave: { SOUNDING_ROOM:'the-sounding-room', soundingLine:()=>'' }, // the ring's song, heard in one room only (cave.ts)
     unthank: { heardAt:(_z,r)=>r==='forge'?{noise:'anvil',words:'a hammer rings on an anvil'}:null }, // the people at their work (unthank.ts)
+    cutter: { heardAt:(_z,r)=>r==='churchyard'?'a small hammer taps on stone':null }, // the letter-cutter at her stones
     goodleave: { lies:c=>!!c.lying }, wordsOf:(_,region)=>region, // whoever lies among the dead (goodleave.ts); whose words a place borrows (north-places.ts)
   });
   vm.runInContext(listenCode,c);
   const z = { world:{exits:new Map([['here',[exit]]])}, creatures:new Map([['m',mob]]), sessions:new Map(), openDoors:new Set(), regionOf:()=> 'upper', send:(...args)=>sent.push(args) };
   c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4][0].mob,'the-bridge-mason'); assert.equal(sent.at(-1)[4][0].dir,'east');
-  exit.to_room='forge'; c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4][0].act,'anvil'); assert.match(sent.at(-1)[1],/a hammer rings on an anvil/); exit.to_room='there';
+  exit.to_room='forge'; c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4][0].act,'anvil'); assert.match(sent.at(-1)[1],/a hammer rings on an anvil/); 
+  exit.to_room='churchyard'; c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4][0].act,'tap'); assert.match(sent.at(-1)[1],/a small hammer taps/); exit.to_room='there';
   exit.key_item='locked'; c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4].length,0);
   delete exit.key_item; mob.lying=true; c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4].length,0,'lying among the dead'); delete mob.lying;
   mob.templateId='pale-stalker'; mob.hidden=true; c.cmdListen(z,session,'east'); assert.equal(sent.at(-1)[4].length,0);

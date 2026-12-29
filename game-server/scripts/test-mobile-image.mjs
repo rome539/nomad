@@ -474,7 +474,7 @@ try{
  console.log('PASS crowds stagger at normal sizes; corpses cannot shrink or displace the living; floor bounds, resize and room transitions');
  // Exercise the complete paint, including plate selection before the rain swap.
  const bgStamp = /var BG_V\s*= "(\d+)"/.exec(PAGE)[1];
- for(const ground of ['unthank-churchyard','unthank-street','unthank-green','unthank-yards','gate-unthank-gatehouse']){
+ for(const ground of ['unthank-churchyard','unthank-street','unthank-bar','unthank-green','unthank-yards','gate-unthank-gatehouse']){
   for(const [sky,torch] of [['rain',false],['rain',true],['night',false]]){
    const expected='/room-bg/'+ground+(sky==='rain'?'-out':'')+'-night'+(torch?'-torch':'')+'.webp';
    await page.evaluate((ground,sky,torch)=>{
@@ -483,7 +483,7 @@ try{
    },ground,sky,torch);
    await page.waitForFunction(path=>demo.painted()===path,{timeout:5000},expected);
    const image=await page.$eval('#scene',el=>el.style.backgroundImage);
-   assert.ok(image.includes(expected+'?v='+bgStamp+(ground==='unthank-green'?'':/churchyard|street/.test(ground)?'-1c':'c')+'"'),image);
+   assert.ok(image.includes(expected+'?v='+bgStamp+(/green|bar/.test(ground)?'':/churchyard|street/.test(ground)?'-1c':'c')+'"'),image);
    if(process.env.TOWN_SCREENSHOTS && ground==='unthank-churchyard'){
     await new Promise(resolve=>setTimeout(resolve,700));
     await page.screenshot({path:path.join(process.env.TOWN_SCREENSHOTS,path.basename(expected,'.webp')+'.png')});

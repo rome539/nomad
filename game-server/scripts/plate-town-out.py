@@ -10,12 +10,13 @@
 # READ-ONLY ON THE PLATES IT READS. Run again after any of the three grounds is redrawn, then
 # plate-fx.py and plate-fog.py, and bump BG_V, FX_V and FOG_V in public.ts.
 #
-#   ~/.plate-fx/bin/python scripts/plate-town-out.py
+#   ~/.plate-fx/bin/python scripts/plate-town-out.py [ground ...]
+import sys
 import numpy as np
 from PIL import Image
 
 SRC = "public/room-bg/"
-GROUNDS = ["unthank-street", "unthank-green", "unthank-yards", "unthank-churchyard", "gate-unthank-gatehouse"]
+GROUNDS = sys.argv[1:] or ["unthank-street", "unthank-bar", "unthank-green", "unthank-yards", "unthank-churchyard", "gate-unthank-gatehouse"]
 # The gatehouse keeps its lamp, which is glass: only the neighbour's torch goes out, on the left of this share of the picture.
 ONLY_LEFT = {"gate-unthank-gatehouse": (.34, .47)}
 WARM = 26        # red over blue, smoothed, at which ground counts as lit by a torch

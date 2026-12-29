@@ -34,7 +34,7 @@ import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
 import { loadContainer } from "./containers";
 import { loadHeld } from "./stacks";
-import { type CarriedItem, type MobTemplate, insertLoot, removeItemRow, setContainer, voidMint } from "./world";
+import { type CarriedItem, type MobTemplate, type World, insertLoot, removeItemRow, setContainer, voidMint } from "./world";
 import { randInt, pick, chance, uuid } from "./rng";
 import * as events from "./events";
 import { cap, nameMatches, isNight, isFullMoon } from "./zone-util";
@@ -44,7 +44,7 @@ import {
   JOB_REGION_WORD, JOB_REGION_DANGER, JOB_FOOD_PAY, JOB_FIND_SHARE, JOB_CULL_FLOOR, JOB_FIND_WHY,
   JOB_WALK_TOP, JOB_FIGHT_BARS, JOB_KIT_PAY, JOB_FORT_REGIONS, JOB_TOTAL_BARS, JOB_MANY, JOB_HORDE, JOB_BEASTS, JOB_LAIR_BEASTS,
   JOB_THIN_TOO, JOB_KILLER_WEIGHT, JOB_ANY_MIN, JOB_ANY_MAX, JOB_BANDS, JOB_SHELF_ODDS, JOB_SHELF_PAY,
-  JOB_CAUSE_WEIGHT, JOB_STARVED_SHARE, JOB_NEAR_GATE,
+  JOB_CAUSE_WEIGHT, JOB_STARVED_SHARE, JOB_NEAR_GATE, MOON_DOOR_KEY,
   type JobKind, type JobPay, type JobWants,
 } from "./zone-data";
 import { only } from "./inspect";
@@ -57,6 +57,8 @@ import * as herds from "./herds";
 import * as unthank from "./unthank";
 import { FARMERS, WEAVER, WIDOW } from "./farm-folk";
 import { UNTHANK_ROOMS } from "./north-life";
+import { LAKE_WATER } from "./north-places";
+import { northPlace } from "./north-names";
 import * as farmWork from "./farm-work";
 import * as trades from "./trades";
 
@@ -255,7 +257,14 @@ function roomName(z: ZoneDO, id: string | undefined): string {
 }
 function regionWord(region: string): string { return JOB_REGION_WORD[region] ?? (JOB_FORT_REGIONS.has(region) ? "the old fortress" : "the open country"); }
 /** "in the wood", "on the mountain". */
-function inRegion(region: string): string { return `${region === "wood" || region === "cave" || JOB_FORT_REGIONS.has(region) ? "in" : "on"} ${regionWord(region)}`; }
+function inRegion(region: string): string { return `${region === "wood" || region === "cave" || region === "north" || JOB_FORT_REGIONS.has(region) ? "in" : "on"} ${regionWord(region)}`; }
+/** Where one room is. The north country is too big for its own name to be any help, so it goes by the map's (north-names.ts). */
+function whereabouts(region: string, room: string | undefined): string { return region === "north" && room ? northPlace(room) : inRegion(region); }
+/** A place by its name, and by what is next to it when the same country has another of that name. */
+function spot(z: ZoneDO, id: string | undefined): string {
+  const by = id && doorsOf(z).by.get(id);
+  return by ? `${roomName(z, id)}, by ${by}` : roomName(z, id);
+}
 /** "a grey wolf" and 3: "3 grey wolves". */
 function some(name: string, n: number): string { return n === 1 ? name : `${n} ${plural(name)}`; }
 function plural(name: string): string {
@@ -269,7 +278,7 @@ function listed(words: string[], last = "and"): string { return words.length < 2
  *  (rome, 2026-12-06): "The Shepherd's Ford, on the crossing". */
 function placed(z: ZoneDO, id: string | undefined): string {
   const region = id ? z.world!.rooms.get(id)?.region : undefined;
-  return region && JOB_REGION_WORD[region] ? `${roomName(z, id)}, ${inRegion(region!)},` : roomName(z, id);
+  return region && JOB_REGION_WORD[region] ? `${spot(z, id)}, ${whereabouts(region!, id)},` : roomName(z, id);
 }
 function distTier(d: number): number { return d <= 8 ? 1 : d <= 16 ? 2 : d <= 26 ? 3 : d <= 40 ? 4 : 5; }
 function clampDiff(n: number): number { return Math.max(1, Math.min(5, Math.round(n))); }
@@ -301,14 +310,65 @@ function kept<T>(key: string, make: () => T): T {
   return memo.get(key) as T;
 }
 /** The rooms of a region a job may send you to: not a gate, not a safe room. */
+// ...AND NOWHERE ON OPEN WATER (2026-12-29): nobody puts a bundle down on a lake, or stands on one.
+const AFLOAT = new Set(LAKE_WATER);
+// ...NOR BEHIND A SHUT DOOR (2026-12-29): the walks here take no notice of a lock, and a note says nothing
+// of a riddle, a tide or a moon. `shut` is what no gate reaches through open ways alone; `moon` is what
+// only the moon door lets you into. Both are walked once for a world: the cave shifts its rooms about, but
+// never cuts one off, and what lies under the nine stones never moves.
+type Doors = { shut: Set<string>; moon: Set<string>; by: Map<string, string> };
+const doors = new WeakMap<object, Doors>();
+function doorsOf(z: ZoneDO): Doors {
+  const w = z.world!;
+  let out = doors.get(w);
+  if (!out) doors.set(w, out = { shut: beyond(w, (key) => !key), moon: beyond(w, (key) => key !== MOON_DOOR_KEY), by: twins(w) });
+  return out;
+}
+/** Every room no gate reaches by the ways `open` allows. */
+function beyond(w: World, open: (key: string | null | undefined) => boolean): Set<string> {
+  const reached = new Set(w.entryRooms);
+  for (const at of reached) for (const e of w.exits.get(at) ?? []) if (open(e.key_item)) reached.add(e.to_room);
+  return new Set([...w.rooms.keys()].filter((id) => !reached.has(id)));
+}
+/** TWO PLACES OF ONE NAME in one country (the road has four such pairs): each goes by a neighbour the other has not got. */
+function twins(w: World): Map<string, string> {
+  const named = new Map<string, string[]>(), by = new Map<string, string>();
+  for (const [id, r] of w.rooms) if (JOB_REGION_WORD[r.region]) named.set(`${r.region}|${r.name}`, [...(named.get(`${r.region}|${r.name}`) ?? []), id]);
+  const beside = (id: string): string[] => (w.exits.get(id) ?? []).filter((e) => !e.key_item).map((e) => w.rooms.get(e.to_room)?.name ?? "").filter(Boolean);
+  for (const same of named.values()) if (same.length > 1) for (const id of same) {
+    const others = new Set(same.filter((x) => x !== id).flatMap(beside));
+    const mark = beside(id).find((n) => n !== w.rooms.get(id)!.name && !others.has(n));
+    if (mark) by.set(id, mark);
+  }
+  return by;
+}
+const MOON_LEFT_MS = 45 * 60_000; // enough of the night to get in and do it
+/** Will the moon door stand open long enough, inside the life of a note taken now? */
+function moonComes(now: number): boolean {
+  for (let t = now; t <= now + JOB_KEEP_MS - MOON_LEFT_MS; t += 10 * 60_000) if ([t, t + MOON_LEFT_MS].every((x) => isNight(x) && isFullMoon(x))) return true;
+  return false;
+}
+/** A beast a note may not name, for where it stands: behind the moon door with no moon coming, or behind any
+ *  other shut door, which its note would call "loose". A boss there keeps its place, and its note says so. */
+function outOfReach(z: ZoneDO, c: Creature, now: number): boolean {
+  const { moon, shut } = doorsOf(z);
+  if (moon.has(c.roomId)) return !moonComes(now);
+  return shut.has(c.roomId) && !!JOB_REGION_WORD[z.regionOf(c.roomId)] && !z.world!.mobTemplates.get(c.templateId)?.is_boss;
+}
+/** A posting that cannot be done, or not any longer. */
+function cannotBe(z: ZoneDO, j: Job, now: number): boolean {
+  const { shut } = doorsOf(z);
+  if ([j.room, j.also].some((r) => r && (AFLOAT.has(r) || shut.has(r)))) return true;
+  return [j.kind === "hunt" ? j.target : undefined, ...(j.parts ?? []).map((p) => p.id)].some((id) => { const c = id ? z.creatures.get(id) : undefined; return !!c && outOfReach(z, c, now); });
+}
 function openRooms(z: ZoneDO, region: string): string[] {
   return kept("open:" + region, () => openRoomsNow(z, region));
 }
 function openRoomsNow(z: ZoneDO, region: string): string[] {
   const w = z.world!;
-  const out: string[] = [];
+  const out: string[] = [], { shut } = doorsOf(z);
   for (const [id, r] of w.rooms) {
-    if (r.region !== region || w.entryRooms.has(id) || w.safeRooms?.has(id) || UNTHANK_ROOMS.has(id)) continue;
+    if (r.region !== region || w.entryRooms.has(id) || w.safeRooms?.has(id) || UNTHANK_ROOMS.has(id) || AFLOAT.has(id) || shut.has(id)) continue;
     out.push(id);
   }
   return out;
@@ -442,15 +502,15 @@ function namedTaken(z: ZoneDO): Set<string | undefined> {
   const named = (j: Job) => [...(j.kind === "hunt" ? [j.target] : []), ...(j.parts ?? []).map((p) => p.id)];
   return new Set([...allPosted(z), ...[...z.jobsTaken.values()].map((t) => t.job)].flatMap(named));
 }
-function beastsOf(z: ZoneDO, region: string): Beast[] {
+function beastsOf(z: ZoneDO, region: string, now: number): Beast[] {
   const taken = namedTaken(z);
-  return kept("beasts:" + region, () => beastsNow(z, region)).filter((b) => !taken.has(b.c.id) && b.c.hp > 0);
+  return kept("beasts:" + region, () => beastsNow(z, region, now)).filter((b) => !taken.has(b.c.id) && b.c.hp > 0);
 }
-function beastsNow(z: ZoneDO, region: string): Beast[] {
+function beastsNow(z: ZoneDO, region: string, now: number): Beast[] {
   const out: Beast[] = [];
   for (const c of z.creatures.values()) {
     const t = z.world!.mobTemplates.get(c.templateId);
-    if (!t || c.hp <= 0 || c.aloft !== undefined || c.manKnown || z.regionOf(c.roomId) !== region) continue; // a known man-hunter has its own posting (manHunts)
+    if (!t || c.hp <= 0 || c.aloft !== undefined || c.manKnown || z.regionOf(c.roomId) !== region || outOfReach(z, c, now)) continue; // a known man-hunter has its own posting (manHunts)
     const great = !!t.is_boss || JOB_BEASTS.has(c.templateId) || JOB_BEASTS.has(z.variantBase.get(c.templateId) ?? "");
     if (t.is_boss ? !settled(z, c.templateId) : !great && !z.variantBase.has(c.templateId)) continue;
     const diff = fightDiff(t, region);
@@ -540,8 +600,8 @@ const MAKERS: Record<JobKind, Maker> = {
     const danger = JOB_REGION_DANGER[region] ?? 0;
     return { id: newId(z), by: w.id, kind: "fetch", region, room, bonusTo, lair: lair ? true : undefined, pay: w.pays.fetch, diff: lair?.diff ?? walkDiff(distTier(near.d) + danger) };
   },
-  hunt(z, w, region, _now, band) {
-    const live = beastsOf(z, region).filter((x) => inBand(x.diff, band));
+  hunt(z, w, region, now, band) {
+    const live = beastsOf(z, region, now).filter((x) => inBand(x.diff, band));
     if (!live.length) return null;
     const { c, t, diff, great, near } = weighed(live, (x) => !!x.near); // one seen near a gate weighs heavier (7.1)
     return { id: newId(z), by: w.id, kind: "hunt", region, target: c.id, name: t.name, great: great || undefined, pay: w.pays.hunt, diff,
@@ -632,8 +692,8 @@ const MAKERS: Record<JobKind, Maker> = {
     if (!fit.length) return null;
     return { id: newId(z), by: w.id, kind: "cull", region, ...pick(weighed(fit, (of) => !!of[0].why)), pay: w.pays.cull };
   },
-  several(z, w, region, _now, band) {
-    const beasts = beastsOf(z, region).filter((b) => !w.town || hunterAfoot(z, b.c.templateId)), kinds = kindsOf(z, region, w);
+  several(z, w, region, now, band) {
+    const beasts = beastsOf(z, region, now).filter((b) => !w.town || hunterAfoot(z, b.c.templateId)), kinds = kindsOf(z, region, w);
     const few = (k: Kind, least: number): number => randInt(least, Math.max(least, Math.min(5, Math.floor(k.alive / 2))));
     for (let i = 0; i < 40; i++) {
       const named: Beast[] = [], thin: { k: Kind; n: number }[] = [];
@@ -719,18 +779,35 @@ function writeBoard(z: ZoneDO, key: string, now: number): Job[] {
   z.markSimDirty();
   return board;
 }
+/** Take down what cannot be done and put as many others up, out of a fresh writing, as near as hard. The rest of
+ *  the board, who has done what off it and when it is next written all stay as they were. */
+function putRight(z: ZoneDO, key: string, b: Board, now: number): void {
+  const gone = b.jobs.filter((j) => cannotBe(z, j, now)), kept = b.jobs.filter((j) => !gone.includes(j));
+  const beasts = (j: Job) => [...(j.kind === "hunt" ? [j.target] : []), ...(j.parts ?? []).map((p) => p.id)].filter(Boolean);
+  const same = (x: Job, y: Job): boolean => x.id === y.id || beasts(x).some((id) => beasts(y).includes(id)) || (x.kind === y.kind && x.region === y.region && x.room === y.room && x.target === y.target);
+  let fresh = postBoard(z, key, now);
+  for (const g of gone) {
+    fresh = fresh.filter((j) => !cannotBe(z, j, now) && !kept.some((k) => same(j, k)));
+    if (!fresh.length) break;
+    kept.push(fresh.reduce((best, j) => Math.abs(j.diff - g.diff) < Math.abs(best.diff - g.diff) ? j : best));
+  }
+  b.jobs = kept.sort((x, y) => x.diff - y.diff);
+  z.jobBoards.set(key, b);
+  z.markSimDirty();
+}
 /** A country's board, written fresh when it has none or its time is up. */
 export function boardOf(z: ZoneDO, key: string, now = Date.now()): Job[] {
   if (key.startsWith(AT) && !town.posts(z, key.slice(AT.length))) return []; // the town is shut up, and has no work to give
   const b = z.jobBoards.get(key);
+  if (b && now < b.next && b.jobs.some((j) => cannotBe(z, j, now))) putRight(z, key, b, now); // put up before it was asked, or the moon has gone
   const jobs = b && now < b.next ? b.jobs : postBoard(z, key, now);
-  return manHunts(z, key) ?? jobs;
+  return manHunts(z, key, now) ?? jobs;
 }
 /** THE MAN-HUNTER'S HUNT (audit 12.4): while a man-hunter that has killed one of us
  *  lives, its country's board posts a hunt for it by name; when it dies the posting
  *  comes down. One that was born to it and has killed nobody is not known, and not
  *  posted. Returns the board when it changed. */
-function manHunts(z: ZoneDO, key: string): Job[] | undefined {
+function manHunts(z: ZoneDO, key: string, now: number): Job[] | undefined {
   const b = z.jobBoards.get(key);
   if (!b || !JOB_REGION_WORD[key]) return undefined;
   let changed = false;
@@ -739,7 +816,7 @@ function manHunts(z: ZoneDO, key: string): Job[] | undefined {
   const w = JOB_WANTS.find((x) => (x.kinds.hunt ?? 0) > 0 && x.regions.includes(key));
   let taken: Set<string | undefined> | undefined;
   for (const c of z.creatures.values()) {
-    if (!c.manKnown || c.hp <= 0 || !w || z.regionOf(c.home ?? c.roomId) !== key) continue; // in the air or not, it is posted
+    if (!c.manKnown || c.hp <= 0 || !w || z.regionOf(c.home ?? c.roomId) !== key || outOfReach(z, c, now)) continue; // in the air or not, it is posted
     if (b.jobs.some((j) => j.target === c.id)) continue; // up already: this board first, before the whole world's list
     if ((taken ??= namedTaken(z)).has(c.id)) continue; // one race per beast: on a board or a note already
     const t = z.world!.mobTemplates.get(c.templateId);
@@ -861,7 +938,7 @@ function jobLineBare(z: ZoneDO, j: Job): string {
   if (j.own) return j.say ?? "";
   switch (j.kind) {
     case "fetch":
-      return `Something lies at ${roomName(z, j.room)}, ${inRegion(j.region)}: ${j.lair ? "a bundle, and whoever carried it in there did not come out" : JOB_FIND_WHY[j.region]?.[Number.parseInt(j.id, 36) % (JOB_FIND_WHY[j.region]?.length || 1)] ?? "left there, and wanted back"}. Bring it to ${w === KEEPER ? "any gate" : w.him}${j.bonusTo ? `, and more for it at ${roomName(z, j.bonusTo)}` : ""}.`;
+      return `Something lies at ${spot(z, j.room)}, ${whereabouts(j.region, j.room)}: ${j.lair ? "a bundle, and whoever carried it in there did not come out" : JOB_FIND_WHY[j.region]?.[Number.parseInt(j.id, 36) % (JOB_FIND_WHY[j.region]?.length || 1)] ?? "left there, and wanted back"}. Bring it to ${w === KEEPER ? "any gate" : w.him}${j.bonusTo ? `, and more for it at ${roomName(z, j.bonusTo)}` : ""}.`;
     case "hunt":
       if (j.manHunter) return `${cap(j.name ?? "a beast")} ${inRegion(j.region)} has killed one of us, and it will again. ${He} wants it dead.`;
       return j.great ? `${He} wants ${j.name} dead. It keeps its place ${inRegion(j.region)}.` : `${cap(j.name ?? "a beast")} is loose ${inRegion(j.region)}. ${He} wants it dead.`;
@@ -1051,7 +1128,7 @@ async function readyHere(z: ZoneDO, s: Session, t: TakenJob, id: string): Promis
     if (!(await heldRows(z, s, JOB_PARCEL, id)).length) return "You haven't got the parcel this note is for.";
     return null;
   }
-  if (j.kind === "fetch") return (await heldRows(z, s, JOB_FIND, id)).length ? null : `You haven't brought it. It lies at ${roomName(z, j.room)}.`;
+  if (j.kind === "fetch") return (await heldRows(z, s, JOB_FIND, id)).length ? null : `You haven't brought it. It lies at ${at(z, j.room, undefined, true)}.`;
   if (j.kind === "gather") {
     const have = (await heldRows(z, s, j.target!)).length;
     return have >= (j.n ?? 1) ? null : `${cap(voiceOf(j.by).he)} wants ${j.n}. You have ${have}.`;
@@ -1406,4 +1483,4 @@ export function chips(z: ZoneDO, s: Session, now = Date.now()): string[] {
   return list.flatMap((id, i) => done.has(id) || !up.some((j) => j.id === id && (!by || j.by === by) && !crossedOff(z, j)) ? [] : [`job take ${i + 1}`]);
 }
 
-export const _test = { MAKERS, nearestGate, condHolds, DAY_MS };
+export const _test = { MAKERS, nearestGate, condHolds, DAY_MS, doorsOf, moonComes, beastsOf };

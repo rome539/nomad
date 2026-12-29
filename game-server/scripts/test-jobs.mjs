@@ -15,10 +15,10 @@ const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
   await build({
-    stdin: { contents: "export {ZoneDO} from './zone'; export * as jobs from './jobs'; export * as gateMod from './gate'; export {JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, JOB_SHELF_PAY, JOB_FOOD_PAY, JOB_CULL_FLOOR, DETAILED_MAP} from './zone-data'; export {isNight, isFullMoon} from './zone-util';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export {ZoneDO} from './zone'; export * as jobs from './jobs'; export * as gateMod from './gate'; export {northPlace, NORTH_CAPTION_ROOMS, NORTH_PLACE_WORDS} from './north-names'; export {LAKE_WATER} from './north-places'; export {JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, JOB_SHELF_PAY, JOB_FOOD_PAY, JOB_CULL_FLOOR, DETAILED_MAP} from './zone-data'; export {isNight, isFullMoon} from './zone-util';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
-  const { ZoneDO, jobs, gateMod, JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, JOB_SHELF_PAY, JOB_FOOD_PAY, JOB_CULL_FLOOR, DETAILED_MAP, isNight } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  const { ZoneDO, jobs, gateMod, northPlace, NORTH_CAPTION_ROOMS, NORTH_PLACE_WORDS, LAKE_WATER, JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, JOB_SHELF_PAY, JOB_FOOD_PAY, JOB_CULL_FLOOR, DETAILED_MAP, isNight } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
   const faults = { failPay: null, batches: 0 }; // failPay: a row id prefix whose next insert fails
@@ -72,6 +72,62 @@ try {
   for (const k of JOB_KINDS) assert.ok(seen.get(k) > 0, 'every kind is posted at some time: ' + k + ' ' + JSON.stringify([...seen]));
   assert.ok(regions.has('cave'), 'the cave has work too');
   assert.ok(fights > 0, 'some fights are hard enough for four dots');
+  // WHERE A JOB SAYS IT IS (2026-12-29): the Red Shallows were "on the north road", and are out on the lower lake
+  {
+    assert.deepEqual(Object.keys(NORTH_CAPTION_ROOMS).filter((k) => !NORTH_PLACE_WORDS[k]), [], 'every place on the map has its words');
+    const north = (kind, room, more = {}) => ({ id: 'abc', by: 'keeper', kind, region: 'north', room, pay: 'find', diff: 2, ...more });
+    const says = (room, words) => assert.ok(jobs.jobLine(z, north('fetch', room)).startsWith(`Something lies at ${z.world.rooms.get(room).name}, ${words}: `), jobs.jobLine(z, north('fetch', room)));
+    says('the-red-shallows', 'out on the lower lake'); says('the-sett', 'in the hunting forest'); says('the-far-water', 'out on the lake'); says('the-east-shore', 'by the lake'); says('the-island-garden', "on the lake's island");
+    const road = [...z.world.rooms.values()].filter((r) => r.region === 'north' && northPlace(r.id) === 'on the north road'); assert.ok(road.length > 20 && road.length < 300, 'the road is the road: ' + road.length); says(road[0].id, 'on the north road');
+    assert.match(jobs.jobLine(z, north('witness', 'the-sett')), /^Stand at [^,]+, in the hunting forest,? and tell/);
+    assert.match(jobs.jobLine(z, north('hunt', undefined, { name: 'a gaze-hound' })), /loose in the north country/);
+    // and nothing is put down, or seen, from open water, nor left up on a board that has it already
+    const wet = new Set(LAKE_WATER); assert.equal(wet.size, LAKE_WATER.length); assert.ok(wet.has('the-red-shallows') && LAKE_WATER.every((r) => z.world.rooms.has(r)));
+    let found = 0; for (let i = 0; i < 80; i++) for (const j of jobs.postBoard(z, 'north', now + i * 1000)) { if (j.region === 'north' && j.room) found++; assert.ok(!wet.has(j.room) && !wet.has(j.also), j.room); } assert.ok(found > 5, String(found));
+    const b = z.jobBoards.get('north'); b.jobs.push(north('fetch', 'the-red-shallows')); const left = jobs.boardOf(z, 'north', now + 79_500); assert.ok(left.length && !left.some((j) => wet.has(j.room)));
+    z.jobBoards.delete('north');
+  }
+  // NOTHING BEHIND A SHUT DOOR (2026-12-29): the moon, the tide, the riddle and the nine stones
+  {
+    const { shut, moon, by } = jobs._test.doorsOf(z);
+    for (const r of ['the-grey-lie', 'the-salt-pool', 'the-kept-room', 'the-under-steps']) assert.ok(shut.has(r), r);
+    assert.deepEqual([...moon].sort(), ['the-gnawed-stand', 'the-grey-lie', 'the-moon-glade', 'the-picked-bones', 'the-white-ride']);
+    const job = (kind, region, room, more = {}) => ({ id: 'abc', by: 'keeper', kind, region, room, pay: 'share', diff: 2, ...more });
+    let sent = 0;
+    for (const key of ['wood', 'crossing', 'mountain', 'cave']) {
+      for (let i = 0; i < 60; i++) for (const j of jobs.postBoard(z, key, now + i * 1000)) { if (j.room) sent++; assert.ok(!shut.has(j.room) && !shut.has(j.also), key + ' ' + j.room); }
+    }
+    assert.ok(sent > 50, String(sent));
+    jobs.postBoard(z, 'wood', now); z.jobBoards.get('wood').jobs.push(job('witness', 'wood', 'the-ring-of-hazels', { also: 'the-moon-glade' }), job('fetch', 'wood', 'the-white-ride'));
+    assert.ok(!jobs.boardOf(z, 'wood', now + 1000).some((j) => shut.has(j.room) || shut.has(j.also)), 'one already up comes down');
+    // the old grey is hunted only when the moon will let somebody in to it
+    const cycle = 4 * 3_600_000, times = Array.from({ length: 60 }, (_, i) => Math.floor(now / cycle) * cycle + i * cycle);
+    const open = times.find((t) => jobs._test.moonComes(t)), closed = times.find((t) => !jobs._test.moonComes(t));
+    assert.ok(open && closed, 'some days it does and some it does not');
+    const grey = [...z.creatures.values()].find((c) => c.templateId === 'the-old-grey'); assert.ok(grey, 'the old grey is alive');
+    const wanted = (t) => jobs._test.beastsOf(z, 'wood', t).some((b) => b.c === grey);
+    z.jobBoards.clear(); assert.ok(wanted(open)); assert.ok(!wanted(closed));
+    const hunt = job('hunt', 'wood', undefined, { id: 'grey', target: grey.id, name: 'the Old Grey', great: true });
+    for (const [t, up] of [[open, true], [closed, false]]) { jobs.postBoard(z, 'wood', t); const b = z.jobBoards.get('wood'); b.jobs = [hunt]; assert.equal(jobs.boardOf(z, 'wood', t + 1000).some((j) => j.id === 'grey'), up); }
+    // what comes down is made up for, and the rest of the board stays as it was
+    { const b = { v: 0, ...(jobs.postBoard(z, 'wood', closed), z.jobBoards.get('wood')) }, stay = b.jobs.slice(0, 3), next = b.next; z.jobBoards.set('wood', b); b.jobs = [...stay, hunt]; b.done = { me: [stay[0].id] };
+      const up = jobs.boardOf(z, 'wood', closed + 1000), after = z.jobBoards.get('wood'); assert.equal(up.length, 4); assert.ok(stay.every((j) => up.includes(j))); assert.equal(new Set(up.map((j) => j.id)).size, 4); assert.equal(after.next, next); assert.deepEqual(after.done, { me: [stay[0].id] }); assert.deepEqual(up.map((j) => j.diff), up.map((j) => j.diff).sort()); }
+    // it goes by where a beast stands: out from behind the door, it can be hunted
+    { const was = grey.roomId; grey.roomId = 'the-birdless-acre'; z.jobBoards.clear(); assert.ok(wanted(closed)); grey.roomId = was; }
+    // the sea cave's own crabs are behind the tide door and are never called loose; the great one keeps its place, and one out on the shore is fair
+    { const crabs = [...z.creatures.values()].filter((c) => c.templateId === 'devil-crab' && shut.has(c.roomId)); assert.equal(crabs.length, 4);
+      const named = () => jobs._test.beastsOf(z, 'crossing', closed).map((b) => b.c); z.jobBoards.clear(); assert.ok(!crabs.some((c) => named().includes(c))); assert.ok(named().some((c) => c.templateId === 'the-great-crab'));
+      const was = crabs[0].roomId; crabs[0].roomId = 'the-crab-pools'; assert.ok(named().includes(crabs[0])); crabs[0].roomId = was; }
+    z.jobBoards.delete('wood');
+    // two places of one name are told apart, wherever a job names them
+    const names = new Map(); for (const r of z.world.rooms.values()) if (['road', 'out', 'wood', 'crossing', 'mountain', 'cave', 'north'].includes(r.region)) names.set(r.region + r.name, [...(names.get(r.region + r.name) ?? []), r]);
+    const pairs = [...names.values()].filter((x) => x.length > 1); assert.equal(pairs.length, 4);
+    for (const same of pairs) for (const kind of ['fetch', 'witness']) {
+      const lines = same.map((r) => jobs.jobLine(z, job(kind, r.region, r.id)));
+      assert.equal(new Set(lines).size, same.length, lines.join(' / ')); for (const [i, l] of lines.entries()) assert.ok(l.includes(`${same[i].name}, by ${by.get(same[i].id)}, on the road`), l);
+    }
+    assert.equal(by.size, 8);
+  }
   console.log('PASS: 120 boards, every kind posted:', JSON.stringify(Object.fromEntries(seen)));
 
   // A BOARD FOR EACH COUNTRY'S GATES (2026-12-06): one country's gates share one
@@ -271,7 +327,7 @@ try {
     let j; for (let i = 0; i < 400 && !(j && j.cond === 'night' && j.also); i++) j = board('witness');
     assert.ok(j.cond === 'night' && j.also, 'a night witness with a second place');
     // each place says the country it lies in, for whoever does not know it (2026-12-06)
-    assert.match(jobs.jobLine(z, j), /^Stand at .+, (?:on|in) the [a-z ]+, by night and tell him what you saw, and .+, (?:on|in) the [a-z ]+, as well, for more\.$/, 'both places carry their country');
+    assert.match(jobs.jobLine(z, j), /^Stand at .+, (?:out on|on|in|by|at) (?:the [a-z ]+|the lake's island), by night and tell him what you saw, and .+, (?:out on|on|in|by|at) (?:the [a-z ]+|the lake's island), as well, for more\.$/, 'both places carry their country');
     at(gate);
     await jobs.take(z, me, j);
     let day = now; while (isNight(day)) day += 60_000;

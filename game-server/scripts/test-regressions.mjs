@@ -1765,7 +1765,7 @@ try {
     const J = T_jobs;
     const now = Date.now();
     const z = {
-      world: { entryRooms: new Set(['g']), rooms: new Map([['g', { name: 'Gate', region: 'wood' }], ['far', { name: 'Far', region: 'wood' }]]), mobTemplates: new Map(), itemTemplates: new Map(), fenceStock: [] },
+      world: { entryRooms: new Set(['g']), exits: new Map([['g', [{ to_room: 'far', key_item: null }]]]), rooms: new Map([['g', { name: 'Gate', region: 'wood' }], ['far', { name: 'Far', region: 'wood' }]]), mobTemplates: new Map(), itemTemplates: new Map(), fenceStock: [] },
       env: { DB: { prepare: () => ({ bind: () => ({ run: async () => ({ meta: {} }), all: async () => ({ results: [] }), raw: async () => [] }) }), batch: async () => [] } }, // an empty lockbox (B58 reads it)
       works: new Map(), jobBoards: new Map(), jobsTaken: new Map(), groundInstances: new Map(), creatures: new Map(), sessions: new Map(), refreshed: [],
       markSimDirty() {}, refreshRoomCtx(r) { this.refreshed.push(r); }, packRoom: () => true, outOfWorld: () => false, send() {},
@@ -2277,7 +2277,7 @@ try {
   check('the board answers real trouble: a cull or hunt with a cause weighs three times and the note says why; a known man-hunter is posted by name while it lives and comes down when it dies; one nobody knows of is not posted (audit 7.1 + 12.4, 2026-12-19)', () => {
     const J = T_jobs;
     const tmpls = new Map([['grey-wolf', { id: 'grey-wolf', name: 'a grey wolf', max_hp: 40, armor: 0, dmg_min: 3, dmg_max: 6 }]]);
-    const z = { world: { mobTemplates: tmpls, rooms: new Map() }, creatures: new Map(), jobBoards: new Map(), jobsTaken: new Map(),
+    const z = { world: { mobTemplates: tmpls, rooms: new Map(), exits: new Map(), entryRooms: new Set() }, creatures: new Map(), jobBoards: new Map(), jobsTaken: new Map(),
       regionOf: () => 'wood', markSimDirty() {} };
     const now = Date.now();
     z.jobBoards.set('wood', { v: 2, jobs: [], next: now + 3_600_000, done: {}, seen: {} });
@@ -5766,7 +5766,7 @@ try {
   check('a redrawn room has its own number, on its picture and on its maps alike', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const rev = Function(pub.slice(pub.indexOf('function sceneRevision('), pub.indexOf('function mobRevision(')) + 'return sceneRevision;')();
-    for (const [g, n] of [['goodleave-chair', '-2c'], ['unthank-churchyard', '-1c'], ['unthank-street', '-1c'], ['unthank-green', ''], ['goodleave-deck', '-1c'], ['lake-island', 'c'], ['lake-island-frozen', 'c'], ['heath', 'c'], ['hunting-oaks', '-5c'], ['hunting-ride', '-6c'], ['gate-the-gate-arch', '-5c'], ['beck', '-5'], ['the-mill', '-5'], ['the-black-hut', '-5'], ['the-mill-loft', ''], ['marsh-samphire', ''], ['reed', '-5'], ['gatehouse', ''], ['goodleave-gate', '-1'], ['goodleave-lock-up', '-1']]) for (const s of ['day', 'night', 'night-torch', 'snow']) {
+    for (const [g, n] of [['goodleave-chair', '-2c'], ['unthank-churchyard', '-1c'], ['unthank-street', '-1c'], ['unthank-green', ''], ['unthank-bar', ''], ['goodleave-deck', '-1c'], ['lake-island', 'c'], ['lake-island-frozen', 'c'], ['heath', 'c'], ['hunting-oaks', '-5c'], ['hunting-ride', '-6c'], ['gate-the-gate-arch', '-5c'], ['beck', '-5'], ['the-mill', '-5'], ['the-black-hut', '-5'], ['the-mill-loft', ''], ['marsh-samphire', ''], ['reed', '-5'], ['gatehouse', ''], ['goodleave-gate', '-1'], ['goodleave-lock-up', '-1']]) for (const s of ['day', 'night', 'night-torch', 'snow']) {
       assert.equal(rev('/room-bg/' + g + '-' + s + '.webp'), n); assert.equal(rev(g + '-' + s), n);
     }
     assert.equal(rev('/room-bg/goodleave-street-night.webp'), '', 'the street in the dark was not drawn again');
@@ -11089,7 +11089,7 @@ try {
     for (const id of ['the-pale-courser', 'gaze-hound', 'grey-wolf', 'wild-boar']) assert.equal(T_jobs.hunterAfoot(vz, id), true, 'the reeve wants thinned: ' + id);
     for (const id of ['snow-hare', 'mountain-hare', 'red-hind', 'tawny-owl', 'hill-eagle']) assert.equal(T_jobs.hunterAfoot(vz, id), false, 'and never: ' + id);
     const jt = readFileSync(new URL('../src/jobs.ts', import.meta.url), 'utf8');
-    assert.ok(jt.includes('beastsOf(z, region).filter((b) => !w.town || hunterAfoot(z, b.c.templateId))'), 'by name as well as by kind');
+    assert.ok(jt.includes('beastsOf(z, region, now).filter((b) => !w.town || hunterAfoot(z, b.c.templateId))'), 'by name as well as by kind');
     assert.equal(T_jobs.voiceOf('keeper').the, 'the keeper'); assert.equal(T_jobs.voiceOf('the-reeve').he, 'she');
   });
 
@@ -21832,7 +21832,7 @@ try {
     const wake = async () => {
       const { z, said } = rig.zone();
       for (const [id, region] of [['g', 'wood'], ['g2', 'road'], ['far', 'wood']]) z.world.rooms.set(id, { id, name: 'The ' + id, region });
-      z.world.entryRooms = new Set(['g', 'g2']); z.world.fenceStock = [{ itemId: 'split-wood' }]; z.regionOf = (r) => z.world.rooms.get(r)?.region ?? 'out'; z.sendStatus = () => {}; z.packRoom = (s) => s.items.length < s.cap;
+      z.world.entryRooms = new Set(['g', 'g2']); z.world.exits = new Map([['g', [{ to_room: 'far', key_item: null }]]]); z.world.fenceStock = [{ itemId: 'split-wood' }]; z.regionOf = (r) => z.world.rooms.get(r)?.region ?? 'out'; z.sendStatus = () => {}; z.packRoom = (s) => s.items.length < s.cap;
       if (!z.creatures.has('w9')) z.creatures.set('w9', { id: 'w9', templateId: 'wolf', roomId: 'far', home: 'far', hp: 10, grudges: [], target: null });
       if (!z.jobBoards.size) z.jobBoards.set('wood', { v: T_jobs.BOARD_V, next: Date.now() + 9e6, done: {}, seen: {}, jobs: jobs.map((k) => ({ id: 'id' + k, by: 'keeper', region: 'wood', diff: 1, ...structuredClone(JOB[k]) })) });
       await T_settle.finishOwed(z, true);
@@ -22737,11 +22737,11 @@ try {
     const town = [...zd.match(/export const TOWN_LIT: string\[\] = \[([\s\S]*?)\];/)[1].matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
     const ids = readdirSync(new URL('../regions', import.meta.url)).filter((f) => /^(the-)?north-/.test(f)).flatMap((f) => [...at('regions/' + f).matchAll(/^## ([a-z-]+) \|/gm)].map((m) => m[1]));
     const ground = (id) => (NORTH_RULES.find(([, re]) => re.test(id)) ?? [])[0];
-    const want = ids.filter((id) => id !== 'unthank-gatehouse' && /^unthank-(street|green|yards|churchyard)$/.test(ground(id) ?? ''));
+    const want = ids.filter((id) => id !== 'unthank-gatehouse' && /^unthank-(street|bar|green|yards|churchyard)$/.test(ground(id) ?? ''));
     assert.ok(want.length >= 30, String(want.length));
     for (const id of want) assert.ok(town.includes(id), id + ' has torches in its picture and is dark in the words');
     for (const id of town) {
-      assert.match(ground(id) ?? '', /^unthank-(street|green|yards|churchyard)$/, id + ' has no torch in its picture');
+      assert.match(ground(id) ?? '', /^unthank-(street|bar|green|yards|churchyard)$/, id + ' has no torch in its picture');
       assert.ok(T_NIGHT_LIT.has(id) && T_GATE_ROOMS.has(id), id);
     }
     // They burn at dawn, at dusk and after dark in any weather, as a gate's lantern does; plain day has them out.
@@ -22756,7 +22756,7 @@ try {
     // ...and the blood moon leaves the ground they light its own colour.
     assert.match(pub, /var townPool = lampM && lampM\[2\] === "night" && hour === "blood" &&/);
     const fx = JSON.parse(at('scripts/plate-fx-torches.json')), art = at('scripts/deploy-artwork.json');
-    for (const g of ['unthank-street', 'unthank-green', 'unthank-yards', 'unthank-churchyard', 'gate-unthank-gatehouse']) {
+    for (const g of ['unthank-street', 'unthank-bar', 'unthank-green', 'unthank-yards', 'unthank-churchyard', 'gate-unthank-gatehouse']) {
       assert.ok(art.includes('"room-fog/' + g + '-lamps.webp"'), g + ' lamps are not sent');
       for (const h of ['night', 'night-torch']) assert.ok(fx[g + '-' + h]?.length >= 2, g + ' ' + h + ' has no flames');
       assert.ok((fx[g + '-day'] ?? []).length <= (g.startsWith('gate-') ? 1 : 0), g + ' burns by day');
@@ -22764,7 +22764,7 @@ try {
     // The town's torches move as big as they are drawn (2026-12-27); the gatehouse's own lantern keeps its size.
     for (const h of ['night', 'night-torch']) {
       // a torch at every house: the nearest are big, and they go down in size with the row (2026-12-28)
-      for (const [g, n, big] of [['unthank-street', 10, 1.3], ['unthank-green', 8, .7]]) { const f = fx[g + '-' + h]; assert.equal(f.length, n, g); assert.ok(f[0][2] >= big && f[1][2] >= big && f.every((x) => x[2] >= .2 && x[3] === 1), g + ' ' + h); }
+      for (const [g, n, big] of [['unthank-street', 10, 1.3], ['unthank-bar', 11, 1.3], ['unthank-green', 8, .7]]) { const f = fx[g + '-' + h]; assert.equal(f.length, n, g); assert.ok(f[0][2] >= big && f[1][2] >= big && f.every((x) => x[2] >= .2 && x[3] === 1), g + ' ' + h); }
       for (const g of ['unthank-yards', 'unthank-churchyard', 'workshop', 'shared-house', 'lamplighters-house'])
         for (const f of fx[g + '-' + h]) assert.ok(f[2] >= .9 && f[3] === 1, g + ' ' + h + ' has a small flame');
       for (const g of ['alehouse', 'bakehouse']) assert.ok(fx[g + '-' + h][0][2] >= .9 && fx[g + '-' + h][0][3] === 1, g + ' ' + h + ' wall torch is small');
@@ -22788,7 +22788,7 @@ try {
     assert.match(at('src/events.ts'), /await tickRain\(z, now\);\s+townTorches\(z, wasDoused\);/);
     const i = pub.indexOf('  if (lastSky === "rain" && scene) {\n    var townWet'), src = pub.slice(i, pub.indexOf('\n  }\n', i) + 5);
     const pic = (lastSky, scene, dawnTorchSrc = '', dawnTorch = '') => new Function('lastSky', 'scene', 'dawnTorchSrc', 'dawnTorch', src + 'return [scene, dawnTorchSrc, dawnTorch];')(lastSky, scene, dawnTorchSrc, dawnTorch);
-    for (const g of ['unthank-street', 'unthank-green', 'unthank-yards', 'unthank-churchyard', 'gate-unthank-gatehouse']) {
+    for (const g of ['unthank-street', 'unthank-bar', 'unthank-green', 'unthank-yards', 'unthank-churchyard', 'gate-unthank-gatehouse']) {
       for (const h of ['night', 'night-torch']) { assert.equal(pic('rain', `/room-bg/${g}-${h}.webp`)[0], `/room-bg/${g}-out-${h}.webp`); assert.equal(pic('fog', `/room-bg/${g}-${h}.webp`)[0], `/room-bg/${g}-${h}.webp`); assert.ok(art.includes(`"room-bg/${g}-out-${h}.webp"`), g); }
       assert.deepEqual(pic('rain', `/room-bg/${g}-day.webp`, `/room-bg/${g}-night-torch.webp`, g), [`/room-bg/${g}-day.webp`, `/room-bg/${g}-out-night-torch.webp`, g + '-out']); assert.ok(art.includes(`"room-fog/${g}-out-snowlight.webp"`));
     }

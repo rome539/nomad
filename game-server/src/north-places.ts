@@ -58,7 +58,7 @@ const LAKE_MIDDLE = list(`north-water weed-beds boats-way cold-water lily-water 
   far-water drowned-timber windy-water rocking-water islands-shadow bright-water deep-hole south-water`);
 /** ...with the rest of it, and the second water below the dam (north-far.ts). */
 export const LAKE_WATER: string[] = [...LAKE_MIDDLE, ...OPEN_WATER, ...LOWER_LAKE];
-const LAKE_ISLAND = list("island-landing island-garden west-rocks island-house east-point bare-rock");
+export const LAKE_ISLAND = list("island-landing island-garden west-rocks island-house east-point bare-rock");
 const LAKE_WET = list("reeded-bay rushes-end moss-shore soft-flats lake-stile flat-shore low-shore mud-flats duck-bay wet-meadow");
 /** Still water, weed, reed and paddled shore: where the ducks live. */
 export const DUCK_WATER = list("weed-beds lily-water lee-water still-water bright-water islands-shadow duck-bay reeded-bay low-shore rushes-end");

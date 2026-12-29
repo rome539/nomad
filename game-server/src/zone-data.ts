@@ -10401,7 +10401,8 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["goodleave-far-road", /^the-(ramp-turn|townward-stones|ramp-road|downs-fork|downs-road|windy-mile|yew-stump|upper-step|walkers-fork|worn-ramp|armys-turn|wheelless-cart|flint-heap)$/],
   ["goodleave-far-downs", /^the-(tent-rings|hare-down|north-slope|north-path|pale-ridge|foot-of-the-down|slant-path|armys-corner|flint-track|mule-graves|supply-halt|trampled-down|cook-pits|armys-wait|deep-ruts|rutted-edge|buried-flagstones|thyme-bank|track-side|dew-pan|hills-skirt|chalk-scar|wind-bent-thorn|worn-turf|lark-ground|grass-terraces|butterfly-bank|broken-chalk|mound-side|hare-forms|white-path|crossing-paths|barrow-path)$/],
   ["chalk-road", /^the-(first-chalk|white-road|shallow-cutting|step-in-the-road|last-rise)$/],
-  ["unthank-street", /^(the-(west-bar|east-bar|west-street|shut-shops|drove-corner|east-street|newer-houses)|unthank-gatehouse)$/],
+  ["unthank-bar", /^the-(west-bar|east-bar)$/], // where the road comes in at either end: its own picture since 2026-12-29
+  ["unthank-street", /^(the-(west-street|shut-shops|drove-corner|east-street|newer-houses)|unthank-gatehouse)$/],
   ["unthank-green", /^the-(town-green)$/], // its own picture since 2026-12-28, and another while the market is on it (ground-now.ts)
   ["unthank-churchyard", /^(the-(named-graves)|unthank-churchyard)$/],
   ["alehouse", /^the-(alehouse)$/],
@@ -11853,7 +11854,7 @@ export const JOB_CAUSE_WEIGHT = 3;
 export const JOB_STARVED_SHARE = 0.5;
 export const JOB_NEAR_GATE = 6;
 export const JOB_CULL_FLOOR = 6;               // a country posts a cull only when a hunter's kind is this many on it
-export const JOB_REGION_WORD: Record<string, string> = { road: "the road", out: "the open ground", wood: "the wood", crossing: "the crossing", mountain: "the mountain", cave: "the cave", north: "the north road" };
+export const JOB_REGION_WORD: Record<string, string> = { road: "the road", out: "the open ground", wood: "the wood", crossing: "the crossing", mountain: "the mountain", cave: "the cave", north: "the north country" };
 /** The old fortress is nobody's country to fetch or gather in, but what rules it is
  *  hunted like anything else: its own two regions, for the great beasts only. */
 export const JOB_FORT_REGIONS = new Set(["upper", "deep"]);
