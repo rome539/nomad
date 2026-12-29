@@ -3903,7 +3903,7 @@ export function waters(z: ZoneDO, creature: Creature, now: number, span = 0, she
     // 34 tiny ones; at 10 each covers a few hundred rooms, and this runs on the
     // single thread the whole zone shares.
     const near = z.nearby(home, THIRST_RADIUS);
-    const dest = wildPlaces.drinksAt(home, near, WATER_ROOMS, (r) => near.has(r) && z.world!.rooms.has(r) && r !== creature.refusedWater);
+    const dest = wildPlaces.drinksAt(creature.templateId, home, near, WATER_ROOMS, (r) => near.has(r) && z.world!.rooms.has(r) && r !== creature.refusedWater);
     if (!dest) {
       creature.thirstAt = now + randInt(THIRST_MIN_MS, THIRST_MAX_MS);
       return;

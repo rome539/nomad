@@ -9402,7 +9402,7 @@ export const OWN_FORAGE_GROUNDS: Record<string, Set<string>> = {
   "cave-bat": new Set(["cave-glow-river", "cave-dark-river", "quarry-mine"]), "the-grizzled-bat": new Set(["cave-glow-river", "cave-dark-river", "quarry-mine"]), // the midges over the river, and over the mine's standing water
   "brown-bear": new Set(["wet", "heath", "glade", "holding"]),
 };
-export const OWN_FORAGE_ROOMS = new Map<string, Set<string>>();
+export const OWN_FORAGE_ROOMS = new Map<string, Set<string>>([[PIG, new Set(["the-acorn-ground"])]]); // a field, but its own words let the pigs in
 // ...AND IT WALKS OUT TO THEM (rome, 2026-10-21). None of the bear caves has
 // feeding ground inside a bear's range, so a hungry one leaves home for the
 // nearest, however far (out to OWN_FORAGE_RANGE), eats its fill there - a full
@@ -10371,8 +10371,8 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["downs", /^the-(cropped-bowl|open-down|long-view|cowslip-slope|blind-combe|stance-bank|short-cut|ring-ditch|sunning-stones|grass-sea|lower-slope|combe-floor|combe-mouth|mound-foot|yellow-turf|quaking-grass|far-side|pony-ground|pony-path|chalk-pool|trampled-edge|burnet-slope|graves-edge|standing-flint|middle-down|dust-bath|bare-prints|stubbed-thorns|buzzards-post|dry-dip|west-slope|stone-litter|narrow-shelf|harrow-marks|old-field-lines|long-grass|quiet-hollow|last-thistles|slopes-end|bald-turf|low-thorns|rabbit-banks|warren|nibbled-green|lower-warren|loose-burrows|sand-scrape)$/],
   ["barrow", /^the-(lone-mound|long-mound|ringed-mound|sunk-mound|twice-dug-mound)$/],
   ["hounds-lair", /^(the-(bone-litter|flattened-grass|hound-paths|chewed-thorn|scratched-bank|marked-stone|clean-bones|whelping-hole|dams-shelf|pups-ground|loose-chalk|raw-earth)|under-the-bank)$/],
-  ["fields", /^the-(turnip-patch|kitchen-rows|stubble|straw-mans-field|oat-field|other-straw-man|cabbage-rows|pear-trees)$/],
-  ["farmyard", /^(the-(pig-run|drying-racks|churchyard-stile|yard-lane|track-gate|farms-cross|middle-lane|muddy-ford|lane-turn|south-lane|farm-pond|rick-yard|threshing-floor|barn-end|drove-stile|slop-trough|wood-stack|whetstone)|northfold-gate|nettle-yard|southfold-gate)$/],
+  ["fields", /^the-(turnip-patch|kitchen-rows|stubble|straw-mans-field|oat-field|other-straw-man|cabbage-rows|pear-trees|picked-stones|vetch-field|wind-hedge|mustard-field|harrowed-ground|acorn-ground|sloe-hedge|hop-poles|bare-fallow|rook-field|ford-meadow|plough-strips|clay-hole|leek-rows|tares|bean-poles|long-furrows|gleaned-corner|pea-rows|rye-field|wheat-field|wheat-middle|rye-end|bramble-bank|lone-elm|far-pasture|mown-meadow|haycocks|flax-field|flax-pool|osier-bed|clover-field|bee-skeps|crab-apples|wet-pasture|willow-stumps|south-hedge|hedge-side|hedged-path|cart-gap|cart-way|hurdle-gap)$/],
+  ["farmyard", /^(the-(pig-run|drying-racks|churchyard-stile|yard-lane|track-gate|farms-cross|middle-lane|muddy-ford|lane-turn|south-lane|farm-pond|rick-yard|threshing-floor|barn-end|drove-stile|slop-trough|wood-stack|whetstone|cinder-patch)|northfold-gate|nettle-yard|southfold-gate)$/],
   ["farmhouse", /^(northfold|nettle|southfold|endacre)-house$/],
   ["farm-barn", /^(the-long-barn|northfold-barn|nettle-barn)$/],
   ["farm-sty", /^(the-north-sty|nettle-sty|southfold-sty|endacre-sty)$/],

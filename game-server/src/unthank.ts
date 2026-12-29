@@ -42,6 +42,7 @@ import * as acts from "./town-acts";
 import * as catHunt from "./cat-hunt";
 import * as cutter from "./letter-cutter";
 import { FARM_ROOMS, HOUSES } from "./works-life";
+import { BADGERS } from "./places-life";
 import { NEW_FOLK, BAKER, LAMPLIGHTER, BOATWOMAN, CATS, CAT_DOING, CAT_COMES, RAW_FISH, LAMP_COURT, BAKEHOUSE, LAMP_LIT, OVEN_LIT } from "./new-folk";
 import type { Cat, CatFrame } from "./new-folk";
 import { HUT_ROOMS, OX_WAY } from "./hill-folk";
@@ -496,7 +497,7 @@ function newsRound(z: ZoneDO, now: number): void {
 }
 /** A nomad has killed something at the edge of the town that the town was afraid of. */
 export function felled(z: ZoneDO, c: Creature, killer: Session): void {
-  if (!stands(z) || !(c.manHunter || HOLLOW.has(c.templateId) || HOOKMEN.includes(c.templateId) || (STARVE_HUNTERS.has(c.templateId) && !SMALL_HUNTERS.has(c.templateId)))) return;
+  if (!stands(z) || !(c.manHunter || HOLLOW.has(c.templateId) || HOOKMEN.includes(c.templateId) || (STARVE_HUNTERS.has(c.templateId) && !SMALL_HUNTERS.has(c.templateId) && (!BADGERS.includes(c.templateId) || (c.hunger ?? 0) >= STARVING_AT)))) return; // a badger minding its own business frightened nobody
   if (!UNTHANK_ROOMS.has(c.roomId) && !watched(z).has(c.roomId)) return;
   const name = z.world!.mobTemplates.get(c.templateId)?.name;
   if (name) gab.hear(z, "beast", killer.name, name, c.roomId);

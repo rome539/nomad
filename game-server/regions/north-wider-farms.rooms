@@ -1,0 +1,346 @@
+# THE FARMS ARE TWICE AS BIG (2026-12-29). The four farms had their yards and one field each.
+# These are the rest of their fields: filling the middle between them, out to the wind hedge on
+# the west side, and three rows below Southfold and Endacre. The houses, the barns and the four
+# ways out are in north-farms.rooms.
+
+!region north
+
+## the-picked-stones | The Picked Stones
+Flints lie in a heap as long as a cart, every one lifted out of the ground by hand. The small ones are at one end and the big ones at the other. A child's basket has been left on top, mended with wire, and half full.
+!at -2 -7
+> south the-wind-hedge
+
+## the-vetch-field | The Vetch Field
+Vetch, grown all in a tangle and holding itself up by its own hooks. It has purple flowers on it and flat black pods, both at once. A bite has been taken out of the near edge, square, by somebody with a sickle and a pig to please.
+!at -1 -7
+> south the-mustard-field
+
+## the-wind-hedge | The Wind Hedge
+A thick old hedge on a bank, planted against what comes off the downs, with every top combed over the one way. The lee side is all rabbit holes. Boards have been let into the bank in front of the mustard, and gone under.
+!at -2 -6
+> north the-picked-stones
+> east the-mustard-field
+
+## the-mustard-field | The Mustard Field
+Mustard stands to the waist, yellow, in rows that have run together at the top. It gets on the sleeves. It is not for eating. When it is in full flower they plough the whole of it under, and people come down from the town to say what a pity.
+!at -1 -6
+> north the-vetch-field
+> south the-stubble
+> east the-harrowed-ground
+> west the-wind-hedge
+
+## the-harrowed-ground | The Harrowed Ground
+Bare soil, combed so fine that it lies in lines. The harrow stands at the edge with its teeth up and a clod on each corner tooth, for safety. One line of prints goes out to the middle of the field, and it does not come back.
+!at 0 -6
+> south the-straw-mans-field
+> west the-mustard-field
+
+## the-acorn-ground | The Acorn Ground
+Two oaks have been left standing in the corner of a field, and the ground under them is rucked up like a bed. The pigs are let in here by turns. Husks lie thick in the furrows, and there is a rubbing post, worn to a waist.
+!at 2 -8
+> west the-pig-run
+
+## the-sloe-hedge | The Sloe Hedge
+Blackthorn, higher than a man, with blue sloes far back among the spikes. The outside ones have gone. A crook has been left hanging in it to pull the branches down, and a bit of green-grey cloth is caught on a thorn at the height of a shoulder.
+!at 3 -8
+> south the-hop-poles
+> east the-churchyard-stile
+
+## the-hop-poles | The Hop Poles
+Poles stand in rows with string run up them, and hops climbing the string in one direction only, like people on a stair. The leaves are rough as a cat's tongue. A pair of stilts leans on the end pole, with the feet wrapped in sacking.
+!at 3 -7
+> north the-sloe-hedge
+> east the-turnip-patch
+
+## the-cinder-patch | The Cinder Patch
+Black ground, a cart's width across, where they have tipped what was left of the ricks. It has been raked level. Something green has been sown along one edge in a straight line, and come up, and it is the only straight thing here.
+!at -2 -3
+> east the-rick-yard
+
+## the-bare-fallow | The Bare Fallow
+A field with nothing in it, on purpose. It has been ploughed and left to lie, and thistles have begun at the corners. A post at the side has a board on it, with a picture of a plough, crossed out, and under that a picture of a bed.
+!at -1 -4
+> north the-stubble
+> south the-rick-yard
+> east the-rook-field
+
+## the-rook-field | The Rook Field
+Rooks have been over the furrows in a line, like men looking for a dropped coin, and left a small square hole at every step. A black feather stands up in the last of them. A clapper of three boards hangs from a stick, on a long cord, and the cord goes away under the hedge.
+!at 0 -4
+> east the-south-lane
+> west the-bare-fallow
+
+## the-hedge-side | The Hedge Side
+A path has been trodden along the foot of a hedge to save going round by the lane. The hedge has been laid on one side and let go on the other. A coat's worth of odd wool, thread and hair is caught along it at every height.
+!at 2 -4
+> east the-ford-meadow
+> west the-south-lane
+
+## the-ford-meadow | The Ford Meadow
+Low grass beside the lane, where the trickle from the ford spreads out and gives up. The ground quakes a little. Somebody has cut drains across it in a pattern like the bones of a fish, and laid a plank over each one.
+!at 3 -4
+> north the-muddy-ford
+> south the-tares
+> east the-farm-pond
+> west the-hedge-side
+
+## the-plough-strips | The Plough Strips
+Long strips of turned earth, shining along the cut. The plough has been left standing at the end of the last. It is a light one, with a new handle on the left side, and it has gone very straight down seven strips and not at all straight down the eighth.
+!at 2 -3
+> south the-clay-hole
+> west southfold-gate
+
+## the-clay-hole | The Clay Hole
+A pit with sloping sides, where clay was dug for floors and walls. The furrows have been brought right up to the lip. The spade cuts are still in it, one below another like the steps of a stair, and each has been smoothed with a wet hand.
+!at 2 -2
+> north the-plough-strips
+> south the-leek-rows
+> east the-bean-poles
+> west the-pear-trees
+
+## the-leek-rows | The Leek Rows
+Leeks, earthed up to the neck in ridges, blue-green and very upright. They have been given a good deal of room. At the end of each row is a pot turned upside down on a stick, and the earwigs have all moved in.
+!at 2 -1
+> north the-clay-hole
+> south the-rye-field
+> west the-wood-stack
+
+## the-tares | The Tares
+Corn was sown here, and what came up was half of it something else. It has been let stand. A sack has been spread on the ground beside the furrows with two small heaps on it, one of good grain and one of black.
+!at 3 -3
+> north the-ford-meadow
+> south the-bean-poles
+> east the-long-barn
+
+## the-bean-poles | The Bean Poles
+Beans go up their poles and over the top, and have started down the other side. The poles have been set in pairs with the heads crossed, so that a person can walk down the middle as if it were a church. The pods rattle.
+!at 3 -2
+> north the-tares
+> south the-long-furrows
+> east the-other-straw-man
+> west the-clay-hole
+
+## the-long-furrows | The Long Furrows
+The furrows go on for so long that they bend. There is a white stone half way, to stop at, and a jug under a dock leaf beside it. Whatever is sown here has not come up, and the soil has been patted flat over it with the back of a spade.
+!at 3 -1
+> north the-bean-poles
+> south the-mown-meadow
+
+## the-hedged-path | The Hedged Path
+A narrow path between two hedges that have met overhead. It goes down through the farm like a sleeve. A lantern hook has been driven into a stem every ten paces, and grown in, until only the points of the hooks are showing.
+!at 4 -1
+> north the-other-straw-man
+> south the-haycocks
+
+## the-gleaned-corner | The Gleaned Corner
+The corner of a cut field, where the reapers have left a strip standing for whoever wants it. It has been wanted. There is not an ear left on a stalk, and the ground has been gone over with fingers. A bunch of cornflowers has been put down in payment.
+!at -1 0
+> south the-wheat-field
+
+## the-pea-rows | The Pea Rows
+Peas on brushwood, in rows, with a path between each just wide enough for a bucket. Most of the pods within reach of the path have been opened along the seam, emptied, and closed again. They look very well until they are touched.
+!at 0 0
+> south the-wheat-middle
+> east the-cart-gap
+
+## the-cart-gap | The Cart Gap
+The hedge has been cut away here to let the carts through to the low fields. Both sides are scraped bare to the height of a hub. A hurdle leans ready to go across, and a harrow is laid flat behind it with the teeth up.
+!at 1 0
+> north the-wood-stack
+> south the-cart-way
+> east the-rye-field
+> west the-pea-rows
+
+## the-rye-field | The Rye Field
+Rye, long and thin and leaning, taller than most people. It has been sown on the worst of the ground, and does not seem to mind. The rows close behind whoever goes in. There is a stick at the edge with a cap on top, to come out by.
+!at 2 0
+> north the-leek-rows
+> south the-rye-end
+> west the-cart-gap
+
+## the-wheat-field | The Wheat Field
+Wheat, and the best of it, short in the straw and heavy in the head. A bank goes round with thorns set along the top. In the middle, where a scarecrow might be, there is a pole with nothing on it, and a coat folded up at the foot.
+!at -1 1
+> north the-gleaned-corner
+> east the-wheat-middle
+
+## the-wheat-middle | The Wheat Middle
+There is wheat on every side and the hedges have gone small. It makes a sound like somebody turning over in bed. A round has been trodden flat, no bigger than a table, and three stalks in the middle of it have been plaited and left growing.
+!at 0 1
+> north the-pea-rows
+> east the-cart-way
+> west the-wheat-field
+
+## the-cart-way | The Cart Way
+A track for carts, down between the wheat and the rye, with a strip of plantain along the middle. The ruts have been filled with broken pot. It is all blue and white, and a person who had time could very likely make up a plate.
+!at 1 1
+> north the-cart-gap
+> south the-lone-elm
+> east the-rye-end
+> west the-wheat-middle
+
+## the-rye-end | The Rye End
+The rye stops, not at a hedge but because the seed ran out, and the last yards of it were sown thinner and thinner. Poppies have come in where they saw a chance. The furrows go on a little way by themselves and leave off too.
+!at 2 1
+> north the-rye-field
+> east the-hurdle-gap
+> west the-cart-way
+
+## the-bramble-bank | The Bramble Bank
+A bank gone over to bramble, at the bottom of the farm, too steep to plough. Rabbits have the whole of it. There are worn runs in and out under the thorns, and at every one the grass is cropped as short as a mat.
+!at 0 2
+> east the-lone-elm
+
+## the-lone-elm | The Lone Elm
+One elm stands in the corner where three fields meet. The plough has gone round it so many times that it is up on a mound of its own. There is a ladder of nails in the trunk, and a platform of old doors, high up, with a pan hung under it.
+!at 1 2
+> north the-cart-way
+> east the-far-pasture
+> west the-bramble-bank
+
+## the-far-pasture | The Far Pasture
+The furthest of Southfold's ground, let go to grass so long ago that the old ridges only show as stripes. There is a gate in the middle of it with no fence on either side. It is kept shut. It has been oiled.
+!at 2 2
+> east the-wet-pasture
+> west the-lone-elm
+
+## the-mown-meadow | The Mown Meadow
+Hay lies where it was cut, in long rows, going from green to grey. It has been turned once. The scythe went round the edge first and came in and in, and in the middle it has left one round tuft standing with a feather stuck in it.
+!at 3 0
+> north the-long-furrows
+> south the-hurdle-gap
+> east the-haycocks
+
+## the-haycocks | The Haycocks
+Hay has been put up in cocks the height of a man, in rows, each one with a sack tied over its head. It is hard not to count them. One has been pulled out at the bottom on the side away from the path, and stuffed in again.
+!at 4 0
+> north the-hedged-path
+> south the-clover-field
+> east the-flax-field
+> west the-mown-meadow
+
+## the-flax-field | The Flax Field
+Flax, thin and close, with a blue flower to each stem, all nodding. A sowing of it has been pulled already, roots and all, and stands about in bunches with its feet apart to dry. The seed heads tick against each other.
+!at 5 0
+> east the-flax-pool
+> west the-haycocks
+
+## the-flax-pool | The Flax Pool
+A square pool, dug by hand, with bundles of flax sunk in it under stones. The water is brown and has a skin. It smells of something that has been left in a drain by someone who meant to come back, and the grass has gone yellow all round the lip.
+!at 6 0
+> south the-crab-apples
+> east the-osier-bed
+> west the-flax-field
+
+## the-osier-bed | The Osier Bed
+Osiers in rows, cut back to a knuckle and thrown up again in long whips, red, yellow and nearly black. The ground is wet between them. Cut ones have been sorted by length against a post, and bundled, and the bundles set to stand in a ditch.
+!at 7 0
+> west the-flax-pool
+
+## the-hurdle-gap | The Hurdle Gap
+Two farms meet at a gap in a hedge with a hurdle set across it. It lifts out. A shelf has been fixed to the hedge on each side, under a bit of slate, and there is something on both of them.
+!at 3 1
+> north the-mown-meadow
+> south the-wet-pasture
+> east the-clover-field
+> west the-rye-end
+
+## the-clover-field | The Clover Field
+Clover, red and white, up to the shin, with ruts under it where there used to be corn. It smells of honey. A path has been mown along one side, a scythe's width, for people who would like to look at it, and there is a plank on two stones to look from.
+!at 4 1
+> north the-haycocks
+> east the-bee-skeps
+> west the-hurdle-gap
+
+## the-bee-skeps | The Bee Skeps
+Seven straw skeps sit in a row on a bench, each with a hackle of straw on it like a hat. There is a hum inside them, which goes up a little when anybody comes near, and down again. There is a strip of black cloth tied round every skep, and it has faded nearly to brown.
+!at 5 1
+> south the-south-hedge
+> east the-crab-apples
+> west the-clover-field
+
+## the-crab-apples | The Crab Apples
+Crab trees stand along the end of the field, hung with hard little apples, yellow on one side and red on the other. The furrows are full of them. A stool has been left under the best tree, and a basket, and a shoe.
+!at 6 1
+> north the-flax-pool
+> west the-bee-skeps
+
+## the-wet-pasture | The Wet Pasture
+Rough grass in old ridges, with water standing in the dips between. The rushes have it from the bottom end. Every ridge has been walked along the top, and nobody has set a foot between them, except once, by the look of it, up to the thigh.
+!at 3 2
+> north the-hurdle-gap
+> east the-willow-stumps
+> west the-far-pasture
+
+## the-willow-stumps | The Willow Stumps
+A row of willows has been cut down to the height of a table, and every stump has put up a head of new shoots. They stand along the end of the furrows like people waiting to be served. A chain goes round the last, and into the ground.
+!at 4 2
+> east the-south-hedge
+> west the-wet-pasture
+
+## the-south-hedge | The South Hedge
+The last hedge there is. On the near side it has been trimmed as square as a loaf, and on the far side it has not been touched at all. Rabbits go through it by five round doors. There is a step cut in the bank, to stand on and look over.
+!at 5 2
+> north the-bee-skeps
+> west the-willow-stumps
+
+## the-stubble | attachment
+!existing
+> north the-mustard-field
+> south the-bare-fallow
+
+## the-straw-mans-field | attachment
+!existing
+> north the-harrowed-ground
+
+## the-pig-run | attachment
+!existing
+> east the-acorn-ground
+
+## the-churchyard-stile | attachment
+!existing
+> west the-sloe-hedge
+
+## the-turnip-patch | attachment
+!existing
+> west the-hop-poles
+
+## the-south-lane | attachment
+!existing
+> west the-rook-field
+> east the-hedge-side
+
+## the-rick-yard | attachment
+!existing
+> north the-bare-fallow
+> west the-cinder-patch
+
+## the-farm-pond | attachment
+!existing
+> west the-ford-meadow
+
+## the-muddy-ford | attachment
+!existing
+> south the-ford-meadow
+
+## southfold-gate | attachment
+!existing
+> east the-plough-strips
+
+## the-long-barn | attachment
+!existing
+> west the-tares
+
+## the-pear-trees | attachment
+!existing
+> east the-clay-hole
+
+## the-other-straw-man | attachment
+!existing
+> west the-bean-poles
+> south the-hedged-path
+
+## the-wood-stack | attachment
+!existing
+> east the-leek-rows
+> south the-cart-gap

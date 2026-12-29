@@ -16,7 +16,7 @@
 // there was put there, and keeps to it (works-life.ts).
 import {
   FAR_WATER, FAR_FORAGE, FAR_LEVELS, FAR_RUN, FAR_DRIP, FAR_CREAK, FAR_VANTAGE, FAR_INDOORS, FAR_BECK_FISH, FAR_TARN_FISH, FAR_STILL, FAR_FLOOR,
-  FAR_LANDS, OPEN_WATER, LOWER_LAKE,
+  FAR_LANDS, FARM_BANKS, OPEN_WATER, LOWER_LAKE,
 } from "./north-far"; // the four hundred rooms round the edges (2026-12-26)
 import { farVoice, FAR_VOICES, FAR_DARK } from "./far-words";
 const list = (s: string): string[] => s.trim().split(/\s+/).map((r) => "the-" + r);
@@ -41,17 +41,21 @@ const DOWNS = list(`hills-skirt chalk-scar wind-bent-thorn worn-turf lark-ground
   narrow-shelf harrow-marks old-field-lines long-grass quiet-hollow last-thistles slopes-end bald-turf low-thorns`);
 const WARREN = list("rabbit-banks warren nibbled-green lower-warren loose-burrows sand-scrape");
 // Turf eaten down or dug under, by its own words, outside the warren proper: where a rabbit moves to.
-const BURROW = list("cropped-bowl bald-turf long-grass stance-bank butterfly-bank hills-skirt");
+const BURROW = list("cropped-bowl bald-turf long-grass stance-bank butterfly-bank hills-skirt").concat(FARM_BANKS);
 const MOUNDS = list("lone-mound long-mound ringed-mound sunk-mound twice-dug-mound");
 const LAIR = [...list(`bone-litter flattened-grass hound-paths chewed-thorn scratched-bank marked-stone clean-bones
   whelping-hole dams-shelf pups-ground loose-chalk raw-earth`), "under-the-bank"];
 
-const FARM_FIELDS = list("turnip-patch kitchen-rows stubble straw-mans-field oat-field other-straw-man cabbage-rows pear-trees");
+const FARM_FIELDS = list(`turnip-patch kitchen-rows stubble straw-mans-field oat-field other-straw-man cabbage-rows pear-trees
+  picked-stones vetch-field wind-hedge mustard-field harrowed-ground acorn-ground sloe-hedge hop-poles bare-fallow
+  rook-field ford-meadow plough-strips clay-hole leek-rows tares bean-poles long-furrows gleaned-corner pea-rows
+  rye-field wheat-field wheat-middle rye-end bramble-bank lone-elm far-pasture mown-meadow haycocks flax-field flax-pool
+  osier-bed clover-field bee-skeps crab-apples wet-pasture willow-stumps south-hedge`);
 const FARM_HOUSES = ["northfold-house", "nettle-house", "southfold-house", "endacre-house"];
 const FARM_ROOFS = ["northfold-barn", "nettle-barn", "nettle-sty", "southfold-sty", "endacre-sty", ...list("north-sty long-barn")];
 const FARM_YARDS = ["northfold-gate", "nettle-yard", "southfold-gate", ...list(`pig-run drying-racks churchyard-stile yard-lane
   track-gate farms-cross middle-lane muddy-ford lane-turn south-lane farm-pond rick-yard threshing-floor barn-end drove-stile
-  slop-trough wood-stack whetstone`)];
+  slop-trough wood-stack whetstone cinder-patch hedge-side hedged-path cart-gap cart-way hurdle-gap`)];
 
 /** The open lake. No exit leads onto it from land but at the landings, and none is walked. */
 const LAKE_MIDDLE = list(`north-water weed-beds boats-way cold-water lily-water lee-water dark-water drop-off still-water
@@ -86,7 +90,7 @@ export const PLACES_GROUND: Record<string, string[]> = {
   oaks: [...HUNTING_OAKS, ...RIDES, ...BRAKES], downs: DOWNS, // the two countries whole, so that what belongs to one keeps to it (places-life.ts)
   sett: SETTS, drive: DRIVES, hive: HIVES, lodge: LODGE,
   green: [...DOWNS, ...LAKE_GRASS], warren: WARREN, burrow: BURROW, mound: MOUNDS, lair: LAIR, perch: ["the-buzzards-post"],
-  field: FARM_FIELDS, farm: [...FARM_HOUSES, ...FARM_ROOFS, ...FARM_YARDS],
+  field: FARM_FIELDS, farmland: FARM_FIELDS, farm: [...FARM_HOUSES, ...FARM_ROOFS, ...FARM_YARDS],
   wet: LAKE_WET, reed: ["the-reeded-bay"], water: list("heron-shallows kingfisher-bank beckmouth"),
   lakeside: LAKE_BARE, island: LAKE_ISLAND, lake: LAKE_WATER, ducks: DUCK_WATER, niches: NICHES,
   crag: QUARRY_CRAG, quarry: QUARRY_FLOOR, mine: QUARRY_MINE,
@@ -110,7 +114,10 @@ export const PLACES_FORAGE: string[] = [...FAR_FORAGE, ...list(`grown-over-ride 
   rabbit-banks nibbled-green lower-warren turnip-patch kitchen-rows stubble oat-field cabbage-rows pear-trees middle-lane
   lane-turn south-lane drove-stile lake-path reeded-bay willow-point basket-willows rushes-end east-shore moss-shore ponies-drinking-place
   flat-shore wet-hoofprints low-shore duck-bay felled-willows boat-ribs low-pasture coffin-rest bleaching-ground ditch-bridge wet-meadow walls-end overgrown-tip rim-path
-  last-cutting cabbage-ends weed-beds lily-water clear-lane furrows`)];
+  last-cutting cabbage-ends weed-beds lily-water clear-lane furrows
+  vetch-field wind-hedge mustard-field acorn-ground sloe-hedge rook-field ford-meadow leek-rows tares bean-poles
+  gleaned-corner pea-rows rye-field wheat-field wheat-middle rye-end bramble-bank far-pasture mown-meadow haycocks
+  clover-field crab-apples wet-pasture south-hedge`)];
 
 /** Wet ground that sounds as the fen does. */
 export const PLACES_LEVELS: string[] = [...LAKE_WET, ...FAR_LEVELS];
@@ -151,10 +158,11 @@ export const PLACES_FLOOR: Record<string, string> = Object.fromEntries([
   ...Object.entries(FAR_FLOOR),
   ...floors("wood", [...LAKE_WATER, ...list("threshing-floor north-landing boat-keepers-house hounds-beds")]),
   ...floors("wet", list("muddy-ford heron-shallows")),
-  ...floors("scree", ["the-loose-chalk", ...list(`stony-point stony-shore fish-stones beckmouth washed-stones white-shingle spoil-edge
+  ...floors("scree", ["the-loose-chalk", ...list(`picked-stones stony-point stony-shore fish-stones beckmouth washed-stones white-shingle spoil-edge
     shattered-floor tip-foot slipped-spoil chip-heaps roller-stones broken-bench`)]),
-  ...floors("mud", list("trodden-mud wet-alders deers-drink pig-run mud-flats soft-flats")),
-  ...floors("grass", [...RIDES, ...list("overgrown-tip rim-path last-cutting little-green cabbage-ends")]),
+  ...floors("mud", list("trodden-mud wet-alders deers-drink pig-run mud-flats soft-flats clay-hole osier-bed")),
+  ...floors("grass", [...RIDES, ...list(`overgrown-tip rim-path last-cutting little-green cabbage-ends
+    ford-meadow far-pasture mown-meadow haycocks clover-field bee-skeps wet-pasture south-hedge bramble-bank wind-hedge lone-elm hedge-side`)]),
   ...floors("", list("kennel-yard hunting-lodge boat-hard south-landing old-causeway bare-rock west-rocks heaped-dam worn-threshold")),
 ]);
 

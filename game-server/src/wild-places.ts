@@ -30,7 +30,7 @@ import * as town from "./town";
 import * as bridge from "./bridge";
 import * as lamps from "./goodleave-lamps";
 import { QUARRY_MINE, voiceOf } from "./north-places";
-import { CANDLE_EATER, DAM_DROWNS, DUCK, FARM_ROOMS, HEAPER, LAKE_COUNTRY, LAKE_ROOMS, PIG, QUARRYMEN, QUARRY_ROOMS, REIVER, SLOUGH, STRAW_MAN, SWIMS, UNDER_ROWER, WET_PONY, WORKS_ALL } from "./works-life";
+import { CANDLE_EATER, DAM_DROWNS, DUCK, FARM_ROOMS, HEAPER, LAKE_COUNTRY, LAKE_ROOMS, PIG, QUARRYMEN, QUARRY_ROOMS, REIVER, SLOUGH, STRAW_MAN, SWIMS, UNDER_ROWER, WET_PONY, landFor, WORKS_ALL } from "./works-life";
 import type { Command } from "./parser";
 import { landOf, stretchOf, FAR_LANDS } from "./north-far";
 import { UNTHANK_ROOMS } from "./north-life";
@@ -96,22 +96,23 @@ export function keepsIn<E extends { to_room: string }>(z: ZoneDO, c: Creature, w
     const open = ways.filter((e) => !LAKE_ROOMS.has(e.to_room));
     if (open.length) ways = open;
   }
-  const land = LAND_OF_ITS_OWN.get(stretchOf(c.home ?? "")), ground = land ?? GROUND.get(c.templateId);
-  if (!ground || (land && c.wateringTo)) return ways; // some of those lands are dry: it goes out for a drink, and home after
+  const land = LAND_OF_ITS_OWN.get(stretchOf(c.home ?? "")), farms = !land && landFor(c.templateId, c.home ?? "").startsWith("farm");
+  const ground = land ?? (farms ? FARM_ROOMS : GROUND.get(c.templateId));
+  if (!ground || ((land || farms) && c.wateringTo)) return ways; // some of those lands are dry: it goes out for a drink, and home after
   const inside = ways.filter((e) => ground.has(e.to_room));
   return inside.length ? inside : ways; // never strands
 }
 
-/** Which of the waters in reach it goes to (ai.waters). From a land round the edges, the nearest in its
- *  own, or with none the nearest outside: never the open lake, or in among the houses. */
-export function drinksAt(home: string, near: ReadonlyMap<string, number>, waters: Iterable<string>, can: (r: string) => boolean = () => true): string | undefined {
-  const land = landOf(home);
+/** Which of the waters in reach it goes to (ai.waters). From a land round the edges, or the farms for what
+ *  keeps to them (works-life.landFor), the nearest in its own, or with none the nearest outside: never the open lake, or in among the houses. */
+export function drinksAt(line: string, home: string, near: ReadonlyMap<string, number>, waters: Iterable<string>, can: (r: string) => boolean = () => true): string | undefined {
+  const land = landFor(line, home);
   let best: string | undefined, own = false;
   for (const r of waters) {
     if (!can(r)) continue;
     if (!land) return r;
     if (LAKE_ROOMS.has(r) || UNTHANK_ROOMS.has(r)) continue;
-    const its = landOf(r) === land;
+    const its = landFor(line, r) === land;
     if (best === undefined || (its && !own) || (its === own && near.get(r)! < near.get(best)!)) { best = r; own = its; }
   }
   return best;

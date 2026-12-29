@@ -3,8 +3,10 @@
 // named, and the first word of every key is one the room's own words put there.
 import { FAR_COMMON } from "./far-words";
 import { FAR_LOOKS } from "./far-looks";
+import { FARM_FIELD_LOOKS } from "./farm-looks";
 export const PLACES_LOOKS: Record<string, Record<string, string>> = {
   ...FAR_LOOKS, // the lands round the north (far-looks.ts)
+  ...FARM_FIELD_LOOKS, // the farms' far fields (farm-looks.ts)
   "the-stub-oak": {
     "bark|arms|cut":
       "It is not only smooth, it is dished, at the height of a hip, where horses were brought round close. A little higher is a second worn place, for the riders' hands. The cut the arms grow from was made with one saw and a great deal of patience.",

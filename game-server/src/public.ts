@@ -3019,7 +3019,7 @@ var SND = {
       if (!actx || !soundOn) return;
       var on = Date.now() - armourAt < 400 ? armourOn : ""; armourAt = 0;
       self._stepOn(actx.currentTime + 0.01, soundFull() ? sndGround : "");
-      if (on) armourShake(actx.currentTime + 0.03, aout(), on === "plate");
+      if (on) armourShake(actx.currentTime + 0.025, aout(), on === "plate");
     }, wait);
   },
   // they wait for the step, and are heard as it lands (armourShake)
@@ -5128,43 +5128,41 @@ function armourTread(t, o, weight) {
   SND._burst(t, { type: "lowpass", freq: 560, sweep: 180, q: .7, dur: .13, gain: .48 * weight * SCAPE_VOL, atk: .003, out: o });
   SND._burst(t + .035, { type: "bandpass", freq: 970, q: .7, dur: .055, gain: .18 * weight * SCAPE_VOL, atk: .004, out: o });
 }
-// YOUR OWN ARMOR (2026-12-29), worked out sample by sample and not made of tones and hiss: each
-// piece is a sheet with a crowd of notes of its own, knocked, and stopped dead by its strap in a
-// few hundredths of a second, so it clacks and never rings. It comes as your foot lands, piece
-// after piece from the shin up, and swings back once. Never the same twice.
+// YOUR OWN ARMOR (2026-12-29): one short sound on the one step, and nothing after it. A mail
+// coat's links jingle once; a plate clacks once. Each is a struck thing with a crowd of notes of
+// its own, always the same ones (the seed), and struck a little differently every time.
+var ARMOUR_LINKS = [], ARMOUR_PLATE = [];
+(function () {
+  var seed = 7;
+  function R(a, b) { seed = (seed * 1664525 + 1013904223) % 4294967296; return a + seed / 4294967296 * (b - a); }
+  for (var i = 0; i < 40; i++) {
+    var f = R(2600, 6800), link = [{ f: f, d: R(.006, .022), g: 1 }];
+    link.push({ f: f * R(1.45, 1.8), d: R(.004, .012), g: .6 });
+    link.push({ f: f * R(2.2, 2.7), d: R(.002, .006), g: .25 });
+    ARMOUR_LINKS.push(link);
+  }
+  for (var k = 0; k < 46; k++) {
+    var up = R(0, 1), n = 480 * Math.pow(15.625, up);
+    ARMOUR_PLATE.push({ f: n, d: .03 * Math.pow(.2, up), g: R(.35, 1) * Math.pow(480 / n, .1) });
+  }
+})();
 function armourTake(rate, plate) {
-  var n = Math.floor(rate * .75), x = new Float32Array(n), R = function (a, b) { return a + Math.random() * (b - a); };
-  function note(at, f, dec, g) {
-    var k = Math.floor(at * rate), m = Math.min(n - k, Math.floor(dec * 7 * rate)), w = 2 * Math.PI * f / rate, ph = R(0, 6.28), rise = rate * .0007;
-    for (var i = 0; i < m; i++) x[k + i] += g * Math.min(1, i / rise) * Math.exp(-i / (dec * rate)) * Math.sin(w * i + ph);
+  var x = new Float32Array(Math.ceil(rate * .4)), R = function (a, b) { return a + Math.random() * (b - a); };
+  function hit(t, notes, g) {
+    var k = Math.floor(t * rate);
+    notes.forEach(function (p) {
+      if (p.f > Math.min(15000, rate * .45)) return;
+      var a = g * p.g * R(.4, 1), w = 2 * Math.PI * p.f * R(.997, 1.003) / rate, ph = R(0, 6.28), n = Math.min(x.length - k, Math.floor(p.d * 6 * rate));
+      for (var i = 0; i < n; i++) x[k + i] += a * Math.sin(w * i + ph) * Math.exp(-i / (p.d * rate)) * Math.min(1, i / (.0004 * rate));
+    });
   }
-  function piece(low, high) { var p = []; for (var i = 0; i < 30; i++) { var f = low * Math.pow(high / low, Math.random()); p.push([f, R(.005, .013) * (f < 700 ? 1.4 : 1), R(.4, 1) / (1 + Math.pow(f / 1500, 1.3))]); } return p; }
-  function knock(p, at, g) { // metal never meets once: it chatters shut
-    for (var c = 0, a = at; c < 3; c++, a += R(.004, .012)) for (var i = 0; i < p.length; i++) note(a, p[i][0], p[i][1], g * p[i][2] * R(.5, 1) * (c ? .45 / c : 1));
-  }
-  function rub(at, d, g, f) { // the padding and the straps taking it
-    var k = Math.floor(at * rate), m = Math.floor(d * rate), a = 0, b = 0, c = 1 - Math.exp(-6.28 * f / rate), h = 1 - Math.exp(-6.28 * f * .3 / rate);
-    for (var i = 0; i < m && k + i < n; i++) { var v = R(-1, 1); a += c * (v - a); b += h * (a - b); x[k + i] += g * (a - b) * Math.pow(Math.sin(Math.PI * i / m), 2) * (.7 + .3 * Math.sin(i / rate * 170)); }
-  }
-  if (plate) {
-    var shin = piece(420, 3400), hip = piece(300, 2600), chest = piece(210, 1900), arm = piece(520, 3900);
-    knock(shin, .01, .8); knock(hip, R(.055, .075), 1); knock(chest, R(.1, .13), .75); knock(arm, R(.15, .19), .4);
-    var swing = R(.25, .29); knock(hip, swing, .3); knock(arm, swing + R(.012, .026), .14);
-    rub(.02, .38, .5, 700);
-  } else {
-    // a coat of small links dropping against you, and swinging back
-    for (var i = 0; i < 340; i++) {
-      var back = i > 230, at = back ? .27 + .2 * Math.sqrt(Math.random()) * R(.4, 1) : .01 + .2 * Math.pow(Math.random(), 1.3), g = (.12 + .88 * Math.pow(Math.random(), 2)) * (back ? .35 : 1), f = R(1500, 3600);
-      note(at, f, R(.002, .006), g); note(at, f * R(1.4, 1.9), R(.0015, .004), g * .6);
-    }
-    rub(0, .4, .7, 900);
-  }
-  // the ground and the walls near you give a little of it back
-  var dry = x.slice(), lp = 0, top = 0;
-  [[.011, .2], [.019, .16], [.031, .12], [.047, .08], [.068, .05]].forEach(function (r) { var d = Math.floor(r[0] * rate); for (var i = d; i < n; i++) x[i] += dry[i - d] * r[1]; });
-  var c2 = 1 - Math.exp(-6.28 * (plate ? 3000 : 4200) / rate);
-  for (var q = 0; q < n; q++) { lp += c2 * (x[q] - lp); x[q] = lp * Math.min(1, (n - q) / (rate * .05)); top = Math.max(top, Math.abs(x[q])); }
-  for (q = 0; q < n; q++) x[q] /= top;
+  if (plate) hit(.01, ARMOUR_PLATE, 1);
+  else for (var i = 0; i < 85; i++) hit(.06 + Math.abs(R(-1, 1) + R(-1, 1)) * .035, ARMOUR_LINKS[Math.floor(Math.random() * 40)], .08 + .92 * Math.pow(Math.random(), 4));
+  // the ground and the walls near you give a very little of it back
+  var dry = x.slice(), top = 0;
+  [[.013, .1], [.021, .06]].forEach(function (r) { for (var i = Math.floor(r[0] * rate), d = i, lp = 0; i < x.length; i++) { lp += .35 * (dry[i - d] - lp); x[i] += lp * r[1]; } });
+  for (var q = 0; q < x.length; q++) { x[q] *= Math.min(1, (x.length - q) / (rate * .08)); top = Math.max(top, Math.abs(x[q])); }
+  for (q = 0; q < x.length; q++) x[q] /= top;
   return x;
 }
 // Each is made while nothing is going on and kept for the next time: worked out as the foot came
@@ -5177,7 +5175,7 @@ function armourMake(plate) {
 function armourShake(t, o, plate) {
   var x = armourNext[plate] || armourTake(actx.sampleRate, plate), b = actx.createBuffer(1, x.length, actx.sampleRate), s = actx.createBufferSource(), g = actx.createGain();
   b.getChannelData(0).set(x);
-  s.buffer = b; g.gain.value = (plate ? .34 : .2) * SCAPE_VOL;
+  s.buffer = b; g.gain.value = plate ? .2 : .14;
   s.connect(g); g.connect(o); s.start(t);
   armourNext[plate] = null; armourMake(plate);
 }
@@ -12123,7 +12121,7 @@ function cleaned(s) {
   for (; n; n = n.slice(0, Math.max(0, n.lastIndexOf("-")))) if (CLEANED.indexOf(" " + n + " ") >= 0) return true;
   return false;
 }
-function mobRevision(id) { return /^(straw-man|door-tier|lodger|the-(bellman|first-tier|landlord|grey-dog|black-dog))$/.test(id) ? "-1" : /^the-(alderman|baker|boat-keeper|goat-wife|goatherd|old-drover|reeve|skinner|tanner)$/.test(id) ? "-2" : /^the-(bonesetter|carter|islander|old-farmer|ploughwoman|weaver|wright|young-farmer)$/.test(id) ? "-3" : ""; }
+function mobRevision(id) { return /^(straw-man|door-tier|lodger|the-(bellman|first-tier|landlord|grey-dog|black-dog|white-cat))$/.test(id) ? "-1" : /^the-(alderman|baker|boat-keeper|goat-wife|goatherd|old-drover|reeve|skinner|tanner)$/.test(id) ? "-2" : /^the-(bonesetter|carter|islander|old-farmer|ploughwoman|weaver|wright|young-farmer)$/.test(id) ? "-3" : ""; }
 var BUILD = "__BUILD__";        // stamped at serve time; compared against the world's
 
 // ---------------------------------------------------------------------------
@@ -18187,7 +18185,7 @@ var MOB_ANIM = {
   "the-young-farmer":     { n: 9, aspect: 0.564, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"fill-the-bucket":4,"up-the-ladder":5,"change-the-flowers":6,"watch-the-window":7,"turn-the-back":8} },
   "the-wright":           { n: 9, aspect: 0.871, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"pace-it-out":4,"bend-to-the-model":5,"peg-the-trestle":6,"swing-the-mallet":7,"draw-in-the-ale":8} },
   "the-widow":            { n: 8, aspect: 0.635, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"pick-the-grubs":4,"set-the-pans":5,"grind-the-billhook":6,"turn-the-back":7} },
-  "the-white-cat":        { n: 8, aspect: 0.793, f: {"idle":0,"lie-in-the-sun":1,"wait":2,"hunt":3,"keep-dry":4,"arch":5,"move-a":6,"move-b":7} },
+  "the-white-cat":        { n: 8, aspect: 1.039, f: {"idle":0,"lie-in-the-sun":1,"wait":2,"hunt":3,"keep-dry":4,"arch":5,"move-a":6,"move-b":7} },
   "the-weaver":           { n: 8, aspect: 0.526, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"cut-the-nettles":4,"work-the-loom":5,"set-out-acorns":6,"turn-the-back":7} },
   "the-tanner":           { n: 9, aspect: 0.809, f: {"idle":0,"talk":1,"move-a":2,"move-b":3,"turn-the-pit":4,"scrape-her-arms":5,"show-the-leather":6,"sit-with-a-mug":7,"turn-the-back":8} },
   "the-tall-stag":        { n: 9, aspect: 1.121, f: {"idle":0,"alert":1,"stand-at-bay":2,"graze":3,"rest":4,"move-a":5,"move-b":6,"attack":7,"death":8} },

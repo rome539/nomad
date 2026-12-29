@@ -70,6 +70,9 @@ const SAME: Record<string, string> = { openwater: "", sandclimb: "climbs", valle
 export const stretchOf = (room: string): string => LAND.get(room) ?? "";
 /** Which of them a room is in, or "" for the country that was there before. */
 export function landOf(room: string): string { const l = LAND.get(room) ?? ""; return SAME[l] ?? l; }
+/** The farms' three banks with rabbit holes in them (2026-12-29). To a rabbit they are a land of their own: those of
+ *  the farms keep to the farms, and those of the downs are not given a hole there. To anything else they are fields. */
+export const FARM_BANKS = list("wind-hedge bramble-bank south-hedge");
 
 /** The two waters, by the boat that is on each (boat.ts). */
 export const OPEN_WATER = FAR_LANDS.openwater!, LOWER_LAKE = FAR_LANDS.lowerlake!;

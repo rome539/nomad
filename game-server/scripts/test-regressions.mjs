@@ -3065,7 +3065,7 @@ try {
         const L = b.split('\n'); if (L[1] !== '!existing') rooms.set(L[0].split(' ')[0], f.startsWith('goodleave') ? 'goodleave' : 'north');
       }
     }
-    assert.equal(rooms.size, 1211);
+    assert.equal(rooms.size, 1254);
     const of = (g) => [...rooms].filter(([, r]) => r === g).map(([id]) => id);
     const M = northMod;
     for (const [g, table] of [['north', M.NORTH_GROUND], ['goodleave', M.GOODLEAVE_GROUND]]) {
@@ -5789,7 +5789,7 @@ try {
     assert.equal(rev('/room-bg/goodleave-street-night.webp'), '', 'the street in the dark was not drawn again');
     for (const [g, n] of [['gate-lit', '-2'], ['house-lit', '-2'], ['loft-lit', '-4'], ['loft', '-4'], ['street-lit', '-1'], ['street', '-1'], ['market-lit', '-1']]) { assert.equal(rev('/room-bg/goodleave-' + g + '-night-torch.webp'), n, g); assert.equal(rev('goodleave-' + g + '-night-torch'), n, g); }
     const mob = Function(/function mobRevision\(id\) \{[^\n]*\}/.exec(pub)[0] + 'return mobRevision;')();
-    assert.deepEqual(['the-alderman', 'straw-man', 'the-bellman', 'rat'].map(mob), ['-2', '-1', '-1', ''], 'and so has a redrawn creature');
+    assert.deepEqual(['the-alderman', 'straw-man', 'the-bellman', 'the-white-cat', 'rat'].map(mob), ['-2', '-1', '-1', '-1', ''], 'and so has a redrawn creature');
     // everybody in Unthank who sits comes to about three quarters of what they stand (2026-12-28): kept by the builder, and fetched again
     { const strips = readFileSync(new URL('./build-mob-strips.mjs', import.meta.url), 'utf8'), grow = Function(strips.match(/const POSE_GROW = \{[\s\S]*?\n\};/)[0] + 'return POSE_GROW;')();
       const dead = ['door-tier', 'lodger', 'the-landlord', 'the-first-tier', 'the-bellman', 'the-alderman'], sits = Object.entries(grow).filter(([id]) => /^the-/.test(id) && !dead.includes(id) && id !== 'the-letter-cutter' && !/-dog$/.test(id)); assert.equal(sits.length, 16); // hers was a new picture, never fetched before
@@ -7899,14 +7899,14 @@ try {
     };
     assert.equal(walk(''), 'grass,grass'); assert.equal(walk('platewalk'), 'grass,plate,grass', 'with the one step, and not the next'); assert.equal(walk('mailwalk'), 'grass,mail,grass');
     assert.equal(walk('platewalk', 3000), 'grass,grass', 'not one long after');
-    const take = new Function(pub.slice(pub.indexOf('function armourTake('), pub.indexOf('function armourShake(')) + 'return armourTake;')();
+    const take = new Function(pub.slice(pub.indexOf('var ARMOUR_LINKS'), pub.indexOf('function armourShake(')) + 'return armourTake;')();
     for (const plate of [true, false]) {
-      const a = take(8000, plate), b = take(8000, plate); let top = 0, tail = 0, same = 0;
-      a.forEach((v, i) => { assert.ok(Number.isFinite(v)); top = Math.max(top, Math.abs(v)); if (i > a.length * .85) tail = Math.max(tail, Math.abs(v)); if (v === b[i]) same++; });
-      assert.ok(top > .99 && top <= 1.0001 && tail < .1, 'full, and stopped dead'); assert.ok(same < a.length / 2, 'never the same twice');
+      const a = take(8000, plate), b = take(8000, plate); let top = 0, tail = 0, same = 0, heard = 0;
+      a.forEach((v, i) => { assert.ok(Number.isFinite(v)); top = Math.max(top, Math.abs(v)); if (i > a.length * .85) tail = Math.max(tail, Math.abs(v)); if (v || b[i]) { heard++; if (v === b[i]) same++; } });
+      assert.ok(top > .99 && top <= 1.0001 && tail < .1, 'full, and stopped dead'); assert.ok(same < heard / 10, 'never quite the same twice'); assert.ok(a.length <= 8000 * .4 && a.slice(8000 * .3).every((v) => Math.abs(v) < .1), 'one short sound, and nothing after it');
     }
     const made = [], later = [];
-    const shake = new Function('actx', 'window', 'setTimeout', 'SCAPE_VOL', 'count', pub.slice(pub.indexOf('function armourTake('), pub.indexOf('function armourTravel(')).replace('return x;\n}', 'count.push(plate); return x;\n}') + 'return { armourShake, armourMake };')(
+    const shake = new Function('actx', 'window', 'setTimeout', 'SCAPE_VOL', 'count', pub.slice(pub.indexOf('var ARMOUR_LINKS'), pub.indexOf('function armourTravel(')).replace('return x;\n}', 'count.push(plate); return x;\n}') + 'return { armourShake, armourMake };')(
       { sampleRate: 8000, createBuffer: () => ({ getChannelData: () => ({ set() {} }) }), createBufferSource: () => ({ connect() {}, start() {} }), createGain: () => ({ gain: {}, connect() {} }) }, {}, (f) => later.push(f), .7, made);
     shake.armourMake(true); later.shift()(); assert.equal(made.length, 1); shake.armourShake(0, null, true); assert.equal(made.length, 1, 'nothing worked out as the foot lands'); later.shift()(); assert.equal(made.length, 2, 'and the next is ready');
     assert.ok(pub.includes('if (guideActive() && /(?:^| )amb(?: |$)/.test(f.cls || "")) return;'), 'an ambient line with a cue is still ambient to the guide');
@@ -9148,7 +9148,7 @@ try {
   const { notBone, wildP, wForest, wStag, wHunt, wDowns, wLife, wWorks, wFarms, wFarmWork, wFolk, newFolk, wLake, wSlough, wToTheDead, wKillersShare, wBoat, farNorth, farLife, farLand, wQuarry, wParse, bigHunt, bigRaid, lakeIce, openMounds, wFrozen, stoneP, wRoute, wInkRooms, wKin, T_MOB_LORE, T_exert, T_RAW_FISH, T_CURE, T_COOK, T_WANTS, T_STOCK } = await import(pathToFileURL(output).href);
   const wildWorld = (files = ['north-forest', 'north-downs']) => {
     const rooms = new Map(), exits = new Map(), LET_OUT = new Set(['north-lake', 'north-waters', 'north-climbs']); // the water put into them in 2026-12-29 has a file of its own
-    for (const f of new Set(files.flatMap((f) => LET_OUT.has(f) ? [f, 'north-wider-lake'] : [f]))) {
+    for (const f of new Set(files.flatMap((f) => LET_OUT.has(f) ? [f, 'north-wider-lake'] : f === 'north-farms' ? [f, 'north-wider-farms'] : [f]))) {
       let at = null, floor = 0;
       for (const l of readFileSync(new URL('../regions/' + f + '.rooms', import.meta.url), 'utf8').split('\n')) {
         let m;
@@ -9364,6 +9364,55 @@ try {
   const luck = async (n, fn) => { const was = crypto.getRandomValues; crypto.getRandomValues = (a) => { a.fill(Math.floor(n * 4_294_967_296)); return a; }; try { return await fn(); } finally { crypto.getRandomValues = was; } };
   const step = (z, s, dir) => { const from = s.roomId, to = z.world.exits.get(from).find((e) => e.dir === dir).to_room; if (wBoat.bars(z, s, to)) return false; s.roomId = to; wBoat.walked(z, s, from); return true; };
   const friend = (z, pubkey, roomId) => { const o = { pubkey, name: pubkey, roomId, hp: 60, maxHp: 60, target: null, movedAt: 0, items: [] }; z.sessions.set(pubkey, o); return o; };
+  check('the farms are twice as big: every field joins up, no house or sty is a way through, and the ways out are the same four (2026-12-29)', () => {
+    const { z } = wildWorld(['north-farms']), farm = wWorks.FARM_ROOMS, ways = (r) => z.world.exits.get(r) ?? [];
+    assert.equal(farm.size, 83);
+    const seen = new Set(['the-farms-cross']); for (const r of seen) for (const e of ways(r)) if (farm.has(e.to_room)) seen.add(e.to_room);
+    assert.deepEqual([...farm].filter((r) => !seen.has(r)), [], 'all of it can be walked to');
+    const back = { north: 'south', south: 'north', east: 'west', west: 'east' };
+    for (const r of farm) { assert.equal(new Set(ways(r).map((e) => e.dir)).size, ways(r).length, r + ' has one way each way'); for (const e of ways(r)) if (farm.has(e.to_room)) assert.ok(ways(e.to_room).some((x) => x.to_room === r && x.dir === back[e.dir]), r + ' ' + e.dir); }
+    for (const r of [...wWorks.HOUSES].filter((h) => farm.has(h)).concat(wWorks.STIES)) assert.equal(ways(r).length, 1, r + ' is a dead end');
+    assert.deepEqual([...farm].flatMap((r) => ways(r).filter((e) => !farm.has(e.to_room)).map((e) => e.to_room)).sort(), ['the-alehouse-yard', 'the-named-graves', 'the-trampled-down', 'the-turned-drove']);
+    const sql = readFileSync(new URL('../migrations/464_who_lives_in_the_far_fields.sql', import.meta.url), 'utf8'), put = [...sql.matchAll(/\('spawn-[^']+', '([a-z-]+)', '([a-z-]+)'\)/g)];
+    assert.equal(put.length, 22);
+    for (const [, , room] of put) assert.ok(northMod.NORTH_GROUND.field.includes(room), room);
+    for (const [, id, room] of put) if (id === 'rabbit') assert.ok(northMod.NORTH_GROUND.burrow.includes(room), room);
+    // a farm's rabbit keeps to the farms, and gets home if it is found off them; one of the downs is never sent to a hole here
+    const banks = farLand.FARM_BANKS, rabbit = (home, roomId) => ({ id: 'r', templateId: 'rabbit', hp: 5, home, roomId }), to = (c, ...rooms) => wildP.keepsIn(z, c, rooms.map((to_room) => ({ to_room }))).map((e) => e.to_room);
+    assert.deepEqual(put.filter(([, id]) => id === 'rabbit').map(([, , r]) => r).filter((r) => !banks.includes(r)), []);
+    assert.deepEqual(to(rabbit(banks[0], 'the-track-gate'), 'the-stubble', 'the-trampled-down'), ['the-stubble']);
+    assert.deepEqual(to(rabbit(banks[0], 'the-worn-turf'), 'the-lark-ground', 'the-hills-skirt'), ['the-lark-ground', 'the-hills-skirt'], 'off its ground, any way may be the way home');
+    assert.ok(banks.every((r) => wWorks.landFor('rabbit', r) !== wWorks.landFor('rabbit', 'the-cropped-bowl') && wWorks.landFor('rat', r) === wWorks.landFor('rat', 'the-stubble') && wLife.WARREN_ROOMS.has(r)), 'and it can go down them');
+    const groupsSrc = readFileSync(new URL('../src/groups.ts', import.meta.url), 'utf8'); assert.ok(!/landOf\(/.test(groupsSrc), 'every home is drawn by the animal, not only the room');
+    // four foxes, two badgers and two buzzards live off all that, on the farms and nowhere else (465)
+    const hunt = [...readFileSync(new URL('../migrations/465_who_hunts_the_far_fields.sql', import.meta.url), 'utf8').matchAll(/\('spawn-[^']+', '([a-z-]+)', '([a-z-]+)'\)/g)].map(([, id, room]) => [id, room]), many = (id) => hunt.filter(([i]) => i === id).length;
+    assert.deepEqual(['hill-fox', 'badger', 'buzzard'].map(many), [4, 2, 2]);
+    for (const [id, room] of hunt) {
+      assert.ok(northMod.NORTH_GROUND.field.includes(room), room); assert.equal(wWorks.landFor(id, room), 'farms');
+      const c = { id, templateId: id, hp: 5, home: room, roomId: 'the-track-gate' };
+      assert.deepEqual(to(c, 'the-stubble', 'the-trampled-down'), ['the-stubble'], id + ' keeps to the farms'); c.wateringTo = 'x'; assert.equal(to(c, 'the-stubble', 'the-trampled-down').length, 2, 'but may go out for a drink');
+    }
+    assert.ok(northLife.northKinds('buzzard', 'the-rook-field').some((k) => northMod.NORTH_GROUND[k]?.includes('the-rook-field')), 'a field will do a buzzard');
+    assert.notEqual(wWorks.landFor('hill-fox', 'the-bramble-edge'), 'farms'); assert.notEqual(wWorks.landFor('buzzard', 'the-buzzards-post'), 'farms');
+    const fields = { creatures: new Map([['b', { hp: 9, home: 'the-lone-elm', templateId: 'badger' }]]) };
+    assert.equal(T_town.denned(fields), undefined, 'the town goes on building with a badger in the fields'); fields.creatures.get('b').manHunter = 1; assert.ok(T_town.denned(fields), 'and not with one that has eaten somebody');
+    // it drinks at the farms' own ford or pond, the nearer, and not at the town's well or off on the downs
+    for (const [id, room] of hunt) {
+      const near = new Map([[room, 0]]); for (const [r, d] of near) if (d < 12) for (const e of ways(r)) if (!near.has(e.to_room)) near.set(e.to_room, d + 1);
+      const own = ['the-muddy-ford', 'the-farm-pond'].filter((r) => near.has(r)).sort((x, y) => near.get(x) - near.get(y)), goes = wildP.drinksAt(id, room, near, ['the-town-well', 'the-dew-pan', 'the-drove-pool', ...own.slice().reverse()]);
+      assert.ok(own.length && near.get(goes) === near.get(own[0]), room + ' drinks at ' + goes);
+    }
+    // none of them lives where the town keeps a lookout, and a badger that has bothered nobody is not a beast put down
+    const by = new Set(northLife.UNTHANK_ROOMS); for (let d = 0; d < 2; d++) for (const r of [...by]) for (const e of ways(r)) by.add(e.to_room);
+    const edge = [...farm].filter((r) => ways(r).some((e) => e.to_room === 'the-named-graves')); for (const r of [...edge]) for (const e of ways(r)) edge.push(e.to_room);
+    assert.deepEqual(hunt.filter(([, r]) => by.has(r) || edge.includes(r)), []);
+    const heard = (extra) => { const was = z.country; z.country = { ran: 1000, places: {} }; z.events = new Map(); z.world.rooms.set('the-town-green', z.world.rooms.get('the-stubble')); z.world.mobTemplates.set('badger', { id: 'badger', name: 'a badger' }); unthank.felled(z, { templateId: 'badger', hp: 0, roomId: 'the-town-green', hunger: 0, ...extra }, { name: 'Ash' }); z.country = was; return /badger/.test(JSON.stringify([...z.events])); };
+    assert.equal(heard({}), false); assert.equal(heard({ hunger: 90 }), true); assert.equal(heard({ manHunter: 1 }), true);
+    assert.doesNotMatch(readFileSync(new URL('../src/places-life.ts', import.meta.url), 'utf8').split('\n').filter((l) => /BADGERS|"(old-)?badger"/.test(l)).join(), /\bsett\b,|undergrowth|an oak/, 'they are not all in the wood');
+    // what the words say is so at any hour and in any weather, and the pigs can eat where they are let in to
+    const words = readFileSync(new URL('../regions/north-wider-farms.rooms', import.meta.url), 'utf8'); assert.doesNotMatch(words, /bees are going|It hums|Rooks go over|front of the beans/);
+    assert.match(readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8'), /OWN_FORAGE_ROOMS = new Map<string, Set<string>>\(\[\[PIG, new Set\(\["the-acorn-ground"\]\)\]\]\)/);
+  });
   check('every place the farms, the lake and the quarry name is a real room, and the stone\'s way joins up (2026-12-22)', () => {
     const { z } = wildWorld(['north-farms', ...SHORE, ...PIT, 'north-moss', 'north-waters']);
     const real = (r) => assert.ok(z.world.rooms.has(r), r + ' is a room');
@@ -9699,8 +9748,8 @@ try {
     assert.ok(go({ ...dog, roomId: edge }).every((r) => furze.has(r))); assert.ok(go({ ...dog, roomId: edge, wateringTo: 'x' }).some((r) => !furze.has(r)), 'out for a drink');
     // and where to: its own land's nearest, or the nearest anywhere when it has none, and never the open lake
     const near = new Map([['the-high-water', 0], ['the-long-tarn', 5], ['the-deep-tarn', 2], ['the-black-pools', 1]]), at = [...near.keys()];
-    assert.equal(wildP.drinksAt('the-last-tarn', near, at), 'the-deep-tarn'); assert.equal(wildP.drinksAt('the-furze-door', new Map([[wWorks.LAKE_ROOMS.values().next().value, 0], ...near]), [wWorks.LAKE_ROOMS.values().next().value, 'the-long-tarn', 'the-black-pools']), 'the-black-pools');
-    assert.equal(wildP.drinksAt('the-worn-step', near, at), at[0], 'elsewhere as it was'); assert.ok(water.every((r) => !furze.has(r)), 'the furze is dry');
+    assert.equal(wildP.drinksAt('rat', 'the-last-tarn', near, at), 'the-deep-tarn'); assert.equal(wildP.drinksAt('rat', 'the-furze-door', new Map([[wWorks.LAKE_ROOMS.values().next().value, 0], ...near]), [wWorks.LAKE_ROOMS.values().next().value, 'the-long-tarn', 'the-black-pools']), 'the-black-pools');
+    assert.equal(wildP.drinksAt('rat', 'the-worn-step', near, at), at[0], 'elsewhere as it was'); assert.ok(water.every((r) => !furze.has(r)), 'the furze is dry');
   });
   check('a wayman on the Walled Hill is one of the robbers (2026-12-26)', () => {
     assert.equal(farNorth.onSight({ templateId: 'wayman', home: 'the-shut-field', roomId: 'the-shut-field' }), true);

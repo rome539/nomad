@@ -7,7 +7,7 @@
 // its gates behind them. The mound-keepers are older than either town. All of those are
 // dead, and do not feed, and no more does the Chalk Man, who was cut in a hill. Everything
 // else here is alive: the thornback and the long hare too, whatever they look like.
-import { FAR_GROUND } from "./north-far";
+import { FARM_BANKS, FAR_GROUND } from "./north-far";
 import { PLACES_GROUND } from "./north-places";
 import {
   CANDLE_EATER, DUCK, HEAPER, QUARRYMEN, STRAW_MAN, UNDER_ROWER, WORKS_ALL, WORKS_ALSO_EATS, WORKS_HIT, WORKS_HURT, WORKS_LOOKS, WORKS_MORPHS, WORKS_MOVE,
@@ -39,7 +39,7 @@ const ground = (kind: string): string[] => PLACES_GROUND[kind] ?? [];
 export const FOREST_ROOMS = new Set([...ground("oaks"), ...ground("sett"), ...ground("drive"), ...ground("hive"), ...ground("lodge")]);
 export const DOWN_ROOMS = new Set([...ground("downs"), ...ground("warren"), ...ground("mound"), ...ground("lair")]);
 export const SETT_ROOMS = new Set(ground("sett"));
-export const WARREN_ROOMS = new Set([...ground("warren"), ...FAR_GROUND.burrow!]); // and the new lands' burrows (2026-12-26)
+export const WARREN_ROOMS = new Set([...ground("warren"), ...FAR_GROUND.burrow!, ...FARM_BANKS]); // and the new lands' burrows (2026-12-26), and the farms'
 export const LAIR_ROOMS = new Set(ground("lair"));
 /** Water a trail ends at. */
 export const FOREST_WATER = new Set(["the-harts-water", "the-crossing-stones", "the-cold-dip", "the-sunk-stream", "the-alder-pool", "the-deers-drink"]);
@@ -70,7 +70,7 @@ export const PLACES_GROUPS: [string, { min: number; max: number; lone: number; n
 ];
 export const PLACES_SETTLES: [string, string[]][] = [
   ["fallow-doe", ["oaks", "park"]], ["red-squirrel", ["oaks"]], [THORNBACK, ["oaks", "furze"]], [LONG_HARE, ["oaks", "fell"]],
-  ["down-pony", ["downs"]], ["rabbit", ["warren", "burrow"]], ["buzzard", ["downs", "park", "beckside"]],
+  ["down-pony", ["downs"]], ["rabbit", ["warren", "burrow"]], ["buzzard", ["downs", "park", "beckside", "farmland"]],
   [DUCK, ["ducks"]], [CANDLE_EATER, ["niches"]],
 ];
 /** The way the Chalk Man goes from his hill to the downs, along the army's track. */
@@ -121,7 +121,7 @@ export const WILD_MOVE: Record<string, string> = {
   "red-squirrel": "Claws go round a trunk {dir}, and up it.",
   [THORNBACK]: "Twigs snap {dir}, a great many, all moving along together, as if a hedge had got up.",
   [LONG_HARE]: "Two feet come down together {dir}, and a long way on, two feet come down together.",
-  ...all(BADGERS, "Something low and heavy shoulders through the undergrowth {dir}, snuffling as it goes."),
+  ...all(BADGERS, "Something low and heavy goes {dir}, shoulders first, snuffling all the way."),
   ...all(BEATERS, "Wood knocks on wood {dir}, three times, and feet come on through the leaves."),
   [NETMAN]: "Rope drags over leaves {dir}, a lot of it, slowly.",
   [HUNTSMAN]: "Somebody walks {dir}, in good boots, stopping every few yards.",
@@ -157,7 +157,7 @@ export const WILD_REST: Record<string, string> = {
   "red-squirrel": "curled up small with its tail over its face",
   [THORNBACK]: "asleep on its belly, a thorn bush with a snout",
   [LONG_HARE]: "folded down in the bracken with its knees up past its ears, and one eye open",
-  ...all(BADGERS, "asleep on its back in the mouth of the sett, showing its claws to nobody"),
+  ...all(BADGERS, "asleep on its back, showing its claws to nobody"),
   "down-pony": "asleep on its feet, with its lip hanging",
   "rabbit": "loafed down in the grass with its ears flat and its eyes half shut",
   "buzzard": "hunched on a post like a bag somebody has left there",
@@ -222,8 +222,8 @@ export const WILD_WITNESSED: Record<string, string[]> = {
   "red-squirrel": ["The squirrel digs a hole, puts something in it, pats it flat, and digs it up again to make sure.", "The squirrel comes halfway down a trunk to have a proper look at you, and tells you what it thinks."],
   [THORNBACK]: ["The thornback rubs along an oak, and leaves the bark hanging.", "A wren goes in among the thorns on the thornback's back, and there is a nest in there."],
   [LONG_HARE]: ["The long hare stands with its hands hanging in front of it, and looks at your pack.", "The long hare turns one ear to you, and keeps the other one for the wood."],
-  "badger": ["The badger scratches itself, all of itself, taking its time.", "The badger drags a bundle of dry fern backwards toward its hole, tucked under its chin."],
-  "old-badger": ["The old badger sits down in the path, as if waiting for the path to go round.", "The old badger rubs its back up and down on an oak that has a smooth place at that height."],
+  "badger": ["The badger scratches itself, all of itself, taking its time.", "The badger drags a bundle of dry grass backwards toward its hole, tucked under its chin."],
+  "old-badger": ["The old badger sits down in the path, as if waiting for the path to go round.", "The old badger stops, and shuts its eyes, and has a long scratch."],
   "beater": ["The beater knocks on a tree, and puts his ear to it.", "The beater feels for the next man in the line without looking, and finds him."],
   "master-beater": ["The master beater holds up a hand, and it goes quiet for as long as he holds it up.", "The master beater counts his men under his breath, and is not satisfied."],
   [NETMAN]: ["The netman finds a mended place in the net, picks it undone, and mends it.", "The netman pulls a line, and somewhere off to the side a small bell does not ring."],
@@ -258,7 +258,7 @@ export const WILD_LOOKS: Record<string, string> = {
   "red-squirrel": "It buries far more than it will ever find, a nut to a hole, and pats each one down with both hands. Half the oaks in here were planted that way. It has no idea that you have noticed where.",
   [THORNBACK]: "It lay down under a hawthorn once and got up with it. That was a long time ago, and the bush has done well: the roots go in between the ribs, and the thorns are as long as your finger and point every way there is. Whoever hits it with a hand or a short blade has put that hand in a thorn hedge. It would be better done from the far end of something. It would burn, too.",
   [LONG_HARE]: "Everything about it is a hare, and it is as tall as you are, and it does not get down on all fours. Its hands hang. It is very thin. It has no quarrel with you. It would like to know whether that is raw meat you are carrying, and whether you have noticed how open it is just here. It has a good grip, but a hard knock would loosen it.",
-  "badger": "Everything on it is made for shifting earth, and the jaw is made for keeping hold. It does not run after people. It does not see why it should. Its house has been here longer than the forest has had a name, and it only asks that nobody stand in the door.",
+  "badger": "Everything on it is made for shifting earth, and the jaw is made for keeping hold. It does not run after people. It does not see why it should. Its house is older than any of the ones with doors, and it only asks that nobody stand in the door.",
   "old-badger": "The jaw locks. You can feel, looking at it, how that would be. It has been dug for, and smoked, and had dogs put down to it, and there is a scar for each, and the sett is still here and the dogs are not.",
   "beater": "His job is to walk and make a noise, with a man on each side of him doing the same, so that everything living goes away from him and arrives somewhere else. He is good at it. He listens after each knock, and then he moves on, because nothing has answered to say that it is time to go home.",
   "master-beater": "The lines are his, and he set out the drive, and he cut the first notch on the first tree. They follow the middle man. Take the middle man out of a line and it is only some men in a wood with sticks, and nothing to do but look at you.",

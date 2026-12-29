@@ -6,11 +6,17 @@
 // The quarrymen were down the hole on the day Goodleave tied its gates, and went on working.
 // They are dead, and so is the straw a sort of dead. The reivers are living men.
 import { LAKE_WATER, PLACES_GROUND, QUARRY_MINE } from "./north-places";
-import { MOSS_MUD } from "./north-far";
+import { FARM_BANKS, MOSS_MUD, landOf } from "./north-far";
 import { FAR_HIT, FAR_HURT, FAR_LOOKS, FAR_MOVE, FAR_NEW, FAR_PRINTS, FAR_STILL, FAR_VITALS, FAR_WITNESSED } from "./far-life"; // the lands round the edges
 
 const ground = (kind: string): string[] => PLACES_GROUND[kind] ?? [];
 export const FARM_ROOMS = new Set([...ground("field"), ...ground("farm")]);
+/** The hunters that live on the farms and keep to them (2026-12-29). One of the same kind from anywhere else is not
+ *  given a home there, and one of the farms' is not given a home anywhere else. */
+export const FARM_KEPT = new Set(["hill-fox", "the-raiding-fox", "badger", "old-badger", "buzzard"]);
+/** Which land of the north a room is, to this kind of animal: north-far.ts, and the farms to those that keep to them. */
+export const landFor = (line: string, room: string): string =>
+  line === "rabbit" && FARM_BANKS.includes(room) ? "farmbanks" : FARM_KEPT.has(line) && FARM_ROOMS.has(room) ? "farms" : landOf(room);
 export const LAKE_ROOMS = new Set(LAKE_WATER);
 /** All of the lake's country, water, shore and island. */
 export const LAKE_COUNTRY = new Set([...LAKE_WATER, ...ground("island"), ...ground("lakeside"), ...ground("wet"), ...ground("water"),

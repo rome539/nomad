@@ -34,6 +34,7 @@ import { CUT_STONE_ID, FOOD_KEEPS, HOLLOW, IRON_ID, SMALL_HUNTERS, STARVE_HUNTER
 import { UNTHANK_ROOMS } from "./north-life";
 import { NORTH_GROUND } from "./north-ground";
 import { FARM_ROOMS } from "./works-life";
+import { BADGERS } from "./places-life";
 import { BAKER, CARTER, SMITH, TANNER } from "./new-folk";
 import { ROOM_FEATURES } from "./detail";
 import * as bridgeHold from "./bridge-hold";
@@ -126,9 +127,9 @@ export const marketOdds = (z: ZoneDO): number => stepOf(z) >= BUSY ? 2 : 1;
 
 // ---- the hours -------------------------------------------------------------------------------------
 const FIELDS = new Set([...FARM_ROOMS, ...NORTH_GROUND.field!, ...UNTHANK_ROOMS]);
-/** A big hunter with its den inside the fields. */
+/** A big hunter with its den inside the fields. A badger is none, unless it has got the taste for people: they farm round it. */
 export function denned(z: ZoneDO): Creature | undefined {
-  for (const c of z.creatures.values()) if (c.hp > 0 && c.home && FIELDS.has(c.home) && STARVE_HUNTERS.has(c.templateId) && !SMALL_HUNTERS.has(c.templateId) && !HOLLOW.has(c.templateId)) return c;
+  for (const c of z.creatures.values()) if (c.hp > 0 && c.home && FIELDS.has(c.home) && STARVE_HUNTERS.has(c.templateId) && !SMALL_HUNTERS.has(c.templateId) && !HOLLOW.has(c.templateId) && (c.manHunter || !BADGERS.includes(c.templateId))) return c;
   return undefined;
 }
 const quiet = (z: ZoneDO): boolean => { const hit = store(z).hit; return hit === undefined || z.country.ran - hit >= QUIET_MS; };

@@ -18,7 +18,7 @@ import { raining } from "./events";
 import { hpLabel } from "./util";
 import { allCrouched, eatingShown } from "./ai";
 import { FLIERS, HOLLOW } from "./zone-data";
-import { landOf } from "./north-far";
+import { landFor } from "./works-life";
 import * as openMounds from "./open-mounds";
 import { GAZE_HOUNDS } from "./north-life";
 import { CHALK_MAN, DOWN_ROOMS, GRAVE_GOODS, LONG_HARE, GREY_DAM, KEEPER_LIES, KEEPERS, LAIR_ROOMS, WARREN_ROOMS } from "./places-life";
@@ -210,9 +210,9 @@ export function roomText(z: ZoneDO, room: string, text: string): string {
 
 // ---- the buzzard ------------------------------------------------------------------------------------
 const LOOKS_MS = 25_000, SEES = 3;
-/** The country a buzzard living in `home` looks over: the downs, or its own of the lands round the edges. */
-const looksOver = (home: string, room: string): boolean => landOf(home) ? landOf(room) === landOf(home) : DOWN_ROOMS.has(room);
-const BUZZARDS = new Set(["oldpark", "meadows"]);
+/** The country a buzzard living in `home` looks over: the downs, the farms, or its own of the lands round the edges. */
+const looksOver = (home: string, room: string): boolean => landFor("buzzard", home) ? landFor("buzzard", room) === landFor("buzzard", home) : DOWN_ROOMS.has(room);
+const BUZZARDS = new Set(["oldpark", "meadows", "farms"]);
 /** Something in this room worth a buzzard's while. */
 function worthIt(z: ZoneDO, room: string): boolean {
   return people(z, room).some((s) => s.hp < s.maxHp * 0.5)
@@ -398,7 +398,7 @@ export function posed(z: ZoneDO, c: Creature): string | null {
 }
 export function lookLines(z: ZoneDO, room: string, now = Date.now()): string[] {
   const went = st(z).trod.get(room), trod = went ? [`A man's bare footprints go ${went}, a long pace apart, and in each of them the grass is gone and the chalk is white.`] : [];
-  if (!DOWN_ROOMS.has(room) && !BUZZARDS.has(landOf(room))) return trod;
+  if (!DOWN_ROOMS.has(room) && !BUZZARDS.has(landFor("buzzard", room))) return trod;
   const dirs = (z.world!.exits.get(room) ?? []).filter((e) => hanging(z, e.to_room, now)).map((e) => e.dir);
   return [...trod, ...openMounds.lookLines(z, room), ...(dirs.length ? [`A buzzard hangs in the air ${dirs.join(" and ")}, over something.`] : [])];
 }

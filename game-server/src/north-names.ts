@@ -75,6 +75,15 @@ export const NORTH_CAPTION_ROOMS: Record<string, string[]> = {
     "the-threshing-floor", "southfold-gate", "the-long-barn", "the-barn-end", "the-oat-field", "southfold-sty",
     "the-pear-trees", "the-other-straw-man", "the-cabbage-rows", "the-drove-stile", "the-slop-trough",
     "southfold-house", "the-wood-stack", "the-whetstone", "endacre-house", "endacre-sty",
+    // the rest of their fields (2026-12-29)
+    "the-picked-stones", "the-vetch-field", "the-wind-hedge", "the-mustard-field", "the-harrowed-ground",
+    "the-acorn-ground", "the-sloe-hedge", "the-hop-poles", "the-cinder-patch", "the-bare-fallow",
+    "the-rook-field", "the-hedge-side", "the-ford-meadow", "the-plough-strips", "the-clay-hole", "the-leek-rows",
+    "the-tares", "the-bean-poles", "the-long-furrows", "the-hedged-path", "the-gleaned-corner", "the-pea-rows",
+    "the-cart-gap", "the-rye-field", "the-wheat-field", "the-wheat-middle", "the-cart-way", "the-rye-end",
+    "the-bramble-bank", "the-lone-elm", "the-far-pasture", "the-mown-meadow", "the-haycocks", "the-flax-field",
+    "the-flax-pool", "the-osier-bed", "the-hurdle-gap", "the-clover-field", "the-bee-skeps", "the-crab-apples",
+    "the-wet-pasture", "the-willow-stumps", "the-south-hedge",
   ],
   common: [
     "the-cairn-track", "the-goat-walk", "the-worn-bank", "the-drovers-halt", "the-elbow", "the-bell-wethers-grave",
