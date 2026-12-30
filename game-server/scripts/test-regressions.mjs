@@ -11695,6 +11695,37 @@ try {
       assert.deepEqual([...rooms.keys()].sort(), Object.keys(AT).sort()); const most = Math.max(...rooms.values()); assert.ok([...rooms.values()].every((k) => k > most / 3), 'the whole of it: ' + JSON.stringify([...rooms]));
       for (const r of rooms.keys()) assert.ok(z.world.rooms.has(r) && northLife.UNTHANK_ROOMS.has(r) && !unthank.indoors(r) && cutterT._test.doused(z, r), r);
       cutterT.owes(z, 'Bram', 'north'); for (let m = 0; m < 88; m += 4) assert.equal(cutterT.goes(z, night(3, m)), GRAVES, 'a name first'); }
+    // a wind puts the torches out as well: she is out and seen, and nothing said of her has rain in it (2026-12-30)
+    { const { z, s, lines } = w(), { WINDY } = cutterT._test, t = night(3, 30); s.roomId = GRAVES; state(z).at = GRAVES; assert.deepEqual(cutterT.drawn(z, s, t), []);
+      z.events.set('wind', { phase: 'active', until: 9e15, bands: ['north'] });
+      // Reuse the bounded schedule sample. A missing destination must fail instead of hanging.
+      const visits = new Map();
+      for (const n of nights) for (let m = 0; m < 88; m += 8) {
+        const at = night(n, m), room = cutterT.goes(z, at);
+        assert.ok(room);
+        if (!visits.has(room)) visits.set(room, at);
+      }
+      for (const r of Object.keys(AT)) {
+        const e = visits.get(r);
+        assert.ok(e !== undefined, 'no windy visit to ' + r);
+        state(z).at = s.roomId = r;
+        assert.equal(cutterT.drawn(z, s, t).length, 1, r);
+        assert.match(cutterT.roomLines(z, s, e).join(), /The letter-cutter is here/);
+        const as = cutterT._test.doing(z, e);
+        assert.doesNotMatch([as.words, ...as.lines].join(), /\brain|\bwater|\bwet\b/, r);
+        if (WINDY[r]) assert.ok(WINDY[r].includes(as), r);
+      }
+      state(z).at = s.roomId = 'the-newer-houses';
+      state(z).step = 0;
+      lines.length = 0;
+      cutterT.tick(z, visits.get(GRAVES));
+      assert.ok(lines.some(([, l]) => /leaves no print\.$/.test(l)));
+      rain(z);
+      state(z).at = 'the-west-street';
+      const west = visits.get('the-west-street');
+      assert.equal(cutterT.goes(z, west), 'the-west-street');
+      assert.match(cutterT._test.doing(z, west).words, /rain coming down/);
+    }
     { const { z } = w(), all = Object.keys(AT); for (const a of all) for (const b of all) { let at = a, k = 0; while (at !== b && k++ < 20) { const e = unthank.stepToward(z, at, b, true); assert.ok(e, a + ' to ' + b + ' at ' + at); at = e.to_room; assert.ok(!unthank.indoors(at), at); } assert.equal(at, b); } }
     // the torches on the walls are flames: a dry night has the tapping and nobody there; the rain shows her, and she is lost again when it stops
     { const { z, s, lines } = w(); let t = night(nights.find((n) => cutterT.goes(z, night(n, 50)) === GRAVES && cutterT.goes(z, night(n, 51)) === GRAVES), 50); s.roomId = GRAVES; state(z).at = GRAVES; state(z).step = 9e15;
@@ -21220,6 +21251,67 @@ try {
     assert.deepEqual(z.roomsAdjacentTo('b'), []);
     assert.equal(T_routeDist(z, wolf, 'a', 'b'), Infinity);
   });
+  await checkAsync("first alarm keeps nearby caching through world loads and consecutive exit changes", async () => {
+    const z = new ZoneDO({}, {});
+    const world = to => ({ exits: new Map([['a', [{ to_room: to }]]]),
+      rooms: new Map([['a', {}], [to, {}]]), entryRooms: new Set(), mobVariants: [] });
+    z.ensureAlarm = async () => {};
+    let first, again, replacement, clears = 0;
+    z.tick = async () => {
+      const index = z.dayWalks.byDepth;
+      index.clear = () => { clears++; Map.prototype.clear.call(index); };
+      z.world = world('b');
+      z.buildWorldMaps(z.world);
+      z.noteExitsChanged();
+      first = z.nearby('a', 1);
+      again = z.nearby('a', 1);
+      z.world = world('c');
+      z.buildWorldMaps(z.world);
+      z.noteExitsChanged();
+      replacement = z.nearby('a', 1);
+    };
+    await z.alarm();
+    assert.deepEqual([...first], [['a', 0], ['b', 1]]);
+    assert.equal(first, again);
+    assert.deepEqual([...replacement], [['a', 0], ['c', 1]]);
+    assert.equal(replacement, z.nearby('a', 1));
+    assert.equal(clears, 1, 'only the populated index needs clearing');
+    assert.equal(z.activity.nearBypass, 0);
+    assert.equal(z.dayWalks.rooms, 2);
+    assert.equal(z.dayWalks.version, z.exitsVersion);
+  });
+  await checkAsync("exit changes allow fresh nearby walks to be reused within the same tick (2026-12-30)", async () => {
+    const z = new ZoneDO({}, {});
+    const edges = (...ids) => ids.map(to_room => ({ to_room }));
+    z.world = { exits: new Map([['a', edges('b')], ['b', edges('d')], ['c', edges('d')]]) };
+    z.ensureAlarm = async () => {};
+    let old, changed, repeat, final, before;
+    z.tick = async () => {
+      old = z.nearby('a', 2);
+      before = { ...z.activity };
+      z.world.exits.set('a', edges('c', 'b'));
+      z.noteExitsChanged();
+      changed = z.nearby('a', 2);
+      repeat = z.nearby('a', 2);
+      z.world.exits.set('a', edges('c'));
+      z.noteExitsChanged();
+      final = z.nearby('a', 2);
+    };
+    await z.alarm();
+    assert.deepEqual([...old], [['a', 0], ['b', 1], ['d', 2]]);
+    assert.deepEqual([...changed], [['a', 0], ['c', 1], ['b', 1], ['d', 2]]);
+    assert.equal(repeat, changed);
+    assert.deepEqual([...final], [['a', 0], ['c', 1], ['d', 2]]);
+    assert.equal(z.activity.nearBypass, before.nearBypass);
+    assert.equal(z.activity.nearHits - before.nearHits, 1);
+    assert.equal(z.activity.nearMisses - before.nearMisses, 2);
+    assert.equal(z.activity.nearRoomsBuilt - before.nearRoomsBuilt, 7);
+    assert.equal(z.dayWalks.rooms, 3);
+    assert.equal(z.nearby('a', 2), final);
+    assert.notEqual(z.nearby('a', 25), z.nearby('a', 25));
+    z.discardWorld();
+    assert.equal(z.dayWalks, null);
+  });
   await checkAsync("daytime walks span alarms within budget and expire on exit changes and failure", async () => {
     const z = new ZoneDO({}, {});
     z.world = { exits: new Map([['a', [{ to_room: 'b' }]]]) };
@@ -21238,7 +21330,8 @@ try {
     assert.notEqual(z.nearby('a', 3), first);
     z.world.exits.set('a', [{ to_room: 'c' }]);
     z.noteExitsChanged();
-    assert.equal(z.dayWalks, null);
+    assert.equal(z.dayWalks.rooms, 0);
+    assert.equal(z.dayWalks.byDepth.size, 0);
     assert.deepEqual([...z.nearby('a', 3)], [['a', 0], ['c', 1]]);
     let failed = false;
     z.tick = async () => { failed = !!z.dayWalks; throw Error('test alarm failure'); };

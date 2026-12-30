@@ -7,11 +7,11 @@
 // and cuts the name on the end stone of the row, where anybody can go and read it.
 //
 //   seen      only where nothing is burning: no flame in a hand or on the ground, and none on the
-//             walls, and there is a torch on every wall in Unthank. So she is seen in the rain, which
-//             puts them out, and on a dry night she is only heard
+//             walls, and there is a torch on every wall in Unthank. So she is seen in the rain
+//             and in a wind, which put them out, and on a still dry night she is only heard
 //   dry       out on the nights she comes, oftenest at the graves, and through the town
 //   heard     wet or dry, seen or not: tapping at the stones, and the noises in NOISES
-//   rain      out, any night, and all through the town (and a name that is owed is cut first)
+//   rain, wind out, any night, and all through the town (and a name that is owed is cut first)
 //   a blow    goes through her. She is no creature: nothing hunts her and nothing can hurt her
 //   the dogs  will not be in a room with her, or go through one (unthank.ts asks `room`)
 //   the cats  now and then go and sit where she is, and watch
@@ -32,7 +32,7 @@ import * as stirs from "./stirs";
 export const LETTER_CUTTER = "the-letter-cutter", NAME = "the letter-cutter";
 const GRAVES = "the-named-graves", YARD = "unthank-churchyard", WALK = "the-church-walk", SHOPS = "the-shut-shops", GREEN = "the-town-green";
 const WEST = "the-west-street", CORNER = "the-drove-corner", EAST = "the-east-street", NEWER = "the-newer-houses";
-const MIN = 60_000, HALF = DAY_CYCLE_MS / 2, SLOT = 9 * MIN, WET_SLOT = 4 * MIN; // in the rain she does not stop long anywhere
+const MIN = 60_000, HALF = DAY_CYCLE_MS / 2, SLOT = 9 * MIN, WET_SLOT = 4 * MIN; // in the rain or the wind she does not stop long anywhere
 const COMES_ODDS = 0.6;
 const DRY_GRAVES = 4;                   // on a dry night she is at the stones about one time in three
 const CUT_MS = 3 * MIN;                 // at the stone this long to a name
@@ -92,8 +92,8 @@ function state(z: ZoneDO): State {
 }
 /** The room she is in, if she is anywhere. */
 export const room = (z: ZoneDO): string | null => states.get(z)?.at ?? null;
-/** Is the rain on this ground, and are the town's torches out in it? The words and the picture both go by this. */
-const doused = (z: ZoneDO, r: string): boolean => events.townDoused(z, r) && events.weatherNow(z, r) === "rain";
+/** Are the town's torches out here, in the rain or the wind? The words and the picture both go by this. */
+const doused = (z: ZoneDO, r: string): boolean => events.townDoused(z, r);
 const ROUND = [[GRAVES, 0.8], [YARD, 0.8], [WALK, 0.8], [SHOPS, 1], [GREEN, 1], [WEST, 1], [CORNER, 1], [EAST, 1], [NEWER, 1]] as const;
 /** Where she would be: null is not about at all. The same sum gives the same answer after a restart. */
 export function goes(z: ZoneDO, now: number): string | null {
@@ -153,13 +153,19 @@ const AT: Record<string, Doing[]> = {
   [EAST]: [STANDS("idle", "standing in the gutter, and the water runs through the hem of her and out the other side", "The letter-cutter watches the water go down the channel, and looks up the way it came.")],
   [NEWER]: [STANDS("clean-the-letters", "bent to the row of little marks beside one of the doors", "The letter-cutter goes along the marks with one finger, and gets to the end, and waits, as if there might be more.")],
 };
+// Two of those have the rain in them. On a windy night, with none falling:
+const WINDY: Record<string, Doing[]> = {
+  [WEST]: [STANDS("idle", "standing in the middle of the street with the wind going straight through her, looking from window to window", "The letter-cutter looks in at a window from where she stands, and then in at the next one.")],
+  [EAST]: [STANDS("idle", "standing in the gutter with the wind blowing down the street, and not a thread of her moves in it", "The letter-cutter looks down the street the way the wind is going, and then up the way it came.")],
+};
 const WALKS: Doing = { frame: "walk", words: "going by, with a mallet in one hand and a chisel in the other, and no sound to her feet", lines: [], taps: false };
 function doing(z: ZoneDO, now: number, want = goes(z, now)): Doing {
   const at = room(z)!;
   if (want !== at) return WALKS;
   if (at === GRAVES && book(z).owed.length) return NEW;
   if (at === GRAVES && !doused(z, at)) return CUTS; // there is nothing of her on a dry night but the sound of it
-  const all = AT[at]!;
+  const windy = WINDY[at];
+  const all = windy && !events.raining(z, at) ? windy : AT[at]!;
   return all[Math.floor(roll(LETTER_CUTTER, "at", Math.floor(now / SLOT)) * all.length)]!;
 }
 
@@ -233,7 +239,7 @@ function walk(z: ZoneDO, st: State, want: string | null, now: number): void {
   }
   const e = unthank.stepToward(z, at, want ?? GRAVES, true);
   if (!e) { st.at = null; return redraw(z, at); }
-  tell(z, at, `The letter-cutter goes ${e.dir}, and leaves no print in the wet.`, at === GRAVES && st.frame === "cut-the-letters" ? "The tapping has stopped." : "", "feed");
+  tell(z, at, `The letter-cutter goes ${e.dir}, and leaves no print${events.raining(z, at) ? " in the wet" : ""}.`, at === GRAVES && st.frame === "cut-the-letters" ? "The tapping has stopped." : "", "feed");
   st.at = e.to_room; st.since = now;
   comes(z, e.to_room, st, now);
   tell(z, e.to_room, "The letter-cutter comes along, an old woman in a long apron, and what is behind her shows through.", "It is colder, all at once, and then it is only the night again.", "feed sfx-herbreath", undefined, st.sees);
@@ -347,4 +353,4 @@ export function watchedBy(z: ZoneDO, cat: string, now: number, want = goes(z, no
   const at = room(z);
   return at && want === at && roll(cat, "watches her", Math.floor(now / SLOT)) < 0.25 ? at : undefined;
 }
-export const _test = { doused, book, state, doing, AT, NOISES, SAYS, SAYS_CUT, GRAVES };
+export const _test = { doused, book, state, doing, AT, NOISES, SAYS, SAYS_CUT, GRAVES, WINDY };

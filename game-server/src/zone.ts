@@ -897,7 +897,7 @@ export class ZoneDO implements DurableObject {
   public wayHome: Map<string, lore.WayHome> = new Map();
 
   private buildWorldMaps(world: World): void {
-    this.dayWalks = null;
+    // noteExitsChanged below invalidates old paths without disabling the first alarm's cache.
     this.northSaveKeys.clear();
     this.mountainSaveKeys.clear();
     this.wayHome = lore.buildWayHome(world);
@@ -1096,6 +1096,7 @@ export class ZoneDO implements DurableObject {
     this.world = null;
     this.worldReady = false;
     this.replayWalks = null;
+    this.dayWalks = null;
     this.resetRoomIndex("live");
     this.noteExitsChanged();
     this.mapGrid = null;
@@ -8746,7 +8747,14 @@ export class ZoneDO implements DurableObject {
     this.roomDists.clear();
     clearRoutes(this);
     this.exitsVersion++;
-    this.dayWalks = null;
+    // Keep an active daytime cache usable for the rest of this tick.
+    // Drop only the index: callers may still be walking a previous result.
+    const walks = this.dayWalks;
+    if (walks) {
+      if (walks.byDepth.size) walks.byDepth.clear();
+      walks.rooms = 0;
+      walks.version = this.exitsVersion;
+    }
   }
   private adjacentTo(roomId: string): string[] {
     if (!this.soundAdj) {
