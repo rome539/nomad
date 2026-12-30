@@ -10221,6 +10221,7 @@ try {
       for (const r of [f.sty, f.barn, f.crop.from, f.crop.to]) assert.ok(z.world.rooms.has(r), r);
       assert.ok(wWorks.STIES.includes(f.sty)); assert.ok(z.roomDist(f.crop.from, f.crop.to) <= 2);
       assert.ok(f.crop.word.test(f.crop.chip), 'the button says a word it knows');
+      for (const w of [f.crop.all.replace('the ', ''), f.crop.one.replace(/^an? /, '')]) assert.ok(f.crop.word.test(w), 'and what the farmer calls it: ' + w); // 2026-12-29: "get oats" was "That isn't lying around here"
       { // the pay turns about (2026-12-29): goods every time, a meal with them unless the farm is short, and never two kinds of work with a key up on one farm in one day
         const { FARMS, payFor } = wFarmWork, kinds = ['barn', 'nest', 'beast', 'reivers', 'rats', 'crop', 'pigs', 'fire', 'wall'], key = (p) => p.some(([id]) => id.endsWith('-key'));
         for (const x of FARMS) for (const c of kinds) { const four = [0, 1, 2, 3].map((d) => JSON.stringify(payFor(x, c, 0, false, d))); assert.equal(new Set(four).size, 4, c + ' pays four ways'); assert.deepEqual(payFor(x, c, 2, false, 1), payFor(x, c, 0, false, 1).slice(0, -1), 'short: no meal'); }
@@ -10387,6 +10388,15 @@ try {
     assert.equal(said.filter((l) => /fish|your pack/.test(l)).length, 1);
     s.roomId = unthank.whereIs(z, 'the-white-cat'); assert.ok(unthank.pats(z, s, 'white cat')); assert.match(said.at(-1), /purr/);
     assert.equal(wBoat.news(z), null, 'at home'); z.events.set('boat', { data: JSON.stringify({ at: 'the-island-landing', tied: 'the-north-landing' }) }); assert.match(wBoat.news(z), /island/);
+  });
+  check('"get oats", "get beans" and "get pears" lift the crop, and loose pears are still loose pears (2026-12-29)', () => {
+    const { FARMS, lifts, sets, LIFT_MS, noneToLift } = wFarmWork;
+    for (const f of FARMS) { const { z, s } = farmWorld(), word = f.crop.all.replace('the ', ''); s.items = []; s.roomId = f.crop.from;
+      assert.ok(noneToLift(z, s, word, FNOON + DAY_CYCLE_MS / 2), 'and why not, by night: ' + word); assert.ok(lifts(z, s, word, FNOON), word); s.roomId = f.crop.to; assert.ok(sets(z, s, word, FNOON + LIFT_MS)); assert.equal(wFarmWork.work(z, FNOON).in[f.by], 1, 'one in'); }
+    const { z, s } = farmWorld(), f = FARMS.find((x) => x.crop.loose === 'windfall-pears'); s.roomId = f.crop.from; s.items = []; z.ground = new Map([[f.crop.from, ['windfall-pears']]]);
+    assert.equal(lifts(z, s, 'pears', FNOON), false, 'the ones on the grass'); assert.ok(lifts(z, s, 'basket', FNOON));
+    s.items = [{ itemId: 'windfall-pears' }]; s.roomId = 'southfold-gate'; assert.equal(sets(z, s, 'pears', FNOON + LIFT_MS), false, 'the ones in the pack'); s.roomId = f.crop.to; assert.ok(sets(z, s, 'pears', FNOON + LIFT_MS)); assert.equal(wFarmWork.work(z, FNOON).in[f.by], 1);
+    s.roomId = f.crop.from; s.items = [{ itemId: 'job-note', journalId: 'j', serial: null, rowId: 'r' }]; z.jobsTaken.set('j', { at: Date.now(), by: 'p', job: { id: 'x', by: f.by, own: 'crop', kind: 'gather' } }); assert.ok(lifts(z, s, 'pears', FNOON), 'with the note, the basket');
   });
   await checkAsync('a crop is carried in load by load and owed for; rain on a half-carried one spoils it for the day', async () => {
     const { z, s } = farmWorld(), f = wFarmWork.FARMS[0];

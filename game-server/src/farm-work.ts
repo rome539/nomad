@@ -29,17 +29,17 @@ import * as farmTrouble from "./farm-trouble";
 import * as unthank from "./unthank";
 
 export type Chore = "crop" | "pigs" | "barn" | "reivers" | "fire" | "wall" | farmTrouble.Trouble;
-interface Crop { word: RegExp; chip: string; one: string; all: string; from: string; to: string; at: string }
+interface Crop { word: RegExp; chip: string; one: string; all: string; from: string; to: string; at: string; loose?: string }
 interface Farm { by: string; the: string; his: string; sty: string; barn: string; barnName: string; door: string; crop: Crop }
 export const FARMS: readonly Farm[] = [
   { by: OLD_FARMER, the: "the old farmer", his: "his", sty: "the-north-sty", barn: "northfold-barn", barnName: "Northfold Barn", door: "The bell on the string by the bed rings, once. Nobody has touched it.",
-    crop: { word: /^(bean )?bundles?$/, chip: "bundle", one: "a bundle of beans", all: "the beans", from: "the-drying-racks", to: "northfold-barn", at: "the racks to the barn" } },
+    crop: { word: /^((bean )?bundles?( of beans)?|beans?)$/, chip: "bundle", one: "a bundle of beans", all: "the beans", from: "the-drying-racks", to: "northfold-barn", at: "the racks to the barn", loose: "field-beans" } },
   { by: WEAVER, the: "the weaver", his: "her", sty: "nettle-sty", barn: "nettle-barn", barnName: "Nettle Barn", door: "The new plank at the bottom of the door bends in, slowly, and stops there.",
-    crop: { word: /^(basket of )?turnips?$/, chip: "turnips", one: "an armful of turnips", all: "the turnips", from: "the-turnip-patch", to: "nettle-barn", at: "the patch to the barn" } },
+    crop: { word: /^((armful|basket) of )?turnips?$/, chip: "turnips", one: "an armful of turnips", all: "the turnips", from: "the-turnip-patch", to: "nettle-barn", at: "the patch to the barn" } },
   { by: YOUNG_FARMER, the: "the young farmer", his: "his", sty: "southfold-sty", barn: RICK_YARD, barnName: "the rick yard", door: "One of the buckets along the wall goes over, and rolls, and nobody swears.",
-    crop: { word: /^(pear )?baskets?( of pears)?$/, chip: "basket", one: "a basket of pears", all: "the pears", from: "the-pear-trees", to: "southfold-house", at: "the trees to the house" } },
+    crop: { word: /^((pear )?baskets?( of pears)?|pears?)$/, chip: "basket", one: "a basket of pears", all: "the pears", from: "the-pear-trees", to: "southfold-house", at: "the trees to the house", loose: "windfall-pears" } },
   { by: WIDOW, the: "the widow", his: "her", sty: "endacre-sty", barn: "the-long-barn", barnName: "the Long Barn", door: "Down at the far door, a long way off in the dark, a latch lifts and is let down again.",
-    crop: { word: /^(oat )?(sheaf|sheaves)$/, chip: "sheaf", one: "a sheaf of oats", all: "the oats", from: "the-oat-field", to: "the-long-barn", at: "the field to the Long Barn" } },
+    crop: { word: /^((oat )?(sheaf|sheaves)( of oats)?|oats?)$/, chip: "sheaf", one: "a sheaf of oats", all: "the oats", from: "the-oat-field", to: "the-long-barn", at: "the field to the Long Barn" } },
 ];
 const byId = new Map(FARMS.map((f) => [f.by, f]));
 export const LOADS = 6, LIFT_MS = 3_000;
@@ -86,10 +86,14 @@ const cropOpen = (z: ZoneDO, w: Work, f: Farm, now: number): boolean => !isNight
 /** Two loads is what is paid for, and there are not two left for this one to have carried. */
 const tooFew = (w: Work, f: Farm, who: string): boolean => (w.hands[`${f.by}:crop`]?.[who] ?? 0) + LOADS - (w.in[f.by] ?? 0) < 2;
 const bare = (arg: string): string => arg.trim().toLowerCase().replace(/^(the|a|an) /, "");
+/** "pears", said of a basket of them, is what windfall pears are called too (`loose`). */
+const plain = (f: Farm, arg: string): boolean => !!f.crop.loose && /^(beans?|pears?)$/.test(bare(arg));
 /** `get bundle`. True when it was the farm's crop you meant. */
 export function lifts(z: ZoneDO, s: Session, arg: string, now = Date.now()): boolean {
   const f = FARMS.find((x) => x.crop.from === s.roomId), w = f && work(z, now);
   if (!f || !w || !f.crop.word.test(bare(arg)) || !cropOpen(z, w, f, now)) return false;
+  // some lying loose, and no note for the crop: it is those that are meant
+  if (plain(f, arg) && z.ground?.get(s.roomId)?.includes(f.crop.loose!) && !jobs.notesOf(z, s, f.by).some(([, t]) => t.job.own === "crop")) return false;
   if (z.inCombat(s)) { z.send(s, "Not while something is trying to kill you."); return true; }
   if (loads.get(s)) { z.send(s, "Your arms are full already."); return true; }
   loads.set(s, { farm: f.by, at: now });
@@ -114,6 +118,7 @@ export function noneToLift(z: ZoneDO, s: Session, arg: string, now = Date.now())
 export function sets(z: ZoneDO, s: Session, arg: string, now = Date.now()): boolean {
   const l = loads.get(s), f = l && byId.get(l.farm);
   if (!l || !f || !f.crop.word.test(bare(arg).replace(/^(down )/, "").replace(/^(the|a|an) /, ""))) return false;
+  if (plain(f, arg) && s.roomId !== f.crop.to && s.items?.some((c) => c.itemId === f.crop.loose)) return false; // the ones in your pack, and not the load, on the way there
   if (now - l.at < LIFT_MS) { z.send(s, "You have only just got it off the ground."); return true; }
   loads.delete(s);
   const w = work(z, now);
