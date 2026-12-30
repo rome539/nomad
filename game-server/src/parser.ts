@@ -538,6 +538,7 @@ export const HELP_TEXT = [
   "OTHER WANDERERS",
   "  say <words>        (') to the room",
   "  talk [name]        (ask) to one of the townspeople: a word, and their work",
+  "  ask <name> about <name>   how to find another of them, if they know",
   "  shout <words>      to the rooms around, and everything with ears",
   "  deal <name>        trade item for item",
   "  emote <words>      the room sees your name, then your words",

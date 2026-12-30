@@ -20537,6 +20537,11 @@ try {
       z.logMemory('minute');
       assert.equal(samples.length, 2);
       assert.equal(samples[1].routeBytes, 4);
+      assert.equal(samples[1].routeMisses, 1);
+      assert.equal(samples[1].distanceMisses, 1);
+      T_routeDist(z, { templateId: 'grey-wolf' }, 'a', 'b');
+      z.roomDist('a', 'b');
+      z.nearby('a', 1);
       assert.equal(samples[1].distanceBytes, 8);
       assert.equal(samples[1].maxWaitMs, 20);
       z.noteExitsChanged();
@@ -20546,6 +20551,11 @@ try {
       assert.equal(end.maxWaitMs, 0);
       assert.equal(end.routeBytes + end.distanceBytes, 0);
       assert.equal(end.routeAllocBytes, 4);
+      assert.equal(end.routeHits, 1);
+      assert.equal(end.distanceHits, 1);
+      assert.equal(end.nearRoomsBuilt, 2);
+      assert.equal(end.nearBypass, 1);
+      assert.equal(end.wroteExploreChars, 0);
       assert.equal(end.distanceAllocBytes, 8);
       assert.equal(end.routeBuilds, 1);
       assert.equal(end.instance, start.instance);

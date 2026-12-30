@@ -227,7 +227,6 @@ const MAY = new Set([LACE_PICKER, STANDER, WALLER, "reiver", ...KEEPERS]); // as
 export const mayTick = (id: string): boolean => MAY.has(id);
 /** True: it is one of these, and nobody else need see to it. */
 export async function tick(z: ZoneDO, c: Creature, now: number): Promise<boolean> {
-  if (!mayTick(c.templateId)) return false;
   if (c.templateId === LACE_PICKER) await pickerTick(z, c, now);
   else if (c.templateId === STANDER) await standerTick(z, c, now);
   else if (c.templateId === WALLER) await wallerTick(z, c, now);

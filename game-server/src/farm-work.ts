@@ -192,6 +192,7 @@ export function beat(z: ZoneDO, now: number): void {
   if (!z.world!.rooms?.has(RICK_YARD) || !z.events?.has("farmwork")) return;
   const dt = Math.min(5_000, Math.max(0, now - (lastBeat.get(z) ?? now)));
   lastBeat.set(z, now);
+  if (z.activity) z.activity.farmBeats++;
   const w = work(z, now);
   let changed = false;
   for (const f of FARMS) { // rain on a crop with some of it carried

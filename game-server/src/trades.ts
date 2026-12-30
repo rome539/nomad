@@ -23,6 +23,7 @@ import * as bridge from "./bridge";
 import * as bridgeHold from "./bridge-hold";
 import * as farmWork from "./farm-work";
 import * as town from "./town";
+import * as whereabouts from "./whereabouts";
 
 const ALEWIFE = "the-alewife", SKINNER = "the-skinner", WRIGHT = "the-wright";
 const SELL_CHIPS = 6; // on a market day a full pack is a long row
@@ -325,6 +326,15 @@ export async function buys(z: ZoneDO, s: Session, arg: string, now = Date.now())
 /** `talk`, `talk reeve`, `ask the smith`: one of them answers there and then, and says what work or trade they have.
  *  True: that is what was meant. Anything else that is `talk`ed is said to the room, as ever (zone.ts). */
 export async function talk(z: ZoneDO, s: Session, arg: string, how: "talk" | "ask", now = Date.now()): Promise<boolean> {
+  const q = whereabouts.question(arg);
+  if (q) { // about one of the others
+    const here = q.who ? [] : unthank.idsAt(z, s.roomId, now);
+    if (here.length > 1 && how === "ask" && q.of) { z.send(s, `Ask which of them? ('ask ${unthank.nameOf(here[0]!).replace(/^the /, "")} about ${q.of}')`); return true; }
+    const id = q.who ? unthank.meant(z, s, q.who, now) : how === "ask" ? here[0] : undefined;
+    const no = id && bar(z, s, now);
+    if (no) { z.send(s, no); if (!z.inCombat(s)) unthank.turnAway(z, id, s, now); return true; }
+    if (id && q.of && whereabouts.asked(z, s, id, q, now)) return true;
+  }
   const word = arg.toLowerCase().replace(/[.,!?]/g, "").trim().replace(/^(to|with)\b\s*/, "").replace(/^the\b\s*/, "").replace(/\s*\b(about|for)\b.*$/, "");
   const targeted = !!word || !arg.trim();
   const id = targeted ? unthank.meant(z, s, word, now) : undefined;

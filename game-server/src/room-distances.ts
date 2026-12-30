@@ -103,6 +103,7 @@ interface Search {
 }
 
 export class RoomDistances {
+  readonly usage = { distanceHits: 0, distanceMisses: 0, distanceBuilds: 0, distanceReuses: 0 };
   private graph?: Graph;
   // Forward rows use room indices. Reverse rows use the next block of indices.
   private readonly rows = new Map<number, Walk>();
@@ -137,6 +138,7 @@ export class RoomDistances {
     if (this.graph?.exits !== exits) {
       this.clear();
       this.graph = new Graph(exits);
+      this.usage.distanceBuilds++;
     }
     return this.graph;
   }
@@ -150,9 +152,10 @@ export class RoomDistances {
     const repeatSource = source === this.lastSource;
     this.lastSource = source;
     const backward = this.rows.get(reverseKey);
-    if (backward) return backward.get(from) ?? Infinity;
+    if (backward) { this.usage.distanceHits++; return backward.get(from) ?? Infinity; }
     const forward = this.rows.get(source);
-    if (forward) return forward.get(to) ?? Infinity;
+    if (forward) { this.usage.distanceHits++; return forward.get(to) ?? Infinity; }
+    this.usage.distanceMisses++;
 
     // Many creatures hear the same sound. Walk incoming exits once from
     // that sound so one-way paths stay directed. A creature comparing several
@@ -162,6 +165,7 @@ export class RoomDistances {
       const oldest = this.rows.keys().next().value!;
       row = this.rows.get(oldest)!;
       this.rows.delete(oldest);
+      this.usage.distanceReuses++;
     } else row = this.allocate(graph);
     row.run(repeatSource ? source : target, Infinity, repeatSource ? graph.edges : graph.incoming);
     this.rows.set(repeatSource ? source : reverseKey, row);

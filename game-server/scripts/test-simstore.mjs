@@ -59,9 +59,13 @@ try {
       assert.deepEqual(rows(), legacy);
       assert.deepEqual(read(), state);
       assert.equal(memo.savedRows, 0);
+      assert.equal(memo.volume.wroteSpawnChars, 0);
+      assert.ok(memo.volume.jsonSpawnChars > 0);
     }
     save(state,memo);
     assert.equal(memo.savedRows, 2);
+    assert.equal(memo.volume.wroteSpawnChars, memo.savedChars);
+    assert.ok(memo.volume.jsonSpawnChars > memo.volume.wroteSpawnChars);
     assert.ok(!rows().some(r => r.k === 'b:seeded'));
     assert.deepEqual(read(), state);
     const split = rows();
@@ -248,7 +252,9 @@ try {
       ground: new Map([['10', ['hood']], ['2', ['ring']]]), traces: {},
     };
     save(data, memo);
+    const written = () => Object.entries(memo.volume).reduce((sum,[k,v]) => k.startsWith('wrote') ? sum+v : sum,0);
     const before = rows(), writes = memo.savedRows, chars = memo.savedChars;
+    assert.equal(written(), chars);
     data.creatures.set('z', { id: 'z', roomId: 'pit', carries: [] });
     data.ground.set('cave', [...data.ground.get('10'), 'knife']);
     data.ground.delete('10');
@@ -265,7 +271,9 @@ try {
     assert.deepEqual(rows(), before);
     assert.equal(memo.savedRows, writes);
     assert.equal(memo.savedChars, chars);
+    assert.equal(written(), chars);
     save(data, memo);
+    assert.equal(written(), memo.savedChars);
     const restored = read();
     assert.deepEqual(restored.ground, { '2': ['ring'], cave: ['hood', 'knife'] });
     assert.deepEqual(restored.creatures.map(c => [c.id,c.carries]), [['a',[]],['z',[]]]);

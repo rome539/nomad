@@ -72,6 +72,11 @@ export function spot(z: ZoneDO, id: string): { room: string; words: string } | n
   const l = read(z);
   return l && l.who === id && !l.found && !l.over && l.room ? { room: l.room, words: "standing quite still in the fog, whistling two notes and listening after them" } : null;
 }
+/** Which way one of them went, if he is out in the fog and has not come back: it is all anybody has to say of him. */
+export function missing(z: ZoneDO, id: string): string | null {
+  const l = LATE[id] ? read(z) : null;
+  return l && l.who === id && !l.found && !l.over && l.bar ? BARS[l.bar] ?? null : null;
+}
 /** What he says, out there, and on his way in. */
 export function says(z: ZoneDO, id: string, room: string): string | null {
   if (!LATE[id] || UNTHANK_ROOMS.has(room)) return null;

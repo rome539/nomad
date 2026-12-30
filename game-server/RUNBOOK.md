@@ -371,6 +371,73 @@ If the counts stay flat while the chart rises, capture a short
 during the rise. Compare allocation sites with the counter changes. A profile
 cannot establish which allocations survived collection.
 
+### Automatic Door allocation samples
+
+From `game-server`, run `node scripts/watch-memory.mjs --check` for a single
+read of the latest metric, or `node scripts/watch-memory.mjs --watch` to monitor
+for up to four hours with a cap of 12 successful captures. Run one watcher at a time. Keep the Mac
+awake and online. Ctrl-C stops a foreground watcher. This is an external Node
+22 process using the Wrangler account cache, Wrangler authentication (or
+`CLOUDFLARE_API_TOKEN`) and Go's pprof tool. It needs analytics, namespace
+access and Workers Scripts Read. Keep the logs token for the log query above.
+No credentials belong in this repository or in the game.
+
+The watcher queries only the Door in the NOMAD ZoneDO namespace about
+every 30 seconds. A reading of at least 54 decimal MB after a rise of 3 MB
+within two minutes can start a 40-second profile early. At most four early
+profiles are allowed, spaced at least 15 minutes apart. The 60 and 66 MB
+thresholds can each override a lower tier's five-minute cooldown on a newer
+reading. Readings older than three minutes cannot trigger. Failed requests,
+decodes and writes back off and respect Retry-After without spending a slot.
+The watcher can poll for three more minutes after the last slot within the
+four-hour window. Set NOMAD_WATCH_UNTIL to an earlier Unix millisecond
+deadline when replacing a watcher.
+
+For source lines, set NOMAD_PROFILE_MAP to a private local directory with
+index.js and index.js.map from the deployed revision. Use the same build
+inputs and SERVER_REV as deployment in an isolated checkout, enabling
+upload_source_maps only in that temporary copy and running Wrangler with
+deploy --dry-run --outdir. Never publish the map. Refresh it after a deploy.
+The decoder checks multiple names against bundle positions before mapping.
+Zero mappedFrames means no matches accepted. This check is heuristic.
+
+Read ~/.nomad-memory/status.json for freshness and capture-*.json for the
+20 highest sampled stacks, leaf first. Times are Unix milliseconds. The
+metricAt in a capture is the earlier trigger. readings-*.json records delayed
+Door points at or above 60 MB and points timestamped inside a capture request.
+A null captureStart means no request covered that timestamp. A match shows
+temporal overlap only. Compare start and finish against the same build's
+logs. A deploy or wake breaks attribution. Short spikes can still be missed.
+Profiles measure allocations. They cannot establish retained heap size.
+The decoder deletes its private temporary pprof file and retains only numeric
+metrics, fixed labels, allowlisted functions, source files and coordinates.
+Unknown names appear as other. A zero-sample capture is inconclusive.
+
+### Reading the additional NOMAD_MEM counters
+
+Subtract adjacent samples with the same build, runtimeAt, instance and wake.
+Use the elapsed time between samples. Never compare across resets. These
+numbers use the existing log cadence and are not written into saved state.
+
+- `moveFrames`, `inventoryFrames`, `combatFrames`, `mapFrames` and `otherFrames`
+  classify frames by the final slow-log category. They include attempts.
+  `movedRooms` counts cmdGo room changes including followers. `fightingRounds`
+  counts session-rounds that started in combat. `benchDraws` and `benchChars`
+  count successful inventory panel sends and encoded characters.
+- `townBeats`, `farmBeats`, `farmScans`, `wildTicks`, `herdTicks`,
+  `creatureMoveCalls` and `contextDraws` measure work calls. A move attempt
+  need not change rooms. These counts do not identify individual players.
+- Compare `routeHits`, `routeMisses`, `distanceHits`, `distanceMisses`,
+  `distanceBuilds` and `distanceReuses` with allocated and resident buffer sizes.
+  `nearHits`, `nearMisses`, `nearBypass`, `nearRoomsBuilt` and `nearRotations`
+  count bounded searches and capacity rotations. `nearDayRooms` is a current
+  size, so read it directly. Exit changes invalidate routes independently.
+- `json*Chars` counts newly serialized row strings including comparisons and
+  retries. `wrote*Chars` counts payloads after a successful transaction.
+  The families are Creature, Ground, Meta, Group, Spawn, Explore, Job and Country.
+  Both measure UTF-16 code units. Neither measures the heap. Legacy folded
+  data counts under Meta. Sum the wrote counters to check against savedChars.
+
 ## The world server runs out of memory (the 2026-12-03 outage)
 
 **What happened.** About 7:00 AM Eastern on 2026-12-03 the world server (the

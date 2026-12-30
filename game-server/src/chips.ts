@@ -137,6 +137,7 @@ export function sendCtx(z: ZoneDO, session: Session, foes?: string): void {
   if (!world) return;
   const fighting = z.inCombat(session);
   session.ctxCombat = fighting;
+  if (z.activity) z.activity.contextDraws++;
   session.ctxFoes = foes ?? foesIn(z, session.roomId);
   const suggest: string[] = [];
 

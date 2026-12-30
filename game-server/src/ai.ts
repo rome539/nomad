@@ -1625,6 +1625,7 @@ function diggersOnRound(z: ZoneDO, me: Creature): number[] {
 }
 
 export async function creatureMoves(z: ZoneDO, creature: Creature, now: number, mode: "wander" | "flee", silent: boolean, chased = false, fromFire = false): Promise<void> {
+  if (z.activity) z.activity.creatureMoveCalls++;
   // A SQUAD WALKS TOGETHER (squads.ts): a skeleton with its captain waits for him to
   // step, and when the captain steps, the ones that were with him come after.
   if (mode === "wander" && squads.staysWithCaptain(z, creature)) return;
@@ -2037,7 +2038,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // readily as any other way out - walking, or bolting into cover.
     // A path into a full room is not taken either, except in flight (2026-12-07: a
     // wolf walked its path into a room already full by size).
-    exits = [...exits, ...ownPaths];
+    if (ownPaths.length) exits = [...exits, ...ownPaths];
     if (exits.length === 0) return;
 
     // THE TALL STAG RUNS BY WAYS OF HIS OWN, where nothing can follow (stag.ts).

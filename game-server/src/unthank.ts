@@ -200,9 +200,12 @@ let folk: Person[] | undefined;
 const everyone = (): Person[] => folk ??= [...PEOPLE, ...FARMERS, ...NEW_FOLK];
 /** ...and those of them who are here to be met: some come only when the town has grown, and some go (town.ts). */
 const about = (z: ZoneDO): Person[] => everyone().filter((p) => town_.lives(z, p.id));
+/** ...and all of them there are, come yet or not, for asking after (whereabouts.ts). */
+export const allOfThem = (): readonly Person[] => everyone();
+export const personOf = (id: string): Person | undefined => byId().get(id);
 export const nameOf = (id: string): string => byId().get(id)?.name ?? "somebody";
 /** Whose farm is lost sleeps at the alehouse (steading.ts). */
-const homeOf = (z: ZoneDO, p: Person): string => steading.burnt(z, p.id) ? "the-alehouse" : p.home;
+export const homeOf = (z: ZoneDO, p: Person): string => steading.burnt(z, p.id) ? "the-alehouse" : p.home;
 const onFarm = (id: string): boolean => FARMER_IDS.has(id);
 // Lazy like everyone(): roster imports are circular during module startup.
 let roster: Map<string, Person> | undefined;
@@ -559,6 +562,7 @@ export function tick(z: ZoneDO, now: number): void {
   const t = town(z);
   if (now < t.nextAt) return;
   t.nextAt = now + 2_000;
+  if (z.activity) z.activity.townBeats++;
   tidyTalk(z, t, now);
   bridge.tick(z, now); // the river, and whether the wright goes out
   for (const [key, act] of t.acts) if (now >= act.until) t.acts.delete(key);
@@ -800,6 +804,16 @@ export function answers(z: ZoneDO, s: Session, id: string, now = Date.now()): st
   saysTo(z, s, line);
   overhears(z, s, p, line, had, now);
   return line;
+}
+
+/** An answer to something they were asked (whereabouts.ts): said, seen to be said, and nobody starts up again on the heels of it. */
+export function tells(z: ZoneDO, s: Session, id: string, line: string, now = Date.now()): void {
+  const t = town(z);
+  t.talkAt.set(s.pubkey + "|" + id, now + TALK_AGAIN_MS);
+  for (const o of z.sessions.values()) if (o.roomId === s.roomId) t.talkAt.set(`${o.pubkey}|in|${s.roomId}`, now + PRESENCE_ROOM_MS);
+  acts.broken(z, s.roomId, now);
+  saysTo(z, s, line);
+  speak(z, id, s, now);
 }
 
 /** Where something is said, for what may be said there (town-talk.PLACED). */

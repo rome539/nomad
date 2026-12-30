@@ -20,7 +20,7 @@ type Row = { room_id: string; dir: string; to_room: string; key_item: string | n
 // of room names: 400 Maps of 1,831 rooms held about 23 MB, and the world server
 // went over its 128 MB and was reset over and over (2026-12-03, 7:00 to 7:24 AM).
 // Keep cumulative allocation counts across invalidations, without keeping old graphs.
-type RouteTotals = { builds: number; allocated: number; reused: number };
+type RouteTotals = { hits: number; misses: number; builds: number; allocated: number; reused: number };
 const totals = new WeakMap<ZoneDO, RouteTotals>();
 interface Cache {
   totals: RouteTotals;
@@ -103,7 +103,7 @@ function cacheFor(z: ZoneDO): Cache {
       }
     });
     let counts = totals.get(z);
-    if (!counts) { counts = { builds: 0, allocated: 0, reused: 0 }; totals.set(z, counts); }
+    if (!counts) { counts = { hits: 0, misses: 0, builds: 0, allocated: 0, reused: 0 }; totals.set(z, counts); }
     counts.builds++;
     c = { version: z.exitsVersion, doors: [...(z.openDoors ?? [])], flood: flood.slice(), exits: world.exits, rev, locks, crawls, index, dists: new Map(), rowBytes: index.size * Int16Array.BYTES_PER_ELEMENT, queue: [], shut: new Uint8Array(index.size), totals: counts };
     caches.set(z, c);
@@ -127,7 +127,9 @@ export function routeDist(z: ZoneDO, creature: Creature, a: string, b: string): 
   const rat = goesRound(creature.templateId, b); // round Unthank's houses, as its steps go
   const key = bi * 32 + (rat ? 16 : 0) + (fits ? 8 : 0) + (swims ? 4 : 0) + (lake ? 2 : 0) + (path ? 1 : 0);
   let arr = cache.dists.get(key);
-  if (!arr) {
+  if (arr) cache.totals.hits++;
+  else {
+    cache.totals.misses++;
     // Only numbers escape this synchronous walk. Reuse the oldest buffer
     // once it drops out of the cache, and the same queue for every target.
     if (cache.dists.size >= MAX_KEPT) {
@@ -192,6 +194,7 @@ export function routeCacheBytes(z: ZoneDO): number {
 export function routeMemoryStats(z: ZoneDO) {
   const t = totals.get(z);
   return {
+    routeHits: t?.hits ?? 0, routeMisses: t?.misses ?? 0,
     routeRows: caches.get(z)?.dists.size ?? 0, routeBytes: routeCacheBytes(z),
     routeBuilds: t?.builds ?? 0, routeAllocBytes: t?.allocated ?? 0, routeReuses: t?.reused ?? 0,
   };

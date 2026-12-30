@@ -2607,7 +2607,11 @@ export async function sendBench(z: ZoneDO, session: Session, note?: string, sfx?
       // What you weigh (2026-12-04): the whole load, the worn part and the pack's share.
       loadKg: Math.round(z.loadOf(session) * 10) / 10, wornKg: Math.round(z.wornWeight(session) * 10) / 10, packKg: Math.round(z.packWeight(session) * 10) / 10,
     };
-    try { session.ws.send(JSON.stringify(payload)); } catch {}
+    try {
+      const encoded = JSON.stringify(payload);
+      session.ws.send(encoded);
+      if (z.activity) { z.activity.benchDraws++; z.activity.benchChars += encoded.length; }
+    } catch {}
   }
 
   // Two tiers of keeping, one engine. The lockbox is the run closet (8 slots,

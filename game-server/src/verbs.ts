@@ -1662,6 +1662,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
   const from = session.roomId;
   session.roomId = exit.to_room;
   if (!led) follow.walkedAlone(z, session); // a room entered on your own ends a follow (follow.ts)
+  if (z.activity) z.activity.movedRooms++;
   den.rattle(z, session.roomId, session.pubkey); // a bone rattle on a door here hears you come
   // ...and stakes in the ground here find you first, once a night (mig 327).
   const staked = den.stakesBite(z, session.roomId, { pubkey: session.pubkey, name: session.name, hp: session.hp, maxHp: session.maxHp });

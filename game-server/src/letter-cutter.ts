@@ -255,6 +255,7 @@ function show(z: ZoneDO, s: Session, frame: string, ms: number, now: number): vo
   z.sendCtx(s);
 }
 const named = (arg: string): boolean => /^(?:the\s+)?(?:letter(?:-|\s+))?cutter$/i.test(arg.trim());
+export const isHer = named;
 const means = (z: ZoneDO, s: Session, arg: string): boolean => named(arg) && seenBy(z, s);
 /** For the picture, as the living are sent (unthank.drawn). */
 export function drawn(z: ZoneDO, s: Session, now = Date.now(), out: { id: string; state: string }[] = []) {

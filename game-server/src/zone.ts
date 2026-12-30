@@ -803,6 +803,14 @@ export class ZoneDO implements DurableObject {
   // The frame the event queue is running now (slowlog.ts): a fixed label and
   // phase times for SLOWCMD, never the words. One at a time, like the queue.
   private slow = slowlog.begin();
+  // Cumulative numbers only. No command strings, identifiers or per-player buckets.
+  public readonly activity = {
+    moveFrames: 0, inventoryFrames: 0, combatFrames: 0, mapFrames: 0, otherFrames: 0,
+    benchDraws: 0, benchChars: 0, movedRooms: 0, creatureMoveCalls: 0,
+    fightingRounds: 0, townBeats: 0, farmBeats: 0, farmScans: 0, wildTicks: 0,
+    herdTicks: 0, contextDraws: 0, nearHits: 0, nearMisses: 0, nearBypass: 0,
+    nearRoomsBuilt: 0, nearRotations: 0,
+  };
   private readonly memory = {
     runtimeAt: firstZoneAt ??= this.bornAt, instance: ++zoneSequence, wake: 0, seq: 0,
     nextMinute: 0, nextEmpty: 0, ticks: 0, fastTicks: 0, frames: 0, saves: 0, maxTickMs: 0, maxWaitMs: 0,
@@ -924,7 +932,8 @@ export class ZoneDO implements DurableObject {
     }
     let walks = cache?.byDepth.get(maxDepth);
     const hit = walks?.get(src);
-    if (hit) return hit;
+    if (hit) { this.activity.nearHits++; return hit; }
+    if (cache) this.activity.nearMisses++; else this.activity.nearBypass++;
     const dist = new Map<string, number>();
     dist.set(src, 0);
     // Map.forEach visits newly appended entries in insertion order. The map
@@ -935,10 +944,12 @@ export class ZoneDO implements DurableObject {
       if (!exits) return;
       for (const e of exits) if (!dist.has(e.to_room)) dist.set(e.to_room, d + 1);
     });
+    this.activity.nearRoomsBuilt += dist.size;
     const limit = cache === this.dayWalks ? ZoneDO.DAY_ROOM_LIMIT : ZoneDO.REPLAY_ROOM_LIMIT;
     if (cache && cache === this.dayWalks && dist.size <= limit && cache.rooms + dist.size > limit) {
       cache.byDepth.clear();
       cache.rooms = 0;
+      this.activity.nearRotations++;
       walks = undefined;
     }
     if (cache && cache.rooms + dist.size <= limit) {
@@ -1020,7 +1031,8 @@ export class ZoneDO implements DurableObject {
         rot: this.rot.length, regrow: this.regrow.length, activeEvents,
         rain: this.events.get("rain")?.phase === "active", fog: this.events.get("fog")?.phase === "active",
         packItems, journalBodies: this.bodyJournal.size, dirtyPlayers: this.dirtySaves.size,
-        ...exploration,
+        ...exploration, ...this.activity, ...this.sim.volume,
+        nearDayRooms: this.dayWalks?.rooms ?? 0, ...this.roomDists.usage,
         simRows: this.sim.vals.size, simChars, saves: m.saves, savedRows: this.sim.savedRows,
         savedChars: this.sim.savedChars, fullFlushes: this.sim.fullFlushes,
         ...(progress?.failedIndex ?? this.roomIndexCounts()),
@@ -2706,6 +2718,14 @@ export class ZoneDO implements DurableObject {
         finally {
           const wait = startedAt - queuedAt, work = Date.now() - startedAt;
           this.memory.frames++;
+          switch (slow.action) {
+            case "cmd:go": this.activity.moveFrames++; break;
+            case "bench": case "cmd:inventory": case "cmd:equip": case "cmd:remove":
+              this.activity.inventoryFrames++; break;
+            case "cmd:attack": case "arena": this.activity.combatFrames++; break;
+            case "cmd:map": case "cmd:carve": this.activity.mapFrames++; break;
+            default: this.activity.otherFrames++;
+          }
           this.memory.maxWaitMs = Math.max(this.memory.maxWaitMs, wait);
           // No command text, keys or tickets: a fixed action label (slowlog.ts)
           // and where the time went, so a stall names its kind of work.
@@ -6350,6 +6370,7 @@ export class ZoneDO implements DurableObject {
 
     if (combatRound) for (const s of this.sessions.values()) {
       const start = fightingBodies.get(s.pubkey);
+      if (start?.fighting) this.activity.fightingRounds++;
       if (start && start.deaths === s.deaths && (start.fighting || this.inCombat(s))) {
         exhaustion.exert(s.exhaustion!, start.weight, this.wearsTrait(s, SIG.longShift) ? legendary.SIG_SWING_MULT : 1); // SIGNATURE: the long shift
         this.sendStatus(s);
@@ -7140,6 +7161,7 @@ export class ZoneDO implements DurableObject {
     ai.applyArrivals(this, now, false);
     const standing = ai.scheduleArrivals(this, now);
     herds.tick(this, now, false, standing); // the land holds the animals (herds.ts)
+    this.activity.herdTicks++;
     conditions.tick(this, now, false); // and what is going on in each region (conditions.ts)
     // THE PASSAGE: the summit's animal leaves its mountain on the shadow and
     // hunts the world. Once a tick and world-level, not per creature — it is

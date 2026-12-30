@@ -499,6 +499,9 @@ export const GUIDE_PAGE = `<!doctype html>
     <dd>Speak to one of the townspeople beside you. They answer, and tell you what work or
     trade they have. With nobody of that name there, <code>talk</code> is said to the room,
     and <code>ask</code> is not.</dd>
+    <dt><code>ask &lt;name&gt; about &lt;name&gt;</code></dt>
+    <dd>Ask one of the townspeople how to find another of them. The nearer they live to
+    whoever it is, the more they know.</dd>
     <dt><code>shout &lt;words&gt;</code> (yell)</dt>
     <dd>Every room around hears it, and everything with ears comes to see who owns the
     voice.</dd>

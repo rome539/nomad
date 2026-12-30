@@ -15,10 +15,10 @@ const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
   await build({
-    stdin: { contents: "export {ZoneDO} from './zone'; export * as jobs from './jobs'; export * as lateHome from './late-home'; export * as hurdles from './hurdles'; export * as farmWork from './farm-work'; export * as unthank from './unthank'; export * as townMod from './town'; export {isBloodMoon, moonPhase} from './zone-util'; export {OUTDOOR_ROOMS} from './zone-data'; export * as gateMod from './gate'; export {northPlace, NORTH_CAPTION_ROOMS, NORTH_PLACE_WORDS} from './north-names'; export {LAKE_WATER} from './north-places'; export {JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, JOB_SHELF_PAY, JOB_FOOD_PAY, JOB_CULL_FLOOR, DETAILED_MAP} from './zone-data'; export {isNight, isFullMoon} from './zone-util';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export {ZoneDO} from './zone'; export * as jobs from './jobs'; export * as lateHome from './late-home'; export * as whereabouts from './whereabouts'; export * as trades from './trades'; export {parse} from './parser'; export {gatehouseHeard} from './gate'; export * as hurdles from './hurdles'; export * as farmWork from './farm-work'; export * as unthank from './unthank'; export * as townMod from './town'; export {isBloodMoon, moonPhase} from './zone-util'; export {OUTDOOR_ROOMS} from './zone-data'; export * as gateMod from './gate'; export {northPlace, NORTH_CAPTION_ROOMS, NORTH_PLACE_WORDS} from './north-names'; export {LAKE_WATER} from './north-places'; export {JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, JOB_SHELF_PAY, JOB_FOOD_PAY, JOB_CULL_FLOOR, DETAILED_MAP} from './zone-data'; export {isNight, isFullMoon} from './zone-util';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
-  const { ZoneDO, jobs, lateHome, hurdles, farmWork, unthank, townMod, isBloodMoon, moonPhase, OUTDOOR_ROOMS, gateMod, northPlace, NORTH_CAPTION_ROOMS, NORTH_PLACE_WORDS, LAKE_WATER, JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, JOB_SHELF_PAY, JOB_FOOD_PAY, JOB_CULL_FLOOR, DETAILED_MAP, isNight } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  const { ZoneDO, jobs, lateHome, whereabouts, trades, parse, gatehouseHeard, hurdles, farmWork, unthank, townMod, isBloodMoon, moonPhase, OUTDOOR_ROOMS, gateMod, northPlace, NORTH_CAPTION_ROOMS, NORTH_PLACE_WORDS, LAKE_WATER, JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, JOB_SHELF_PAY, JOB_FOOD_PAY, JOB_CULL_FLOOR, DETAILED_MAP, isNight } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
   const faults = { failPay: null, batches: 0 }; // failPay: a row id prefix whose next insert fails
@@ -875,6 +875,7 @@ try {
         for (let i = 0; i < 1500 && !gone; i++) { beat(); if (JSON.parse(z.events.get('latehome')?.data ?? '{}').over) { z.events.delete('latehome'); t = day + 5 * 60_000; } gone = lateHome.wanted(z, t); } // not every fog has one: ask again
         assert.ok(gone, 'he went, and got there'); const at = unthank.whereIs(z, gone.who, t); assert.ok(!/unthank|bar$/.test(at)); assert.ok(OUTDOOR_ROOMS.has(at)); assert.match(gone.say, /^The (old drover|carter|skinner) went out by the (west|east) bar and has not come in, and there is fog on the road\. She wants him found\.$/);
         assert.ok(unthank.roomLines(z, at, t).some((l) => /standing quite still in the fog/.test(l)));
+        { const line = whereabouts.answer(z, me, 'the-alewife', { id: gone.who, name: '' }, t); assert.match(line, /went out by the (west|east) bar, and he's not come in/); assert.ok(!line.includes(whereabouts.place(z, at)), 'where he is, is for whoever goes to look'); }
         const find = ev('at:the-alewife', 'late'); assert.ok(find); await hold({ ...find }); const fnote = myJob(); assert.match(jobs.progressLine(z, fnote), /still out there/); me.roomId = at;
         beat(); assert.ok(fnote.done, 'standing where he is does it'); assert.ok(!ev('at:the-alewife', 'late'), 'and it comes off her board'); me.roomId = 'the-deer-lawn';
         for (let i = 0; i < 400 && lateHome.spot(z, gone.who) === null && !JSON.parse(z.events.get('latehome').data).over; i++) beat(); assert.ok(JSON.parse(z.events.get('latehome').data).over, 'he walked in'); off('fog'); beat(); assert.ok(!z.events.has('latehome'));
@@ -889,6 +890,57 @@ try {
     for (const c of added) z.creatures.delete(c.id);
     wipe();
     console.log(`PASS: a dire wolf is a three and a boss a five; every dot can be earned several ways; ${spread} of ${boards} boards run easy to hard; ${(odds * 100).toFixed(0)}% off the shelf`);
+  }
+  { // ASKING ONE OF THEM ABOUT ANOTHER (rome, 2026-12-29)
+    const H = 3600000, real = Date.now, wasRoom = me.roomId, wasSend = z.send, wasEv = new Map(z.events), said = [], names = (id) => unthank.nameOf(id), W = whereabouts;
+    let t = Math.floor(real() / (4 * H)) * 4 * H + H; Date.now = () => t; const wasAt = new Map(unthank._test.town(z).at); unthank._test.town(z).at.clear(); // nobody is still where an earlier hour left them
+    z.send = (_s, l) => said.push(l); z.events.clear();
+    try {
+      assert.deepEqual(parse('ask reeve about widow'), { verb: 'say', arg: 'reeve about widow', how: 'ask' }); assert.ok('miss' in parse('where is the widow', false), 'it is asked of somebody');
+      for (const [l, who, of] of [['ask the reeve about the widow', 'reeve', 'widow'], ['ask reeve where the widow lives', 'reeve', 'widow'], ["ask reeve where's the widow's house", 'reeve', 'widow'], ['talk to the reeve about the old farmer', 'reeve', 'old farmer'], ['ask about widow', '', 'widow']]) { const q = W.question(parse(l).arg); assert.equal(q.who, who, l); assert.equal(q.of, of, l); }
+      assert.equal(W.question('reeve'), null); assert.deepEqual(W.meant('cart'), []); assert.equal(W.meant('farmer').length, 2); assert.equal(W.meant('boatkeeper')[0].id, 'the-boat-keeper'); assert.equal(W.meant('cat').length, 3);
+      const ask = async (by, line) => { me.roomId = unthank.whereIs(z, by, t); said.length = 0; const c = parse(line); assert.ok(await trades.talk(z, me, c.arg, c.how, t), line); return said.filter((l) => l[0] !== '{').join('\n'); };
+      const tell = (by, of) => { me.roomId = unthank.whereIs(z, by, t); return W.answer(z, me, by, { id: of, name: '' }, t); };
+      {
+        const exits = new Map([['start', [
+          {dir:'east', to_room:'the-wath'}, {dir:'up', to_room:'locked', key_item:'key'},
+          {dir:'west', to_room:'the-north-water'}, {dir:'south', to_room:'dry'}
+        ]], ['dry', [{dir:'north', to_room:'end'}]], ['the-wath', [{dir:'east', to_room:'end'}]]]);
+        const testZone = {world:{exits,rooms:new Map()}, events:new Map()};
+        assert.equal(W.way(testZone,'start','end')[0].dir,'east');
+        testZone.events.set('bridge',{data:JSON.stringify({low:t+H})});
+        assert.equal(W.way(testZone,'start','end')[0].dir,'south');
+        assert.equal(W.way(testZone,'start','the-wath'),null);
+        assert.equal(W.way(testZone,'start','locked'),null);
+        assert.equal(W.way(testZone,'start','the-north-water'),null);
+        assert.equal(W.way(testZone,'start','end',new Map([['south','wolf']])),null);
+        assert.match(W.wayWords(testZone,'start','locked'),/clear way/);
+      }
+      const all = () => unthank.allOfThem().filter((p) => unthank.whereIs(z, p.id, t)), near = (a, b) => (W.way(z, a, b)?.length ?? 99) <= 1;
+      let named = 0, work = 0, sent = 0;
+      for (const off of [0, 0.85, 1.9]) { const was = t; t += off * H; for (const by of all()) for (const of of [...all(), ...unthank.DOGS]) {
+        const line = tell(by.id, of.id), here = me.roomId, at = unthank.whereIs(z, of.id, t);
+        assert.match(line, /^"/); assert.doesNotMatch(line, /undefined|null|somewhere about|\.,|,,| {2}|\bthe the\b|tonight|this morning/, line);
+        if (by === of || unthank.notSpeaking(z, by.id, of.id, t)) continue;
+        const first = /(?:^|")(North|South|East|West|Up|Down|In|Out) (?:as far as|from here)|"Straight (\w+)/.exec(line);
+        if (first) assert.ok(z.world.exits.get(here).some((e) => e.dir === (first[1] ?? first[2]).toLowerCase()), line);
+        if (near(here, at)) { if (at !== here) { named++; assert.ok(line.toLowerCase().includes(W.place(z, at).toLowerCase()), line); } continue; } // they can see them
+        for (const r of new Set([at, of.home].filter(Boolean))) if (r !== 'the-town-green' && r !== here) assert.ok(!line.toLowerCase().includes(W.place(z, r).toLowerCase()) || /as far as .*, and on from there|as far as .*, then/.test(line) && !line.toLowerCase().endsWith(W.place(z, r).toLowerCase() + '."') && W.way(z, here, r).at(-1).to === r, 'the place is not named: ' + line);
+        if (/one of the|up with the goats/.test(line)) sent++; if (/she'll be at her cabbages/i.test(line)) work++;
+      } t = was; }
+      assert.ok(named && work && sent > 100);
+      for (const p of all()) assert.ok(W.way(z, 'the-town-green', p.home || 'the-skinners-lane'), p.id + ' can be got to');
+      for (const l of W.way(z, 'the-town-green', 'endacre-house')) assert.ok(!unthank.indoors(l.to) || ['the-alehouse', 'endacre-house'].includes(l.to), 'not through anybody\'s kitchen');
+      // from the town: which part, and the way to it, and to ask again. From the next farm: nearer
+      const far = tell('the-reeve', 'the-widow'); assert.match(far, /^"She's one of the farm lot," says the reeve\. "(Straight south|South as far as)[^"]* Ask when you get there\."/); assert.doesNotMatch(far, /cabbage|Endacre|house/i);
+      let warm = 0, cold = 0; for (let d = 0; d < 80 && !(warm && cold); d++) { t += 4 * H; if (near(unthank.whereIs(z, 'the-old-farmer', t), unthank.whereIs(z, 'the-widow', t))) continue; const l = await ask('the-old-farmer', 'ask old farmer about widow'); if (unthank.notSpeaking(z, 'the-old-farmer', 'the-widow', t)) { cold++; assert.equal(l, '"Her?" says the old farmer. "Find her yourself."'); } else { warm++; assert.match(l, /^"She'(ll be|s not at home)/); assert.doesNotMatch(l, /Endacre/); } }
+      assert.ok(warm && cold);
+      assert.match(await ask('the-widow', 'ask widow about widow'), /^"That's me," says the widow/); assert.match(await ask('the-reeve', 'ask reeve about farmer'), /^"Which\?" says the reeve\. "The old farmer or the young farmer\?"/);
+      assert.match(await ask('the-reeve', 'ask reeve where Bo is'), /don't know who you mean/); assert.equal(await ask('the-reeve', 'ask reeve about the letter-cutter'), '"No," says the reeve, and talks about something else.');
+      assert.doesNotMatch(await ask('the-reeve', 'ask reeve about the bridge'), /know who you mean/, 'anything else is what it always was');
+      me.roomId = 'the-deer-lawn'; said.length = 0; assert.ok(await trades.talk(z, me, 'about widow', 'ask', t)); assert.match(said[0], /Nobody here/); assert.equal(await trades.talk(z, me, 'about widow', 'talk', t), false, 'said to the room');
+      t = Math.floor(t / (4 * H)) * 4 * H + H; z.events.set('rain', { phase: 'active', until: 9e15, bands: ['north'] }); const wet = [...['the-weaver', 'the-young-farmer', 'the-old-farmer'].map((id) => tell(id, 'the-widow'))].join(); assert.doesNotMatch(wet, /cabbages/, 'nobody is out at their work in it');
+    } finally { Date.now = real; me.roomId = wasRoom; z.send = wasSend; for (const [k, v] of wasAt) unthank._test.town(z).at.set(k, v); z.events.clear(); for (const [k, v] of wasEv) z.events.set(k, v); }
   }
   console.log('PASS: two notes are two rows, and hand in and drop touch only the one named; fetch, carry, hunt, cull, gather and witness each taken, done and paid once; each pays in its own way; the cave has work; jobs lapse and survive a restart; text and window agree; the note is the job; cargo is bound to its note; a broken payout resumes and pays once.');
 } finally {

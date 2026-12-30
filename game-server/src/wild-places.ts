@@ -50,6 +50,7 @@ export const ownBusiness = (id: string): boolean => OWN_BUSINESS.has(id);
 
 export async function tick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   if (!OURS.has(c.templateId)) return;
+  if (z.activity) z.activity.wildTicks++;
   if (farNorth.mayTick(c.templateId) && await farNorth.tick(z, c, now)) return; // the lands round the edges
   if (c.templateId === STAG) return stag.tick(z, c, now);
   if (huntsman.isHuntsman(c.templateId)) return huntsman.tick(z, c, now);

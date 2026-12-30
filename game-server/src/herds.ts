@@ -259,17 +259,25 @@ export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standi
         if (!homesReady) countHomes();
         // An open home in this region: a room not yet holding as many of the
         // line as it has rows for. Every row full means nowhere to put it.
-        const rows = [...(rowsBy.get(line) ?? new Map<string, number>())]
-          .filter(([r]) => z.regionOf(r) === band && !world.entryRooms.has(r));
-        const open = rows.filter(([r, cnt]) => (homed.get(line)?.get(r) ?? 0) < cnt).map(([r]) => r);
-        let homes = open.length ? open : rows.map(([r]) => r);
+        // Keep spawn order and recheck occupancy after each birth. Full
+        // rooms are only candidates if the entire band has no open row.
+        const open: string[] = [], fallback: string[] = [];
+        const occupied = homed.get(line);
+        rowsBy.get(line)?.forEach((cnt, r) => {
+          if (z.regionOf(r) !== band || world.entryRooms.has(r)) return;
+          if ((occupied?.get(r) ?? 0) < cnt) open.push(r);
+          else if (!open.length) fallback.push(r);
+        });
+        let homes = open.length ? open : fallback;
         // A roaming line takes fresh ground, but fresh ground IN THIS REGION:
         // rolled across every region it lives in, a deer owed to the road
         // would settle in the wood and the wood would hold one more than it
         // carries.
         if (roamsDens(line, band)) {
-          const ground = [...world.rooms.keys()].filter((r) =>
-            z.regionOf(r) === band && !world.entryRooms.has(r) && !world.safeRooms.has(r));
+          const ground: string[] = [];
+          world.rooms.forEach((_, r) => {
+            if (z.regionOf(r) === band && !world.entryRooms.has(r) && !world.safeRooms.has(r)) ground.push(r);
+          });
           if (ground.length) homes = ground;
         }
         // ...and a living region's line goes where chance and food send it, or to its group.
@@ -281,15 +289,18 @@ export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standi
         if (tiedOpen.length) homes = tiedOpen;
         else if (plan) homes = [plan.home];
         // What never walks begins in its home, so not in one a player is standing in: it waits.
-        homes = homes.filter((r) => !seen(r));
+        homes = preferWays(homes, (r) => !seen(r), true);
         if (!homes.length) break;
         const home = homes[randInt(0, homes.length - 1)];
         // Born or walked in, in proportion to what was owed. A birth needs a
         // herd-mate out of sight of every player: nothing appears in a room
         // with someone watching it.
-        const hidden = (mates.get(key) ?? []).filter((r) => !watched.has(r) && (!PENNED.has(line) || r === home) && ratBornBy(line, home, r));
-        const born = bornHere > 0 && hidden.length > 0 && Math.random() < bornHere / total;
-        const beside = born ? hidden[randInt(0, hidden.length - 1)] : undefined;
+        const candidates = mates.get(key);
+        const hidden = bornHere > 0 && candidates
+          ? preferWays(candidates, (r) => !watched.has(r) && (!PENNED.has(line) || r === home) && ratBornBy(line, home, r), true)
+          : undefined;
+        const beside = hidden?.length && Math.random() < bornHere / total
+          ? hidden[randInt(0, hidden.length - 1)] : undefined;
         const c = mintCreature(z, tmpl, home, now, beside, true);
         if (plan) groups.join(c, plan);
         owed -= 1;

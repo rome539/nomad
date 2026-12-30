@@ -212,7 +212,19 @@ type MissingMeta = Exclude<MetaField, (typeof META_FIELDS)[number]>;
 const _metaComplete: MissingMeta extends never ? true : MissingMeta = true;
 void _metaComplete;
 
+// Counts UTF-16 code units of newly encoded row payloads, including clean
+// comparisons and retries. Never keep the JSON, a row key or a player ID.
+function volumeCounters() {
+  return {
+    jsonCreatureChars: 0, jsonGroundChars: 0, jsonMetaChars: 0, jsonGroupChars: 0,
+    jsonSpawnChars: 0, jsonExploreChars: 0, jsonJobChars: 0, jsonCountryChars: 0,
+    wroteCreatureChars: 0, wroteGroundChars: 0, wroteMetaChars: 0, wroteGroupChars: 0,
+    wroteSpawnChars: 0, wroteExploreChars: 0, wroteJobChars: 0, wroteCountryChars: 0,
+  };
+}
+
 export interface SimCache {
+  volume: ReturnType<typeof volumeCounters>;
   // Local counters only. No extra serialization, reads or persisted fields.
   savedRows: number;
   savedChars: number;
@@ -249,7 +261,7 @@ export interface SimCache {
 }
 
 export function newCache(): SimCache {
-  return { vals: new Map(), metaWroteAt: 0, walkedWroteAt: 0, lastFullFlushAt: 0, savedRows: 0, savedChars: 0, fullFlushes: 0 };
+  return { volume: volumeCounters(), vals: new Map(), metaWroteAt: 0, walkedWroteAt: 0, lastFullFlushAt: 0, savedRows: 0, savedChars: 0, fullFlushes: 0 };
 }
 
 export function ensureTable(storage: DurableObjectStorage): void {
@@ -662,8 +674,12 @@ function walkedBlobs(state: SaveState, cache: SimCache): Map<string, string> {
         if (i > start && (i - start === WALK_BLOCK || bytes + size > WALK_BYTES)) {
           const lengths = ((parts ??= {})[field] ??= []);
           const key = walkPart(pk, field, lengths.length), prior = cache.vals.get(key);
-          out.set(key, typeof prior === "string" && sameWalkBlock(prior, list, start, i)
-            ? prior : JSON.stringify(list.slice(start, i)));
+          if (typeof prior === "string" && sameWalkBlock(prior, list, start, i)) out.set(key, prior);
+          else {
+            const json = JSON.stringify(list.slice(start, i));
+            cache.volume.jsonExploreChars += json.length;
+            out.set(key, json);
+          }
           lengths.push(i - start);
           start = i;
           bytes = 1;
@@ -672,7 +688,9 @@ function walkedBlobs(state: SaveState, cache: SimCache): Map<string, string> {
       }
       tail[field] = start ? list.slice(start) : list;
     }
-    out.set(B_WALK_PREFIX + pk, JSON.stringify(parts ? { ...tail, parts } : tail));
+    const json = JSON.stringify(parts ? { ...tail, parts } : tail);
+    cache.volume.jsonExploreChars += json.length;
+    out.set(B_WALK_PREFIX + pk, json);
   }
   return out;
 }
@@ -1108,6 +1126,8 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
   // Finish serialization before opening the transaction. All row changes
   // still commit together, and a JSON error cannot start a partial save.
   const puts: [string, string][] = [];
+  // Count by family while staging. Publish only after the transaction succeeds.
+  let wroteCreature = 0, wroteGround = 0, wroteGroup = 0, stagedMeta = 0, wroteSpawn = 0, wroteExplore = 0, wroteJob = 0, wroteCountry = 0;
   const cacheAs: [string, string | FieldSnapshot][] = []; // applied ONLY after the disk commits
 
   // The dirt judgement, per blob. NOTE the cache is not touched here: if the
@@ -1142,7 +1162,8 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
     for (let i = 0; i < list.length; i++) ordered[i] = list[positions[i]];
     ordered.length = list.length;
     const json = JSON.stringify(ordered);
-    puts.push([key, json]);
+    cache.volume.jsonCreatureChars += json.length;
+    wroteCreature += json.length; puts.push([key, json]);
     cacheAs.push([key, snapshot(ordered, json.length, layouts ??= new Layouts(), saved, first, offset)]);
     shardAt[shard] = now;
   }
@@ -1154,7 +1175,8 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
     const pending = floorSnapshot(rooms, layouts ??= new Layouts(), prior);
     if (!fullFlush && pending === prior) continue;
     const json = JSON.stringify(rooms);
-    puts.push([key, json]);
+    cache.volume.jsonGroundChars += json.length;
+    wroteGround += json.length; puts.push([key, json]);
     cacheAs.push([key, { ...pending, length: json.length }]);
   }
   // Only the live zone supplies a revision. Compare arbitrary callers and
@@ -1167,7 +1189,8 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
     if (fullFlush || !prior || (!checked && matchFields(prior.fields, 0, groups) !== prior.fields.length)) {
       validateGroups(groups);
       const json = JSON.stringify(groups);
-      puts.push([B_GROUPS, json]);
+      cache.volume.jsonGroupChars += json.length;
+      wroteGroup += json.length; puts.push([B_GROUPS, json]);
       cacheAs.push([B_GROUPS, snapshot(groups, json.length, layouts ??= new Layouts(), prior)]);
     }
   }
@@ -1188,7 +1211,8 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
   if (fullFlush || owedNew || !metaSame || now - cache.metaWroteAt >= META_THROTTLE_MS) {
     if (fold && groups != null) validateGroups(groups);
     const json = metaBlob(state, inMeta, fold);
-    puts.push([B_META, json]);
+    cache.volume.jsonMetaChars += json.length;
+    stagedMeta += json.length; puts.push([B_META, json]);
     // a write for the churn alone has nothing new to compare against
     cacheAs.push([B_META, metaSame ? { length: json.length, fields: metaWas!.fields } : snapshot(mStable, json.length, layouts ??= new Layouts(), metaWas)]);
     wroteMeta = true;
@@ -1210,9 +1234,10 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
     if (!fullFlush && cache.vals.has(key) && sameList(cache.laidOnDisk?.[field], list)) continue;
     const copy = Array.from(list);
     const json = JSON.stringify(copy.slice().sort());
+    cache.volume.jsonSpawnChars += json.length;
     (laid ??= { ...cache.laidOnDisk })[field] = copy;
     if (fullFlush || cache.vals.get(key) !== json) {
-      puts.push([key, json]);
+      wroteSpawn += json.length; puts.push([key, json]);
       cacheAs.push([key, json]);
     }
   }
@@ -1234,7 +1259,7 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
     const blobs = walkedBlobs(state, cache);
     for (const [k, v] of blobs) {
       if (cache.vals.get(k) !== v) {
-        puts.push([k, v]);
+        wroteExplore += v.length; puts.push([k, v]);
         cacheAs.push([k, v]);
       }
     }
@@ -1244,11 +1269,15 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
 
   // The job boards: a row each, written when that board changed, gone when it did.
   const jobs = jobBlobs(state);
-  for (const [k, v] of jobs) if (cache.vals.get(k) !== v) { puts.push([k, v]); cacheAs.push([k, v]); }
+  for (const [k, v] of jobs) {
+    cache.volume.jsonJobChars += v?.length ?? 0;
+    if (cache.vals.get(k) !== v) { wroteJob += v.length; puts.push([k, v]); cacheAs.push([k, v]); }
+  }
   for (const k of cache.vals.keys()) if (isJobShard(k) && !jobs.has(k)) walkDels.push(k);
 
   const country = state.country && JSON.stringify(state.country);
-  if (country && cache.vals.get(B_COUNTRY) !== country) { puts.push([B_COUNTRY, country]); cacheAs.push([B_COUNTRY, country]); }
+  if (country) cache.volume.jsonCountryChars += country.length;
+  if (country && cache.vals.get(B_COUNTRY) !== country) { wroteCountry += country.length; puts.push([B_COUNTRY, country]); cacheAs.push([B_COUNTRY, country]); }
 
   // Anything cached outside the known row families is a stale row from an
   // older shape (the per-row keys after a legacy load) — sweep it with the
@@ -1303,6 +1332,15 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
   puts.length = 0; // release serialized rows before any diagnostics
   cache.savedChars += chars;
   if (fullFlush) { cache.lastFullFlushAt = now; cache.fullFlushes++; }
+  const volume = cache.volume;
+  volume.wroteCreatureChars += wroteCreature;
+  volume.wroteGroundChars += wroteGround;
+  volume.wroteGroupChars += wroteGroup;
+  volume.wroteMetaChars += stagedMeta;
+  volume.wroteSpawnChars += wroteSpawn;
+  volume.wroteExploreChars += wroteExplore;
+  volume.wroteJobChars += wroteJob;
+  volume.wroteCountryChars += wroteCountry;
   for (const [k, v] of cacheAs) cache.vals.set(k, v);
   if (inMeta) cache.laidOnDisk = undefined;
   else if (laid) cache.laidOnDisk = laid;

@@ -39,7 +39,10 @@ function ground(z: ZoneDO): Ground {
 }
 /** The farmer whose ground this is. */
 export const groundOf = (z: ZoneDO, room: string): string | undefined => ground(z).of.get(room);
-const living = (z: ZoneDO, by: string): Creature[] => (ground(z).rooms.get(by) ?? []).flatMap((r) => z.creaturesInRoom(r).filter((c) => c.hp > 0 && c.aloft === undefined));
+function living(z: ZoneDO, by: string): Creature[] {
+  if (z.activity) z.activity.farmScans++;
+  return (ground(z).rooms.get(by) ?? []).flatMap((r) => z.creaturesInRoom(r).filter((c) => c.hp > 0 && c.aloft === undefined));
+}
 /** An animal a farmer would want put down for being there at all, or one of the dead. */
 export function unwelcome(c: Creature): boolean {
   const t = c.templateId;
