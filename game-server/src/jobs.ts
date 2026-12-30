@@ -375,6 +375,8 @@ function outOfReach(z: ZoneDO, c: Creature, now: number): boolean {
   if (moon.has(c.roomId)) return !moonComes(now);
   return shut.has(c.roomId) && !!JOB_REGION_WORD[z.regionOf(c.roomId)] && !z.world!.mobTemplates.get(c.templateId)?.is_boss;
 }
+/** Nobody asks for the same thing twice running, if there is anything else they want (2026-12-29). */
+const another = <A extends { item: string }>(all: A[]): A[] => { const other = all.filter((a) => !askedLast.has(a.item)); return other.length ? other : all; };
 /** Caught nowhere but off the boat, and the boat is fast in the ice. */
 const iceHas = (z: ZoneDO, item?: string): boolean => item === "lake-char" && lakeIce.iced(z);
 /** A posting that cannot be done, or not any longer. */
@@ -412,6 +414,14 @@ const FORT = "fort";
 export function boardKeyAt(z: ZoneDO, roomId: string): string {
   return z.world!.rooms.get(roomId)?.region || FORT;
 }
+const askedBooks = new WeakMap<ZoneDO, Map<string, string[]>>(); // by board: what it last asked for, though it has come down since (tickJobs) or had other work on it
+function asked(z: ZoneDO, key: string, b = z.jobBoards.get(key)): string[] {
+  let book = askedBooks.get(z); if (!book) askedBooks.set(z, book = new Map());
+  const now = (b?.jobs ?? []).flatMap((j) => j.kind === "gather" && j.target ? [j.target] : []);
+  if (now.length) book.set(key, now);
+  return book.get(key) ?? [];
+}
+let askedLast: ReadonlySet<string> = new Set(); // ...and what was asked for on the one it takes the place of
 let building: Job[] = []; // the board being written, so its own makers can see it
 function allPosted(z: ZoneDO): Job[] {
   const out = [...building];
@@ -674,14 +684,14 @@ const MAKERS: Record<JobKind, Maker> = {
   },
   gather(z, w, region) {
     const world = z.world!;
-    const town_ = w.id === "the-reeve" ? town.asks(z).filter((a) => world.itemTemplates.has(a.item) && !building.some((j) => j.target === a.item)) : null;
+    const town_ = w.id === "the-reeve" ? another(town.asks(z).filter((a) => world.itemTemplates.has(a.item) && !building.some((j) => j.target === a.item))) : null;
     if (town_) { // the town's own wants, and nothing when it has none
       if (!town_.length) return null;
       const a = pick(town_);
       return { id: newId(z), by: w.id, kind: "gather", region, target: a.item, n: a.n, say: a.say, goods: a.pays, pay: w.pays.gather, diff: walkDiff(a.diff), why: a.why };
     }
     if (w.asks) { // they want what they want, wherever it comes from; never the same thing twice at once
-      const open = w.asks.filter((a) => world.itemTemplates.has(a.item) && !iceHas(z, a.item) && !building.some((j) => j.target === a.item));
+      const open = another(w.asks.filter((a) => world.itemTemplates.has(a.item) && !iceHas(z, a.item) && !building.some((j) => j.target === a.item)));
       if (!open.length) return null;
       const a = pick(open);
       return { id: newId(z), by: w.id, kind: "gather", region, target: a.item, n: a.n, say: a.say, goods: a.pays, pay: w.pays.gather, diff: walkDiff(a.diff) };
@@ -762,9 +772,10 @@ const MAKERS: Record<JobKind, Maker> = {
 export function postBoard(z: ZoneDO, key: string, now: number): Job[] {
   gateMaps = new Map();
   memo = new Map();
-  try { return writeBoard(z, key, now); } finally { gateMaps = null; memo = null; building = []; }
+  try { return writeBoard(z, key, now); } finally { gateMaps = null; memo = null; building = []; askedLast = new Set(); }
 }
 function writeBoard(z: ZoneDO, key: string, now: number): Job[] {
+  askedLast = new Set(asked(z, key));
   z.jobBoards.delete(key); // the old one comes down first: its beasts are free again
   const home = key !== FORT && JOB_REGION_WORD[key] ? key : null;
   const wants = JOB_WANTS.filter((w) => key.startsWith(AT) ? AT + w.id === key : !w.town);
@@ -876,7 +887,7 @@ export function tickJobs(z: ZoneDO, now: number): void {
   if (!z.world) return;
   // A board whose time is up comes down, so its beasts are free again; its gates
   // are written a new one the next time anyone looks.
-  for (const [key, b] of z.jobBoards) if (now >= b.next) { z.jobBoards.delete(key); z.markSimDirty(); }
+  for (const [key, b] of z.jobBoards) if (now >= b.next) { asked(z, key, b); z.jobBoards.delete(key); z.markSimDirty(); }
   // Bundles and parcels lying for notes that hold no work any more go.
   if (now - (cargoSwept.get(z) ?? 0) >= CARGO_SWEEP_MS) { cargoSwept.set(z, now); clearCargo(z); }
   // A job held too long lapses: the note is only paper now, and he will burn it.

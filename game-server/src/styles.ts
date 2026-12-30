@@ -548,7 +548,7 @@ export function dazed(z: ZoneDO, c: Creature, tmpl: MobTemplate, now: number): v
   c.stunned = false;
   c.dazedUntil = now + DAZE_SHOWN_MS;
   const s = watching(z, c);
-  if (s) z.send(s, `${cap(tmpl.name)} sways from side to side, too dazed to strike back.`);
+  if (s) z.send(s, `${cap(tmpl.name)} is too dazed to strike back.`);
 }
 export function shakesOff(z: ZoneDO, c: Creature, tmpl: MobTemplate, now: number): void {
   if (now < c.dazedUntil!) return;

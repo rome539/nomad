@@ -11795,7 +11795,7 @@ export const JOB_WANTS: JobWants[] = [
     ] },
   { id: "the-carter", name: "the carter", regions: ["north"], town: { he: "he", him: "him", his: "his" }, bands: [[1, 3]], kinds: { gather: 2, witness: 1 }, pays: { ...TOWN_GOODS, witness: "kit" }, board: 1,
     asks: [
-      { item: "hempen-cord", n: 1, say: "a length of hempen cord", diff: 2, pays: [["strongbox-key", 1], ["dried-meat", 1]] },
+      { item: "hempen-cord", n: 1, say: "a length of hempen cord", diff: 2, pays: [["iron", 2], ["dried-meat", 2]] },
       { item: "split-wood", n: 3, say: "three bundles of split wood", diff: 1, pays: [["torch", 3], ["hardtack", 2]] },
       { item: "leather-offcuts", n: 3, say: "three handfuls of leather offcuts", diff: 1, pays: [["dried-meat", 3]] },
     ] },
@@ -11803,7 +11803,10 @@ export const JOB_WANTS: JobWants[] = [
     asks: [
       { item: "lake-char", n: 2, say: "two lake char", diff: 2, pays: [["salt-fish", 4]] },
       { item: "split-wood", n: 2, say: "two bundles of split wood", diff: 1, pays: [["torch", 2], ["hardtack", 2]] },
-      { item: "hempen-cord", n: 1, say: "a length of hempen cord", diff: 2, pays: [["strongbox-key", 1], ["salt-fish", 1]] },
+      { item: "hempen-cord", n: 1, say: "a length of hempen cord", diff: 2, pays: [["iron", 2], ["salt-fish", 2]] },
+      { item: "bog-moss", n: 2, say: "two plugs of bog-moss, for her seams", diff: 2, pays: [["iron", 1], ["salt-fish", 2]] },
+      { item: "scrap-iron", n: 4, say: "four handfuls of scrap iron, for boat nails", diff: 2, pays: [["torch", 3], ["salt-fish", 2]] },
+      { item: "leather-offcuts", n: 2, say: "two handfuls of leather offcuts, to go round her oars", diff: 1, pays: [["torch", 2], ["salt-fish", 1]] },
     ] },
   { id: "the-islander", name: "the islander", regions: ["north"], town: { he: "he", him: "him", his: "his" }, bands: [[1, 3]], kinds: { gather: 1 }, pays: TOWN_GOODS, board: 1,
     asks: [

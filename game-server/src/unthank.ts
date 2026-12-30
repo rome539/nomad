@@ -40,6 +40,7 @@ import * as stonework from "./stonework";
 import * as steading from "./steading";
 import * as town_ from "./town";
 import * as acts from "./town-acts";
+import * as stirs from "./stirs";
 import * as catHunt from "./cat-hunt";
 import * as cutter from "./letter-cutter";
 import { FARM_ROOMS, HOUSES } from "./works-life";
@@ -599,23 +600,23 @@ export function tick(z: ZoneDO, now: number): void {
   talk(z, now);
   bark(z, now);
   acts.tick(z, now, THEIRS, (room) => atIt(z, room, now), (room) => overheard(z, room, now));
-  redraw(z, now);
+  redraw(z, now, stir(z, now));
 }
 /** What each of them is drawn at in a room, before anything of the moment. */
 const framesIn = (z: ZoneDO, room: string, now: number, pets = new PetChoices(z, now)): [string, string][] => [
   ...peopleIn(z, room, now).map((p): [string, string] => { const { frame } = personDoing(z, p, room, now); return [p.id, frame + (frame === "idle" && smokes.smoking(z, p.id, now) ? "~smoke" : "")]; }),
   ...dogsIn(z, room, now, pets).map((d): [string, string] => [d.id, dogDoing(z, d, room, now, pets).frame]),
-  ...catsIn(z, room, now, pets).map((c): [string, string] => [c.id, catDoing(z, c, room, now, pets)])];
+  ...catsIn(z, room, now, pets).map((c): [string, string] => { const f = catDoing(z, c, room, now, pets); return [c.id, catUp(z, c, f, room, now) ? "wait" : f]; })];
 const lastFrames = new WeakMap<ZoneDO, Map<string, Map<string, string>>>();
 /** One who takes up something else without going anywhere is drawn at it then and there (2026-12-28). Comings and goings send their own picture. */
-function redraw(z: ZoneDO, now: number): void {
+function redraw(z: ZoneDO, now: number, moved: ReadonlySet<string>): void {
   const pets = new PetChoices(z, now);
   const was = lastFrames.get(z), is = new Map<string, Map<string, string>>();
   for (const s of z.sessions.values()) {
     if (is.has(s.roomId) || !THEIRS.has(s.roomId) || z.outOfWorld(s)) continue;
     const frames = new Map(framesIn(z, s.roomId, now, pets)), before = was?.get(s.roomId);
     is.set(s.roomId, frames);
-    if (before && [...frames].some(([id, f]) => (before.get(id) ?? f) !== f)) z.refreshRoomCtx(s.roomId);
+    if (moved.has(s.roomId) || (before && [...frames].some(([id, f]) => (before.get(id) ?? f) !== f))) z.refreshRoomCtx(s.roomId);
   }
   lastFrames.set(z, is);
 }
@@ -943,6 +944,7 @@ export function look(z: ZoneDO, s: Session, who: Person | Dog | Cat, now = Date.
   if ("pat" in who) {
     const pets = new PetChoices(z, now);
     const frame = catDoing(z, who, s.roomId, now, pets);
+    if (catUp(z, who, frame, s.roomId, now)) return `${who.look} ${who.id === "the-ginger-cat" ? "He" : "She"} is sitting up, having a look about.`;
     return `${who.look} ${(frame !== "arch" && catHunt.doing(z, who, s.roomId)?.look) || (frame === "wait" && catWaits(z, who, s.roomId, now, pets)?.look) || who.at[frame]}`;
   }
   if (!("at" in who)) return who.look;
@@ -953,6 +955,33 @@ export function look(z: ZoneDO, s: Session, who: Person | Dog | Cat, now = Date.
 /** What a person is at, in words and in the picture. The work of a place is only for whoever
  *  is there to do it: one on the way through is seen to be on the way through. */
 function personDoing(z: ZoneDO, p: Person, room: string, now: number): { frame: string; words: string } {
+  const as = personAt(z, p, room, now);
+  return as.frame === "idle" || as.frame === "walk" || !stirs.off(z, p.id, room, now) ? as : { frame: "idle", words: SITS.has(as.frame) ? "standing for a moment, easing a leg" : "stopped for a moment, looking about" };
+}
+/** Drawn sitting: up again less often than one on their feet leaves off. */
+const SITS = new Set(["write", "sit-with-a-mug", "feel-a-wrist", "sit-hat-down", "tell-him-wrong", "turn-the-harmonica", "draw-in-the-ale", "sit-at-the-table", "work-the-loom", "sit-shoes-off", "splice-a-rope", "scrape-an-oar", "sit-with-room", "sit-at-supper", "scrape-her-arms", "punch-the-strap", "lay-out-the-road", "darn-the-strap"]);
+/** ...and one lying down gets up on its elbows, or sits. */
+const DOG_UP: Partial<Record<DogFrame, { frame: DogFrame; words: string }>> = { "lie-and-watch": { frame: "sit", words: "sitting up, having a look round" }, rest: { frame: "lie-and-watch", words: "lying with its head up, only half awake" } };
+const CAT_UP: ReadonlySet<CatFrame> = new Set<CatFrame>(["lie-in-the-sun", "keep-dry"]);
+const catUp = (z: ZoneDO, c: Cat, f: CatFrame, room: string, now: number): boolean => CAT_UP.has(f) && stirs.off(z, c.id, room, now);
+/** Whoever somebody can see breaks off now and then from what they are at (stirs.ts). The rooms where one just has, to be drawn again. */
+function stir(z: ZoneDO, now: number, pets = new PetChoices(z, now)): Set<string> {
+  const t = town(z), rooms = new Set<string>(), out = new Set<string>();
+  for (const s of z.sessions.values()) if (THEIRS.has(s.roomId) && !z.outOfWorld(s)) rooms.add(s.roomId);
+  for (const room of rooms) {
+    const beat = (id: string, how: stirs.How, still: boolean): boolean => stirs.beat(z, id, room, how, still || now < (t.acts.get(id)?.until ?? 0), now);
+    let moved = false;
+    for (const p of peopleIn(z, room, now)) {
+      const { frame } = personAt(z, p, room, now), still = frame === "walk" || now < (t.stops.get(p.id)?.until ?? 0) || !!lateHome.spot(z, p.id) || smokes.smoking(z, p.id, now);
+      moved = beat(p.id, frame === "idle" || frame === "walk" ? "stands" : SITS.has(frame) ? "sits" : "works", still) || moved;
+    }
+    for (const d of dogsIn(z, room, now, pets)) { const { frame } = dogAt(z, d, room, now, pets); moved = beat(d.id, frame === "rest" ? "sleeps" : frame === "lie-and-watch" ? "sits" : "stands", frame === "walk" || !!t.alert) || moved; }
+    for (const c of catsIn(z, room, now, pets)) { const f = catDoing(z, c, room, now, pets); moved = beat(c.id, CAT_UP.has(f) ? "sleeps" : "stands", f === "walk" || f === "arch" || f === "hunt") || moved; }
+    if (moved) out.add(room);
+  }
+  return out;
+}
+function personAt(z: ZoneDO, p: Person, room: string, now: number): { frame: string; words: string } {
   const stop = town(z).stops.get(p.id);
   if (stop && now < stop.until) return { frame: "idle", words: `standing talking to ${nameOf(stop.with)}` };
   const at = spotOf(z, p, now);
@@ -988,10 +1017,15 @@ function catWaits(z: ZoneDO, c: Cat, room: string, now: number, pets: PetChoices
 const catWords = (c: Cat, f: CatFrame): string => f === "arch" && c.arch ? c.arch : CAT_DOING[f];
 const catIs = (z: ZoneDO, c: Cat, room: string, now: number, pets: PetChoices): string => {
   const f = catDoing(z, c, room, now, pets);
+  if (catUp(z, c, f, room, now)) return "sitting up, having a look about";
   return (f !== "arch" && catHunt.doing(z, c, room)?.words) || (f === "wait" && catWaits(z, c, room, now, pets)?.words) || catWords(c, f);
 };
 /** What a dog is at, the same two ways. */
 function dogDoing(z: ZoneDO, d: Dog, room: string, now: number, pets: PetChoices): { frame: DogFrame; words: string; look?: string } {
+  const as = dogAt(z, d, room, now, pets), up = DOG_UP[as.frame];
+  return up && stirs.off(z, d.id, room, now) ? { ...up, look: `It is ${up.words}.` } : as;
+}
+function dogAt(z: ZoneDO, d: Dog, room: string, now: number, pets: PetChoices): { frame: DogFrame; words: string; look?: string } {
   const alert = town(z).alert;
   if (alert && now < alert.until) {
     const near = alert.way === room;
@@ -1023,9 +1057,9 @@ function atIt(z: ZoneDO, room: string, now: number): acts.Doer[] {
     if (lines && now >= (t.acts.get(who.id)?.until ?? 0)) out.push({ id: who.id, name: who.name, frame, lines: lines.map((l) => l.replace("{A}", cap(who.name))) });
   };
   const here = peopleIn(z, room, now);
-  for (const p of here) { const { frame } = personDoing(z, p, room, now); if (frame !== "walk") add(p, frame, frame === "idle" && !(p.doing[room] && !spotOf(z, p, now)?.words) ? (here.length > 1 ? acts.COMPANY : undefined) : acts.ACTS[p.id]?.[room]); }
-  for (const d of dogsIn(z, room, now, pets)) if (!petFriends.dogGoes(z, d.id)) { const { frame } = dogDoing(z, d, room, now, pets); add(d, frame, acts.BEAST_ACTS[`${room}:${frame}`] ?? acts.BEAST_ACTS[frame]); }
-  for (const c of catsIn(z, room, now, pets)) { const frame = catDoing(z, c, room, now, pets); add(c, frame, (frame !== "arch" && catHunt.doing(z, c, room)?.lines) || (acts.BEAST_ACTS[`${c.id}:${frame}`] ?? acts.BEAST_ACTS[frame])); }
+  for (const p of here) { const { frame } = personAt(z, p, room, now); if (frame !== "walk" && (frame === "idle" || !stirs.off(z, p.id, room, now))) add(p, frame, frame === "idle" && !(p.doing[room] && !spotOf(z, p, now)?.words) ? (here.length > 1 ? acts.COMPANY : undefined) : acts.ACTS[p.id]?.[room]); }
+  for (const d of dogsIn(z, room, now, pets)) if (!petFriends.dogGoes(z, d.id)) { if (stirs.off(z, d.id, room, now)) continue; const { frame } = dogDoing(z, d, room, now, pets); add(d, frame, acts.BEAST_ACTS[`${room}:${frame}`] ?? acts.BEAST_ACTS[frame]); }
+  for (const c of catsIn(z, room, now, pets)) { const frame = catDoing(z, c, room, now, pets); if (catUp(z, c, frame, room, now)) continue; add(c, frame, (frame !== "arch" && catHunt.doing(z, c, room)?.lines) || (acts.BEAST_ACTS[`${c.id}:${frame}`] ?? acts.BEAST_ACTS[frame])); }
   return out;
 }
 /** ...and what an ear against the way in makes of them (`listen`). */
@@ -1045,7 +1079,7 @@ export function drawn(z: ZoneDO, s: Session, now = Date.now()): { id: string; st
   const state = (id: string, frame: string): { id: string; state: string } => {
     // what the whole room is watching comes before what is for you alone
     const act = [acts.get(id), acts.get(id + "|" + s.pubkey)].find((a) => a && now < a.until);
-    return { id, state: `as:${frame}${act ? `|${act.frame}:${act.at}:${((act.until - now) / 1000).toFixed(1)}` : ""}` };
+    return { id, state: `as:${frame}${act ? `|${act.frame}:${act.at}:${((act.until - now) / 1000).toFixed(1)}` : stirs.steps(z, id, room, now)}` };
   };
   return frames.map(([id, frame]) => state(id, frame));
 }

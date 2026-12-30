@@ -2920,6 +2920,7 @@ var FX_META = {
 };
 function renderFx(list) {
   fxEl.textContent = "";
+  seeDouble(Array.isArray(list) && list.indexOf("stunned") >= 0);
   if (!Array.isArray(list)) return;
   for (var i = 0; i < list.length; i++) {
     var m = FX_META[list[i]];
@@ -4408,11 +4409,22 @@ var ACTION_SOUNDS = {
   // cats sounds like at what it is drawn doing. Small sounds, all of them, made by one body.
   quill: function (t, o) { for (var i = 0; i < 5; i++) VOX.hiss(t + i * .16 + Math.random() * .05, { type: "bandpass", f: 2600 + Math.random() * 700, sw: 2100, q: 1.6, d: .07 + Math.random() * .06, g: .13, a: .012 }, o); },
   tap: function (t, o) { for (var i = 0; i < 3; i++) VOX.clicks(t + i * .24, { f: 720, k: 1, q: 1.6, d: .04, g: .1 }, o); },
+  // THE LETTER-CUTTER'S OWN (letter-cutter.ts): a breath drawn in, two notes hummed, a chisel
+  // touched to stone and ringing, air over the neck of a jar, and one tap heard backwards.
+  herbreath: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 900, sw: 2600, q: 1.6, d: 1.3, g: .55, a: 1.05 }, o); },
+  herhum: function (t, o) { VOX.voc(t, { w: "triangle", f: [[0, 330], [.7, 327], [.95, 277], [2.1, 274]], d: 2.2, a: .25, vib: [4.6, 3.5], fm: [[420, 2], [950, 2.5]], n: .05, g: .3 }, o); },
+  herchisel: function (t, o) { VOX.hiss(t, { type: "highpass", f: 5200, d: .035, g: .28, a: .001 }, o); VOX.clicks(t, { f: 3800, k: 1, q: 2.5, d: .025, g: .04 }, o); [[2750, .9, .095], [4430, .6, .065], [6870, .3, .04]].forEach(function (n) { VOX.blip(t, n[0], n[0] * .999, n[1], n[2], o); }); },
+  herjar: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 640, sw: 450, q: 12, d: 2, g: 2.6, a: .5 }, o); },
+  herback: function (t, o) {
+    var g = actx.createGain(); g.connect(o);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.1, t + 1); g.gain.linearRampToValueAtTime(.0001, t + 1.03);
+    [620, 1012, 1670].forEach(function (f, i) { var s = actx.createOscillator(), e = actx.createGain(); s.frequency.value = f; e.gain.value = 1 / (i + 1); s.connect(e); e.connect(g); s.start(t); s.stop(t + 1.05); });
+  },
   mug: function (t, o) { VOX.clicks(t, { f: 460, k: 1, q: 1.4, d: .06, g: .16 }, o); VOX.blip(t, 150, 100, .07, .14, o); VOX.hiss(t + .1, { type: "bandpass", f: 900, d: .1, g: .05, a: .02 }, o); },
   scrape: function (t, o) { for (var i = 0; i < 2; i++) VOX.hiss(t + i * .85, { type: "bandpass", f: 1250, sw: 820, q: 1.3, d: .6, g: .24, a: .12 }, o); },
   jingle: function (t, o) { for (var i = 0; i < 4; i++) VOX.keyContact(t + i * .09 + Math.random() * .04, .35, o); },
   snip: function (t, o) { for (var i = 0; i < 3; i++) { VOX.hiss(t + i * .42, { type: "bandpass", f: 2300, sw: 3100, q: 1.4, d: .08, g: .12, a: .02 }, o); VOX.clicks(t + i * .42 + .08, { f: 2100, k: 1, q: 1.5, d: .025, g: .08 }, o); } },
-  mutter: function (t, o) { for (var i = 0; i < 5; i++) VOX.voc(t + i * .19 + Math.random() * .04, { w: "triangle", f: [[0, 125 + Math.random() * 30], [.12, 108]], d: .15, fm: [[430 + Math.random() * 280, 1.6], [1250, 1.3]], n: .3, g: .2, a: .03 }, o); },
+  mutter: function (t, o) { for (var i = 0; i < 5; i++) VOX.voc(t + i * .19 + Math.random() * .04, { w: "triangle", f: [[0, 125 + Math.random() * 30], [.12, 108]], d: .15, fm: [[430 + Math.random() * 280, 1.6], [1250, 1.3]], n: .3, g: .64, a: .03 }, o); },
   cloth: function (t, o) { for (var i = 0; i < 2; i++) VOX.hiss(t + i * .5, { type: "bandpass", f: 750, sw: 1150, q: .7, d: .36, g: .18, a: .12 }, o); },
   pot: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 520, sw: 680, q: 1.1, d: .8, g: .14, a: .2 }, o); VOX.clicks(t + .95, { f: 880, k: 2, gap: .16, q: 2.2, d: .06, g: .1 }, o); VOX.bubbles(t + .2, 4, .9, o); },
   snore: function (t, o) { VOX.voc(t, { f: [[0, 62], [.9, 74]], d: .95, r: [24, .8], fm: [[380, 1.4], [820, 1.3]], n: .8, g: .26, a: .3 }, o); VOX.hiss(t + 1.2, { type: "bandpass", f: 620, sw: 380, d: .9, g: .12, a: .2 }, o); },
@@ -4426,7 +4438,7 @@ var ACTION_SOUNDS = {
   leaves: function (t, o) { for (var i = 0; i < 3; i++) VOX.hiss(t + i * .33 + Math.random() * .1, { type: "bandpass", f: 2300, sw: 1700, q: .6, d: .2, g: .1, a: .05 }, o); },
   whet: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 2700, sw: 2300, q: 3, d: 1.5, g: .2, a: .15 }, o); VOX.hiss(t, { type: "bandpass", f: 420, q: 1, d: 1.7, g: .16, a: .2 }, o); for (var i = 0; i < 3; i++) VOX.clicks(t + .2 + i * .55, { f: 340, k: 1, q: 1.2, d: .05, g: .14 }, o); },
   anvil: function (t, o) { for (var i = 0; i < 3; i++) { var at = t + i * .68, g = i === 2 ? .14 : .26; VOX.ring(at, g, o); [1180, 2210, 3340].forEach(function (f, j) { VOX.blip(at, f, f * .996, .5 - j * .13, g * .34 / (j + 1), o); }); } },
-  sigh: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 850, sw: 480, d: .7, g: .13, a: .2 }, o); },
+  sigh: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 850, sw: 480, d: .7, g: .36, a: .2 }, o); },
   glass: function (t, o) { VOX.voc(t, { w: "triangle", f: [[0, 1150], [.22, 1420]], d: .24, fm: [[1600, 3]], n: .2, g: .1, a: .05 }, o); VOX.blip(t + .42, 2300, 2280, .16, .07, o); },
   pant: function (t, o) { for (var i = 0; i < 6; i++) VOX.hiss(t + i * .2, { type: "bandpass", f: i % 2 ? 1000 : 1350, d: .13, g: .15, a: .04 }, o); },
   snuffle: function (t, o) { VOX.hiss(t, { type: "bandpass", f: 700, d: .5, g: .14, a: .18 }, o); VOX.hiss(t + .8, { type: "bandpass", f: 520, sw: 380, d: .6, g: .12, a: .15 }, o); VOX.clicks(t + 1.3, { f: 900, k: 4, gap: .1, q: 1, d: .03, g: .04 }, o); },
@@ -15961,21 +15973,69 @@ function skyCopy(node) {
   }
   return node;
 }
+function copyLayer(el, pseudo) {
+  var node = document.createElement("div"), css = getComputedStyle(el, pseudo || null);
+  for (var i = 0; i < css.length; i++) node.style.setProperty(css[i], css.getPropertyValue(css[i]));
+  node.style.transition = "none"; node.style.animation = "none";
+  node.style.pointerEvents = "none";
+  return node;
+}
+// STUNNED, YOU SEE DOUBLE (2026-12-30): for as long as the server says "stunned", a faint second
+// one of every creature drifts out of the first, across it and back, in step with it. The
+// creatures only: the room itself holds still.
+function seeDouble(on, now) {
+  if (seeDouble.up && (!on || now)) {
+    var gone = seeDouble.up; seeDouble.up = null;
+    gone.live = false;
+    if (now || !gone.el.animate) gone.el.remove();
+    else { var fade = gone.el.animate([{ opacity: gone.el.style.opacity }, { opacity: 0 }], { duration: 450, easing: "ease-out" }); fade.onfinish = fade.oncancel = function () { gone.el.remove(); }; }
+  }
+  if (!on || seeDouble.up || viewMode !== "image" || stillness || !scenePainted || typeof mobsEl === "undefined" || !mobsEl) return;
+  var el = document.createElement("div"), pairs = [], was = "", next = 0;
+  el.id = "seeing-double"; el.setAttribute("aria-hidden", "true");
+  el.style.cssText = "position:fixed;left:0;right:0;top:0;bottom:var(--botth);z-index:0;overflow:hidden;pointer-events:none;opacity:0;filter:blur(1.6px);will-change:transform,opacity;-webkit-mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent)";
+  mobsEl.parentNode.insertBefore(el, mobsEl.nextSibling);
+  // Whoever is up, and not what lies on the floor. Made again when that changes: one more in, one down, a new light on them.
+  function twins() {
+    var up = Array.prototype.filter.call(mobsEl.children, function (m) { return m.className === "mob"; });
+    var is = mobsEl.className + mobsEl.style.transform + innerWidth + up.map(function (m) { return "|" + m.dataset.id + m.style.left + (m.dataset.eye || ""); }).join("");
+    if (is === was && pairs.every(function (p) { return p[0].isConnected; })) return;
+    was = is; pairs = []; el.textContent = "";
+    var row = copyLayer(mobsEl);
+    up.forEach(function (m) {
+      var twin = copyLayer(m), eye = m.dataset.eye ? copyLayer(m, "::after") : null;
+      if (eye) twin.appendChild(eye);
+      pairs.push([m, twin, eye]); row.appendChild(twin);
+    });
+    el.appendChild(row);
+  }
+  var me = seeDouble.up = { el: el, live: true }, t0 = performance.now();
+  (function drift(at) {
+    if (!me.live) return;
+    var t = Math.max(0, at - t0) / 1000, out = Math.sin(t * 2.1 + .5);
+    el.style.opacity = (Math.min(1, t * 5) * (.24 + .2 * Math.abs(out))).toFixed(3);
+    el.style.transform = "translate(" + (out * 2.6).toFixed(2) + "%," + (Math.sin(t * 1.3) * .7).toFixed(2) + "%) scale(1.02)";
+    if (at >= next) { // no oftener than the creatures themselves move (stepAnims)
+      next = at + 50; twins();
+      pairs.forEach(function (p) {
+        var m = p[0].style, w = p[1].style;
+        w.transform = m.transform; w.backgroundPositionX = m.backgroundPositionX; w.opacity = m.opacity || "1";
+        if (p[2]) { p[2].style.webkitMaskPosition = p[2].style.maskPosition = m.getPropertyValue("--bpx") + " 50%"; p[2].style.display = p[0].dataset.death === "1" ? "none" : "block"; }
+      });
+    }
+    requestAnimationFrame(drift);
+  })(t0);
+}
 function fadeScene() {
   if (typeof document.createElement !== "function" || !scenePainted) return null;
   var old = document.getElementById("scene-fade");
   if (old) old.remove();
+  seeDouble(false, true); // the copies are of the room that was
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
   var cover = document.createElement("div");
   cover.id = "scene-fade"; cover.setAttribute("aria-hidden", "true");
   cover.style.cssText = "position:fixed;left:0;right:0;top:0;bottom:var(--botth);z-index:0;background:var(--bg);overflow:hidden;pointer-events:none";
-  function copy(el, pseudo) {
-    var node = document.createElement("div"), css = getComputedStyle(el, pseudo || null);
-    for (var i = 0; i < css.length; i++) node.style.setProperty(css[i], css.getPropertyValue(css[i]));
-    node.style.transition = "none"; node.style.animation = "none";
-    node.style.pointerEvents = "none";
-    return node;
-  }
+  var copy = copyLayer;
   if (skyEl) cover.appendChild(skyCopy(copy(skyEl)));
   var ground = copy(sceneEl); ground.appendChild(copy(sceneEl, "::after"));
   cover.appendChild(ground);
@@ -17420,7 +17480,8 @@ function fxMobs(box) {
     if (!tx) continue;
     var r = el.getBoundingClientRect();
     var fr = Math.round((parseFloat(el.style.backgroundPositionX) || 0) / 100 * (spec.n - 1));
-    out.push({ tx: tx, rect: [(r.left - box.left) / box.width, (r.top - box.top) / box.height, r.width / box.width, r.height / box.height], fr: [fr, spec.n] });
+    var turned = el.style.transform.indexOf("scaleX(-1)") >= 0; // facing the other way: read from its far side back
+    out.push({ tx: tx, rect: [((turned ? r.right : r.left) - box.left) / box.width, (r.top - box.top) / box.height, (turned ? -1 : 1) * r.width / box.width, r.height / box.height], fr: [fr, spec.n] });
   }
   fxMobPrune();
   return out;
@@ -19475,7 +19536,7 @@ function mobActs(f) {
   return acts;
 }
 function poseAt(a, now) {
-  var lean = 0; // how far over it is, this frame: only a dazed one is
+  var lean = 0; // how far over it is, this frame: only one that has overreached or is stunned is
   // typeof-guarded: the strip audit lifts poseAt without the size table.
   var lift = (a.id === "the-drake" || a.id === "the-pale-drake"
     || typeof MOB_SPRITE === "undefined" || !MOB_SPRITE[a.id]) ? LIFT
@@ -19509,10 +19570,12 @@ function poseAt(a, now) {
   // "as:write|talk:<when>:<seconds>". Never wanders on its own and never picks a frame.
   if (a.state && a.state.indexOf("as:") === 0) {
     var fs = a.state.slice(3).split("|"), fn = fs[0].split("~")[0], fg = fs[1] ? fs[1].split(":") : null, fx = 0, fa = 0;
+    // a few steps out and back from what they are at (stirs.ts), and home on the last of them
+    var fw = fg && fg[0] === "stroll" && t < Number(fg[2]) ? 3.7 - Number(fg[2]) + t : -1;
     if (fg && t < Number(fg[2]) && f[fg[0]] !== undefined) fn = fg[0];
     // on the way somewhere: a few steps out and back, a stand, and again
-    if (fn === "walk") {
-      var ft = t % 7.4;
+    if (fn === "walk" || fw >= 0) {
+      var ft = fw >= 0 ? fw : t % 7.4;
       fn = "idle";
       if (ft < 2 * Math.PI / 1.7) {
         fn = Math.floor(ft * GAIT_HZ) % 2 ? "move-a" : "move-b";
@@ -20183,9 +20246,11 @@ function stepAnims() {
       : a.state === "lurk" && a.phase !== "attack" && a.phase !== "death" ? String(LURK_FADE) : "";
     a.air = p.air; // how high it is drawn: one killed up there falls from it
     if (a.el.dataset) a.el.dataset.death = p.k === a.spec.f.death ? "1" : "";
+    // STUNNED, IT HAS LOST TRACK OF YOU (2026-12-30): turned to face the wrong way till it shakes it off
+    var lost = a.state === "daze" && a.phase !== "attack" && a.phase !== "death";
     a.el.style.transform = "translate(" + (p.x * 100).toFixed(1) + "%,"
       + (-(p.air + (a.lift || 0) + (seat ? seat.up : 0) - drop) * 100).toFixed(1) + "%)"
-      + " rotate(" + ((a.rot || 0) * 57.3).toFixed(2) + "deg) scale(" + (p.s * (seat ? seat.s : 1)).toFixed(3) + ")";
+      + " rotate(" + ((a.rot || 0) * 57.3).toFixed(2) + "deg) scale(" + (p.s * (seat ? seat.s : 1)).toFixed(3) + ")" + (lost ? " scaleX(-1)" : "");
   }
   if (typeof drawSmokes === "function") drawSmokes(now);
   if (mobHold && now >= mobHold) releaseMobs();
@@ -20194,16 +20259,75 @@ function stepAnims() {
 // "as:idle~smoke". Drawn over the figure and not in it, because the hour darkens the figure
 // and must not darken a lit end. Where the mouth is, across and down the frame, by frame.
 var SMOKE_AT = {
-  "the-old-drover": { idle: [.661, .164], talk: [.446, .180] },
-  "the-carter": { idle: [.583, .127], talk: [.519, .126] },
-  "the-skinner": { idle: [.663, .128], talk: [.566, .110] },
-  "the-smith": { idle: [.565, .142], talk: [.562, .216] }
+  "the-old-drover": { idle: [.659, .170], talk: [.446, .180] },
+  "the-carter": { idle: [.592, .122], talk: [.541, .121] },
+  "the-skinner": { idle: [.672, .117], talk: [.566, .110] },
+  "the-smith": { idle: [.561, .138], talk: [.566, .222] }
 };
-var smokeCanvas = null, smokeCtx = null, smokePuffs = [], smokeLast = 0;
-function smokePuff(x, y, u, dx, max, a) { smokePuffs.push({ x: x, y: y, u: u, vx: dx, life: 0, max: max, a: a, ph: Math.random() * 6.28 }); }
+var smokeCanvas = null, smokeCtx = null;
+// IN THE GAME'S OWN HAND: hard-edged blocks and a few flat tones, as the plates and the
+// flames in them are, and nothing blurred. What draw() puts down over the box is cut to
+// cells that size, and each cell to the nearest of the steps (how solid it may be).
+var smokeCells = null, smokeCellCtx = null;
+function inCells(c, x0, y0, w, h, cell, steps, draw) {
+  if (!smokeCells) { smokeCells = document.createElement("canvas"); smokeCellCtx = smokeCells.getContext("2d", { willReadFrequently: true }); }
+  var W = Math.ceil(w / cell), H = Math.ceil(h / cell), k = smokeCellCtx;
+  if (!(W > 0 && H > 0)) return;
+  if (smokeCells.width < W || smokeCells.height < H) { smokeCells.width = Math.max(W, smokeCells.width); smokeCells.height = Math.max(H, smokeCells.height); }
+  k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, W, H);
+  k.setTransform(1 / cell, 0, 0, 1 / cell, -x0 / cell, -y0 / cell);
+  draw(k);
+  var im = k.getImageData(0, 0, W, H), d = im.data;
+  for (var i = 3; i < d.length; i += 4) {
+    if (!d[i]) continue;
+    var a = d[i] / 255, on = 0;
+    for (var s = 0; s < steps.length; s++) if (a >= steps[s][0]) on = steps[s][1];
+    d[i] = Math.round(on * 255);
+  }
+  k.putImageData(im, 0, 0);
+  var smooth = c.imageSmoothingEnabled;
+  c.imageSmoothingEnabled = false; c.drawImage(smokeCells, 0, 0, W, H, x0, y0, W * cell, H * cell); c.imageSmoothingEnabled = smooth;
+}
+// The thread off the lit end: it goes up straight, and then it starts to turn over on itself.
+function smokeThread(c, x, y, u, t, rgb, a, side) {
+  var N = 46, px = x, py = y;
+  c.lineCap = "butt";
+  for (var i = 1; i <= N; i++) {
+    var f = i / N, w = Math.pow(f, 1.5);
+    var nx = x + (Math.sin(f * 8 - t * 2.1 + side) * 13 * w + Math.sin(f * 17 - t * 3.3 + side * 2.4) * 6 * w + Math.sin(t * .45) * 16 * f * f) * u, ny = y - f * 118 * u;
+    c.lineWidth = (1.5 + 8.4 * w * (.55 + .45 * Math.sin(f * 11 - t * 1.6 + side))) * u;
+    c.strokeStyle = "rgba(" + rgb + "," + (a * Math.pow(1 - f, 1.25) * Math.min(1, f * 9)).toFixed(3) + ")";
+    c.beginPath(); c.moveTo(px, py); c.lineTo(nx, ny); c.stroke();
+    px = nx; py = ny;
+  }
+}
+// A breath let go, e seconds since: strands of it, forward off his lips, slowing, and then up,
+// each part of a strand as old as when it left him.
+function smokeBreath(c, x, y, u, e, rgb) {
+  var OUT = 1.3, LASTS = 3.4;
+  if (e <= 0 || e >= OUT + LASTS) return;
+  c.lineCap = "butt";
+  for (var s = 0; s < 9; s++) {
+    var fan = (s - 4) / 4, px = 0, py = 0, on = false;
+    for (var i = 0; i <= 26; i++) {
+      var left = i / 26 * OUT, age = e - left;
+      if (age < 0 || age > LASTS) { on = false; continue; }
+      var go = 1 - Math.exp(-1.9 * age), curl = Math.min(1, age * .8);
+      var nx = x + (go * (64 + 10 * Math.sin(s * 2.7) - 9 * left) + Math.sin(left * 2.4 + s * 1.3 + age * 1.3) * 9 * curl) * u;
+      var ny = y + (go * (7 + fan * 15) - 15 * Math.pow(age, 1.5) + Math.cos(left * 2.9 + s * 1.7 + age * 1.1) * 8 * curl) * u;
+      if (on) {
+        var f = age / LASTS;
+        c.lineWidth = (2.6 + 15 * f * (.6 + .4 * Math.sin(s * 3.1 + left * 5))) * u;
+        c.strokeStyle = "rgba(" + rgb + "," + (.24 * Math.pow(1 - f, 2) * Math.min(1, left * 3.5) * Math.min(1, (OUT - left) * 3)).toFixed(3) + ")";
+        c.beginPath(); c.moveTo(px, py); c.lineTo(nx, ny); c.stroke();
+      }
+      px = nx; py = ny; on = true;
+    }
+  }
+}
 function noSmokes() {
   if (smokeCanvas && smokeCanvas.parentNode) smokeCanvas.parentNode.removeChild(smokeCanvas);
-  smokeCanvas = smokeCtx = null; smokePuffs = []; smokeLast = 0;
+  smokeCanvas = smokeCtx = smokeCells = smokeCellCtx = null;
 }
 function drawSmokes(now) {
   var on = anims.filter(function (a) { return SMOKE_AT[a.id] && a.state && a.state.indexOf("~smoke") > 0; });
@@ -20222,8 +20346,7 @@ function drawSmokes(now) {
     smokeCanvas.width = Math.round(W * dpr); smokeCanvas.height = Math.round(H * dpr);
     smokeCanvas.style.width = W + "px"; smokeCanvas.style.height = H + "px";
   }
-  var c = smokeCtx, dt = smokeLast ? Math.min(.2, (now - smokeLast) / 1000) : .06;
-  smokeLast = now;
+  var c = smokeCtx;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, W, H);
   var lit = 1; // how dark the hour has the figures, for the paper and the smoke
@@ -20234,32 +20357,38 @@ function drawSmokes(now) {
     lit = br ? Math.min(1, Number(br[1])) : 1;
     var k = poseAt(a, now).k, m = SMOKE_AT[a.id][k === a.spec.f.talk ? "talk" : "idle"];
     if (k !== a.spec.f.idle && k !== a.spec.f.talk) return;
-    var u = r.height / 400, x = r.left + m[0] * r.width, y = r.top + m[1] * r.height, tx = x + 12 * u, ty = y + 2.5 * u;
-    // he draws on it every so often, and lets it go after
-    var beat = (now / 1000 + i * 3.1 + a.id.length) % 9, pull = beat < 1.4 && !stillness ? Math.sin(beat / 1.4 * Math.PI) : 0;
-    c.lineCap = "butt";
-    c.lineWidth = 3.2 * u;
-    c.strokeStyle = "rgb(" + [226, 216, 194].map(function (v) { return Math.round(v * lit); }).join(",") + ")";
-    c.beginPath(); c.moveTo(x, y); c.lineTo(tx, ty); c.stroke();
-    var R = (5 + 9 * pull) * u, g = c.createRadialGradient(tx, ty, 0, tx, ty, R);
-    g.addColorStop(0, "rgba(255,120,40," + (.35 + .4 * pull) + ")"); g.addColorStop(1, "rgba(255,80,20,0)");
-    c.fillStyle = g; c.beginPath(); c.arc(tx, ty, R, 0, 6.283); c.fill();
-    c.fillStyle = pull > .3 ? "rgb(255,176,84)" : "rgb(232,84,34)";
-    c.beginPath(); c.arc(tx, ty, 1.9 * u, 0, 6.283); c.fill();
+    var u = r.height / 400, x = r.left + m[0] * r.width, y = r.top + m[1] * r.height;
+    // he draws on it every so often, holds it, and lets it go
+    var sec = now / 1000 + i * 3.1 + a.id.length, beat = sec % 9, pull = beat < 1.6 && !stillness ? Math.sin(beat / 1.6 * Math.PI) : 0;
+    var tilt = .24 - .12 * pull, L = 12.5 * u, tx = x + Math.cos(tilt) * L, ty = y + Math.sin(tilt) * L;
+    var flick = stillness ? .5 : .5 + .3 * Math.sin(sec * 7.3) + .2 * Math.sin(sec * 17.9), hot = Math.min(1, .3 + .15 * flick + .7 * pull);
+    function ink(R, G, B) { return "rgb(" + Math.round(R * lit) + "," + Math.round(G * lit) + "," + Math.round(B * lit) + ")"; }
+    // what the lit end throws back on his face when he draws on it
+    var glow = (5 + 13 * pull) * u;
+    c.globalCompositeOperation = "lighter";
+    inCells(c, tx - 20 * u, ty - 20 * u, 40 * u, 40 * u, 2 * u, [[.12, .1], [.4, .2], [.7, .34]], function (k) {
+      var g = k.createRadialGradient(tx, ty, 0, tx, ty, glow);
+      g.addColorStop(0, "rgba(255,96,28," + (.45 + .55 * pull).toFixed(3) + ")"); g.addColorStop(1, "rgba(255,96,28,0)");
+      k.fillStyle = g; k.beginPath(); k.arc(tx, ty, glow, 0, 6.283); k.fill();
+    });
+    c.globalCompositeOperation = "source-over";
+    // thin, and in their own colours, with the shadow of the lip across the near end. Not in
+    // cells: at this size it has to be as fine as the ink of the face it is in
+    c.save(); c.translate(x, y); c.rotate(tilt); c.lineCap = "butt";
+    c.lineWidth = 3.1 * u; c.strokeStyle = ink(30, 21, 16); c.beginPath(); c.moveTo(.8 * u, .15 * u); c.lineTo(L - .4 * u, .15 * u); c.stroke();
+    c.lineWidth = 1.9 * u; c.strokeStyle = ink(176, 151, 120); c.beginPath(); c.moveTo(0, 0); c.lineTo(L - 2.2 * u, 0); c.stroke();
+    c.lineWidth = .8 * u; c.strokeStyle = ink(112, 88, 66); c.beginPath(); c.moveTo(0, .65 * u); c.lineTo(L - 2.2 * u, .65 * u); c.stroke();
+    c.lineWidth = 1.9 * u; c.strokeStyle = ink(74, 54, 41); c.beginPath(); c.moveTo(0, 0); c.lineTo(1.7 * u, 0); c.stroke();
+    c.strokeStyle = "rgb(" + Math.round(150 + 105 * hot) + "," + Math.round(38 + 112 * hot) + "," + Math.round(16 + 44 * hot * hot) + ")"; c.beginPath(); c.moveTo(L - 2.2 * u, 0); c.lineTo(L - .5 * u, 0); c.stroke();
+    c.restore();
     if (stillness) return; // the cigarette, and no smoke moving off it
-    if (Math.random() < dt * 9) smokePuff(tx, ty, u, 0, 3.4, .30);
-    if (beat > 2 && beat < 2.7 && Math.random() < dt * 22) smokePuff(x + 3 * u, y + 2 * u, u * 1.5, 14 * u, 2.6, .26);
+    var sh = Math.round(84 + 132 * lit), rgb = sh + "," + sh + "," + (sh + 8);
+    inCells(c, x - 40 * u, y - 130 * u, 150 * u, 160 * u, 1.4 * u, [[.05, .1], [.13, .22], [.26, .38], [.42, .58]], function (k) {
+      smokeThread(k, tx, ty - 1.5 * u, u, sec, rgb, .8 * (1 - .4 * pull), 0);
+      smokeThread(k, tx, ty - 1.5 * u, u, sec, rgb, .55 * (1 - .4 * pull), 2.2);
+      smokeBreath(k, x + 4 * u, y + 2.5 * u, u, beat - 2.2, rgb);
+    });
   });
-  var shade = Math.round(70 + 150 * lit);
-  for (var j = smokePuffs.length - 1; j >= 0; j--) {
-    var p = smokePuffs[j]; p.life += dt;
-    if (p.life > p.max) { smokePuffs.splice(j, 1); continue; }
-    var f = p.life / p.max;
-    p.y -= (30 - 12 * f) * p.u * dt; p.x += (p.vx * (1 - f) + Math.sin(p.life * 2.2 + p.ph * .25) * 7 * p.u) * dt;
-    var s = (1.6 + 8 * f) * p.u, q = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, s), al = p.a * (1 - f) * Math.min(1, p.life * 4);
-    q.addColorStop(0, "rgba(" + shade + "," + shade + "," + (shade + 6) + "," + al.toFixed(3) + ")"); q.addColorStop(1, "rgba(" + shade + "," + shade + "," + shade + ",0)");
-    c.fillStyle = q; c.beginPath(); c.arc(p.x, p.y, s, 0, 6.283); c.fill();
-  }
 }
 // The room frame that drops a dead creature arrives immediately behind the
 // death itself, so paintMobs defers while a body is on the ground and the last

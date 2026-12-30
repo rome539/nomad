@@ -283,6 +283,11 @@
   // does. At full, whatever room and sky are on screen play what a player
   // standing there hears - the preview server runs the world's own sound
   // rules against the room table (/amb) every time either changes.
+  // ...and every creature standing there stunned, a blow at a time.
+  mk("button", btnCss, "stun them").onclick = function () { applyState(anims.map(function () { return "fight"; })); applyState(anims.map(function () { return "daze"; })); };
+  // YOU ARE STUNNED: the creatures as a stunned nomad sees them (seeDouble).
+  var stunB = mk("button", btnCss, "stunned: off"), stunOn = false;
+  stunB.onclick = function () { stunOn = !stunOn; renderFx(stunOn ? ["stunned"] : []); stunB.textContent = "stunned: " + (stunOn ? "on" : "off"); };
   var sndB = mk("button", btnCss, "sound: off");
   function sndLabel() { sndB.textContent = "sound: " + ["off", "half", "full"][soundLevel]; }
   // ...and the same answer says whether this place has a ROOF, which the game's

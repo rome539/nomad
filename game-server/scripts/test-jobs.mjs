@@ -891,6 +891,21 @@ try {
     wipe();
     console.log(`PASS: a dire wolf is a three and a boss a five; every dot can be earned several ways; ${spread} of ${boards} boards run easy to hard; ${(odds * 100).toFixed(0)}% off the shelf`);
   }
+  { // NOBODY IN THE TOWN ASKS FOR THE SAME THING TWICE RUNNING, IF THEY WANT ANYTHING ELSE (rome, 2026-12-29)
+    const had = new Map(z.jobBoards), board = (id) => jobs.boardOf(z, 'at:' + id, Date.now()), seen = new Set();
+    for (const id of ['the-boat-keeper', 'the-carter', 'the-smith', 'the-baker', 'the-lamplighter']) {
+      let last; z.jobBoards.delete('at:' + id);
+      for (let i = 0; i < 25; i++) {
+        const j = board(id).find((x) => x.kind === 'gather'), b = z.jobBoards.get('at:' + id);
+        if (j && last && id !== 'the-lamplighter') assert.notEqual(j.target, last, id);
+        if (j) { last = j.target; if (id === 'the-boat-keeper') { seen.add(j.target); assert.ok(!j.goods.some(([g]) => /key/.test(g)), 'and no key for it'); assert.match(jobs.jobLine(z, j), /^She wants (two|four|a) /); } }
+        if (id === 'the-lamplighter') assert.ok(j, 'one who only ever wants one thing still wants it');
+        b.next = 0; if (i % 2) { jobs.tickJobs(z, Date.now()); assert.ok(!z.jobBoards.has('at:' + id), 'its time is up: it comes down before anybody asks for the next'); }
+      }
+    }
+    assert.ok(seen.size >= 5, [...seen].join());
+    z.jobBoards.clear(); for (const [k, v] of had) z.jobBoards.set(k, v);
+  }
   { // ASKING ONE OF THEM ABOUT ANOTHER (rome, 2026-12-29)
     const H = 3600000, real = Date.now, wasRoom = me.roomId, wasSend = z.send, wasEv = new Map(z.events), said = [], names = (id) => unthank.nameOf(id), W = whereabouts;
     let t = Math.floor(real() / (4 * H)) * 4 * H + H; Date.now = () => t; const wasAt = new Map(unthank._test.town(z).at); unthank._test.town(z).at.clear(); // nobody is still where an earlier hour left them

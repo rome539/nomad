@@ -3654,7 +3654,7 @@ try {
       const i = pub.indexOf('} else if (' + at + ') {'); assert.ok(i > 0 && /name = a\.recoil;/.test(pub.slice(i, i + 200)), at);
     }
   });
-  check('a stunned creature loses one turn and is seen to sway for two rounds, in the picture and the words (2026-12-29)', () => {
+  check('a stunned creature loses one turn and is seen dazed for two rounds, turned away and swaying, and a stunned nomad sees double (2026-12-30)', () => {
     const at = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), zs = at('zone.ts'), st = at('styles.ts'), pub = at('public.ts');
     assert.match(zs, /if \(creature\.stunned\) \{\n\s*styles\.dazed\(this, creature, tmpl, now\);\n\s*continue;/, 'one turn, as before');
     assert.ok(zs.indexOf('styles.shakesOff(this, creature') < zs.indexOf('const poseSeen = chips.timedPose(creature, now);'), 'ended before the picture is asked');
@@ -3667,8 +3667,11 @@ try {
     assert.equal(c.stunned, false); assert.equal(timedPose(c, now + 6000), 'daze', 'still at it a round later');
     f.shakesOff(z, c, { name: 'a wolf' }, now + 6000); assert.equal(said.length, 1, 'not over it yet');
     f.shakesOff(z, c, { name: 'a wolf' }, now + 8000); assert.match(said[1], /shakes off the daze/); assert.equal(c.dazedUntil, undefined); assert.equal(timedPose(c, now + 8000), '');
-    const reel = pub.slice(pub.indexOf('a.state === "daze"')), x = Number(reel.match(/x = Math\.sin\(t \* [\d.]+\) \* ([\d.]+)/)[1]);
-    assert.equal(x, 0.02, 'as wide as a missed swing, and no wider');
+    assert.ok(pub.includes('a.state === "reel" || a.state === "downed" || a.state === "daze") {'), 'it sways as one that missed its swing'); assert.doesNotMatch(st, /sways from side/, 'and none in the words');
+    assert.ok(pub.includes('var lost = a.state === "daze" && a.phase !== "attack" && a.phase !== "death";') && pub.includes('(lost ? " scaleX(-1)" : "")'), 'and faces the wrong way'); assert.doesNotMatch(pub, /hitStill|drawDust|fogover/);
+    assert.ok(pub.includes('seeDouble(Array.isArray(list) && list.indexOf("stunned") >= 0);')); assert.doesNotMatch(pub, /earsRing|darkEdges|youStunned/, 'double vision and nothing else'); assert.doesNotMatch(pub, /data-daze|dataset\.daze/, 'a stunned one keeps its colour');
+    { const two = pub.slice(pub.indexOf('function seeDouble('), pub.indexOf('function fadeScene()')); assert.ok(two.includes('copyLayer(mobsEl)')); assert.match(two, /m\.className === "mob"/, 'nor a body, a bag or a chest'); assert.match(two, /if \(at >= next\) \{[\s\S]*?twins\(\);/, 'and whoever comes in meanwhile goes double too'); assert.match(two, /copyLayer\(m, "::after"\)/, 'eyes and all'); assert.match(pub, /\(turned \? r\.right : r\.left\)[\s\S]{0,120}\(turned \? -1 : 1\) \* r\.width/, 'its shadow turns with it'); assert.doesNotMatch(two, /sceneEl|skyEl|light"/, 'the creatures go double, the room does not'); }
+    assert.ok(pub.indexOf('seeDouble(false, true);') > pub.indexOf('function fadeScene()'), 'and not of the room that was');
     assert.equal(timedPose({ templateId: 'wild-boar', blownUntil: now + 1000 }, now), 'reel', 'spent by a charge is not dazed');
   });
   check('a kill goes down where it stands, and its body stays there until more come in', () => {
@@ -9119,6 +9122,7 @@ try {
     assert.equal(at('as:write', 50), 4);
     assert.equal(at('as:write|talk:1:3.0', 1), 1); assert.equal(at('as:write|talk:1:3.0', 3.1), 4);
     assert.equal(at('as:not-drawn', 1), 0, 'a frame the strip has not got stands idle');
+    { const st = [0, 0.9, 1.8, 2.8].map((t) => at('as:write|stroll:1:3.7', t)); assert.ok(st.every((k) => k === 2 || k === 3), 'a few steps, over what they are at'); assert.equal(at('as:write|stroll:1:3.7', 3.75), 4); assert.ok([2, 3].includes(at('as:write|stroll:1:1.0', 0.1)), 'and sent again half-way, they go on from there'); }
     const steps = new Set(); for (let t = 0; t < 7.4; t += 0.06) steps.add(at('as:walk', t));
     assert.deepEqual([...steps].sort(), [0, 2, 3]);
     assert.match(pub, /if \(MOB_SPRITE\[ids\[i\]\] && MOB_ANIM\[ids\[i\]\]\) list\.push/, 'sized and not yet cut: not drawn');
@@ -11618,7 +11622,7 @@ try {
     const rule = pub.indexOf('.mob[data-id="the-letter-cutter"] { opacity: .'); assert.ok(rule > pub.lastIndexOf('#mobs.t-snow .mob { filter'), 'after the hours, or the night would black her out');
   });
   await checkAsync('the letter-cutter: heard on dry nights, seen all through the town in the rain, never by a flame, and the names of the dead (2026-12-29)', async () => {
-    const M = 60_000, D = DAY_CYCLE_MS, { GRAVES, AT, SAYS, SAYS_CUT, state, book } = cutterT._test;
+    const M = 60_000, D = DAY_CYCLE_MS, { GRAVES, AT, NOISES, SAYS, SAYS_CUT, state, book } = cutterT._test;
     const open = [...Object.keys(AT), 'unthank-pound', 'the-carters-halt', 'unthank-gatehouse'].filter((r) => !OUTDOOR_ROOMS.has(r)); open.forEach((r) => OUTDOOR_ROOMS.add(r)); // the world's load does this
     try {
     const w = () => { const o = wildWorld(['the-north-road-3', 'north-unthank', 'north-farms']); for (const r of o.z.world.rooms.values()) r.region = 'north'; o.s.items = []; o.lines = []; Object.assign(o.z, { roomHasBearer: () => false, send: (s, l, cls) => o.lines.push([s.pubkey, l, cls]), roomFeed: () => {} }); return o; };
@@ -11668,11 +11672,22 @@ try {
       unthank.tick(z, now + 2_000);
       assert.notEqual(unthank.whereIs(z, dog.id, now + 2_000), GRAVES, 'alert and step delay do not trap the dog');
     }
-    // dry: some nights and not others, never by day, never the same hour, and nowhere but the graves
-    { const { z } = w(), out = nights.filter((n) => [45, 60, 80].some((m) => cutterT.goes(z, night(n, m)))), first = new Set(), rooms = new Set();
+    // dry: some nights and not others, never by day, never the same hour, at the graves more than anywhere and all through the town
+    { const { z } = w(), out = nights.filter((n) => [45, 60, 80].some((m) => cutterT.goes(z, night(n, m)))), first = new Set(), rooms = new Map();
       assert.ok(out.length > 90 && out.length < 150, String(out.length));
-      for (const n of nights) { for (let m = -118; m < 0; m += 9) assert.equal(cutterT.goes(z, night(n, m)), null, 'not by day'); let from; for (let m = 0; m < 120; m++) { const r = cutterT.goes(z, night(n, m)); if (r) { from ??= m; rooms.add(r); } } if (from !== undefined) first.add(from); assert.equal(cutterT.goes(z, night(n, 117)), null, 'gone before it is light'); }
-      assert.ok(first.size > 20); assert.deepEqual([...rooms], [GRAVES]); }
+      for (const n of nights) { for (let m = -118; m < 0; m += 9) assert.equal(cutterT.goes(z, night(n, m)), null, 'not by day'); let from; for (let m = 0; m < 120; m++) { const r = cutterT.goes(z, night(n, m)); if (r) { from ??= m; rooms.set(r, (rooms.get(r) ?? 0) + 1); } } if (from !== undefined) first.add(from); assert.equal(cutterT.goes(z, night(n, 117)), null, 'gone before it is light'); }
+      assert.ok(first.size > 20); assert.deepEqual([...rooms.keys()].sort(), Object.keys(AT).sort()); const all = [...rooms.values()].reduce((a, b) => a + b); assert.ok(rooms.get(GRAVES) > all * .2 && rooms.get(GRAVES) < all * .5, String(rooms.get(GRAVES) / all)); }
+    // she has noises of her own, on a dry night and a wet one, at the graves and away from them, and the page can play every one
+    { const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), src = readFileSync(new URL('../src/letter-cutter.ts', import.meta.url), 'utf8');
+      for (const [, n] of src.matchAll(/sfx-(her[a-z]+)/g)) assert.match(pub, new RegExp('^  ' + n + ': function', 'm'), n);
+      for (const n of NOISES) assert.match(pub, new RegExp('^  ' + n.sfx + ': function', 'm'), n.sfx);
+      for (const on of [false, true]) for (const at of [GRAVES, 'the-town-green']) {
+        const { z, s, lines } = w(); rain(z, on); s.roomId = at; s.movedAt = 9e15; const st = state(z), got = new Set();
+        let last = -Infinity;
+        for (let e = night(0, 0); e < night(60, 0) && got.size < 2; e += 2_000) { st.at = at; st.step = 9e15; lines.length = 0; const real = cutterT.goes(z, e); if (real !== at) continue; cutterT.tick(z, e); for (const [, l, c] of lines) { const k = NOISES.find((x) => (c ?? '').endsWith('sfx-' + x.sfx) && l === (on ? x.seen : x.heard)); if (k) { assert.ok(e - last >= 20_000, 'one at a time'); last = e; got.add(k.sfx); } } }
+        assert.ok(got.size >= 2, `${on ? 'wet' : 'dry'} at ${at}: ${[...got]}`);
+      }
+      { const { z, s, lines } = w(); let t = night(nights.find((n) => cutterT.goes(z, night(n, 50))), 50); while (cutterT.goes(z, t) === GRAVES) t += 60_000; const st = state(z); st.at = GRAVES; st.step = 0; s.roomId = unthank.stepToward(z, GRAVES, cutterT.goes(z, t), true).to_room; cutterT.tick(z, t); assert.ok(lines.some(([, l, c]) => /^It is colder/.test(l) && c === 'feed sfx-herbreath'), 'heard coming in, dry and unseen'); } }
     // rain: every night, all through the town, and gone before it is light all the same
     { const { z } = wet(), rooms = new Map(); assert.ok(cutterT._test.doused(z, GRAVES));
       for (const n of nights) { assert.equal(cutterT.goes(z, night(n, -9)), null); assert.equal(cutterT.goes(z, night(n, 117)), null); for (let m = 0; m < 88; m += 4) { const r = cutterT.goes(z, night(n, m)); assert.ok(r); rooms.set(r, (rooms.get(r) ?? 0) + 1); } }
@@ -11681,12 +11696,12 @@ try {
       cutterT.owes(z, 'Bram', 'north'); for (let m = 0; m < 88; m += 4) assert.equal(cutterT.goes(z, night(3, m)), GRAVES, 'a name first'); }
     { const { z } = w(), all = Object.keys(AT); for (const a of all) for (const b of all) { let at = a, k = 0; while (at !== b && k++ < 20) { const e = unthank.stepToward(z, at, b, true); assert.ok(e, a + ' to ' + b + ' at ' + at); at = e.to_room; assert.ok(!unthank.indoors(at), at); } assert.equal(at, b); } }
     // the torches on the walls are flames: a dry night has the tapping and nobody there; the rain shows her, and she is lost again when it stops
-    { const { z, s, lines } = w(); let t = night(nights.find((n) => cutterT.goes(z, night(n, 50))), 50); s.roomId = GRAVES; state(z).at = GRAVES; state(z).step = 9e15;
+    { const { z, s, lines } = w(); let t = night(nights.find((n) => cutterT.goes(z, night(n, 50)) === GRAVES && cutterT.goes(z, night(n, 51)) === GRAVES), 50); s.roomId = GRAVES; state(z).at = GRAVES; state(z).step = 9e15;
       const lost = () => { assert.deepEqual(cutterT.drawn(z, s, t), []); assert.deepEqual(cutterT.chips(z, s), []); assert.equal(cutterT.look(z, s, 'cutter', t), null); assert.match(cutterT.roomLines(z, s, t).join(), /^Something is tapping/); assert.match(cutterT.heardAt(z, GRAVES, t), /tapping/); };
       cutterT.tick(z, t); lost(); lines.length = 0; rain(z); cutterT.tick(z, t += 2_000); assert.ok(lines.some(([, l]) => /as if she had been all the time/.test(l))); assert.equal(cutterT.drawn(z, s, t).length, 1);
       lines.length = 0; rain(z, false); cutterT.tick(z, t += 2_000); assert.ok(lines.some(([, l]) => /there is nobody there/.test(l))); lost();
       // caught in the town by the end of it, she is seen by nobody all the way back
-      state(z).at = 'the-newer-houses'; state(z).step = 0; const b = book(z); z.events.set('letter-cutter', { data: JSON.stringify({ ...b, day: Math.floor(t / D) }) }); lines.length = 0; for (let k = 0; k < 150 && cutterT.room(z) !== GRAVES; k++) { cutterT.tick(z, t += 2_000); s.roomId = cutterT.room(z); assert.deepEqual(cutterT.drawn(z, s, t), []); } assert.equal(cutterT.room(z), GRAVES); assert.ok(!lines.some(([, l]) => /letter-cutter (goes|comes)/.test(l))); }
+      state(z).at = 'the-newer-houses'; state(z).step = 0; const b = book(z); z.events.set('letter-cutter', { data: JSON.stringify({ ...b, owed: ['Bram'], day: Math.floor(t / D) }) }); lines.length = 0; for (let k = 0; k < 150 && cutterT.room(z) !== GRAVES; k++) { cutterT.tick(z, t += 2_000); s.roomId = cutterT.room(z); assert.deepEqual(cutterT.drawn(z, s, t), []); } assert.equal(cutterT.room(z), GRAVES); assert.ok(!lines.some(([, l]) => /letter-cutter (goes|comes)/.test(l))); }
     // a death in the north brings her out whatever the night, and only there
     const off = nights.find((n) => { const { z } = w(); return ![...Array(120).keys()].some((m) => cutterT.goes(z, night(n, m))); });
     const o = w(), { z, s, lines } = o; cutterT.owes(z, 'Bram', 'road'); assert.equal(book(z).owed.length, 0); cutterT.owes(z, 'Bram', 'north'); cutterT.owes(z, 'A', 'goodleave'); cutterT.owes(z, 'Bram', 'north'); assert.deepEqual(book(z).owed, ['Bram', 'A']);
@@ -11806,6 +11821,28 @@ try {
     // the two who have fallen out do not call on each other, and do not drink together
     let rows = 0; for (let n = 0; n < 400; n++) { const now = (9000 + n) * D + 114 * M, r = lifeT.row(now, () => true); if (r?.state !== 'cold') continue; rows++; assert.ok(!r.pair.every((id) => pot(g(), n).includes(id)), r.pair.join()); for (const id of r.pair) assert.ok(!r.pair.includes(lifeT.spot(g(), who(id), now)?.who)); }
     assert.ok(rows > 100);
+  });
+  check('nobody in Unthank is held in one drawing: person, dog or cat, they break off now and then, and the words go with the picture (2026-12-29)', () => {
+    const M = 60_000, start = DAY_CYCLE_MS * 9000, all = [...unthank.PEOPLE, ...wFolk.FARMERS, ...newFolk.NEW_FOLK, ...unthank.DOGS, ...newFolk.CATS], seen = new Set(), waits = new Set();
+    for (const p of all) for (const m of [50, 111]) {
+      const { z, s } = northWorld(); let was = '', since = 0, longest = 0, rests = 0; s.movedAt = 0;
+      for (let t = start + m * M; t < start + (m + 9) * M; t += 2000) {
+        unthank.tick(z, t); const at = unthank.whereIs(z, p.id, t); if (!at) { was = ''; continue; }
+        s.roomId = at; const it = unthank.drawn(z, s, t).find((d) => d.id === p.id); if (!it) continue;
+        seen.add(p.id); const [base, over] = it.state.split('|'), look = base + (over ? '|' + over.split(':')[0] : '');
+        if (look !== was) { if (was) waits.add(Math.round((t - since) / 1000)); was = look; since = t; } longest = Math.max(longest, t - since);
+        const line = unthank.roomLines(z, at, t).find((l) => l.toLowerCase().startsWith(p.name + ' is here'));
+        if (/stopped for a moment|standing for a moment/.test(line)) { rests++; assert.equal(base, 'as:idle', line); }
+        if (/having a look about|having a look round/.test(line)) { rests++; assert.match(base, /^as:(wait|sit)$/, line); }
+        if (p.doing && line && p.doing[at] && line.includes(p.doing[at])) assert.equal(base.split('~')[0], 'as:' + p.pose[at], line);
+      }
+      assert.ok(longest <= 265_000, p.id + ' stood in one drawing for ' + longest / 1000 + ' s');
+      if (p.id === 'the-weaver' && m === 50) assert.ok(longest <= 205_000, 'the one it was seen on');
+    }
+    { const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), un = read('unthank.ts');
+      assert.doesNotMatch(un.slice(un.indexOf('function stir('), un.indexOf('function personAt(')), /refreshRoomCtx/, 'the room is drawn once for it, by redraw, and not twice'); assert.match(un, /redraw\(z, now, stir\(z, now\)\);/); assert.match(un, /if \(moved\.has\(s\.roomId\) \|\|/);
+      assert.match(read('letter-cutter.ts'), /steps \? "going a few steps off and coming back" : as\.words/, 'on her feet, she is not said to be on her knees'); }
+    assert.ok(seen.size >= all.length - 3, seen.size + ' of ' + all.length); assert.ok(waits.size > 25, 'and to no clock');
   });
   check('Unthank knows what the weather is: in from the snow and out to work now and then, and a word about whatever there is (2026-12-29)', () => {
     const all = [...unthank.PEOPLE, ...wFolk.FARMERS, ...newFolk.NEW_FOLK], D = DAY_CYCLE_MS, M = 60_000, indoor = (r) => unthank.indoors(r) || all.some((p) => p.dry === r);
@@ -22473,7 +22510,7 @@ try {
     const iron2 = [['iron', 2], ['smoked-haunch', 3]], at1 = (iron, by) => T_town.pays(townOf(1, 2, { ...well, iron }).z, iron2, by).goods;
     assert.deepEqual(at1(0, 'the-reeve'), [['wolf-pelt', 2], ['smoked-haunch', 3]]); assert.deepEqual(at1(2, 'the-reeve'), iron2); assert.deepEqual(at1(0, 'the-smith'), iron2); assert.deepEqual(T_town.pays(townOf(4, 2, well).z, iron2, 'the-reeve').goods[0], ['iron', 3], 'full: no house to wait on it');
     // nobody gives a bar for less scrap than the fire would want for it
-    for (const w of northData.JOB_WANTS.filter((x) => x.town)) for (const a of w.asks ?? []) if (a.item === 'scrap-iron') assert.ok(a.n >= northData.SMELT_SCRAP_PER_IRON * a.pays.find(([x]) => x === 'iron')[1], w.id);
+    for (const w of northData.JOB_WANTS.filter((x) => x.town)) for (const a of w.asks ?? []) if (a.item === 'scrap-iron') assert.ok(a.n >= northData.SMELT_SCRAP_PER_IRON * (a.pays.find(([x]) => x === 'iron')?.[1] ?? 0), w.id); // no more iron than it would smelt to
     // some of it done by other hands: it says it pays less, and does
     assert.deepEqual([key, ale, bone, [['iron', 2]]].map(T_town.less), [key.slice(0, 2), [['smoked-haunch', 2]], bone.slice(0, 1), [['iron', 1]]]);
     { const zz = townOf(3, 2, { ...well, iron: 24 }).z; zz.world = { itemTemplates: new Map() }; const job = offered(zz, 'north', { id: '4', by: 'the-reeve', kind: 'several', pay: 'kit', diff: 3, parts: [{ id: 'gone', tmpl: 'grey-wolf', name: 'a wolf', n: 1 }, { tmpl: 'wild-boar', name: 'a boar', n: 1 }] });

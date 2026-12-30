@@ -8,8 +8,9 @@
 //
 //   seen      only where nothing is burning: no flame in a hand or on the ground, and none on the
 //             walls, and there is a torch on every wall in Unthank. So she is seen in the rain, which
-//             puts them out, and on a dry night there is the tapping, and nobody there
-//   dry       at the graves, all night
+//             puts them out, and on a dry night she is only heard
+//   dry       out on the nights she comes, oftenest at the graves, and through the town
+//   heard     wet or dry, seen or not: tapping at the stones, and the noises in NOISES
 //   rain      out, any night, and all through the town (and a name that is owed is cut first)
 //   a blow    goes through her. She is no creature: nothing hunts her and nothing can hurt her
 //   the dogs  will not be in a room with her, or go through one (unthank.ts asks `room`)
@@ -26,12 +27,14 @@ import { roll, score } from "./town-life";
 import * as acts from "./town-acts";
 import * as events from "./events";
 import * as unthank from "./unthank";
+import * as stirs from "./stirs";
 
 export const LETTER_CUTTER = "the-letter-cutter", NAME = "the letter-cutter";
 const GRAVES = "the-named-graves", YARD = "unthank-churchyard", WALK = "the-church-walk", SHOPS = "the-shut-shops", GREEN = "the-town-green";
 const WEST = "the-west-street", CORNER = "the-drove-corner", EAST = "the-east-street", NEWER = "the-newer-houses";
 const MIN = 60_000, HALF = DAY_CYCLE_MS / 2, SLOT = 9 * MIN, WET_SLOT = 4 * MIN; // in the rain she does not stop long anywhere
 const COMES_ODDS = 0.6;
+const DRY_GRAVES = 4;                   // on a dry night she is at the stones about one time in three
 const CUT_MS = 3 * MIN;                 // at the stone this long to a name
 const STEP_MS: [number, number] = [12_000, 24_000]; // as the living walk (unthank.ts)
 const STOOD_MS = 8_000, LOOK_MS = 6_000, TALK_MS = 4_000, LOOKS_AGAIN_MS = 6 * MIN;
@@ -97,12 +100,13 @@ export function goes(z: ZoneDO, now: number): string | null {
   const day = Math.floor(now / DAY_CYCLE_MS), into = now % DAY_CYCLE_MS - HALF;
   if (into < 0 || into > HALF - (5 + roll(LETTER_CUTTER, "to", day) * 25) * MIN) return null;
   const b = book(z), owed = b.owed.length > 0, work = owed || b.day === day; // work: something to cut tonight, or cut already
-  if (!doused(z, GRAVES)) return (work || roll(LETTER_CUTTER, "comes", day) < COMES_ODDS) && into >= roll(LETTER_CUTTER, "from", day) * (work ? 12 : 40) * MIN ? GRAVES : null;
+  const dry = !doused(z, GRAVES);
+  if (dry && !((work || roll(LETTER_CUTTER, "comes", day) < COMES_ODDS) && into >= roll(LETTER_CUTTER, "from", day) * (work ? 12 : 40) * MIN)) return null;
   if (owed) return GRAVES;
   const n = Math.floor(now / WET_SLOT);
   let best: string = GRAVES, top = -1;
   for (const [r, w] of ROUND) {
-    const v = score(LETTER_CUTTER, r, n, w);
+    const v = score(LETTER_CUTTER, r, n, dry && r === GRAVES ? DRY_GRAVES : w);
     if (v > top) { top = v; best = r; }
   }
   return best;
@@ -112,7 +116,7 @@ const flameless = (z: ZoneDO, s: Session): boolean => (!NIGHT_LIT.has(s.roomId) 
 /** Is she there to this one's eyes? The dark hides everybody else, and not her. */
 export const seenBy = (z: ZoneDO, s: Session): boolean => room(z) === s.roomId && !z.outOfWorld(s) && !z.inDen?.has(s.pubkey) && flameless(z, s);
 const present = (z: ZoneDO, s: Session, r: string): boolean => s.roomId === r && s.hp > 0 && !z.outOfWorld(s) && !z.inDen?.has(s.pubkey);
-/** One line for whoever sees her and another for whoever does not. An empty one is not said. */
+/** One line for whoever sees her and another for whoever does not. An empty one is not said. The noise in `cls` is heard by both. */
 function tell(z: ZoneDO, r: string, seen: string, heard: string, cls: string, except?: string, visibility?: ReadonlyMap<string, boolean>): void {
   for (const s of z.sessions.values()) {
     if (!present(z, s, r)) continue;
@@ -124,6 +128,13 @@ function tell(z: ZoneDO, r: string, seen: string, heard: string, cls: string, ex
 // ---- what she is at --------------------------------------------------------------------------------
 interface Doing { frame: string; words: string; lines: string[]; taps: boolean }
 const TAPPING = ["Something taps close by, lightly, metal on metal on stone, and stops, and goes on.", "There is a tapping, a few blows and a breath, and nobody at any of the stones."];
+// Her own noises (public.ts, ACTION_SOUNDS). Two more go with what happens: she comes on a breath, and goes with a tap turned backwards.
+const NOISES: { sfx: string; seen: string; heard: string }[] = [
+  { sfx: "herbreath", seen: "The letter-cutter draws a long breath, as if she had only now remembered to.", heard: "Somebody draws a breath, close to your ear, and does not let it out." },
+  { sfx: "herhum", seen: "The letter-cutter hums two notes, the second one lower, and gets no further with it.", heard: "Somebody hums two notes, an old woman by the sound of it, and gets no further. There is nobody it could be." },
+  { sfx: "herchisel", seen: "The letter-cutter tries the chisel on a stone, once, and listens to it ring.", heard: "A chisel touches stone, once, close by, and the ring of it takes its time dying away." },
+  { sfx: "herjar", seen: "A low note comes from where the letter-cutter is, like breath across the neck of a jar.", heard: "There is a low note close by, like breath across the neck of a jar, and then there is not." },
+];
 const STANDS = (frame: string, words: string, ...lines: string[]): Doing => ({ frame, words, lines, taps: false });
 const CUTS: Doing = { frame: "cut-the-letters", words: "down on her knees at one of the stones, going over the letters with a mallet and a chisel", taps: true,
   lines: ["The letter-cutter sets the chisel in the foot of a letter, and taps, and it goes in as if the stone were waiting.", "The letter-cutter runs her thumb down a stroke she has cut, and goes back to the top of it."] };
@@ -188,10 +199,11 @@ export function tick(z: ZoneDO, now: number): void {
     if (!notice && sees && now - (s.movedAt ?? 0) >= STOOD_MS && now >= (st.looks.get(s.pubkey) ?? 0)) notice = s;
     if (did !== sees) st.sees.set(s.pubkey, sees);
     if (did === undefined || did === sees) continue;
-    z.send(s, sees ? "The light goes, and the letter-cutter is there, as if she had been all the time." : `The light falls on the letter-cutter, and through her, and there is nobody there.${as.taps ? " The tapping goes on." : ""}`, "amb");
+    z.send(s, sees ? "The light goes, and the letter-cutter is there, as if she had been all the time." : `The light falls on the letter-cutter, and through her, and there is nobody there.${as.taps ? " The tapping goes on." : ""}`, sees ? "amb sfx-herbreath" : "amb sfx-herback");
     if (!refresh) z.sendCtx(s);
   }
-  if (refresh) { st.frame = as.frame; redraw(z, at); }
+  const stirred = [...st.sees.values()].some(Boolean) && stirs.beat(z, LETTER_CUTTER, at, "stands", as.frame === "walk" || st.acts.size > 0 || fighting, now); // she does not stand in one place either
+  if (refresh || stirred) { st.frame = as.frame; redraw(z, at); }
   if (at === GRAVES && as === NEW) { if (now - st.since >= CUT_MS) cuts(z, st, now); } else st.since = now;
   if (fighting) return;
   if (notice && notices(z, st, notice, now)) return;
@@ -199,7 +211,10 @@ export function tick(z: ZoneDO, now: number): void {
   if (!st.sees.size || !as.lines.length || now - st.told < PRESENCE_ROOM_MS || !acts.quiet(z, at, now) || !chance(PRESENCE_ODDS)) return;
   st.told = now;
   acts.broken(z, at, now);
-  tell(z, at, pick(as.lines), as.taps ? pick(TAPPING) : "", as.taps ? "amb sfx-tap" : "amb", undefined, st.sees);
+  if (as.taps && chance(0.5)) return tell(z, at, pick(as.lines), pick(TAPPING), "amb sfx-tap", undefined, st.sees);
+  if (!as.taps && chance(0.4) && [...st.sees.values()].some(Boolean)) return tell(z, at, pick(as.lines), "", "amb", undefined, st.sees);
+  const own = pick(NOISES);
+  tell(z, at, own.seen, own.heard, `amb sfx-${own.sfx}`, undefined, st.sees);
 }
 function walk(z: ZoneDO, st: State, want: string | null, now: number): void {
   st.step = now + randInt(...STEP_MS);
@@ -213,15 +228,15 @@ function walk(z: ZoneDO, st: State, want: string | null, now: number): void {
   const day = now % DAY_CYCLE_MS < HALF;
   if (at === (want ?? GRAVES) || day) {
     st.at = null;
-    tell(z, at, day ? "It is getting light, and the letter-cutter is harder to see, and then she is only where you were looking." : "The letter-cutter lays her mallet down by the stone, and there is no mallet, and nobody there.", at === GRAVES ? "The tapping has stopped." : "", "feed");
+    tell(z, at, day ? "It is getting light, and the letter-cutter is harder to see, and then she is only where you were looking." : "The letter-cutter lays her mallet down by the stone, and there is no mallet, and nobody there.", at === GRAVES ? "The tapping has stopped." : "", "feed sfx-herback");
     return redraw(z, at);
   }
   const e = unthank.stepToward(z, at, want ?? GRAVES, true);
   if (!e) { st.at = null; return redraw(z, at); }
-  tell(z, at, `The letter-cutter goes ${e.dir}, and leaves no print in the wet.`, "", "feed");
+  tell(z, at, `The letter-cutter goes ${e.dir}, and leaves no print in the wet.`, at === GRAVES && st.frame === "cut-the-letters" ? "The tapping has stopped." : "", "feed");
   st.at = e.to_room; st.since = now;
   comes(z, e.to_room, st, now);
-  tell(z, e.to_room, "The letter-cutter comes along, an old woman in a long apron, and what is behind her shows through.", "It is colder, all at once, and then it is only the night again.", "feed", undefined, st.sees);
+  tell(z, e.to_room, "The letter-cutter comes along, an old woman in a long apron, and what is behind her shows through.", "It is colder, all at once, and then it is only the night again.", "feed sfx-herbreath", undefined, st.sees);
   redraw(z, at);
 }
 function cuts(z: ZoneDO, st: State, now: number): void {
@@ -261,7 +276,7 @@ const means = (z: ZoneDO, s: Session, arg: string): boolean => named(arg) && see
 export function drawn(z: ZoneDO, s: Session, now = Date.now(), out: { id: string; state: string }[] = []) {
   if (!seenBy(z, s)) return out;
   const a = state(z).acts.get(s.pubkey);
-  out.push({ id: LETTER_CUTTER, state: `as:${doing(z, now).frame}${a && now < a.until ? `|${a.frame}:${a.at}:${((a.until - now) / 1000).toFixed(1)}` : ""}` });
+  out.push({ id: LETTER_CUTTER, state: `as:${doing(z, now).frame}${a && now < a.until ? `|${a.frame}:${a.at}:${((a.until - now) / 1000).toFixed(1)}` : stirs.steps(z, LETTER_CUTTER, s.roomId, now)}` });
   return out;
 }
 /** The lines a look at the room adds, to this one's eyes, in the light or the dark. */
@@ -270,7 +285,8 @@ export function roomLines(z: ZoneDO, s: Session, now = Date.now()): string[] {
   if (s.roomId === GRAVES && book(z).cut.length && z.litFor(s)) out.push("There is new cutting on the end stone of the row, and the edges of it are white.");
   if (room(z) !== s.roomId) return out;
   const as = doing(z, now);
-  if (flameless(z, s)) out.push(`The letter-cutter is here, ${as.words}.`);
+  const a = state(z).acts.get(s.pubkey), steps = !(a && now < a.until) && stirs.steps(z, LETTER_CUTTER, s.roomId, now); // as she is drawn
+  if (flameless(z, s)) out.push(`The letter-cutter is here, ${steps ? "going a few steps off and coming back" : as.words}.`);
   else if (as.taps) out.push("Something is tapping, close by, lightly, on stone. It is not coming from anybody.");
   return out;
 }
@@ -304,14 +320,14 @@ export function talked(z: ZoneDO, s: Session, word: string, now = Date.now()): b
 }
 export function touched(z: ZoneDO, s: Session, arg: string): boolean {
   if (!means(z, s, arg)) return false;
-  z.send(s, "Your hand goes in up to the wrist, and it is like a hand put into a well. The letter-cutter waits, quite patiently, for you to take it back.");
+  z.send(s, "Your hand goes in up to the wrist, and it is like a hand put into a well. The letter-cutter waits, quite patiently, for you to take it back.", "sfx-herjar");
   return true;
 }
 /** A blow. True: it was meant for her, and has gone through. */
 export function struck(z: ZoneDO, s: Session, arg: string, now = Date.now()): boolean {
   if (!means(z, s, arg)) return false;
-  z.send(s, "It goes through her, and you very nearly go after it. The letter-cutter looks at where it went, and at you, and is not put out in the least.");
-  tell(z, s.roomId, `${s.name} strikes at the letter-cutter, and it goes through her.`, `${s.name} strikes at nothing.`, "feed", s.pubkey);
+  z.send(s, "It goes through her, and you very nearly go after it. The letter-cutter looks at where it went, and at you, and is not put out in the least.", "sfx-herjar");
+  tell(z, s.roomId, `${s.name} strikes at the letter-cutter, and it goes through her.`, `${s.name} strikes at nothing.`, "feed sfx-herjar", s.pubkey);
   show(z, s, "look-at-you", LOOK_MS, now);
   return true;
 }
@@ -331,4 +347,4 @@ export function watchedBy(z: ZoneDO, cat: string, now: number, want = goes(z, no
   const at = room(z);
   return at && want === at && roll(cat, "watches her", Math.floor(now / SLOT)) < 0.25 ? at : undefined;
 }
-export const _test = { doused, book, state, doing, AT, SAYS, SAYS_CUT, GRAVES };
+export const _test = { doused, book, state, doing, AT, NOISES, SAYS, SAYS_CUT, GRAVES };
