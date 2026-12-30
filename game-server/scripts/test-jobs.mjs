@@ -947,7 +947,7 @@ try {
       for (const p of all()) assert.ok(W.way(z, 'the-town-green', p.home || 'the-skinners-lane'), p.id + ' can be got to');
       for (const l of W.way(z, 'the-town-green', 'endacre-house')) assert.ok(!unthank.indoors(l.to) || ['the-alehouse', 'endacre-house'].includes(l.to), 'not through anybody\'s kitchen');
       // from the town: which part, and the way to it, and to ask again. From the next farm: nearer
-      const far = tell('the-reeve', 'the-widow'); assert.match(far, /^"She's one of the farm lot," says the reeve\. "Ask the (old farmer|weaver), s?he'd know\. (Straight south|South as far as)/); assert.doesNotMatch(far, /cabbage|Endacre/i);
+      const far = tell('the-reeve', 'the-widow'); assert.match(far, /^"She's one of the farm lot," says the reeve\. "Ask the (old farmer|weaver), s?he'd know\. (Straight (north|south|east|west)|(North|South|East|West) as far as)/, 'from wherever the reeve is today'); assert.doesNotMatch(far, /cabbage|Endacre/i);
       // whoever does not know says who would, and that one does: two asks, wherever you begin, and never an empty field (2026-12-30)
       let asks = 0, late = 0, beside = 0; for (const off of [0, 0.85, 1.9, 24, 48, 5.9, 9.9, 13.9, 17.9, 4.85, 8.85]) { // several nights: who is up late, and beside whom, is different every one
         const was = t; t += off * H; for (const by of all()) for (const of of [...all(), ...unthank.DOGS]) {

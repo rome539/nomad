@@ -292,7 +292,7 @@ export const PLACES_LOOKS: Record<string, Record<string, string>> = {
       "They are short, on the wrong face, and close together, and do not get far. There are perhaps five sets. But a yard to the right there is one single pair, very deep, right at the bottom, and after them nothing on the slope at all, and then the top edge broken.",
   },
   "the-hounds-graves": {
-    "word|slate":
+    "word|slate|stones|stone|graves|grave|names|name":
       "He could cut a good letter, whoever did the first ones. They get plainer as they go along. The piece of slate at the very end has been smoothed ready, and has two fine lines ruled across it to keep the word straight. The earth in front of it has not sunk at all.",
   },
   "the-green-ride": {
@@ -500,6 +500,8 @@ export const PLACES_LOOKS: Record<string, Record<string, string>> = {
       "The wide one has been made by the ponies going down, and goes in and out as the ground does. The narrow one is straight. It is always a yard or two to the side, and stops where the ponies' stops. Burnet seed has been knocked down on it as well, but in the middle there is none.",
   },
   "the-graves-edge": {
+    "rows|row|graves|grave|ground":
+      "They are the length of a man and set close, and as straight as the rope could make them. The earth has gone down along the middle of each. There are no names. At the end of every row there is a peg, with a number cut in it.",
     "rope|daffodils":
       "There is a broad arrow stamped on the lead at the end of it. It has been knotted at even spaces, for measuring by. The daffodils were put in with a heel, a pair to each, along about four yards, and then two single ones, apart. A bit of a biscuit tin has a list on it that has run.",
   },
@@ -656,7 +658,7 @@ export const PLACES_LOOKS: Record<string, Record<string, string>> = {
       "The short bits have been knotted together to make long ones, and the knots are the same knot throughout. Some of the hay has mint in it. A row of pegs along the foot of the frame has been whittled in the shapes of pigs, each with its tail in a curl.",
   },
   "the-churchyard-stile": {
-    "stone|steps|step":
+    "stone|steps|step|gravestone|grave|letters|letter":
       "They come under the fingers backward. There is an A, and something that could be a B or an R, and the end of a date. The stone has been bedded in moss so as not to rock. On the churchyard side somebody has left a turnip, scrubbed, on the lowest step.",
   },
   "the-kitchen-rows": {

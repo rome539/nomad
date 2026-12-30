@@ -890,6 +890,13 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
   // touch, so carried gear and the lockbox stay readable below.
   const blind = !z.litFor(session); // your flame, the floor's, or a companion's
 
+  // THE GRAVE IS THE GRAVE, where the room has one of its own to look at (2026-12-30): a
+  // grave-moss in the pack, or a grave-hyena, answered to the bare word before it did.
+  if (!blind && !house && /^(the )?graves?$/i.test(arg.trim())) {
+    const own = detail.ROOM_FEATURES[session.roomId] ?? {}, key = Object.keys(own).find((k) => k.split("|").includes("grave"));
+    if (key) return z.send(session, own[key]! + await chronicle.under(z, session.roomId, own[key]!) + cutter.under(z, session.roomId, own[key]!), "lore");
+  }
+
   // Still water throws your face back — and once in a rare while, something that
   // isn't quite your face. Only where the water actually stands still (a fishing
   // pool), never the tide's moving flood, and never in the dark that gives you

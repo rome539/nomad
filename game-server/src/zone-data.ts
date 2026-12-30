@@ -4910,6 +4910,16 @@ export const BLOOD_MOON_LINES = [
   "The moon is up, and it is the colour of old blood, and the grounds are lit in it — the only light this country gets, and it is not a light anything should walk by.",
   "The moon has risen red, and the dark has not come, and the ground lies out under a light the colour of a wound. The dead are awake in it. The living should not be.",
 ];
+// ...and in Unthank, whose torches burn through it: the moon is not the only light there (2026-12-30).
+export const BLOOD_MOON_TOWN = [
+  "The moon is up, and it is the colour of old blood. The torches are burning on the walls, and they only reach so far, and past them the whole country is lit red.",
+  "The moon has risen red. By the torches on the walls things are their own colour still, and a step outside that they are not. The dead are awake out there. The living should not be.",
+];
+// ...and at the gates, and wherever else has a gate's lantern in its picture (GATE_ROOMS).
+export const BLOOD_MOON_GATE = [
+  "The moon is up, and it is the colour of old blood. The lantern here keeps a small round of its own light, and past the edge of it the whole country is lit red.",
+  "The moon has risen red. Near the lantern things are their own colour still, and a few steps off they are not. The dead are awake out there. The living should not be.",
+];
 // ...and the rest of the red night's sky, as the picture draws it: the red moon,
 // the clouds lit red from beneath it, a few faint red stars (rome, 2026-11-05).
 export const BLOOD_MOON_SKY = "Night, and the sky has gone red. A red moon hangs in it, and the clouds drifting under it are lit from beneath the colour of old blood, and the ground lies out under the same light.";
@@ -14961,12 +14971,20 @@ export const KEEPER_THIN_FLOOR = 2;     // thin hunters of one kind about before
 // Only what would go for a man is trouble at his door (not a heron by the ford): who turns on a
 // person when starved (STARVE_HUNTERS), who goes for one on sight (AGGRESSIVE), and these.
 export const KEEPER_DOOR_DANGER = new Set(["brown-bear", "the-baited-bear", "the-chain-breaker", "cave-lion", "lynx", "hill-wolf", "lead-wolf"]);
+// While that weather is on the gate; and once it has passed, what it did (2026-12-30: he spoke of rain under a blue sky).
 export const KEEPER_WEAR_LINES: Record<WorksWear, string> = {
   water: `"Water's been at the step a good while now. They'll shut this place if it keeps on."`,
   snow:  `"Snow's banked against this door, and the roof is groaning under it. They'll shut this place if it keeps coming."`,
   frost: `"The frost is into the stones of this place. They'll shut it up for mending if it holds."`,
   gale:  `"This wind has been at the roof for hours. They'll shut this place if it doesn't drop."`,
   rain:  `"The rain is coming in through the roof. They'll shut this place if it keeps on."`,
+};
+export const KEEPER_WORN_LINES: Record<WorksWear, string> = {
+  water: `"The water was up at the step, and it got into the lower wall. They'll shut this place if it comes up again."`,
+  snow:  `"The snow's gone off the roof, and the beams never went back straight. They'll shut this place if there's more."`,
+  frost: `"That hard frost got into the stones of this place, and some of them have split. They'll shut it up for mending if there's another."`,
+  gale:  `"The wind had part of the roof up. They'll shut this place if it blows like that again."`,
+  rain:  `"The rain got in through the roof, and it's not been mended. They'll shut this place if there's more of it."`,
 };
 // HIS SHELF LEANS TO HIS COUNTRY (audit 6.1). What his region makes and needs
 // goes off his shelf less often in the rotation, and the materials his country

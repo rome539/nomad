@@ -887,7 +887,7 @@ export const NORTH_LOOKS: Record<string, Record<string, string>> = {
       "A spade was pushed in all round, and the turf lifted and set to one side, and never put back. In the corner of one hollow lies a cork, with a paper seal on it. In the next is a heap of little lead weights, clipped, every one a shade lighter than it says.",
   },
   "the-mule-graves": {
-    "mounds|mound|bit|buckle":
+    "mounds|mound|bit|buckle|graves|grave":
       "There are nine. The buckles have been cleaned before they were put down, and one mound that had neither bit nor buckle to it has a carter's own glove, held in place by a flint. The turf was cut and laid back again so neatly that the joins have to be felt for.",
   },
   "the-flint-track": {
@@ -1115,7 +1115,7 @@ export const NORTH_LOOKS: Record<string, Record<string, string>> = {
       "There is a name on each of them, and that is all, not a verse or an angel. At the newer end some have only the one name, or a first name, or a description. RED-HAIRED, FROM THE WEST. On that stone there is a space left above, smoothed and ready.",
   },
   "the-named-graves": {
-    "letters|letter|names|name|stones|stone":
+    "letters|letter|names|name|stones|stone|graves|grave":
       "They go in like the letters on a coin. Moss has been picked out of them with a bent pin, and there is the pin, on a nail, in the wall. Where one of the stones has flaked right away someone has cut a new one, put it in front of the old, and copied it, mistakes and all.",
   },
   "the-wrights-shop": {
@@ -1179,7 +1179,7 @@ export const NORTH_LOOKS: Record<string, Record<string, string>> = {
       "It is a hand deep and square, and slants a little so that the stick would lean to the light. The edges are greasy with thumbs. Two rows of dots are pecked on the stone's face beside it, one for those that came round the bend and one for those that ought to have.",
   },
   "the-bell-wethers-grave": {
-    "bell|stone|flat stone|mound|tongue":
+    "bell|stone|flat stone|mound|tongue|grave":
       "It is hammered iron, brazed with a little copper, and dented on the side where it knocked against the stones. The tongue has not been lost. It lies beneath, laid straight, wrapped in a leaf that has been changed. There is no writing. Every drover would have known which one it was.",
   },
   "the-thorn-elbow": {

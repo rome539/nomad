@@ -1216,6 +1216,8 @@ export const FAR_LOOKS: Record<string, Record<string, string>> = {
       "The gold ones are the eyes, and a crack is the mouth. There is a grain of sand or two still in the scratches beneath. They must grow a hair's breadth in a year, and they have been scrubbed off well inside one lifetime.",
   },
   "the-grave-slab": {
+    "slab|cups|cup|grave":
+      "It is all one stone, and it must have taken a great many people to bring it. The cups go round and round it, ring inside ring, each as deep as the top joint of a thumb. If anybody is under it there is nothing to say who, and the turf along its edge has never been cut.",
     "ball":
       "It is as big as two fists, and of the blue-specked rock. It turns in its cup, if it is pushed, without a sound, as if it had been oiled. There is dust in every other cup on the slab but the one.",
   },

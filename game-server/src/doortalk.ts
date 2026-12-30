@@ -14,8 +14,9 @@ import type { ZoneDO } from "./zone";
 import type { Session, Creature } from "./zone-types";
 import { pick } from "./rng";
 import { plural } from "./zone-util";
+import { weatherAt } from "./works";
 import {
-  KEEPER_DOOR_NEAR, KEEPER_THIN_FLOOR, KEEPER_WEAR_LINES, WORKS_WEAR_MS, JOB_FORT_REGIONS,
+  KEEPER_DOOR_NEAR, KEEPER_THIN_FLOOR, KEEPER_WEAR_LINES, KEEPER_WORN_LINES, WORKS_WEAR_MS, JOB_FORT_REGIONS,
   STARVING_AT, HOLLOW, SENTINELS, GUARDIANS, ROOTED, STARVE_HUNTERS, AGGRESSIVE, KEEPER_DOOR_DANGER, FOOD_FLIERS,
 } from "./zone-data";
 
@@ -82,7 +83,10 @@ export function troubles(z: ZoneDO, gate: string, now: number): string[] {
   }
   // his own house, worn by the weather and not yet boarded
   const wear = z.gateWear[gate];
-  if (wear && now - wear[1] < WORKS_WEAR_MS && (z.works.get(gate) ?? 0) <= now) out.push(KEEPER_WEAR_LINES[wear[0]]);
+  if (wear && now - wear[1] < WORKS_WEAR_MS && (z.works.get(gate) ?? 0) <= now) {
+    const still = !!z.worksPlan && weatherAt(z, z.worksPlan, gate) === wear[0]; // it is remembered for hours after it has gone
+    out.push((still ? KEEPER_WEAR_LINES : KEEPER_WORN_LINES)[wear[0]]);
+  }
   return out;
 }
 

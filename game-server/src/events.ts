@@ -89,7 +89,7 @@ import {
   QUIET_TELEGRAPH_MS, QUIET_ACTIVE_MIN_MS, QUIET_ACTIVE_MAX_MS, QUIET_AFTERMATH_MS,
   SHADOW_TELEGRAPH_MS, SHADOW_ACTIVE_MIN_MS, SHADOW_ACTIVE_MAX_MS, SHADOW_AFTERMATH_MS,
   OUTDOOR_REGIONS, DARK_ROOMS, ECLIPSE_TELL_LINES, ECLIPSE_TOTAL_LINES, ECLIPSE_WEATHER, ECLIPSE_HIDDEN, ECLIPSE_AFTER_LINES, ECLIPSE_MOUNTAIN_LINES, ECLIPSE_SUN_LINES, ECLIPSE_AMBIENT,
-  BLOOD_MOON_LINES, BLOOD_MOON_AMBIENT, BLOOD_MOON_SKY, BLOOD_MOON_CLOUDS, BLOOD_MOON_STARS, MOON_SKY, MOON_KIND_SKY, GREAT_TIDE_CREST_MULT, MOON_DAY, MOON_ARC, SUN_LOW, SUN_LOW_NIGHT, SUN_HILL, SUN_HILL_NIGHT, STARS_NIGHT, STARS_DAY, SKY_VEILED, SKY_CLEAR, SUN_CLEAR, STARS_CLEAR, SKY_HOURS, SKY_NIGHT, SKY_COVERED, NIGHT_STARS_TURN, NIGHT_AURORA, NIGHT_COMET, DAY_SKY, WEATHER_DAY, ECLIPSE_STARS, ECLIPSE_MOON, ECLIPSE_CLOUDS, STARS_HILL,
+  BLOOD_MOON_LINES, BLOOD_MOON_TOWN, BLOOD_MOON_GATE, GATE_ROOMS, NIGHT_LIT, BLOOD_MOON_AMBIENT, BLOOD_MOON_SKY, BLOOD_MOON_CLOUDS, BLOOD_MOON_STARS, MOON_SKY, MOON_KIND_SKY, GREAT_TIDE_CREST_MULT, MOON_DAY, MOON_ARC, SUN_LOW, SUN_LOW_NIGHT, SUN_HILL, SUN_HILL_NIGHT, STARS_NIGHT, STARS_DAY, SKY_VEILED, SKY_CLEAR, SUN_CLEAR, STARS_CLEAR, SKY_HOURS, SKY_NIGHT, SKY_COVERED, NIGHT_STARS_TURN, NIGHT_AURORA, NIGHT_COMET, DAY_SKY, WEATHER_DAY, ECLIPSE_STARS, ECLIPSE_MOON, ECLIPSE_CLOUDS, STARS_HILL,
   CLOUDDOWN_TELEGRAPH_MS, CLOUDDOWN_END_ODDS, CLOUDDOWN_AFTERMATH_MS, CLOUDDOWN_AMBIENT,
   EEL_RUN_NIGHT, EEL_RUN_AMBIENT,
   MAST_TELEGRAPH_MS, MAST_ACTIVE_MIN_MS, MAST_ACTIVE_MAX_MS, MAST_AFTERMATH_MS, MAST_FORAGE_MULT, MAST_SPAWN_ROOMS, MAST_GROUND_CAP, MAST_AMBIENT,
@@ -383,6 +383,12 @@ const blownOut = (z: ZoneDO, roomId: string): boolean => raining(z, roomId) || w
 export function townDoused(z: ZoneDO, roomId: string): boolean { return TOWN_TORCHES.has(roomId) && blownOut(z, roomId); }
 // ...for the picture, which has the gatehouse's next-door torch in it as well.
 export function townOut(z: ZoneDO, roomId: string): boolean { return (TOWN_TORCHES.has(roomId) || roomId === "unthank-gatehouse") && blownOut(z, roomId); }
+/** The red moon, said by what else is burning where you stand. */
+export function redMoonLine(z: ZoneDO, roomId: string): string {
+  if (TOWN_TORCHES.has(roomId)) return pick(blownOut(z, roomId) ? BLOOD_MOON_LINES : BLOOD_MOON_TOWN);
+  if (GATE_ROOMS.has(roomId)) return pick(BLOOD_MOON_GATE);
+  return NIGHT_LIT.has(roomId) ? BLOOD_MOON_LINES[1]! : pick(BLOOD_MOON_LINES); // a camp or a hut with its own fire: the first line says there is no other light
+}
 /** Told where they are, when they go out and when they are lit again; by day they are out anyway. */
 function townTorches(z: ZoneDO, was: boolean): void {
   const out = townDoused(z, TOWN_LIT[0]);
@@ -1301,7 +1307,7 @@ export function skyClause(z: ZoneDO, roomId: string, asDay = false): string {
     return " " + pick(ECLIPSE_AFTER_LINES);
   }
   // the moon only when it can be seen, as the ambient and the picture (B14)
-  if (!asDay && isBloodMoon() && !weatherNow(z, roomId)) return " " + pick(BLOOD_MOON_LINES);
+  if (!asDay && isBloodMoon() && !weatherNow(z, roomId)) return " " + redMoonLine(z, roomId);
   if (north) return north;
   if (region === "wood") {
     switch (phaseOf(z, "rut")) {
@@ -1507,7 +1513,7 @@ export function skyLook(z: ZoneDO, roomId: string, arg?: string): string | null 
     if (/^(stars?)$/.test(w)) return BLOOD_MOON_STARS;
     if (/^(clouds?)$/.test(w)) return BLOOD_MOON_CLOUDS;
     if (/^(sky|weather|lid|overcast)?$/.test(w)) return BLOOD_MOON_SKY;
-    if (!/^sun$/.test(w)) return pick(BLOOD_MOON_LINES);
+    if (!/^sun$/.test(w)) return redMoonLine(z, roomId);
   }
   // ASKING AFTER A BODY GETS THE BODY, ahead of the weather — every other probe
   // below is the sky doing something to YOU (rain, cloud, cold) while these are

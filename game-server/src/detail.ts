@@ -5790,7 +5790,7 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
       "The arch's stones are slimed green on the inside and dry and grey outside, and the line between is sharp. At the foot of the arch there is a heap of silt and broken pottery and bones, carried out over years and dropped where the water slowed.",
   },
   "the-grave-drain": {
-    "drain|channel|stone|pit":
+    "drain|channel|stone|pit|mass grave|grave":
       "The channel's sides are lined with flat stones set on edge and capped with slabs, and the slabs are blackened underneath. The floor is a smooth trough of silt. At the top end, where it leaves the pit, there is a grating of iron bars, rusted, one of them missing.",
   },
   "the-postern-carr": {
@@ -5798,7 +5798,7 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
       "The boot prints in the mud are a man's, nailed, and they go one way only, out. They are old, softened at the edges, but the mud remembers them as it said. Between the stems, at shin height, there is a thread of cloth caught on a snapped twig.",
   },
   "the-grave-verge": {
-    "line|grass|track|verge|pits":
+    "line|grass|track|verge|pits|graves|grave":
       "On the fortress side of the line the grass is dark and coarse and grows over long low humps. On the far side it is thin and grey and lies flat. The hoof-cut track along the edge is worn down into a groove, and the ruts in it are cut by cloven feet and iron wheels.",
   },
   "the-thorn-gap": {
@@ -6631,7 +6631,7 @@ export const ROOM_FEATURES: Record<string, FeatureTable> = {
       "The skulls were set facing out, every one, in rings that get smaller toward the top. The lower courses that rolled have left a gap like a missing tooth. In the gap you can see that the middle of the mound is earth, packed hard, built up first so the skulls would have something to lean on.",
   },
   "the-last-pit": {
-    "pit|hole|spoil|earth|thorn|bones|bone|fur|den":
+    "pit|hole|spoil|earth|thorn|bones|bone|fur|den|grave":
       "The spoil round the pit was thrown up to one side only, the side toward the others, as if the next carts were expected from there. The sides are cut square and clean. The spade marks go all the way to the bottom, and the bottom is level, and nothing was ever put in it by a person.",
   },
   // ---- THE CAVE UNDER THE WOOD (2026-11-22) ----------------------------------
