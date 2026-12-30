@@ -51,6 +51,7 @@ import * as light from "./light";
 import * as floorstamp from "./floorstamp";
 import * as events from "./events";
 import * as follow from "./follow";
+import { hearsWalker } from "./footsteps";
 import * as pvp from "./pvp";
 import * as lore from "./lore";
 import * as conditions from "./conditions";
@@ -1767,7 +1768,8 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
         : loudest === "bare"
           ? "A stone knocked loose, {dir} — someone moving."
           : "The knock and shift of loose iron, {dir} — someone moving under a load.",
-      undefined, undefined, false, loudest === "armor" ? { act: plate ? "platenear" : "mailnear" } : undefined);
+      undefined, undefined, false, loudest === "armor" ? { act: plate ? "platenear" : "mailnear" } : undefined,
+      { hears: (s) => hearsWalker(s, session.pubkey, Date.now()) });
     z.creatureNoise(session.roomId);
     // You hear your OWN racket too — the noise the load law makes was invisible to
     // the person making it, so a heavy delver watched things wander in for no

@@ -146,7 +146,7 @@ export async function play(z: ZoneDO, s: Session, arg: string, now = Date.now())
   z.roomFeed(HEARTH, `${s.name} takes the old drover's harmonica and plays.`, s.pubkey, false, `sfx-harmonica ${reed}`);
   z.roomSound(HEARTH, "A harmonica plays {dir}, by somebody feeling for the notes.", undefined, `feed ${reed}`, false, { act: "harmonica" });
   const b = book(z), mask = b.got[s.pubkey]?.[0] ?? 0, wrong = judge(mine, tune.tab);
-  if (wrong) { z.send(s, wrong); unthank.speak(z, DROVER, s, now); return true; }
+  if (wrong) { unthank.saysTo(z, s, wrong); unthank.speak(z, DROVER, s, now); return true; }
   const now3 = mask | (1 << n);
   if (count(now3) < DROVER_TUNES_NEEDED) {
     b.got[s.pubkey] = [now3, now];

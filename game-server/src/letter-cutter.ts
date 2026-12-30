@@ -297,7 +297,7 @@ export function talked(z: ZoneDO, s: Session, word: string, now = Date.now()): b
   const st = state(z), all = mine(z, s) ? AFTER_CUT : SAYS, n = st.said.get(s.pubkey) ?? 0;
   st.said.set(s.pubkey, n + 1);
   st.looks.set(s.pubkey, now + LOOKS_AGAIN_MS);
-  z.send(s, all[n % all.length]!, "lore sfx-mutter");
+  unthank.saysTo(z, s, all[n % all.length]!, (o) => seenBy(z, o));
   show(z, s, "talk", TALK_MS, now);
   return true;
 }

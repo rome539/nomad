@@ -32,6 +32,7 @@ import * as life from "./town-life";
 import * as petLife from "./pet-life";
 import * as petFriends from "./pet-friends";
 import * as smokes from "./smokes";
+import * as lateHome from "./late-home";
 import * as gab from "./town-talk";
 import * as farmWork from "./farm-work";
 import { FARMERS, FARMER_IDS, YOUNG_FARMER } from "./farm-folk";
@@ -231,7 +232,7 @@ const MOON_NIGHT = "The door through to the back has its bar down. There is no l
 // ---- where they are -------------------------------------------------------------
 // Only the alternating turn, last line, greeting day, quarrel and relative
 // speaker order affect future answers. The order outlives the cooldown.
-interface Voice { odd: boolean; last: number; day: number; row: number; when: number }
+interface Voice { odd: boolean; last: number; day: number; row: number; when: number; sky: number }
 interface Town {
   at: Map<string, string | null>; // person or dog -> room; null is gone in
   step: Map<string, number>;      // when each next takes a step
@@ -262,7 +263,7 @@ function town(z: ZoneDO): Town {
 }
 // Roster order is fixed for the lifetime of this instance. No session,
 // player save, or serialized world data owns these records.
-type SavedVoice = [index: number, odd: number, last: number, day: number, row: number, when: number];
+type SavedVoice = [index: number, odd: number, last: number, day: number, row: number, when: number, sky?: number];
 function conversation(t: Town, pk: string): Map<string, Voice> | undefined {
   const live = t.conversations.get(pk);
   if (live) return live;
@@ -273,8 +274,8 @@ function conversation(t: Town, pk: string): Map<string, Voice> | undefined {
   }
   if (!packed) return;
   const back = new Map<string, Voice>();
-  for (const [i, odd, last, day, row, when] of JSON.parse(packed) as SavedVoice[]) {
-    back.set(everyone()[i].id, { odd: !!odd, last, day, row, when });
+  for (const [i, odd, last, day, row, when, sky] of JSON.parse(packed) as SavedVoice[]) {
+    back.set(everyone()[i].id, { odd: !!odd, last, day, row, when, sky: sky ?? -1 });
   }
   t.away.delete(pk);
   t.conversations.set(pk, back);
@@ -284,7 +285,7 @@ function speaking(t: Town, pk: string, id: string, now: number): Voice {
   let people = conversation(t, pk);
   if (!people) t.conversations.set(pk, people = new Map());
   let v = people.get(id);
-  if (!v) people.set(id, v = { odd: false, last: -1, day: -1, row: -1, when: 0 });
+  if (!v) people.set(id, v = { odd: false, last: -1, day: -1, row: -1, when: 0, sky: -1 });
   v.when = now + TALK_AGAIN_MS;
   return v;
 }
@@ -299,7 +300,7 @@ function tidyTalk(z: ZoneDO, t: Town, now: number): void {
     if (z.sessions.has(pk)) continue;
     const rows: SavedVoice[] = [];
     for (const [id, v] of people) {
-      rows.push([everyone().findIndex(p => p.id === id), +v.odd, v.last, v.day, v.row, v.when]);
+      rows.push([everyone().findIndex(p => p.id === id), +v.odd, v.last, v.day, v.row, v.when, v.sky]);
     }
     t.away.set(pk, JSON.stringify(rows));
     t.conversations.delete(pk);
@@ -331,7 +332,7 @@ const TROUBLE_MS = 20 * 60_000; // the dogs lie on that side of the town this lo
 const grounds = new WeakMap<ZoneDO, petLife.PetGround & { at: number; scaredTill: number; troubleTill: number }>();
 function ground(z: ZoneDO, now: number): petLife.PetGround {
   let g = grounds.get(z);
-  if (!g) grounds.set(z, g = { at: -Infinity, scaredTill: 0, troubleTill: 0, trouble: null, farmSide: "the-named-graves", outside: (r) => outside(z, r), door: (id) => doorOf(z, byId().get(id)!), ratHomes: () => ratHomes(z), byId: byId(), mood: life.CALM, everyone: everyone(), lives: (id) => town_.lives(z, id), burnt: (id) => steading.burnt(z, id), raining: (r) => events.raining(z, r), roofed: (r) => INDOORS.has(r), market: false, blood: false, lampsOut: false });
+  if (!g) grounds.set(z, g = { at: -Infinity, scaredTill: 0, troubleTill: 0, trouble: null, farmSide: "the-named-graves", outside: (r) => outside(z, r), door: (id) => doorOf(z, byId().get(id)!), ratHomes: () => ratHomes(z), byId: byId(), mood: life.CALM, everyone: everyone(), lives: (id) => town_.lives(z, id), burnt: (id) => steading.burnt(z, id), raining: (r) => events.raining(z, r), snow: (r) => events.snowed(z, r), roofed: (r) => INDOORS.has(r), market: false, blood: false, lampsOut: false });
   if (now - g.at >= MOOD_MS || now < g.at) {
     if (now < g.at) g.scaredTill = g.troubleTill = 0;
     g.at = now;
@@ -378,6 +379,8 @@ function stalked(z: ZoneDO): string | null {
  *  work of their own. Null: gone in. */
 function spotOf(z: ZoneDO, p: Person, now: number): life.Spot | null {
   if (now < town(z).shutUntil || !town_.lives(z, p.id)) return null;
+  const lost = lateHome.spot(z, p.id); // out on the road, in the fog (late-home.ts)
+  if (lost) return lost;
   const lit = smokes.spot(z, p.id, now);
   if (lit) return lit;
   if (p.id === "the-old-drover" && drover.staysUp(z, now)) return { room: p.home }; // he has played, and it is not played back yet
@@ -664,6 +667,34 @@ export function pats(z: ZoneDO, s: Session, arg: string): boolean {
   return true;
 }
 
+/** Said to one nomad, and heard by whoever else is standing there (2026-12-30). In the dark they get what is said
+ *  aloud, and no more of what goes with it than that it was somebody. */
+export function saysTo(z: ZoneDO, s: Session, line: string, to: (o: Session) => boolean = () => true): void {
+  z.send(s, line, "lore sfx-mutter");
+  z.roomFeed(s.roomId, (o) => (z.litFor(o) || line.startsWith("\"")) && to(o) ? `To ${s.name}: ${line}` : `Somebody says a word to ${s.name}, too low to catch.`, s.pubkey, false, "lore sfx-mutter");
+}
+/** ...and has not to be told it again: what one of them says to you is the next thing after what you overheard.
+ *  `had` is the news that `s` had before this was said. The room is let alone after it, for all of them. */
+function overhears(z: ZoneDO, s: Session, p: Person, line: string, had: ReadonlySet<number>, now: number): void {
+  const t = town(z), v = speaking(t, s.pubkey, p.id, now), at = p.says.indexOf(line), sky = gab.isSky(p.id, line);
+  const fresh = [...(t.had.get(s.pubkey) ?? [])].filter((n) => !had.has(n));
+  for (const o of z.sessions.values()) {
+    if (o === s || o.roomId !== s.roomId || o.hp <= 0 || !z.reachable(o) || z.outOfWorld(o)) continue;
+    t.talkAt.set(`${o.pubkey}|in|${s.roomId}`, now + PRESENCE_ROOM_MS);
+    const when = conversation(t, o.pubkey)?.get(p.id)?.when ?? 0, ov = speaking(t, o.pubkey, p.id, now);
+    ov.when = when; // they have not been spoken to
+    ov.odd = v.odd; // how matters stand, or something of their own: turn about, for all who are here
+    if (at >= 0) ov.last = at;
+    if (sky) ov.sky = v.sky;
+    if (fresh.length && !line.includes(o.name)) { // what is said of them they will want said to them
+      let mine = t.had.get(o.pubkey);
+      if (!mine) t.had.set(o.pubkey, mine = new Set());
+      for (const n of fresh) mine.add(n);
+    }
+  }
+}
+const heardBy = (z: ZoneDO, s: Session): Set<number> => new Set(town(z).had.get(s.pubkey));
+
 function talk(z: ZoneDO, now: number): void {
   const t = town(z);
   for (const s of z.sessions.values()) {
@@ -688,7 +719,9 @@ function talk(z: ZoneDO, now: number): void {
       t.talkAt.set(key, now + TALK_AGAIN_MS);
       t.talkAt.set(`${s.pubkey}|in|${s.roomId}`, now + PRESENCE_ROOM_MS);
       acts.broken(z, s.roomId, now);
-      z.send(s, says(z, s, p, now), "lore sfx-mutter");
+      const had = heardBy(z, s), line = says(z, s, p, now);
+      saysTo(z, s, line);
+      overhears(z, s, p, line, had, now);
       speak(z, p.id, s, now);
       break; // one of them at a time
     }
@@ -698,6 +731,8 @@ function talk(z: ZoneDO, now: number): void {
 /** The next thing one of them has to say to this one: every other time it is about how matters stand, when there
  *  is something to say of that. */
 function says(z: ZoneDO, s: Session, p: Person, now: number): string {
+  const lost = lateHome.says(z, p.id, s.roomId);
+  if (lost) return lost;
   const t = town(z), v = speaking(t, s.pubkey, p.id, now), odd = v.odd, here = stood(z, s.roomId, now), lately = newsHere(z, p.id, here, now), all = sayings(z, p, here);
   v.odd = !odd;
   const known = gab.familiar(z, s.pubkey), friend = town_.gaveLately(z, s.pubkey), day = Math.floor(now / DAY_CYCLE_MS); // as they stood before today
@@ -708,6 +743,8 @@ function says(z: ZoneDO, s: Session, p: Person, now: number): string {
     const hello = smoke && (!(known || friend) || day % 2) ? smoke : gab.greets(p.id, s.name, friend, here);
     if (hello) return hello;
   }
+  const sky = gab.ofSky(p.id, here.sky), told = day * 4 + gab.SKIES.indexOf(here.sky ?? ""); // a word about the weather there is, the once in a day of it
+  if (sky && v.sky !== told && chance(0.5)) { v.sky = told; return sky; }
   if (odd) { // ...then, turn about, what they have heard, what they think of whoever they have fallen out with, and how things are
     let had = t.had.get(s.pubkey);
     if (!had) t.had.set(s.pubkey, had = new Set());
@@ -728,9 +765,12 @@ function nextOf(v: Voice, p: Person, all: string[]): string {
 /** Over a cigarette (smokes.ts): the last thing he heard that you have not, or how things are, or whatever he has to say. */
 export function passesOn(z: ZoneDO, s: Session, id: string, now: number): void {
   const t = town(z), p = byId().get(id)!, v = speaking(t, s.pubkey, id, now), here = stood(z, s.roomId, now);
+  const before = heardBy(z, s);
   let had = t.had.get(s.pubkey);
   if (!had) t.had.set(s.pubkey, had = new Set());
-  z.send(s, gab.gossip(z, p.name, bitOf(id), had, s.name, s.roomId) ?? newsHere(z, id, here, now) ?? nextOf(v, p, sayings(z, p, here)), "lore sfx-mutter");
+  const line = gab.gossip(z, p.name, bitOf(id), had, s.name, s.roomId) ?? newsHere(z, id, here, now) ?? nextOf(v, p, sayings(z, p, here));
+  saysTo(z, s, line);
+  overhears(z, s, p, line, before, now);
   t.talkAt.set(s.pubkey + "|" + id, now + TALK_AGAIN_MS);
   acts.broken(z, s.roomId, now);
   speak(z, id, s, now);
@@ -753,16 +793,22 @@ export function meant(z: ZoneDO, s: Session, name: string, now = Date.now()): st
 }
 /** ...and what they say back, there and then. */
 export function answers(z: ZoneDO, s: Session, id: string, now = Date.now()): string {
-  const t = town(z), p = byId().get(id)!, line = says(z, s, p, now);
+  const t = town(z), p = byId().get(id)!, had = heardBy(z, s), line = says(z, s, p, now);
   t.talkAt.set(s.pubkey + "|" + id, now + TALK_AGAIN_MS); // and does not start again of their own accord on the heels of it
   t.talkAt.set(`${s.pubkey}|in|${s.roomId}`, now + PRESENCE_ROOM_MS);
   acts.broken(z, s.roomId, now); // the street does not talk over it
-  z.send(s, line, "lore sfx-mutter");
+  saysTo(z, s, line);
+  overhears(z, s, p, line, had, now);
   return line;
 }
 
 /** Where something is said, for what may be said there (town-talk.PLACED). */
-export const stood = (z: ZoneDO, room: string, now: number): gab.Stood => ({ room, under: INDOORS.has(room), market: trading(z, now) });
+export const stood = (z: ZoneDO, room: string, now: number): gab.Stood => ({ room, under: INDOORS.has(room), market: trading(z, now), sky: skyOver(z, room) });
+/** The weather out of doors where this is, as the ground has it now: from inside, whatever is outside the door. */
+function skyOver(z: ZoneDO, room: string): gab.Sky {
+  const out = INDOORS.has(room) ? z.world!.exits.get(room)?.find((e) => !INDOORS.has(e.to_room))?.to_room : room;
+  return out ? events.weatherNow(z, out) : "";
+}
 /** What they have to say here, without what is not so any more: a wall that is up does not want mending. */
 export const sayings = (z: ZoneDO, p: { id: string; says: string[] }, here: gab.Stood): string[] => p.says.filter((x) => gab.fits(x, here) && !(p.id === YOUNG_FARMER && x.includes("mend that wall") && !stonework.gapsLeft(z)));
 const newsHere = (z: ZoneDO, id: string, here: gab.Stood, now: number): string | null => { const x = news(z, id, now); return x && gab.fits(x, here); };

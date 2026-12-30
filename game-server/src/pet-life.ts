@@ -166,13 +166,14 @@ export function catSpots(g: PetGround, cats: Cat[], now: number, group?: Crowd):
   let live: ReturnType<PetGround["ratHomes"]> | undefined;
   const homes = () => live ??= g.ratHomes();
   let sun = 0;
-  // The avoider chooses last. Apply rain only after all three choices.
+  // The avoider chooses last. Apply rain only after all three choices, and snow, which one
+  // that is after something goes out in.
   for (let i = 0; i < cats.length; i++) {
     if (i === feud?.[1]) continue;
     out[i] = fancied(g, cats[i], now, undefined, sun >= 2, homes, group);
     if (out[i].kind === "sun") sun++;
   }
   if (feud && feud[1] < cats.length) out[feud[1]] = fancied(g, cats[feud[1]], now, out[feud[0]]?.room, sun >= 2, homes, group);
-  for (let i = 0; i < out.length; i++) if (g.raining(out[i].room)) out[i] = { room: cats[i].wet, kind: "dry" };
+  for (let i = 0; i < out.length; i++) if (g.raining(out[i].room) || (out[i].kind !== "hunt" && g.snow(out[i].room))) out[i] = { room: cats[i].wet, kind: "dry" };
   return out;
 }

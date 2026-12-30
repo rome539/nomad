@@ -6,6 +6,7 @@ import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
 import type { CarriedItem, ItemTemplate, MobTemplate } from "./world";
 import { BADGERS, CHALK_MAN, CHALK_WAY, DOWN_ROOMS, FOREST_ROOMS, GREY_DAM, KEEPERS, LAIR_ROOMS, NETMAN, PLACES_ALL, PLACES_DEAD, STAG } from "./places-life";
+import { preferWays } from "./prefer-ways";
 import { chance } from "./rng";
 import * as forest from "./forest";
 import * as stag from "./stag";
@@ -25,6 +26,7 @@ import * as lakeWords from "./lake-words";
 import * as boat from "./boat";
 import * as quarry from "./quarry";
 import * as stonework from "./stonework";
+import * as hurdles from "./hurdles";
 import * as steading from "./steading";
 import * as town from "./town";
 import * as bridge from "./bridge";
@@ -48,7 +50,7 @@ export const ownBusiness = (id: string): boolean => OWN_BUSINESS.has(id);
 
 export async function tick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   if (!OURS.has(c.templateId)) return;
-  if (await farNorth.tick(z, c, now)) return; // the lands round the edges
+  if (farNorth.mayTick(c.templateId) && await farNorth.tick(z, c, now)) return; // the lands round the edges
   if (c.templateId === STAG) return stag.tick(z, c, now);
   if (huntsman.isHuntsman(c.templateId)) return huntsman.tick(z, c, now);
   if (WORKS.has(c.templateId)) { await farms.tick(z, c, now); await lake.tick(z, c, now); return quarry.tick(z, c, now); }
@@ -89,18 +91,15 @@ const GROUND = new Map<string, Set<string>>([
 const LAND_OF_ITS_OWN = new Map(Object.entries(FAR_LANDS).filter(([l]) => l !== "openwater").map(([l, rooms]) => [l, new Set(rooms)]));
 export function keepsIn<E extends { to_room: string }>(z: ZoneDO, c: Creature, ways: E[]): E[] {
   if (!SWIMS.has(c.templateId)) { // nothing else goes out on the lake, or down a path that is under it
-    const dry = ways.filter((e) => (!LAKE_ROOMS.has(e.to_room) || lakeIce.iced(z)) && !(DAM_DROWNS.has(e.to_room) && lake.drowned(z, e.to_room)));
-    if (dry.length) ways = dry;
+    ways = preferWays(ways, (e) => (!LAKE_ROOMS.has(e.to_room) || lakeIce.iced(z)) && !(DAM_DROWNS.has(e.to_room) && lake.drowned(z, e.to_room)));
   }
   if (c.templateId === DUCK && lakeIce.iced(z)) { // nor does a duck sit on the ice
-    const open = ways.filter((e) => !LAKE_ROOMS.has(e.to_room));
-    if (open.length) ways = open;
+    ways = preferWays(ways, (e) => !LAKE_ROOMS.has(e.to_room));
   }
   const land = LAND_OF_ITS_OWN.get(stretchOf(c.home ?? "")), farms = !land && landFor(c.templateId, c.home ?? "").startsWith("farm");
   const ground = land ?? (farms ? FARM_ROOMS : GROUND.get(c.templateId));
   if (!ground || ((land || farms) && c.wateringTo)) return ways; // some of those lands are dry: it goes out for a drink, and home after
-  const inside = ways.filter((e) => ground.has(e.to_room));
-  return inside.length ? inside : ways; // never strands
+  return preferWays(ways, (e) => ground.has(e.to_room)); // never strands
 }
 
 /** Which of the waters in reach it goes to (ai.waters). From a land round the edges, or the farms for what
@@ -182,7 +181,7 @@ export function fell(z: ZoneDO, c: Creature, killer: Session): void {
   quarry.fell(z, c, killer, Date.now());
 }
 export const lookLines = (z: ZoneDO, room: string): string[] => [...lamps.lookLines(z, room), ...stag.lookLines(z, room), ...forest.lookLines(z, room), ...downs.lookLines(z, room),
-  ...farms.lookLines(z, room), ...boat.lookLines(z, room), ...lakeIce.lookLines(z, room), ...lake.lookLines(z, room), ...quarry.lookLines(z, room), ...stonework.lookLines(z, room), ...town.lookLines(z, room), ...farNorth.lookLines(z, room)];
+  ...farms.lookLines(z, room), ...boat.lookLines(z, room), ...lakeIce.lookLines(z, room), ...lake.lookLines(z, room), ...quarry.lookLines(z, room), ...stonework.lookLines(z, room), ...hurdles.lookLines(z, room), ...town.lookLines(z, room), ...farNorth.lookLines(z, room)];
 export const look = (z: ZoneDO, s: Session, arg: string): string | null => lamps.look(z, s.roomId, arg) ?? stag.look(z, s, arg) ?? forest.look(z, s, arg) ?? boat.look(z, s, arg) ?? stonework.look(z, s, arg) ?? steading.look(z, s.roomId, arg) ?? town.look(z, s.roomId, arg);
 /** The room's own words, while something they speak of is not as they say. */
 export const roomText = (z: ZoneDO, room: string, text: string): string => lamps.roomText(z, room, town.roomText(z, room, quarry.roomText(z, room, lakeIce.roomText(z, room, lake.roomText(z, room, farms.roomText(z, room, downs.roomText(z, room, stonework.roomText(z, room, text))))))));
@@ -208,7 +207,7 @@ export async function does(z: ZoneDO, s: Session, cmd: Command): Promise<boolean
     case "dive": return boat.swim(z, s) || await lake.reachesIn(z, s);
     case "salvage": return lake.breaks(z, s, arg) || pullsFree(z, s, arg);
     case "unlock": return stonework.cuts(z, s, arg);
-    case "repair": return stonework.mends(z, s, arg, false);
+    case "repair": return await stonework.mends(z, s, arg, false) || await hurdles.mends(z, s, arg);
     case "build": return await stonework.mends(z, s, arg, true) || bridge.lays(z, s, arg);
     case "drive": return farmWork.drives(z, s, arg);
     case "douse": return farms.putOut(z, s);
@@ -223,7 +222,7 @@ export async function does(z: ZoneDO, s: Session, cmd: Command): Promise<boolean
   }
 }
 export function chips(z: ZoneDO, s: Session): string[] {
-  const out = [...lamps.chips(z, s), ...boat.chips(z, s), ...(z.inCombat(s) ? [] : [...farmWork.chips(z, s), ...stonework.chips(z, s), ...petFriends.chips(z, s), ...smokes.chips(z, s)])];
+  const out = [...lamps.chips(z, s), ...boat.chips(z, s), ...(z.inCombat(s) ? [] : [...farmWork.chips(z, s), ...stonework.chips(z, s), ...hurdles.chips(z, s), ...petFriends.chips(z, s), ...smokes.chips(z, s)])];
   if (downs.isBlinded(s)) out.push("wipe");
   if (farms.alight(z, s.roomId)) out.push("put out fire");
   return out;

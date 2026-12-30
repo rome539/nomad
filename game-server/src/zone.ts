@@ -1743,31 +1743,31 @@ export class ZoneDO implements DurableObject {
       roamedGround: [...this.roamed],
       finds: [...this.finds],
       nextFindAt: this.nextFindAt,
-      ownUntil: Object.fromEntries(this.ownUntil),
+      ownUntil: saveRecord(this.ownUntil),
       altarHearts: [...this.altarHearts],
       gibbetCut: this.gibbetCut,
       arrivals: saveRecord(this.arrivals),
       herds: saveRecord(this.herds),
       groups: this.groups,
-      conditions: Object.fromEntries(this.conditions),
+      conditions: saveRecord(this.conditions),
       condTrack: saveRecord(this.condTrack),
       openDoors: [...this.openDoors],
-      doorCloseAt: Object.fromEntries(this.doorCloseAt),
-      fenceOut: Object.fromEntries(this.fenceOut),
+      doorCloseAt: saveRecord(this.doorCloseAt),
+      fenceOut: saveRecord(this.fenceOut),
       country: country.written(this.country),
-      fenceMats: Object.fromEntries(this.fenceMats),
-      glut: Object.fromEntries(this.glut),
+      fenceMats: saveRecord(this.fenceMats),
+      glut: saveRecord(this.glut),
       nextGlutAt: this.nextGlutAt,
-      jobBoards: Object.fromEntries(this.jobBoards),
-      jobsTaken: Object.fromEntries(this.jobsTaken),
+      jobBoards: saveRecord(this.jobBoards),
+      jobsTaken: saveRecord(this.jobsTaken),
       nextFenceChurnAt: this.nextFenceChurnAt,
       keeperBowl: this.keeperBowl,
-      bloodOn: Object.fromEntries(this.bloodOn),
+      bloodOn: saveRecord(this.bloodOn),
       nextStoneAt: this.nextStoneAt,
       nextBrandAt: this.nextBrandAt,
       nextSmokeTorchAt: this.nextSmokeTorchAt,
       nextCarrionAt: this.nextCarrionAt,
-      works: Object.fromEntries(this.works),
+      works: saveRecord(this.works),
       nextWorksAt: this.nextWorksAt,
       nextChainmanAt: this.nextChainmanAt,
       traces: this.traces,
@@ -1776,7 +1776,7 @@ export class ZoneDO implements DurableObject {
       seededDens: this.seededDens,
       groundCond: this.groundCond,
       groundTorch: this.groundTorch,
-      campfires: Object.fromEntries(this.campfires),
+      campfires: saveRecord(this.campfires),
       groundLore: this.groundLore,
       groundRolled: this.groundRolled,
       groundHeart: this.groundHeart,
@@ -1789,16 +1789,16 @@ export class ZoneDO implements DurableObject {
       get walked() { return explorationRecord(walked); },
       get trail() { return explorationRecord(trail); },
       board: this.board,
-      stoneNames: Object.fromEntries(this.stoneNames),
-      cacheSpent: Object.fromEntries(this.cacheSpent),
-      cacheRoom: Object.fromEntries(this.cacheRoom),
+      stoneNames: saveRecord(this.stoneNames),
+      cacheSpent: saveRecord(this.cacheSpent),
+      cacheRoom: saveRecord(this.cacheRoom),
       nextSurfaceAt: this.nextSurfaceAt,
-      events: Object.fromEntries(this.events),
-      fishStock: Object.fromEntries(this.fishStock),
+      events: saveRecord(this.events),
+      fishStock: saveRecord(this.fishStock),
       snowUntil: this.snowUntil,
       snowLow: Object.keys(this.snowLow).length ? { ...this.snowLow } : undefined,
       gateWear: Object.keys(this.gateWear).length ? { ...this.gateWear } : undefined,
-      nests: Object.fromEntries(this.nests),
+      nests: saveRecord(this.nests),
     };
     // Rows, not the blob (simstore.ts): only what changed since the last save
     // is written, in one transaction. The 128KiB one-value ceiling is gone.
@@ -5709,14 +5709,15 @@ export class ZoneDO implements DurableObject {
           creature.rouseAt = undefined; // the room emptied — it drops back to its meal
         } else if (creature.rouseAt === undefined) {
           creature.rouseAt = now + DIRE_ROUSE_MS; // first sight: begin the wind-up, no strike yet
-          this.send(prey, `${cap(tmpl.name)} lifts its bloodied muzzle and fixes on you, hackles rising — it hasn't sprung yet. (get out, or hit first)`);
-          this.roomFeed(creature.roomId, `${cap(tmpl.name)} rises from its kill, hackles up.`, prey.pubkey, false); // local: mob reaction
-          this.fxPose(creature.roomId, creature.templateId, "guard-the-kill");
+          const told = ai.guardTells(this, creature);
+          this.send(prey, told.lifts, told.cls);
+          this.roomFeed(creature.roomId, told.seen, prey.pubkey, false, told.cls); // local: mob reaction
+          this.fxPose(creature.roomId, creature.templateId, told.pose, creature.id);
         } else if (now >= creature.rouseAt) {
           creature.rouseAt = undefined;
           creature.target = prey.pubkey;
           if (!prey.target) prey.target = creature.id;
-          this.send(prey, `${cap(tmpl.name)} springs from its kill — it's on you.`);
+          this.send(prey, ai.guardTells(this, creature).springs);
           this.roomFeed(creature.roomId, `${cap(tmpl.name)} springs at ${prey.name}.`, prey.pubkey, false);
         }
       }
@@ -10681,10 +10682,12 @@ export class ZoneDO implements DurableObject {
   // carried through: a room it rejects neither sends the sound, hears it, nor
   // passes it on to the wind's second hop (the full-moon howl keeps out of the
   // fortress this way, 2026-12-14). Without it, sound carries as it always has.
+  // opts.hears, when given, is asked once for each listener the sound reaches, and
+  // a no leaves that one out (footsteps.ts).
   // This is player hearing only: creatures hear through creatureNoise, never here.
   public roomSound(sourceRoomId: string, template: string, excludeRoomId?: string, cls?: string, loud = false,
     snd?: { mob?: string; act: "echo" | "pipe" | "idle" | "footstep" | "rustle" | "wings" | "bigwings" | "metal" | "impact" | "murmur" | "scream" | "move" | "flee" | "feed" | "fight" | "clash" | "call" | "keys" | "whistle" | "harmonica" | "bell" | "wetbell" | "rubble" | "stoneshift" | "scurry" | "cough" | "platenear" | "mailnear" | TownNoise },
-    opts?: { heardIn?: (roomId: string) => boolean }): void {
+    opts?: { heardIn?: (roomId: string) => boolean; hears?: (s: Session) => boolean }): void {
     const world = this.world;
     if (!world) return;
     const heardIn = opts?.heardIn;
@@ -10729,6 +10732,7 @@ export class ZoneDO implements DurableObject {
         // gate.gatehouseAmbient.)
         if (this.outOfWorld(s)) continue;
         heard.add(s.pubkey);
+        if (opts?.hears && !opts.hears(s)) continue;
         try { s.ws.send(frame); } catch {}
       }
     }
@@ -10748,6 +10752,7 @@ export class ZoneDO implements DurableObject {
             if (s.roomId !== rid || heard.has(s.pubkey)) continue;
             if (this.outOfWorld(s)) continue;
             heard.add(s.pubkey);
+            if (opts?.hears && !opts.hears(s)) continue;
             try { s.ws.send(frame); } catch {}
           }
         }

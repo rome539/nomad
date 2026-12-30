@@ -33,7 +33,7 @@ export interface Mood {
 export const CALM: Mood = { short: false, plenty: false, timber: false, danger: false, raided: false, good: false };
 export interface Ground {
   mood: Mood; everyone: Person[]; byId?: ReadonlyMap<string, Person>;
-  lives(id: string): boolean; burnt(id: string): boolean; raining(room: string): boolean; roofed(room: string): boolean;
+  lives(id: string): boolean; burnt(id: string): boolean; raining(room: string): boolean; /** Snow lying there. */ snow(room: string): boolean; roofed(room: string): boolean;
   market: boolean; blood: boolean; lampsOut: boolean;
 }
 /** Where, and, if it is not one of their own places, what they are doing there (standing: it is the idle frame). */
@@ -88,7 +88,18 @@ const nobody: readonly string[] = [];
 export const friends = (a: string, b: string): boolean => !!LIKES[a]?.includes(b) || !!LIKES[b]?.includes(a);
 
 // ---- by day ----------------------------------------------------------------------------------------
-const dry = (g: Ground, p: Person, room: string): string => !g.roofed(room) && g.raining(room) ? p.dry : room;
+// Rain sends them all in till it stops. Snow lies for hours, so they go in from that too, but each of them comes
+// out now and again and gets on with it (2026-12-29): not to what cannot be done under snow, nor to sit about.
+const OUT_IN_SNOW = 0.45;
+export const SNOW_STOPS: Record<string, string[]> = {
+  [BONESETTER]: ["the-physic-garden"], [DROVER]: ["the-alehouse-yard"], [WRIGHT]: ["the-timber-yard"], "the-weaver": ["nettle-yard"],
+  "the-young-farmer": ["the-pear-trees"], "the-widow": ["the-cabbage-rows"], [BAKER]: ["the-bakers-step"], [LAMPLIGHTER]: ["the-north-lane"],
+  "the-islander": ["the-island-garden", "the-island-landing"], "the-ploughwoman": ["the-seed-plots"],
+};
+const foul = (g: Ground, room: string): boolean => g.raining(room) || g.snow(room);
+const keptIn = (g: Ground, p: Person, room: string, n: number): boolean =>
+  !g.roofed(room) && (g.raining(room) || (g.snow(room) && (!!SNOW_STOPS[p.id]?.includes(room) || roll(p.id, "snow", n) >= OUT_IN_SNOW)));
+const dry = (g: Ground, p: Person, room: string, n: number): string => keptIn(g, p, room, n) ? p.dry : room;
 // Evaluate in the original order and replace only on a strictly higher
 // score: two equal rolls (e.g. two dry routes to one room) keep the first.
 export function score(who: string, key: string, n: number, weight: number): number {
@@ -100,7 +111,7 @@ const slotOf = (p: Person, now: number): number => Math.floor(now / SLOT + roll(
 function work(g: Ground, p: Person, n: number): { room: string; top: number } {
   let best = "", top = -1;
   for (const r of p.day) {
-    const room = dry(g, p, r);
+    const room = dry(g, p, r, n);
     const weight = g.roofed(room) ? 1 : g.mood.danger ? 0.3 : g.mood.raided ? 0.7 : 1;
     const v = score(p.id, room, n, weight);
     if (v > top) { best = room; top = v; }
@@ -118,7 +129,7 @@ function byDay(g: Ground, p: Person, now: number): Spot {
   const lost = g.burnt(p.id), n = slotOf(p, now);
   const job = lost ? { room: HEARTH, top: score(p.id, HEARTH, n, 1) } : work(g, p, n);
   let best: Spot = { room: job.room }, top = job.top;
-  if (lost && !g.raining(LOOKOUT[p.id]![0])) {
+  if (lost && !keptIn(g, p, LOOKOUT[p.id]![0], n)) {
     const v = score(p.id, "lookout", n, mood.danger ? 0.1 : 0.7);
     if (v > top) {
       top = v;
@@ -129,7 +140,7 @@ function byDay(g: Ground, p: Person, now: number): Spot {
     const f = friend(g, now, p, id);
     if (!f || g.burnt(f.id)) continue;
     const { room } = work(g, f, slotOf(f, now));
-    if (!g.roofed(room) && g.raining(room)) continue;
+    if (!g.roofed(room) && foul(g, room)) continue;
     const v = score(p.id, f.id, n, mood.danger && !g.roofed(room) ? 0.05 : 0.16);
     if (v > top) { top = v; best = { room, words: calling(f), who: f.id }; }
   }
@@ -199,7 +210,7 @@ function goes(g: Ground, p: Person, day: number, now: number): number {
 /** Whoever cannot sleep tonight: one night in three or so, and never when there is anything about. */
 const OWLS = ["the-reeve", BONESETTER, "the-skinner", WRIGHT, "the-tanner"];
 function owl(g: Ground, day: number): string | null {
-  if (g.blood || g.mood.danger || g.mood.raided || g.raining(GREEN) || roll("owl", "tonight", day) >= 0.35) return null;
+  if (g.blood || g.mood.danger || g.mood.raided || foul(g, GREEN) || roll("owl", "tonight", day) >= 0.35) return null;
   const id = OWLS[Math.floor(roll("owl", "who", day) * OWLS.length)]!;
   return g.lives(id) ? id : null;
 }
@@ -222,7 +233,7 @@ function ofEvening(g: Ground, p: Person, now: number): Spot | null {
     const f = hostOf(g, p, day, now);
     if (f && m < goes(g, f, day, now)) return { room: homeRoom(f)!, words: calling(f), who: f.id };
   }
-  const sits = (room: string): boolean => g.roofed(room) || (!night && !g.raining(room)); // nobody sits out on their step in the dark, or the wet
+  const sits = (room: string): boolean => g.roofed(room) || (!night && !foul(g, room)); // nobody sits out on their step in the dark, or the wet, or the snow
   if (p.dusk && !night && sits(p.dusk)) return { room: p.dusk };
   const own = homeRoom(p);
   return own && sits(own) ? { room: own } : inside();

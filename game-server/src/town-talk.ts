@@ -132,7 +132,9 @@ export function gossip(z: ZoneDO, name: string, mine: number, had: Set<number>, 
 // line names what it means ("my wire", "the pot"), or it is in here by a piece of it: where it may be said,
 // and, for one that somebody would be waiting for, what is said anywhere else. The green is the market's:
 // the pot and the wire are out on it that day, and no other.
-export interface Stood { room: string; under: boolean; market: boolean }
+export interface Stood { room: string; under: boolean; market: boolean; /** The weather out of doors there. */ sky?: Sky }
+export type Sky = "" | "rain" | "snow" | "fog";
+export const SKIES: Sky[] = ["", "rain", "snow", "fog"];
 const HEARTH = "the-alehouse", GREEN = "the-town-green", SKINS = "the-skin-yard";
 export const PLACED: [piece: string, where: string[] | "in" | "out" | { not: string[] }, instead?: string][] = [
   ["does not look at the hill", "out"],
@@ -190,6 +192,37 @@ export const ANYBODY = [
   "\"Are you well?\" {A} asks. \"I'm up,\" says {B}.",
   "\"Did you ever give me that back?\" {A} asks. \"What?\" says {B}. \"If you don't know, you didn't,\" says {A}.",
 ];
+/** What each has to say of the weather there is: rain, snow lying, fog. True indoors or out, wherever they are. */
+export const OF_SKY: Record<string, [rain: string, snow: string, fog: string]> = {
+  "the-reeve": ["\"I don't write the rain down,\" says the reeve. \"I did, the first year. It was most of the book.\"", "\"Snow goes in the book,\" the reeve says. \"The day it comes, and the day it's gone. Nobody has ever asked me to look one up.\"", "\"I count everybody twice in a fog,\" says the reeve. \"It comes out the same. I still do it twice.\""],
+  "the-skinner": ["\"You can't dry a skin in this,\" says the skinner. \"You can only have it wet somewhere else.\"", "\"Everything writes its name in snow,\" the skinner says. \"I could tell you who's been about, and how fast, and what after.\"", "\"I leave the wire be in a fog,\" says the skinner. \"I went to a thing once that I thought was caught. It was stood there looking at me.\""],
+  "the-bonesetter": ["\"I knew about this rain before you did,\" the bonesetter says, and pats a knee. \"The left. The right one's for wind.\"", "\"Snow's all wrists,\" says the bonesetter. \"They put a hand out. If they'd only sit down in it, I'd have nothing to do.\"", "\"It gets in the chest, fog,\" the bonesetter says. \"Breathe through your nose. Nobody does. Look at you.\""],
+  "the-alewife": ["\"Rain fills more seats than I do,\" says the alewife. \"I don't take it to heart.\"", "\"You'll have brought half that snow in on your feet, wherever you've been,\" the alewife says. \"Everybody does. I've given up saying it.\"", "\"They come in out of a fog talking quiet,\" says the alewife. \"As if it could hear. I like a fog.\""],
+  "the-old-drover": ["\"A beast turns its tail to rain and waits,\" says the old drover. \"Then there's us.\"", "\"You put your oldest cow in front, in snow,\" says the old drover. \"She'll find the road. She's not looking for it. She just never goes anywhere else.\"", "\"You drive by the bells, in fog,\" the old drover says. \"I did nine miles that way behind another man's. We'd a word about it when it lifted.\""],
+  "the-wright": ["\"That's going in at the end of every board I didn't cover,\" says the wright, listening to the rain. \"I know which they are. There's four.\"", "\"Snow's weight,\" the wright says. \"People think it's cold. You ask a roof.\"", "\"You can't sight along a thing in fog,\" says the wright. \"I put a line up by feel once. It's still up. Don't look at it.\""],
+  "the-old-farmer": ["\"There's rain that does you good,\" says the old farmer, \"and there's this.\" He thinks. \"No, this is that.\"", "\"Pigs don't mind snow,\" the old farmer says. \"They go out, and they look at it, and they come and look at me.\"", "\"I call them in, in fog,\" says the old farmer. \"I get them all, and as a rule I get one of somebody else's.\""],
+  "the-weaver": ["\"Rain's the best water there is for wool,\" says the weaver. \"I've every pot I own stood out in it.\"", "\"They say white,\" the weaver says of the snow. \"There's blue in it, and there's a grey I've been after for years.\"", "\"That's a grey you couldn't sell,\" says the weaver of the fog. \"There's nothing to get hold of.\""],
+  "the-young-farmer": ["\"You can't hear anybody coming, over rain,\" says the young farmer. \"I listen harder. It doesn't help. It's only louder rain.\"", "\"They'd leave marks, in this,\" the young farmer says. \"I like snow. You can go out and look.\"", "\"I count the ricks in a fog,\" says the young farmer. \"I walk up and put a hand on each of them.\""],
+  "the-widow": ["\"I've eleven pans under that roof of mine,\" says the widow, \"and they're all playing.\"", "\"Snow shuts the leaks up,\" the widow says. \"Then it goes, and I get the lot at once.\"", "\"I'd not blow it in a fog,\" says the widow, with a hand on the horn. \"They'd all run, and you'd never know where to.\""],
+  "the-smith": ["\"It hisses,\" says the smith, about as low as he can. \"Rain, on the work. I can't abide it. I go in.\"", "\"Good for the hands, snow,\" the smith says. \"You burn one, you put it in. I'm never out of it.\"", "\"I ring it a bit more, in fog,\" says the smith. \"The anvil. So people know which way the street is. Nobody asked me to.\""],
+  "the-baker": ["\"Dough knows when it's raining,\" says the baker. \"It sulks. I give it longer, and don't say anything.\"", "\"There's a line of feet to my door, first snow of every year,\" the baker says. \"That's when I find out who it is has been having two.\"", "\"They find me by the smell, in a fog,\" says the baker. \"I had a man walk right into the door with his hand out.\""],
+  "the-lamplighter": ["\"Mine's behind glass,\" says the lamplighter. \"I'm not saying anything against a torch. I'm only saying, listen to that, and mine's behind glass.\"", "\"You want hardly any lamp, with snow down,\" the lamplighter says. He seems to feel that this is not quite fair.", "\"It makes a ring round it, fog,\" says the lamplighter. \"Round the lamp. I shouldn't say so, but it's the best it ever looks.\""],
+  "the-boat-keeper": ["\"Rain's nothing,\" says the boat-keeper. \"It's the same water. It's only on its way.\"", "\"It goes quiet, a lake with snow round it,\" the boat-keeper says. \"You find you're whispering. There's nobody to wake.\"", "\"I count the strokes, in fog,\" says the boat-keeper. \"I know how many it is. If I get past that, I stop, and shout, and feel a fool.\""],
+  "the-islander": ["\"It's raining,\" says the islander, very pleased. \"I've been saying that to myself. It's better with somebody.\"", "\"I walked right round, in the snow,\" the islander says. \"And there were two lots of feet. I'd gone round twice.\"", "\"I can't see the other side, in a fog,\" says the islander. \"So I think, well. There might be no end of people there.\""],
+  "the-tanner": ["\"Keeps the smell down, rain,\" says the tanner. \"I get more visitors. Two, once.\"", "\"I'm brown to the elbow, and there's snow down,\" the tanner says. \"I've never been so easy to find.\"", "\"They don't see me in a fog,\" says the tanner, \"but they know I'm there.\" She does not seem to mind it."],
+  "the-carter": ["\"It'll be up to the axle in places, after this,\" says the carter of the rain. \"I know the places. I've named two of them.\"", "\"A cart won't stop on snow,\" the carter says. \"It'll go. Anybody can make it go.\"", "\"I sing, in fog,\" says the carter. \"So they know there's a cart. You'd be surprised how they get out of the way.\""],
+  "the-goat-wife": ["\"You'll never see a goat stand in the rain,\" says the goat-wife. \"They think they'd melt. I've told them.\"", "\"They eat the snow,\" the goat-wife says, \"and then they look at me as if I'd given it them cold.\"", "\"That's nothing,\" says the goat-wife of the fog. \"That's most days, with us. You're only stood in a cloud.\""],
+  "the-goatherd": ["The goatherd listens to the rain for so long that you think he has forgotten you. \"Wet,\" he says.", "\"White one's gone,\" the goatherd says. He looks at the snow, and does not seem worried. \"She'll blink.\"", "\"I throw a stone,\" says the goatherd. \"In fog. If it lands, there's ground.\""],
+  "the-ploughwoman": ["\"Rain doubles it,\" says the ploughwoman. \"Same field, twice the weight. You carry half of it home on your feet.\"", "\"It's having a lie-in, the ground,\" the ploughwoman says of the snow. \"Good luck to it. So would I.\"", "\"You lose the end of the row, in fog,\" says the ploughwoman. \"We pulled right through a hedge once. All five. Nobody liked to say.\""],
+};
+export const ofSky = (id: string, sky?: Sky): string | undefined => sky ? OF_SKY[id]?.[SKIES.indexOf(sky) - 1] : undefined;
+export const isSky = (id: string, line: string): boolean => !!OF_SKY[id]?.includes(line);
+/** ...and to one another. */
+export const SKY_TWO: Record<Exclude<Sky, "">, string[]> = {
+  rain: ["\"You're dripping,\" {A} tells {B}. \"It's raining,\" says {B}.", "\"It'll stop,\" says {A}. \"It always has,\" says {B}, and they listen to it.", "\"Did you bring it in?\" {A} asks. \"Bring what in?\" says {B}. They both think about something that is out in the rain."],
+  snow: ["\"Is it settling?\" {A} asks. \"It's settled,\" says {B}. \"It's got its feet up.\"", "\"I went over on it,\" says {A}. \"Did anybody see?\" says {B}. \"No,\" says {A}. \"Then you didn't,\" says {B}.", "\"You could write your name in that,\" says {A}. \"Somebody has,\" says {B}. \"It wasn't theirs.\""],
+  fog: ["\"I said good day to a post,\" says {A}. \"Which?\" says {B}. \"I didn't stop to ask,\" says {A}.", "\"I walked past you, out in that,\" says {A}. \"I know,\" says {B}. \"I walked past you.\"", "\"It'll lift,\" says {A}. \"What will be there?\" says {B}. {A} has to think. \"The same,\" says {A}."],
+};
 /** The rows, in the order of town-life.QUARRELS: how it begins, what each says of the other while it lasts, and how it is mended. */
 export const ROWS: { falls: string; of: [string, string]; mends: string }[] = [
   { falls: "\"There's a nail in it,\" says {B}. \"It wanted a nail,\" says {A}. \"It wanted a peg!\" says {B}, and it goes on from there, and does not get any quieter.", of: ["\"I'll not say a word about her,\" says the smith. \"It was a good nail.\"", "\"I've nothing against him,\" says the wright. \"Or nails. Where nails go.\""], mends: "{B} holds something out on the flat of her hand. It is a nail. \"It held,\" she says. \"It would,\" says {A}, and that is all either of them says about it." },
@@ -233,6 +266,8 @@ export function between(z: ZoneDO, here: Two[], bit: Bit, row: Row | null, day: 
   }
   const own = pairs.flatMap(([a, b]) => (BANTER[`${a.id}|${b.id}`] ?? []).filter((line) => !said.has(line) && fits(line, at)).map((line) => ({ line, a, b })));
   if (own.length && chance(0.6)) { const o = pick(own); said.add(o.line); return say(o.line, o.a, o.b); }
+  const sky = (at?.sky ? SKY_TWO[at.sky] : []).filter((line) => !said.has(line));
+  if (sky.length && chance(0.35)) { const [a, b] = pick(pairs), line = pick(sky); said.add(line); return say(line, a, b); }
   if (chance(0.5)) return null; // most of the time they just get on
   const any = ANYBODY.filter((line) => !said.has(line) && fits(line, at));
   if (!any.length) return null;

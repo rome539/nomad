@@ -3392,7 +3392,7 @@ function scapeBreathe() {
   // THE WIND IS NEVER STEADY: a random walk toward a new gust every few seconds.
   if (Math.random() < 0.08) scape.gustTo = Math.random();
   scape.gust += (scape.gustTo - scape.gust) * 0.12;
-  var windBase = [0, 0.15, 0.28, 0.63][a.wind] || 0;   // band-passed brown noise is quiet; these are measured, not guessed
+  var windBase = [0, 0.15, 0.28, 0.5][a.wind] || 0;   // the windy weather a touch down (rome, 2026-12-29: it was 0.63); band-passed brown noise is quiet; these are measured, not guessed
   // ...and under the open sky it sat on top of everything (rome, 2026-10-16):
   // 30% down out there. Through the walls it is already the moan it should be.
   if (!a.shut) windBase *= 0.7;
@@ -4473,6 +4473,7 @@ function greatCrabVoice(t, m, o, paired) {
 var VOICES = {
   direhyena: function (t, m, o) {
     if (m === 0) {
+      direLaughed = Date.now();
       // IT IS A HYENA, AND IT LAUGHS (rome, 2026-10-16): the grave hyena's broken
       // laugh, heavier - lower, slower, rougher, one whoop more - and it ends
       // in a low chuckle where the small one just stops.
@@ -5209,6 +5210,10 @@ function armourTravel(t, o, n, gap, kind) {
     VOX.hiss(at + stride * .55, { type: "bandpass", f: 1050, sw: 520, q: .7, d: .065, g: g * .65, a: .003 }, o);
   }
 }
+// The dire hyena rising at you laughs in the room with you (ai.guardTells), not through a wall, and
+// not on the heels of the laugh it came in with.
+var direLaughed = 0;
+SND.direlaugh = function () { if (Date.now() - direLaughed > 4000) mobVoice("dire-hyena", 0, null); idleNext = 0; };
 var MOVES = {
   mason: function (t, o) { VOICES.mason(t, 0, o); VOICES.mason(t + 1.2, 0, o); },
   drover: function (t, o) { VOICES.drover(t, 0, o); MOVES.water(t + .2, o, 3, .5); },

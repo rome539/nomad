@@ -27,6 +27,7 @@ import type { ZoneDO } from "./zone";
 import type { World } from "./world";
 import type { Creature } from "./zone-types";
 import * as grass from "./grass";
+import { preferWays } from "./prefer-ways";
 import { isNight, skyBand } from "./zone-util";
 import { randInt } from "./rng";
 import { mintCreature, forageGround } from "./ai";
@@ -65,9 +66,9 @@ function pace(respawnSecs: number): number {
 
 /** What one region owes one line, per hour, as [births, strays + floor]. */
 export function ratesFor(
-  herd: boolean, respawnSecs: number, n: number, k: number, hunters: number, preyShare: number, draw = 1,
+  herd: boolean, respawnSecs: number, n: number, k: number, hunters: number, preyShare: number, draw = 1, out: [number, number] = [0, 0],
 ): [number, number] {
-  if (k <= 0 || n >= k) return [0, 0];
+  if (k <= 0 || n >= k) { out[0] = out[1] = 0; return out; }
   const room = 1 - n / k;
   let births = 0, strays = 0;
   if (herd) {
@@ -78,7 +79,9 @@ export function ratesFor(
   const floor = n < k * HERD_FLOOR_FRAC
     ? Math.max(1, hunters) * HERD_FLOOR_PER_HUNTER_PER_H * Math.min(1, pace(respawnSecs))
     : 0;
-  return [births, strays + floor];
+  out[0] = births;
+  out[1] = strays + floor;
+  return out;
 }
 
 // Spawn rows and the regions they belong to are fixed for a world load.
@@ -234,6 +237,7 @@ export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standi
   const watched = new Set<string>();
   for (const s of z.sessions.values()) watched.add(s.roomId);
 
+  const rates: [number, number] = [0, 0]; // local to this beat, never shared between worlds
   for (const { line, bands } of beds) {
     const tmpl = world.mobTemplates.get(line);
     if (!tmpl) continue;
@@ -244,10 +248,10 @@ export function tick(z: ZoneDO, now: number, silent: boolean, standing_?: Standi
       if (n >= k || (alive.get(line) ?? 0) >= (capOf.get(line) ?? 0)) { z.herds.delete(key); continue; }
       const lid = lids?.get(key) ?? k;
       if (n >= lid) continue; // as many as the night may make: what it was owed keeps for the day
-      const [births, rest] = ratesFor(herd, tmpl.respawn_secs, n, k, hunters.get(band) ?? 0, herd ? preyShare(z, line, band, capsBand, aliveBand, now) : 1, conditions.drawFor(z, line, band));
+      ratesFor(herd, tmpl.respawn_secs, n, k, hunters.get(band) ?? 0, herd ? preyShare(z, line, band, capsBand, aliveBand, now, key) : 1, conditions.drawFor(z, line, band), rates);
       const sick = conditions.sickIn(z, line, band);
-      const bornHere = sick ? 0 : births; // the sick do not breed
-      const total = bornHere + rest;
+      const bornHere = sick ? 0 : rates[0]; // the sick do not breed
+      const total = bornHere + rates[1];
       if (total <= 0) { z.herds.delete(key); continue; }
       let owed = (z.herds.get(key) ?? 0) + total * hours;
       let standing = n;
@@ -335,7 +339,7 @@ const foodOf = new Map<string, Set<string>>(); // what each line eats, alone and
 export function preyShare(
   z: ZoneDO, line: string, band: string,
   capsBand: Map<string, Map<string, number>>, aliveBand: Map<string, Map<string, number>>,
-  now: number,
+  now: number, key?: string,
 ): number {
   // WHAT IT LIVES ON IS WHAT IT BREEDS ON (2026-12-01 audit), all of it. A
   // hunter counted only the prey it takes alone, so a wolf pack bred as if the
@@ -345,7 +349,7 @@ export function preyShare(
   // never thinned one: it breeds on the grass its ground has left.
   let prey = foodOf.get(line);
   if (!prey) foodOf.set(line, (prey = new Set([...(PREYS_ON.get(line) ?? []), ...(PACK_PREY.get(line)?.keys() ?? [])])));
-  if (!prey.size) return GRAZERS.has(line) && grass.counts(z, line, "") ? grassShare(z, line, band, now) : 1;
+  if (!prey.size) return GRAZERS.has(line) && grass.counts(z, line, "") ? grassShare(z, line, band, now, key) : 1;
   let held = 0, room = 0;
   for (const p of prey) {
     const k = capsBand.get(p)?.get(band) ?? 0;
@@ -355,15 +359,14 @@ export function preyShare(
   }
   const share = room > 0 ? Math.max(HERD_NO_PREY_SHARE, held / room) : HERD_NO_PREY_SHARE;
   // A heron takes an adder when one comes by, but it lives on the water's edge.
-  return FLOOD_FEEDERS.has(line) && GRAZERS.has(line) ? Math.max(share, grassShare(z, line, band, now)) : share;
+  return FLOOD_FEEDERS.has(line) && GRAZERS.has(line) ? Math.max(share, grassShare(z, line, band, now, key)) : share;
 }
 
 /** How much of its grazing a line's ground in this region has left, 0..1 (1 where it grazes nowhere counted). */
 const grazedRooms = new WeakMap<World, Map<string, string[]>>(); // "line@band" -> the rooms it grazes there (the ground does not move)
-function grassShare(z: ZoneDO, line: string, band: string, now: number): number {
+function grassShare(z: ZoneDO, line: string, band: string, now: number, key = `${line}@${band}`): number {
   let byKey = grazedRooms.get(z.world!);
   if (!byKey) grazedRooms.set(z.world!, (byKey = new Map()));
-  const key = `${line}@${band}`;
   let rooms = byKey.get(key);
   if (!rooms) {
     // Collect only eligible rooms, in world order. Grass itself stays live.
@@ -376,7 +379,7 @@ function grassShare(z: ZoneDO, line: string, band: string, now: number): number 
   }
   if (!rooms.length) return 1;
   let total = 0;
-  for (const roomId of rooms) total += grass.left(z, roomId, now) / GRASS_BITES;
+  for (let i = 0; i < rooms.length; i++) total += grass.left(z, rooms[i], now) / GRASS_BITES;
   return Math.max(HERD_NO_PREY_SHARE, total / rooms.length);
 }
 
@@ -482,8 +485,7 @@ export function roundExits<E extends { to_room: string }>(z: ZoneDO, c: Creature
   // Feeding: onto feeding ground — but only once it has one to be out on, or
   // an animal with none in reach would be pushed about for nothing.
   if (feeding && !c.roundFor) return exits;
-  const keep = exits.filter((e) => feedsAt(c.templateId, e.to_room) === feeding);
-  return keep.length ? keep : exits;
+  return preferWays(exits, (e) => feedsAt(c.templateId, e.to_room) === feeding);
 }
 
 // THE ROUND'S SIGN (rome, 2026-10-25: the ground shows what happened). A herd

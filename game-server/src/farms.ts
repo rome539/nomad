@@ -11,6 +11,7 @@ import type { ItemTemplate } from "./world";
 import { hasTrait } from "./world";
 import { chance, pick, randInt } from "./rng";
 import { isDusk, isNight } from "./zone-util";
+import * as hurdles from "./hurdles";
 import * as farmWork from "./farm-work";
 import * as steading from "./steading";
 import * as stonework from "./stonework";
@@ -305,6 +306,7 @@ export function beat(z: ZoneDO, now: number): void {
   raidBeat(z, now);
   ricksBeat(z, now);
   farmWork.beat(z, now);
+  hurdles.beat(z, now); // and the wind among the fences
   steading.beat(z, now);
 }
 export function fell(z: ZoneDO, c: Creature, killer: Session | undefined, now: number): void { if (robber(c)) return; if (c.templateId === REIVER) reiverFell(z, c, killer, now); else if (steading.lodged(c)) steading.squatterFell(z, c, killer); }

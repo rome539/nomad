@@ -42,6 +42,7 @@ import { MOUNTAIN_QUARTER_ROOMS } from "./detail";
 import { settlesOn, GROUND_OF } from "./mountain-ground";
 import * as beasts from "./beasts";
 import { toTheDead } from "./to-the-dead";
+import { preferWays } from "./prefer-ways";
 import { cap, isNight, isFullMoon, isBloodMoon, fullMoonTonight, morphOf } from "./zone-util";
 import * as events from "./events";
 import * as styles from "./styles";
@@ -1203,8 +1204,10 @@ export async function provokeGrudges(z: ZoneDO, session: Session, ambush: boolea
       if (guards && !holdsGrudge) {
         if (creature.rouseAt === undefined) {
           creature.rouseAt = now + DIRE_ROUSE_MS;
-          z.send(session, `${cap(tmpl.name)} rises over its kill, hackles up and fixed on you — it hasn't sprung yet. (get out, or hit first)`);
-          z.roomFeed(session.roomId, `${cap(tmpl.name)} rises from its kill, hackles up.`, session.pubkey, false); // local: mob reaction
+          const told = guardTells(z, creature);
+          z.send(session, told.rises, told.cls);
+          z.roomFeed(session.roomId, told.seen, session.pubkey, false, told.cls); // local: mob reaction
+          z.fxPose(session.roomId, creature.templateId, told.pose, creature.id);
         }
         continue;
       }
@@ -1630,20 +1633,6 @@ export async function creatureMoves(z: ZoneDO, creature: Creature, now: number, 
   if (mode === "wander") await squads.fallIn(z, creature, from, creature.roomId, (c) => stepOnce(z, c, now, "wander", silent));
 }
 
-// Never strand a creature. Preserve the original choices (including the
-// allWays list used by thresholds) when every exit or no exit qualifies.
-// Only a mixed result needs a new array. Evaluate each rule once per exit.
-function preferWays<E>(ways: E[], allowed: (way: E) => boolean): E[] {
-  let kept: E[] | undefined;
-  let prefix = 0;
-  for (let i = 0; i < ways.length; i++) {
-    if (!allowed(ways[i])) continue;
-    if (i === prefix) prefix++;
-    else (kept ??= ways.slice(0, prefix)).push(ways[i]);
-  }
-  return kept ?? (prefix && prefix < ways.length ? ways.slice(0, prefix) : ways);
-}
-
 async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wander" | "flee", silent: boolean, chased = false, fromFire = false): Promise<void> {
     // HELD MEANS HELD (rome, 2026-11-06). A grip only pushed the wander clock back
     // a minute, so big prey, which takes longer to kill, strolled out of it most of
@@ -1856,12 +1845,13 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
           if (t) { exits = [{ dir: t.dir, to_room: t.to_room } as typeof exits[number]]; through = t.through; }
         }
       } else {
-        const within = quarry || stalk || carrion ? exits.filter((e) => (near.get(e.to_room) ?? Infinity) < d) : exits.filter((e) => (near.get(e.to_room) ?? Infinity) <= TERRITORY_RADIUS);
-        if (within.length) exits = within;
+        exits = quarry || stalk || carrion
+          ? preferWays(exits, (e) => (near.get(e.to_room) ?? Infinity) < d)
+          : preferWays(exits, (e) => (near.get(e.to_room) ?? Infinity) <= TERRITORY_RADIUS);
         // ...and inside its range, the hour decides which ground it keeps to:
         // out on the feeding ground in its waking hours, back in cover after.
         // Of the rooms with space: a liking for full ground does not hold it beside an open way.
-        if (!quarry && !stalk && !carrion) { const open = exits.filter(fits); exits = herds.roundExits(z, creature, open.length ? open : exits, now); }
+        if (!quarry && !stalk && !carrion) exits = herds.roundExits(z, creature, preferWays(exits, fits), now);
       }
     }
     // A patroller's route IS its territory. It leaves the circuit sometimes — it
@@ -1932,7 +1922,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
     // after: a noise it can no longer walk to is no leave to crowd a room (2026-12-08).
     const ownPaths = paths.walksPaths(tmpl.id) ? paths.pathsFrom(z, creature.roomId).filter(fits) : [];
     if (mode === "wander") {
-      const uncrowded = exits.filter(fits);
+      const uncrowded = preferWays(exits, fits, true);
       // Every way on full: it waits where it is this beat rather than make a
       // sixth (2026-12-07: nine rats in one room). The next beat tries again.
       // With an animal path still open it takes that, unless it is on a chase
@@ -3506,6 +3496,22 @@ export function hyenaGuardsMeal(z: ZoneDO, creature: Creature): boolean {
     const list = z.traces.get(creature.roomId);
     return !!list && list.some(edibleBody);
   }
+
+/** What a guard of its meal is told to do, by whether there is a meal (2026-12-30): one that has eaten its fill, or
+ *  has the dark or the weather for it, turns on you with nothing under it. The dire hyena laughs as it rises. */
+export function guardTells(z: ZoneDO, creature: Creature): { rises: string; lifts: string; seen: string; springs: string; pose: string; cls?: string } {
+  const Name = cap(z.world!.mobTemplates.get(creature.templateId)!.name), dire = creature.templateId === "dire-hyena";
+  const body = !!z.traces.get(creature.roomId)?.some(edibleBody);
+  const laughs = dire ? ", and laughs, low and broken" : "", wait = " — it hasn't sprung yet. (get out, or hit first)";
+  const turns = `${Name} swings its head round and fixes on you, hackles up${laughs}${wait}`;
+  return {
+    rises: body ? `${Name} rises over its kill, hackles up and fixed on you${laughs}${wait}` : turns,
+    lifts: body ? `${Name} lifts its bloodied muzzle and fixes on you, hackles rising${laughs}${wait}` : turns,
+    seen: body ? `${Name} rises from its kill, hackles up${laughs}.` : `${Name} swings its head round, hackles up${laughs}.`,
+    springs: body ? `${Name} springs from its kill — it's on you.` : `${Name} springs — it's on you.`,
+    pose: body ? "guard-the-kill" : "alert", cls: dire ? "sfx-direlaugh" : undefined,
+  };
+}
 
   // Eat one corpse (blood/remains litter) in the room: heal, sate, and grow
   // bolder. Leaving the dead lying is what fattens a hyena into a real threat.

@@ -176,7 +176,7 @@ export const CATS: Cat[] = [
 ];
 export const CAT_DOING: Record<CatFrame, string> = {
   "lie-in-the-sun": "asleep on the ground, in under the wall", wait: "sitting very upright, waiting for something", hunt: "keeping perfectly still",
-  "keep-dry": "in out of the wet, as if it lived here", arch: "up on its toes, with its back arched", walk: "going by, close to the wall",
+  "keep-dry": "in out of the weather, as if it lived here", arch: "up on its toes, with its back arched", walk: "going by, close to the wall",
 };
 /** What brings a cat over. */
 export const RAW_FISH = new Set(["river-trout", "lake-char", "pale-eel", "marrow-lamprey", "cave-fish"]);

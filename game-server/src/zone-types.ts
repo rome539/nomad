@@ -59,6 +59,7 @@ export interface Session {
   habitAt: number;      // last time the body performed one of its own tells; a Session field and not a DO map, like lastAmbientAt, so it dies with the wanderer instead of outliving every session that ever connected
   habitLine?: string;   // the last tell it performed, so the same one never lands twice running
   quirkAt: number;      // and the same clock for a carried treasure acting out its past
+  heardWalkers?: Map<string, number>; // whose load has been heard moving nearby, and when last (footsteps.ts; ephemeral, not persisted)
   loudSelfAt?: number; // last time we told the mover their own load made noise (throttle; ephemeral, not persisted)
   coldNoted?: boolean; // the cold was last told as on you (cough.noteCold; ephemeral)
   coldToldAt?: number; // last time we told a rester the cold was eating their rest (throttle; ephemeral, not persisted)

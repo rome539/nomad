@@ -174,7 +174,8 @@ export function tick(z: ZoneDO, now: number): void {
   for (const m of [st.offered, st.asked]) for (const [k, d] of m) if (d !== day) m.delete(k);
 }
 function asks(z: ZoneDO, s: Session, id: string, now: number): void {
-  z.send(s, z.litFor(s) ? ASKS[id]! : "Somebody close by breathes in, and says nothing, and stays where they are.", "lore sfx-mutter");
+  if (z.litFor(s)) unthank.saysTo(z, s, ASKS[id]!);
+  else z.send(s, "Somebody close by breathes in, and says nothing, and stays where they are.", "lore sfx-mutter");
   unthank.speak(z, id, s, now);
   acts.broken(z, s.roomId, now);
 }
@@ -229,6 +230,7 @@ async function hands(z: ZoneDO, s: Session, id: string, now: number): Promise<bo
   const first = !st.offered.has(key), smoker = t.how === "lights";
   st.offered.set(key, dayOf(now));
   st.calls.delete(id);
+  let words = "";
   const later = smoker && (st.lit.has(id) || events.raining(z, s.roomId)), half = st.ear.get(id);
   if (later) {
     if (half !== undefined) { z.send(s, HAS.replace("{P}", name)); return true; }
@@ -236,12 +238,13 @@ async function hands(z: ZoneDO, s: Session, id: string, now: number): Promise<bo
     z.send(s, st.lit.has(id) ? `${name} has one going already. He puts yours behind his ear.` : WET.replace("{P}", name));
   } else if (!first && !smoker) {
     z.send(s, t.how === "keeps" ? `${name} puts it with the other one.` : `${name} shakes a head at it, as before.`);
-  } else z.send(s, first ? fits(t.line, unthank.stood(z, s.roomId, now))! : ANOTHER[id]!, "lore sfx-mutter");
+  } else words = first ? fits(t.line, unthank.stood(z, s.roomId, now))! : ANOTHER[id]!;
   unthank.speak(z, id, s, now);
   acts.broken(z, s.roomId, now);
-  if (t.how === "no") return true;
+  if (t.how === "no") { if (words) unthank.saysTo(z, s, words); return true; }
   if (first) gave(z, s.pubkey, id);
   z.roomFeed(s.roomId, (o) => z.litFor(o) ? `${s.name} gives ${unthank.nameOf(id)} a cigarette.` : "Somebody says a word of thanks, close by.", s.pubkey, false);
+  if (words) unthank.saysTo(z, s, words); // after the others have seen it change hands
   if (smoker && !later) {
     lights(z, id, s.roomId, now, { pk: s.pubkey, tellAt: now + TELLS_MS });
     if (half !== undefined) st.ear.set(id, half); // the half of the last one is still there

@@ -15,10 +15,10 @@ const db = new DatabaseSync(':memory:');
 const saved = new DatabaseSync(':memory:');
 try {
   await build({
-    stdin: { contents: "export {ZoneDO} from './zone'; export * as jobs from './jobs'; export * as gateMod from './gate'; export {northPlace, NORTH_CAPTION_ROOMS, NORTH_PLACE_WORDS} from './north-names'; export {LAKE_WATER} from './north-places'; export {JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, JOB_SHELF_PAY, JOB_FOOD_PAY, JOB_CULL_FLOOR, DETAILED_MAP} from './zone-data'; export {isNight, isFullMoon} from './zone-util';", resolveDir: join(root, 'src'), loader: 'ts' },
+    stdin: { contents: "export {ZoneDO} from './zone'; export * as jobs from './jobs'; export * as lateHome from './late-home'; export * as hurdles from './hurdles'; export * as farmWork from './farm-work'; export * as unthank from './unthank'; export * as townMod from './town'; export {isBloodMoon, moonPhase} from './zone-util'; export {OUTDOOR_ROOMS} from './zone-data'; export * as gateMod from './gate'; export {northPlace, NORTH_CAPTION_ROOMS, NORTH_PLACE_WORDS} from './north-names'; export {LAKE_WATER} from './north-places'; export {JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, JOB_SHELF_PAY, JOB_FOOD_PAY, JOB_CULL_FLOOR, DETAILED_MAP} from './zone-data'; export {isNight, isFullMoon} from './zone-util';", resolveDir: join(root, 'src'), loader: 'ts' },
     bundle: true, platform: 'node', format: 'esm', outfile: join(dir, 'zone.mjs'), logLevel: 'silent',
   });
-  const { ZoneDO, jobs, gateMod, northPlace, NORTH_CAPTION_ROOMS, NORTH_PLACE_WORDS, LAKE_WATER, JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, JOB_SHELF_PAY, JOB_FOOD_PAY, JOB_CULL_FLOOR, DETAILED_MAP, isNight } = await import(pathToFileURL(join(dir, 'zone.mjs')));
+  const { ZoneDO, jobs, lateHome, hurdles, farmWork, unthank, townMod, isBloodMoon, moonPhase, OUTDOOR_ROOMS, gateMod, northPlace, NORTH_CAPTION_ROOMS, NORTH_PLACE_WORDS, LAKE_WATER, JOB_KINDS, JOB_FIND, JOB_PARCEL, JOB_NOTE, JOB_KEEP_MS, JOB_WANTS, JOB_KIT_PAY, JOB_SHELF_PAY, JOB_FOOD_PAY, JOB_CULL_FLOOR, DETAILED_MAP, isNight } = await import(pathToFileURL(join(dir, 'zone.mjs')));
   db.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
   for (const file of readdirSync(join(root, 'migrations')).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
   const faults = { failPay: null, batches: 0 }; // failPay: a row id prefix whose next insert fails
@@ -111,7 +111,7 @@ try {
     for (const [t, up] of [[open, true], [closed, false]]) { jobs.postBoard(z, 'wood', t); const b = z.jobBoards.get('wood'); b.jobs = [hunt]; assert.equal(jobs.boardOf(z, 'wood', t + 1000).some((j) => j.id === 'grey'), up); }
     // what comes down is made up for, and the rest of the board stays as it was
     { const b = { v: 0, ...(jobs.postBoard(z, 'wood', closed), z.jobBoards.get('wood')) }, stay = b.jobs.slice(0, 3), next = b.next; z.jobBoards.set('wood', b); b.jobs = [...stay, hunt]; b.done = { me: [stay[0].id] };
-      const up = jobs.boardOf(z, 'wood', closed + 1000), after = z.jobBoards.get('wood'); assert.equal(up.length, 4); assert.ok(stay.every((j) => up.includes(j))); assert.equal(new Set(up.map((j) => j.id)).size, 4); assert.equal(after.next, next); assert.deepEqual(after.done, { me: [stay[0].id] }); assert.deepEqual(up.map((j) => j.diff), up.map((j) => j.diff).sort()); }
+      const up = jobs.boardOf(z, 'wood', closed + 1000).filter((j) => !j.ev), after = z.jobBoards.get('wood'); assert.equal(up.length, 4); assert.ok(stay.every((j) => up.includes(j))); assert.equal(new Set(up.map((j) => j.id)).size, 4); assert.equal(after.next, next); assert.deepEqual(after.done, { me: [stay[0].id] }); assert.deepEqual(up.map((j) => j.diff), up.map((j) => j.diff).sort()); }
     // it goes by where a beast stands: out from behind the door, it can be hunted
     { const was = grey.roomId; grey.roomId = 'the-birdless-acre'; z.jobBoards.clear(); assert.ok(wanted(closed)); grey.roomId = was; }
     // the sea cave's own crabs are behind the tide door and are never called loose; the great one keeps its place, and one out on the shore is fair
@@ -817,6 +817,15 @@ try {
     // what is wanted is said in words, and the second place says when
     for (const [name, n, said] of [['a handful of scrap iron', 3, 'three handfuls of scrap iron'], ['a few limpets', 2, 'two lots of limpets'], ['windfall pears', 2, 'two lots of windfall pears'], ['a knucklebone rosary', 2, 'two knucklebone rosaries'], ['a tooth off the summit', 2, 'two teeth off the summit'], ['a hoof fungus', 3, 'three hoof funguses'], ["a crab's claw", 2, "two crab's claws"], ['a bundle of split wood', 1, 'a bundle of split wood']]) assert.equal(jobs.manyOf(name, n), said);
     assert.match(jobs.jobLine(z, { kind: 'witness', by: 'keeper', region: 'wood', room: lawn, also: lawn, cond: 'night' }), /, by night and tell him what you saw\. See .*, in the wood, by night as well, for more\.$/);
+    // THE LAKE IS SHUT: nobody asks for a fish that is only caught off the boat, and one already asked for comes down (2026-12-29)
+    { const key = 'at:the-boat-keeper', asks = () => { const got = new Set(); for (let i = 0; i < 60; i++) for (const j of jobs.postBoard(z, key, Date.now())) got.add(j.target); return got; };
+      const had = z.jobBoards.get(key), ice = z.events.get('lakeice'); z.events.delete('lakeice');
+      assert.ok(asks().has('lake-char'), 'open water');
+      let up2; do up2 = jobs.postBoard(z, key, Date.now()); while (!up2.some((j) => j.target === 'lake-char'));
+      z.events.set('lakeice', { phase: 'active', until: Number.MAX_SAFE_INTEGER });
+      const now2 = jobs.boardOf(z, key); assert.ok(now2.length && !now2.some((j) => j.target === 'lake-char'), 'down, and something else up');
+      assert.ok(!asks().has('lake-char'));
+      if (ice) z.events.set('lakeice', ice); else z.events.delete('lakeice'); if (had) z.jobBoards.set(key, had); else z.jobBoards.delete(key); }
     // ANY KIND: rare blood counts with its line, other things do not
     await note({ kind: 'cull', diff: 5, any: ['grey-wolf', 'coyote'], n: 3 });
     jobs.noteKill(z, me, 'a', 'dire-wolf', 'the-deer-lawn'); jobs.noteKill(z, me, 'b', 'coyote', 'the-deer-lawn'); jobs.noteKill(z, me, 'c', 'roe-deer', 'the-deer-lawn');
@@ -824,6 +833,59 @@ try {
     assert.match(jobs.progressLine(z, myJob()), /2 of 3/);
     jobs.noteKill(z, me, 'd', 'grey-wolf', 'the-deer-lawn');
     assert.match(await jobs.handIn(z, me), /hears you out/);
+    // WHAT IS HAPPENING MAKES WORK (event-jobs.ts, 2026-12-29): up while it is so, down when it is not, and paid
+    {
+      const real = Date.now, H = 3_600_000, day = Math.floor(real() / (4 * H)) * 4 * H, wasEv = new Map(z.events), boards = new Map(z.jobBoards), wasRoom = me.roomId; let t = day + H / 2;
+      const on = (id, bands, phase = 'active') => z.events.set(id, { phase, until: Number.MAX_SAFE_INTEGER, ...(bands ? { bands } : {}) }), off = (...ids) => { for (const id of ids) z.events.delete(id); };
+      const ev = (key, which) => jobs.boardOf(z, key, Date.now()).find((j) => j.ev === which), all = () => ['road', 'out', 'wood', 'crossing', 'mountain', 'north'].flatMap((k) => jobs.boardOf(z, k, Date.now()).filter((j) => j.ev).map((j) => [k, j]));
+      const fresh = () => { z.jobBoards.clear(); };
+      const hold = async (j) => { me.roomId = gate; await note({ ...j, id: 'zz', by: 'keeper', ev: undefined }); const h = myJob(); h.job.ev = j.ev; h.job.by = j.by; return h; };
+      Date.now = () => t;
+      try {
+        off('fever', 'fever-strand', 'fever-hill', 'fever-fortress', 'cold', 'fog', 'wind', 'rut', 'latehome', 'hurdle', 'rain', 'snow'); fresh();
+        assert.deepEqual(all(), [], 'a plain day: nothing but the boards'); assert.equal(ev('at:the-reeve', 'cold'), undefined);
+        // the fever
+        on('fever'); const rats = ev('wood', 'fever'); assert.ok(rats, 'rats wanted'); assert.equal(jobs.jobLine(z, rats), `${rats.say} ${rats.why}`); assert.ok(!all().some(([k, j]) => j.ev === 'fever' && k !== 'wood'), 'on its own ground only');
+        const linen = all().filter(([, j]) => j.ev === 'linen'); assert.ok(linen.length, 'and linen sent'); for (const [k, j] of linen) { assert.equal(z.world.rooms.get(j.from).region, k); assert.equal(z.world.rooms.get(j.to).region, 'wood'); assert.match(jobs.jobLine(z, j), /^A sealed parcel, taken up at .* and handed in at .*\. It is clean linen\./); }
+        const same = ev('wood', 'fever'); assert.equal(same.id, rats.id, 'one posting, not one a look');
+        // the fever is somewhere else now: the linen goes there, and not to where it was
+        off('fever'); on('fever-hill'); for (const [, j] of all().filter(([, x]) => x.ev === 'linen')) assert.equal(z.world.rooms.get(j.to).region, 'mountain'); assert.ok(all().some(([, j]) => j.ev === 'linen')); off('fever-hill'); on('fever'); ev('wood', 'fever');
+        // once each while it lasts, however often the board is written; and again the next time there is one
+        { const turn = () => { z.jobBoards.delete('wood'); const j = ev('wood', 'fever'); return [j, (z.jobBoards.get('wood').done[me.pubkey] ?? []).includes(j.id)]; };
+          const [first, had] = turn(); assert.ok(!had); me.roomId = 'the-withy-hut'; z.jobsTaken.clear(); me.items = []; assert.match(await jobs.take(z, me, first), /writes it out/); const [next, now3] = turn(); assert.notEqual(next.id, first.id); assert.ok(now3, 'written again, and taken already'); z.jobsTaken.clear(); me.items = []; assert.match(await jobs.take(z, me, next), /taken that one already/);
+          jobs.tickJobs(z, t); assert.ok(turn()[1], 'still on'); off('fever'); jobs.tickJobs(z, t); on('fever'); assert.ok(!turn()[1], 'another fever, and another chance'); me.roomId = wasRoom; }
+        off('fever'); assert.ok(!ev('wood', 'fever') && !all().some(([, j]) => j.ev === 'linen'), 'down when it lifts');
+        // the rut
+        on('rut'); const stag = ev('wood', 'rut'); assert.ok(stag); await hold(stag); jobs.noteKill(z, me, 'x1', 'wood-stag', 'the-deer-lawn'); assert.match(await jobs.handIn(z, me), /pays you a bar of forge iron ×2/); off('rut'); assert.ok(!ev('wood', 'rut'));
+        // the red moon: only what is killed under it, and nothing once it is down
+        const cyc = (f) => { for (let i = 0; i < 4000; i++) if (f(day + i * 4 * H)) return day + i * 4 * H; throw new Error('never'); };
+        const red = cyc((x) => isBloodMoon(x + 2.5 * H)); t = red + 1.9 * H; fresh(); assert.ok(!ev('mountain', 'blood'), 'not by day'); t = red + 2.5 * H; fresh();
+        const blood = ev('mountain', 'blood'); assert.ok(blood && blood.until === red + 4 * H); assert.match(jobs.jobLine(z, blood), /^The moon is red\. He wants (two|three) of what hunts on the mountain put down before it sets, any mix of .+ and .+\.$/); assert.ok(blood.diff >= 1 && blood.diff <= 5);
+        await hold(blood); const bn = myJob(), hill = [...z.world.rooms.values()].find((r) => r.region === 'mountain').id; jobs.noteKill(z, me, 'x2', blood.any[0], hill); assert.equal(bn.count, 1);
+        let reds = 0; for (const k of ['road', 'out', 'wood', 'crossing', 'mountain', 'north']) { const j = ev(k, 'blood'); if (!j) continue; reds++; const kinds = j.any.length, line = jobs.jobLine(z, j); assert.equal(/any mix of/.test(line), kinds > 1, line); assert.equal(j.goods.some(([id]) => id === 'wardens-key'), j.diff > 1, 'a key is not for a one'); } assert.ok(reds >= 3, 'most countries ask: ' + reds);
+        t = red + 4 * H + 1000; jobs.noteKill(z, me, 'x3', blood.any[0], hill); assert.equal(bn.count, 1, 'the sun is up'); told.length = 0; jobs.tickJobs(z, t); assert.ok(![...z.jobsTaken.values()].includes(bn)); assert.ok(told.some((m) => /only paper now/.test(m)), 'and they are told');
+        t = red + 2.5 * H; await hold(blood); for (let i = 0; i < blood.n; i++) jobs.noteKill(z, me, 'y' + i, blood.any[0], hill); t = red + 5 * H; jobs.tickJobs(z, t); assert.match(await jobs.handIn(z, me), /hears you out/, 'done in time is paid whenever');
+        // the eels, on their one night
+        const dark = cyc((x) => moonPhase(x + 2.5 * H) === 6); t = dark + 2.5 * H; fresh(); const eels = ev('crossing', 'eels'); assert.ok(eels); assert.equal(jobs.jobLine(z, eels), 'He wants four pale eels. There is no moon, and tonight they run.'); t = dark + 4.1 * H; assert.ok(!ev('crossing', 'eels'));
+        // a hard cold: wood, before dark
+        t = day + H / 2; fresh(); on('cold', ['north']); { townMod.putTallow(z, 0); const st = z.country.places.unthank.n; st.wood = townMod.KEEPS.wood; assert.ok(!ev('at:the-reeve', 'cold'), 'no room for it, and none asked for'); st.wood = 10; assert.ok(ev('at:the-reeve', 'cold')); fresh(); } const wood = ev('at:the-reeve', 'cold'); assert.ok(wood && wood.until === day + 2 * H); assert.equal(z.jobBoards.get('at:the-reeve').jobs.filter((j) => j.target === 'split-wood').length, 1, 'not asked for twice');
+        await hold(wood); const wn = myJob(); t = day + 2 * H + 1; assert.ok(!ev('at:the-reeve', 'cold')); jobs.tickJobs(z, t); assert.ok(![...z.jobsTaken.values()].includes(wn)); off('cold');
+        // the fog: somebody walks out in it, is found, and walks home
+        t = day + 5 * 60_000; fresh(); on('fog', ['north']); let gone = null; const beat = () => { t += 3000; unthank.tick(z, t); lateHome.tick(z, t); }; me.roomId = 'the-deer-lawn';
+        for (let i = 0; i < 1500 && !gone; i++) { beat(); if (JSON.parse(z.events.get('latehome')?.data ?? '{}').over) { z.events.delete('latehome'); t = day + 5 * 60_000; } gone = lateHome.wanted(z, t); } // not every fog has one: ask again
+        assert.ok(gone, 'he went, and got there'); const at = unthank.whereIs(z, gone.who, t); assert.ok(!/unthank|bar$/.test(at)); assert.ok(OUTDOOR_ROOMS.has(at)); assert.match(gone.say, /^The (old drover|carter|skinner) went out by the (west|east) bar and has not come in, and there is fog on the road\. She wants him found\.$/);
+        assert.ok(unthank.roomLines(z, at, t).some((l) => /standing quite still in the fog/.test(l)));
+        const find = ev('at:the-alewife', 'late'); assert.ok(find); await hold({ ...find }); const fnote = myJob(); assert.match(jobs.progressLine(z, fnote), /still out there/); me.roomId = at;
+        beat(); assert.ok(fnote.done, 'standing where he is does it'); assert.ok(!ev('at:the-alewife', 'late'), 'and it comes off her board'); me.roomId = 'the-deer-lawn';
+        for (let i = 0; i < 400 && lateHome.spot(z, gone.who) === null && !JSON.parse(z.events.get('latehome').data).over; i++) beat(); assert.ok(JSON.parse(z.events.get('latehome').data).over, 'he walked in'); off('fog'); beat(); assert.ok(!z.events.has('latehome'));
+        // the wind: one hurdle a blow
+        on('wind', ['north']); let flat = null; for (let i = 0; i < 400 && !flat; i++) { t += 5000; hurdles.beat(z, t); flat = Object.keys(hurdles.HURDLES).find((f) => hurdles.down(z, f)); } assert.ok(flat, 'it had one down'); for (const h of Object.values(hurdles.HURDLES)) assert.ok(z.world.rooms.has(h.room) && OUTDOOR_ROOMS.has(h.room), h.room);
+        me.roomId = hurdles.HURDLES[flat].room; assert.match(hurdles.lookLines(z, me.roomId).join(), /blown down/); assert.ok(!(await hurdles.mends(z, me, 'boots', t))); assert.ok(await hurdles.mends(z, me, 'hurdle', t)); assert.ok(hurdles.down(z, flat), 'not without the wood');
+        me.items.push({ rowId: 'hw', itemId: 'split-wood', serial: null, equipped: false }); assert.ok(await hurdles.mends(z, me, 'the hurdle', t)); assert.ok(!me.items.some((c) => c.rowId === 'hw')); assert.ok(!hurdles.down(z, flat)); assert.ok(farmWork.work(z, t).owed[me.pubkey].some((o) => o.farm === flat && o.chore === 'hurdle'), 'and is owed for');
+        farmWork.hurdled(z, me.pubkey, flat, t); assert.equal(farmWork.work(z, t).owed[me.pubkey].filter((o) => o.farm === flat && o.chore === 'hurdle').length, 2, 'a second one that day is owed for too');
+        t += H; hurdles.beat(z, t); assert.ok(!Object.keys(hurdles.HURDLES).some((f) => hurdles.down(z, f)), 'one a blow');
+      } finally { Date.now = real; me.roomId = wasRoom; z.events.clear(); for (const [k, v] of wasEv) z.events.set(k, v); z.jobBoards.clear(); for (const [k, v] of boards) z.jobBoards.set(k, v); }
+    }
     for (const c of added) z.creatures.delete(c.id);
     wipe();
     console.log(`PASS: a dire wolf is a three and a boss a five; every dot can be earned several ways; ${spread} of ${boards} boards run easy to hard; ${(odds * 100).toFixed(0)}% off the shelf`);
