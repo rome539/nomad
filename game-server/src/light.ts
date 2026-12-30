@@ -384,7 +384,7 @@ export async function cmdLight(z: ZoneDO, session: Session, arg = ""): Promise<v
   } else if (isBrand) {
     // The brand stays in your hand, burning — a weapon that is also a fire.
     // The burnout tick spends the brand itself when the pitch is gone.
-    const coldMult = events.coldTorchMult(z, session.roomId);
+    const coldMult = events.coldTorchMult(z, session);
     session.litUntil = Date.now() + Math.floor(brandBurnMs(light.itemId) * coldMult);
     session.litSource = "brand";
     session.litRow = light.rowId; // THIS brand burns, not whichever one is first in the pack
@@ -395,7 +395,7 @@ export async function cmdLight(z: ZoneDO, session: Session, arg = ""): Promise<v
     session.items.splice(session.items.indexOf(light), 1);
     await removeItemRow(z.env.DB, light.rowId); // spent into the burning
     // A torch lit in a cold snap fights for its life the whole way down.
-    const coldMult = events.coldTorchMult(z, session.roomId);
+    const coldMult = events.coldTorchMult(z, session);
     session.litUntil = Date.now() + Math.floor(TORCH_BURN_MS * coldMult);
     session.litSource = "torch";
     session.torchWarned = false;

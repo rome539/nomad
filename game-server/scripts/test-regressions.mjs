@@ -139,17 +139,17 @@ try {
         "export * as feverrat from './feverrat';",
         "export {moonKind, moonMonth, fullMoonTonight, moonriseLine} from './zone-util';",
         "export {tickMoon, hallFogged, foggy} from './events';",
-        "export {tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, coldBites, snowed, paleDrakeSnows} from './events';",
+        "export {tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, coldBites, snowed, paleDrakeSnows, rainMelts, replayWeather as replayW, wxGround as wxGroundT, foldGrounds, feltInTheDark as feltT} from './events';",
         "export {FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, bossStands} from './zone-data';",
         "export * as pvp from './pvp';",
         "export {rollBox as T_rollBox} from './box-roll';",
         "export {materialOf as T_materialOf, DOOR_PRIZE_BOXES as T_DOOR_PRIZE, STAYS_HOME_BOXES as T_STAYS_HOME, CACHE_ART as T_CACHE_ART, UNFORCED_KEYS as T_UNFORCED, HARMONICA_TUNES as T_HARP_TUNES, CHRISTMAS_TUNES as T_XMAS_TUNES, CHRISTMAS_TUNE_ODDS as T_XMAS_ODDS, HARMONICA_BET_ODDS as T_HARP_ODDS, HARMONICA_ID as T_HARP_ID} from './zone-data';",
         "export {PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, GATEHOUSE_NOARG, MOUTHS, WITNESSED_LINES} from './zone-data';",
-        "export {OUTDOOR_REGIONS, INDOOR_ROOMS} from './zone-data';",
+        "export {OUTDOOR_REGIONS, INDOOR_ROOMS, CAVE_WARM_ROOMS, BEAR_CAVE_ROOMS, ROOT_ROOMS} from './zone-data';",
         "export {WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE} from './zone-data';",
         "export {VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS} from './zone-data';",
         "export {isNight, isFullMoon, terrainOf, skyClear, lidOpen, foodGone, auroraNight, cometNight} from './zone-util';",
-        "export {nightExtras, heightCold, coldOnYou} from './events';",
+        "export {nightExtras, heightCold, coldOnYou, snowCold, caveColdLine, coldTorchMult} from './events';",
         "export {MOUNTAIN_QUARTER_ROOMS as MQR} from './detail';",
         "export {NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINES as SUN_LINE_SET} from './zone-data';",
         "export {tickFoodRot, feverPhase, feverGravesOf} from './events';",
@@ -184,7 +184,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { T_rollBox, T_cmdRest, cutterT, northLooks, farmWorkT, smokeT, tollT, petT, petF, lifeT, gabT, T_shortLand, T_catHunt, T_LATE_HERDS, T_NO_ROUND, T_conditions, T_SEA_ROOMS, T_FEN_RANKS, T_events, T_TRACE_LIFE, lampsT, partsT, groundP, T_ART, T_arrivalHabits, T_DAY_MS, drover, T_DROVER_TUNES, T_DROVER_ID, T_LEANS, T_steading, T_town, T_townActs, T_harmonicaTune, northEv, postersT, T_TELLINGS, T_ARC_TELL, T_ARC_BAND, T_skyClause, T_wayUnderWater, T_tollRooms, bridgeT, holdT, tradesT, leave, leaveLife, northLife, northRats, gazeMod, unthank, tollmen, northData, northIsDusk, northIsNight, northMod, NORTH_T_WATER, NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, NORTH_T_OUT, NORTH_T_IN, NORTH_T_REST, NORTH_T_GROUND, NORTH_T_THROW, northPlace, northSound, northWx, northGrounds, caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, inventoryAnswer, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, foesIn, syncCombatCtx, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_XMAS_TUNES, T_XMAS_ODDS, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_starves, T_pauseWaits, T_preyFalls, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_supply, T_country, T_SHELF_FROM, T_FENCE_MATS, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_lift, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport, T_hearsWalker, T_WALKER_QUIET } = await import(pathToFileURL(output));
+  const { T_rollBox, T_cmdRest, cutterT, northLooks, farmWorkT, smokeT, tollT, petT, petF, lifeT, gabT, T_shortLand, T_catHunt, T_LATE_HERDS, T_NO_ROUND, T_conditions, T_SEA_ROOMS, T_FEN_RANKS, T_events, T_TRACE_LIFE, lampsT, partsT, groundP, T_ART, T_arrivalHabits, T_DAY_MS, drover, T_DROVER_TUNES, T_DROVER_ID, T_LEANS, T_steading, T_town, T_townActs, T_harmonicaTune, northEv, postersT, T_TELLINGS, T_ARC_TELL, T_ARC_BAND, T_skyClause, T_wayUnderWater, T_tollRooms, bridgeT, holdT, tradesT, leave, leaveLife, northLife, northRats, gazeMod, unthank, tollmen, northData, northIsDusk, northIsNight, northMod, NORTH_T_WATER, NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, NORTH_T_OUT, NORTH_T_IN, NORTH_T_REST, NORTH_T_GROUND, NORTH_T_THROW, northPlace, northSound, northWx, northGrounds, caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, inventoryAnswer, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, rainMelts, replayW, wxGroundT, foldGrounds, feltT, snowCold, caveColdLine, coldTorchMult, CAVE_WARM_ROOMS, BEAR_CAVE_ROOMS, ROOT_ROOMS, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, foesIn, syncCombatCtx, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_XMAS_TUNES, T_XMAS_ODDS, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_starves, T_pauseWaits, T_preyFalls, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_supply, T_country, T_SHELF_FROM, T_FENCE_MATS, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_lift, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport, T_hearsWalker, T_WALKER_QUIET } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -12753,9 +12753,9 @@ try {
     assert.match(zd, /export const LIGHT_TAKERS = new Map<string, number>\(\[[^\n]*\["digger", 0\.1\]/, 'the digger at 0.1');
   });
 
-  check('the rain is a third quieter, in the open and on a roof, the wash and the drops alike (2026-11-26)', () => {
+  check('the rain is a third quieter, twice over, in the open and on a roof, the wash and the drops alike (2026-11-26)', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
-    assert.match(pub, /^var RAIN_VOL = 0\.47;/m, 'the rain level');
+    assert.match(pub, /^var RAIN_VOL = 0\.31;/m, 'the rain level');
     assert.match(pub, /scapeTo\(scape\.rain\.gain\.gain, [^;]*\* RAIN_VOL \* \(a\.roof \? 0\.95 : 1\)/, 'the wash uses it, on a roof too');
     assert.equal((pub.match(/Math\.random\(\) \* 0\.05\) \* RAIN_VOL \* SCAPE_VOL/g) || []).length, 2, 'both kinds of drop use it');
   });
@@ -13158,7 +13158,7 @@ try {
     }
     assert.ok(!said.some((l) => /Hard cold|Cold like this/.test(l)), 'no frost told at a clear gate');
     // ...and on the frost's own ground he does tell it
-    z.events.get('cold').bands = ['gate']; said.length = 0;
+    z.events.get('cold').bands = ['out']; said.length = 0; // a fortress gate stands on the open ground
     for (let i = 0; i < 300; i++) {
       const session = { roomId: 'g', keeperDueAt: 1, keeperTold: new Map(), pubkey: 'q' + i };
       try { keeperTells(z, session, Date.now()); } catch { /* */ }
@@ -13661,8 +13661,8 @@ try {
     } finally { for (const r of added) OUTDOOR_ROOMS.delete(r); }
     // and the wanderer is told: the cough's cold reads it
     const cs = readFileSync(new URL('../src/cough.ts', import.meta.url), 'utf8');
-    assert.match(cs, /const coldHere = \(z: ZoneDO, roomId: string\): boolean => weather\.coldBites\(z, roomId\) \|\| weather\.heightCold\(z, roomId\);/);
-    assert.match(cs, /!SHELTER_ROOMS\.has\(s\.roomId\) && coldHere\(z, s\.roomId\);/);
+    assert.match(cs, /const coldHere = \(z: ZoneDO, roomId: string\): boolean => weather\.coldBites\(z, roomId\) \|\| weather\.heightCold\(z, roomId\) \|\| weather\.snowCold\(z, roomId\);/);
+    assert.match(cs, /!SHELTER_ROOMS\.has\(s\.roomId\) && coldHere\(z, s\.roomId\) && !warm\(z, s, now\);/);
   });
 
   check('the drake in the sky is the real one, never scenery (2026-11-11)', () => {
@@ -14270,9 +14270,8 @@ try {
     // The rain put a torch out in the Drip Line, and look sky showed rain.
     const zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
     const rule = zd.match(/\["under-roots", \/\^the-\(([a-z|-]+)\)\$\/\]/)[1].split('|').map((r) => 'the-' + r);
-    const indoor = zd.slice(zd.indexOf('export const INDOOR_ROOMS'), zd.indexOf(']);', zd.indexOf('export const INDOOR_ROOMS')));
     assert.ok(rule.length >= 13, 'the under-roots ground: ' + rule.length);
-    for (const r of rule) assert.ok(indoor.includes(`"${r}"`), r + ' is under a roof');
+    for (const r of rule) assert.ok(INDOOR_ROOMS.has(r) && ROOT_ROOMS.includes(r), r + ' is under a roof');
     const ev = readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8');
     assert.match(ev, /return wxPhase\(z, "rain", roomId\) === "active" && OUTDOOR_ROOMS\.has\(roomId\);/, 'and rain falls only out of doors');
   });
@@ -15558,7 +15557,7 @@ try {
     const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zs, /const hallFog = events\.hallFogLine\(this, room\.id\);[^\n]*\n\s+if \(hallFog\) lines\.push\(LORE_LINE \+ hallFog\);/, 'the room says it');
     assert.match(zs, /hf: !seesArt\(session\.pubkey\) \? undefined : \(session\.artHallFog = events\.hallFogged\(this, session\.roomId\) \? 1 : 0\) \|\| undefined,/, 'the page is told');
-    assert.match(zs, /\(events\.hallFogged\(this, s\.roomId\) \? 1 : 0\) !== \(s\.artHallFog \?\? 0\)( \|\| this\.pictureLit\(s\) !== \(s\.artTorch \?\? 0\))?( \|\| turn !== \(s\.artGround \?\? 0\))?\) this\.sendStatus\(s\);/, 'and told again when it comes in or lifts');
+    assert.match(zs, /\(events\.hallFogged\(this, s\.roomId\) \? 1 : 0\) !== \(s\.artHallFog \?\? 0\)( \|\| this\.pictureLit\(s\) !== \(s\.artTorch \?\? 0\))?( \|\| \(events\.townOut\(this, s\.roomId\) \? 1 : 0\) !== \(s\.artTownOut \?\? 0\))?( \|\| turn !== \(s\.artGround \?\? 0\))?\) this\.sendStatus\(s\);/, 'and told again when it comes in or lifts');
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.match(pub, /lastHallFog = f\.hf \? 1 : 0;/, 'the page keeps it');
     assert.match(pub, /if \(!veil && typeof lastHallFog !== "undefined" && lastHallFog && !singleLayer && scene\) veil = "night";/, 'and lays the fog over the hall');
@@ -15568,9 +15567,9 @@ try {
     const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
     const fn = g.slice(g.indexOf('export function slateText'), g.indexOf('\n}\n', g.indexOf('export function slateText')));
     assert.match(fn, /const SLATE_SKIPS = new Set\(\["upper", "deep", "cave"\]\);/, 'the Halls, the Deep and the cave under the wood (2026-11-22) get no row');
-    assert.match(fn, /const SLATE_PART_OF: Record<string, string> = \{ gate: "out", den: "wood" \};/, 'the gates go on the open ground, Assart End on the wood');
-    assert.match(fn, /bands\.map\(\(b\) => SLATE_PART_OF\[b\] \?\? b\)/, 'so neither gets a row of its own');
-    assert.match(fn, /filter\(\(\[, to\]\) => to === b\)\.flatMap\(\(\[part\]\) => words\.get\(part\) \?\? \[\]\)/, 'and the row carries the weather of both');
+    // one ground for the weather as well as the slate (2026-12-30: "rain, snow lying" on the wood's row)
+    const w = { bandOf: (r) => r };
+    assert.deepEqual(['gate', 'den', 'goodleave', 'wood', 'upper'].map((b) => wxGroundT(w, b)), ['out', 'wood', 'north', 'wood', 'upper'], 'the gates are the open ground, Assart End the wood');
     assert.doesNotMatch(fn, /"deep"\]\)\]/, 'the Deep is not added back on');
   });
 
@@ -17117,10 +17116,10 @@ try {
     assert.equal(z.shapesInTheDark({ roomId: 'r' }), '', 'an empty room says nothing more');
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zone, /\(overhead \? `\\n\$\{LORE_LINE\}\$\{overhead\}` : ""\) \+ this\.shapesInTheDark\(session\);\n\s+\}/, 'under the open-sky dark');
-    assert.match(zone, /the drip of water\.\$\{redEyesInDark\} A light would show it\. \(light a torch, or feel your way back the way you came\)` \+ this\.shapesInTheDark\(session\);/, 'and the deep\'s');
+    assert.match(zone, /the drip of water\.\$\{redEyesInDark\} A light would show it\. \(light a torch, or feel your way back the way you came\)` \+ \(caveCold \? `\\n\$\{LORE_LINE\}\$\{caveCold\.trim\(\)\}` : ""\) \+ this\.shapesInTheDark\(session\);/, 'and the deep\'s');
     assert.match(zone, /"No moon tonight — you can see nothing under open sky, only your own breath\.";/, 'no wind on a still night');
     const ev = readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8');
-    assert.match(ev, /if \(snowed\(z, roomId\)\) parts\.push[\s\S]{0,200}else if \(foggy\(z, roomId\)\) parts\.push[\s\S]{0,200}switch \(wxPhase\(z, "cold", roomId\)\)/, 'snow, fog and cold felt');
+    assert.match(ev, /if \(snowed\(z, roomId\)\) parts\.push[\s\S]{0,200}\n  if \(foggy\(z, roomId\)\) parts\.push[\s\S]{0,200}switch \(wxPhase\(z, "cold", roomId\)\)/, 'snow, fog and cold felt');
   });
 
   check('the wind is said in the dark, and by night the weather rides the night line (2026-11-15)', () => {
@@ -18031,7 +18030,7 @@ try {
     assert.match(zone, /return \(this\.isDark\(roomId\) \? this\.roomLit\(roomId\) : this\.flameDown\(roomId\)\) \|\| this\.roomHasBearer\(roomId, session\);/, 'a dark room indoors no longer counts the floor torch or a companion\'s light');
     assert.match(zone, /this\.nightLitPicture\(session\) \|\| this\.indoorLitPicture\(session\) \|\| cave\.lampLights/, 'the picture no longer asks the indoor lights');
     assert.match(zone, /torch: !seesArt\(session\.pubkey\) \? undefined : \(session\.artTorch = this\.pictureLit\(session\)\)/, 'the status frame and the re-send no longer share one light test');
-    assert.match(zone, /this\.pictureLit\(s\) !== \(s\.artTorch \?\? 0\)( \|\| turn !== \(s\.artGround \?\? 0\))?\) this\.sendStatus\(s\)/, 'someone else\'s light coming or going leaves the picture as it was');
+    assert.match(zone, /this\.pictureLit\(s\) !== \(s\.artTorch \?\? 0\)( \|\| \(events\.townOut\(this, s\.roomId\) \? 1 : 0\) !== \(s\.artTownOut \?\? 0\))?( \|\| turn !== \(s\.artGround \?\? 0\))?\) this\.sendStatus\(s\)/, 'someone else\'s light coming or going leaves the picture as it was');
   });
 
   check('a lurker gone back into the dark mid-fight is not named standing there by look (2026-12-01)', () => {
@@ -23347,16 +23346,23 @@ try {
     const sky = (phase) => ({ bandOf: () => 'north', events: new Map([['rain', { phase, until: Date.now() + 9e6 }]]), world: { rooms: new Map(['the-town-green', 'unthank-gatehouse'].map((id) => [id, { id, region: 'north' }])), entryRooms: new Set() } });
     for (const r of ['the-town-green', 'unthank-gatehouse']) if (!OUTDOOR_ROOMS.has(r)) { OUTDOOR_ROOMS.add(r); assert.ok(at('src/zone.ts').includes('OUTDOOR_ROOMS.add(room.id)')); } // the world's load does this
     assert.equal(T_events.townDoused(sky('active'), 'the-town-green'), true); assert.equal(T_events.townDoused(sky('active'), 'unthank-gatehouse'), false); assert.equal(T_events.townDoused(sky('idle'), 'the-town-green'), false);
-    assert.doesNotMatch(zs, /townDoused/, 'rain changes the artwork, never sight or targeting');
-    assert.match(at('src/events.ts'), /await tickRain\(z, now\);\s+townTorches\(z, wasDoused\);/);
-    const i = pub.indexOf('  if (lastSky === "rain" && scene) {\n    var townWet'), src = pub.slice(i, pub.indexOf('\n  }\n', i) + 5);
-    const pic = (lastSky, scene, dawnTorchSrc = '', dawnTorch = '') => new Function('lastSky', 'scene', 'dawnTorchSrc', 'dawnTorch', src + 'return [scene, dawnTorchSrc, dawnTorch];')(lastSky, scene, dawnTorchSrc, dawnTorch);
+    for (const f of ['isDark', 'litFor']) assert.doesNotMatch(zs.slice(zs.indexOf('public ' + f + '('), zs.indexOf('\n  }\n', zs.indexOf('public ' + f + '('))), /townDoused|townOut/, 'rain changes the artwork, never sight or targeting');
+    assert.match(at('src/events.ts'), /await tickWind\(z, now\);\s+townTorches\(z, wasDoused\);/);
+    const i = pub.indexOf('  var townOut = '), src = pub.slice(i, pub.indexOf('\n  }\n', i) + 5);
+    const pic = (lastSky, scene, dawnTorchSrc = '', dawnTorch = '', wind = 0) => new Function('lastSky', 'scene', 'dawnTorchSrc', 'dawnTorch', 'lastTownOut', src + 'return [scene, dawnTorchSrc, dawnTorch];')(lastSky, scene, dawnTorchSrc, dawnTorch, wind);
+    // THE WIND PUTS THEM OUT AS WELL (2026-12-30)
+    const gale = (phase) => { const z = sky('idle'); z.events.set('wind', { phase, until: Date.now() + 9e6 }); return z; };
+    for (const r of ['the-town-green', 'unthank-gatehouse']) { assert.equal(T_events.townOut(gale('active'), r), true); assert.equal(T_events.townOut(gale('telegraph'), r), false); }
+    assert.equal(T_events.townDoused(gale('active'), 'the-town-green'), true); assert.equal(T_events.townDoused(gale('active'), 'unthank-gatehouse'), false);
+    for (const h of ['night', 'moon', 'blood', 'snow']) assert.equal(pic(h, '/room-bg/unthank-street-night.webp', '', '', 1)[0], '/room-bg/unthank-street-out-night.webp', h);
+    assert.match(zs, /\(events\.townOut\(this, s\.roomId\) \? 1 : 0\) !== \(s\.artTownOut \?\? 0\)/, 'the page is told as the wind gets up and as it drops'); assert.match(pub, /lastTownOut = f\.to \? 1 : 0;/);
+    assert.match(pub, /if \(snowTown && \(townOut \|\| /, 'nor do they light the snow'); assert.match(pub, /\? "-out" : ""\) \+ "-snowlight"/, 'and yours lights it through the map without them');
     for (const g of ['unthank-street', 'unthank-bar', 'unthank-green', 'unthank-yards', 'unthank-churchyard', 'gate-unthank-gatehouse']) {
       for (const h of ['night', 'night-torch']) { assert.equal(pic('rain', `/room-bg/${g}-${h}.webp`)[0], `/room-bg/${g}-out-${h}.webp`); assert.equal(pic('fog', `/room-bg/${g}-${h}.webp`)[0], `/room-bg/${g}-${h}.webp`); assert.ok(art.includes(`"room-bg/${g}-out-${h}.webp"`), g); }
       assert.deepEqual(pic('rain', `/room-bg/${g}-day.webp`, `/room-bg/${g}-night-torch.webp`, g), [`/room-bg/${g}-day.webp`, `/room-bg/${g}-out-night-torch.webp`, g + '-out']); assert.ok(art.includes(`"room-fog/${g}-out-snowlight.webp"`));
     }
     assert.equal(pic('rain', '/room-bg/gate-the-stell-night.webp')[0], '/room-bg/gate-the-stell-night.webp');
-    assert.match(pub, /lampM && lampM\[1\] !== "goodleave-front-gate-open" && lastSky === "rain" && lampM\[1\]\.slice\(0, 5\) !== "gate-"\) lampM = null;/);
+    assert.match(pub, /lampM && lampM\[1\] !== "goodleave-front-gate-open" && townOut && lampM\[1\]\.slice\(0, 5\) !== "gate-"\) lampM = null;/);
     const fx = JSON.parse(at('scripts/plate-fx-torches.json')); assert.equal(fx['gate-unthank-gatehouse-out-night'].length, 1); assert.equal(fx['unthank-street-out-night'], undefined);
   });
 
@@ -23449,6 +23455,122 @@ try {
       { litFor: () => lit }, { pubkey: 'p', roomId: room }, new Set(['r']), () => ({ looked: new Map([['p', looked]]) }), () => Array(lying).fill({}));
     assert.equal(found(), true);
     for (const o of [{ lit: false }, { looked: 'another' }, { lying: 0 }, { room: 'elsewhere' }]) assert.equal(found(o), false, JSON.stringify(o));
+  });
+
+  check('snow in the wood makes the wood and its caves cold on you, and only you (2026-12-30)', () => {
+    const now = Date.now(), room = (region) => ({ region });
+    const z = { snowUntil: 0, snowLow: {}, events: new Map(), outOfWorld: (s) => s.pubkey === 'inside', bandOf: (r) => z.world.rooms.get(r)?.region ?? '', regionOf: (r) => z.world.rooms.get(r)?.region ?? '',
+      world: { entryRooms: new Set(), rooms: new Map([['t-glade', room('wood')], ['t-end', room('den')], ['the-withy-hut', room('wood')], ['t-road', room('road')], ['the-four-ways', room('cave')], ['the-first-camp', room('cave')], ['the-hounds-bed', room('cave')], ['the-charcoal-hut', room('wood')],
+        ...[...BEAR_CAVE_ROOMS, ...ROOT_ROOMS].map((r) => [r, room('wood')])]) } };
+    const opened = ['t-glade', 't-road', 't-end', 'the-withy-hut'].filter((r) => !OUTDOOR_ROOMS.has(r));
+    for (const r of opened) OUTDOOR_ROOMS.add(r);
+    try {
+      for (const r of z.world.rooms.keys()) assert.ok(!coldOnYou(z, r), r + ' is not cold with no snow');
+      z.snowLow = { road: now + 60_000 };
+      assert.ok(!coldOnYou(z, 'the-four-ways') && !coldOnYou(z, 't-glade') && !coldOnYou(z, 't-road'), 'snow on the road is the road\'s, and no colder than it was');
+      z.snowLow = { wood: now + 60_000 };
+      for (const r of ['t-glade', 't-end', 'the-four-ways', 'the-ridge-cave', 'the-pile-cave', ...ROOT_ROOMS]) {
+        assert.ok(coldOnYou(z, r), r + ' is cold under the snow');
+        assert.ok(coldTorchMult(z, { roomId: r, pubkey: 'p' }) < 1, r + ' pinches a torch');
+        z.inDen = new Map([['p', 1]]); assert.equal(coldTorchMult(z, { roomId: r, pubkey: 'p' }), 1, 'not behind your own door'); z.inDen = null;
+        assert.ok(!coldBites(z, r), r + ' is not cold on the animals');
+      }
+      assert.equal(coldTorchMult(z, { roomId: 't-glade', pubkey: 'inside' }), 1, 'nor in the gatehouse');
+      assert.equal(coldTorchMult(z, { roomId: 'the-withy-hut', pubkey: 'p' }), 1, 'nor in a shelter');
+      for (const r of [...CAVE_WARM_ROOMS, 'the-charcoal-hut']) assert.ok(!coldOnYou(z, r) && !caveColdLine(z, r), r + ' keeps warm');
+      assert.match(caveColdLine(z, 'the-four-ways'), /cold/);
+      assert.equal(caveColdLine(z, 't-glade'), '', 'the wood has its own snow lines');
+      z.snowLow = { wood: now - 1 };
+      assert.ok(!coldOnYou(z, 'the-four-ways'), 'the melt lets it go');
+      z.events.set('cold', { phase: 'active', until: now + 60_000, bands: ['road'] });
+      assert.ok(!coldOnYou(z, 'the-four-ways'), 'a snap on the road stays there');
+      z.events.set('cold', { phase: 'active', until: now + 60_000, bands: ['wood'] });
+      assert.ok(coldOnYou(z, 'the-four-ways') && coldOnYou(z, 'the-ridge-cave'), 'a snap over the wood goes down');
+    } finally { for (const r of opened) OUTDOOR_ROOMS.delete(r); }
+    const zt = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.ok(zt.includes('const caveCold = events.caveColdLine(this, room.id);') && zt.includes('(caveCold ? '), 'felt in the pitch dark too');
+  });
+
+  check('rain falling on lying snow ends it, on every ground it is over and no other (2026-12-30)', () => {
+    const now = Date.now(), later = now + 1_800_000;
+    const mk = (rain, creatures = []) => ({ snowUntil: later, snowLow: { wood: later, road: later }, creatures: new Map(creatures.map((c) => [c.templateId, c])), events: new Map(rain ? [['rain', rain]] : []) });
+    const lies = (z) => [z.snowLow.wood > now && 'wood', z.snowLow.road > now && 'road', z.snowUntil > now && 'mountain'].filter(Boolean).join(' ');
+    const after = (rain, creatures) => { const z = mk(rain, creatures); rainMelts(z, now); return lies(z); };
+    assert.equal(after(null), 'wood road mountain', 'no rain, no melt');
+    for (const phase of ['telegraph', 'aftermath', 'idle']) assert.equal(after({ phase, bands: ['wood'] }), 'wood road mountain', phase);
+    assert.equal(after({ phase: 'active', bands: ['wood'] }), 'road mountain');
+    assert.equal(after({ phase: 'active', bands: ['mountain', 'road'] }), 'wood');
+    assert.equal(after({ phase: 'active' }), '', 'rain over everything');
+    assert.equal(after({ phase: 'active', bands: ['mountain'] }, [{ templateId: 'the-pale-drake', hp: 9 }]), 'wood road mountain', 'the pale drake holds its snow');
+    assert.equal(after({ phase: 'active', bands: ['mountain'] }, [{ templateId: 'the-pale-drake', hp: 0 }]), 'wood road');
+    // ...and it is asked every beat, before the melt that says so and clears it
+    const ev = readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8');
+    assert.ok(/paleDrakeSnows\(z, now\);\n  rainMelts\(z, now\);\n  \/\/ THE MELT/.test(ev));
+    assert.ok(ev.indexOf('await tickRain(z, now);') < ev.indexOf('await tickCold(z, now);') && ev.indexOf('await tickRain(z, at);') < ev.indexOf('await tickCold(z, at);'), 'after the rain, live and replayed');
+  });
+
+  await checkAsync('a cold snap takes half a torch only where it has come, and says so in the caves (2026-12-30)', async () => {
+    const now = Date.now(), M = 60_000, high = MQR.high.find((r) => !INDOOR_ROOMS.has(r));
+    const run = async (bands, snowLow = {}) => {
+      const room = (region) => ({ region }), said = {};
+      const at = { hill: high, wood: 't-glade', cave: 'the-four-ways', warm: 'the-hounds-bed' };
+      const sessions = new Map(Object.entries(at).map(([k, roomId]) => [k, { pubkey: k, roomId, hp: 50, maxHp: 50, litSource: 'torch', litUntil: now + 20 * M }]));
+      const rooms = new Map([[high, room('mountain')], ['t-glade', room('wood')], ['the-four-ways', room('cave')], ['the-hounds-bed', room('cave')]]);
+      const z = { sessions, snowUntil: 0, snowLow, creatures: new Map(), traces: new Map(), dens: new Map(), inDen: new Map(), regrow: [], fishStock: new Map(), world: { entryRooms: new Set(), rooms, exits: new Map() },
+        events: new Map([['cold', { phase: 'telegraph', until: now - 1, bands }], ['skyroll', { phase: 'idle', until: now + 1e9 }]]),
+        bandOf: (r) => rooms.get(r)?.region ?? '', regionOf: (r) => rooms.get(r)?.region ?? '', outOfWorld: () => false, send() {}, sendStatus() {}, feedWatchers() {}, roomFeedBands() {}, refreshRoomCtx() {}, wearsTrait: () => false,
+        roomFeed: (r, line) => (said[r] ??= []).push(line) };
+      const added = [high, 't-glade'].filter((r) => !OUTDOOR_ROOMS.has(r));
+      for (const r of added) OUTDOOR_ROOMS.add(r);
+      try { await replayW(z, now - 1, now); } finally { for (const r of added) OUTDOOR_ROOMS.delete(r); }
+      assert.equal(z.events.get('cold').phase, 'active');
+      return { halved: [...sessions].filter(([, s]) => s.litUntil < now + 11 * M).map(([k]) => k).join(' '), cave: (said['the-four-ways'] ?? []).length, warm: (said['the-hounds-bed'] ?? []).length };
+    };
+    assert.deepEqual(await run(['road']), { halved: '', cave: 0, warm: 0 }, 'a snap on the road is the road\'s');
+    assert.deepEqual(await run(['mountain']), { halved: 'hill', cave: 0, warm: 0 });
+    assert.deepEqual(await run(['wood']), { halved: 'wood cave', cave: 1, warm: 0 }, 'the caves are told');
+    assert.deepEqual(await run(['wood'], { wood: now + 30 * M }), { halved: '', cave: 0, warm: 0 }, 'cold with the snow already: not twice');
+  });
+
+  check('fog over lying snow is said, on the low ground and the mountain, by light and in the dark (2026-12-30)', () => {
+    const now = Date.now();
+    const z = { snowUntil: now + 60_000, snowLow: { road: now + 60_000 }, events: new Map([['fog', { phase: 'active', until: now + 60_000, bands: ['road', 'mountain'] }]]),
+      world: { entryRooms: new Set(), rooms: new Map([['t-road', { region: 'road' }], ['t-hill', { region: 'mountain' }]]), exits: new Map() }, bandOf: (r) => z.world.rooms.get(r)?.region ?? '' };
+    for (const r of ['t-road', 't-hill']) OUTDOOR_ROOMS.add(r);
+    try {
+      for (const r of ['t-road', 't-hill']) { const f = feltT(z, r); assert.ok(/Snow is coming/.test(f) && /The fog is in/.test(f), r + ': ' + f); }
+    } finally { for (const r of ['t-road', 't-hill']) OUTDOOR_ROOMS.delete(r); }
+    const ev = readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8');
+    assert.equal(ev.split('if (fogOnSnow(z, roomId)) return FOG_ON_SNOW_LINE').length - 1, 4, 'the room and look sky, the low ground and the mountain');
+    assert.equal((ev.match(/if \(fogOnSnow\(z, roomId\)\) return FOG_ON_SNOW_LINE[^\n]*\n\s*if \((?:lowSnowed|z\.snowUntil)/g) || []).length, 4, 'each before the snow\'s own line');
+  });
+
+  check('weather saved on Assart End or the gates alone comes over to the whole ground, never two on one (2026-12-30)', () => {
+    const t = Date.now() + 9e6, arc = (bands, more = {}) => ({ phase: 'active', until: t, bands, ...more });
+    const mk = (events, snowLow = {}) => { const z = { events: new Map(Object.entries(events)), snowLow }; foldGrounds(z); return z; };
+    let z = mk({ rain: arc(['wood', 'den', 'gate'], { since: { wood: 50, den: 20, gate: 30 } }), 'after:den': { phase: 'aftermath', until: t }, 'after:wood': { phase: 'aftermath', until: t - 5 } }, { den: 90, wood: 40, road: 7 });
+    assert.deepEqual(z.events.get('rain').bands, ['wood', 'out']);
+    assert.deepEqual(z.events.get('rain').since, { wood: 20, out: 30 });
+    assert.equal(z.events.get('after:wood').until, t); assert.ok(!z.events.has('after:den'));
+    assert.deepEqual(z.snowLow, { wood: 90, road: 7 });
+    z = mk({ rain: arc(['wood']), fog: arc(['den']), cold: arc(['den', 'road']) });
+    assert.deepEqual([z.events.get('rain').bands, z.events.get('fog').phase, z.events.get('cold').bands], [['wood'], 'idle', ['road']], 'the wood keeps the one it had');
+    z = mk({ rain: arc(['den']), storm: arc(['den']) });
+    assert.deepEqual([z.events.get('rain').bands, z.events.get('storm').bands], [['wood'], ['wood']], 'a storm goes with its rain');
+    z = mk({ fog: arc(['wood']), rain: arc(['den']), storm: arc(['den']) });
+    assert.deepEqual([z.events.get('rain').phase, z.events.get('storm').phase], ['idle', 'idle'], 'and is over when its rain is');
+    const plain = { rain: arc(['wood', 'road']) }; assert.deepEqual(mk(plain).events.get('rain').bands, ['wood', 'road'], 'nothing else is touched');
+  });
+
+  check('the charcoal-burner\'s clamp warms and dries you, as its words say (2026-12-30)', () => {
+    const { z, me, said, minutes } = coughWorld();
+    coughing.weather.raining = () => false; coughing.weather.inWater = () => false; coughing.weather.coldBites = () => true;
+    minutes(1); assert.ok(coughing.cold(z, me), 'cold without it');
+    z.roomHasFirekeeper = (r) => r === 'r';
+    minutes(1); assert.ok(!coughing.cold(z, me) && said.includes('You are out of the cold.'));
+    me.wetUntil = Date.now() + 9e6; minutes(1); assert.ok(!coughing.isWet(me), 'and it dries you');
+    coughing.weather.coldBites = () => false;
+    assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /events\.coldOnYou\(this, session\.roomId\) && !campfire\.clampWarms\(this, session\) && chance\(restSkip/, 'and your rest closes there');
   });
 
   function rowsOf(rig, table) { return rig.one('SELECT count(*) AS n FROM ' + table).n; }

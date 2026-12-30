@@ -65,7 +65,7 @@ export function dust(z: ZoneDO, roomId: string): void {
 
 // The weather the chill reads (a seam the tests can set).
 export const weather = {
-  coldBites: events.coldBites, heightCold: events.heightCold, raining: events.raining, windy: events.windy,
+  coldBites: events.coldBites, heightCold: events.heightCold, snowCold: events.snowCold, raining: events.raining, windy: events.windy,
   // The fen's channels up to the knee are standing water like the tide's (rome,
   // 2026-12-11): it soaks you through, so the rust and the chill follow it.
   inWater: (z: ZoneDO, roomId: string) => events.soaksYou(events.waterHere(z, roomId)), // the one water check (events.waterHere, 12.1)
@@ -93,15 +93,16 @@ function wetting(z: ZoneDO, s: Session): boolean {
 
 function warm(z: ZoneDO, s: Session, now: number): boolean {
   return z.inGatehouse.has(s.pubkey) || den.hearthWarm(z, s) || (s.warmUntil ?? 0) > now || campfire.warmsYou(z, s, now)
-    || WARM_ROOMS.has(s.roomId); // the Litter Chamber's own heat (mig 355)
+    || WARM_ROOMS.has(s.roomId) // the Litter Chamber's own heat (mig 355)
+    || campfire.clampWarms(z, s);
 }
 // THE COLD, SAID (2026-11-10: snowing on the mountain, and the first a wanderer
 // heard of the cold was a rest that closed nothing). Is it on you where you
 // stand: cold ground, out of the world's warmth and not under a shelter's roof.
-// the weather's cold or the high ground's (events.heightCold)
-const coldHere = (z: ZoneDO, roomId: string): boolean => weather.coldBites(z, roomId) || weather.heightCold(z, roomId);
+// the weather's cold, the high ground's (events.heightCold) or the snowy wood's (events.snowCold)
+const coldHere = (z: ZoneDO, roomId: string): boolean => weather.coldBites(z, roomId) || weather.heightCold(z, roomId) || weather.snowCold(z, roomId);
 export function cold(z: ZoneDO, s: Session, now = Date.now()): boolean {
-  return !z.outOfWorld(s) && !warm(z, s, now) && !SHELTER_ROOMS.has(s.roomId) && coldHere(z, s.roomId);
+  return !z.outOfWorld(s) && !SHELTER_ROOMS.has(s.roomId) && coldHere(z, s.roomId) && !warm(z, s, now); // the warmth last: it looks for a clamp
 }
 // ...told when it comes on you and when it lets go, never why; the bar holds it.
 export function noteCold(z: ZoneDO, s: Session, now = Date.now()): void {
@@ -115,7 +116,7 @@ export function noteCold(z: ZoneDO, s: Session, now = Date.now()): void {
 // A fire dries you: the gatehouse's, a den's hearth, a campfire. (Soup warms
 // you from the inside; it does not dry your coat.)
 function byAFire(z: ZoneDO, s: Session, now: number): boolean {
-  return z.inGatehouse.has(s.pubkey) || den.hearthWarm(z, s) || campfire.warmsYou(z, s, now) || WARM_ROOMS.has(s.roomId);
+  return z.inGatehouse.has(s.pubkey) || den.hearthWarm(z, s) || campfire.warmsYou(z, s, now) || WARM_ROOMS.has(s.roomId) || campfire.clampWarms(z, s);
 }
 
 // THE WET, once a minute: soaked by the water, dried by a fire or by time (the

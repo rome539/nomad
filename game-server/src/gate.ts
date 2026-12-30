@@ -3026,17 +3026,13 @@ const SLATE_LOOK = "A slate on a nail beside the hatch, in a frame of split ash 
 export function slateText(z: ZoneDO): string {
   const words = skyWords(z);
   // THE OUTSIDE ONLY (rome, 2026-11-19): no rows for the Halls or the Deep. The gates
-  // are the open ground and Assart End is the wood, each on its ground's one row,
-  // carrying the weather of both.
-  const SLATE_SKIPS = new Set(["upper", "deep", "cave"]); // and the cave under the wood (2026-11-22): no weather reaches it
-  const SLATE_PART_OF: Record<string, string> = { gate: "out", den: "wood" };
+  // are the open ground and Assart End is the wood, for the weather too (events.wxGround).
+  const SLATE_SKIPS = new Set(["upper", "deep", "cave"]); // and the cave under the wood (2026-11-22): it has only the wood's cold, and the wood has a row
   const bands = events.weatherGrounds(z).bands;
-  const grounds = [...new Set([...bands.map((b) => SLATE_PART_OF[b] ?? b)])]
+  const grounds = [...bands]
     .filter((b) => !SLATE_SKIPS.has(b))
     .sort((a, b) => Object.keys(REGION_LABELS).indexOf(a) - Object.keys(REGION_LABELS).indexOf(b));
-  const sky = (b: string) => [...new Set([...(words.get(b) ?? []),
-    ...Object.entries(SLATE_PART_OF).filter(([, to]) => to === b).flatMap(([part]) => words.get(part) ?? [])])];
-  const rows = grounds.map((b) => `  ${REGION_LABELS[b] ?? b} — ${(sky(b).length ? sky(b) : ["clear"]).join(", ")}`);
+  const rows = grounds.map((b) => `  ${REGION_LABELS[b] ?? b} — ${(words.get(b) ?? ["clear"]).join(", ")}`);
   return ["A slate hangs by the hatch with the sky chalked on it in the keeper's square hand, wiped and written over so often the old words still show through:",
     `  The hour — ${hourWord()}`, `  Overhead — ${overhead()}`, ...rows].join("\n");
 }

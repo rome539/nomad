@@ -3503,8 +3503,8 @@ function scapeEvery(min, max, fn) {
   scape.timers.push(id);
 }
 // Drops on the near ground, or taps on the roof above you.
-// The rain's own level, the wash and the drops together: 0.7, a third down to 0.47 (rome, 2026-11-26).
-var RAIN_VOL = 0.47;
+// The rain's own level, the wash and the drops together: 0.7, a third down to 0.47 (rome, 2026-11-26), and a third again (2026-12-30).
+var RAIN_VOL = 0.31;
 function scapeDrips() {
   var a = scapeAmb;
   if (a && a.rain) {
@@ -6774,6 +6774,7 @@ async function connect() {
       lastBow = f.bow ? 1 : 0;
       lastDrake = f.dk || "";
       lastHallFog = f.hf ? 1 : 0;
+      lastTownOut = f.to ? 1 : 0;
       paintFrame(f);
       roomEl.textContent = "";
       if (f.room) {
@@ -15404,6 +15405,7 @@ var viewMode = "text";   // what is ON SCREEN; viewWant below is what was ASKED 
 var lastBand = "", lastSky = "", lastTerrain = "", lastRoomKey = "", lastPlace = "";
 var lastDrake = ""; // the real drake's flight leg over this ground, from the server (zone.drakeOverFor): the sky flies it once
 var lastBow = 0;   // a rainbow over this sky, from the server (events.rainbowOver)
+var lastTownOut = 0; // Unthank's torches are out, in the rain or the wind, from the server (events.townOut)
 var lastHallFog = 0; // the fog come into the halls, from the server (events.hallFogged): laid over the hall's plate
 // Whether the moon is red, kept apart from which sky is painted - see the
 // note beside "red" in zone.ts. Weather decides the picture; the moon decides
@@ -16407,7 +16409,9 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   }
   // RAIN PUTS UNTHANK'S TORCHES OUT (rome, 2026-12-27). Its night and torch pictures have them
   // painted burning (and the gatehouse's the one next door), so in the rain it takes the ones with them out (scripts/plate-town-out.py).
-  if (lastSky === "rain" && scene) {
+  // ...AND SO DOES THE WIND (rome, 2026-12-30), at any hour and over lying snow, and that the server says.
+  var townOut = lastSky === "rain" || !!(typeof lastTownOut !== "undefined" && lastTownOut);
+  if (townOut && scene) {
     var townWet = /^(.room-bg.(?:unthank-(?:street|bar|green|yards|churchyard)|gate-unthank-gatehouse))-(night(?:-torch)?[.]webp)$/;
     scene = scene.replace(townWet, "$1-out-$2");
     if (townWet.test(dawnTorchSrc)) { dawnTorchSrc = dawnTorchSrc.replace(townWet, "$1-out-$2"); dawnTorch += "-out"; }
@@ -16505,8 +16509,8 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // ...and the town's own torches light the snow round them before you light yours
   // (rome, 2026-12-25): the same light, through the map of what they alone reach.
   var snowTown = !lastTorch && wxKind === "snow" && wxHour && !roofedWx && !lastCovered && scene ? (scene.slice(9).match(/^(.+)-snow\.webp$/) || [])[1] || "" : "";
-  if (snowTown && !(typeof fogMasks !== "undefined" && fogMasks && fogMasks[snowTown + "-lamps"])) snowTown = "";
-  var snowName = snowTown ? snowTown + "-lamps" : lastTorch && wxKind === "snow" && wxHour && !roofedWx && !lastCovered && scene && scene.slice(-10) === "-snow.webp" ? (lampGround || scene.slice(9, -10)) + "-snowlight"
+  if (snowTown && (townOut || !(typeof fogMasks !== "undefined" && fogMasks && fogMasks[snowTown + "-lamps"]))) snowTown = "";
+  var snowName = snowTown ? snowTown + "-lamps" : lastTorch && wxKind === "snow" && wxHour && !roofedWx && !lastCovered && scene && scene.slice(-10) === "-snow.webp" ? (lampGround || scene.slice(9, -10)) + (townOut && /^.room-bg.(unthank-(street|bar|green|yards|churchyard)|gate-unthank-gatehouse)-snow/.test(scene) ? "-out" : "") + "-snowlight"
     : dawnTorch ? dawnTorch + "-snowlight" : "";   // ...and at dawn, through the same map
   // AT DAWN THE TORCH'S LIGHT IS THE TORCH PLATE'S OWN (rome, 2026-10-28: the
   // snow's warm glow at dawn did not match the torch at any other hour): where
@@ -16528,11 +16532,11 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   if (lampM && lampM[2] === "snow" && !(wxKind === "snow" && wxHour)) lampM = null;
   if (lampM && lampM[2] === "day" && wxLayer !== "rain" && hour !== "dawn" && hour !== "wet-dawn" && !(lastLow === 1 && !lastNight)) lampM = null;
   // UNTHANK'S TORCHES (rome, 2026-12-25) burn whenever a gate's lantern would show but in
-  // plain day and in the rain: after dark, at dawn, and at both in the fog and the snow.
+  // plain day and in the rain or the wind: after dark, at dawn, and at both in the fog and the snow.
   var lampsUp = !!wxHour || hour === "dawn" || hour === "wet-dawn" || (lastLow === 1 && !lastNight);
   if (lampM && lampM[1] !== "goodleave-front-gate-open" && lampM[2] !== "night" && !lampsUp && lampM[1].slice(0, 5) !== "gate-") lampM = null;
-  if (lampM && lampM[1] !== "goodleave-front-gate-open" && lastSky === "rain" && lampM[1].slice(0, 5) !== "gate-") lampM = null;   // an open flame, not a lantern
-  if (lampM && lastSky === "rain" && lampM[1] === "gate-unthank-gatehouse") lampM[1] += "-out";   // its own lamp, and not the torch next door
+  if (lampM && lampM[1] !== "goodleave-front-gate-open" && townOut && lampM[1].slice(0, 5) !== "gate-") lampM = null;   // an open flame, not a lantern
+  if (lampM && townOut && lampM[1] === "gate-unthank-gatehouse") lampM[1] += "-out";   // its own lamp, and not the torch next door
   if (lampGround && !lit && (dawnTorch || (wxKind === "snow" && wxHour))) lampM = ["", lampGround, "lamps"];
   // THE BLOOD MOON REDDENS THE DARK, NOT THE FIRELIGHT (rome, 2026-12-25: the churchyard's
   // lit grass went pink and looked like some other picture). The ground the town's

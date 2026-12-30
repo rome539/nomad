@@ -1175,7 +1175,7 @@ export function keeperTells(z: ZoneDO, session: Session, now: number): boolean {
   // fog, cold and wind lie on some grounds and not others, and every keeper told
   // the Halls' hard frost to a gate standing clear. Weather that names its grounds
   // is told only where it lies; the rest of the sky (crows, eclipse) is everyone's.
-  const ground = z.bandOf(session.roomId);
+  const ground = events.wxGround(z, session.roomId);
   const live = Object.keys(ARC_TELLINGS).filter((id) => {
     const owner = ARC_BAND[id];
     if (owner !== null && owner !== band) return false;

@@ -60,6 +60,12 @@ export function warmsYou(z: ZoneDO, s: Session, now = Date.now()): boolean {
   return !z.outOfWorld(s) && burning(z, s.roomId, now);
 }
 
+/** ...or at the charcoal-burner's clamp, "warm the whole way round" (2026-12-30)? It looks
+ *  through the creatures for him, so ask it last. */
+export function clampWarms(z: ZoneDO, s: Session): boolean {
+  return !z.outOfWorld(s) && !z.inDen?.has(s.pubkey) && z.roomHasFirekeeper(s.roomId);
+}
+
 // The sky the fire reads (a seam the tests can set).
 export const sky = { raining: events.raining, windy: events.windy };
 

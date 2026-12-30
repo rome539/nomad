@@ -90,6 +90,7 @@ export interface Session {
   artDrake?: string; // the drake flight leg last sent (zone.drakeOverFor), so its passing re-sends the status
   artBow?: number; // the rainbow last sent, so its coming and going re-sends the status
   artNight?: number; // the last `nt` sent: a den's picture turns at nightfall even when the sky string does not
+  artTownOut?: number; // the last `to` sent: Unthank's torches out in the rain or the wind (events.townOut)
   artHallFog?: number; // the last `hf` sent: the fog coming into or leaving the halls re-sends the picture
   artTorch?: number; // the last `torch` sent: someone else's light arriving or leaving turns the picture (zone.ts pictureLit)
   artGround?: number; // the last groundTurn drawn: the lake freezing or the bridge going up turns the picture (ground-now.ts)

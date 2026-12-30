@@ -1099,7 +1099,7 @@ export function roomLines(z: ZoneDO, room: string, now = Date.now()): string[] {
   if (isNight(now) && roofed(room) && !HUT_ROOMS.has(room) && shutUp(z, room, now)) {
     out.push(fullMoonTonight(now) === "blood" ? MOON_NIGHT : BARRED_NIGHT);
   }
-  const bar = isNight(now) ? town_.barLine(z, room) ?? lamps.barLine(z, room, now) : null;
+  const bar = isNight(now) ? town_.barLine(z, room, events.townDoused(z, room)) ?? lamps.barLine(z, room, now) : null;
   if (bar) out.push(bar);
   return out;
 }

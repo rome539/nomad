@@ -949,7 +949,8 @@ try {
       // from the town: which part, and the way to it, and to ask again. From the next farm: nearer
       const far = tell('the-reeve', 'the-widow'); assert.match(far, /^"She's one of the farm lot," says the reeve\. "Ask the (old farmer|weaver), s?he'd know\. (Straight south|South as far as)/); assert.doesNotMatch(far, /cabbage|Endacre/i);
       // whoever does not know says who would, and that one does: two asks, wherever you begin, and never an empty field (2026-12-30)
-      let asks = 0, late = 0, beside = 0; for (const off of [0, 0.85, 1.9, 24, 48]) { const was = t; t += off * H; for (const by of all()) for (const of of [...all(), ...unthank.DOGS]) {
+      let asks = 0, late = 0, beside = 0; for (const off of [0, 0.85, 1.9, 24, 48, 5.9, 9.9, 13.9, 17.9, 4.85, 8.85]) { // several nights: who is up late, and beside whom, is different every one
+        const was = t; t += off * H; for (const by of all()) for (const of of [...all(), ...unthank.DOGS]) {
         const line = tell(by.id, of.id), to = /Ask (the [a-z -]+?), (?:s?he'd know|there|but not now)/.exec(line); assert.doesNotMatch(line, /when you get there|one of them/, line);
         if (!to) continue;
         const g = W.meant(to[1].slice(4)).find((p) => p.name === to[1]); assert.ok(g && g.id !== of.id && g.id !== by.id && townMod.lives(z, g.id), line);

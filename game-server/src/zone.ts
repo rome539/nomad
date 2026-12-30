@@ -1325,6 +1325,7 @@ export class ZoneDO implements DurableObject {
       this.cacheRoom = new Map(Object.entries(saved.cacheRoom ?? {}));
       this.nextSurfaceAt = saved.nextSurfaceAt ?? 0;
       this.events = new Map(Object.entries(saved.events ?? {}));
+      events.foldGrounds(this); // weather saved on the gates or Assart End alone (events.ts)
       bridge.restore(this); // the road bridge as it stands (bridge.ts)
       goodleave.restore(this); // the ways tied in Godleave (goodleave.ts)
       caveShift.restore(this); // the cave as it was saved: rooms moved, falls, slabs, hidden ways (cave-shift.ts)
@@ -6346,7 +6347,7 @@ export class ZoneDO implements DurableObject {
       if (!seesArt(s.pubkey)) continue;
       // ...and night falling or lifting re-sends for everyone, not only the dens:
       // a rain that runs on into the dark has to turn its picture to night too.
-      if (this.artSkyFor(s) !== s.artSky || this.artBowFor(s) !== (s.artBow ?? 0) || this.drakeOverFor(s) !== (s.artDrake ?? "") || (skyDark() ? 1 : 0) !== s.artNight || lowLight() !== (s.artLow ?? 0) || (events.hallFogged(this, s.roomId) ? 1 : 0) !== (s.artHallFog ?? 0) || this.pictureLit(s) !== (s.artTorch ?? 0) || turn !== (s.artGround ?? 0)) this.sendStatus(s); // ...and a light that is not yours coming or going
+      if (this.artSkyFor(s) !== s.artSky || this.artBowFor(s) !== (s.artBow ?? 0) || this.drakeOverFor(s) !== (s.artDrake ?? "") || (skyDark() ? 1 : 0) !== s.artNight || lowLight() !== (s.artLow ?? 0) || (events.hallFogged(this, s.roomId) ? 1 : 0) !== (s.artHallFog ?? 0) || this.pictureLit(s) !== (s.artTorch ?? 0) || (events.townOut(this, s.roomId) ? 1 : 0) !== (s.artTownOut ?? 0) || turn !== (s.artGround ?? 0)) this.sendStatus(s); // ...and a light that is not yours coming or going
     }
     // ...and the soundscape the same way: the rain is heard arriving.
     for (const s of this.sessions.values()) {
@@ -6967,7 +6968,7 @@ export class ZoneDO implements DurableObject {
         // The pack crouch at a gate is still out in it.
         const indoors = this.inGatehouse.has(session.pubkey) || den.hearthWarm(this, session) // ...nor by a den's lit hearth
           || campfire.warmsYou(this, session); // ...nor at a campfire
-        if (!byFire && !indoors && !warmed && !souped && events.coldOnYou(this, session.roomId) && chance(restSkip * coldMult)) {
+        if (!byFire && !indoors && !warmed && !souped && events.coldOnYou(this, session.roomId) && !campfire.clampWarms(this, session) && chance(restSkip * coldMult)) {
           // A silent tax is a lie: tell them, once in a while, why the rest is
           // closing nothing. (Throttled — not a line every skipped tick.)
           //
@@ -9033,7 +9034,8 @@ export class ZoneDO implements DurableObject {
       const redEyesInDark = isBloodMoon() && [...this.creatures.values()]
         .some((c) => c.roomId === room.id && HOLLOW.has(c.templateId))
         ? BLOOD_MOON_EYES_DARK : "";
-      return `Pitch dark.\nYou can see nothing — no walls, no way on, only your own breath and, somewhere, the drip of water.${redEyesInDark} A light would show it. (light a torch, or feel your way back the way you came)` + this.shapesInTheDark(session);
+      const caveCold = events.caveColdLine(this, room.id); // the wood's cold, felt in its caves
+      return `Pitch dark.\nYou can see nothing — no walls, no way on, only your own breath and, somewhere, the drip of water.${redEyesInDark} A light would show it. (light a torch, or feel your way back the way you came)` + (caveCold ? `\n${LORE_LINE}${caveCold.trim()}` : "") + this.shapesInTheDark(session);
     }
     const title = den.roomTitle(this, session, room.name);
     // BEHIND YOUR DOOR THE ROOM IS THE HOUSE (rome, 2026-10-22). The den stands
@@ -9121,6 +9123,10 @@ export class ZoneDO implements DurableObject {
         // and the roofed rooms three paces away are enclosed. The line names
         // the open sky, so the one signal that separates the two kinds of room
         // is in the sentence that only ever fires in one of them.
+        : events.townDoused(this, room.id) && !this.flameBy(session) // no light to be standing in: the wind has had them all
+          ? (starry
+            ? "Night's fully down and the sky over you is open and black, the stars wheeling slowly round in it and now and then one falling, and there is not a torch burning on any wall."
+            : "Night's fully down and the sky over you is open and black, and there is not a torch burning on any wall.")
         : starry
           ? (this.carriesLight(session)
             ? "Night's fully down and the sky over you is open and black, the stars wheeling slowly round in it and now and then one falling — past your light, so is everything else."
@@ -10513,6 +10519,7 @@ export class ZoneDO implements DurableObject {
           red: (isNight() && isBloodMoon()) ? 1 : 0,
           // THE FOG IN THE HALLS (events.hallFogged): a hall has no sky to carry it,
           // so it rides here and the page lays it over the hall's own plate.
+          to: !seesArt(session.pubkey) ? undefined : (session.artTownOut = events.townOut(this, session.roomId) ? 1 : 0) || undefined, // Unthank's torches are out
           hf: !seesArt(session.pubkey) ? undefined : (session.artHallFog = events.hallFogged(this, session.roomId) ? 1 : 0) || undefined,
           // ...and the eclipse the same way, for the same reason (rome,
           // 2026-10-18: under a roof the sky reads "in" and the hollow's eyes

@@ -409,7 +409,8 @@ export function soundscapeFor(z: ZoneDO, s: Session): Soundscape {
       hour: skyDark() ? "night" : isDusk() || isDawn() ? "low" : "day",
       fog: events.wxPhase(z, "fog", roomId) === "active",
       // where the cold actually bites (events.coldBites): open ground under it,
-      // the deep beneath all of it, the mountain under its snow - never a roof
+      // the deep beneath all of it, the mountain and the wood under their snow, the
+      // wood's caves with it - never a roof
       cold: !inside && events.coldOnYou(z, roomId),
       hearth: den.hearthWarm(z, s),
     });

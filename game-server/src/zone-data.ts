@@ -5049,6 +5049,7 @@ export const SNOW_AMBIENT = [
 // THE SNOW OFF THE MOUNTAIN (2026-12-18): the snow weather lies on every ground
 // it falls on, not the hill alone, and these say it where the mountain's lines
 // would name the wrong place.
+export const FOG_ON_SNOW_LINE = " Fog has come down over the snow, and the far side of everything is gone.";
 export const LOW_SNOW_LINES = [
   " Snow lies over everything here, and every sound is wrapped and put away.",
   " The ground is under snow, and nothing has crossed most of it.",
@@ -9103,6 +9104,17 @@ export const FEARS_FIRE = new Set([
 // state (litUntil), so carriesFire() reads that too. This set stays for a future
 // ever-burning brand. FEARS_FIRE now wakes off a lit torch. (Light phase, 057.)
 export const FIRE_ITEMS = new Set<string>([]);
+export const ROOT_ROOMS = [ // the dark under the wood's root-ceiling, and the hollow behind the root wall
+  "the-black-loam", "the-buried-lane", "the-clay-shelf", "the-drip-line", "the-flint-floor", "the-last-light",
+  "the-low-sump", "the-lower-ditch", "the-old-course", "the-still-pool", "the-tree-fall", "the-under-roots", "the-dark-behind",
+];
+export const BEAR_CAVE_ROOMS = [ // the five bear caves in the wood, behind their mouths
+  "the-ridge-cave-drop", "the-ridge-cave-fork", "the-ridge-cave-pocket", "the-ridge-cave-squeeze", "the-ridge-cave",
+  "the-oak-cave-crawl", "the-oak-cave-hall", "the-oak-cave-neck", "the-oak-cave",
+  "the-wall-cave-passage", "the-wall-cave-turn", "the-wall-cave",
+  "the-boundary-cave-slope", "the-boundary-cave",
+  "the-pile-cave",
+];
 // The lightless deep: rooms named for their dark, and now they mean it. Enter one
 // without a lit light source and you see NOTHING — no room, no exits, no way to
 // map it. A torch reveals it. (057; search/flood/map-blackout are follow-ons.)
@@ -9146,11 +9158,7 @@ export const DARK_ROOMS = new Set([
   "the-shelved-room", "the-box-chamber", "the-worn-floor", "the-faces-down", "the-open-joint",
   // THE BEAR CAVES (mig 319): every room behind a mouth. The mouths keep the
   // day, the way the sea cave's does.
-  "the-ridge-cave-drop", "the-ridge-cave-fork", "the-ridge-cave-pocket", "the-ridge-cave-squeeze", "the-ridge-cave",
-  "the-oak-cave-crawl", "the-oak-cave-hall", "the-oak-cave-neck", "the-oak-cave",
-  "the-wall-cave-passage", "the-wall-cave-turn", "the-wall-cave",
-  "the-boundary-cave-slope", "the-boundary-cave",
-  "the-pile-cave",
+  ...BEAR_CAVE_ROOMS,
   // A hole in the earth under a root plate (mig 180): you go in with a light
   // or you go in blind, and either way you are going in where they sleep.
   "the-wolf-earth",
@@ -9248,6 +9256,16 @@ export const HOARD_HOLE_CAP = 8;
 // never bites in a warm room (events.coldBites, events.wxCovers); the snow
 // still lies on the summit when it lies on the mountain.
 export const WARM_ROOMS = new Set(["the-litter-chamber", "the-summit"]);
+// THE CAVE ROOMS THEIR OWN WORDS CALL WARM: a bed slept in, a roost, a camp with its fire
+// alight. The wood's cold does not reach them (events.snowCold). They do not dry you.
+export const CAVE_WARM_ROOMS = new Set([
+  "the-hounds-bed", "the-cats-lie", "the-bat-chimney", "the-guano-slope", "the-roost-floor", "the-first-camp", "the-deep-camp", "the-oak-cave-crawl",
+]);
+export const CAVE_SNAP_LINE = "The cold comes down out of the wood and settles in hard. Flames pinch small.";
+export const CAVE_COLD_LINES = [
+  " The cold has come down out of the wood, and the air in here is bitter with it.",
+  " The wood's cold has got into the rock, and everything you touch down here is bitter.",
+];
 // THE BLACK SUMP soaks only whoever goes into it: the bank is dry, and dive is
 // how you go in (verbs.cmdDive).
 export const WARREN_SUMP = "the-warren-sump";
@@ -10876,17 +10894,12 @@ export const INDOOR_ROOMS = new Set<string>([
   ...PLACES_INDOORS, ...QUARRY_MINE, // the farms, the lodge, the lake's two houses, the mine
   // THE BEAR CAVES (mig 319): every room behind a mouth. The mouths keep the
   // day, the way the sea cave's does.
-  "the-ridge-cave-drop", "the-ridge-cave-fork", "the-ridge-cave-pocket", "the-ridge-cave-squeeze", "the-ridge-cave",
-  "the-oak-cave-crawl", "the-oak-cave-hall", "the-oak-cave-neck", "the-oak-cave",
-  "the-wall-cave-passage", "the-wall-cave-turn", "the-wall-cave",
-  "the-boundary-cave-slope", "the-boundary-cave",
-  "the-pile-cave",
+  ...BEAR_CAVE_ROOMS,
   "the-charcoal-hut", "the-withy-hut",                                  // the wood's two boltholes
   // THE DARK UNDER THE ROOT-CEILING (rome, 2026-12-01: the rain put his torch out in
   // the Drip Line, and `look sky` showed rain). The ground table always said these
   // had no sky and no weather (TERRAIN_RULES under-roots); they were never roofed.
-  "the-black-loam", "the-buried-lane", "the-clay-shelf", "the-drip-line", "the-flint-floor", "the-last-light",
-  "the-low-sump", "the-lower-ditch", "the-old-course", "the-still-pool", "the-tree-fall", "the-under-roots", "the-dark-behind",
+  ...ROOT_ROOMS,
   "the-smithy", "the-reeves-house", "the-reeves-loft", "the-north-house", // the Field End
   "the-bare-chapel", "the-mill", "the-wheel-pit",
   "the-black-hut", "the-warreners-lodge", "the-lodge-loft",             // the Waste
