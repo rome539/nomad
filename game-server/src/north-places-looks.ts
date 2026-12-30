@@ -1009,7 +1009,7 @@ export const PLACES_LOOKS: Record<string, Record<string, string>> = {
   },
   "the-sunken-path": {
     "milestone|snail":
-      "It says GOODLEAVE on this side, with a hand pointing. The other face is all silt. If you put a thumb to it you come to a letter, and it is not one that begins any place on this shore. The snail is a water snail. He has shut his door and is holding on.",
+      "It says GODLEAVE on this side, with a hand pointing. The other face is all silt. If you put a thumb to it you come to a letter, and it is not one that begins any place on this shore. The snail is a water snail. He has shut his door and is holding on.",
   },
   "the-south-water": {
     "tracks|road":
@@ -1017,7 +1017,7 @@ export const PLACES_LOOKS: Record<string, Record<string, string>> = {
   },
   "the-boat-ribs": {
     "blocks|numbers":
-      "They are numbered from six to thirteen, and a mark after each. It is the same on the wall at Goodleave, about halfway up on this side, if you ever count, where there is a patch of eight in a different stone. They must have waited a good while. Thirteen has a bird's nest in it.",
+      "They are numbered from six to thirteen, and a mark after each. It is the same on the wall at Godleave, about halfway up on this side, if you ever count, where there is a patch of eight in a different stone. They must have waited a good while. Thirteen has a bird's nest in it.",
   },
   "the-felled-willows": {
     "rods|trunks|side":

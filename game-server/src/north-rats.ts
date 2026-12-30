@@ -2,7 +2,7 @@
 // rooms. Those of the fields, the heath, the levels and the shore draw their homes by
 // chance like any animal of the north (north-life.ts). The rest live where the food is
 // kept, and stay there: the barns and yards of the four farms, the quarry's sheds, the
-// lakeside, the old army camp, five yards of Unthank, and Goodleave under its roof.
+// lakeside, the old army camp, five yards of Unthank, and Godleave under its roof.
 import type { ZoneDO } from "./zone";
 import type { Creature } from "./zone-types";
 import { NORTH_GROUND, GOODLEAVE_GROUND } from "./north-ground";
@@ -28,7 +28,7 @@ const roomsOf = (list: Row[]): string[] => list.map((r) => r.room);
 
 export const RATS = new Set(["rat", "fleet-rat", "albino-rat", "brood-rat"]);
 const LEAVE = new Set(Object.values(GOODLEAVE_GROUND).flat());
-/** A home a rat keeps (zone-data tiedHome). Goodleave is no living region, so its rats keep theirs already. */
+/** A home a rat keeps (zone-data tiedHome). Godleave is no living region, so its rats keep theirs already. */
 export const NORTH_LARDERS = new Set([...roomsOf(FARM_RATS), ...roomsOf(WORKS_RATS), ...roomsOf(YARD_RATS)]);
 // What a rat finds to eat there: spilt corn, tallow, hide scrapings. For rats only: nothing
 // grows in these rooms, and nobody else feeds or gathers in them (ai.forageGround).
@@ -39,7 +39,7 @@ export const ratMeal = (id: string, room: string): string | undefined =>
   ratScraps(id, room) ? "{M} noses along the edge of things, finds something, and sits up to gnaw it." : undefined;
 
 // WHERE A NEW ONE COMES UP. Everything else walks in from a wild mouth (zone-data MOUTHS), and
-// the way to these is a climb, or in at a gate and through the streets. Goodleave's come up
+// the way to these is a climb, or in at a gate and through the streets. Godleave's come up
 // out of the Tanner's Hole, and Unthank's from under their own wall.
 const LEAVE_HOLE = "the-tanners-hole";
 export function ratHole(id: string, home: string): string | undefined {
@@ -55,7 +55,7 @@ export function ratBornBy(id: string, home: string, mateAt: string): boolean {
 
 // THE WAYS ONE TAKES. No rat goes into Unthank's houses or onto its graves, whether it lives in
 // the town or only passes through, and its road home is counted round them (routes.ts).
-// Goodleave's stay in Goodleave, out of the Alderman's council, and off the Poor's Row, whose
+// Godleave's stay in Godleave, out of the Alderman's council, and off the Poor's Row, whose
 // floor has not a footprint on it.
 export const NO_RATS = new Set([...NORTH_GROUND.built, "unthank-churchyard", "the-named-graves"]);
 const LEFT_ALONE = new Set(["the-poors-row", "the-aldermans-chair"]);

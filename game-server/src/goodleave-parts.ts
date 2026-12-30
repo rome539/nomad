@@ -1,4 +1,4 @@
-// THE NINE PARTS OF GOODLEAVE (2026-12-24; new-countries-plan.md, "Goodleave won back").
+// THE NINE PARTS OF GODLEAVE (2026-12-24; new-countries-plan.md, "Godleave won back").
 // Rooms and words only: how a part is won, kept and lost is goodleave-lamps.ts.
 export interface Part {
   id: string; name: string;

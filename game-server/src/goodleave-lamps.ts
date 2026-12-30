@@ -1,4 +1,4 @@
-// GOODLEAVE WON BACK (2026-12-24; new-countries-plan.md). The town is in nine parts
+// GODLEAVE WON BACK (2026-12-24; new-countries-plan.md). The town is in nine parts
 // (goodleave-parts.ts), and each has one lamp.
 //
 //   winning   put down everybody in the part, light its lamp (two of tallow or fat, two of linen),
@@ -229,10 +229,10 @@ function wins(z: ZoneDO, p: Part, at: Session[], now: number): void {
   for (const s of at) country.hand(z, NOW(p.id), s);
   const by = country.credit(z, NOW(p.id), EVER(p.id));
   keep(z, now);
-  chronicle.placeUp(z, p.lamp, `${p.name} of Goodleave, with a lamp lit in it`, by);
+  chronicle.placeUp(z, p.lamp, `${p.name} of Godleave, with a lamp lit in it`, by);
   for (const s of at) z.send(s, "Nobody has come for some time. You go to the edge of the light, and there is more light past it: it has got into the next room, and the one after. It is only a place with a lamp in it, and people used to live here.", "gain big");
-  hill(z, `There is a light in ${p.name} of Goodleave, and it has not gone out.`);
-  for (const r of UNTHANK_ROOMS) z.roomFeed(r, "Somebody says there is a light up in Goodleave. Somebody else says there is not, and goes to look, and does not come back in for a while.", undefined, false, "evt");
+  hill(z, `There is a light in ${p.name} of Godleave, and it has not gone out.`);
+  for (const r of UNTHANK_ROOMS) z.roomFeed(r, "Somebody says there is a light up in Godleave. Somebody else says there is not, and goes to look, and does not come back in for a while.", undefined, false, "evt");
   redraw(z, p);
 }
 /** Those still on their way to it have no more business there. */
@@ -344,7 +344,7 @@ function push(z: ZoneDO, now: number): void {
   h.coming = { p: p.id, n: COME[mine.length]!, at: ran(z) + WARNED_MS };
   keep(z, now);
   hill(z, open.length ? `Next to ${p.name} somebody is going along a row of doors, knocking on each. Behind them, one after another, feet are being put to the floor.` : `In ${p.name} the dust is moving, though there is no draught.`);
-  z.roomFeedBands(new Set(["north"]), `Up on the hill, behind the wall of Goodleave, somebody is knocking on doors. It sounds to be near ${p.name}.`, "evt");
+  z.roomFeedBands(new Set(["north"]), `Up on the hill, behind the wall of Godleave, somebody is knocking on doors. It sounds to be near ${p.name}.`, "evt");
 }
 
 // ---- losing it ------------------------------------------------------------------------------------------
@@ -357,7 +357,7 @@ function loses(z: ZoneDO, p: Part, now: number): void {
   if (!Object.keys(h.lit).length) { h.next = undefined; h.coming = undefined; }
   leaveOff(z, p);
   keep(z, now);
-  chronicle.placeDown(z, p.lamp, `${p.name} of Goodleave, with the lamp burnt out`);
+  chronicle.placeDown(z, p.lamp, `${p.name} of Godleave, with the lamp burnt out`);
   for (const r of p.rooms) z.roomFeed(r, "The lamp burns blue, and goes to a red thread, and goes out.", undefined, false, "evt");
   hill(z, `The light has gone out in ${p.name}.`);
   redraw(z, p);
@@ -437,10 +437,10 @@ function gateBeat(z: ZoneDO, now: number): void {
     z.roomFeed(s.roomId, `${s.name} cuts the last of the cord, and it lies round the foot of the doors.`, s.pubkey, false);
     if (!gateOpen(z)) { z.send(s, "Forty-three. The last of it drops, and you put your shoulder to the door, and it gives a finger's width and stops. There is as much again on the other side."); z.refreshRoomCtx(s.roomId); continue; }
     country.hand(z, "leave-gate", s);
-    chronicle.placeUp(z, GATE_IN, "the great gate of Goodleave, open", s.name);
+    chronicle.placeUp(z, GATE_IN, "the great gate of Godleave, open", s.name);
     z.send(s, "Forty-one. The last of it drops. You put your shoulder to the door, and it goes, and goes on going, and air comes down the passage and gets in under the sheets on the handcarts.", "gain big");
     hill(z, "A long way off, at the end of the High Street, something very heavy is moving that has not moved for a long time. Then there is air.");
-    z.roomFeedBands(new Set(["north"]), "The great gate of Goodleave is open. You can see it from the road: there is a hole in the hill, with a street in it.", "evt");
+    z.roomFeedBands(new Set(["north"]), "The great gate of Godleave is open. You can see it from the road: there is a hole in the hill, with a street in it.", "evt");
   }
 }
 
@@ -525,8 +525,8 @@ export function look(z: ZoneDO, room: string, arg: string): string | null {
 const GATE_TEXT: Record<string, [string, string]> = { // cut on this side; and open
   [GATE_IN]: ["The inside of the great gate. The bar is off, and the cord that was on it lies round the foot of the doors, forty turns or more, cut through. The doors have come a finger's width and stopped. There is nothing here to the west but the back of them, and a draught.",
     "The inside of the great gate. Both leaves stand back against the walls, and there is a drift of cut cord on either side of the way. West there is a slope, and a road at the bottom of it. East the passage goes in under the town, and the sheets on the handcarts lift a little and settle."],
-  [GATE_OUT]: ["The ramp comes up to the town gate of Goodleave and stops. The great doors are shut, and the rope that was on them lies in the road, tarred, in short lengths. Beside them a little postern has rotted off its hinges, and a broken stair goes up inside the wall.",
-    "The ramp comes up to the town gate of Goodleave and goes in. The great doors stand open, with cut rope lying to each side of them, and east of them there is a street with a roof on it. Beside them a little postern has rotted off its hinges, and a broken stair goes up inside the wall."],
+  [GATE_OUT]: ["The ramp comes up to the town gate of Godleave and stops. The great doors are shut, and the rope that was on them lies in the road, tarred, in short lengths. Beside them a little postern has rotted off its hinges, and a broken stair goes up inside the wall.",
+    "The ramp comes up to the town gate of Godleave and goes in. The great doors stand open, with cut rope lying to each side of them, and east of them there is a street with a roof on it. Beside them a little postern has rotted off its hinges, and a broken stair goes up inside the wall."],
 };
 /** The room's own words, where they are not so any more. */
 export function roomText(z: ZoneDO, room: string, text: string): string {
@@ -556,8 +556,8 @@ export function reeveSays(z: ZoneDO): string | null {
   if (lately(z)) return "\"There was somebody at the bar last night,\" says the reeve. \"Standing. He had a rope. He went away when it got light. They've let a lamp go out up there, haven't they?\"";
   if (near) return `"You can hardly see ${near.name} from here now," the reeve says. "The light, I mean. It was yellow on Tuesday."`;
   if (n === PARTS.length) return "\"My mother used to draw us a town with all its windows lit,\" says the reeve. \"We thought she'd made it up. I can see it from my desk.\"";
-  if (gateOpen(z)) return "\"There's people walking through Goodleave,\" says the reeve. \"In at one side and out at the other. I went up and did it myself. I didn't stop, mind.\"";
-  return n ? `"${n === 1 ? "There's a light in Goodleave" : "There's lights in Goodleave"}," says the reeve. "We don't go up there. Nobody goes up there. Some of them have gone up there."` : null;
+  if (gateOpen(z)) return "\"There's people walking through Godleave,\" says the reeve. \"In at one side and out at the other. I went up and did it myself. I didn't stop, mind.\"";
+  return n ? `"${n === 1 ? "There's a light in Godleave" : "There's lights in Godleave"}," says the reeve. "We don't go up there. Nobody goes up there. Some of them have gone up there."` : null;
 }
 export function chips(z: ZoneDO, s: Session): string[] {
   const p = PART_OF.get(s.roomId), k = side(s.roomId);

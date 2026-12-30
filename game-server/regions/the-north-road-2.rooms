@@ -1,5 +1,5 @@
 # THE NORTH ROAD, 2 of 5: THE WEST. The boundary dyke, the heath loop, the open
-# downs under Goodleave, and the track the army cut across them.
+# downs under Godleave, and the track the army cut across them.
 #
 # The plan is new-countries-plan.md at the repo root. Exits are written by a
 # generator from the map, so every door agrees with its square.
@@ -154,7 +154,7 @@ The road starts to climb on a stone ramp. This part they used: the paving is dis
 > south the-gate-ramp
 
 ## the-gate-ramp | The Gate Ramp
-The ramp comes up to the town gate of Goodleave and stops. The great doors are shut, and rope has been passed through both ring handles and round and round and tied, on the outside, and tarred. Beside them a little postern has rotted off its hinges, and a broken stair goes up inside the wall.
+The ramp comes up to the town gate of Godleave and stops. The great doors are shut, and rope has been passed through both ring handles and round and round and tied, on the outside, and tarred. Beside them a little postern has rotted off its hinges, and a broken stair goes up inside the wall.
 > north the-worn-ramp
 > south the-dry-ditch
 > up the-inner-gate

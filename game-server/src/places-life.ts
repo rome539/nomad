@@ -3,7 +3,7 @@
 // zone-data.ts beside the north road's (north-life.ts). What they do is forest.ts, stag.ts,
 // huntsman.ts and downs.ts, all called through wild-places.ts.
 //
-// The beaters, the netmen and the Huntsman went out on a working day, and Goodleave tied
+// The beaters, the netmen and the Huntsman went out on a working day, and Godleave tied
 // its gates behind them. The mound-keepers are older than either town. All of those are
 // dead, and do not feed, and no more does the Chalk Man, who was cut in a hill. Everything
 // else here is alive: the thornback and the long hare too, whatever they look like.

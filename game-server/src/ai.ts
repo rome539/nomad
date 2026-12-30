@@ -504,7 +504,7 @@ export function forgetMs(z: ZoneDO, tmpl: MobTemplate): number {
   // Does it still remember (and still hate) this pubkey? Expired grudges don't
   // count even if they haven't been pruned from the array yet.
 export function remembers(z: ZoneDO, creature: Creature, pubkey: string, now: number): boolean {
-  if (creature.town?.day) return false; // one of Goodleave's about an ordinary day: he sees nobody (goodleave.ts)
+  if (creature.town?.day) return false; // one of Godleave's about an ordinary day: he sees nobody (goodleave.ts)
     const ms = forgetMs(z, z.world!.mobTemplates.get(creature.templateId)!);
     return creature.grudges.some((g) => g.pk === pubkey && now - g.at < ms);
   }
@@ -1675,11 +1675,11 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
       exits = preferWays(exits, (e) => caveShift.creatureMayEnter(z, creature, e.to_room)); // never strand
     }
     if (mode === "flee") exits = tollmen.towardMen(z, creature, exits); // a hookman gives ground toward the others
-    exits = goodleave.keepsIn(z, creature, exits); // Goodleave's own never leave it
+    exits = goodleave.keepsIn(z, creature, exits); // Godleave's own never leave it
     exits = wildPlaces.keepsIn(z, creature, exits); // nor do the forest's or the downs', and nothing walks out on the lake
     const beforeTown = exits; // the street with them, for a walk home (unthank.homeByStreet)
-    exits = unthank.wildWays(z, creature, exits); // the north: not up into Goodleave, not into the town off the fields
-    exits = ratWays(creature, exits); // the town's own rats, and Goodleave's (north-rats.ts)
+    exits = unthank.wildWays(z, creature, exits); // the north: not up into Godleave, not into the town off the fields
+    exits = ratWays(creature, exits); // the town's own rats, and Godleave's (north-rats.ts)
     // Every gate is the dungeon's threshold — cold air and the way out. No
     // ordinary creature holds a doorway, so a respawn is never spawn-camped
     // where it appears. (The boss may go anywhere; it fears nothing.)
@@ -4950,7 +4950,7 @@ export function rollDen(z: ZoneDO, templateId: string, fallback: string): string
 export function scheduleArrivals(z: ZoneDO, now: number): herds.Standing {
     const world = z.world!;
     const { capOf: caps, capsBand } = herds.spawnCounts(z);
-    const shut = lamps.barred(z); // the parts of Goodleave nobody gets up in just now: neither their places nor who is left of them count
+    const shut = lamps.barred(z); // the parts of Godleave nobody gets up in just now: neither their places nor who is left of them count
     // Timers count a creature where it stands, herds where it lives. One sweep
     // reads both (herds.count); these are the ones no timer counts.
     const standing = herds.count(z, (c) => {
@@ -5212,7 +5212,7 @@ export function applyArrivals(z: ZoneDO, now: number, silent: boolean): void {
     let rowsBy: Map<string, Map<string, number>> | null = null;
     const homedBy = new Map<string, Map<string, number>>();
     const homedBand = new Map<string, Map<string, number>>(); // line -> region of home -> bodies
-    let shut: ReturnType<typeof lamps.barred> = null; // Goodleave's held parts (goodleave-lamps.ts), asked when something is due
+    let shut: ReturnType<typeof lamps.barred> = null; // Godleave's held parts (goodleave-lamps.ts), asked when something is due
     const tallies = (): void => {
       if (capOf) return;
       capOf = new Map();

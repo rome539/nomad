@@ -284,17 +284,17 @@ export const REGION_FEATURES: Record<string, FeatureTable> = {
       "There is a lot of it. The country is low and open, and the weather can be watched coming for a long time before it gets here.",
     "wind|air":
       "It has come a good way with nothing to stop it, and leans on you a little, and goes on east.",
-    "goodleave|hill|town":
+    "godleave|hill|town":
       "The town on the hill is walls all the way up, one tier over another, to a flat top. The town in the fields is one street, and that is the one with smoke.",
     "corpse|body|dead|remains":
       "What dies out here is gone over by whatever finds it first, and there is always something. The town buries its own, with the name.",
   },
-  // ---- Goodleave (2026-12-22) ---------------------------------------------
+  // ---- Godleave (2026-12-22) ---------------------------------------------
   goodleave: {
     "cord|cords|rope|ropes|knot|knots":
       "There is no end of it: window cord, bell rope, washing line, strips of sheet. The knots are all good ones. Whoever tied them had time, and tied each as if it were the only one.",
     "door|doors|handle|handles":
-      "The doors of Goodleave are sound and heavy and most of them are shut. A good many are tied, and it takes some looking to see which side they were tied from.",
+      "The doors of Godleave are sound and heavy and most of them are shut. A good many are tied, and it takes some looking to see which side they were tied from.",
     "beam|beams|timber|timbers|post|posts":
       "Oak, for the most part, and a lot of it has been something else first. New timber stands on old wall and old wall on older, each of them carrying more than it was cut for.",
     "wall|walls|stone|brick":
@@ -311,7 +311,7 @@ export const REGION_FEATURES: Record<string, FeatureTable> = {
 // The specific. Room-keyed, checked first, and every entry here is a noun that
 // the room's OWN description already put in front of the player.
 export const ROOM_FEATURES: Record<string, FeatureTable> = {
-  ...NORTH_LOOKS, // the north road and Goodleave (north-looks.ts)
+  ...NORTH_LOOKS, // the north road and Godleave (north-looks.ts)
   ...PLACES_LOOKS, // the six places off the road (north-places-looks.ts)
   // ======================= THE NEW GROUND (2026-10-19) ===================
   // The Old Growth (mig 309).
@@ -9201,7 +9201,7 @@ export const MOB_LORE: Record<string, string> = {
   "bittern": "It is within ten feet of you. It has been within ten feet of you for a while. It is pointing straight up, striped precisely like the reed it is standing in, and swaying — and this is the part that undoes people — at the reed's rate, not its own. You will not find it by looking, because looking is the thing it is built to defeat. You will find it when it decides the distance is wrong, and it comes out of the stems at the height of your face.",
   "fen-viper": "It does not want this. Read the animal honestly and that is the only conclusion available: it is coiled on the one dry plank in a hundred yards of water, it has nowhere to go that is not water, and you are standing on the plank. Everything that happens next happens because two things that would both rather be elsewhere are on the only piece of dry wood in the marsh. What it leaves in you outlasts the encounter by a considerable margin.",
   // THE NORTH ROAD (2026-12-22)
-  ...LEAVE_LOOKS, // Goodleave (goodleave-life.ts)
+  ...LEAVE_LOOKS, // Godleave (goodleave-life.ts)
   ...WILD_LOOKS, // the hunting forest and the downs (places-life.ts)
   "unthank-man": "He has a trade, and this is not it. There is sawdust on one of his sleeves and a darn at the elbow somebody took trouble over. The staff was a hayrake until this week. He looks at each person who comes up the road as though it might be somebody he knows, and it generally is.",
   "hookman": "The pole is twice his height, ash, with a cooper's hook on one end and an iron foot on the other. It was made for getting logs out of a river. His coat is sailcloth, off something that sank. He is not angry with you. He looks at you the way a man looks at a gate, to see how it opens.",

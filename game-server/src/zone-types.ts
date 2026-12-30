@@ -260,7 +260,7 @@ export interface Creature {
   stalkSince?: number;
   menDown?: number;   // the Bridge-Holder: how many of his men have fallen in front of him (tollmen.ts)
   standHp?: number;   // a hookman: his health when he last chose whether to stand (tollmen.ts)
-  town?: import("./goodleave").Town; // the people of Goodleave: what each is about (goodleave.ts)
+  town?: import("./goodleave").Town; // the people of Godleave: what each is about (goodleave.ts)
   wild?: import("./places-life").Wild; // the hunting forest and the downs: what each is about (wild-places.ts)
   gaze?: string;      // the wanderer a gaze-hound is circling (gaze.ts)
   gazeSince?: number; // since when

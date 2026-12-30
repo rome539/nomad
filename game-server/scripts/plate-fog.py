@@ -114,7 +114,7 @@ def main():
     # the snow was the first to need it.)
     bases = sorted({f[:-len(e)] for f in os.listdir(SRC) for e in ("-snow.webp", "-day.webp") if f.endswith(e)})
     bases += sorted(f[:-len("-night-torch.webp")] for f in os.listdir(SRC) if f.endswith("-out-night-torch.webp"))   # plate-town-out.py
-    bases += ["goodleave-deck-lit", "goodleave-chair-lit"]   # the lamps of Goodleave's roof, on its snow and at dawn (2026-12-28)
+    bases += ["goodleave-deck-lit", "goodleave-chair-lit"]   # the lamps of Godleave's roof, on its snow and at dawn (2026-12-28)
     bases += ["goodleave-" + g for g in ("gate", "street", "house", "market", "church", "bell", "loft", "lock-up")]   # a torch in the lit ones
     for base in bases:
         torch = os.path.join(SRC, base + "-night-torch.webp")

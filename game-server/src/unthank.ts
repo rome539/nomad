@@ -1190,7 +1190,7 @@ function pieces(z: ZoneDO): Map<string, number> {
   }
   return m;
 }
-/** Prey a hunter cannot get to: up in Goodleave from below, or in the town, unless it is starving
+/** Prey a hunter cannot get to: up in Godleave from below, or in the town, unless it is starving
  *  and nobody keeps the watch (wildWays). It does not set out after it. */
 export function preyShut(z: ZoneDO, c: Creature, room: string): boolean {
   if (UNTHANK_ROOMS.has(room)) return !UNTHANK_ROOMS.has(c.roomId) && !(STARVE_HUNTERS.has(c.templateId) && (c.hunger ?? 0) >= STARVING_AT && !town_.watched(z));
@@ -1206,7 +1206,7 @@ export function homeByStreet<E extends { to_room: string }>(z: ZoneDO, c: Creatu
   const far = walk(c.roomId, c.home);
   return ways.filter((e) => UNTHANK_ROOMS.has(e.to_room) && !z.world!.entryRooms.has(e.to_room) && walk(e.to_room, c.home!) < far);
 }
-/** The ways a wild thing takes in the north: not up into Goodleave, which is a climb, and
+/** The ways a wild thing takes in the north: not up into Godleave, which is a climb, and
  *  not into Unthank off the fields, unless it is starving or the road home runs through. */
 export function wildWays<E extends { to_room: string }>(z: ZoneDO, c: Creature, ways: E[]): E[] {
   if (z.regionOf(c.roomId) !== "north") return ways;

@@ -41,7 +41,7 @@ async function load(dir, name, set) {
 }
 
 // farms: how the four stand. gifts: a day's, [food, wood, iron, stone]. raids: days on which
-// the big raid gets what it came for. parts: of Goodleave, held and being cleared.
+// the big raid gets what it came for. parts: of Godleave, held and being cleared.
 const WELL = [3, 3, 3, 3], WORKING = [2, 2, 2, 2], NONE = [0, 0, 0, 0], STEADY = [6, 8, 0.5, 0.5], HEAVY = [15, 20, 2, 2];
 export const SCENARIOS = {
   A: ['left alone, farms as they start', { farms: WORKING }],
@@ -60,7 +60,7 @@ export const SCENARIOS = {
   N: ['heavy gifts, farms well, a big raid every fortnight', { farms: WELL, gifts: HEAVY, raids: (d) => d % 14 === 13 }],
   O: ['heavy gifts, farms well, two raids in one week a month', { farms: WELL, gifts: HEAVY, raids: (d) => d % 30 === 20 || d % 30 === 23 }],
   P: ['heavy gifts for four days in every fourteen', { farms: WELL, gifts: HEAVY, giving: (d) => d % 14 < 4 }],
-  Q: ['nobody gives, three parts of Goodleave held', { farms: WORKING, parts: 3 }],
+  Q: ['nobody gives, three parts of Godleave held', { farms: WORKING, parts: 3 }],
   R: ['nobody gives, all nine held, farms doing well', { farms: WELL, parts: 9 }],
   S: ['steady gifts, all nine held, farms doing well', { farms: WELL, parts: 9, gifts: STEADY }],
   T: ['starts shut up, farms burnt out, nobody gives', { farms: NONE, start: 0, empty: true }],

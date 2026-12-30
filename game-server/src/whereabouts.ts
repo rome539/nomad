@@ -1,7 +1,8 @@
 // ASKING ONE OF THEM ABOUT ANOTHER (rome, 2026-12-29). `ask reeve about widow`. Finding somebody
 // is asked for a step at a time, and never handed over: somebody from another part knows only
-// which part, and how you set off for it. A neighbour knows the way to the house, and what they
-// are likely at if they are not in it; a friend knows which of the two it is. Only one who can
+// which part, and who there to ask, and the way to that one's door (2026-12-30: being sent to a
+// part and told to ask there was being sent to an empty field). A neighbour knows the way to the
+// house, and what they are likely at if they are not in it; a friend knows which of the two it is. Only one who can
 // see them says where they are. The map looks a place up by its name, so outside of that nobody
 // names where it is you are going, only the turnings on the way.
 //
@@ -11,12 +12,10 @@ import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
 import { cap, isDusk, isNight } from "./zone-util";
 import { pick, chance } from "./rng";
-import { LAKE_WATER, PLACES_GROUND } from "./north-places";
+import { LAKE_WATER } from "./north-places";
 import { CATS } from "./new-folk";
 import { FARMER_IDS } from "./farm-folk";
-import { HUT_ROOMS } from "./hill-folk";
 import { UNTHANK_ROOMS } from "./north-life";
-import { FARM_ROOMS } from "./works-life";
 import * as cutter from "./letter-cutter";
 import * as events from "./events";
 import * as lateHome from "./late-home";
@@ -111,10 +110,8 @@ export function wayWords(z: ZoneDO, a: string, b: string, upto?: (room: string) 
 
 // ---- who knows ---------------------------------------------------------------------------------
 type Part = "farms" | "huts" | "lake" | "town";
-const partOf = (id: string): Part => FARMER_IDS.has(id) ? "farms" : id === "the-goat-wife" || id === "the-goatherd" ? "huts" : id === "the-boat-keeper" || id === "the-islander" ? "lake" : "town";
+export const partOf = (id: string): Part => FARMER_IDS.has(id) ? "farms" : id === "the-goat-wife" || id === "the-goatherd" ? "huts" : id === "the-boat-keeper" || id === "the-islander" ? "lake" : "town";
 const LOT: Record<Part, (He: string) => string> = { farms: (He) => `${He}'s one of the farm lot.`, huts: (He) => `${He}'s up with the goats.`, lake: (He) => `${He}'s one of the lake lot.`, town: (He) => `${He}'s one of the town lot.` };
-const SHORE: ReadonlySet<string> = new Set([...PLACES_GROUND.lakeside!, ...PLACES_GROUND.island!]);
-const IN: Record<Part, (room: string) => boolean> = { farms: (r) => FARM_ROOMS.has(r), huts: (r) => HUT_ROOMS.has(r), lake: (r) => SHORE.has(r), town: (r) => UNTHANK_ROOMS.has(r) };
 /** They are where this one can see them, or next door to it. */
 function nextDoor(z: ZoneDO, here: string, room: string, held: ReadonlyMap<string, string>): string | undefined {
   for (const e of z.world!.exits.get(here) ?? []) {
@@ -144,6 +141,45 @@ const MANNER: Record<string, string> = {
   "the-young-farmer": "He goes a little red.", "the-widow": "She has not turned her back to you to say it.",
 };
 
+const houseOf = (z: ZoneDO, id: string): string => { const p = unthank.personOf(id); return (p && unthank.homeOf(z, p)) || "the-skinners-lane"; };
+/** Where one of them is worth looking for just now: their house by day, for they are in it or their work is said; of an
+ *  evening wherever they have got to. Undefined: gone in, and nobody comes to the door. */
+function found(z: ZoneDO, id: string, now: number): string | undefined {
+  const room = unthank.whereIs(z, id, now);
+  return !room ? undefined : isNight(now) || isDusk(now) ? room : houseOf(z, id);
+}
+/** Who to go and ask about `of`, by somebody who does not know: one of their own part, living, not lost, and speaking to
+ *  them. Whoever is in the room, or the next one, before anybody; somebody who is about before one who has gone in; a friend
+ *  before a neighbour; then the nearest. Nobody the far side of the water, unless `of` is too. Undefined: there is nobody but `of`. */
+export function guide(z: ZoneDO, by: string, of: string, here: string, now: number, held?: ReadonlyMap<string, string>): string | undefined {
+  const pet = !unthank.personOf(of), part = pet ? "town" : partOf(of);
+  const wet = (legs: Leg[]): boolean => legs.some((l) => WATER.has(l.to));
+  const direct = pet ? null : way(z, here, houseOf(z, of), held), over = !!direct && wet(direct);
+  let best: { id: string; far: number } | undefined;
+  for (const { id } of unthank.allOfThem()) {
+    if (id === of || id === by || partOf(id) !== part || !town.lives(z, id) || lateHome.missing(z, id) || unthank.notSpeaking(z, id, of, now)) continue;
+    const room = unthank.whereIs(z, id, now), to = found(z, id, now);
+    if (room === here) return id;
+    const beside = !!room && !!held && !!nextDoor(z, here, room, held), legs = way(z, here, beside ? room : to ?? houseOf(z, id), held);
+    if (!legs || (wet(legs) && !over)) continue;
+    const far = legs.length + (life.friends(id, of) ? 0 : 1000) + (to ? 0 : 10000) - (beside ? 100000 : 0);
+    if (!best || far < best.far) best = { id, far };
+  }
+  return best?.id;
+}
+/** ...and that said: who, the way to their door, and what they are likely at if they are not in. */
+function sendTo(z: ZoneDO, id: string, here: string, now: number, held: ReadonlyMap<string, string>): string {
+  const he = HE.has(id) ? "he" : "she", him = he === "he" ? "him" : "her", house = houseOf(z, id), room = unthank.whereIs(z, id, now);
+  if (room === here) return `Ask ${unthank.nameOf(id)}, there. ${cap(he)}'d know.`;
+  const who = `Ask ${unthank.nameOf(id)}, ${he}'d know.`, near = room && nextDoor(z, here, room, held);
+  if (near) return `${who} ${cap(he)}'s ${at(z, room)}. ${near}`;
+  const to = found(z, id, now), late = isNight(now) || isDusk(now), door = to ?? house;
+  const home = here === door ? `${cap(he)} lives here.` : wayWords(z, here, door, undefined, held);
+  if (!to) return `Ask ${unthank.nameOf(id)}, but not now. Nobody there'd come to the door till ${late ? "morning" : "later on"}. ${home}`;
+  if (late) return `${who} ${to === house ? "" : to === HEARTH ? `${cap(he)}'ll be at the alehouse by now. ` : `${cap(he)}'ll not have gone in yet. `}${home}`;
+  return `${who} ${home} ${unthank.personOf(id)!.day.some((r) => events.raining(z, r)) ? `You'll find ${him} in, I'd think.` : `If ${he}'s not in, ${AT_WORK[id]!}.`}`;
+}
+
 /** What `id` says to somebody who has asked about `of`. */
 export function answer(z: ZoneDO, s: Session, id: string, of: Known, now: number): string {
   const by = unthank.nameOf(id), here = s.roomId, p = unthank.personOf(of.id);
@@ -162,8 +198,14 @@ export function answer(z: ZoneDO, s: Session, id: string, of: Known, now: number
   if (room === here) return said(pick([`That's ${him}, there.`, `Behind you.`, `${He}'s right here.`]));
   const held = heldExits(z, s), near = room && nextDoor(z, here, room, held);
   if (room && near) return said(`${He}'s ${at(z, room)}.`, near);
-  const part = partOf(of.id), friend = life.friends(id, of.id), house = unthank.homeOf(z, p) || "the-skinners-lane";
-  if (!friend && partOf(id) !== part) return said(LOT[part](He), IN[part](here) ? "Ask one of them." : `${wayWords(z, here, house, IN[part], held)} Ask when you get there.`);
+  const part = partOf(of.id), friend = life.friends(id, of.id), house = houseOf(z, of.id);
+  if (!friend && partOf(id) !== part) {
+    const who = guide(z, id, of.id, here, now, held);
+    if (who) return said(LOT[part](He), sendTo(z, who, here, now, held));
+    // nobody else there to ask: their own door, if there is a way to it, and what they are at if they are not in
+    const about = !way(z, here, house, held) || isNight(now) || isDusk(now) || p.day.some((r) => events.raining(z, r)) ? "" : ` If ${he}'s not in, ${AT_WORK[of.id]!}.`;
+    return said(LOT[part](He), `${here === house ? `${He} lives here.` : wayWords(z, here, house, undefined, held)}${about}`);
+  }
   const home = friend && room || here === house ? "" : wayWords(z, here, house, undefined, held), work = AT_WORK[of.id]!;
   if (isNight(now) || isDusk(now)) {
     if (friend && room) return said(room === house ? `${He}'ll be at home.` : `${He}'s not at home, I know that.`, wayWords(z, here, room, undefined, held));
@@ -178,7 +220,10 @@ function pet(z: ZoneDO, said: (a: string, b?: string) => string, id: string, her
   if (room === here) return said(pick([`${It}'s right here.`, "Look down."]));
   const held = heldExits(z, s), near = room && nextDoor(z, here, room, held);
   if (room && near) return said(`${It}'s ${at(z, room)}.`, near);
-  if (partOf(id) !== "town") return said(LOT.town(It), IN.town(here) ? "Ask one of them." : `${wayWords(z, here, "the-town-green", IN.town, held)} Ask when you get there.`);
+  if (partOf(id) !== "town") {
+    const who = guide(z, id, of.id, here, now, held);
+    return said(LOT.town(It), who ? sendTo(z, who, here, now, held) : wayWords(z, here, "the-town-green", (r) => UNTHANK_ROOMS.has(r), held));
+  }
   return said(cat ? `${It} goes where ${it} likes.` : `${It} goes its rounds.`, room ? wayWords(z, here, room, undefined, held) : "");
 }
 

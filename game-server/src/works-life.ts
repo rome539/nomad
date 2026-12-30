@@ -3,7 +3,7 @@
 // lines only: places-life.ts spreads them in with the forest's and the downs'. What they do
 // is farms.ts, lake.ts and quarry.ts, all called through wild-places.ts.
 //
-// The quarrymen were down the hole on the day Goodleave tied its gates, and went on working.
+// The quarrymen were down the hole on the day Godleave tied its gates, and went on working.
 // They are dead, and so is the straw a sort of dead. The reivers are living men.
 import { LAKE_WATER, PLACES_GROUND, QUARRY_MINE } from "./north-places";
 import { FARM_BANKS, MOSS_MUD, landOf } from "./north-far";

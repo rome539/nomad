@@ -1,4 +1,4 @@
-// WHAT THE NORTH ROAD AND GOODLEAVE ARE MADE OF (2026-12-22). The first new country
+// WHAT THE NORTH ROAD AND GODLEAVE ARE MADE OF (2026-12-22). The first new country
 // (new-countries-plan.md): each room's kind of ground, and which rooms hold water, food,
 // a view, a roof or the dark, all read from the room's own words. The tables in
 // zone-data.ts, sound.ts and mountain-ground.ts spread these in, so those files do not grow.
@@ -16,7 +16,7 @@
 //   water   becks, springs, ponds, pools and the river
 //   dune, shore   the sand, and the strand below it
 //   perch   a post or a stone a bird sits on
-//   street, built, graves, wall   Unthank, the graves, the foot of Goodleave: nothing settles
+//   street, built, graves, wall   Unthank, the graves, the foot of Godleave: nothing settles
 import {
   PLACES_GROUND, PLACES_WATER, PLACES_FORAGE, PLACES_LEVELS, PLACES_RUN, PLACES_DRIP, PLACES_CREAK, PLACES_VANTAGE, PLACES_FLOOR,
 } from "./north-places";
@@ -141,7 +141,7 @@ export const NORTH_GROUND: Record<string, string[]> = Object.fromEntries(
   [...new Set([...Object.keys(ROAD_COUNTRY), ...Object.keys(PLACES_GROUND), ...Object.keys(FAR_GROUND)])]
     .map((k) => [k, [...(ROAD_COUNTRY[k] ?? []), ...(PLACES_GROUND[k] ?? []), ...(FAR_GROUND[k] ?? [])]]));
 
-// Goodleave has no beast but its rats, and theirs is a short list (north-rats.ts), so nothing
+// Godleave has no beast but its rats, and theirs is a short list (north-rats.ts), so nothing
 // settles here by its ground: these are only what each room is.
 export const GOODLEAVE_GROUND: Record<string, string[]> = {
   gate: [
@@ -206,7 +206,7 @@ export const NORTH_WATER: string[] = [
     ...PLACES_WATER, // the six places (north-places.ts)
 ];
 
-// Where something grows or washes up, by each room's own words. Nothing grows in Goodleave.
+// Where something grows or washes up, by each room's own words. Nothing grows in Godleave.
 export const NORTH_FORAGE: string[] = [
     "the-dry-verge", "the-trampled-down", "the-dropped-shot", "the-supply-halt", "the-hare-down",
     "the-thyme-bank", "the-hind-lawn", "the-track-side", "the-fallen-coping", "the-buried-flagstones",
@@ -286,7 +286,7 @@ export const UNTHANK_INDOORS: string[] = [
     "the-bar-loft",
 ];
 
-// The one open floor of Goodleave. Everything under it is roofed, and dark at every hour.
+// The one open floor of Godleave. Everything under it is roofed, and dark at every hour.
 export const GOODLEAVE_DECK: string[] = [
     "the-west-beacon", "the-cracked-lead", "the-lock-up-hatch", "the-flagstaff", "the-long-view-north",
     "the-roof-stairhead", "the-cold-chimneys", "the-north-walk", "the-rain-butts", "the-road-side",

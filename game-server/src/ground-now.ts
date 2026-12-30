@@ -1,7 +1,7 @@
 // THE GROUND AS IT STANDS NOW, for the picture (2026-12-24). A few grounds in the north
 // country change for good or for a season, and have a second set of pictures for it: the
 // lake frozen from shore to shore (lake-ice.ts), the bridge with something to cross on
-// (bridge.ts), Unthank's green with the market on it (north-events.ts), and Goodleave lit and opened (goodleave-lamps.ts). terrainOf says what a room is made of and never changes; this says which of
+// (bridge.ts), Unthank's green with the market on it (north-events.ts), and Godleave lit and opened (goodleave-lamps.ts). terrainOf says what a room is made of and never changes; this says which of
 // its pictures it wears. Picture only: what lives there and what it sounds like keep the
 // room's own ground.
 import type { ZoneDO } from "./zone";
@@ -20,7 +20,7 @@ export function groundNow(z: ZoneDO, ground: string, room = ""): string {
   // Broken while there is no way over it; built from the beams on.
   if (ground === "fallen-bridge") return passable(z) ? "mended-bridge" : ground;
   if (ground === "unthank-green") return trading(z) ? "unthank-market" : ground;
-  // Goodleave's great gate with the cord cut on both sides, and a part of the town by its own lamps (goodleave-lamps.ts).
+  // Godleave's great gate with the cord cut on both sides, and a part of the town by its own lamps (goodleave-lamps.ts).
   if (ground === "goodleave-front-gate") return lamps.gateOpen(z) ? ground + "-open" : ground;
   if (LAMPLIT.has(ground)) return lamps.lit(z, room) ? ground + "-lit" : ground;
   return ground;

@@ -947,7 +947,22 @@ try {
       for (const p of all()) assert.ok(W.way(z, 'the-town-green', p.home || 'the-skinners-lane'), p.id + ' can be got to');
       for (const l of W.way(z, 'the-town-green', 'endacre-house')) assert.ok(!unthank.indoors(l.to) || ['the-alehouse', 'endacre-house'].includes(l.to), 'not through anybody\'s kitchen');
       // from the town: which part, and the way to it, and to ask again. From the next farm: nearer
-      const far = tell('the-reeve', 'the-widow'); assert.match(far, /^"She's one of the farm lot," says the reeve\. "(Straight south|South as far as)[^"]* Ask when you get there\."/); assert.doesNotMatch(far, /cabbage|Endacre|house/i);
+      const far = tell('the-reeve', 'the-widow'); assert.match(far, /^"She's one of the farm lot," says the reeve\. "Ask the (old farmer|weaver), s?he'd know\. (Straight south|South as far as)/); assert.doesNotMatch(far, /cabbage|Endacre/i);
+      // whoever does not know says who would, and that one does: two asks, wherever you begin, and never an empty field (2026-12-30)
+      let asks = 0, late = 0, beside = 0; for (const off of [0, 0.85, 1.9, 24, 48]) { const was = t; t += off * H; for (const by of all()) for (const of of [...all(), ...unthank.DOGS]) {
+        const line = tell(by.id, of.id), to = /Ask (the [a-z -]+?), (?:s?he'd know|there|but not now)/.exec(line); assert.doesNotMatch(line, /when you get there|one of them/, line);
+        if (!to) continue;
+        const g = W.meant(to[1].slice(4)).find((p) => p.name === to[1]); assert.ok(g && g.id !== of.id && g.id !== by.id && townMod.lives(z, g.id), line);
+        const about = unthank.whereIs(z, g.id, t); assert.equal(/but not now/.test(line), about === null, 'only of one who has gone in: ' + line + about);
+        if (/clear way/.test(line)) assert.doesNotMatch(line, /not in/, line);
+        if (/alehouse by now/.test(line)) assert.notEqual(unthank.homeOf(z, g), 'the-alehouse', 'she lives there: ' + line);
+        { const knows = all().filter((q) => q.id !== of.id && q.id !== by.id && unthank.whereIs(z, q.id, t) === me.roomId && W.guide(z, by.id, of.id, me.roomId, t) && W.partOf(q.id) === (unthank.personOf(of.id) ? W.partOf(of.id) : 'town') && !unthank.notSpeaking(z, q.id, of.id, t)); if (knows.length) { beside++; assert.ok(knows.some((q) => q.id === g.id), 'nobody is sent past one who knows: ' + line); } }
+        if (about === null) { late++; continue; }
+        const then = tell(g.id, of.id); assert.doesNotMatch(then, /Ask the |one of the|Find (him|her) yourself|clear way/, line + ' -> ' + then); asks++;
+        if (of.id === 'the-boat-keeper') assert.doesNotMatch(line, /islander/, 'nobody is sent over the water to ask after somebody on this side');
+      } t = was; }
+      assert.ok(asks > 400 && late && beside, [asks, late, beside].join());
+      { const lost = W.guide(z, 'the-reeve', 'the-widow', me.roomId = 'the-town-green', t); assert.ok(['the-old-farmer', 'the-weaver'].includes(lost), 'a friend first: ' + lost); }
       let warm = 0, cold = 0; for (let d = 0; d < 80 && !(warm && cold); d++) { t += 4 * H; if (near(unthank.whereIs(z, 'the-old-farmer', t), unthank.whereIs(z, 'the-widow', t))) continue; const l = await ask('the-old-farmer', 'ask old farmer about widow'); if (unthank.notSpeaking(z, 'the-old-farmer', 'the-widow', t)) { cold++; assert.equal(l, '"Her?" says the old farmer. "Find her yourself."'); } else { warm++; assert.match(l, /^"She'(ll be|s not at home)/); assert.doesNotMatch(l, /Endacre/); } }
       assert.ok(warm && cold);
       assert.match(await ask('the-widow', 'ask widow about widow'), /^"That's me," says the widow/); assert.match(await ask('the-reeve', 'ask reeve about farmer'), /^"Which\?" says the reeve\. "The old farmer or the young farmer\?"/);

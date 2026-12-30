@@ -545,7 +545,7 @@ function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detai
     // ...and the cave under the wood (2026-11-22), or its rooms file under the Halls.
     cave: { key: "cave", label: "The Cave", rooms: [] },
     north: { key: "north", label: "The North Road", rooms: [] }, // the first new country (2026-12-22)
-    goodleave: { key: "goodleave", label: "Goodleave", rooms: [] },
+    goodleave: { key: "goodleave", label: "Godleave", rooms: [] },
   };
   for (const id of shown) {
     const room = world.rooms.get(id)!;
@@ -624,7 +624,7 @@ function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detai
 const MAP_REGION_LABEL: Record<string, string> = {
   gate: "The Gates", out: "The Open Ground", sky: "The Overworks", upper: "The Halls", warrens: "The Warrens", deep: "The Deep",
   road: "The Roads", wood: "The Wood", den: "Assart End", mountain: "The Mountain", crossing: "The Crossing", cave: "The Cave",
-  north: "The North Road", goodleave: "Goodleave",
+  north: "The North Road", goodleave: "Godleave",
 };
 /** A place on the paper by name (rome, 2026-12-06): whole name first, then any
  *  name it starts, then any it is in. Only the rooms this copy shows. */

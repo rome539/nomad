@@ -156,7 +156,7 @@ export const FIRE_ROOMS = new Set<string>([
 // its text, else the plain step. A roof over you is always the plain step.
 // Rain, snow, a ford in spate and the hand lists above still come first.
 export const FLOOR_BY_ROOM: Record<string, string> = {
-  ...NORTH_FLOOR, // the north road and Goodleave (2026-12-22)
+  ...NORTH_FLOOR, // the north road and Godleave (2026-12-22)
   // boards and planks you stand on
   "the-rotted-scaffold": "wood", "the-hunters-stand": "wood", "the-rush-shore": "wood",
   "the-rope-stage": "wood", "the-plank-span": "wood", "the-plank-run": "wood",

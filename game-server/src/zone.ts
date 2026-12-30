@@ -139,6 +139,7 @@ import * as smokes from "./smokes";
 import * as town from "./town";
 import * as tollmen from "./tollmen";
 import * as goodleave from "./goodleave";
+import { rollBox } from "./box-roll";
 import * as lamps from "./goodleave-lamps";
 import { groundNow, groundTurn } from "./ground-now";
 import { STANDER } from "./far-life";
@@ -1325,7 +1326,7 @@ export class ZoneDO implements DurableObject {
       this.nextSurfaceAt = saved.nextSurfaceAt ?? 0;
       this.events = new Map(Object.entries(saved.events ?? {}));
       bridge.restore(this); // the road bridge as it stands (bridge.ts)
-      goodleave.restore(this); // the ways tied in Goodleave (goodleave.ts)
+      goodleave.restore(this); // the ways tied in Godleave (goodleave.ts)
       caveShift.restore(this); // the cave as it was saved: rooms moved, falls, slabs, hidden ways (cave-shift.ts)
       cavework.restore(this);  // ...and the grubbets' crawls round them (cavework.ts)
       this.fishStock = new Map(Object.entries(saved.fishStock ?? {}));
@@ -3281,7 +3282,7 @@ export class ZoneDO implements DurableObject {
     if (this.inDen.has(session.pubkey) && !DARK_ROOMS.has(session.roomId) && eclipsePhase() === "active") return true;
     if (this.carriesLight(session)) return true;
     if (this.roomLit(session.roomId)) return true;
-    if (cave.lampLights(this, session.roomId) || lamps.lit(this, session.roomId)) return true; // the lamp-man's open lamp (cave.ts); a held part of Goodleave
+    if (cave.lampLights(this, session.roomId) || lamps.lit(this, session.roomId)) return true; // the lamp-man's open lamp (cave.ts); a held part of Godleave
     return this.roomHasBearer(session.roomId, session);
   }
 
@@ -3330,7 +3331,7 @@ export class ZoneDO implements DurableObject {
   }
 
   /** The picture's `torch`: 1 when the plate is drawn lit (sendStatus, and the tick's re-send). */
-  // In a held part of Goodleave it is 1 by the lamps alone, and 2 with a flame there besides (2026-12-28).
+  // In a held part of Godleave it is 1 by the lamps alone, and 2 with a flame there besides (2026-12-28).
   public pictureLit(session: Session): number {
     return (this.carriesLight(session) || den.hearthWarm(this, session) || campfire.warmsYou(this, session) || this.nightLitPicture(session) || this.indoorLitPicture(session) || cave.lampLights(this, session.roomId) || lamps.lit(this, session.roomId)) ? lamps.lit(this, session.roomId) && this.flameBy(session) ? 2 : 1 : 0;
   }
@@ -3419,7 +3420,7 @@ export class ZoneDO implements DurableObject {
     const found = this.findCreatureIn(session.roomId, arg, session);
     // You cannot swing at what hasn't shown itself: an unseen lurker is not a
     // target, and naming it must not confirm it's there.
-    const lain = found && !this.lurkerUnseen(found, session) ? null : goodleave.strikeBody(this, session, arg); // one of Goodleave's dead
+    const lain = found && !this.lurkerUnseen(found, session) ? null : goodleave.strikeBody(this, session, arg); // one of Godleave's dead
     if (typeof lain === "string") return this.send(session, lain);
     const creature = lain ?? (found && this.lurkerUnseen(found, session) ? null : found);
     const over = creature ? null : wildPlaces.above(this, session.roomId, arg); // a man on the ledge overhead (quarry.ts)
@@ -4068,15 +4069,7 @@ export class ZoneDO implements DurableObject {
       await this.persist();
       return;
     }
-    // Roll the pool; a key always yields something, so if nothing hits, one is
-    // granted anyway (the richest chance).
-    const won = cache.loot.filter((e) => chance(e.chance));
-    // ...one of the richest at random, when several tie (2026-12-02: the stone box's six
-    // even chances gave the first-listed sword every time nothing hit).
-    if (won.length === 0 && cache.loot.length) {
-      const top = Math.max(...cache.loot.map((e) => e.chance));
-      won.push(pick(cache.loot.filter((e) => e.chance === top)));
-    }
+    const won = rollBox(cache.loot, (id) => this.isKey(id)); // a key always yields something (box-roll.ts)
     for (const entry of won) {
       const item = world.itemTemplates.get(entry.itemId);
       if (!item) continue;
@@ -9543,7 +9536,7 @@ export class ZoneDO implements DurableObject {
   // empty until its refill clock runs out.
   public cacheLocked(cache: Cache): boolean {
     const back = this.cacheSpent.get(cache.id) ?? 0;
-    return Date.now() >= back && !lamps.boxStaysEmpty(this, cache.roomId, back); // Goodleave's, while its part is held
+    return Date.now() >= back && !lamps.boxStaysEmpty(this, cache.roomId, back); // Godleave's, while its part is held
   }
 
   // Roaming chests (rome, 2026-07-10): a chest is no longer nailed to one room.

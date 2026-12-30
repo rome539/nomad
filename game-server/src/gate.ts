@@ -3840,7 +3840,7 @@ export function wallStudy(z: ZoneDO, session: Session, arg = ""): void {
     crossing: { key: "crossing", label: "The Crossing", rooms: [] },
     cave: { key: "cave", label: "The Cave", rooms: [] }, // the cave under the wood (2026-11-22)
     north: { key: "north", label: "The North Road", rooms: [] }, // the first new country (2026-12-22)
-    goodleave: { key: "goodleave", label: "Goodleave", rooms: [] },
+    goodleave: { key: "goodleave", label: "Godleave", rooms: [] },
   };
   for (const id of shown) {
     const room = world.rooms.get(id)!;

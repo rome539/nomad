@@ -132,7 +132,7 @@ export function terrainOf(roomId: string, desc?: string, region?: string): strin
     : region === "road" ? ROAD_RULES
     : region === "wood" ? WOOD_RULES
     : region === "den" ? DEN_RULES
-    : region === "north" ? NORTH_RULES // the north road and Goodleave (2026-12-22)
+    : region === "north" ? NORTH_RULES // the north road and Godleave (2026-12-22)
     : region === "goodleave" ? GOODLEAVE_RULES
     : region === "cave" ? CAVE_RULES : TERRAIN_RULES; // ...and the cave under the wood (2026-11-22)
   // THE NAME FIRST, BECAUSE A NAME IS A CLAIM. "The Warm Scree" says scree.

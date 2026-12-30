@@ -1,4 +1,4 @@
-// WHO IS STILL UP IN GOODLEAVE (2026-12-22; new-countries-plan.md, "The dungeon" and "How
+// WHO IS STILL UP IN GODLEAVE (2026-12-22; new-countries-plan.md, "The dungeon" and "How
 // they fight"). Names, rooms and lines only: what they do is goodleave.ts. None of them
 // feeds, and none of them leaves the town.
 import { GOODLEAVE_GROUND } from "./north-ground";

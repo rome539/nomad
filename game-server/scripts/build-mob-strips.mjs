@@ -137,7 +137,7 @@ const POSE_GROW = { "brown-bear": { "inspect-upright": 1.3 },
   // a dog sat is no taller than the same dog stood (rome, 2026-12-29)
   "the-grey-dog": { "sit": 0.84 }, "the-black-dog": { "sit": 0.88 },
   "the-letter-cutter": { "cut-the-letters": 0.87 }, // on her knees, as the rest of them kneel
-  // GOODLEAVE'S DEAD CROUCHED AS BIG AS THEY STOOD (rome, 2026-12-28): the alert, the kneeling poses,
+  // GODLEAVE'S DEAD CROUCHED AS BIG AS THEY STOOD (rome, 2026-12-28): the alert, the kneeling poses,
   // and the low lunge of the blow with them, so nobody swells up as he strikes.
   "door-tier": { "alert": 0.86, "attack": 0.90 },
   "lodger": { "rise": 0.82, "alert": 0.82, "attack": 0.90 },

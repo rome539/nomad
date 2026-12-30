@@ -292,7 +292,7 @@ export async function recordAt(z: ZoneDO, roomId: string): Promise<string> {
 const REGION_AT: Record<string, string> = {
   "": "in the fortress", out: "out on the waste", den: "in the old village", deep: "down in the deep",
   road: "out on the road", crossing: "out at the crossing", wood: "out in the wood", mountain: "up on the mountain",
-  north: "up the north road", goodleave: "up in Goodleave",
+  north: "up the north road", goodleave: "up in Godleave",
 };
 // THE KEEPER KNOWS NOTHING OF THE CAVE (rome, 2026-11-27; its deaths and kills
 // too, 2026-12-01): a man at a hatch above ground cannot know what happens

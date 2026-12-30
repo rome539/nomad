@@ -570,7 +570,7 @@ const squinkReplies: Record<string, string[]> = {
   "the-bell-pit": ["The runner carries it down into the earth.", "The cold lump of metal rings once."],
   "the-wreck-ribs": ["It runs down the ribs like a stick along a fence.", "The old hull creaks as if trying to laugh."],
   "the-withy-drain": ["The boards weep a little faster.", "One black bubble rises in the pool and finishes it for you."],
-  // the north and Goodleave (2026-12-25)
+  // the north and Godleave (2026-12-25)
   "the-town-well": ["It goes down the well. A long way down, it lands.", "The bucket hums it back, out of tune."],
   "the-threshing-floor": ["The boards give it out like a drum. They will have heard that at all four farms.", "Under the oak, something small runs the length of the floor to answer."],
   "the-bell-wethers-grave": ["The bell with no tongue very nearly manages it.", "It goes off down the drove, and something small trots after it."],
@@ -920,7 +920,7 @@ export async function cmdLook(z: ZoneDO, session: Session, arg: string): Promise
     return await lore.milestoneRead(z, session);
   }
 
-  const bodies = house ? null : goodleave.lookBodies(z, session, arg); // Goodleave's dead, and who lies among them
+  const bodies = house ? null : goodleave.lookBodies(z, session, arg); // Godleave's dead, and who lies among them
   if (bodies) { z.send(session, bodies, "lore"); return z.sendCtx(session); } // one found lying among them can be struck: its button now
   const paper = house || blind ? null : posters.read(z, session.roomId, arg); // Unthank's market papers
   if (paper) return z.send(session, paper, "lore");
@@ -2359,7 +2359,7 @@ export function cmdShout(z: ZoneDO, session: Session, msg: string): void {
 // a dinner bell with a name on it, and the air between rings is shared: the
 // cooldown is the world's ear, not yours.
 export function cmdRing(z: ZoneDO, session: Session, arg: string): void {
-  if (goodleave.rings(z, session, arg)) return; // the great bell of Goodleave (goodleave.ts)
+  if (goodleave.rings(z, session, arg)) return; // the great bell of Godleave (goodleave.ts)
   const now = Date.now();
   if (now < z.ringAt) return z.send(session, "The bells are still settling from the last ring. Give the air a beat, then ring again.");
   // WHAT A PLAYER STANDING AT A BELL CALLS IT (2026-08-30, from the same live
@@ -3475,7 +3475,7 @@ export function cmdRest(z: ZoneDO, session: Session): void {
   // hasn't turned on you yet — a rat in the corner is a knife waiting to be
   // drawn. (A hidden lurker doesn't block it: you don't know it's there, and
   // resting into its jaws is exactly the risk it lives on.)
-  // (Nor a lodger lying among Goodleave's dead, nor a sloth you have not made out in
+  // (Nor a lodger lying among Godleave's dead, nor a sloth you have not made out in
   // its moss: refusing you, by name, gave both away. 2026-12-29.)
   // (Nor does one that is OFF THE MAP — the summit's animal out over the world
   // is not sharing the room with you, and an empty ring is a legal place to

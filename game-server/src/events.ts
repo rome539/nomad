@@ -168,7 +168,7 @@ const POOL: [string, number, string][] = [
   // else claims the mountain band, so taking it out of the draw costs the pool
   // nothing and frees the roll to spend every ticket on ground that has weather.
   // THE NORTH (2026-12-22, north-events.ts): the toll-men's walk and a market day on the
-  // road's ground, and the town that wakes, up in Goodleave on its own.
+  // road's ground, and the town that wakes, up in Godleave on its own.
   ["tollwalk", 2, "north"], ["market", 2, "north"], ["townwakes", 2, "goodleave"],
   // ...and three of its places' (2026-12-23): the hunt across the forest, reivers over both
   // walls of the farms, and the mounds open. The lake's ice is the snow's, and is not drawn.
@@ -229,7 +229,7 @@ export function wxGround(z: ZoneDO, roomId: string): string {
   const band = wxBand(z, roomId);
   return band === "gate" ? "out" : band;
 }
-// Goodleave's High Floor stands over the north road and has its weather (2026-12-22),
+// Godleave's High Floor stands over the north road and has its weather (2026-12-22),
 // so no storm or shower is ever drawn for the deck alone.
 export function wxBand(z: ZoneDO, roomId: string): string {
   const band = z.bandOf(roomId);
@@ -1225,7 +1225,7 @@ export function skyClause(z: ZoneDO, roomId: string, asDay = false): string {
   // never be the thing the sky said. The sun failing and the moon bleeding
   // outrank any weather under them, which is what the note below always claimed
   // and what this order finally makes true.
-  const north = northEvents.clause(z, roomId, region); // Goodleave hears its own through its roofs
+  const north = northEvents.clause(z, roomId, region); // Godleave hears its own through its roofs
   if (!OUTDOOR_ROOMS.has(roomId)) return north;
   const ecl = eclipsePhase();
   if (ecl !== "idle") {

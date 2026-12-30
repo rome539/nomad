@@ -1,4 +1,4 @@
-# THE QUARRY. The stone Goodleave was built of, and the men still cutting it.
+# THE QUARRY. The stone Godleave was built of, and the men still cutting it.
 #
 # The plan is new-countries-plan.md at the repo root. Exits are written by a
 # generator from the map, so every door agrees with its square.
@@ -44,7 +44,7 @@ The edge is clean here, one straight cut, as if a lid had been taken off. The ma
 > east the-levels-rim
 
 ## the-levels-rim | The Levels Rim
-The quarry's edge comes round to where the ground drops to the levels. A squared block stands on the corner as a boundary, and it says GOODLEAVE on this side in deep good letters. On the levels side it says the same, and somebody has been at it with a hammer.
+The quarry's edge comes round to where the ground drops to the levels. A squared block stands on the corner as a boundary, and it says GODLEAVE on this side in deep good letters. On the levels side it says the same, and somebody has been at it with a hammer.
 !at 43 1
 > south the-rim-stair
 > west the-sheer-edge
@@ -114,7 +114,7 @@ The way crosses the slipped spoil on hurdles laid flat. They have been pushed ou
 > west the-tip-foot
 
 ## the-quarry-road | The Quarry Road
-A made road comes into the quarry between two stone cheeks, paved with waste blocks and rutted to the axle. Everything Goodleave was built of came out this way. The gate is off, and laid tidily to one side, for want of anybody to say when to shut it.
+A made road comes into the quarry between two stone cheeks, paved with waste blocks and rutted to the axle. Everything Godleave was built of came out this way. The gate is off, and laid tidily to one side, for want of anybody to say when to shut it.
 !at 32 4
 > west the-worn-step
 > east the-cart-wait

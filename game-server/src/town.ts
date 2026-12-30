@@ -63,7 +63,7 @@ export const RISE: Record<Kind, number>[] = [
 ];
 /** Tallow, from the farms, on a board at the alehouse: what each sends in a day, by its step, and the most there is a place for. */
 export const RENDERS = [0, 0.5, 1, 2], TALLOW_KEEPS = 24, TALLOW_FIRST = 8;
-/** What comes down in a day from each part of Goodleave that is held and being cleared (goodleave-lamps.ts). */
+/** What comes down in a day from each part of Godleave that is held and being cleared (goodleave-lamps.ts). */
 export const BROUGHT_DOWN = { wood: 2, iron: 1 / 3 };
 export const MEAL = 8;                                  // of healing
 const HOUR = 3_600_000;

@@ -7,7 +7,7 @@
 //   market      a day at Unthank with everybody out on the Green till dusk, and the
 //               skinner buying anything. Drawn too late in a day, it is put up on the post
 //               for the next one. (unthank.placeOf, trades.ts)
-//   townwakes   in Goodleave the lodgers get up and go about an ordinary day, and see
+//   townwakes   in Godleave the lodgers get up and go about an ordinary day, and see
 //               nobody. (goodleave.ts, "an ordinary day")
 //
 // Three more belong to its places, and have a file each: the hunt that goes across the whole
@@ -175,7 +175,7 @@ function townWakes(z: ZoneDO, now: number): void {
     case "telegraph":
       st.phase = "active";
       st.until = now + randInt(WAKES_MIN_MS, WAKES_MAX_MS);
-      z.roomFeedBands(HILL, "Goodleave is getting up. There are bare feet on every stair, and none of them are in a hurry.", "evt");
+      z.roomFeedBands(HILL, "Godleave is getting up. There are bare feet on every stair, and none of them are in a hurry.", "evt");
       for (const r of UNDER_THE_WALL) z.roomFeed(r, "There are voices up behind the wall, a good many, and somebody up there is beating a mat.", undefined, false, "evt");
       return;
     case "active":
@@ -189,7 +189,7 @@ function townWakes(z: ZoneDO, now: number): void {
 }
 
 // ---- what the rooms say of them ------------------------------------------------------------------
-/** The line a room carries while one is on, or "". Goodleave hears its own under its roofs. */
+/** The line a room carries while one is on, or "". Godleave hears its own under its roofs. */
 export function clause(z: ZoneDO, roomId: string, region: string | undefined): string {
   if (region === "goodleave") {
     switch (phase(z, "townwakes")) {

@@ -696,7 +696,7 @@ export const FAR_LOOKS: Record<string, Record<string, string>> = {
   },
   "the-silt-fan": {
     "milestones":
-      "Goodleave XI. Goodleave X. The road must have been rolled up like a carpet and dropped. One is face down, and its number has printed itself backward in the silt.",
+      "Godleave XI. Godleave X. The road must have been rolled up like a carpet and dropped. One is face down, and its number has printed itself backward in the silt.",
   },
   "the-drift-pile": {
     "roof":

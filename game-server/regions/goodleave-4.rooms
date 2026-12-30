@@ -1,4 +1,4 @@
-# GOODLEAVE, 4 of 4: THE HIGH FLOOR. The roof of the whole town, open to the sky.
+# GODLEAVE, 4 of 4: THE HIGH FLOOR. The roof of the whole town, open to the sky.
 #
 # The plan is new-countries-plan.md at the repo root. Exits are written by a
 # generator from the map, so every door agrees with its square.
@@ -28,7 +28,7 @@ An iron hatch is set in the deck, with a grating, over the lock-up. Prisoners co
 > down the-lock-up
 
 ## the-flagstaff | The Flagstaff
-The town's flagstaff, as tall again as anything else in Goodleave. The flag has been hauled up to the top and has frayed away there to a hem. The rope is tied off with six knots where one would have done.
+The town's flagstaff, as tall again as anything else in Godleave. The flag has been hauled up to the top and has frayed away there to a hem. The rope is tied off with six knots where one would have done.
 !at -7 -7
 > west the-lock-up-hatch
 > east the-long-view-north
@@ -49,7 +49,7 @@ The stair from the west lofts comes up here under a little hood. The deck lies o
 > down the-roof-stair
 
 ## the-cold-chimneys | The Cold Chimneys
-The tops of the town's chimneys stand along here in a row, capped with slates, and there is a brick on every slate. Nobody was to know from outside how many fires there were in Goodleave, or, later on, how few.
+The tops of the town's chimneys stand along here in a row, capped with slates, and there is a brick on every slate. Nobody was to know from outside how many fires there were in Godleave, or, later on, how few.
 !at -9 -6
 > west the-roof-stairhead
 > east the-north-walk
@@ -103,7 +103,7 @@ The middle of the High Floor, and the middle of the town. Seven posts have been 
 > south the-south-walk
 
 ## the-town-chest | The Town Chest
-The town chest sits on the deck in an iron cage, the size of a bed, with one keyhole and the arms of Goodleave on its lid: a gate, shut. Somebody used to be locked in with the chest at night.
+The town chest sits on the deck in an iron cage, the size of a bed, with one keyhole and the arms of Godleave on its lid: a gate, shut. Somebody used to be locked in with the chest at night.
 !at -7 -5
 > west the-aldermans-chair
 > east the-east-walk

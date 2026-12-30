@@ -53,11 +53,11 @@
     "Assart End": "the-dens fields common",
     "The Cave": "cave-roots cave-mouths cave-wet cave-rough cave-gallery cave-bones cave-dripstone cave-ledge cave-hollow cave-dark-river cave-glow-river cave-foxfire cave-roost cave-silk cave-workings cave-camp cave-stopping cave-deep-camp cave-dry-dark stone-way stone-buried stone-pillars stone-ring stone-scraped stone-hollow stone-drowned under-stone cave-squeeze cave-beast-ways cave-shaft cave-dome cave-white-water cave-black-pool cave-glow-lake cave-glow-tunnel cave-bridge cave-props cave-cut-way cave-ladders cave-foxfire-props cave-foxfire-hall stone-niches stone-doors stone-frost stone-cells",
     "The North": "downs chalk-road valley-road goodleave-far-road goodleave-far-downs levels fallen-bridge mended-bridge unthank-street unthank-bar unthank-green unthank-market unthank-yards unthank-churchyard goodleave-wall goodleave-front-gate goodleave-front-gate-open hunting-oaks hunting-ride hunting-lodge barrow hounds-lair farmyard lake-shore lake-shore-frozen lake-landing lake-landing-frozen lake-water lake-water-frozen lake-island lake-island-frozen bare-rock bare-rock-frozen quarry-rim quarry-bench quarry quarry-mine masters-face furze walled-hill grey-fells summer-huts black-tarns standing-stones",
-    "Goodleave": "goodleave-deck goodleave-chair goodleave-gate goodleave-street goodleave-house goodleave-market goodleave-church goodleave-bell goodleave-loft goodleave-lock-up goodleave-gate-lit goodleave-street-lit goodleave-house-lit goodleave-market-lit goodleave-church-lit goodleave-bell-lit goodleave-loft-lit goodleave-lock-up-lit goodleave-deck-lit goodleave-chair-lit"
+    "Godleave": "goodleave-deck goodleave-chair goodleave-gate goodleave-street goodleave-house goodleave-market goodleave-church goodleave-bell goodleave-loft goodleave-lock-up goodleave-gate-lit goodleave-street-lit goodleave-house-lit goodleave-market-lit goodleave-church-lit goodleave-bell-lit goodleave-loft-lit goodleave-lock-up-lit goodleave-deck-lit goodleave-chair-lit"
   };
   var groundAt = {};
   Object.keys(GROUND_PLACE).forEach(function (l) { GROUND_PLACE[l].split(" ").forEach(function (t) { groundAt[t] = l; }); });
-  var ORDER = ["The Gatehouse", "The Fortress", "The Deep", "The Mountain", "The Crossing", "The Road", "The Wood", "Assart End", "The Cave", "The North", "Goodleave", "Other"];
+  var ORDER = ["The Gatehouse", "The Fortress", "The Deep", "The Mountain", "The Crossing", "The Road", "The Wood", "Assart End", "The Cave", "The North", "Godleave", "Other"];
   var byLoc = {};
   var put = function (loc, v, t) { (byLoc[loc] = byLoc[loc] || []).push([v, t]); };
   var seen = {}, rows = [];
@@ -293,7 +293,7 @@
   // ...and the same answer says whether this place has a ROOF, which the game's
   // status frame would have told the picture: a roofed room draws no rain.
   var ambSeen = {};
-  var BAND_OF = { "The Mountain": "mountain", "The Crossing": "crossing", "The Road": "road", "The Wood": "wood", "Assart End": "den", "The Cave": "cave", "The North": "north", "Goodleave": "goodleave" };
+  var BAND_OF = { "The Mountain": "mountain", "The Crossing": "crossing", "The Road": "road", "The Wood": "wood", "Assart End": "den", "The Cave": "cave", "The North": "north", "Godleave": "goodleave" };
   function soundHere() {
     var key = gnd.value + "|" + hourSky(), first = !ambSeen[key];
     var band = BAND_OF[groundAt[gnd.value.slice(7)]] || "";

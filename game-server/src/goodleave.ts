@@ -1,4 +1,4 @@
-// WHAT IS UP IN GOODLEAVE (2026-12-22; new-countries-plan.md, "How they fight").
+// WHAT IS UP IN GODLEAVE (2026-12-22; new-countries-plan.md, "How they fight").
 //
 // THE LODGERS lie among the town's real dead and are counted with them. The dust gives them
 // away to a close look. Leave the room one lies in and he gets up and comes after you
@@ -612,7 +612,7 @@ function carries(z: ZoneDO, now: number): void {
   z.events.set(BELL_OUTSIDE, { phase: "idle", until: now + OUTSIDE_MS });
   const off = (id: string) => { const r = z.world!.rooms.get(id); return r?.map_x == null || r.map_y == null ? Infinity : Math.max(Math.abs(r.map_x - bell.map_x!), Math.abs(r.map_y - bell.map_y!)); };
   const north = new Set(["north"]); // through a gatehouse door as well, like any other bell
-  z.roomFeedBands(north, "A great bell rings in Goodleave. It comes over the ground slow and heavy, and for a moment nothing else makes a sound.", "evt", true, "bell", undefined, { heardIn: (id) => off(id) <= NEAR_BELL, relay: false });
+  z.roomFeedBands(north, "A great bell rings in Godleave. It comes over the ground slow and heavy, and for a moment nothing else makes a sound.", "evt", true, "bell", undefined, { heardIn: (id) => off(id) <= NEAR_BELL, relay: false });
   z.roomFeedBands(north, "A long way off, a bell rings once, very low.", "evt", true, "faintbell", undefined, { heardIn: (id) => off(id) > NEAR_BELL && off(id) <= FAR_BELL, relay: false });
 }
 function ring(z: ZoneDO, now: number, s?: Session): void {
@@ -620,7 +620,7 @@ function ring(z: ZoneDO, now: number, s?: Session): void {
   z.markSimDirty();
   for (const p of z.sessions.values()) {
     if (!TOWN_ROOMS.has(p.roomId) || z.outOfWorld(p)) continue;
-    z.send(p, p.roomId === BELL_ROOM ? "The great bell of Goodleave speaks. It goes through the floor and up through you, and every board in the town takes it up."
+    z.send(p, p.roomId === BELL_ROOM ? "The great bell of Godleave speaks. It goes through the floor and up through you, and every board in the town takes it up."
       : "The great bell rings, and the whole town hums with it, and afterward it is not as quiet as it was.", "evt sfx-greatbell");
   }
   carries(z, now);

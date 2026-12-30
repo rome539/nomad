@@ -1,4 +1,4 @@
-// THE HUNT GOODLEAVE FORGOT (2026-12-22; new-countries-plan.md, "How they act"). Its
+// THE HUNT GODLEAVE FORGOT (2026-12-22; new-countries-plan.md, "How they act"). Its
 // huntsmen were out when the gates were tied, and went on with the work.
 //
 // THE BEATERS walk in a line of three, knocking on trees, down their walk to the nets

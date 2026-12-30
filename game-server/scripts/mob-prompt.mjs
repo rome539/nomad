@@ -34,7 +34,7 @@ for (let i = 0; i < given.length; i++) {
 
 // --- what the world makes this one do -------------------------------------
 const zd = fs.readFileSync(path.join(GAME, "src/zone-data.ts"), "utf8");
-// Goodleave's own are put in those sets by name (goodleave-life.ts), not by id.
+// Godleave's own are put in those sets by name (goodleave-life.ts), not by id.
 const TOWN = { "lodger": ["...TOWNSMEN", "...LODGERS"], "the-landlord": ["...TOWNSMEN", "...LODGERS"],
   "door-tier": ["...TOWNSMEN", "...TIERS"], "the-first-tier": ["...TOWNSMEN", "...TIERS"],
   "the-bellman": ["...TOWNSMEN", "BELLMAN"], "the-alderman": ["...TOWNSMEN", "ALDERMAN"],
@@ -742,7 +742,7 @@ const LINES = {
  "bark": "Crouched low in front with the hindquarters up, the head forward, jaws open in a bark, hackles raised",
  "rest": "Stretched out asleep flat on its side, legs loose, eyes closed"
 },
-// THE NORTH ROAD AND GOODLEAVE (2026-12-22): what each does is gaze.ts, tollmen.ts, goodleave.ts.
+// THE NORTH ROAD AND GODLEAVE (2026-12-22): what each does is gaze.ts, tollmen.ts, goodleave.ts.
 "gaze-hound": {
   idle: "Standing easy, side-on, the head carried high on a long neck, the tail hanging low",
   watch: "Side-on and checked in mid-step with one forefoot lifted, the body pointing across the picture and only the head turned to look straight at the viewer, mouth shut, perfectly steady: circling somebody and not taking its eyes off them",
@@ -1758,7 +1758,7 @@ const REDRAW = {
   "the-wright": ["idle", "talk", "move-a", "move-b", "pace-it-out", "bend-to-the-model", "peg-the-trestle", "swing-the-mallet", "draw-in-the-ale"],
   "the-grey-dog": ["idle", "lie-and-watch", "look-up", "sit", "bark", "move-a", "move-b", "rest"],
   "the-black-dog": ["idle", "lie-and-watch", "nose-the-hand", "sit", "bark", "move-a", "move-b", "rest"],
-  // THE NORTH ROAD AND GOODLEAVE (2026-12-22), eleven new sheets, death last. Each spare cell
+  // THE NORTH ROAD AND GODLEAVE (2026-12-22), eleven new sheets, death last. Each spare cell
   // is that creature's own odd thing. "swing" is the wind-up of the "attack" after it, as the
   // digger's. The Alderman never walks: he stands, he counts, he calls.
   "gaze-hound": ["idle", "watch", "alert", "rest", "feed", "move-a", "move-b", "attack", "death"],
@@ -2064,7 +2064,7 @@ const PENDING_DESC = {
   "the-wright": "A lean woman with sawdust in her eyebrows and a flat pencil behind each ear. Two of her fingers stop at the first joint. She taps things as she passes them and listens to the sound.",
   "the-grey-dog": "A rough grey drove dog, old in the muzzle, lying where it can see both ways along the street. It has looked you over and put its head back down. The ears have stayed up.",
   "the-black-dog": "A black-and-white drove dog with one blue eye. It gets up, walks once round you, pushes its nose into your hand to see what the hand has been doing, and goes and lies down again.",
-  // migration 437: the North Road and Goodleave, new (2026-12-22)
+  // migration 437: the North Road and Godleave, new (2026-12-22)
   "gaze-hound": "A tall, narrow hound, deep in the chest and drawn up to nothing behind it, rough-coated, on legs that look too long until it moves. It carries its head high and it makes no sound at all. It has seen you, and it goes on seeing you.",
   "the-pale-courser": "A gaze-hound a hand taller than any other, the colour of dry grass, with a scarred chest and very pale eyes. It stands without shifting a foot. The eyes are the only part of it that follows you.",
   "hookman": "A lean man in a sailcloth coat, holding a pole twice his own height with an iron hook on the end of it. He keeps the hook low and the pole between you. He looks past you, up the road and down it, to see who else is about.",
@@ -2316,7 +2316,7 @@ const LAND_DEAD = {
   "head-hauler": {"torso": "- THE TORSO HAS THE WRONG MASS: great shoulders and nothing below them, the belly gone and the ribs plain behind the straps of the harness.", "decay": "- A BIG MAN BENT TO ONE JOB: heavy shoulders and thick thighs dried hard, the whole body set in a forward lean that it never quite comes out of.\n- THE HARNESS HAS WORN THROUGH HIS SHIRT AND THE SHIRT HAS GROWN INTO HIM: threads of old cloth lie closed over by dry skin along both shoulders, healed and hard, no wound. Grey stone dust is caked into every crease, except the PALMS, which are worn clean and pale.", "cloth": "- The rags of a coarse shirt, breeches worn through at the knees; bare feet with the heels worn flat.", "skin": "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried hard by four hundred years of wind and stone dust, not one decaying. He is stone grey from head to foot. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.", "mood": "The one the others follow. He looks along the way ahead and not at the viewer until he has to."},
   "bench-man": {"decay": "- SPARE AND SINEWY: sharp knees and elbows, no belly at all, dried to string over long light bones, the back curved from squatting.\n- THE EYES HAVE SUNK DEEP FROM LOOKING DOWN, the brows stand out over them, and the dry grey skin is pitted all over with tiny old scars from chips.", "cloth": "- A close leather cap, a rag tied over the nose and mouth, a thick patched jerkin, breeches, heavy nailed boots, all of it whitened with dust.", "skin": "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried hard by four hundred years of wind and stone dust, not one decaying. He is grey and dusty. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.", "mood": "Concentrating. He is choosing the moment, and he has not had anybody come up beside him before."},
   "the-quarry-master": {"torso": "- THE TORSO HAS THE WRONG MASS: as broad and square as a block of stone, too dense and too stiff for flesh, and it does not give at the waist when he bends.", "decay": "- A HEAVY MAN STILL HEAVY: a great square body, a thick neck, broad hands, all of it dried hard and dense like seasoned wood, with deep hollows only at the eyes and the cheeks.\n- STONE DUST HAS SET ON HIM LIKE A SKIN OF PLASTER, white, cracked at the elbows, the knees and round the mouth.", "cloth": "- A flat square hat, a long thick coat to the knee and a leather apron, square-toed boots, every bit of it white with dust from the hat down.", "skin": "\nTHE BODY IS DRY, NOT ROTTEN AND NOT WET: an old body dried hard by four hundred years of wind and stone dust, not one decaying. He is white as chalk over grey. It is NOT green, NOT grey-green, NOT the colour of a video-game zombie.", "mood": "Measuring. He has a town to build, he has not been told to stop, and the viewer is out of true."},
-  // GOODLEAVE'S DEAD (2026-12-22): townsmen who shut themselves in. Dry and grey, from indoors.
+  // GODLEAVE'S DEAD (2026-12-22): townsmen who shut themselves in. Dry and grey, from indoors.
   "lodger": {
     decay: "- HE IS AS THIN AS A BLANKET: the chest gone flat, the collar-bones and the points of the shoulders standing up through the cloth, wrists and shins no thicker than the bones in them.\n"
       + "- DRY GREY SKIN DRAWN TIGHT OVER THE BONES, creased like paper that has been folded and opened, sunk between the ribs.",
@@ -2958,7 +2958,7 @@ console.log(greenBg(clearBg(`# ${id} — ${poses.length} poses, ${COLS}x${ROWS} 
 #   rm ${THROWAWAY.map((p) => `output/*/${id}/${p}.png`).join(" ")}   # BEFORE building — the builder packs every png it finds` : ""}
 #   node scripts/build-mob-strips.mjs ${id} --patch && node scripts/audit-mob-strips.mjs
 ${"-".repeat(72)}
-Use case: stylized-concept. Asset: NOMAD ${region || "world"} mob animation sprite sheet.
+Use case: stylized-concept. Asset: NOMAD ${region === "goodleave" ? "godleave" : region || "world"} mob animation sprite sheet.
 
 Style: handmade dark ink contours, etched crosshatching, dry muted mineral browns/greys, bone highlights, subdued colour, old dungeon-crawler bestiary remastered as crisp illustrated cutout art. Not photographic, not smooth painted/3D, not cartoon, not voxel. ${LIVING_MEN.has(id) ? "Human anatomy must remain authentic: this is a living " + (WOMEN.has(id) ? "woman." : "man.") : id === "the-letter-cutter" ? "Human anatomy must remain authentic: this is an old woman." : LAND_DEAD[id] ? "Human anatomy must remain authentic: this is a dead man." : "Species anatomy must remain authentic."}
 

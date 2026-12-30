@@ -86,7 +86,7 @@ export const PAGE = `<!doctype html>
     --stone: #d3d6d8;
     /* THE CAVE UNDER THE WOOD (rome's pick, 2026-11-24): wet clay, the cave's floor. */
     --clay: #b07f5f;
-    /* THE NORTH ROAD AND GOODLEAVE (2026-12-22): the two hues left between the green, the blue and the omen. */
+    /* THE NORTH ROAD AND GODLEAVE (2026-12-22): the two hues left between the green, the blue and the omen. */
     --downs: #5fb0a4;
     --leave: #b980b4;
     --unthank: #d0634b;
@@ -4401,7 +4401,7 @@ var ACTION_SOUNDS = {
   },
   bell: function (t, o) { [540, 1123, 1587].forEach(function (f, i) { VOX.blip(t, f, f * 0.998, 1.8 - i * 0.3, 0.16 / (i + 1), o); }); },
   wetbell: function (t, o) { [270, 553, 791].forEach(function (f, i) { VOX.blip(t, f, f * 0.98, 1.4 - i * 0.2, 0.17 / (i + 1), o); }); },
-  // GOODLEAVE'S GREAT BELL (2026-12-26): the deep one, and the rope and the frame taking its weight.
+  // GODLEAVE'S GREAT BELL (2026-12-26): the deep one, and the rope and the frame taking its weight.
   greatbell: function (t, o) { FAR.bell(t, o, 0.6); },
   haul: function (t, o) { for (var i = 0; i < 2; i++) { VOX.voc(t + i * 1.1, { w: "triangle", f: [[0, 95 + i * 14], [0.8, 135 + i * 14]], d: 0.85, r: [17, 0.95], fm: [[480, 5], [1150, 7]], n: 0.25, g: 0.7, a: 0.12 }, o);
     VOX.hiss(t + i * 1.1 + 0.1, { type: "bandpass", f: 900, sw: 600, q: 1.1, d: 0.7, g: 0.12, a: 0.15 }, o); } },
@@ -9709,7 +9709,7 @@ var MAP_REGION_LABELS = {
   crossing: "THE CROSSING",
   cave: "THE CAVE",
   north: "THE NORTH ROAD",
-  goodleave: "GOODLEAVE",
+  goodleave: "GODLEAVE",
   // THE WOOD'S SEVEN QUARTERS. It is 170 rooms - 42% of the world - and it
   // carried one caption while the fortress's 110 carried five, so the biggest
   // region on the paper was the one that told you least about where you were.
@@ -12293,14 +12293,14 @@ var TERRAIN_PLATE = {
   "stone-pillars": ["stone-pillars"], "stone-ring": ["stone-ring"], "stone-scraped": ["stone-scraped"],
   "stone-hollow": ["stone-hollow"], "stone-drowned": ["stone-drowned"],
   "under-stone": ["under-stone"],
-  // THE NORTH COUNTRY AND GOODLEAVE (2026-12-24): the grounds in the open, then the ones under
+  // THE NORTH COUNTRY AND GODLEAVE (2026-12-24): the grounds in the open, then the ones under
   // the town's deck and the hill. "-frozen" and mended-bridge are the same places changed: the
   // server says which (ground-now.ts). Their other rooms stand on grounds drawn long ago.
   downs: ["downs"], "chalk-road": ["chalk-road"], "valley-road": ["valley-road"], "goodleave-far-road": ["goodleave-far-road"], "goodleave-far-downs": ["goodleave-far-downs"],
   levels: ["levels"], "fallen-bridge": ["fallen-bridge"], "mended-bridge": ["mended-bridge"], "unthank-street": ["unthank-street"], "unthank-bar": ["unthank-bar"], "unthank-green": ["unthank-green"], "unthank-market": ["unthank-market"],
   "unthank-yards": ["unthank-yards"], "unthank-churchyard": ["unthank-churchyard"], "goodleave-wall": ["goodleave-wall"],
   "goodleave-front-gate": ["goodleave-front-gate"], "goodleave-front-gate-open": ["goodleave-front-gate-open"],
-  // Goodleave by its own lamps, a part at a time (2026-12-28): the server says which (ground-now.ts)
+  // Godleave by its own lamps, a part at a time (2026-12-28): the server says which (ground-now.ts)
   "goodleave-gate-lit": ["goodleave-gate-lit"],
   "goodleave-street-lit": ["goodleave-street-lit"],
   "goodleave-house-lit": ["goodleave-house-lit"],
@@ -12423,7 +12423,7 @@ var BAND_FALLBACK = { mountain: "mountainside", crossing: "shell", road: "the-ke
 // AND THE WOOD JOINS IT (2026-09-29), in the same ship as its plates.
 // ...AND THE DENS (2026-09-30), in the same ship as theirs.
 // ...AND THE CAVE UNDER THE WOOD (2026-11-22), in the same change as its plates.
-// ...AND THE NORTH COUNTRY AND GOODLEAVE (2026-12-24), in the same change as theirs.
+// ...AND THE NORTH COUNTRY AND GODLEAVE (2026-12-24), in the same change as theirs.
 var BANDS_WITH_PLATES = { mountain: 1, crossing: 1, road: 1, wood: 1, den: 1, cave: 1, north: 1, goodleave: 1 };
 // THE FOURTEEN DOORS. A gate is the one room in its region that is not its
 // region: a specific built thing, with a keeper's shuttered hatch in the wall of
@@ -13653,7 +13653,7 @@ var TERRAIN_SCENES = {
   "stone-hollow":      "night night-torch",
   "stone-drowned":     "night night-torch",
   "under-stone":       "night night-torch",
-  // THE NORTH COUNTRY AND GOODLEAVE (2026-12-24). Out of doors four, fog and rain laid over
+  // THE NORTH COUNTRY AND GODLEAVE (2026-12-24). Out of doors four, fog and rain laid over
   // them; under the deck and in the quarry's mine it is dark at every hour, and two.
   downs: "day night night-torch snow",
   "chalk-road": "day night night-torch snow",
@@ -14275,7 +14275,7 @@ var MOB_LINE = {
   "hideaway-wood": 63, "hideaway-road": 63, "hideaway-crossing": 65, "the-black-pool": 70, "the-dead-alders": 70, "the-holloway": 63,
   // THE FIVE SHELTERS (2026-11-16), read off the torch plates: where each floor opens out
   "the-carters-rest": 72, "the-shepherds-bothy": 70, "the-mill-loft": 68, "the-mill": 64, "the-wheel-pit": 69, "the-black-hut": 65, "the-shelter-stone": 70, "the-charcoal-hut": 76,
-  // THE NORTH COUNTRY AND GOODLEAVE (2026-12-24), read off each day plate (the torch plate where it is always dark)
+  // THE NORTH COUNTRY AND GODLEAVE (2026-12-24), read off each day plate (the torch plate where it is always dark)
   // where the open floor begins: on the paving short of the bridge, the shingle short of the lake, the bank short of the pools.
   downs: 58, levels: 72, barrow: 68, farmyard: 63, quarry: 63, alehouse: 64, workshop: 63, bakehouse: 65, farmhouse: 66, "chalk-road": 60,
   "valley-road": 62, "goodleave-far-road": 62, "goodleave-far-downs": 60, "fallen-bridge": 70, "mended-bridge": 70, "unthank-street": 62, "unthank-bar": 70, "unthank-green": 66, "unthank-market": 66, "unthank-yards": 63,
@@ -15140,7 +15140,7 @@ var SKY_LIFE = {
     { id: "the-drake", kind: "lone", size: [0.045, 0.052], w: .1, glide: .5, slow: 1, steady: 1 },
   ],
 };
-// Goodleave's deck stands up in the north country's sky, and has its birds (2026-12-24).
+// Godleave's deck stands up in the north country's sky, and has its birds (2026-12-24).
 SKY_LIFE.goodleave = SKY_LIFE.north;
 // THE BIRDS KEEP FLYING WHILE YOU ARE UNDER A ROOF (rome, 2026-11-04), as the
 // clouds do (skyHandover). Each sky over each ground remembers what was up in it,
@@ -15415,7 +15415,7 @@ var lastEcl = 0;      // the eclipse is on (the server says so, roof or no roof)
 // paintScene with nothing at all when the player turns pictures on, and the
 // scene has to come back the way it was rather than as an unlit night.
 var lastTorch = false;
-var lastHand = false; // a torch or a fire there besides the room's own lamps (a held part of Goodleave: torch 2)
+var lastHand = false; // a torch or a fire there besides the room's own lamps (a held part of Godleave: torch 2)
 // WHAT IS ACTUALLY ON SCREEN, and which request owns it. scenePainted is the
 // plate the player can see right now (not the one most recently asked for);
 // sceneSeq is bumped by every request so a slow one can tell it has been
@@ -16135,7 +16135,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
   // creatures read this rather than lastTorch, so nothing ever blazes on a
   // hillside the picture left unlit.
   var scene = "", sky = "", tint = "", lit = false, turn = "", line = MOB_LINE_DEFAULT, dawnTorch = "", dawnTorchSrc = "";
-  var lampGround = ""; // a part of Goodleave with its own lamps lit: the ground they light
+  var lampGround = ""; // a part of Godleave with its own lamps lit: the ground they light
   var bodyAhead = false; // BODIES_AHEAD: this picture lays every body out on the near ground
   var floor = [4, 96];
   var singleLayer = false, singleClass = "";
@@ -16412,7 +16412,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
     scene = scene.replace(townWet, "$1-out-$2");
     if (townWet.test(dawnTorchSrc)) { dawnTorchSrc = dawnTorchSrc.replace(townWet, "$1-out-$2"); dawnTorch += "-out"; }
   }
-  // THE LAMPS OF GOODLEAVE (2026-12-28). A held part is one picture, lit by its own lanterns,
+  // THE LAMPS OF GODLEAVE (2026-12-28). A held part is one picture, lit by its own lanterns,
   // where the torch picture would be. Out on the roof the day, the snow and the dark ground
   // under the blood moon are the ordinary ones, with the lamps' light laid on them.
   if (lampGround && scene) scene = scene.replace(/-lit-(day|night|snow)[.]webp$/, "-$1.webp");
@@ -17952,7 +17952,7 @@ var MOB_SPRITE = {
   // lake's pony is the size of the downs' ponies, and the buzzard is under the hill eagle.
   // the road
   "gaze-hound": 15, "the-pale-courser": 18, "hookman": 29, "the-old-hookman": 27, "the-bridge-holder": 37,
-  // Goodleave
+  // Godleave
   "lodger": 27, "the-landlord": 30, "door-tier": 28, "the-first-tier": 30, "the-bellman": 25, "the-alderman": 36,
   // the forest (the squirrel has as much body in it as the rat: rome, 2026-12-28)
   "fallow-doe": 14, "white-doe": 15, "red-squirrel": 4.7, "thornback": 29, "long-hare": 29, "badger": 6, "old-badger": 9, "the-tall-stag": 52, "beater": 28, "master-beater": 30, "netman": 31, "the-huntsman": 35,
@@ -18720,7 +18720,7 @@ var EVENT_POSES = ["hold-the-salute", "rise", "take-hold", "lift-you-clear", "ta
                    // THE CAVE'S (cave.ts, 2026-11-24): a digger calling the others, the
                    // gulper with hold of you, the lamp-man shutting his lamp to go.
                    "call", "hold", "shutter",
-                   // GOODLEAVE'S (goodleave.ts, 2026-12-24): cord across a way, and the bell hauled up.
+                   // GODLEAVE'S (goodleave.ts, 2026-12-24): cord across a way, and the bell hauled up.
                    "tie-the-way", "pay-out-the-cord", "ring",
                    // THE REST OF THE NORTH (2026-12-24), each sent where its words are.
                    "ask-the-toll", "throw-the-net", "blow-the-horn", "stand-at-bay", "bury", "thump",
@@ -18827,7 +18827,7 @@ var MOB_EYES = {
   "digger": 1, "the-lamp-man": 1,
   // ...and the diggers' overman (mig 414), a digger set over the rest.
   "the-overman": 1,
-  // ...and the north's dead (2026-12-24): Goodleave's, the forest's hunt, the mounds', the lake's and the
+  // ...and the north's dead (2026-12-24): Godleave's, the forest's hunt, the mounds', the lake's and the
   // quarry's. The Chalk Man, the straw man and the heaper have holes there, or nothing, and are left out.
   "lodger": 1, "the-landlord": 1, "door-tier": 1, "the-first-tier": 1, "the-bellman": 1, "the-alderman": 1,
   "beater": 1, "master-beater": 1, "netman": 1, "the-huntsman": 1, "mound-keeper": 1, "black-mound-keeper": 1,
@@ -18859,7 +18859,7 @@ var CHEST_ART = { "chest-shut": { vh: 16.0, aspect: 1.616 }, "chest-open": { vh:
   // the iron box, its open slab pushed back over the far edge; both from one sheet, so
   // one scale (the open picture is 483 px tall to the shut one's 428)
   "stone-shut": { vh: 14.8, aspect: 1.624 }, "stone-open": { vh: 16.7, aspect: 1.540 },
-  // Goodleave's town chest (2026-12-28): the cage stands a little over a man's height and
+  // Godleave's town chest (2026-12-28): the cage stands a little over a man's height and
   // is the same in both pictures, so opening the lid moves nothing
   "town-shut": { vh: 46, aspect: 1.144 }, "town-open": { vh: 46, aspect: 1.144 } };
 var mobChests = [];
@@ -18867,7 +18867,7 @@ function lootBag(n) {
   for (var i = 0; i < LOOT_BAGS.length; i++) if (n >= LOOT_BAGS[i].at) return LOOT_BAGS[i];
   return null;
 }
-// GOODLEAVE'S DEAD (2026-12-29): the words counted them and the picture showed none. Each
+// GODLEAVE'S DEAD (2026-12-29): the words counted them and the picture showed none. Each
 // is the lodger's own body, since a lodger lying still among them must look like the rest.
 // They keep their places whoever comes or goes, behind everybody, and when one of them gets
 // up it is his place that is left empty, and there that he stands.
@@ -19265,7 +19265,7 @@ function fitMobRow() {
   // the feet of whoever stood in the middle. Now the living are set out first,
   // each front rank in the gaps of the one behind it, and the dead go where
   // nobody is standing.
-  // Goodleave's dead: the same size in the same places, however the row is squeezed.
+  // Godleave's dead: the same size in the same places, however the row is squeezed.
   laid.forEach(function (el, i) {
     var at = laidAt(i), lh = mobVh("lodger") * at.size * picth / 100 / scale, lw = lh * MOB_ANIM.lodger.aspect;
     var mid = Math.max(lw * scale * .45, Math.min(width - lw * scale * .45, at.x * width));

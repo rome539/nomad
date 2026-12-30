@@ -1,4 +1,4 @@
-// THE MEN STILL CUTTING STONE FOR GOODLEAVE (2026-12-22; new-countries-plan.md, "How they act").
+// THE MEN STILL CUTTING STONE FOR GODLEAVE (2026-12-22; new-countries-plan.md, "How they act").
 //   haulers         threes, harnessed to a stone, up and down the stone's way. All three standing,
 //                   they pull you off your feet. One that falls is dead weight on the rest:
 //                   they hit less, and they go nowhere. A head hauler cuts himself free

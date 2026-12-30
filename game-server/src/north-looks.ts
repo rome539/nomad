@@ -1,4 +1,4 @@
-// THE CLOSE LOOKS OF THE NORTH ROAD AND GOODLEAVE (2026-12-22): one to a room, as
+// THE CLOSE LOOKS OF THE NORTH ROAD AND GODLEAVE (2026-12-22): one to a room, as
 // everywhere. Spread into detail.ROOM_FEATURES, and kept here so that file does not
 // grow. The same law holds: only what is already true, nothing to take, no way out
 // named, and the first word of every key is one the room's own words put there.

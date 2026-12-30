@@ -924,7 +924,7 @@ export const LEATHER_ID = "leather-offcuts";
 export const BONE_BITS_ID = "bone-offcuts";
 export const WOOD_ID = "split-wood";
 export const LINEN_ID = "linen-strips";
-export const TALLOW_ID = "tallow"; // what the lamps of Goodleave burn (goodleave-lamps.ts)
+export const TALLOW_ID = "tallow"; // what the lamps of Godleave burn (goodleave-lamps.ts)
 export const MATERIAL_SALVAGE: Record<string, string | null> = {
   steel: SCRAP_ID, hide: LEATHER_ID, cloth: LINEN_ID, bone: BONE_BITS_ID, wood: WOOD_ID, stone: null, bronze: null, "grey metal": null,
 };
@@ -2026,7 +2026,7 @@ export const MOVE_SOUNDS: Record<string, string> = {
   // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
   ...GAZE_MOVE,
   ...TOLL_MOVE, // the men on the bridge (tollmen.ts)
-  ...LEAVE_MOVE, // Goodleave's own (goodleave.ts)
+  ...LEAVE_MOVE, // Godleave's own (goodleave.ts)
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat": "Something small and quick runs {dir} through the loose stones, and a rank smell comes after it.", "the-black-polecat": "Something small and quick runs {dir} through the loose stones, and a rank smell comes after it.",
   "cave-crayfish": "A small clicking {dir} in the shallows, and the water stirs.", "the-blue-crayfish": "A small clicking {dir} in the shallows, and the water stirs.",
@@ -2164,7 +2164,7 @@ export const STILL_SOUNDS: Record<string, string> = {
   // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
   ...GAZE_STILL,
   ...TOLL_STILL, // the men on the bridge (tollmen.ts)
-  ...LEAVE_STILL, // Goodleave's own (goodleave.ts)
+  ...LEAVE_STILL, // Godleave's own (goodleave.ts)
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat": "a quick chittering, and the scrape of claws in a narrow hole", "the-black-polecat": "a quick chittering, and the scrape of claws in a narrow hole",
   "cave-crayfish": "a small clicking under the stones of the shallows", "the-blue-crayfish": "a small clicking under the stones of the shallows",
@@ -2662,7 +2662,7 @@ export const PATROLS: Record<string, string[]> = {
 // "<kind>@<the room its spawn row names>"; anything not named here walks its
 // kind's round. Every leg is a real adjacent exit.
 export const PATROLS_BY_HOME: Record<string, string[]> = {
-  [BELLMAN + "@" + BELL_ROOM]: BELL_ROUND, // Goodleave's own (goodleave.ts)
+  [BELLMAN + "@" + BELL_ROOM]: BELL_ROUND, // Godleave's own (goodleave.ts)
   ...TOLL_ROUNDS, // the hookmen: the road each side of the bridge, and the two who stand at it (north-life.ts)
   // THE HALLS COOK (mig 353) walks the kitchen line: the pots in the scullery,
   // through the armory and the kennels with the meal, the trenchers in the
@@ -2733,7 +2733,7 @@ export function patrolRoute(templateId: string, home?: string): string[] | undef
 export const HOLLOW = new Set([
   // the hunting forest and the downs (places-life.ts)
   ...PLACES_DEAD,
-  ...TOWNSMEN, // Goodleave's own (goodleave.ts)
+  ...TOWNSMEN, // Godleave's own (goodleave.ts)
   // the cave's diggers and their lamp-man (mig 409, 2026-11-24): the holding's men, dead at the work they were sent down to do
   "digger", "the-overman", "the-lamp-man",
   "skeleton", "bone-knight", "warden", "warden-surface", "warden-captain", "forgotten-king", "drowned-god", "marrow-king", "marrow-cantor",
@@ -3406,7 +3406,7 @@ export const CHASE_PLAYERS: Record<string, [number, number]> = {
   "drove-dog": [2, 4], "masterless-dog": [2, 4], "lead-dog": [2, 4], "marsh-hound": [2, 4], "a-lymer": [2, 4],
   "grave-hyena": [2, 4], "dire-hyena": [2, 4],
   "gaze-hound": [3, 5], "the-pale-courser": [3, 5],
-  ...Object.fromEntries(LODGERS.map((id): [string, [number, number]] => [id, [3, 5]])), // Goodleave's own (goodleave.ts)
+  ...Object.fromEntries(LODGERS.map((id): [string, [number, number]] => [id, [3, 5]])), // Godleave's own (goodleave.ts)
   // a bear's charge is short, and so is a glutton's temper
   "brown-bear": [1, 2], "the-baited-bear": [1, 2], "glutton": [1, 2],
 };
@@ -4557,7 +4557,7 @@ export const WATER_ROOMS = new Set(["the-sally-ditch", "the-black-fen", "the-dro
   "the-drovers-spring", "the-dewpond", "the-beck-ford",
   // the wagonway's beck, under its culvert (mig 433).
   "the-wagon-culvert",
-  // the north road and Goodleave (2026-12-22)
+  // the north road and Godleave (2026-12-22)
   ...NORTH_WATER]);
 // WHO DRINKS. Was the scavengers alone, which left the wood's waters — the
 // Black Pool, the Brown Water, the Drinking Pool, eleven wet rooms of fen —
@@ -5368,7 +5368,7 @@ export const STAYS_HOME_BOXES = new Set(["reeves-floor",
   "box-tollshell", "box-ruin", "box-relay", "box-chapel", "carts-strongbox",
   // the diggers' camps and the stone box keep their rooms (mig 410, 2026-11-24)
   "box-first-camp", "box-cold-camp", "box-deep-camp", "box-stone",
-  // the north road's five and Goodleave's (2026-12-22): each is part of its room
+  // the north road's five and Godleave's (2026-12-22): each is part of its room
   "box-heath", "box-downs", "box-valley", "box-levels", "box-dunes", "box-porter", "box-watch",
   "box-chained-shop", "box-vestry", "box-store-loft", "box-knocked-through", "box-lock-up",
   // the six places' five (2026-12-23)
@@ -5403,12 +5403,12 @@ export const CACHE_ART: Record<string, "chest" | "box" | "stone" | "town"> = {
   // the diggers' strongboxes in the cave's three camps (2026-11-25: they had no picture),
   // and the box of dressed stone under the Ring of Nine, drawn as itself: no lock on it
   "box-first-camp": "box", "box-cold-camp": "box", "box-deep-camp": "box", "box-stone": "stone",
-  // the north road and Goodleave (2026-12-22); the hole under the flags and the box in the wall are their room's own picture
+  // the north road and Godleave (2026-12-22); the hole under the flags and the box in the wall are their room's own picture
   "box-heath": "box", "box-levels": "chest", "box-dunes": "chest", "box-porter": "box", "box-watch": "chest",
   "box-chained-shop": "box", "box-vestry": "chest", "box-store-loft": "chest", "box-knocked-through": "box", "box-lock-up": "box",
   "box-hunt": "chest", "box-digger": "box", "box-barge": "chest", "box-tally": "box", "box-pay": "chest", // the six places (2026-12-23)
   "box-robbers": "box", // the Walled Hill (2026-12-26); the furze's is let into the floor, and is that room's own picture
-  "town-chest": "town", // Goodleave's strongbox in its iron cage, drawn as itself (2026-12-28)
+  "town-chest": "town", // Godleave's strongbox in its iron cage, drawn as itself (2026-12-28)
   "box-sleeper": "stone", // the sleeper's own box, opened with the key that comes out of it (2026-12-02)
 };
 // THE BURNER LOOKS UP. He is the one thing in the wood that is not hostile and
@@ -5982,7 +5982,7 @@ export const WITNESSED_LINES: Record<string, string[]> = {
   // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
   ...GAZE_WITNESSED,
   ...TOLL_WITNESSED, // the men on the bridge (tollmen.ts)
-  ...LEAVE_WITNESSED, // Goodleave's own (goodleave.ts)
+  ...LEAVE_WITNESSED, // Godleave's own (goodleave.ts)
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat": [
     "The polecat goes into a crack in the rock head first and comes out of another a yard away, and looks at you as if you had missed something.",
@@ -6679,7 +6679,7 @@ export const TRACK_PRINTS: Record<string, string> = {
   // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
   ...GAZE_PRINTS,
   ...TOLL_PRINTS, // the men on the bridge (tollmen.ts)
-  ...LEAVE_PRINTS, // Goodleave's own (goodleave.ts)
+  ...LEAVE_PRINTS, // Godleave's own (goodleave.ts)
   // the cave's polecat, crayfish and stone-mites (mig 409, 2026-11-24)
   "polecat": "small five-toed prints in pairs, bounding, the paired prints close together and the gaps between them long", "the-black-polecat": "small five-toed prints in pairs, bounding, the paired prints close together and the gaps between them long",
   "cave-crayfish": "fine scratches in the wet silt at the water's edge, and a cast claw", "the-blue-crayfish": "fine scratches in the wet silt at the water's edge, and a cast claw",
@@ -7622,7 +7622,7 @@ export const HURT_STYLE: Record<string, { out: string; in_: string }> = {
   // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
   ...GAZE_HURT,
   ...TOLL_HURT, // the men on the bridge (tollmen.ts)
-  ...LEAVE_HURT, // Goodleave's own (goodleave.ts)
+  ...LEAVE_HURT, // Godleave's own (goodleave.ts)
   "water-vole": { out: "drops off the bank {dir} with a plop and is a line of bubbles going away.", in_: "comes scrambling up out of the water and into the reed, low and fast." },
   // THE SURFACE MOVES LIKE ITSELF (2026-08-02). Every road and wood creature was
   // missing from this table, so all eighteen fell through to the generic
@@ -8255,7 +8255,7 @@ export const MOB_HIT: Record<string, string[]> = {
   // the hunting forest and the downs (places-life.ts)
   ...WILD_HIT,
   ...TOLL_HIT, // the men on the bridge (tollmen.ts)
-  ...LEAVE_HIT, // Goodleave's own (goodleave.ts)
+  ...LEAVE_HIT, // Godleave's own (goodleave.ts)
   "the-woodward": [
     "swings the felling axe through you as if you were standing timber",
     "takes you off your feet with the flat of the haft",
@@ -8303,7 +8303,7 @@ export const MOB_VITALS: Record<string, string[]> = {
   // the hunting forest and the downs (places-life.ts)
   ...WILD_VITALS,
   ...TOLL_VITALS,
-  ...LEAVE_VITALS, // Goodleave's own (goodleave.ts)
+  ...LEAVE_VITALS, // Godleave's own (goodleave.ts)
   "the-woodward": [
     "fells you in one stroke, the way he has felled everything else on this ground",
     "buries the axe in you to the haft and leans on it",
@@ -8609,7 +8609,7 @@ export const DRAKE_DIVE_MAX = 12;
 export const DRAKE_RANGE: string[] = ["mountain", "crossing", "road", "out", "den", "wood"];
 // ...AND SOMETIMES THE OTHER WAY (2026-12-23). The north country lies along the top of all of
 // that, x-35 to x51, and its near end is against the crossing, so the way to it off the summit
-// is over the water and no further. Goodleave is a roof in the middle of it and sees what the
+// is over the water and no further. Godleave is a roof in the middle of it and sees what the
 // country round it sees (drakeSky).
 export const DRAKE_NORTH: string[] = ["mountain", "crossing", "north"];
 export const DRAKE_NORTH_ODDS = 1 / 3;
@@ -8693,7 +8693,7 @@ export const DRAKE_OVER: Record<string, string> = {
   road: "The light comes off the road for a moment. Whatever crossed it was high, and going {way}, and in no hurry at all.",
   out: "A shadow slides {way} across the open ground, and the crows come off the field in one piece.",
   den: "Every dog on the ground goes quiet at the same moment. Something passes over the roofs, {way}, and not one of them will look up at it.",
-  // one line for the forest, the downs, the lake, the street and Goodleave's roof, at any hour
+  // one line for the forest, the downs, the lake, the street and Godleave's roof, at any hour
   north: "Something very large goes over, high up, going {way}, and you hear the air close behind it. For a while after that nothing in the country makes a sound.",
   wood: "The canopy darkens in a long stripe going {way} and comes light again behind it. The wood has stopped singing.",
 };
@@ -8992,8 +8992,8 @@ export const LANDMARKS: Landmark[] = [
     near: "The Hurdle Gate is {dir}, still hung, still shutting nothing out.",
     mid: "There is a gate in the boundary {dir}.",
     far: "Something man-made breaks the hedge line {dir}." },
-  { name: "Goodleave", x: -9, y: -5, reach: 45, within: "goodleave", needs: "the-flagstaff",
-    near: "The hill goes up {dir} with Goodleave all over it, wall above wall, to a flat top with a rail round it.",
+  { name: "Godleave", x: -9, y: -5, reach: 45, within: "goodleave", needs: "the-flagstaff",
+    near: "The hill goes up {dir} with Godleave all over it, wall above wall, to a flat top with a rail round it.",
     mid: "A hill stands up {dir} with a walled town built all over it, tier on tier, and no smoke from any of it.",
     far: "There is a hill low down {dir} with a top too flat to be only a hill." },
 ];
@@ -9107,7 +9107,7 @@ export const FIRE_ITEMS = new Set<string>([]);
 // without a lit light source and you see NOTHING — no room, no exits, no way to
 // map it. A torch reveals it. (057; search/flood/map-blackout are follow-ons.)
 export const DARK_ROOMS = new Set([
-  // GOODLEAVE (2026-12-22): every floor under the open deck. The windows are bricked,
+  // GODLEAVE (2026-12-22): every floor under the open deck. The windows are bricked,
   // roped or stopped with straw, and the skylight is furred over.
   ...GOODLEAVE_INSIDE,
   ...QUARRY_MINE, // the mine under the north country's quarry (2026-12-22)
@@ -9709,7 +9709,7 @@ export const FORAGE_RAIN_MULT = 1.5; // the mud after a good rain brings up half
 // The open sky: every room where weather can reach you (the grounds ring +
 // the overworks rooftops). The room-events engine (events.ts) reads this for
 // rain; anything indoor — keep, warrens, deep — is cover.
-export const OUTDOOR_ROOMS = new Set([...GROUNDS_ROOMS, ...OVERWORKS_ROOMS, ...GOODLEAVE_DECK]); // Goodleave's one open floor
+export const OUTDOOR_ROOMS = new Set([...GROUNDS_ROOMS, ...OVERWORKS_ROOMS, ...GOODLEAVE_DECK]); // Godleave's one open floor
 // Bands that are outdoors by their nature — every room of them is folded into
 // OUTDOOR_ROOMS at world load (see init()), so weather, fog, cold, crows and
 // the night dark reach them without anyone listing a thousand room ids. The
@@ -10400,7 +10400,7 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["fallen-bridge", /^the-(west-abutment|fallen-bridge|east-abutment)$/],
   ["road-oaks", /^the-(elder-road|buried-kerb|root-lifted-stones|last-of-the-trees|sheltered-hollow)$/],
   ["road-hedges", /^the-(levels-lane)$/],
-  // the road and the downs again, wherever Goodleave can be seen on its hill: every open room round it but the hollows, the top of the high downs and the far side (2026-12-25)
+  // the road and the downs again, wherever Godleave can be seen on its hill: every open room round it but the hollows, the top of the high downs and the far side (2026-12-25)
   ["goodleave-far-road", /^the-(ramp-turn|townward-stones|ramp-road|downs-fork|downs-road|windy-mile|yew-stump|upper-step|walkers-fork|worn-ramp|armys-turn|wheelless-cart|flint-heap)$/],
   ["goodleave-far-downs", /^the-(tent-rings|hare-down|north-slope|north-path|pale-ridge|foot-of-the-down|slant-path|armys-corner|flint-track|mule-graves|supply-halt|trampled-down|cook-pits|armys-wait|deep-ruts|rutted-edge|buried-flagstones|thyme-bank|track-side|dew-pan|hills-skirt|chalk-scar|wind-bent-thorn|worn-turf|lark-ground|grass-terraces|butterfly-bank|broken-chalk|mound-side|hare-forms|white-path|crossing-paths|barrow-path)$/],
   ["chalk-road", /^the-(first-chalk|white-road|shallow-cutting|step-in-the-road|last-rise)$/],
@@ -10871,7 +10871,7 @@ export const MOUTH_WEATHER: Record<string, string> = {
 export const CAVE_MOUTHS = new Set<string>(["the-ditch-sink", "the-root-fall", "the-heave", "the-break-pool", "the-spring-throat", "the-fern-hole"]);
 export const ROOF_SHOWS_OUTSIDE = new Set<string>(["the-mine-mouth", "the-village-smithy", "the-culver-house"]);
 export const INDOOR_ROOMS = new Set<string>([
-  // Unthank's roofed rooms, and Goodleave under its deck (2026-12-22)
+  // Unthank's roofed rooms, and Godleave under its deck (2026-12-22)
   ...UNTHANK_INDOORS, ...GOODLEAVE_INSIDE,
   ...PLACES_INDOORS, ...QUARRY_MINE, // the farms, the lodge, the lake's two houses, the mine
   // THE BEAR CAVES (mig 319): every room behind a mouth. The mouths keep the
@@ -13805,7 +13805,7 @@ export const AMBIENCE: Partial<Record<Region, string[]>> = {
     "Something small goes to ground close by, and a little earth runs in after it.",
     "It is a big country, and very little of it is looking at you.",
   ],
-  // GOODLEAVE: a town with a town on top of it, and everybody still in. It has to
+  // GODLEAVE: a town with a town on top of it, and everybody still in. It has to
   // be true of the dark streets, the church, the lofts and the open deck alike.
   goodleave: [
     "Timber creaks under a weight, and then creaks again a little further along.",
@@ -14066,7 +14066,7 @@ export const REST: Partial<Record<Region, RestFlavor>> = {
       "You take the weight off your feet, whole, and watch the way you came — any effort ends it.",
     ],
   },
-  // Goodleave: a shut town, dark under and bare on top. The quiet does not mean empty.
+  // Godleave: a shut town, dark under and bare on top. The quiet does not mean empty.
   goodleave: {
     hurt: [
       "You sit down with your back to something solid and let your wounds close, as quietly as they will — any effort ends it.",
@@ -14695,7 +14695,7 @@ export const REGION_LABELS: Record<string, string> = {
   crossing: "The Crossing",
   cave: "The Cave", // under the wood (2026-11-22)
   north: "The North Road", // the first new country (2026-12-22)
-  goodleave: "Goodleave", // the town on the hill in it
+  goodleave: "Godleave", // the town on the hill in it
 };
 
 // THE HAMLETS ARE GREEN ON THE MAP (rome, 2026-11-04), as Assart End is: the
@@ -14881,7 +14881,7 @@ export const GATE_TELLINGS: Partial<Record<Region, string[]>> = {
     "\"So when they came up the road from the strip with their beds on their backs, there was a meeting about it, out on the grass. It did not take long. Somebody stood on the stump and asked who in this town had ever had leave to be here.\"",
     "\"Those are the houses at the east end. You can tell them. The roofs are not all the one height. They were built by whoever was standing nearest, out of what there was.\"",
     "\"They do not talk about what they left. They ask you if it is over. You will have been asked.\" A pause. \"Nobody has minded, so far, what you said.\"",
-    "\"The hill had leave.\" The rag stops. \"Goodleave. Charter, wall, a bell you could hear at the river. They came down on market days in good coats, and bought, and were civil. There was never any harm in them.\"",
+    "\"The hill had leave.\" The rag stops. \"Godleave. Charter, wall, a bell you could hear at the river. They came down on market days in good coats, and bought, and were civil. There was never any harm in them.\"",
     "\"Then the people came up the road, and one market nobody came down. A boy was sent up with the eggs they had ordered. He found the gates tied. Not barred. Tied, with cord, on the inside, over and over.\" Something is moved along the shelf. \"He left the eggs.\"",
     "\"There were lights up there for a good while after. In the windows first, then only high up, then the one. Somebody here used to put a lamp in the bar loft of a night, so they would see it. Nobody ever said who, and the lamp was never answered.\"",
     "\"The dogs were theirs. Those tall ones on the downs. They ran hares with them, Sundays, in a long line, and a man on foot to hold the coats. The dogs were out when the gates were tied.\" The rag starts again. \"They sat along the wall a week. Then they went and saw to themselves.\"",
@@ -15556,7 +15556,7 @@ export const MORPHS: Record<string, string[]> = {
   // the north road's gaze-hound and its rare blood (2026-12-22, north-life.ts)
   ...GAZE_MORPHS,
   ...TOLL_MORPHS, // the men on the bridge (tollmen.ts)
-  ...LEAVE_MORPHS, // Goodleave's own (goodleave.ts)
+  ...LEAVE_MORPHS, // Godleave's own (goodleave.ts)
   // THE SHORE. A crab is the most variable animal out here - no two shells the
   // same, and half of them wearing something that is not shell at all.
   "wrack-crab": [
