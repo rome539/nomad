@@ -20106,21 +20106,24 @@ function mobBeat(swung, struck, died, fed, grazed, posed, pose, one, sw, st, pw)
   // blow on one coyote moves that one and not the pack (rome, 2026-10-28).
   var swings = swung ? swung.slice() : [], hits = struck ? struck.slice() : [];
   // ...AND THE ONE IT WAS, where the round says which (rome, 2026-11-07: with
-  // two of a kind, the one standing aside moved for the blow). Each id finds its
-  // slot from the last ctx and takes its kind's entry off the list, so the rest
-  // still fall to the old first-of-its-kind rule.
+  // two of a kind, the one standing aside moved for the blow). Consume
+  // each identified entry even when its slot has gone. Only blows without
+  // an ID may fall back to the first creature of the same kind.
   var pinSwing = [], pinHit = [];
   var pin = function (ids, list, into) {
-    for (var w = 0; ids && w < ids.length; w++) {
+    if (!ids || !ids.length) return;
+    for (var w = 0; w < ids.length && w < list.length; w++) {
       var slot = mobWho.indexOf(ids[w]);
       if (slot < 0) continue;
       for (var j = 0; j < anims.length; j++) {
-        if (anims[j].slot !== slot || anims[j].phase === "death") continue;
-        var k = list.indexOf(anims[j].id);
-        if (k >= 0) { list.splice(k, 1); into.push(anims[j]); }
-        break;
+        var anim = anims[j];
+        if (anim.slot === slot && anim.id === list[w] && anim.phase !== "death") {
+          into.push(anim);
+          break;
+        }
       }
     }
+    list.splice(0, ids.length);
   };
   pin(sw, swings, pinSwing); pin(st, hits, pinHit);
   for (var i = 0; i < anims.length; i++) {

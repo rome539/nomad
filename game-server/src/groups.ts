@@ -602,7 +602,7 @@ async function driveOffLand(
     ? `${cap(ht.name)} goes for ${rt.name} and gets its ${FLIERS.has(holder.templateId) ? "claws" : "teeth"} in before ${rt.name} tears loose and runs.`
     : `${cap(ht.name)} goes for ${rt.name}. ${cap(rt.name)} does not wait for it, and runs.`, undefined, false);
   z.roomSound(roomId, FLIERS.has(holder.templateId) ? "A scream {dir}, and something going away fast." : "A snarl {dir}, and something going away fast.", undefined, undefined, false, { mob: holder.templateId, act: "fight" });
-  if (bit) z.fxClash(roomId, holder.templateId, rival.templateId);
+  if (bit) z.fxClash(roomId, holder, rival);
   rival.avoids = [
     ...(rival.avoids ?? []).filter((a) => a.until > now && a.roomId !== roomId),
     { roomId, until: now + RIVAL_AVOID_MS },

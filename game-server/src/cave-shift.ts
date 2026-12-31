@@ -328,7 +328,7 @@ export async function tick(z: ZoneDO, now: number): Promise<void> {
   for (const [a, b] of w.stone) closeWay(z, a, b);
   w.hidden = (w.hidden ?? []).filter(([a, b]) => openHidden(z, a, b)); // and the hidden passages it shut, open again
   const fell = falls(z, w, now);
-  const before = floodSeen(z); // the water as the last saved state showed it
+  const before = read(z); // the water as the last saved state showed it
   water(z, w, now);
   stone(z, w, now);
   save(z, w);
@@ -490,18 +490,17 @@ function water(z: ZoneDO, w: Ways, now: number): void {
 // else sent one. Each room whose depth or shut changed, read from the saved state
 // before and after the tick, gets one status for everyone standing in it.
 // The sounds stay in water(): one per real change, none for a knee-capped 2->3.
-function floodSeen(z: ZoneDO): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const r of [...FLOOD_RISE_ROOMS, ...FLOOD_SHUT_ROOMS]) out.set(r, waterIn(z, r) + (floodShut(z, r) ? "s" : ""));
-  return out;
-}
-function showFlood(z: ZoneDO, before: Map<string, string>): void {
-  const after = floodSeen(z);
-  const moved = new Set([...after].filter(([r, v]) => before.get(r) !== v).map(([r]) => r));
-  if (!moved.size) return;
-  for (const s of z.sessions?.values() ?? []) { // (a test's stand-in zone may have none)
-    if (!moved.has(s.roomId) || z.outOfWorld(s)) continue;
-    z.sendStatus(s);
+// state() edits a separate parse. Compare the two saved views only in
+// occupied rooms, using exactly the same depth rules as the status frame.
+function showFlood(z: ZoneDO, before: Ways | null): void {
+  const after = read(z);
+  if (before === after || !z.sessions) return;
+  for (const s of z.sessions.values()) {
+    const r = s.roomId;
+    if (!FLOOD_SHUT_ROOMS.has(r) && !FLOOD_RISE_ROOMS.has(r)) continue;
+    const was = shutAt(before, r), now = shutAt(after, r);
+    if (was === now && depthAt(before, was) === depthAt(after, now)) continue;
+    if (!z.outOfWorld(s)) z.sendStatus(s);
   }
 }
 
@@ -783,15 +782,24 @@ function read(z: ZoneDO): Ways | null {
 /** How deep the risen water stands in a room (0-3), for the picture and the words. */
 export function waterIn(z: ZoneDO, roomId: string): number {
   if (!FLOOD_SHUT_ROOMS.has(roomId) && !FLOOD_RISE_ROOMS.has(roomId)) return 0;
-  const level = read(z)?.level ?? 0;
+  const w = read(z);
+  return depthAt(w, shutAt(w, roomId));
+}
+
+function depthAt(w: Ways | null, shut: boolean): number {
+  const level = w?.level ?? 0;
   // the top only in a low way the water has actually shut (floodShut); one kept open stands at the knee
-  return FLOOD_SHUT_ROOMS.has(roomId) && floodShut(z, roomId) ? level : Math.min(level, 2);
+  return shut ? level : Math.min(level, 2);
 }
 
 /** A room full to the roof: nobody goes in (they may always come out). */
 export function floodShut(z: ZoneDO, roomId: string): boolean {
   if (!FLOOD_SHUT_ROOMS.has(roomId)) return false;
-  return read(z)?.shut?.includes(roomId) ?? false;
+  return shutAt(read(z), roomId);
+}
+
+function shutAt(w: Ways | null, roomId: string): boolean {
+  return FLOOD_SHUT_ROOMS.has(roomId) && (w?.shut?.includes(roomId) ?? false);
 }
 
 /** The rooms full to the roof just now (routes.ts counts no way through them). */

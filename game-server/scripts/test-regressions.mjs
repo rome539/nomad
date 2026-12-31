@@ -27,6 +27,7 @@ try {
   await build({
     stdin: {
       contents: [
+        "export {creaturePass} from './creature-pass';",
         "export {ZoneDO, bodyNewerThanSave} from './zone';",
         "export {eatingShown, mealWords, waryBolt} from './ai';",
         "export {caveCrossing as T_caveCrossing} from './ai';",
@@ -12153,6 +12154,58 @@ try {
     assert.equal(leave.mayTie(z, 'the-market-foot', 'the-market-stair'), false);
     const n = [...z.creatures.values()].length; z.sessions.clear(); const at = JSON.stringify(lampsT.state(z)); await leave.beat(z, w.at() + 9e9); assert.equal(JSON.stringify(lampsT.state(z)), at, 'nothing with nobody on'); assert.equal(z.creatures.size, n);
   });
+  check('a mob is drawn swinging when its blow is caught or goes wide, not only when it hurts you; one that died on your guard hands its swing to nobody (2026-12-30)', () => {
+    const src = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), calls = src.split('this.noteFx(victim.pubkey, "swung", creature)').length - 1;
+    assert.equal(calls, 1, 'said once a swing');
+    const at = src.indexOf('this.noteFx(victim.pubkey, "swung", creature)'), wide = src.indexOf('chance(FUMBLE_CHANCE + dodge'), caught = src.indexOf('const caught = this.rollCatch(victim)'), room = src.lastIndexOf('if (!this.canLandBlow(victim.pubkey))', at);
+    assert.ok(room > 0 && at > room && at < wide && wide < caught, 'after there is room for it to swing, before what becomes of the blow');
+    const z = new ZoneDO({}, {});
+    const frames = [];
+    const s = { pubkey: 'viewer', roomId: 'wood', ws: { send: text => frames.push(JSON.parse(text)) } };
+    z.sessions.set(s.ws, s);
+    z.outOfWorld = () => false;
+    const put = id => {
+      const c = { id, roomId: 'wood', templateId: 'scarp-raven' };
+      z.creatures.set(id, c);
+      return c;
+    };
+    const dead = put('dead'), aside = put('aside'), fighter = put('fighter'), moved = put('moved');
+    for (const c of [dead, fighter, moved]) {
+      z.noteFx(s.pubkey, 'swung', c);
+      z.noteFx(s.pubkey, 'struck', c);
+    }
+    z.creatures.delete(dead.id);
+    moved.roomId = 'cave';
+    z.flushCombatFx();
+    assert.equal(frames.length, 1);
+    const frame = frames.shift();
+    assert.deepEqual([frame.sw, frame.st], [['fighter'], ['fighter']]);
+    assert.deepEqual([frame.swung, frame.struck], [['scarp-raven'], ['scarp-raven']]);
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const start = pub.indexOf('function mobBeat(');
+    const run = new Function('anims', 'mobWho', 'STAGGER_S', 'viewMode', 'landOpen',
+      pub.slice(start, pub.indexOf('\n}\n', start) + 2) + '; return mobBeat;');
+    function phases(f, who) {
+      const anims = who.map((_, slot) => ({ id: 'scarp-raven', slot, phase: 'idle', strike: 'peck' }));
+      run(anims, who, 0.3, 'image', false)(f.swung, f.struck, null, null, null, null, null, null, f.sw, f.st);
+      return anims.map(a => a.phase);
+    }
+    assert.deepEqual(phases(frame, [aside.id, fighter.id]), ['idle', 'attack']);
+    assert.deepEqual(phases(frame, [aside.id]), ['idle'], 'attacker gone since flush');
+    z.fxClash('wood', fighter, aside);
+    const clash = frames.shift();
+    assert.deepEqual(phases(clash, [aside.id, fighter.id]), ['hit', 'attack']);
+    assert.deepEqual(phases(clash, [fighter.id]), ['attack']);
+    z.fxStruck('wood', fighter.templateId, fighter.id);
+    const immediate = frames.shift();
+    assert.deepEqual(phases(immediate, [aside.id, fighter.id]), ['idle', 'hit']);
+    assert.deepEqual(phases(immediate, [aside.id]), ['idle'], 'no recoil inherited after a kill');
+    z.noteFx(s.pubkey, 'struck', fighter);
+    z.creatures.delete(fighter.id);
+    z.flushCombatFx();
+    assert.equal(frames.length, 0, 'dead-only round produces no stale frame');
+    assert.equal(z.combatFx.size, 0);
+  });
   await checkAsync('the town wakes on every floor: each has the time his errand takes and the way home, says nothing of being home anywhere else, they let each other by on the stairs, and he goes by the lock-up while it stands open (audit, 2026-12-30)', async () => {
     const w = lampWorld(), { z, s } = w; s.roomId = 'the-rain-butts'; const said = []; z.roomFeed = (r, l) => said.push([r, typeof l === 'string' ? l : l(s)]);
     let i = 0; for (const [r, n] of leaveLife.LODGER_HOMES) for (let k = 0; k < n; k++) w.put('d' + i++, 'lodger', r);
@@ -21363,6 +21416,41 @@ try {
     z.discardWorld();
     assert.equal(z.dayWalks, null);
   });
+  const { creaturePass } = await import(pathToFileURL(output));
+  check("creature passes keep inactive followers and original references across membership changes", () => {
+    const a = {}, b = { chase: {} }, c = {};
+    const live = new Map([['a', a], ['b', b], ['c', c]]);
+    const pass = creaturePass(live, x => !!x.chase);
+    live.delete('c');
+    live.set('c', {});
+    c.chase = {};
+    assert.deepEqual(pass, [b, c]);
+    assert.equal(pass[1], c);
+    const empty = creaturePass(live, () => false);
+    assert.deepEqual(empty, []);
+    assert.ok(Object.isFrozen(empty));
+    assert.equal(creaturePass(new Map()), empty);
+    assert.deepEqual(creaturePass(live), [...live.values()]);
+  });
+  check("nearby eviction keeps other depths in budget and invalidates them when exits change", () => {
+    const z = new ZoneDO({}, {});
+    z.world = { exits: new Map([['a', [{ to_room: 'b' }]]]) };
+    z.dayWalks = { version: z.exitsVersion, rooms: 0, byDepth: new Map() };
+    const old = z.nearby('a', 1), kept = z.nearby('a', 2);
+    for (let i = 4; i < ZoneDO.DAY_ROOM_LIMIT; i++) z.nearby('r' + i, 3);
+    const bucket = z.dayWalks.byDepth.get(1);
+    assert.equal(bucket.rooms, 2);
+    bucket.walks.forEach = () => assert.fail('eviction recounted individual walks');
+    z.nearby('new', 3);
+    assert.equal(z.dayWalks.byDepth.get(3).rooms, ZoneDO.DAY_ROOM_LIMIT - 3);
+    assert.equal(z.dayWalks.rooms, ZoneDO.DAY_ROOM_LIMIT - 1);
+    assert.equal(z.nearby('a', 2), kept);
+    assert.notEqual(z.nearby('a', 1), old);
+    z.world.exits.set('a', [{ to_room: 'c' }]);
+    z.noteExitsChanged();
+    assert.deepEqual([...z.nearby('a', 2)], [['a', 0], ['c', 1]]);
+    assert.deepEqual([...old], [['a', 0], ['b', 1]]);
+  });
   await checkAsync("daytime walks span alarms within budget and expire on exit changes and failure", async () => {
     const z = new ZoneDO({}, {});
     z.world = { exits: new Map([['a', [{ to_room: 'b' }]]]) };
@@ -21373,12 +21461,14 @@ try {
     z.tick = async () => { second = z.nearby('a', 3); };
     await z.alarm();
     assert.ok(first); assert.equal(first, second);
-    assert.notEqual(z.nearby('a', 2), first);
-    z.dayWalks.rooms = ZoneDO.DAY_ROOM_LIMIT;
+    for (let i = 2; i < ZoneDO.DAY_ROOM_LIMIT; i++) z.nearby('r' + i, 3);
+    assert.equal(z.dayWalks.rooms, ZoneDO.DAY_ROOM_LIMIT);
     const fresh = z.nearby('c', 1);
     assert.equal(z.nearby('c', 1), fresh);
     assert.equal(z.dayWalks.rooms, 1);
-    assert.notEqual(z.nearby('a', 3), first);
+    const rebuilt = z.nearby('a', 3);
+    assert.notEqual(rebuilt, first);
+    assert.notEqual(z.nearby('a', 2), rebuilt);
     z.world.exits.set('a', [{ to_room: 'c' }]);
     z.noteExitsChanged();
     assert.equal(z.dayWalks.rooms, 0);

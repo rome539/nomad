@@ -18,7 +18,7 @@ const hook=`FEAST_FORCE="none";window.demo={fitMobRow,setTheme, palettes:THEMES,
  grantArt,setView,viewForRoom,choice:()=>viewWant,setLogBig,fitPicture,paintScene,updateMobs,renderChips,skyDrift,weatherState:()=>({kind:weatherKind}),view:()=>viewMode,painted:()=>scenePainted,cacheSize:()=>readySceneImage.cache?.size||0,
  fxState:()=>({name:fxName,ready:fxReady,seq:fxSeq,mist:fxGl&&fxGl.getUniform(fxProg,fxU.mistOn),wet:fxGl&&fxGl.getUniform(fxProg,fxU.wetOn)}),
  evictImage:path=>readySceneImage.cache.delete(path+'?v='+BG_V),
- mobBeat,stepAnims,
+ mobBeat,stepAnims,who:ids=>{mobWho=ids;},phases:()=>anims.map(a=>a.phase),
  controlFx:()=>{
   const load=fxLoad;window.fxStops=new Map();
   window.holdFx=key=>{
@@ -192,6 +192,25 @@ try{
  assert.equal(await page.evaluate(()=>demo.view()),'image');
  assert.equal(await page.$$eval('#mobs .mob',els=>els.length),2,'switch restores without another status');
  if(process.env.IMAGE_SCREENSHOT) await page.screenshot({path:process.env.IMAGE_SCREENSHOT});
+ // Two identical sprites. The second recoils, then a delayed hit after
+ // it leaves must not move the remaining wolf.
+ const phases = await page.evaluate(()=>{
+   demo.who(['aside','target']);
+   demo.updateMobs(['hill-wolf','hill-wolf'],null,[]);
+   const hit=()=>demo.mobBeat([],['hill-wolf'],null,null,null,null,null,null,[],['target']);
+   hit();
+   const during=demo.phases();
+   for(let i=0;i<20;i++) demo.stepAnims();
+   const recovered=demo.phases();
+   demo.who(['aside']);
+   demo.updateMobs(['hill-wolf'],null,[]);
+   hit();
+   const remaining=demo.phases();
+   demo.who([]);
+   return {during,recovered,remaining};
+ });
+ assert.deepEqual(phases,{during:['idle','hit'],recovered:['idle','idle'],remaining:['idle']});
+ console.log('PASS only the targeted wolf recoils, recovers, and leaves no inherited hit');
  await page.evaluate(()=>demo.updateMobs([],null,[]));
  await page.tap('#brand');await page.tap('#viewbtn');await page.tap('#brand');await page.tap('#viewbtn');
  assert.equal(await page.$$eval('#mobs .mob',els=>els.length),0,'empty status replaces cached creatures');

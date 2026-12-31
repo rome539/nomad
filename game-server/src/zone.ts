@@ -1,3 +1,4 @@
+import { creaturePass } from "./creature-pass";
 import { healCreature } from "./creature-health";
 import { hpLabel, wholeHp } from "./util";
 import * as northRats from "./north-rats";
@@ -911,7 +912,7 @@ export class ZoneDO implements DurableObject {
   // A night's steps revisit the same dens. Keep only short walks, bounded by
   // total room entries. Longer searches (birds, forage) can span the whole map.
   private static readonly REPLAY_ROOM_LIMIT = 32768;
-  private replayWalks: { version: number; rooms: number; byDepth: Map<number, Map<string, ReadonlyMap<string, number>>> } | null = null;
+  private replayWalks: { version: number; rooms: number; byDepth: Map<number, { rooms: number; walks: Map<string, ReadonlyMap<string, number>> }> } | null = null;
 
   // Keep topology only, across alarms until an exit changes. A full cache
   // rotates on demand so a busy sweep cannot block later searches.
@@ -931,8 +932,8 @@ export class ZoneDO implements DurableObject {
       cache.rooms = 0;
       cache.version = this.exitsVersion;
     }
-    let walks = cache?.byDepth.get(maxDepth);
-    const hit = walks?.get(src);
+    let bucket = cache?.byDepth.get(maxDepth);
+    const hit = bucket?.walks.get(src);
     if (hit) { this.activity.nearHits++; return hit; }
     if (cache) this.activity.nearMisses++; else this.activity.nearBypass++;
     const dist = new Map<string, number>();
@@ -948,14 +949,21 @@ export class ZoneDO implements DurableObject {
     this.activity.nearRoomsBuilt += dist.size;
     const limit = cache === this.dayWalks ? ZoneDO.DAY_ROOM_LIMIT : ZoneDO.REPLAY_ROOM_LIMIT;
     if (cache && cache === this.dayWalks && dist.size <= limit && cache.rooms + dist.size > limit) {
-      cache.byDepth.clear();
-      cache.rooms = 0;
+      // Evict oldest depth buckets only until this walk fits. Other
+      // radii can keep their maps. Never mutate a map held by a caller.
+      for (const [depth, oldest] of cache.byDepth) {
+        cache.byDepth.delete(depth);
+        cache.rooms -= oldest.rooms;
+        if (cache.rooms + dist.size <= limit) break;
+      }
+      if (!cache.byDepth.size) cache.rooms = 0;
       this.activity.nearRotations++;
-      walks = undefined;
+      bucket = cache.byDepth.get(maxDepth);
     }
     if (cache && cache.rooms + dist.size <= limit) {
-      if (walks) walks.set(src, dist);
-      else cache.byDepth.set(maxDepth, new Map([[src, dist]]));
+      if (!bucket) cache.byDepth.set(maxDepth, bucket = { rooms: 0, walks: new Map() });
+      bucket.walks.set(src, dist);
+      bucket.rooms += dist.size;
       cache.rooms += dist.size;
     }
     return dist;
@@ -3493,7 +3501,7 @@ export class ZoneDO implements DurableObject {
       dmg = Math.max(1, dmg - Math.max(0, ai.mobArmor(tmpl, creature) - this.armorIgnore(weapon)));
       dmg = exhaustion.playerDamage(dmg, session.exhaustion);
       creature.hp -= dmg;
-      this.fxStruck(creature.roomId, creature.templateId);   // and it is SEEN to take it
+      this.fxStruck(creature.roomId, creature.templateId, creature.id);   // and it is SEEN to take it
       wildPlaces.hurt(this, creature, dmg, { s: session, weapon: weapon?.tmpl }); // the opener is a blow like any other: the hare drops the meat, the thorns catch
       const thorns = wildPlaces.pricks(creature, weapon?.tmpl); // ...and they are as sharp the first time
       const costs = async (): Promise<void> => {
@@ -3692,7 +3700,7 @@ export class ZoneDO implements DurableObject {
 
     dmg = exhaustion.playerDamage(dmg, session.exhaustion);
     creature.hp -= dmg;
-    this.fxStruck(creature.roomId, creature.templateId);
+    this.fxStruck(creature.roomId, creature.templateId, creature.id);
     // A thrown point can find the heart too. Gated on the THROWN item, not on
     // whatever is still in your hand — see playerVitals.
     tollmen.hurt(this, creature, tmpl, dmg);
@@ -6026,6 +6034,7 @@ export class ZoneDO implements DurableObject {
         // as the kit gets heavier (dodgeBonus) — real evasion in cloth, nothing
         // in plate. And a wounded creature fights diminished — softer blows.
         exhaustion.creatureAttempt(creature, now);
+        this.noteFx(victim.pubkey, "swung", creature); // it swings, whether it lands, is caught or goes wide (2026-12-30)
         const dodge = this.dodgeBonus(victim);
         const quick = this.loadOf(victim) < QUICK_LOAD; // light enough to read as nimble
         const cHurt = creature.hp < tmpl.max_hp * WOUNDED_FRACTION;
@@ -6069,7 +6078,7 @@ export class ZoneDO implements DurableObject {
           const spike = shield ? trait(shield.tmpl, "thorns") : undefined;
           if (spike) {
             creature.hp -= spike;
-            this.fxStruck(creature.roomId, creature.templateId);
+            this.fxStruck(creature.roomId, creature.templateId, creature.id);
             this.markHurt(creature, tmpl, victim.pubkey);
             if (creature.hp <= 0) {
               await this.onCreatureDeath(victim, creature, tmpl);
@@ -6138,7 +6147,6 @@ export class ZoneDO implements DurableObject {
         dmg = Math.max(1, Math.round(dmg * ARMOR_K / (this.equippedArmor(victim) + ARMOR_K))); // % mitigation, never immunity
         dmg = Math.max(1, Math.round(dmg * STANCE[victim.stance].def));
         victim.hp -= dmg;
-        this.noteFx(victim.pubkey, "swung", creature);   // and it swings
         // The vitals lottery — the Tarkov headshot. Any creature but the small
         // things (findsVitals) may find the gap on any landed hit: instant, ignoring what hp
         // you had left; armor over the vitals only bought the odds down. Drops to
@@ -6190,7 +6198,7 @@ export class ZoneDO implements DurableObject {
           const spikes = this.wornTrait(victim, "spiked");
           if (spikes > 0 && creature.hp > 0) {
             creature.hp -= spikes;
-            this.fxStruck(creature.roomId, creature.templateId);
+            this.fxStruck(creature.roomId, creature.templateId, creature.id);
             if (creature.hp <= 0) {
               await this.onCreatureDeath(victim, creature, tmpl, `${cap(tmpl.name)} drives home on ${victim.name} — and the spikes take it through.`);
               continue;
@@ -6329,13 +6337,7 @@ export class ZoneDO implements DurableObject {
     // not be drawn until the next one and the last blow of a fight never at all.
     // Flushed rather than sent per blow: a dogpile lands four times in a beat and
     // the creatures should each move once, not four times.
-    if (this.combatFx.size) {
-      for (const [pubkey, e] of this.combatFx) {
-        const s2 = [...this.sessions.values()].find((x) => x.pubkey === pubkey);
-        if (s2) try { s2.ws.send(JSON.stringify({ v: 0, t: "beat", swung: e.swung, struck: e.struck, sw: e.sw, st: e.st })); } catch {}
-      }
-      this.combatFx.clear();
-    }
+    if (this.combatFx.size) this.flushCombatFx();
     // THE HOUR TURNS UNDER PEOPLE WHO ARE NOT DOING ANYTHING (rome, 2026-09-08).
     // Status frames ride behind commands, so a player sitting still kept the
     // night sky over them through daybreak — the world said so in the prose and
@@ -6549,7 +6551,7 @@ export class ZoneDO implements DurableObject {
     // ...and anything with somewhere else to be, goes. Not killed, not
     // despawned in front of you if it can be helped: it walks off, and the line
     // only prints for whoever was standing there to watch it happen.
-    for (const c of [...this.creatures.values()]) {
+    for (const c of creaturePass(this.creatures, c => !!c.leavesAt && now >= c.leavesAt && !c.target)) {
       if (!c.leavesAt || now < c.leavesAt || c.target) continue;
       const seen = [...this.sessions.values()].some((s) => s.roomId === c.roomId && !this.outOfWorld(s));
       if (seen) this.roomFeed(c.roomId, pick(CHAINMAN_LEAVES), undefined, false, "amb");
@@ -7955,15 +7957,15 @@ export class ZoneDO implements DurableObject {
   // those meant the first blow of a fight was drawn up to four seconds late or,
   // if it ended the fight, never at all. Walking in and striking first showed
   // nothing whatsoever.
-  public fxStruck(roomId: string, templateId: string): void { this.fxOne(roomId, templateId, "struck"); }
+  public fxStruck(roomId: string, templateId: string, who?: string): void { this.fxOne(roomId, templateId, "struck", who); }
   // ONE ANIMAL GOING FOR ANOTHER (rome, 2026-10-22: a dire wolf ran down a
   // stag and neither picture moved). A hunt resolves outside the combat round,
   // so its bites were told in prose and never drawn: the hunter shows its
   // attack, and the hunted recoils if the bite landed.
-  public fxClash(roomId: string, swung: string, struck?: string): void {
+  public fxClash(roomId: string, swung: Creature, struck?: Creature): void {
     for (const s of this.sessions.values()) {
       if (s.roomId !== roomId || !seesArt(s.pubkey) || this.outOfWorld(s)) continue;
-      try { s.ws.send(JSON.stringify({ v: 0, t: "beat", swung: [swung], struck: struck ? [struck] : [] })); } catch {}
+      try { s.ws.send(JSON.stringify({ v: 0, t: "beat", swung: [swung.templateId], sw: [swung.id], struck: struck ? [struck.templateId] : [], st: struck ? [struck.id] : [] })); } catch {}
     }
   }
   // A DRAWN BEHAVIOUR, SENT WHEN IT HAPPENS (rome, 2026-09-25). The salute, the
@@ -7983,11 +7985,37 @@ export class ZoneDO implements DurableObject {
   // One creature, one thing, told to everyone standing there who has pictures.
   // Sent immediately rather than buffered with the blows: these are announced in
   // prose the same tick, and the picture should not lag the line.
-  private fxOne(roomId: string, templateId: string, kind: "died" | "fed" | "struck" | "grazed"): void {
+  private fxOne(roomId: string, templateId: string, kind: "died" | "fed" | "struck" | "grazed", who?: string): void {
     for (const s of this.sessions.values()) {
       if (s.roomId !== roomId || !seesArt(s.pubkey) || this.outOfWorld(s)) continue;
-      try { s.ws.send(JSON.stringify({ v: 0, t: "beat", [kind]: [templateId] })); } catch {}
+      try { s.ws.send(JSON.stringify({ v: 0, t: "beat", [kind]: [templateId], st: who ? [who] : undefined })); } catch {}
     }
+  }
+
+  // Keep the parallel template and ID lists aligned. A creature that
+  // died or left the room cannot pass its animation to a surviving twin.
+  private visibleBlows(room: string, ids: string[], templates: string[]): void {
+    let kept = 0;
+    for (let i = 0; i < ids.length; i++) {
+      const c = this.creatures.get(ids[i]);
+      if (!c || c.roomId !== room || c.templateId !== templates[i]) continue;
+      ids[kept] = ids[i];
+      templates[kept++] = templates[i];
+    }
+    ids.length = templates.length = kept;
+  }
+
+  private flushCombatFx(): void {
+    for (const [pubkey, e] of this.combatFx) {
+      let s: Session | undefined;
+      for (const candidate of this.sessions.values()) if (candidate.pubkey === pubkey) { s = candidate; break; }
+      if (!s) continue;
+      this.visibleBlows(s.roomId, e.sw, e.swung);
+      this.visibleBlows(s.roomId, e.st, e.struck);
+      if (!e.sw.length && !e.st.length) continue;
+      try { s.ws.send(JSON.stringify({ v: 0, t: "beat", swung: e.swung, struck: e.struck, sw: e.sw, st: e.st })); } catch {}
+    }
+    this.combatFx.clear();
   }
 
   private noteFx(pubkey: string, kind: "swung" | "struck", creature: Creature): void {

@@ -13,6 +13,7 @@
 // Rooms run out, the quarry dies, gets through a gate or a barred door, or the
 // hunter is hurt too badly to bother: over. A missed rush on a wolf's own
 // ground and a wanderer running from a dog are the same machinery.
+import { creaturePass } from "./creature-pass";
 import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
 import { pick, randInt } from "./rng";
@@ -97,7 +98,7 @@ async function engage(z: ZoneDO, c: Creature, s: Session, arrived: boolean): Pro
 
 /** Every beat: each chase follows, rushes, or ends. */
 export async function tick(z: ZoneDO, now: number): Promise<void> {
-  for (const c of [...z.creatures.values()]) {
+  for (const c of creaturePass(z.creatures, c => !!c.chase)) {
     const ch = c.chase;
     if (!ch) continue;
     if (ch.at === HELD) {

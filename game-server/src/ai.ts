@@ -2838,7 +2838,7 @@ async function resolveHunt(z: ZoneDO, creature: Creature, victim: Creature, now:
       exhaustion.creatureAttempt(creature, now);
       victim.asleep = false;
       victim.sleepUntil = undefined;
-      z.fxClash(creature.roomId, creature.templateId);
+      z.fxClash(creature.roomId, creature);
       // A blown animal has nothing to run on: it is missed, and it stands there.
       if (winded(victim, now)) {
         creature.huntRestUntil = now + CHASE_RUSH_MS;
@@ -2860,7 +2860,7 @@ async function resolveHunt(z: ZoneDO, creature: Creature, victim: Creature, now:
     // bone-knight being torn at took the raw roll whole.
     exhaustion.creatureAttempt(creature, now);
     victim.hp -= Math.max(1, exhaustion.creatureDamage(creature, randInt(tmpl.dmg_min, tmpl.dmg_max)) - vt.armor);
-    z.fxClash(creature.roomId, creature.templateId, victim.templateId);
+    z.fxClash(creature.roomId, creature, victim);
     if (spined(z, creature, tmpl, victim, vt)) return true;
     // THE HENHOUSE KILL: it does not eat it, and it does not hold on to it.
     if (sport) {
@@ -2964,7 +2964,7 @@ export async function worryPrey(z: ZoneDO, creature: Creature, now: number): Pro
     }
     exhaustion.creatureAttempt(creature, now);
     victim.hp -= Math.max(1, exhaustion.creatureDamage(creature, Math.round(randInt(tmpl.dmg_min, tmpl.dmg_max) * PREY_WORRY_MULT)) - vt.armor);
-    z.fxClash(creature.roomId, creature.templateId, victim.templateId);
+    z.fxClash(creature.roomId, creature, victim);
     if (spined(z, creature, tmpl, victim, vt)) return true;
     if (victim.hp > 0) return true;
     releaseHold(z, creature);

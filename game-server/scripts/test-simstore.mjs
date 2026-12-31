@@ -374,6 +374,43 @@ try {
     db.exec('DELETE FROM sim_kv');
     console.log('PASS floor block reuse, interrupted transfer, metadata replacement and removal');
   }
+  {
+    const memo = newCache(), key = 'b:creatures:wood';
+    const creatures = Array.from({ length: 33 }, (_, i) => ({
+      id: 'c' + (100 + i), roomId: 'oak', carries: i === 15 ? ['ring'] : [],
+    }));
+    const data = { savedAt: Date.now(), creatures, ground: {}, traces: {}, walked: { test: ['oak'] } };
+    save(data, memo);
+    const disk = rows(), prior = memo.vals.get(key).blocks;
+    creatures.reverse();
+    save(data, memo);
+    assert.deepEqual(rows(), disk, 'reordered input keeps every clean block');
+    assert.equal(memo.vals.get(key).blocks, prior);
+    creatures.reverse();
+    assert.equal(prior.length, 3);
+    creatures[16].carries.push(creatures[15].carries.pop());
+    failAt = 1;
+    assert.throws(() => save(data, memo), /interrupted write/);
+    assert.deepEqual(rows(), disk);
+    assert.equal(memo.vals.get(key).blocks, prior);
+    save(data, memo);
+    const next = memo.vals.get(key).blocks;
+    assert.notEqual(next[0], prior[0]);
+    assert.notEqual(next[1], prior[1]);
+    assert.equal(next[2], prior[2]);
+    assert.deepEqual(read().creatures, creatures);
+    const last = creatures.pop();
+    save(data, memo);
+    assert.deepEqual(read().creatures, creatures);
+    creatures.push(last);
+    save(data, memo);
+    assert.deepEqual(read().creatures, creatures);
+    const fresh = newCache();
+    save(read(fresh), fresh);
+    assert.equal(fresh.savedRows, 0);
+    db.exec('DELETE FROM sim_kv');
+    console.log('PASS creature block transfer, interrupted save, retry, tail removal and regrowth');
+  }
   const thief = { id: 'z', roomId: 'oak', carries: ['knife'], hunger: 5, grudges: [{ pk: 'test', at: 1 }] };
   const state = {
     savedAt: Date.now(), creatures: [thief, { id: 'a', roomId: 'oak' }],

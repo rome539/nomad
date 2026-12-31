@@ -1,3 +1,4 @@
+import { creaturePass } from "./creature-pass";
 import * as exhaustion from "./exhaustion";
 import { SIG } from "./legendary";
 // WAYS OF FIGHTING (rome, 2026-10-05). The spine's creature round asks this file
@@ -443,9 +444,14 @@ function startStalk(creature: Creature, pubkey: string, now: number): void {
   creature.rouseAt = undefined;
 }
 
+function hasHabit(c: Creature): boolean {
+  return !!c.bluffing || !!c.stalks || gaze.circles(c.templateId) || tollmen.isTollman(c.templateId)
+    || goodleave.isTownsman(c.templateId) || wildPlaces.isOurs(c.templateId);
+}
+
 // Every beat: the bears decide, and the cats follow and spring.
 export async function tickHabits(z: ZoneDO, now: number): Promise<void> {
-  for (const c of [...z.creatures.values()]) {
+  for (const c of creaturePass(z.creatures, hasHabit)) {
     if (c.bluffing) await resolveBluff(z, c, now);
     if (c.stalks) await stalk(z, c, now);
     if (gaze.circles(c.templateId)) await gaze.tick(z, c, now); // the gaze-hound circles (gaze.ts)

@@ -377,7 +377,7 @@ const ARRAY_START = Symbol(), END = Symbol();
 interface FieldSnapshot {
   length: number;
   fields: readonly unknown[]; // for floors, the ordered room keys
-  blocks?: readonly FieldSnapshot[]; // floor contents, in that same order
+  blocks?: readonly FieldSnapshot[]; // ordered floor or creature blocks
 }
 
 function sameKeys(a: string[], b: string[]): boolean {
@@ -405,12 +405,12 @@ class Layouts {
   }
 }
 
-// A dirty shard can reuse the verified prefix of its last committed snapshot.
+// Use the previous block as a sizing and key-layout hint.
 // Copy privately: a failed transaction must leave every prior field intact.
 function snapshot(data: Creature[] | Record<string, unknown> | NonNullable<SimState["groups"]>, length: number,
-    layouts: Layouts, previous?: FieldSnapshot, first = 0, offset = 0, roomIds?: readonly string[]): FieldSnapshot {
+    layouts: Layouts, previous?: FieldSnapshot, first = 0, roomIds?: readonly string[], positions?: readonly number[]): FieldSnapshot {
   const fields = previous?.fields.slice() ?? [];
-  let at = offset;
+  let at = 0;
   function append(value: unknown, depth: number, creature = false): void {
     if (value === null || typeof value !== "object") { fields[at++] = value; return; }
     if (Array.isArray(value)) {
@@ -436,7 +436,8 @@ function snapshot(data: Creature[] | Record<string, unknown> | NonNullable<SimSt
   // Only a creature's own clock fields are volatile. Its nested records
   // and the entire floor (including item stacks) compare every field.
   if (Array.isArray(data)) {
-    for (let i = first; i < data.length; i++) append(data[i], 0, true);
+    const end = Math.min(first + CREATURE_BLOCK, data.length);
+    for (let i = first; i < end; i++) append(data[positions ? positions[i] : i], 0, true);
   } else if (roomIds) {
     const end = Math.min(first + FLOOR_BLOCK, roomIds.length);
     for (let i = first; i < end; i++) append((data as Record<string, unknown>)[roomIds[i]], 0);
@@ -475,6 +476,28 @@ function matchFields(fields: readonly unknown[], at: number, value: unknown, cre
     }
   }
   return count === keys.length ? at : -1;
+}
+
+// Keep the on-disk shard whole. Rebuild only changed stretches of its
+// comparison data, checking every field even when the IDs are unchanged.
+const CREATURE_BLOCK = 16;
+function creatureSnapshot(list: Creature[], layouts: Layouts, prior?: FieldSnapshot, positions?: readonly number[]): FieldSnapshot {
+  const count = Math.ceil(list.length / CREATURE_BLOCK);
+  const old = prior?.blocks;
+  let next = old?.length === count ? undefined : old?.slice(0, count) ?? [];
+  for (let index = 0; index < count; index++) {
+    const start = index * CREATURE_BLOCK;
+    const block = old?.[index];
+    if (block) {
+      let at = 0;
+      const end = Math.min(start + CREATURE_BLOCK, list.length);
+      for (let i = start; i < end && at >= 0; i++) at = matchFields(block.fields, at, list[positions ? positions[i] : i], true);
+      if (at === block.fields.length) continue;
+    }
+    next ??= old!.slice();
+    next[index] = snapshot(list, 0, layouts, block, start, undefined, positions);
+  }
+  return next ? { length: 0, fields: [], blocks: next } : prior!;
 }
 
 // Read live maps and legacy records without copying. Zero is a valid gear condition.
@@ -524,7 +547,7 @@ function floorSnapshot(rooms: Record<string, RoomBundle>, layouts: Layouts, prio
       if (at === block.fields.length) continue;
     }
     next ??= old!.slice();
-    next[index] = snapshot(rooms, 0, layouts, block, start, 0, ids);
+    next[index] = snapshot(rooms, 0, layouts, block, start, ids);
   }
   return next ? { length: 0, fields: ids, blocks: next } : prior!;
 }
@@ -913,7 +936,7 @@ function unshardBlobs(rows: Map<string, string>, cache: SimCache) {
     const shard = JSON.parse(v) as Creature[];
     // Preserve disk order for gameplay before sorting this private array.
     creatures.push(...shard);
-    cache.vals.set(k, snapshot(shard.sort(byId), v.length, layouts));
+    cache.vals.set(k, { ...creatureSnapshot(shard.sort(byId), layouts), length: v.length });
     sharded = true;
   }
   const single = rows.get(B_CREATURES);
@@ -1139,7 +1162,7 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
   // buckets come out different.
   const shards = shardCreatures(state.creatures, shardOfRoom && ((c) => shardOfRoom(c.roomId)));
   let layouts: Layouts | undefined;
-  // Reuse one scratch array for all dirty shards in this save. Only the
+  // Reuse one scratch array for dirty shards in this save. Only the
   // JSON and primitive snapshot survive each pass. Never sort the live map.
   const ordered: Creature[] = [];
   const orders = cache.creatureOrder ??= new Map<string, CreatureOrder>();
@@ -1149,22 +1172,14 @@ export function saveSim(storage: DurableObjectStorage, state: SaveState, cache: 
     const key = B_CREATURES_PREFIX + shard;
     const positions = sortedPositions(list, orders, shard);
     const saved = committed(cache, key);
-    let first = 0, offset = 0;
-    if (!fullFlush && saved) {
-      for (; first < list.length; first++) {
-        const next = matchFields(saved.fields, offset, list[positions[first]], true);
-        if (next < 0) break;
-        offset = next;
-      }
-      // Check both lengths: a removed tail must dirty the shard too.
-      if (first === list.length && offset === saved.fields.length) continue;
-    }
+    const pending = creatureSnapshot(list, layouts ??= new Layouts(), saved, positions);
+    if (!fullFlush && pending === saved) continue;
     for (let i = 0; i < list.length; i++) ordered[i] = list[positions[i]];
     ordered.length = list.length;
     const json = JSON.stringify(ordered);
     cache.volume.jsonCreatureChars += json.length;
     wroteCreature += json.length; puts.push([key, json]);
-    cacheAs.push([key, snapshot(ordered, json.length, layouts ??= new Layouts(), saved, first, offset)]);
+    cacheAs.push([key, { ...pending, length: json.length }]);
     shardAt[shard] = now;
   }
   for (const k of Object.keys(shardAt)) if (!shards.has(k)) delete shardAt[k];

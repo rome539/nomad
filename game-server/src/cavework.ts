@@ -51,6 +51,18 @@ function read(z: ZoneDO): Work | null {
   return data == null ? null : parseCaveWork(data);
 }
 
+// Only observers share this parse. Restore and tick still own private copies.
+const views = new WeakMap<ZoneDO, { data: string; work: Work | null }>();
+function view(z: ZoneDO): Readonly<Work> | null {
+  const data = z.events?.get("cave-work")?.data;
+  if (data == null) return null;
+  const prior = views.get(z);
+  if (prior?.data === data) return prior.work;
+  const work = parseCaveWork(data);
+  views.set(z, { data, work });
+  return work;
+}
+
 const same = (s: { a: string; b: string }, x: string, y: string) => (s.a === x && s.b === y) || (s.a === y && s.b === x);
 const lineOf = (z: ZoneDO, id: string) => z.variantBase?.get(id) ?? id;
 const small = (z: ZoneDO, c: Creature) => SMALL_PREY.has(c.templateId) || SMALL_PREY.has(lineOf(z, c.templateId));
@@ -236,33 +248,33 @@ export function fitsCrawl(z: ZoneDO, c: Creature): boolean { return small(z, c);
 
 /** A creature stepping into a silked way. True when it is caught and dies in it. */
 export function silkCatches(z: ZoneDO, c: Creature, to: string, now: number): boolean {
-  const w = read(z);
+  const w = view(z);
   if (!w?.silk.length) return false;
   const s = w.silk.find((x) => same(x, c.roomId, to));
   if (!s || SPIDERS.has(c.templateId)) return false;
   z.events.get("cave-work")!.phase = "idle";
-  w.silk = w.silk.filter((x) => !same(x, c.roomId, to));
+  const torn = { ...w, silk: w.silk.filter((x) => !same(x, c.roomId, to)) };
   const name = z.world?.mobTemplates.get(c.templateId)?.name ?? "something";
   if (small(z, c) && c.hp > 0) {
-    save(z, w);
+    save(z, torn);
     z.roomFeed(c.roomId, `${cap(name)} goes into the silk across the way ${dirOf(z, c.roomId, to)} and is caught in it, and struggles, and then does not.`, undefined, false);
     const tmpl = z.world!.mobTemplates.get(c.templateId)!;
     preyFalls(z, c, tmpl, "cave-spider");
     void now;
     return true;
   }
-  save(z, w); // big enough to tear through
+  save(z, torn); // big enough to tear through
   z.roomFeed(c.roomId, `${cap(name)} tears through the silk across the way ${dirOf(z, c.roomId, to)} without slowing.`, undefined, false);
   return false;
 }
 
 /** A wanderer walking into a silked way. True when the silk holds them this step. */
 export function silkStops(z: ZoneDO, session: Session, to: string, lit: boolean): boolean {
-  const w = read(z);
+  const w = view(z);
   if (!w?.silk.length || !w.silk.some((x) => same(x, session.roomId, to))) return false;
   z.events.get("cave-work")!.phase = "idle";
-  w.silk = w.silk.filter((x) => !same(x, session.roomId, to));
-  save(z, w);
+  const torn = { ...w, silk: w.silk.filter((x) => !same(x, session.roomId, to)) };
+  save(z, torn);
   z.refreshRoomCtx(session.roomId); z.refreshRoomCtx(to);
   if (lit) {
     z.send(session, "You put your light to the silk across the way and it shrivels back from the flame in a breath of stink, and you go through.");
@@ -275,7 +287,7 @@ export function silkStops(z: ZoneDO, session: Session, to: string, lit: boolean)
 
 /** The lines a look at this room adds: silk across a way, a crawl's mouth. */
 export function lookLines(z: ZoneDO, roomId: string): string[] {
-  const w = read(z);
+  const w = view(z);
   if (!w) return [];
   const out: string[] = [];
   for (const s of w.silk) {
