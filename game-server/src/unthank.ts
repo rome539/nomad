@@ -239,6 +239,7 @@ const MOON_NIGHT = "The door through to the back has its bar down. There is no l
 interface Voice { odd: boolean; last: number; day: number; row: number; when: number; sky: number }
 interface Town {
   at: Map<string, string | null>; // person or dog -> room; null is gone in
+  walkedAt: Map<string, number>; // a friend cannot carry someone a second step on the same beat
   step: Map<string, number>;      // when each next takes a step
   shutUntil: number;
   conversations: Map<string, Map<string, Voice>>;
@@ -262,7 +263,7 @@ interface Act { frame: string; at: number; until: number }
 const towns = new WeakMap<ZoneDO, Town>();
 function town(z: ZoneDO): Town {
   let t = towns.get(z);
-  if (!t) { t = { at: new Map(), step: new Map(), shutUntil: 0, conversations: new Map(), away: new Map(), sweepAt: 0, talkAt: new Map(), barked: new Map(), nextAt: 0, acts: new Map(), alert: null, arched: -ARCH_AGAIN_MS, catsUp: false, stops: new Map(), had: new Map(), metAt: 0 }; towns.set(z, t); }
+  if (!t) { t = { at: new Map(), walkedAt: new Map(), step: new Map(), shutUntil: 0, conversations: new Map(), away: new Map(), sweepAt: 0, talkAt: new Map(), barked: new Map(), nextAt: 0, acts: new Map(), alert: null, arched: -ARCH_AGAIN_MS, catsUp: false, stops: new Map(), had: new Map(), metAt: 0 }; towns.set(z, t); }
   return t;
 }
 // Roster order is fixed for the lifetime of this instance. No session,
@@ -528,6 +529,7 @@ function walk(z: ZoneDO, id: string, name: string, want: string | null, door: st
   if (at === null) {
     if (DOG_IDS.has(id) && door === cutter.room(z)) return;
     t.at.set(id, door);
+    if (man) t.walkedAt.set(id, now);
     if (INDOORS.has(door)) go(door, `A door opens at the back, and ${name} comes through.`, "A door opens at the back, and somebody comes through.", "feed sfx-latch");
     else go(door, `A bar is lifted, and ${name} comes out.`, "A bar is lifted, and somebody comes out.", "feed sfx-latch");
     return z.refreshRoomCtx(door);
@@ -543,8 +545,8 @@ function walk(z: ZoneDO, id: string, name: string, want: string | null, door: st
   if (!e) { t.at.set(id, want); return; }
   if (DOG_IDS.has(id) && e.to_room === cutter.room(z)) return; // not past her
   // ...and with them anybody they like who is going the same way: up from the table together, and off home
-  const along = man ? everyone().find((p) => p.id !== id && t.at.get(p.id) === at && life.friends(id, p.id) && now >= (t.stops.get(p.id)?.until ?? 0) && sameWay(z, p, at, e.to_room, now)) : undefined;
-  for (const one of along ? [id, along.id] : [id]) { t.at.set(one, e.to_room); t.step.set(one, t.step.get(id)!); }
+  const along = man ? everyone().find((p) => p.id !== id && t.at.get(p.id) === at && t.walkedAt.get(p.id) !== now && life.friends(id, p.id) && now >= (t.stops.get(p.id)?.until ?? 0) && sameWay(z, p, at, e.to_room, now)) : undefined;
+  for (const one of along ? [id, along.id] : [id]) { t.at.set(one, e.to_room); t.step.set(one, t.step.get(id)!); if (man) t.walkedAt.set(one, now); }
   if (along) {
     go(at, `${Name} and ${along.name} go ${e.dir} together.`, `Two people go ${e.dir}, talking low.`, "feed sfx-paces");
     go(e.to_room, `${Name} and ${along.name} come along, talking.`, "Two people come along, talking low.");

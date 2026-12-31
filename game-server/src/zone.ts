@@ -46,7 +46,7 @@ import * as chase from "./chase";
 //   out : { v:0, t:"status", ... }            client UI helper, not protocol
 //   out : { v:0, t:"ctx", suggest }           client UI helper, not protocol
 import type { Env } from "./env";
-import { perishes } from "./containers";
+import { closedCargo, perishes } from "./containers";
 import { loadHeld, kindRows, many, escrowRows, looseCount, isStuff } from "./stacks";
 import {
   loadWorld,
@@ -714,6 +714,7 @@ export class ZoneDO implements DurableObject {
   public fenceMats = new Map<string, { n: number; at: number }>(); // the keeper's materials (gate.matLeft)
   // THE WORK ON THE BOARD (jobs.ts): what is posted, and who is doing what
   public jobBoards = new Map<string, jobs.Board>(); // country -> the board its gates share (jobs.boardKeyAt, 2026-12-07)
+  public legacyCargoChecked = false;
   public jobsTaken = new Map<string, jobs.TakenJob>(); // keyed by the keeper's note (its journalId): the note is the job
   // The hatch's shelf-rotation clock (gate.tickFence). Lived at module scope
   // until 2026-08-20, which reset it on every isolate/eviction - the shelf
@@ -1275,7 +1276,10 @@ export class ZoneDO implements DurableObject {
       this.glut = shopKeyed(saved.glut);
       this.nextGlutAt = saved.nextGlutAt ?? 0;
       this.jobBoards = new Map(Object.entries(saved.jobBoards ?? {}).filter(([, b]) => b.v === jobs.BOARD_V));
+      this.legacyCargoChecked = !!saved.legacyCargoChecked;
       this.jobsTaken = new Map(Object.entries(saved.jobsTaken ?? {}));
+      settle.recordJobs(this);
+      jobs.payUp(this);
       this.nextFenceChurnAt = oldShelf ? 1 : saved.nextFenceChurnAt ?? 0; // the old one shelf was dropped: every region's turns at the first tick, not 20-45 min later
       this.keeperBowl = saved.keeperBowl ?? [];
       this.bloodOn = new Map(Object.entries(saved.bloodOn ?? {}));
@@ -1301,6 +1305,14 @@ export class ZoneDO implements DurableObject {
       this.placedSpawns = new Set(saved.placedSpawns ?? world.groundSpawns.map((g) => `${g.item_id}@${g.room_id}`));
       this.seededDens = new Set(saved.seededDens ?? world.mobSpawns.map((sp) => sp.id));
       this.groundCond = new Map(Object.entries(saved.groundCond ?? {}));
+      // Older saves had one well per room. Assign it to just one lamp.
+      for (const [key, fuel] of this.groundCond) if (key.startsWith(light.fuelKey(""))) {
+        const room = key.slice(light.fuelKey("").length), pile = this.ground.get(room);
+        if (pile?.includes("hooded-lantern")) continue;
+        const lamp = pile?.find(isLantern);
+        this.groundCond.delete(key);
+        if (lamp && !this.groundCond.has(light.fuelKey(room, lamp))) this.groundCond.set(light.fuelKey(room, lamp), fuel);
+      }
       this.groundTorch = new Map(Object.entries(saved.groundTorch ?? {}));
       this.campfires = new Map(Object.entries(saved.campfires ?? {}));
       this.groundLore = new Map(Object.entries(saved.groundLore ?? {}));
@@ -1528,6 +1540,7 @@ export class ZoneDO implements DurableObject {
     await recoverGate(this);
     // A death or a theft a restart cut off is finished before any pack is read.
     await settle.finishOwed(this, true);
+    if (saved && zone === "door") await jobs.legacyCargo(this);
     return world;
   }
 
@@ -1782,6 +1795,7 @@ export class ZoneDO implements DurableObject {
       glut: saveRecord(this.glut),
       nextGlutAt: this.nextGlutAt,
       jobBoards: saveRecord(this.jobBoards),
+      legacyCargoChecked: this.legacyCargoChecked || undefined,
       jobsTaken: saveRecord(this.jobsTaken),
       nextFenceChurnAt: this.nextFenceChurnAt,
       keeperBowl: this.keeperBowl,
@@ -1847,6 +1861,7 @@ export class ZoneDO implements DurableObject {
     // ...and the floor shards by the same rooms (2026-11-27), so a creature and
     // the ground it stands on are filed under the same key.
     simstore.saveSim(this.state.storage, state, this.sim, this.saveShardOf, groupRevision(this.groups));
+    settle.recordJobs(this);
     this.memory.saves++;
     // A failed transaction must leave the clock and any pending dirty flag intact.
     this.savedAt = state.savedAt;
@@ -1885,6 +1900,7 @@ export class ZoneDO implements DurableObject {
     this.glut.clear();
     this.nextGlutAt = 0;
     this.jobBoards.clear();
+    this.legacyCargoChecked = false;
     this.jobsTaken.clear();
     this.nextFenceChurnAt = 0;
     this.keeperBowl = [];
@@ -8110,6 +8126,7 @@ export class ZoneDO implements DurableObject {
   public defer(p: Promise<unknown>): void { this.state.waitUntil(p); }
   // A pack read from D1 leaves out any row a thief holds that D1 has not let go of.
   private unstolen(items: CarriedItem[]): CarriedItem[] {
+    if (this.giftsOwed.length) items = items.filter(c => !closedCargo(this, c));
     if (!this.theftsOwed.length) return items;
     const held = settle.stolenRows(this);
     return items.filter((c) => !held.has(c.rowId));
@@ -8501,8 +8518,8 @@ export class ZoneDO implements DurableObject {
       floorstamp.lay(this, c.itemId, fell, {
         c: this.isGear(c.itemId) ? c.condition : undefined, l: c.loreId, r: c.rolledTraits,
         h: c.itemId === DEEP_HEART ? c.acquiredAt : undefined,
+        f: isLantern(c.itemId) ? c.fuel ?? 0 : undefined,
       });
-      if (isLantern(c.itemId)) this.groundCond.set(light.fuelKey(fell), c.fuel ?? 0); // ...and a lantern its fat
       // The scar: an engraved piece writes its owner's death into the ledger,
       // and the mark rides the stones for whoever takes it up next. Your gear
       // loses you — and carries you.

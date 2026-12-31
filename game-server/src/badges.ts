@@ -60,7 +60,7 @@ export const OLD_BLOOD = {
   image: `${SITE}/badge/old-blood.png`,
   thumb: `${SITE}/badge/old-blood-256.png`,
 };
-const AWARD_CHUNK = 100; // wanderers named in one kind 8
+const AWARD_CHUNK = 90; // wanderers named in one kind 8 (D1 takes a hundred values to a query, and two go to the badge)
 
 // Every wanderer who doesn't hold it yet. Safe to run again: it only names
 // the ones not yet given it. Puts the definition out each run (new words reach
@@ -109,21 +109,25 @@ function defOf(d: string) {
 /** Send one wanderer's owed badges. Returns how many are still owed after. */
 async function giveOwed(env: Env, pubkey: string): Promise<number> {
   await env.DB.prepare("INSERT OR IGNORE INTO badge_awards (pubkey, badge, at) VALUES (?, ?, ?)").bind(pubkey, OLD_BLOOD.d, Date.now()).run();
-  const owed = ((await env.DB.prepare("SELECT badge FROM badge_awards WHERE pubkey = ? AND event_id IS NULL").bind(pubkey).all<{ badge: string }>()).results ?? []).map((r) => r.badge);
+  const owed = ((await env.DB.prepare("SELECT badge, at FROM badge_awards WHERE pubkey = ? AND event_id IS NULL").bind(pubkey).all<{ badge: string; at: number }>()).results ?? []);
   let left = 0;
-  for (const d of owed) if (!(await sendAward(env, d, [pubkey]))) left++;
+  for (const row of owed) if (!(await sendAward(env, row.badge, [pubkey], row.at))) left++;
   return left;
 }
 
 /** The definition if this isolate has not put it out, then the award, stamped
  *  sent only if a relay took it. True when it was. */
-async function sendAward(env: Env, d: string, keys: string[]): Promise<boolean> {
+async function sendAward(env: Env, d: string, keys: string[], at?: number): Promise<boolean> {
   const def = defOf(d);
   if (!def) return true; // a badge the game no longer gives: nothing to send
   if (!defined.has(d) && (await relay.publish(env, signBadgeDefinition(env, def)))) defined.add(d);
-  const ev = signBadgeAward(env, d, keys);
+  return publishAward(env, d, keys, at);
+}
+
+async function publishAward(env: Env, d: string, keys: string[], at?: number): Promise<boolean> {
+  const ev = signBadgeAward(env, d, keys, at ? Math.floor(at / 1000) : undefined);
   if (!(await relay.publish(env, ev))) return false;
-  await env.DB.prepare(`UPDATE badge_awards SET event_id = ? WHERE badge = ? AND pubkey IN (${keys.map(() => "?").join(",")})`).bind(ev.id, d, ...keys).run();
+  await env.DB.prepare(`UPDATE badge_awards SET event_id = ? WHERE badge = ? AND event_id IS NULL AND pubkey IN (${keys.map(() => "?").join(",")})`).bind(ev.id, d, ...keys).run();
   return true;
 }
 
@@ -151,12 +155,17 @@ export function fightersOf(killer: Session, hurtBy: readonly string[] | undefine
 
 // A boss fell for good. Never throws; the
 // relay work runs after the reply (waitUntil).
+function retryOnArrival(keys: string[], templateId: string): void {
+  for (const key of keys) welcomed.delete(key);
+  console.log("badge award pending", templateId);
+}
+
 export function bossFell(z: ZoneDO, killer: Session, creature: { templateId: string; hurtBy?: string[] }, defer: (p: Promise<unknown>) => void): void {
   const templateId = creature.templateId;
   if (!BOSS_BADGES[templateId] || !isGameKeyConfigured(z.env)) return;
   const keys = fightersOf(killer, creature.hurtBy);
   if (!keys.length) return;
-  defer(award(z, templateId, keys).catch((e) => console.log("badge award failed", templateId, String(e))));
+  defer(award(z, templateId, keys).catch(() => retryOnArrival(keys, templateId)));
 }
 
 // A death's settlement has already written the award rows (settle.ts): send the
@@ -165,10 +174,26 @@ export function sendBossBadge(z: ZoneDO, templateId: string, keys: string[], def
   if (!keys.length || !isGameKeyConfigured(z.env)) return;
   const d = badgeD(templateId);
   defer((async () => {
-    const owed = ((await z.env.DB.prepare(`SELECT pubkey FROM badge_awards WHERE badge = ? AND event_id IS NULL AND pubkey IN (${keys.map(() => "?").join(",")})`)
-      .bind(d, ...keys).all<{ pubkey: string }>()).results ?? []).map((r) => r.pubkey);
-    if (owed.length && !(await sendAward(z.env, d, owed))) for (const k of owed) welcomed.delete(k);
-  })().catch((e) => console.log("badge award failed", templateId, String(e))));
+    const owed = ((await z.env.DB.prepare(`SELECT pubkey, at FROM badge_awards WHERE badge = ? AND event_id IS NULL AND pubkey IN (${keys.map(() => "?").join(",")})`)
+      .bind(d, ...keys).all<{ pubkey: string; at: number }>()).results ?? []);
+    // Same recipient, tags and creation time as welcome(), even across
+    // restarts. A lost acknowledgement therefore retries the same event ID.
+    const def = defOf(d);
+    if (!def || !owed.length) return;
+    if (!defined.has(d) && (await relay.publish(z.env, signBadgeDefinition(z.env, def)))) defined.add(d);
+    // One definition attempt for the group. Limit parallel relay work and
+    // keep one recipient's failure independent of everyone else's.
+    let next = 0;
+    async function deliver(): Promise<void> {
+      while (next < owed.length) {
+        const row = owed[next++]!;
+        if (!/^[0-9a-f]{64}$/.test(row.pubkey)) continue;
+        try { if (!(await publishAward(z.env, d, [row.pubkey], row.at))) welcomed.delete(row.pubkey); }
+        catch { retryOnArrival([row.pubkey], templateId); }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(3, owed.length) }, deliver));
+  })().catch(() => retryOnArrival(keys, templateId)));
 }
 
 async function award(z: ZoneDO, templateId: string, keys: string[]): Promise<void> {

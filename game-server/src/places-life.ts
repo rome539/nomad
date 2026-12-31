@@ -76,7 +76,7 @@ export const PLACES_SETTLES: [string, string[]][] = [
 /** The way the Chalk Man goes from his hill to the downs, along the army's track. */
 export const CHALK_WAY = ["the-cut-figure", "the-figures-foot", "the-wind-corner", "the-loose-flints", "the-north-path", "the-downs-fork",
   "the-wheelless-cart", "the-armys-turn", "the-armys-corner", "the-tent-rings", "the-flint-track", "the-mule-graves", "the-supply-halt",
-  "the-trampled-down", "the-cook-pits", "the-armys-wait", "the-ladder-wall", "the-dropped-shot", "the-deep-ruts"];
+  "the-trampled-down", "the-cook-pits", "the-armys-wait", "the-track-side", "the-dropped-shot", "the-deep-ruts"];
 export const PLACES_MOUTHS = ["the-dark-hollies", "the-cut-bough", "the-blind-combe", "the-raw-earth"];
 
 // ---- the beaters' two lines ----------------------------------------------------------------

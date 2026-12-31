@@ -4,7 +4,7 @@
 # Exits are written by a generator from the map, so every door agrees with its square.
 
 !region goodleave
-!floor 4
+!floor 3
 
 ## the-top-landing | The Top Landing
 The stair from the lofts ends here at a landing with a carpet on it. There is a brass tray for cards on a stand, and a mat, and past the mat the walls are papered. Nothing below had paper on the walls. The bottom of the door frame has been cut away in a curve, to let wide skirts by.

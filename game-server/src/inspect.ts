@@ -63,7 +63,7 @@ function barred(z: ZoneDO, s: Session, place: Place): string | null {
 const floorSig = (z: ZoneDO, itemId: string, roomId: string): string => {
   const at = `${itemId}@${roomId}`;
   return JSON.stringify([z.groundCond.get(at) ?? null, z.groundLore.get(at) ?? null, z.groundRolled.get(at) ?? null, z.groundHeart.get(at) ?? null,
-    isLantern(itemId) ? z.groundCond.get(light.fuelKey(roomId)) ?? 0 : null]);
+    isLantern(itemId) ? z.groundCond.get(light.fuelKey(roomId, itemId)) ?? 0 : null]);
 };
 
 /** All of these places, the lockbox and the vault in one trip and by the stack. */
@@ -227,7 +227,7 @@ export async function read(z: ZoneDO, s: Session, c: Candidate, inWindow = false
     const at = `${c.itemId}@${s.roomId}`, loreId = z.groundLore.get(at);
     return t.description + z.itemStat(t) + z.rolledTell(c.itemId, parseTraits(z.groundRolled.get(at)))
       + wearClause(z, z.isGear(c.itemId) ? z.groundCond.get(at) ?? finds.ownCondition(z, at, z.groundRolled.get(at)) ?? 100 : undefined)
-      + (isLantern(c.itemId) ? " " + light.wellWords(z.groundCond.get(light.fuelKey(s.roomId)) ?? 0, c.itemId) : "")
+      + (isLantern(c.itemId) ? " " + light.wellWords(z.groundCond.get(light.fuelKey(s.roomId, c.itemId)) ?? 0, c.itemId) : "")
       + lies + (loreId ? await lore.gearLedger(z, loreId) : "")
       + (c.itemId === DEEP_HEART ? " " + heartProse(z.groundHeart.get(at)) : "");
   }

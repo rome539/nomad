@@ -173,55 +173,65 @@ The stump of a yew sits at the roadside, wider than a cart, cut down so long ago
 
 ## the-ramp-turn | The Ramp Turn
 A made way goes off south here, broad and well founded, toward the hill with the walls on it. It was the better road of the two. Its paving is whole and grass grows in every joint, which is what paving looks like when nobody has used it.
+!at -12 -11
 > west the-yew-stump
 > east the-townward-stones
 > south the-ramp-road
 
 ## the-townward-stones | The Townward Stones
 White-limed stones stand in pairs along the road, a pair to every thirty paces, to bring a late cart in after dark. The lime has gone from all but the undersides. On the hill to the south the walls stand up, tier over tier, with no smoke over them.
+!at -11 -11
 > west the-ramp-turn
 > east the-walkers-fork
 
 ## the-walkers-fork | The Walkers' Fork
 A footpath leaves the road for the high downs to the north, thin as a string on the turf. People went that way on foot to be out of the wall's sight, or to look at it. It is worn deeper than a path with nothing on it ought to be.
+!at -10 -11
 > west the-townward-stones
 > east the-road-under-the-wall
 > north the-north-slope
 
 ## the-road-under-the-wall | The Road Under the Wall
 The town wall of Godleave comes right down to the road. It is chalk block and flint to three times a man's height, and above that it goes on in brick, and above that in timber, each stage leaning out a little over the last. No window in it is lower than the timber.
+!at -9 -11
 > west the-walkers-fork
 > east the-shadowed-mile
 
 ## the-shadowed-mile | The Shadowed Mile
 The road goes along close under the hill, with the wall leaning over it and shutting out half the sky. The verge here is thick with fallen things: roof slates, a shutter, a length of gutter, half a chimney pot. They have come down one at a time and been left where they lay.
+!at -8 -11
 > west the-road-under-the-wall
 > east the-hoist-stones
 
 ## the-hoist-stones | The Hoist Stones
 A platform of big squared stones stands beside the road, the height of a cart bed, its edge rounded by goods being slid across it. Look straight up and there is a beam sticking out of the town, very high, with a wheel in the end of it.
+!at -7 -11
 > west the-shadowed-mile
 > east the-hanging-chain
 
 ## the-hanging-chain | The Hanging Chain
 A chain hangs down the outside of the town from a beam near the top, every link as long as a hand, and its last few feet lie coiled on the road. It took up corn and timber. The links are rusted brown but the wear on them is bright, as if a hand had been on them lately.
+!at -6 -11
 > west the-hoist-stones
 > east the-downs-fork
 > up the-hoist-door
 
 ## the-downs-fork | The Downs Fork
 The path from the high downs drops back to the road here by a flight of steps cut in the turf and faced with flint. The road goes on east with its back to the town on the hill, and seems the better for it.
+!at -5 -11
 > west the-hanging-chain
 > east the-wheelless-cart
 > north the-north-path
 
 ## the-wheelless-cart | The Wheelless Cart
 A long cart lies on its axles in the verge with all four wheels gone. It was taken apart with care: the pins were drawn, not broken, and laid in a row on the tailboard. Bindweed has the shafts.
+!at -4 -11
 > west the-downs-fork
 > east the-armys-turn
 
 ## the-armys-turn | The Army's Turn
 Another road comes in from the south, ploughed and rutted and three times as wide as this one, made by a great many wheels in a single season. It tears straight across the turf and through the kerb. There was no toll paid here.
+!at -3 -11
 > west the-wheelless-cart
 > east the-flint-heap
 > south the-armys-corner

@@ -4,7 +4,7 @@
 # generator from the map, so every door agrees with its square.
 
 !region goodleave
-!floor 2
+!floor 1
 
 
 ## the-north-stalls | The North Stalls
@@ -135,3 +135,15 @@ A small square room beside the bell. A back stair came up into it through the fl
 Robes hang on pegs along the wall, each with a paper pinned to the shoulder with a name on it. The register is on the table. It stops at the bottom of a page, and the next page has been ruled up ready and left.
 !at -9 -9
 > south the-nave
+
+## the-broken-stair | The Broken Stair
+The stair inside the wall comes out here at the top of it, in a bare stone room. Half the steps have dropped away, and what is left of them is the half against the wall. There was a loop to look down on the ramp by, and it has been packed with straw. A low door goes through to the east, over the top of the great gate.
+!at -12 -8
+> east the-gate-loft
+> down the-gate-ramp
+
+## the-gate-loft | The Gate Loft
+The room over the great gate, long and low, with slots in the floor for dropping things on people. A plank has been laid across every slot and nailed. A second stair, a sound one, goes down from here to the street, and comes out just behind the doors.
+!at -11 -8
+> west the-broken-stair
+> down the-town-gate

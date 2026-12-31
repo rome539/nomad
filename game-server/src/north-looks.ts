@@ -21,8 +21,16 @@ export const NORTH_LOOKS: Record<string, Record<string, string>> = {
       "They are oak below and then elm and then bits of chair. Each has been driven until it split and another put in beside it. A line has been drawn in chalk across the joint in the crown, to see if it moves. The two halves of the line are a thumb apart.",
   },
   "the-inner-gate": {
-    "joists|joist|houses|ceiling|stair":
+    "joists|joist|houses|ceiling|street":
       "They are held up on corbels cut out of the old gate towers, and one rests on a stone king's head and has cracked it. Between them are the undersides of floorboards. A knot has fallen out of one, and the hole has been stopped from above with a cork.",
+  },
+  "the-broken-stair": {
+    "steps|step|stair|loop|straw":
+      "They did not fall. They have been knocked out one at a time from above, with a hammer, starting at the bottom, and whoever it was got as far as this and stopped. The hammer is on the top one. It has been laid down straight, along the edge.",
+  },
+  "the-gate-loft": {
+    "slots|slot|plank|planks|floor":
+      "Each is as wide as a head, and black round the edge. There are nine of them. The planks were cut to fit and planed, and put down with more nails than a plank wants. In the last there is a knothole, and the floor in front of it is worn, as if by knees.",
   },
   "the-high-street": {
     "chains|chain|lamp chains|beams|lamp":
@@ -1118,6 +1126,22 @@ export const NORTH_LOOKS: Record<string, Record<string, string>> = {
   "the-dry-ditch": {
     "sweepings|pots|pot|heap|fan":
       "Oyster shell, ash, a cracked bowl with a blue bird on it, a great deal of string. It goes in layers like any town's. The topmost layer is all one thing, and that is ends of candle, hundreds, burned as far down as they would go.",
+  },
+  "the-flint-patches": {
+    "patches|patch|flint|flints|chalk":
+      "The flints are set in rows with their flat faces out, as close as teeth. In the lowest patch every row was begun by one hand and finished by another, in more of a hurry. The mortar has the mark of a finger in it, drawn along the joint as far as the end and then lifted off.",
+  },
+  "the-green-stains": {
+    "stains|stain|holes|hole|moss":
+      "They are kitchen drains, by the grease in them. In the mouth of one is a wad of rag, pushed down from the inside with a stick, and the stick has been left in. Each of the others has a wad too. They were stopped with some care, as one stops a bottle.",
+  },
+  "the-shut-windows": {
+    "windows|window|shutters|bits|dent":
+      "Plate, mostly, and a clay pipe, and the head of a doll with the eyes rubbed out. The dents are from slops. Nothing has fallen in them for so long that the grass has come back over the rims. One window has a thread shut in it, white, and it hangs a yard down the wall.",
+  },
+  "the-turn-of-the-wall": {
+    "steps|step|stones|stone|grass":
+      "The biggest has a ring let into it at the height of a horse's head, and the stone is polished under the ring. Lower down somebody has cut a row of strokes and crossed them off in fives. There are more of them than anybody would need for counting horses.",
   },
   "the-south-slope": {
     "top|terraces|terrace|table|windows":

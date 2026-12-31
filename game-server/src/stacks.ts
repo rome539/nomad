@@ -8,7 +8,7 @@
 import type { Session } from "./zone-types";
 import type { ZoneDO } from "./zone";
 import { BOX_COLS, boxItem, removeItemRows, type BoxRow, type CarriedItem } from "./world";
-import { perishes, rottedAway } from "./containers";
+import { closedCargo, perishes, rottedAway } from "./containers";
 import { DEEP_HEART, ROCK_ID } from "./zone-data";
 
 /** How many pieces a row of a keeping stands for. */
@@ -35,6 +35,7 @@ const LOOSE = "signed_serial IS NULL AND journal_id = '' AND invite_code = '' AN
 async function sound(z: ZoneDO, container: string, held: CarriedItem[]): Promise<CarriedItem[]> {
   const out: CarriedItem[] = [], gone: string[] = [];
   for (const c of held) {
+    if (closedCargo(z, c)) continue;
     if (rottedAway(z, c.itemId, c.acquiredAt, container)) gone.push(c.rowId);
     else out.push(c);
   }

@@ -10424,7 +10424,7 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["lamplighters-house", /^the-(lamplighters-house)$/],
   ["shared-house", /^the-(shared-house)$/],
   ["goodleave-front-gate", /^the-(gate-ramp)$/],
-  ["goodleave-wall", /^the-(road-under-the-wall|shadowed-mile|hoist-stones|hanging-chain|wall-foot|fallen-coping|dry-ditch|south-slope|ladder-wall)$/],
+  ["goodleave-wall", /^the-(road-under-the-wall|shadowed-mile|hoist-stones|hanging-chain|wall-foot|fallen-coping|dry-ditch|south-slope|ladder-wall|flint-patches|green-stains|shut-windows|turn-of-the-wall)$/],
   ["fallen-bridge", /^the-(west-abutment|fallen-bridge|east-abutment)$/],
   ["road-oaks", /^the-(elder-road|buried-kerb|root-lifted-stones|last-of-the-trees|sheltered-hollow)$/],
   ["road-hedges", /^the-(levels-lane)$/],
@@ -10465,7 +10465,7 @@ export const NORTH_RULES: [string, RegExp][] = [
   ["shiel-common", /^the-(rowan-shelf)$/],
 ];
 export const GOODLEAVE_RULES: [string, RegExp][] = [
-  ["goodleave-gate", /^the-(town-gate|gate-passage|porters-arch|crouching-arch|inner-gate|winch-room)$/],
+  ["goodleave-gate", /^the-(town-gate|gate-passage|porters-arch|crouching-arch|inner-gate|winch-room|broken-stair|gate-loft)$/],
   ["goodleave-street", /^the-(high-street|tanners-turn|shuttered-row|market-foot|market-stair|lamp-brackets|chained-shop|squeezed-shops|ladder-turn|blind-end|coopers-door|crooked-stair|coopers-row|lanes-meeting|wall-lane|pinch-lane|leaning-fronts|corded-doors|dripping-arch|short-steps|north-passage|wall-corner|back-stair|top-street|brass-knockers|streets-end)$/],
   ["goodleave-house", /^the-(ladder-window|poors-row|wash-house|tanners-hole|hide-room|bakers-oven|flour-room|wall-houses|long-room|sleepers-row|weavers-room|broken-loom|bricked-window|corner-tower|guard-room|arrow-slits|belfry-hatch|top-landing|tiled-passage|coat-pegs|stopped-clock|window-seat|glass-cupboards|covered-chairs|card-room|portraits|sewing-chair|small-beds|nursery|panelled-hall|boot-room|bell-wires|servants-stair|serving-door|long-table|swept-hearth|painted-room|back-kitchen|cold-larder|best-bedroom|linen-presses|washstand|clerks-room|ledger-shelves|seal-press|burnt-papers|robing-room|tall-hats|show-of-hands|waiting-bench|last-stair|side-door|gaolers-stair|barred-door)$/],
   ["goodleave-market", /^the-(north-stalls|stairhead|charter-stone|corn-side|market-cross|weighing-beam|loft-stair|butter-side|empty-stalls|arcade|notice-wall|coopers-stair)$/],
@@ -11736,17 +11736,15 @@ export const DICE_BOWL_CAP = 12;    // his winnings; past this the cheapest one 
 // ---- JOBS ON THE BOARD (2026-12-06, jobs.ts) ----
 export type JobKind = "fetch" | "hunt" | "carry" | "witness" | "gather" | "cull" | "several";
 export const JOB_KINDS: JobKind[] = ["fetch", "hunt", "carry", "witness", "gather", "cull", "several"];
-/** WHAT A JOB PAYS, and where it comes from. share: what is inside the find, his
- *  cut taken; food: out of the stores of the keeper who settles it (for a carry,
- *  the keeper it was carried TO); kit: road supplies from the keeper a parcel
- *  went to, light and linen and food, so a wanderer can earn the next trip
- *  without a fight (dot's review, rome 2026-12-06); word: word for word, where a roaming strongbox
+/** WHAT A JOB PAYS, and where it comes from. goods: what the posting
+ *  itself names (JOB_KEEPER_PAY, or JobWants.asks); share: the same, as what is inside the
+ *  find, his cut taken; kit: the same and torches, from the keeper a parcel went to; word: word for word, where a roaming strongbox
  *  sits right now, spoken and not carried, so nothing piles up (rome, 2026-12-06:
  *  a map a job pays is a hundred maps in time); map: a surveyor's copy with that
- *  country on it, kept only for notes written before the word; shelf: goods off
- *  his own shelf, named on the board (JOB_SHELF_PAY). Each NPC says what each
+ *  country on it, kept only for notes written before the word; food and
+ *  shelf: his dinners, and goods off his own shelf, on notes from before 2026-12-31. Each NPC says what each
  *  kind of work pays. */
-export type JobPay = "share" | "food" | "map" | "word" | "kit" | "shelf" | "goods"; // goods: what the posting itself names (JobWants.asks)
+export type JobPay = "share" | "food" | "map" | "word" | "kit" | "shelf" | "goods";
 /** WHO WANTS WHAT. Every NPC that posts work has one of these; a new country's
  *  NPCs come with their own (rome, 2026-12-06). kinds: how often each kind of work
  *  is posted (0 or absent: never); regions: the countries it sends you to; pays:
@@ -11762,7 +11760,7 @@ const TOWN_GOODS: Record<JobKind, JobPay> = { fetch: "goods", hunt: "goods", car
 export const JOB_WANTS: JobWants[] = [
   { id: "keeper", name: "the keeper", regions: ["road", "out", "wood", "crossing", "mountain", "cave", "north"],
     kinds: { fetch: 3, hunt: 2, carry: 2, witness: 2, gather: 2, cull: 2, several: 2 },
-    pays: { fetch: "share", hunt: "food", carry: "kit", witness: "word", gather: "food", cull: "food", several: "food" }, board: 4 },
+    pays: { fetch: "share", hunt: "goods", carry: "kit", witness: "word", gather: "goods", cull: "goods", several: "goods" }, board: 4 },
   // UNTHANK (2026-12-22): each posts their own, in their own place (trades.ts). The
   // skinner's trade and the wright's bridge are not jobs, and are not here.
   { id: "the-reeve", name: "the reeve", regions: ["north"], town: { he: "she", him: "her", his: "her" }, bands: [[2, 3], [1, 3]], floor: 3,
@@ -11888,8 +11886,7 @@ export const JOB_REGION_WORD: Record<string, string> = { road: "the road", out: 
  *  hunted like anything else: its own two regions, for the great beasts only. */
 export const JOB_FORT_REGIONS = new Set(["upper", "deep"]);
 export const JOB_REGION_DANGER: Record<string, number> = { road: 0, out: 0, wood: 1, crossing: 1, mountain: 1, cave: 2, north: 1 };
-/** Food out of the keeper's stores, by difficulty 1-5: [item, how many]. Keeping
- *  food only past one meal, as the old bounties paid, so the pay does not rot. */
+/** What he adds in food, by difficulty: for a farther gate, a second place seen, or the second of two great beasts. */
 export const JOB_FOOD_PAY: [string, number][] = [["hardtack", 2], ["dried-meat", 2], ["smoked-haunch", 3], ["smoked-haunch", 5], ["smoked-haunch", 8]];
 /** HOW HARD A JOB IS (rome, 2026-12-06): the dots are danger, not distance. A job
  *  that is only a walk (fetch, carry, witness, gather) tops out at JOB_WALK_TOP;
@@ -11916,18 +11913,18 @@ export const JOB_ANY_MIN = 5;
 export const JOB_ANY_MAX = 12;
 /** A BOARD HAS SOMETHING FOR EVERYONE: one hard, one easy, the rest between. */
 export const JOB_BANDS: [number, number][] = [[4, 5], [1, 1], [2, 3], [2, 3]];
-/** OFF HIS OWN SHELF (rome, 2026-12-08), by difficulty 1-5: one posting in four that
- *  would pay food pays one of these, when he has it. Never gear, and never a map. */
-export const JOB_SHELF_ODDS = 0.25;
-export const JOB_SHELF_PAY: [string, number][][][] = [
-  [[["bloodroot-poultice", 1]], [["iron", 1]]],
-  [[["hooded-lantern", 1]], [["iron", 2]]],
-  [[["wardens-key", 1]], [["strongbox-key", 1]]],
-  [[["reliquary-key", 1]]],
-  [[["reliquary-key", 1], ["smoked-haunch", 4]]],
+/** WHAT THE KEEPER PAYS (2026-12-31), by difficulty 1-5, one or another of these: he paid in dinners, and Unthank had
+ *  gone over to things worth having. A key for the hard ones, always for a boss. Never gear, and never a map. */
+export const JOB_KEEPER_PAY: [string, number][][][] = [
+  [[["iron", 1], ["linen-dressing", 2], ["dried-meat", 2]], [["wolf-pelt", 1], ["linen-dressing", 2], ["dried-meat", 2]]],
+  [[["iron", 2], ["bloodroot-poultice", 1], ["dried-meat", 2]], [["boar-tusk", 2], ["bloodroot-poultice", 1], ["dried-meat", 2]]],
+  [[["wardens-key", 1], ["bloodroot-poultice", 1], ["smoked-haunch", 2]], [["strongbox-key", 1], ["bloodroot-poultice", 1], ["smoked-haunch", 2]], [["iron", 3], ["bloodroot-poultice", 1], ["smoked-haunch", 2]]],
+  [[["reliquary-key", 1], ["bloodroot-poultice", 2], ["smoked-haunch", 3]], [["strongbox-key", 1], ["iron", 2], ["bloodroot-poultice", 2], ["smoked-haunch", 3]]],
+  [[["reliquary-key", 1], ["iron", 4], ["bloodroot-poultice", 3], ["smoked-haunch", 4]]],
 ];
-/** WHAT A CARRY PAYS, by difficulty 1-3 (a walk goes no higher): the keeper it
- *  went to kits you out for the road. [item, how many], all of it paid. */
+/** ...and the torches that go with it for a parcel, by difficulty 1-3: it is the road he is paying for. */
+export const JOB_CARRY_TORCHES = [2, 3, 4];
+/** What the carter pays for a look at the road, by difficulty 1-3. [item, how many], all of it paid. */
 export const JOB_KIT_PAY: [string, number][][] = [
   [["torch", 2], ["linen-dressing", 2], ["hardtack", 2]],
   [["torch", 3], ["linen-dressing", 2], ["bloodroot-poultice", 1], ["dried-meat", 2]],
@@ -11939,16 +11936,6 @@ export const REEVE_KIT_PAY: [string, number][][][] = [
   [[["iron", 1], ["linen-dressing", 2], ["dried-meat", 2]], [["wolf-pelt", 1], ["linen-dressing", 2], ["dried-meat", 2]]],
   [[["iron", 2], ["bloodroot-poultice", 1], ["dried-meat", 2]], [["boar-tusk", 2], ["bloodroot-poultice", 1], ["smoked-haunch", 2]]],
   [[["iron", 3], ["bloodroot-poultice", 1], ["smoked-haunch", 2]], [["wardens-key", 1], ["bloodroot-poultice", 1], ["smoked-haunch", 2]]],
-];
-/** WHAT IS IN THE BUNDLE, by difficulty 1-5: one of these is your share once the
- *  keeper has cut it open. Never gear: the world has gear enough (rome, 2026-12-06).
- *  Never the crude map either: it went in 395, and only copies already held remain. */
-export const JOB_FIND_SHARE: [string, number][][] = [
-  [["hardtack", 2], ["gull-egg", 2], ["torch", 1]],
-  [["dried-meat", 2], ["salt-fish", 2], ["torch", 1]],
-  [["smoked-haunch", 3], ["salt-fish", 3]],
-  [["smoked-haunch", 5]],
-  [["smoked-haunch", 8]],
 ];
 /** Why a find lies where it does, by country (the keeper's words). */
 export const JOB_FIND_WHY: Record<string, string[]> = {

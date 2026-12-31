@@ -44,52 +44,60 @@ Wheels have cut down through the turf and a yard into the chalk below it. Someon
 ## the-dropped-shot | The Dropped Shot
 Stone balls for a siege engine, dressed round, each the weight of a grown sheep. A cart shed them and went on without them. They rolled to the lowest place and have stayed there together, half sunk, like eggs.
 > south the-deep-ruts
-> north the-ladder-wall
+> north the-track-side
 
 ## the-ladder-wall | The Ladder Wall
-Here the track passes right beneath the wall of the town. A siege ladder stands against it, spiked at the foot, thick as a mast, and reaches an upper window with its shutters broken in. The army tried this place in passing, or thought about it. They did not take the ladder with them.
-> south the-dropped-shot
-> north the-armys-wait
+Here the way passes right beneath the wall of the town. A siege ladder stands against it, spiked at the foot, thick as a mast, and reaches an upper window with its shutters broken in. The army tried this place in passing, or thought about it. They did not take the ladder with them.
+!at -7 -2
+> west the-buried-flagstones
+> east the-thyme-bank
 > up the-ladder-window
 
 ## the-armys-wait | The Army's Wait
 The track broadens to a trampled field where the wagons were drawn up to wait. They made themselves at home: a gaming board scratched on a flat stone, a boot sole, a row of initials cut in the turf that can still be read by feel.
-> south the-ladder-wall
+!at -3 -3
+> south the-track-side
 > north the-cook-pits
 
 ## the-cook-pits | The Cook Pits
 Trenches dug in a row for cooking, the chalk in them baked pink. The bones are mostly horse. There is a place set a little apart with a stone seat and better bones, for somebody who did not eat with the rest.
+!at -3 -4
 > south the-armys-wait
 > north the-trampled-down
 
 ## the-trampled-down | The Trampled Down
 Turf that took a thousand boots and grew back wrong, coarse and tussocky, a rough dark road in the middle of all that smooth green. The larks do not nest on it. The hares cross it quickly.
+!at -3 -5
 > south the-cook-pits
 > north the-supply-halt
 
 ## the-supply-halt | The Supply Halt
-A stopping place on the army's road where a way comes in from the west along the hill. Barrel hoops lie in a heap. There are three long hollows where tents were trenched against the wet, and the corners are as square as the day they were dug.
+A stopping place on the army's road. Barrel hoops lie in a heap. There are three long hollows where tents were trenched against the wet, and the corners are as square as the day they were dug.
+!at -3 -6
 > south the-trampled-down
 > north the-mule-graves
-> west the-track-side
 
 ## the-mule-graves | The Mule Graves
 A line of mounds too short for a horse and too wide for a man. Each has a bit or a buckle laid on it. A carter did this, plainly, and plainly nobody had told him to.
+!at -3 -7
 > south the-supply-halt
 > north the-flint-track
 
 ## the-flint-track | The Flint Track
 The chalk is poor here and the wheels brought the flints up. They lie in the track in thousands, broken sharp, and some are smeared brown. A split hoof-iron is hung on a bush, as though somebody might be back for it.
+!at -3 -8
 > south the-mule-graves
 > north the-tent-rings
 
 ## the-tent-rings | The Tent Rings
 Round marks in the turf, dozens, in streets, each with its little drain. In one a spearhead has been pushed point down as a peg, and there is a scrap of guy rope on it yet. The town on the hill could see all this, and must have counted the rings.
+!at -3 -9
 > south the-flint-track
 > north the-armys-corner
 
 ## the-armys-corner | The Army's Corner
 The track swings round to meet the road, cutting off the corner by going through a wall. The stones were thrown aside without much interest. Someone from hereabouts has begun to build it up again from the far end, and has done nine feet.
+!at -3 -10
 > south the-tent-rings
 > north the-armys-turn
 
@@ -145,69 +153,107 @@ The path comes off the heath down a sandy bank, back toward the road to the sout
 
 ## the-ramp-road | The Ramp Road
 The way to the town on the hill, broad enough for two carts and paved in dressed chalk with flint kerbs. Moss has run along the joints and joined them. Of all the roads in this country it is the only one that has no ruts.
+!at -12 -10
 > north the-ramp-turn
 > south the-worn-ramp
 
 ## the-worn-ramp | The Worn Ramp
 The road starts to climb on a stone ramp. This part they used: the paving is dished down the middle by feet and grooved on either hand by brakes. The wear is all from before. The grass standing in the grooves is as high as a knee.
+!at -12 -9
 > north the-ramp-road
 > south the-gate-ramp
 
 ## the-gate-ramp | The Gate Ramp
 The ramp comes up to the town gate of Godleave and stops. The great doors are shut, and rope has been passed through both ring handles and round and round and tied, on the outside, and tarred. Beside them a little postern has rotted off its hinges, and a broken stair goes up inside the wall.
+!at -12 -8
 > north the-worn-ramp
 > south the-dry-ditch
-> up the-inner-gate
+> up the-broken-stair
 
 ## the-dry-ditch | The Dry Ditch
 The town ditch, deep and steep and always dry, for no water will stay in chalk. Broken pots and sweepings lie down the town side in a long pale fan. The top of the heap is all of one season, and then there is no more.
+!at -12 -7
 > north the-gate-ramp
+> south the-flint-patches
+
+## the-flint-patches | The Flint Patches
+Rough grass under the west wall of the town, with the chalk showing through it in scuffs. The wall is patched with black flint wherever the big stones gave, and no two of the patches are by the same hand. The neatest is the newest, and it is the lowest down.
+!at -12 -6
+> north the-dry-ditch
+> south the-green-stains
+
+## the-green-stains | The Green Stains
+Long green stains run down the wall here from holes no bigger than a fist, and the grass stands thickest where they stop. Whatever came out of them came for a good many years. The holes are dry now, and moss has begun to close them.
+!at -12 -5
+> north the-flint-patches
+> south the-shut-windows
+
+## the-shut-windows | The Shut Windows
+The timber storey leans out over the way, with a row of small windows in it, all shut, a long way out of reach. Under each there is a dent in the turf. A good deal has been thrown out of them at one time and another, and the bits have been trodden in.
+!at -12 -4
+> north the-green-stains
+> south the-turn-of-the-wall
+
+## the-turn-of-the-wall | The Turn of the Wall
+The west wall comes to its end and begins to go round. The ground falls away from the foot of it, and people going down slantwise have trodden the grass into short steps. The stones at the turn are the biggest of any, and lean in on one another like old men.
+!at -12 -3
+> north the-shut-windows
 > south the-south-slope
 
 ## the-south-slope | The South Slope
 The hill's south side, very steep, terraced once for beans or vines. From here the walls go straight up and the town goes up behind them, roof on roof, to a flat top like a table with a rail round it. Not one window is open.
-> north the-dry-ditch
+!at -12 -2
+> north the-turn-of-the-wall
 > east the-wall-foot
 
 ## the-wall-foot | The Wall Foot
 The bottom of the wall. The oldest stones are huge and have sunk; the ones above are smaller and squarer, and then come brick and beam. A row of little drains empties here down long green stains. None has run lately.
+!at -11 -2
 > west the-south-slope
 > east the-fallen-coping
 
 ## the-fallen-coping | The Fallen Coping
 The top course of the wall has come away along this length and lies on the turf in order, like a dropped necklace. The turf has started up between the blocks. Something has made a bed under the longest.
+!at -10 -2
 > west the-wall-foot
 > east the-hare-down
 
 ## the-hare-down | The Hare Down
 Close-bitten turf, rising and falling like slow water. It is all runs and forms and droppings, and there are places where the grass is worn in a ring from being danced on. The town looks down over the edge of the hill.
+!at -9 -2
 > west the-fallen-coping
 > east the-buried-flagstones
 
 ## the-buried-flagstones | The Buried Flagstones
 A corner of paving shows where the turf has slipped, squared and fitted, with a drain down its middle. It goes on under the grass, by the feel of it, in both directions. There was a house out here once, outside the walls, and a tidy one.
+!at -8 -2
 > west the-hare-down
-> east the-thyme-bank
+> east the-ladder-wall
 
 ## the-thyme-bank | The Thyme Bank
 An old bank gone over entirely to thyme, a thick low mat of it that lets out its smell at every step. Ant heaps stand all through it like cushions. More than one of them has been sat on.
-> west the-buried-flagstones
+!at -6 -2
+> west the-ladder-wall
 > east the-hind-lawn
 
 ## the-hind-lawn | The Hind Lawn
 A long green lap of the downs with a fold of ground on every side, so that nothing in it can be seen from the road. The grass is cropped to velvet. There are slots pressed all over it, neat and deep, and the round flat places where a herd has lain down together.
+!at -5 -2
 > west the-thyme-bank
 > east the-dew-pan
 
 ## the-dew-pan | The Dew Pan
 A round pond on bare chalk, clay-bottomed, no wider than a room, that fills itself from nothing and is always full. A dipper on a chain is fixed to a stone at the edge. The chain is new.
+!at -4 -2
 > west the-hind-lawn
 > east the-track-side
 
 ## the-track-side | The Track Side
 The downs end at a torn edge, where the army's road was cut through them without any kind of asking. The turf hangs over it in a fringe. On the far side it goes on just the same, as if nothing had happened between.
+!at -3 -2
 > west the-dew-pan
-> east the-supply-halt
+> north the-armys-wait
+> south the-dropped-shot
 
 ## the-north-slope | The North Slope
 The path goes up north from the road over turf as springy as a bed. Looking back there is the road, and the wall, and the town climbing behind it in tiers. It is easier to walk facing the other way.

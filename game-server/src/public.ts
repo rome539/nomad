@@ -10407,8 +10407,8 @@ function mapFindList() {
 function mapGoTo(k) {
   var p = mapGraph && mapGraph.placed[k];
   if (!p) return;
-  mapSetFloor(mapGraph.nodes[k].fz);
   mapCam.cx = p.x; mapCam.cy = p.y; mapCam.scale = Math.max(0.9, mapCam.scale);
+  mapSetFloor(mapGraph.nodes[k].fz);
   mapMark = { k: k, until: Date.now() + 6000 };
   drawMap();
   setTimeout(drawMap, 6100);
@@ -15930,6 +15930,7 @@ function pumpSceneImages() {
 }
 // Into text: nothing on its way is wanted any more.
 function dropSceneImages() {
+  if (typeof fxPrepare === "function" && fxPrepare.index) fxPrepare.index.stop();
   if (!readySceneImage.pending) return;
   var all = Array.from(readySceneImage.pending.values());
   // the ones still in line first, or each that stops lets another start
@@ -17302,32 +17303,21 @@ function fxPrepare(scene, tint, done, lamps) {
   var name = parts[1] === "room-bg" && parts[2] ? parts[2].slice(0, parts[2].lastIndexOf(".")) : "";
   if (!name || stillness || viewMode !== "image" || (tint && !FX_UNDER_TINT[tint] && !FX_FLOOD_NEXT)) { done(null); return; }
   if (!fxIndex) {
-    // THE INDEX IS ASKED FOR ONCE AND WAITED FOR BY EACH PAINT ON ITS OWN CLOCK
-    // (2026-12-05 audit): a slow index used to lose to a five-second timer that
-    // put an empty index in for the whole visit, and the real one was thrown
-    // away when it came. Now a paint that cannot wait paints without effects,
-    // and the index still lands for the next; a failed fetch is tried again
-    // later, each wait longer, never taken as an empty index.
-    var now = Date.now();
-    if (!fxPrepare.index && now >= (fxPrepare.retryAt || 0)) {
-      fxIndexAsked = true;
-      fxPrepare.index = fetch("/room-fx/fx.json?v=" + FX_V + "-9")
-        .then(function (r) { if (!r.ok) throw new Error("fx " + r.status); return r.json(); })
-        .then(function (j) { fxIndex = j || {}; fxPrepare.backoff = 0; return true; })
-        .catch(function () {
-          fxPrepare.backoff = Math.min(120000, (fxPrepare.backoff || 5000) * 2);
-          fxPrepare.retryAt = Date.now() + fxPrepare.backoff;
-          fxPrepare.index = null;
-          return false;
-        });
-    }
-    if (!fxPrepare.index) { done(null); return; } // failed lately: paint plain, ask again after the wait
-    var waited = false, wait = setTimeout(function () { waited = true; done(null); }, 5000);
-    fxPrepare.index.then(function (ok) {
-      if (waited) return; // this paint went on without effects; the index is there for the next
+    var request = fxPrepare.index;
+    if (!request && Date.now() >= (fxPrepare.retryAt || 0)) request = askFxIndex();
+    if (!request) { done(null); return; }
+    // Each paint has a short deadline. Subscribe to the request's removable
+    // list, never directly to a fetch promise which may outlive the scene.
+    var waiters = request.waiters;
+    for (var old of Array.from(waiters)) if (old.turn && old.turn !== done.turn) old.finish(false);
+    if (waiters.size >= 12) waiters.values().next().value.finish(false);
+    var sub = { turn: done.turn, finish: function (ok) {
+      if (!waiters.delete(sub)) return;
       clearTimeout(wait);
       if (ok && fxIndex) fxPrepare(scene, tint, done, lamps); else done(null);
-    });
+    } };
+    var wait = setTimeout(function () { sub.finish(false); }, 5000);
+    waiters.add(sub);
     return;
   }
   var entry = fxIndex[name], depthName = name;
@@ -17436,6 +17426,49 @@ function fxFloodFit() {
   // 2026-11-10), so the land painted along it is not drowned with the road.
   fxGl.uniform1f(fxU.floodPull, fxTex.pull); fxGl.uniform1f(fxU.floodClamp, fxTex.clamp);
   fxTex.fit = null; // the pictures are let go
+}
+// This closure holds no scene references once the subscribers leave.
+function validFxIndex(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return false;
+  var names = Object.keys(data);
+  return names.length > 0 && names.every(function (name) {
+    var entry = data[name];
+    if (!/^[a-z0-9-]+$/.test(name) || !entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+    var fields = Object.keys(entry);
+    return fields.length > 0 && fields.every(function (field) {
+      if (field !== "t") return (field === "snow" || field === "hand" || field === "w") && entry[field] === 1;
+      return Array.isArray(entry.t) && entry.t.length > 0 && entry.t.every(function (point) {
+        return Array.isArray(point) && point.length === 3 && point.every(Number.isFinite)
+          && point[0] >= 0 && point[0] <= 1 && point[1] >= 0 && point[1] <= 1 && point[2] > 0;
+      });
+    });
+  });
+}
+function askFxIndex() {
+  var controller = typeof AbortController === "function" ? new AbortController() : null;
+  var req = fxPrepare.index = { waiters: new Set(), stop: function () { finish(null, true); } };
+  fxIndexAsked = true;
+  function finish(data, cancelled) {
+    if (fxPrepare.index !== req) return;
+    fxPrepare.index = null;
+    clearTimeout(timer);
+    var ok = validFxIndex(data);
+    if (ok) {
+      fxIndex = data; fxPrepare.backoff = fxPrepare.retryAt = 0;
+    } else {
+      if (controller) controller.abort();
+      if (!cancelled) {
+        fxPrepare.backoff = Math.min(120000, (fxPrepare.backoff || 5000) * 2);
+        fxPrepare.retryAt = Date.now() + fxPrepare.backoff;
+      }
+    }
+    Array.from(req.waiters).forEach(function (sub) { sub.finish(ok); });
+  }
+  var timer = setTimeout(function () { finish(null); }, 15000);
+  fetch("/room-fx/fx.json?v=" + FX_V + "-9", controller ? { signal: controller.signal } : {})
+    .then(function (r) { if (!r.ok) throw new Error("fx " + r.status); return r.json(); })
+    .then(function (j) { finish(j); }, function () { finish(null); });
+  return req;
 }
 // Commit only prepared assets, synchronously with their room image. No network
 // callback is allowed to replace the visible effects after this point.

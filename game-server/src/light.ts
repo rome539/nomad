@@ -24,9 +24,7 @@ import {
 // alight - dropped, traded, stashed - takes only what was really still in it,
 // and fat is never counted twice.
 // A lantern on the floor keeps its fat beside its wear, under this key.
-export function fuelKey(roomId: string): string {
-  return `${LANTERN_ITEM}#fuel@${roomId}`;
-}
+export { fuelKey } from "./floorstamp";
 // The lantern that is burning in your hand right now, if one is.
 export function litLantern(session: Session): CarriedItem | undefined {
   if (session.litSource !== "lantern" || !session.litUntil) return undefined;

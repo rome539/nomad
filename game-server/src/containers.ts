@@ -1,7 +1,12 @@
 import type { ZoneDO } from "./zone";
 import { readContainer, removeItemRows, type CarriedItem } from "./world";
-import { COLD_CONTAINER, DEEP_HEART, FOOD_KEEPS } from "./zone-data";
+import { COLD_CONTAINER, DEEP_HEART, FOOD_KEEPS, JOB_CARRIED } from "./zone-data";
 import { foodGone } from "./zone-util";
+
+// D1 may still contain paper for a closure committed in the world.
+export function closedCargo(z: ZoneDO, c: CarriedItem): boolean {
+  return JOB_CARRIED.has(c.itemId) && !!c.journalId && (z.giftsOwed?.some(g => g.closure?.note === c.journalId) || !!z.theftsOwed?.some(t => t.row === c.rowId));
+}
 
 export function perishes(z: ZoneDO, itemId: string): boolean {
   return itemId !== DEEP_HEART && !FOOD_KEEPS.has(itemId) && !!z.world?.itemTemplates.get(itemId)?.edible;
@@ -22,6 +27,7 @@ export async function loadContainer(z: ZoneDO, pubkey: string, container: string
   const gone: string[] = [];
   for (let i = 0; i < held.length; i++) {
     const c = held[i];
+    if (closedCargo(z, c)) continue;
     if (rottedAway(z, c.itemId, c.acquiredAt, container)) {
       gone.push(c.rowId);
       continue;

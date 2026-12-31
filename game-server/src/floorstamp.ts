@@ -7,13 +7,19 @@
 // z.groundStack and come up in turn as the ones above are taken.
 import type { ZoneDO } from "./zone";
 
-export type Stamp = { c?: number; l?: string; r?: string; h?: number };
+import { isLantern, LANTERN_ITEM } from "./zone-data";
+
+export const fuelKey = (room: string, item: string = LANTERN_ITEM): string => `${item}#fuel@${room}`;
+
+export type Stamp = { pay?: 1; f?: number; c?: number; l?: string; r?: string; h?: number };
 
 const keyOf = (itemId: string, roomId: string): string => `${itemId}@${roomId}`;
 
 function top(z: ZoneDO, k: string): Stamp | null {
   const s: Stamp = {};
   const c = z.groundCond.get(k), l = z.groundLore.get(k), r = z.groundRolled.get(k), h = z.groundHeart.get(k);
+  // A job spill needs a durable pickup receipt, even under another copy.
+  if (z.groundCond.get("pay#" + k) === 1) s.pay = 1;
   if (c !== undefined) s.c = c;
   if (l !== undefined) s.l = l;
   if (r !== undefined) s.r = r;
@@ -22,6 +28,7 @@ function top(z: ZoneDO, k: string): Stamp | null {
 }
 
 function setTop(z: ZoneDO, k: string, s: Stamp): void {
+  if (s.pay) z.groundCond.set("pay#" + k, 1); else z.groundCond.delete("pay#" + k);
   if (s.c !== undefined) z.groundCond.set(k, s.c); else z.groundCond.delete(k);
   if (s.l !== undefined) z.groundLore.set(k, s.l); else z.groundLore.delete(k);
   if (s.r) z.groundRolled.set(k, s.r); else z.groundRolled.delete(k);
@@ -37,14 +44,23 @@ function trim(z: ZoneDO, itemId: string, roomId: string, st: Stamp[]): void {
 // A copy lands: it goes on top, and whatever was on top keeps its own stamp underneath.
 export function lay(z: ZoneDO, itemId: string, roomId: string, s: Stamp): void {
   const k = keyOf(itemId, roomId);
-  const cur = top(z, k);
-  if (cur) {
+  let cur = top(z, k);
+  if (isLantern(itemId)) {
+    const key = fuelKey(roomId, itemId), f = z.groundCond.get(key);
+    if (f !== undefined) (cur ??= {}).f = f;
+  }
+  // An unstamped copy between stamped copies still occupies a position.
+  if (cur || z.groundStack.get(k)?.length) {
     const st = z.groundStack.get(k) ?? [];
-    st.push(cur);
+    st.push(cur ?? {});
     trim(z, itemId, roomId, st);
     if (st.length) z.groundStack.set(k, st); else z.groundStack.delete(k);
   }
   setTop(z, k, s);
+  if (isLantern(itemId)) {
+    const key = fuelKey(roomId, itemId);
+    if (s.f !== undefined) z.groundCond.set(key, s.f); else z.groundCond.delete(key);
+  }
 }
 
 // A copy leaves: it takes the top stamp (or null, a piece the world laid), and the next comes up.
@@ -53,10 +69,18 @@ export function lay(z: ZoneDO, itemId: string, roomId: string, s: Stamp): void {
 // stamp behind for the next hand to inherit.
 export function lift(z: ZoneDO, itemId: string, roomId: string): Stamp | null {
   const k = keyOf(itemId, roomId);
-  const cur = top(z, k);
+  let cur = top(z, k);
+  if (isLantern(itemId)) {
+    const key = fuelKey(roomId, itemId), f = z.groundCond.get(key);
+    if (f !== undefined) (cur ??= {}).f = f;
+  }
   const st = z.groundStack.get(k);
   const next = st?.pop();
   setTop(z, k, next ?? {});
+  if (isLantern(itemId)) {
+    const key = fuelKey(roomId, itemId);
+    if (next?.f !== undefined) z.groundCond.set(key, next.f); else z.groundCond.delete(key);
+  }
   const lying = (z.ground.get(roomId) ?? []).filter((id) => id === itemId).length;
   if (!lying) { clear(z, itemId, roomId); return cur; }
   if (st) {
@@ -86,6 +110,7 @@ export function clear(z: ZoneDO, itemId: string, roomId: string): void {
   const k = keyOf(itemId, roomId);
   setTop(z, k, {});
   z.groundStack.delete(k);
+  if (isLantern(itemId)) z.groundCond.delete(fuelKey(roomId, itemId));
   // The scavenger grace belongs to the pile, so keep it until the last copy leaves.
   z.groundFreshAt?.delete(k);
 }

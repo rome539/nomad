@@ -7,9 +7,7 @@
 // A stiffened body (body.ts) lies in the boat under the boat's own name, and so is always where
 // the boat is.
 import type { ZoneDO } from "./zone";
-import { isLantern } from "./zone-data";
 import * as floorstamp from "./floorstamp";
-import * as light from "./light";
 import { LAKE_WATER } from "./north-places";
 
 /** What the lake grows, "item@room" -> how many: worked out once for a world, since the water is looked over every beat. */
@@ -62,10 +60,6 @@ export function shift(z: ZoneDO, from: string, to: string): boolean {
       if (r.roomId !== from || r.itemId !== id || (kinds.get(k) ?? 0) >= n) continue;
       kinds.set(k, (kinds.get(k) ?? 0) + 1);
       r.roomId = to;
-    }
-    if (isLantern(id)) {
-      const fat = z.groundCond.get(light.fuelKey(from));
-      if (fat !== undefined) { z.groundCond.set(light.fuelKey(to), fat); z.groundCond.delete(light.fuelKey(from)); }
     }
   }
   if (!z.ground.get(from)?.length) z.ground.delete(from);

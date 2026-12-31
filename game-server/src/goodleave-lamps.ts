@@ -91,7 +91,11 @@ export const closed = held;
 export const anyClosed = (z: ZoneDO): boolean => Object.keys(state(z).lit).length > 0;
 export const count = (z: ZoneDO): number => Object.keys(state(z).lit).length;
 /** Held long enough that people have come up from Unthank to it. */
-export const settled = (z: ZoneDO): number => Object.values(state(z).lit).filter((l) => ran(z) - l.since >= SETTLED_MS).length;
+// The town collects before the lamp sweep on the same beat.
+export function settled(z: ZoneDO): number {
+  const now = ran(z);
+  return Object.values(state(z).lit).filter(l => now < l.until && now - l.since >= SETTLED_MS).length;
+}
 /** By lamplight. */
 export const lit = held;
 /** What is lit and whether the great gate is open, as one number: when it moves, the pictures are sent again (ground-now.ts). */
@@ -499,7 +503,7 @@ export function look(z: ZoneDO, room: string, arg: string): string | null {
   return null;
 }
 const GATE_TEXT: Record<string, string> = { // open
-  [GATE_IN]: "The inside of the great gate. Both leaves stand back against the walls, and there is a drift of cut cord on either side of the way. West there is a slope, and a road at the bottom of it. East the passage goes in under the town, and the sheets on the handcarts lift a little and settle.",
+  [GATE_IN]: "The inside of the great gate. Both leaves stand back against the walls, and there is a drift of cut cord on either side of the way. West there is a slope, and a road at the bottom of it. A stair comes down beside them from the room over the gate. South the passage goes in under the town, and the sheets on the handcarts lift a little and settle.",
   [GATE_OUT]: "The ramp comes up to the town gate of Godleave and goes in. The great doors stand open, with cut rope lying to each side of them, and east of them there is a street with a roof on it. Beside them a little postern has rotted off its hinges, and a broken stair goes up inside the wall.",
 };
 /** The room's own words, where they are not so any more. */

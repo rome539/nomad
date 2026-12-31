@@ -111,6 +111,7 @@ const ROAD_COUNTRY: Record<string, string[]> = {
   ],
   wall: [
     "the-gate-ramp", "the-dry-ditch", "the-wall-foot", "the-ladder-wall",
+    "the-flint-patches", "the-green-stains", "the-shut-windows", "the-turn-of-the-wall", // the west side of the town (2026-12-31)
   ],
   road: [
     "the-elder-road", "the-buried-kerb", "the-root-lifted-stones", "the-last-of-the-trees", "the-sandy-spring",
@@ -146,6 +147,7 @@ export const NORTH_GROUND: Record<string, string[]> = Object.fromEntries(
 export const GOODLEAVE_GROUND: Record<string, string[]> = {
   gate: [
     "the-town-gate", "the-gate-passage", "the-porters-arch", "the-crouching-arch", "the-inner-gate",
+    "the-broken-stair", "the-gate-loft",
     "the-winch-room",
   ],
   street: [
@@ -314,6 +316,7 @@ export const GOODLEAVE_DECK: string[] = [
 
 export const GOODLEAVE_INSIDE: string[] = [
     "the-town-gate", "the-gate-passage", "the-porters-arch", "the-crouching-arch", "the-inner-gate",
+    "the-broken-stair", "the-gate-loft",
     "the-high-street", "the-tanners-turn", "the-shuttered-row", "the-market-foot", "the-market-stair",
     "the-lamp-brackets", "the-chained-shop", "the-squeezed-shops", "the-ladder-turn", "the-blind-end",
     "the-coopers-door", "the-crooked-stair", "the-coopers-row", "the-lanes-meeting", "the-wall-lane",
@@ -346,6 +349,7 @@ export const GOODLEAVE_INSIDE: string[] = [
 // With a whole town on top: no wind and no rain get down to it.
 export const GOODLEAVE_BURIED: string[] = [
     "the-town-gate", "the-gate-passage", "the-porters-arch", "the-crouching-arch", "the-inner-gate",
+    "the-broken-stair", "the-gate-loft",
     "the-high-street", "the-tanners-turn", "the-shuttered-row", "the-market-foot", "the-market-stair",
     "the-lamp-brackets", "the-chained-shop", "the-squeezed-shops", "the-ladder-turn", "the-blind-end",
     "the-coopers-door", "the-crooked-stair", "the-coopers-row", "the-lanes-meeting", "the-wall-lane",

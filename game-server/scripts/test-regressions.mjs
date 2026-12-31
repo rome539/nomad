@@ -3072,7 +3072,7 @@ try {
         const L = b.split('\n'); if (L[1] !== '!existing') rooms.set(L[0].split(' ')[0], f.startsWith('goodleave') ? 'goodleave' : 'north');
       }
     }
-    assert.equal(rooms.size, 1294);
+    assert.equal(rooms.size, 1300);
     const of = (g) => [...rooms].filter(([, r]) => r === g).map(([id]) => id);
     const M = northMod;
     for (const [g, table] of [['north', M.NORTH_GROUND], ['goodleave', M.GOODLEAVE_GROUND]]) {
@@ -3094,7 +3094,7 @@ try {
     for (const r of M.NORTH_WATER) assert.ok(NORTH_T_WATER.has(r), r);
     for (const r of M.NORTH_FORAGE) { assert.ok(NORTH_T_FORAGE.has(r), r); assert.equal(rooms.get(r), 'north', r); }
     // the deck is under the sky and the rest of Godleave is not
-    assert.equal(M.GOODLEAVE_DECK.length + M.GOODLEAVE_INSIDE.length, 160);
+    assert.equal(M.GOODLEAVE_DECK.length + M.GOODLEAVE_INSIDE.length, 162);
     for (const r of M.GOODLEAVE_DECK) { assert.ok(NORTH_T_OUT.has(r), r); assert.equal(northPlace({ id: r, region: 'goodleave' }).open, true, r); }
     for (const r of M.GOODLEAVE_INSIDE) { assert.ok(NORTH_T_IN.has(r) && !NORTH_T_OUT.has(r), r); assert.equal(northPlace({ id: r, region: 'goodleave' }).open, false, r); }
     // rain on the deck, rain on the loft roof, and none under a whole town
@@ -8579,7 +8579,7 @@ try {
     assert.match(jobs, /z\.dropInstance\(job\.room!, JOB_FIND, noteId\)/);
     assert.match(jobs, /t\.settling = owe\(z, s, t, [^;]+\);\n(?:(?!await )[\s\S])*?    if \(t\.settling\.pay[^\n]+\n    z\.markSimDirty\(\);\n    await z\.persist\(true\);/, 'what is owed is fixed and saved before anything is taken');
     assert.match(jobs, /for \(const \[id, t\] of z\.jobsTaken\) if \(t\.settling\?\.to === s\.pubkey && \(noteId === undefined \|\| id === noteId\)\) return payOut\(z, s, id, t\);/, 'and finished on the next try');
-    assert.match(jobs, /const ids = Array\.from\(\{ length: n \}, \(_, i\) => `\$\{id\}:\$\{first \+ i\}`\);/, 'each unit of pay its own named row');
+    assert.match(jobs, /row: `\$\{id\}:\$\{k\}`/, 'each unit of pay its own named row');
     assert.match(jobs, /await z\.env\.DB\.batch\(rooms\.slice\(i, i \+ 100\)/, 'the map inked in batches');
     assert.match(jobs, /verb: j\.kind === "fetch" \? "For the farther walk he adds"/, 'the farther gate pays on top');
     assert.doesNotMatch(jobs, /j\.diff \+ \(bonus \? 1 : 0\)/, 'not a tier bump that the top tier swallows');
@@ -8593,8 +8593,8 @@ try {
     assert.doesNotMatch(jobs, /distTier\(near\.d\) \+ tough/, 'a hunt is not graded by the walk to it');
     assert.match(jobs, /if \(t\.is_boss\) return 5;/, 'a boss is five (2026-12-08)');
     assert.match(data, /export const JOB_FIGHT_BARS = \[200, 400, 1300\];/, 'and a dire wolf (617) is a three');
-    const shelf = data.slice(data.indexOf('export const JOB_SHELF_PAY'), data.indexOf('];', data.indexOf('export const JOB_SHELF_PAY')));
-    assert.deepEqual([...new Set([...shelf.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]))].sort(), ['bloodroot-poultice', 'hooded-lantern', 'iron', 'reliquary-key', 'smoked-haunch', 'strongbox-key', 'wardens-key'], 'off his shelf: provisions, iron, a lantern and keys, never gear or a map');
+    const pay = data.slice(data.indexOf('export const JOB_KEEPER_PAY'), data.indexOf('\n];', data.indexOf('export const JOB_KEEPER_PAY')));
+    assert.deepEqual([...new Set([...pay.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]))].sort(), ['bloodroot-poultice', 'boar-tusk', 'dried-meat', 'iron', 'linen-dressing', 'reliquary-key', 'smoked-haunch', 'strongbox-key', 'wardens-key', 'wolf-pelt'], 'what he pays: keys, iron, trophies and provisions, never gear or a map');
   });
   check('the drake comes back on what it eats: about 10 hours in a usual world, 5 full, 20 bare, not a fixed 20 (2026-12-06)', () => {
     const ai = readFileSync(new URL('../src/ai.ts', import.meta.url), 'utf8');
@@ -8609,13 +8609,7 @@ try {
     const data = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
     assert.match(data, /carry: "kit"/);
     assert.match(data, /\[\["torch", 2\], \["linen-dressing", 2\], \["hardtack", 2\]\]/);
-    assert.match(data, /\[\["torch", 4\], \["linen-dressing", 3\], \["bloodroot-poultice", 1\], \["smoked-haunch", 3\]\]/);
-  });
-  check('a fetch bundle never pays the crude map retired in 395; a torch in its place (2026-12-06 review)', () => {
-    const data = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8');
-    const share = data.slice(data.indexOf('export const JOB_FIND_SHARE'), data.indexOf('];', data.indexOf('export const JOB_FIND_SHARE')));
-    assert.doesNotMatch(share, /crude-map/);
-    assert.match(share, /\["torch", 1\]/);
+    assert.match(data, /JOB_CARRY_TORCHES = \[2, 3, 4\]/, 'and torches with every parcel (2026-12-31)');
   });
   check('a witness job pays word of where a strongbox sits, spoken, not a map that piles up; the hatch and the job share one telling (2026-12-06)', () => {
     const jobs = readFileSync(new URL('../src/jobs.ts', import.meta.url), 'utf8');
@@ -8637,7 +8631,7 @@ try {
         Date: { now: () => now },
         setTimeout: (fn, ms) => { const t = { at: now + ms, fn, off: false }; timers.push(t); return t; },
         clearTimeout: (t) => { if (t) t.off = true; },
-        fetch: () => { W.fetches++; return new Promise((ok, no) => { W.index = { ok, no }; }); },
+        fetch: (_, opts) => { W.signal = opts.signal; W.fetches++; return new Promise((ok, no) => { W.index = { ok, no }; }); },
         readySceneImage: {}, // the loader's own list, empty: the downloads here are fxLoad's
         fxLoad: (url) => { const key = url.split('?')[0]; W.loads.push(key); const f = W.files[key];
           return f === 'slow' ? new Promise(() => {}) : f ? Promise.resolve({ src: key }) : Promise.reject(new Error('404 ' + key)); },
@@ -8692,13 +8686,60 @@ try {
       assert.equal(api.fxPrepare.pending.size, 0);
     }
 
+    {
+      const { W, api, tick } = world();
+      let plain = 0;
+      for (let turn = 1; turn <= 100; turn++) {
+        const done = Object.assign(x => { if (!x) plain++; }, { turn });
+        api.fxPrepare(night, '', done);
+        assert.equal(api.fxPrepare.index.waiters.size, 1);
+      }
+      const stale = W.index, signal = W.signal;
+      assert.equal(W.fetches, 1);
+      await tick(5001);
+      assert.equal(plain, 100);
+      assert.equal(api.fxPrepare.index.waiters.size, 0);
+      await tick(10000);
+      assert.ok(signal.aborted);
+      assert.equal(api.fxPrepare.index, null);
+      await tick(10001);
+      api.fxPrepare(night, '', () => {});
+      W.index.ok({ ok: true, json: () => ({}) });
+      await tick(0);
+      assert.equal(api.getIndex(), null);
+      await tick(20001);
+      api.fxPrepare(night, '', () => {});
+      const req = api.fxPrepare.index;
+      req.stop();
+      assert.equal(req.waiters.size, 0);
+      assert.ok(W.signal.aborted);
+      api.fxPrepare(night, '', () => {});
+      W.index.ok({ ok: true, json: () => FX });
+      await tick(0);
+      stale.ok({ ok: true, json: () => ({ stale: {} }) });
+      await tick(0);
+      assert.equal(api.getIndex(), FX);
+    }
+    for (const bad of [{ error: 'offline' }, { a: {} }, { a: { t: 1 } }, { a: { w: 1 }, b: { t: [[1,2,3]] } }]) {
+      const {W,api,tick,prep}=world();
+      const failed=prep(night);
+      W.index.ok({ok:true,json:()=>bad});
+      assert.equal(await failed,null);
+      assert.equal(api.getIndex(),null);
+      await tick(11000);
+      const real=JSON.parse(readFileSync(new URL('../public/room-fx/fx.json',import.meta.url),'utf8'));
+      api.fxPrepare(night,'',()=>{});
+      W.index.ok({ok:true,json:()=>real});
+      await tick(0);
+      assert.equal(api.getIndex(),real);
+    }
     // 3. the index: slow, failed, shared
     {
       const { W, api, tick, prep } = world(); W.files = { '/room-bg/cave-camp-night-torch.webp': 1, '/room-fx/cave-camp-night-torch.png': 1 };
       let a, b2; api.fxPrepare('/room-bg/cave-camp-night-torch.webp', '', (x) => { a = x; }); api.fxPrepare('/room-bg/cave-camp-night-torch.webp', '', (x) => { b2 = x; });
       assert.equal(W.fetches, 1, 'two paints share one request');
       await tick(5001); assert.equal(a, null, 'a paint that cannot wait paints plain'); assert.equal(b2, null);
-      W.index.ok({ ok: true, json: () => ({ 'cave-camp-night-torch': { t: 1 } }) }); await tick(0);
+      W.index.ok({ ok: true, json: () => ({ 'cave-camp-night-torch': { t: [[0.5, 0.4, 1]] } }) }); await tick(0);
       assert.ok(api.getIndex() && api.getIndex()['cave-camp-night-torch'], 'the late index is kept, not thrown away');
       const d = await prep('/room-bg/cave-camp-night-torch.webp'); assert.ok(d && d.images[1], 'and the next visit has its effects');
       assert.equal(W.fetches, 1, 'without asking again');
@@ -8710,7 +8751,7 @@ try {
       assert.equal(await prep('/room-bg/cave-camp-night-torch.webp'), null, 'straight after, it waits before asking again'); assert.equal(W.fetches, 1);
       await tick(11000);
       const p2 = prep('/room-bg/cave-camp-night-torch.webp'); assert.equal(W.fetches, 2, 'then asks again');
-      W.index.ok({ ok: true, json: () => ({ 'cave-camp-night-torch': { t: 1 } }) });
+      W.index.ok({ ok: true, json: () => ({ 'cave-camp-night-torch': { t: [[0.5, 0.4, 1]] } }) });
       const d = await p2; assert.ok(d && d.images[1], 'and recovers');
     }
     {
@@ -9553,6 +9594,14 @@ try {
     z.events.set('boat-low', { phase: 'idle', until: 0, data: JSON.stringify({ at: farLand.LOWER_LAKE[1], tied: 'below-the-dam' }) }); z.ground.set(low, ['iron']);
     if (wLake.drowned(z, 'below-the-dam')) { wBoat.beat(z, noon + 9e6); assert.ok(!z.ground.get('below-the-dam')?.length && z.ground.get('the-walls-end')?.includes('iron'), 'not under the lake'); }
     else assert.fail('the dam should stand here');
+    // A drowned landing is shore. The punt and the body bound to it move,
+    // but it must not scoop up possessions that were lying on land.
+    z.events.set('boat-low',{phase:'idle',until:0,data:JSON.stringify({at:'below-the-dam',tied:'below-the-dam'})});
+    z.ground.set('below-the-dam',['iron']);
+    wBoat.beat(z,noon+10e6);
+    assert.equal(wBoat.boat(z,wBoat.LOWER).at,'the-walls-end');
+    assert.equal(wBoat.bodyRoom(z,'boat-low'),'the-walls-end');
+    assert.deepEqual(z.ground.get('below-the-dam'),['iron']);
     const bs = readFileSync(new URL('../src/body.ts', import.meta.url), 'utf8');
     assert.match(bs, /const roomId = bodyKey\(z, fell\)/); assert.match(bs, /loadContainer\(z, b\.pubkey, keepingOf\(key\)\);\n\s+const roomId = bodyRoom\(z, key\);/);
     const sp = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), fn = sp.slice(sp.indexOf('async spillCarried('), sp.indexOf('async onPlayerDeath('));
@@ -10658,10 +10707,10 @@ try {
   check('Godleave: every place its people start, lie or walk is a room there, and there are sixty-six of them on the levels they were given (2026-12-22, the top street 2026-12-30)', () => {
     const { z } = leaveWorld(), at = (r) => z.world.rooms.get(r)?.map_z;
     const on = (l) => leaveLife.LODGER_HOMES.filter(([r]) => at(r) === l).reduce((n, [, k]) => n + k, 0);
-    assert.deepEqual([1, 2, 3, 4, 5].map(on), [18, 5, 11, 14, 0]);
-    assert.deepEqual([1, 2, 3, 4, 5].map((l) => leaveLife.TIER_HOMES.filter((r) => at(r) === l).length), [4, 1, 4, 4, 3]);
-    for (const r of [...Object.keys(leaveLife.DEAD), ...leaveLife.BELL_ROUND, leaveLife.CHAIR]) assert.ok(at(r), r);
-    assert.equal(leaveLife.TOWN_ROOMS.size, 160);
+    assert.deepEqual([0, 1, 2, 3, 4].map(on), [18, 5, 11, 14, 0]);
+    assert.deepEqual([0, 1, 2, 3, 4].map((l) => leaveLife.TIER_HOMES.filter((r) => at(r) === l).length), [4, 1, 4, 4, 3]);
+    for (const r of [...Object.keys(leaveLife.DEAD), ...leaveLife.BELL_ROUND, leaveLife.CHAIR]) assert.ok(at(r) !== undefined, r);
+    assert.equal(leaveLife.TOWN_ROOMS.size, 162);
     for (const [r] of leaveLife.LODGER_HOMES) assert.ok(leaveLife.DEAD[r], r + ': a lodger lies among real dead');
     for (const id of leaveLife.TOWNSMEN) {
       for (const [n, t] of Object.entries({ MOVE_SOUNDS: northData.MOVE_SOUNDS, STILL_SOUNDS: northData.STILL_SOUNDS, WITNESSED_LINES: northData.WITNESSED_LINES, TRACK_PRINTS: northData.TRACK_PRINTS })) assert.ok(t[id], id + ' in ' + n);
@@ -10833,7 +10882,7 @@ try {
     w.z.send = (s, l, c) => sent.push([s.pubkey, c]); w.z.roomFeedBands = (bands, _l, _c, carries, far, _t, only) => { assert.ok(carries && only.relay === false, 'through a gatehouse door, and not to the watchers'); for (const p of w.z.sessions.values()) if (bands.has(w.z.world.rooms.get(p.roomId).region) && only.heardIn(p.roomId)) heard.push(p.roomId + ' ' + far); };
     const out = (id, off, region = 'north') => { w.z.world.rooms.set(id, { name: id, region, map_x: at.map_x + off, map_y: at.map_y, map_z: 0 }); w.z.sessions.set(id, { pubkey: id, name: id, roomId: id, hp: 9 }); };
     out('n15', 15); out('n16', 16); out('n28', 28); out('n29', 29); out('road', 3, 'road');
-    const high = [...leaveLife.TOWN_ROOMS].find((r) => w.z.world.rooms.get(r).map_z === 4); w.z.sessions.set('h', { pubkey: 'h', name: 'h', roomId: high, hp: 9 });
+    const high = [...leaveLife.TOWN_ROOMS].find((r) => w.z.world.rooms.get(r).map_z === 3); w.z.sessions.set('h', { pubkey: 'h', name: 'h', roomId: high, hp: 9 });
     w.s.roomId = B; const pull = async () => { heard.length = sent.length = 0; leave.rings(w.z, w.s, '', now); await w.beat(now + 5000); };
     await pull(); assert.deepEqual(heard, ['n15 bell', 'n16 faintbell', 'n28 faintbell']);
     assert.deepEqual(sent.filter(([, c]) => /greatbell/.test(c)).map(([p]) => p), ['p', 'h'], 'the High Floor too');
@@ -11995,6 +12044,24 @@ try {
     assert.equal(listeners.size, 0);
     for (let i = 0; i < 400; i++) { const o = gabT.between({ ...z }, ['the-skinner', 'the-tanner'].map((id) => ({ id, name: unthank.nameOf(id) })), bit, null, 9000 + i, at('the-west-street')); if (o) assert.doesNotMatch(o.line, /the pot|too long/); }
   });
+  check('the wright cannot cross the green in one beat by joining a friend after walking', () => {
+    const { z, s } = wildWorld(['north-unthank', 'north-lake', 'north-farms', 'north-moss', 'north-climbs', 'north-tarns', 'north-walls', 'north-meadows', 'the-north-road-1', 'the-north-road-2', 'the-north-road-3', 'the-north-road-4']), all = [...unthank.PEOPLE, ...wFolk.FARMERS, ...newFolk.NEW_FOLK]; z.noteExitsChanged = () => {}; z.country.places.unthank = { step: 4 };
+    const town=unthank._test.town(z), id='the-wright';
+    for(let now=9300*DAY_CYCLE_MS;now<9312*DAY_CYCLE_MS;now+=60_000){
+      if(unthank.whereIs(z,id,now)!=='the-alehouse')continue;
+      const other=['the-smith','the-ploughwoman','the-tanner','the-carter'].find(p=>unthank.whereIs(z,p,now)==='the-alehouse' && unthank.allOfThem().findIndex(q=>q.id===p)>unthank.allOfThem().findIndex(q=>q.id===id));
+      if(!other)continue;
+      town.at.set(id,'unthank-gatehouse');town.at.set(other,'the-town-green');
+      const rnd=crypto.getRandomValues;
+      try {
+        crypto.getRandomValues=a=>a.fill(0xffffffff); // neither stops to talk
+        unthank.tick(z,now);
+      } finally { crypto.getRandomValues=rnd; }
+      assert.equal(unthank.whereIs(z,id,now),'the-town-green');
+      return;
+    }
+    assert.fail('no shared visit');
+  });
   check('they walk every step of it, two together or stopping to talk, and are heard no oftener for it (2026-12-28)', () => {
     const { z, s } = wildWorld(['north-unthank', 'north-lake', 'north-farms', 'north-moss', 'north-climbs', 'north-tarns', 'north-walls', 'north-meadows', 'the-north-road-1', 'the-north-road-2', 'the-north-road-3', 'the-north-road-4']), all = [...unthank.PEOPLE, ...wFolk.FARMERS, ...newFolk.NEW_FOLK]; z.noteExitsChanged = () => {}; z.country.places.unthank = { step: 4 };
     const fed = []; let now = DAY_CYCLE_MS * 9300 + 60 * 60_000; z.roomFeed = (r, l, _x, _y, cls) => fed.push([now, r, typeof l === 'string' ? l : l(s), cls ?? '']); s.roomId = 'the-alehouse'; s.movedAt = now + 1e12;
@@ -12081,7 +12148,7 @@ try {
   const lampWorld = (night = false) => {
     const t = leaveWorld(), { z, s } = t, feeds = [], hour = 3_600_000;
     let now = when(night), rows = 0;
-    z.world.exits.set('the-gate-ramp', [{ room_id: 'the-gate-ramp', dir: 'up', to_room: 'the-inner-gate', key_item: null }]); z.world.rooms.set('the-gate-ramp', { name: 'The Gate Ramp', region: 'north', map_z: 0 });
+    z.world.exits.set('the-gate-ramp', [{ room_id: 'the-gate-ramp', dir: 'up', to_room: 'the-broken-stair', key_item: null }]); z.world.rooms.set('the-gate-ramp', { name: 'The Gate Ramp', region: 'north', map_z: 0 });
     for (const m of z.world.mobTemplates.values()) Object.assign(m, { armor: 0, respawn_secs: 180, traits: '' });
     const item = (id, name, over = {}) => [id, { id, name, rarity: 'common', barter: 1, traits: '', heal: 0, ...over }];
     z.world.itemTemplates = new Map([item('tallow', 'a cake of tallow'), item('linen-strips', 'a handful of linen strips'), item('hardtack', 'a square of hardtack', { edible: 1, heal: 8 })]);
@@ -12102,21 +12169,40 @@ try {
   check('Godleave cannot be walked straight up: one stair to a floor, past the bellman, and the lock-up key is a shorter way; every room joined, every door on its square, and no two parts share a mark in what is sent (2026-12-30)', () => {
     const { z } = leaveWorld(), X = z.world.exits;
     const far = (from, key, not) => { const d = new Map([[from, 0]]), q = [from]; for (const r of q) for (const e of X.get(r) ?? []) if (X.has(e.to_room) && e.to_room !== not && (key || !e.key_item) && !d.has(e.to_room)) { d.set(e.to_room, d.get(r) + 1); q.push(e.to_room); } return d; };
-    for (const [from, plain, keyed] of [['the-inner-gate', 57, 43], ['the-ladder-window', 50, 36], ['the-hoist-door', 46, 32]]) {
+    for (const [from, plain, keyed] of [['the-broken-stair', 63, 49], ['the-inner-gate', 57, 43], ['the-ladder-window', 50, 36], ['the-hoist-door', 46, 32]]) {
       assert.deepEqual([far(from, false).get(leaveLife.CHAIR), far(from, true).get(leaveLife.CHAIR)], [plain, keyed], from);
-      assert.equal(far(from, true).size, 160, 'all of it is reached from ' + from);
+      assert.equal(far(from, true).size, 162, 'all of it is reached from ' + from);
       assert.equal(far(from, true, leaveLife.BELL_ROOM).get(leaveLife.CHAIR), undefined, 'nobody gets by the bell');
     }
     const at = new Map(), D = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
     for (const n of [1, 2, 3, 4, 5]) { const s = readFileSync(new URL('../regions/goodleave-' + n + '.rooms', import.meta.url), 'utf8'); for (const b of s.split(/^## /m).slice(1)) { const m = /^!at (-?\d+) (-?\d+)/m.exec(b); at.set(b.split(' ')[0], [+m[1], +m[2], +/^!floor (\d)/m.exec(s)[1]]); } }
-    assert.equal(new Set([...at.values()].map(String)).size, 160, 'a square each');
+    assert.equal(new Set([...at.values()].map(String)).size, 162, 'a square each');
     for (const [r, l] of X) if (at.has(r)) for (const e of l) if (D[e.dir]) { const [a, b] = [at.get(r), at.get(e.to_room)]; assert.deepEqual([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [...D[e.dir], 0], r + ' ' + e.dir); }
     const turn = (lit) => { z.events.set('lamps', { data: JSON.stringify({ lit: lit ? { [lit]: { until: 1, since: 0, at: 0 } } : {}, down: {}, back: [] }) }); return lampsT.turn(z); };
     const marks = partsT.PARTS.map((p) => turn(p.id)); assert.equal(new Set(marks).size, 10); z.events.delete('lamps');
   });
+  check("Godleave's streets are the ground: the great gate and the stair beside it both come in behind the doors, inside the road on one sheet of the map (2026-12-31)", () => {
+    const X = leaveWorld().z.world.exits, way = (r, d) => X.get(r).find((e) => e.dir === d)?.to_room;
+    assert.deepEqual([way('the-broken-stair', 'down'), way('the-broken-stair', 'east'), way('the-gate-loft', 'down'), way('the-town-gate', 'up')], ['the-gate-ramp', 'the-gate-loft', 'the-town-gate', 'the-gate-loft'], 'up over the doors, and down behind them');
+    assert.equal(way('the-inner-gate', 'down'), undefined, 'no stair from the street down to the ramp it is level with');
+    assert.match(readFileSync(new URL('../regions/the-north-road-2.rooms', import.meta.url), 'utf8'), /## the-gate-ramp [^#]*> up the-broken-stair/);
+    // ONE SHEET: the streets are on the ground with the road, inside it, and the ramp is next to the gate (477)
+    const at = new Map(); let floor = 0, id = null;
+    for (const f of readdirSync(new URL('../regions/', import.meta.url)).filter((f) => /^(goodleave-|the-north-road-)/.test(f))) { floor = 0; id = null; for (const l of readFileSync(new URL('../regions/' + f, import.meta.url), 'utf8').split('\n')) { let m; if ((m = /^!floor (-?\d)/.exec(l))) floor = +m[1]; else if ((m = /^## (\S+) \|/.exec(l))) id = m[1]; else if ((m = /^!at (-?\d+) (-?\d+)/.exec(l))) at.set(id, [+m[1], +m[2], floor]); } }
+    const [gx, gy, gz] = at.get('the-gate-ramp'); assert.deepEqual(at.get('the-town-gate'), [gx + 1, gy, gz]); assert.equal(gz, 0); assert.deepEqual(at.get('the-broken-stair'), [gx, gy, 1], 'the stair comes up right over the ramp');
+    const [w, n] = at.get('the-ramp-turn'), [e, so] = at.get('the-track-side'), [lx, ly] = at.get('the-ladder-window'); assert.deepEqual(at.get('the-ladder-wall'), [lx, ly + 1, 0], 'the ladder goes straight up to its window');
+    // and nothing is stretched to do it: all the way round, and in every street, the next room is the next square
+    const go = new Map(); id = null; for (const f of ['goodleave-1', 'the-north-road-1', 'the-north-road-2']) for (const l of readFileSync(new URL('../regions/' + f + '.rooms', import.meta.url), 'utf8').split('\n')) { let m; if ((m = /^## (\S+) \|/.exec(l))) { id = m[1]; if (!go.has(id)) go.set(id, []); } else if ((m = /^> (north|south|east|west) (\S+)/.exec(l))) go.get(id).push([m[1], m[2]]); }
+    let r = 'the-gate-ramp', steps = 0; const seen = new Set();
+    for (const d of ['south', 'east', 'north', 'west', 'south']) for (;;) { if (d === 'south' && steps && r === 'the-gate-ramp') break; const to = go.get(r).find((e) => e[0] === d)?.[1]; if (!to || (d === 'north' && r === 'the-armys-turn') || (d === 'west' && r === 'the-ramp-turn')) break; seen.add(r); r = to; steps++; }
+    assert.deepEqual([r, steps, seen.size], ['the-gate-ramp', 36, 36], 'the road goes all the way round');
+    const W = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
+    for (const [a, l] of go) if (seen.has(a) || leaveLife.TOWN_ROOMS.has(a)) for (const [d, b] of l) if (at.has(a) && at.has(b)) assert.deepEqual(at.get(b), [at.get(a)[0] + W[d][0], at.get(a)[1] + W[d][1], 0], a + ' ' + d);
+    for (const r of leaveLife.TOWN_ROOMS) { const [x, y, z] = at.get(r); assert.ok(z > 0 || x > w && x < e && y > n && y < so, r + ' is a street, inside the road'); }
+  });
   check('Godleave is ten parts, every room in one of them and all of a part joined up, with its lamp in it (2026-12-24)', () => {
     const { z } = leaveWorld(), all = partsT.PARTS.flatMap((p) => p.rooms);
-    assert.equal(partsT.PARTS.length, 10); assert.equal(lampsT.COME.length, 11, 'how many come, for every number held'); assert.equal(all.length, 160); assert.deepEqual([...new Set(all)].sort(), [...leaveLife.TOWN_ROOMS].sort());
+    assert.equal(partsT.PARTS.length, 10); assert.equal(lampsT.COME.length, 11, 'how many come, for every number held'); assert.equal(all.length, 162); assert.deepEqual([...new Set(all)].sort(), [...leaveLife.TOWN_ROOMS].sort());
     for (const p of partsT.PARTS) {
       const mine = new Set(p.rooms), q = [p.lamp], seen = new Set(q);
       for (const r of q) for (const e of z.world.exits.get(r)) if (mine.has(e.to_room) && !seen.has(e.to_room)) { seen.add(e.to_room); q.push(e.to_room); }
@@ -12124,6 +12210,52 @@ try {
     }
     const text = [1, 2, 3, 4, 5].map((n) => readFileSync(new URL('../regions/goodleave-' + n + '.rooms', import.meta.url), 'utf8')).join('\n');
     for (const [r, [was]] of Object.entries(partsT.LIT_TEXT)) assert.ok(text.includes(was), r + ' still says what is changed');
+  });
+  check('town income only counts a settled, unexpired lamp before the lamp sweep', () => {
+    const w=lampWorld(),{z}=w;
+    w.hold('east');
+    z.world.rooms.set('the-town-green',{name:'The Town Green'});
+    z.country.ran+=48*w.hour-1;
+    assert.equal(lampsT.settled(z),0);
+    z.country.ran++;
+    assert.equal(lampsT.settled(z),1);
+    const n=z.country.places.unthank={step:1,n:{food:50,wood:10,iron:0,stone:0,tallow:0,at:z.country.ran-w.hour}};
+    T_town.tick(z);
+    const paid=n.n.iron;
+    assert.ok(paid>0);
+    T_town.tick(z);assert.equal(n.n.iron,paid);
+    z.country.ran+=24*w.hour;
+    // unthank.tick runs before styles.tickHabits, which removes expired lamps.
+    T_town.tick(z);assert.equal(n.n.iron,paid);
+    assert.equal(lampsT.settled(z),0);
+  });
+  await checkAsync('Godleave material receipts survive failed lighting saves and interrupted fill deletion', async () => {
+    for (const filling of [false,true]) {
+      const w=lampWorld(), {z,s}=w;
+      if (filling) { w.hold('east'); z.country.ran += 50*w.hour; }
+      w.load('tallow',2); w.load('linen-strips',2);
+      const have=new Set(s.items.map(c=>c.rowId));
+      let saved, fail=!filling;
+      z.deathsOwed=[]; z.giftsOwed=[];
+      z.durableSave=async()=>{
+        if(fail)throw Error('save interrupted');
+        saved=structuredClone({events:z.events,theftsOwed:z.theftsOwed,country:z.country});
+      };
+      z.env.DB.batch=async()=>{throw Error('delete interrupted');};
+      z.env.DB.prepare=q=>({bind:(row)=>({run:async()=>{if(q.startsWith('DELETE FROM player_items'))have.delete(row);}})});
+      await w.does(filling?'fill the lamp':'light the lamp');
+      assert.equal(have.size,4);
+      if(fail){assert.equal(saved,undefined);fail=false;await z.durableSave();}
+      const restored=lampWorld().z;
+      Object.assign(restored,saved,{env:z.env,giftsOwed:[],deathsOwed:[]});
+      const end=lampsT.state(restored).lit.east.until;
+      assert.equal(end-restored.country.ran,72*w.hour);
+      assert.equal(restored.theftsOwed.length,4);
+      await T_settle.finishOwed(restored,true);
+      assert.equal(have.size,0);assert.equal(restored.theftsOwed.length,0);
+      await T_settle.finishOwed(restored,true);
+      assert.equal(lampsT.state(restored).lit.east.until,end);
+    }
   });
   await checkAsync('a part is won by putting down whoever is in it, lighting its lamp, there and then with nobody waiting by it; and it is saved, and named on the stone (2026-12-30)', async () => {
     const w = lampWorld(), { z, s } = w; const one = w.put('l', 'lodger', 'the-blind-end');
@@ -12271,9 +12403,9 @@ try {
       await w.does('cut the cord'); assert.match(w.said.at(-1), /turns are off, and there are [a-z-]+ to go on this side/); await w.run(20_000, 1000); assert.ok(w.said.some((l) => /^Forty-three\. .* through the gap|^Forty-three\. .*to the gap/.test(l))); assert.ok(!lampsT.gateOpen(z));
       await w.does('cut the cord'); assert.match(w.said.at(-1), /This side is done/); await w.run(20_000, 1000); assert.ok(lampsT.gateOpen(z), from);
     }
-    lampsT.state(z).cord = { out: true }; await w.run(5_000, 1000); assert.ok(lampsT.gateOpen(z), 'half cut from before is open now'); assert.equal(w.ways('the-town-gate'), 'east,west'); assert.equal(w.ways('the-gate-ramp'), 'east,up');
+    lampsT.state(z).cord = { out: true }; await w.run(5_000, 1000); assert.ok(lampsT.gateOpen(z), 'half cut from before is open now'); assert.equal(w.ways('the-town-gate'), 'south,up,west'); assert.equal(w.ways('the-gate-ramp'), 'east,up');
     assert.match(lampsT.roomText(z, 'the-gate-ramp', 'x'), /stand open/); assert.match(lampsT.look(z, 'the-town-gate', 'cord'), /is cut: A/);
-    lampsT.state(z).lit.gate.until = z.country.ran; await w.run(10_000); assert.ok(!lampsT.gateOpen(z)); assert.equal(w.ways('the-town-gate'), 'east'); assert.equal(lampsT.roomText(z, 'the-gate-ramp', 'x'), 'x');
+    lampsT.state(z).lit.gate.until = z.country.ran; await w.run(10_000); assert.ok(!lampsT.gateOpen(z)); assert.equal(w.ways('the-town-gate'), 'south,up'); assert.equal(lampsT.roomText(z, 'the-gate-ramp', 'x'), 'x');
   });
   await checkAsync('with all ten lit the ones who come get up from under the dust; a lamp is filled a cake at a time; the farms\' tallow goes to Unthank, and timber and iron come down to it (2026-12-24)', async () => {
     const w = lampWorld(), { z, s } = w; w.hold(...partsT.PARTS.map((p) => p.id)); s.roomId = 'the-nave'; lampsT.state(z).next = z.country.ran; await w.run(10_000); await w.run(5 * 60_000 + 10_000);
@@ -12516,7 +12648,9 @@ try {
     now = noon + DAY_CYCLE_MS; await northEv.tick(z, now); assert.equal(arc().phase, 'active');
     for (const p of unthank.PEOPLE) { assert.equal(unthank.placeOf(z, p, now), 'the-town-green', p.id); assert.ok(p.doing['the-town-green']); }
     s.roomId = 'the-town-green';
-    z.env.DB = { prepare: () => ({ bind: (...ids) => ({ run: async () => ({}), all: async () => ({ results: ids.map((id) => ({ id })) }) }) }), batch: async () => [] };
+    z.reserveItem = ZoneDO.prototype.reserveItem;
+    z.packRoom = () => true;
+    z.env.DB = { prepare: () => ({ bind: () => ({ run: async () => ({}), all: async () => ({ results: [] }) }) }), batch: async () => [] };
     const real = Date.now; Date.now = () => now;
     try {
       unthank.tick(z, now);
@@ -19913,7 +20047,7 @@ try {
     const env = { ...env0, DB };
     held.add(keys[0]); stamped.add(keys[0]); // one already holds it from the first run
     assert.deepEqual(await T_badges.awardOldBlood(env), { given: 249 }, 'everyone who does not hold it yet, real keys only');
-    assert.equal(events.size, 3, '100 wanderers to an award event');
+    assert.equal(events.size, 3, 'ninety wanderers to an award event');
     assert.deepEqual(await T_badges.awardOldBlood(env), { given: 0 }, 'a rerun names no one twice');
     assert.equal(T_badges.OLD_BLOOD.description, 'Walked NOMAD (nomadmud.com).', 'no boss in its words');
     // a new wanderer on arrival
@@ -19928,6 +20062,15 @@ try {
     assert.equal(inserts, before);
     assert.equal(await run('not-a-key'), 0);
     assert.deepEqual(await T_badges.awardOldBlood({ DB }), { error: 'no_game_key' });
+    // and the same run against a real database, where a wrong question is refused (2026-12-31)
+    const { DatabaseSync } = await import('node:sqlite'), real = new DatabaseSync(':memory:');
+    real.exec('CREATE TABLE players(pubkey TEXT PRIMARY KEY); CREATE TABLE badge_awards(pubkey TEXT, badge TEXT, at INTEGER, event_id TEXT, PRIMARY KEY(pubkey, badge))');
+    for (const k of [...keys, 'guest-not-a-key']) real.prepare('INSERT INTO players VALUES(?)').run(k);
+    real.prepare('INSERT INTO badge_awards VALUES(?,?,?,?)').run(keys[0], 'old-blood', 1, 'sent');
+    const ask = (q) => ({ bind: (...v) => { assert.ok(v.length <= 100, 'D1 takes no more than a hundred values'); return { run: async () => real.prepare(q).run(...v), all: async () => ({ results: real.prepare(q).all(...v) }) }; } });
+    const envReal = { ...env0, DB: { prepare: ask, batch: async (l) => { for (const x of l) await x.run(); } } };
+    assert.deepEqual(await T_badges.awardOldBlood(envReal), { given: 249 }); assert.deepEqual(await T_badges.awardOldBlood(envReal), { given: 0 });
+    assert.equal(real.prepare('SELECT COUNT(*) n FROM badge_awards WHERE event_id IS NOT NULL').get().n, 250);
     for (const f of ['old-blood.png', 'old-blood-256.png']) assert.ok(existsSync(new URL(`../public/badge/${f}`, import.meta.url)), f);
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zone, /this\.sessions\.set\(pubkey, session\);\n\s*badges\.welcome\(this, pubkey, /, 'given where a wanderer steps in');
@@ -20439,7 +20582,7 @@ try {
     const jobs = readFileSync(join(root, 'jobs.ts'), 'utf8');
     assert.doesNotMatch(jobs, /already have a note of his put by/, 'work set aside in the lockbox still leaves you free to take more, as it always has');
   });
-  check('a dead note takes its parcel or find with it from the pack, the lockbox and the vault too (B59, 2026-12-11)', () => {
+  await checkAsync('a dead note takes its parcel or find with it from the pack, the lockbox and the vault too (B59, 2026-12-11)', async () => {
     const z = new ZoneDO({}, {});
     const ran = [];
     z.env = { DB: { prepare: (q) => ({ bind: (...a) => ({ run: async () => { ran.push([q, a]); } }) }) } };
@@ -20452,6 +20595,9 @@ try {
     z.sessions = new Map([['p', s]]);
     T_jobs.tickJobs(z, 10 * 24 * 3_600_000);
     assert.deepEqual(s.items.map((c) => c.rowId), ['c'], 'this note and its parcel go from the pack, another note\'s parcel stays'); assert.equal(said.length, 1);
+    assert.equal(ran.length, 0, 'no inventory deletion before world confirmation');
+    z.durableSave = async () => {};
+    await T_settle.finishOwed(z);
     assert.ok(ran.some(([q, a]) => /DELETE FROM player_items WHERE journal_id = \? AND journal_id != '' AND item_id IN/.test(q) && a[0] === 'n1'), 'and every saved row of it, boxed or not');
     assert.deepEqual(told, ['p'], 'and the one who held it is told: the load, and an open pack window, show it gone');
   });
@@ -22656,7 +22802,7 @@ try {
       for (const id of ['boxed', 'floor', 'pack', 'live']) z.jobsTaken.set(id, { job: { ...structuredClone(JOB.cull), id, by: 'keeper', region: 'wood', diff: 1 }, at: Date.now() - (id === 'live' ? 0 : 9 * 3_600_000), by: 'killer', count: 0 });
       for (const [id, j, box] of [['r1', 'boxed', 'lockbox'], ['r2', 'pack', ''], ['r3', 'live', ''], ['r4', 'long-gone', '']]) { t.rig.db.prepare("INSERT INTO player_items(id, item_id, pubkey, journal_id, container) VALUES (?, 'job-note', 'killer', ?, ?)").run(id, j, box); if (!box) s.items.push({ rowId: id, itemId: 'job-note', serial: null, equipped: false, journalId: j }); }
       z.groundInstances.set('g2', [{ itemId: 'job-note', journalId: 'floor' }, { itemId: 'job-note', journalId: 'live' }]);
-      T_jobs.tickJobs(z, Date.now()); await new Promise((r) => setTimeout(r, 20));
+      T_jobs.tickJobs(z, Date.now()); await T_settle.finishOwed(z); await new Promise((r) => setTimeout(r, 20));
       assert.deepEqual([...z.jobsTaken.keys()], ['live']); assert.deepEqual(s.items.map((c) => c.journalId), ['live']); assert.deepEqual(z.groundInstances.get('g2').map((g) => g.journalId), ['live']);
       assert.deepEqual(t.rig.rows('killer').map((r) => r.id), ['r3'], 'and no row of it is left to come back');
       assert.deepEqual(told, ["Your time is up. The keeper's note catches light by itself and burns away to nothing.", 'The time ran out on an old note in your pack. It catches light by itself and burns away to nothing.']);
@@ -22677,6 +22823,68 @@ try {
       for (const [id, j] of [['o1', 'job-old'], ['o2', 'job-lost']]) t.rig.db.prepare("INSERT INTO player_items(id, item_id, pubkey, journal_id) VALUES (?, 'job-note', 'killer', ?)").run(id, j);
       const w = await t.wake(), b = t.nomad(w.z); assert.match(await T_jobs.handIn(w.z, b), /long done/); assert.deepEqual(b.items.map((c) => c.journalId), ['job-old']); assert.equal(w.z.jobsTaken.get('job-old').count, 1);
     }
+  });
+  await checkAsync('northern badges retry throws, negative acknowledgements and lost stamps with stable IDs', async () => {
+    const original = T_badges.relay.publish;
+    const send = async fn => { const work = []; fn(p => work.push(p)); await Promise.all(work); };
+    try {
+      for (const [i, boss] of ['the-bridge-holder','the-alderman','the-huntsman','the-quarry-master'].entries()) {
+        const rig = settleRig(), { z } = rig.zone();
+        z.env.GAME_SK_HEX = '11'.repeat(32);
+        const pk = String(i + 1).repeat(64), d = T_badges.badgeD(boss);
+        const sent = [];
+        let fail = false;
+        T_badges.relay.publish = async (_, ev) => {
+          if (ev.kind === 8 && ev.tags[0][1].endsWith(':' + d)) {
+            sent.push(ev.id);
+            if (fail && i === 0) throw Error('relay unavailable');
+            if (fail && i === 1) return 0;
+          }
+          return 1;
+        };
+        await send(cb => T_badges.welcome(z, pk, cb));
+        rig.db.prepare("INSERT INTO badge_awards(pubkey,badge,at) VALUES(?,?,?)").run(pk,d,1700000000000);
+        const prepare = z.env.DB.prepare;
+        z.env.DB.prepare = q => {
+          if (fail && ((i === 2 && q.startsWith('SELECT pubkey')) || (i === 3 && q.startsWith('UPDATE badge_awards')))) throw Error('D1 unavailable');
+          return prepare(q);
+        };
+        fail = true;
+        await send(cb => T_badges.sendBossBadge(z, boss, [pk, pk], cb));
+        const event = () => rig.db.prepare('SELECT event_id FROM badge_awards WHERE badge=?').get(d).event_id;
+        assert.equal(event(), null);
+        fail = false;
+        await send(cb => T_badges.welcome(z, pk, cb));
+        assert.ok(event());
+        assert.equal(new Set(sent).size, 1);
+        assert.equal(sent.length, i === 2 ? 1 : 2);
+        const n = sent.length;
+        await send(cb => T_badges.sendBossBadge(z, boss, [pk], cb));
+        assert.equal(sent.length, n);
+      }
+    } finally { T_badges.relay.publish = original; }
+  });
+  await checkAsync('boss awards overlap within a limit and isolate one failed recipient', async () => {
+    const rig=settleRig(), {z}=rig.zone(), boss='the-alderman', d=T_badges.badgeD(boss);
+    z.env.GAME_SK_HEX='11'.repeat(32);
+    const keys=Array.from({length:7},(_,i)=>(i+5).toString(16).repeat(64));
+    for(const key of keys) rig.db.prepare('INSERT INTO badge_awards(pubkey,badge,at) VALUES(?,?,?)').run(key,d,1700000000000);
+    const original=T_badges.relay.publish, work=[];
+    let active=0, peak=0;
+    try {
+      T_badges.relay.publish=async (_,ev)=>{
+        if(ev.kind!==8)return 1;
+        peak=Math.max(peak,++active);
+        await Promise.resolve();
+        active--;
+        if(ev.tags[1][1]===keys[1])throw Error('unavailable');
+        return 1;
+      };
+      T_badges.sendBossBadge(z,boss,keys,p=>work.push(p));
+      await Promise.all(work);
+      assert.equal(peak,3);
+      assert.deepEqual(rig.db.prepare('SELECT pubkey FROM badge_awards WHERE event_id IS NULL AND badge=?').all(d).map(r=>r.pubkey),[keys[1]]);
+    } finally { T_badges.relay.publish=original; }
   });
   await checkAsync('no guard is swept away while what it guards is still owed, however old (2026-12-24)', async () => {
     const t = tollRig([{ id: 'k1', i: 'iron' }]), { z } = await t.start(), s = t.nomad(z);

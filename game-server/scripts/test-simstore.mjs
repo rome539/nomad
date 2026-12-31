@@ -49,6 +49,10 @@ try {
       savedAt: Date.now(), ground: { oak: ['hood'] }, traces: {},
       creatures: [{ id: 'alive', roomId: 'oak', carries: ['knife'] }],
       placedSpawns: ['hood@oak','knife@oak'], seededDens: ['alive','empty'],
+      deathsOwed: [{ id:'d', at:1, owner:'a', rows:['old'] }],
+      theftsOwed: [{ row:'r', at:2, owner:'b' }],
+      giftsOwed: [{ id:'g', at:3, owner:'b', grants:[{ row:'new', item:'bread' }] }],
+      jobsTaken: { n:{ at:1, settling:{ done:[0] } } },
       walked: { test: ['oak'] },
     }, old.newCache(), shard);
     const legacy = rows(), memo = newCache(), state = read(memo);

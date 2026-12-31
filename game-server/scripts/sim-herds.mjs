@@ -82,6 +82,43 @@ function run(hunters, hoursOn, hours = 24) {
   return rows;
 }
 
+if (process.argv.includes('--weekly')) {
+  for (const [hunters,hours] of [[0,0],[2,3],[5,24]]) {
+    let seed=31, births=0, kills=0, meals=0, deer=0, wolves=0, eat=0;
+    Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    // Only the disposable simulation uses a deterministic random stream.
+    crypto.getRandomValues=a=>{for(let i=0;i<a.length;i++)a[i]=Math.random()*4294967296;return a;};
+    let sequence=0;
+    crypto.randomUUID=()=> '00000000-0000-4000-8000-'+String(++sequence).padStart(12,'0');
+    const z=wood();
+    for(let m=0;m<=30*1440;m++){
+      const on=m%1440<hours*60?hunters:0;
+      z.sessions=new Map(Array.from({length:on},(_,i)=>['h'+i,{roomId:'w0'}]));
+      const d=count(z,'roe-deer'), w=count(z,'grey-wolf');
+      deer+=on*DEER_PER_MIN*d/KD; wolves+=on*WOLF_PER_MIN*w/KW;
+      eat+=w/600*d/(d+5);
+      while(deer>=1){deer--;if(killOne(z,'roe-deer'))kills++;}
+      while(wolves>=1){wolves--;if(killOne(z,'grey-wolf'))kills++;}
+      while(eat>=1){eat--;if(killOne(z,'roe-deer'))meals++;}
+      const before=z.creatures.size;
+      herds.tick(z,m*MIN,true);
+      births+=z.creatures.size-before;
+      if(count(z,'roe-deer')>KD||count(z,'grey-wolf')>KW)throw Error('capacity');
+      if(m===7*1440||m===30*1440)console.log(hunters,m/1440,count(z,'roe-deer'),count(z,'grey-wolf'),births,kills,meals);
+    }
+  }
+  for(const start of [3,24]){
+    const z=wood();
+    while(count(z,'roe-deer')>start)killOne(z,'roe-deer');
+    const lids=herds.nightLids(z);
+    for(let i=0;i<=24*60;i+=8)herds.tick(z,i*MIN,true,undefined,lids);
+    const end=count(z,'roe-deer');
+    if(end>Math.max(start,15)||end<start||(start===3&&end===start))throw Error('night lid');
+    console.log('offline',start,end);
+  }
+  process.exit(0);
+}
+
 const scenarios = [
   ['Nobody hunts', 0, 0],
   ['2 players for 3 hours', 2, 3],

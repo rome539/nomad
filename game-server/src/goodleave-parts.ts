@@ -9,9 +9,9 @@ export interface Part {
 const rooms = (s: string): string[] => s.trim().split(/\s+/).map((r) => r === "unthank-side" ? r : "the-" + r);
 
 export const PARTS: Part[] = [
-  { id: "gate", name: "Gate Side", lamp: "the-inner-gate", hangs: "on a chain at the head of the broken stair",
+  { id: "gate", name: "Gate Side", lamp: "the-inner-gate", hangs: "on a chain from the joists",
     rooms: rooms(`town-gate gate-passage porters-arch crouching-arch inner-gate high-street tanners-turn shuttered-row market-foot
-      winch-room arrow-slits guard-room corner-tower bricked-window`),
+      winch-room arrow-slits guard-room corner-tower bricked-window broken-stair gate-loft`),
     work: [["the-gate-passage", "Two people from Unthank are taking the sheets off the handcarts, one at a time, and folding them."],
       ["the-crouching-arch", "A man from Unthank is up on a trestle with his ear to the crown of the arch and a new wedge in his hand."],
       ["the-high-street", "Somebody from Unthank is sweeping the street, from the middle outward, and has done about four doors."]] },

@@ -17,7 +17,7 @@ const HOUR = 3_600_000, KINDS = ['food', 'wood', 'iron', 'stone'];
 async function load(dir, name, set) {
   const out = join(dir, name + '.mjs');
   await build({
-    stdin: { contents: "export * as town from './town'; export * as steading from './steading'; export * as lamps from './goodleave-lamps';", resolveDir: join(root, 'src') },
+    stdin: { contents: "export * as town from './town'; export * as steading from './steading'; export * as lamps from './goodleave-lamps'; export {PARTS} from './goodleave-parts';", resolveDir: join(root, 'src') },
     bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error',
     plugins: [{ name: 'numbers', setup(b) {
       b.onLoad({ filter: /[\\/]town\.ts$/ }, async (a) => {
@@ -61,8 +61,8 @@ export const SCENARIOS = {
   O: ['heavy gifts, farms well, two raids in one week a month', { farms: WELL, gifts: HEAVY, raids: (d) => d % 30 === 20 || d % 30 === 23 }],
   P: ['heavy gifts for four days in every fourteen', { farms: WELL, gifts: HEAVY, giving: (d) => d % 14 < 4 }],
   Q: ['nobody gives, three parts of Godleave held', { farms: WORKING, parts: 3 }],
-  R: ['nobody gives, all nine held, farms doing well', { farms: WELL, parts: 9 }],
-  S: ['steady gifts, all nine held, farms doing well', { farms: WELL, parts: 9, gifts: STEADY }],
+  R: ['nobody gives, all ten held, farms doing well', { farms: WELL, parts: 10 }],
+  S: ['steady gifts, all ten held, farms doing well', { farms: WELL, parts: 10, gifts: STEADY }],
   T: ['starts shut up, farms burnt out, nobody gives', { farms: NONE, start: 0, empty: true }],
 };
 
@@ -76,21 +76,22 @@ export function run(M, o, days) {
   const first = o.full ? { ...town.KEEPS } : o.empty ? { food: 0, wood: 0, iron: 0, stone: 0 } : { food: 48, wood: 24, iron: 0, stone: 0 };
   const start = o.start ?? 1;
   z.country.places.unthank = { step: start, n: { ...first, at: 0 } };
-  if (o.parts) { const lit = lamps.state(z).lit; for (let i = 0; i < o.parts; i++) lit['part' + i] = { since: -1e15, till: 1e15 }; }
+  if (o.parts) { const lit = lamps.state(z).lit; for (let i = 0; i < o.parts; i++) lit[M.PARTS[i].id] = { since: -1e15, until: 1e15 }; }
   const n = z.country.places.unthank.n, sum = () => Object.fromEntries(KINDS.map((k) => [k, 0]));
   const made = sum(), used = sum(), given = sum(), spilt = sum(), built = sum(), low = { ...first }, high = { ...first }, reached = {}, falls = [];
   let step = start, top = start, short = 0, owed = [0, 0, 0, 0];
   for (let h = 0; h < days * 24; h++) {
     const day = Math.floor(h / 24);
+    if (h % 24 === 0) o.change?.(z, day, M);
     if (h % 24 === 18 && o.gifts && (!o.giving || o.giving(day))) o.gifts.forEach((g, i) => {
       owed[i] += g;
       const k = KINDS[i], whole = Math.floor(owed[i]), fits = Math.min(whole, Math.floor(town.KEEPS[k] - n[k])); // she takes no more than there is a place for
       owed[i] -= whole; n[k] += fits; given[k] += fits;
     });
     if (h % 24 === 2 && o.raids?.(day)) { town.raided(z); }
+    z.country.ran += HOUR;
     const before = { ...n }, was = town.stepOf(z), sends = steading.STEADS.reduce((a, s) => a + steading.SENDS[steading.stepOf(z, s.by)], 0), hill = was > 0 ? lamps.settled(z) : 0;
     if (was !== step) { (was > step ? (reached[was] ??= day) : falls.push([day, was])); step = was; }
-    z.country.ran += HOUR;
     town.tick(z);
     const ups = town.stepOf(z) > was ? town.RISE[town.stepOf(z)] : null;
     const comes = { food: sends / 24, wood: (town.DRIFTS_IN + hill * town.BROUGHT_DOWN.wood) / 24, iron: hill * town.BROUGHT_DOWN.iron / 24, stone: 0 };
@@ -122,7 +123,23 @@ export async function both() {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const M = await both(), all = {};
   for (const [id, [what, o]] of Object.entries(SCENARIOS)) for (const set of ['was', 'now']) for (const days of [30, 90, 365]) (all[id] ??= { what })[set + days] = run(M[set], o, days);
-  if (process.argv.includes('--json')) console.log(JSON.stringify(all, null, 1));
+  if (process.argv.includes('--weekly')) {
+    for (const days of [30,90,365]) {
+      for (const gifts of [NONE,STEADY,HEAVY]) {
+        const totals = [0,0,0,0,0];
+        for (let farms=0; farms<=4; farms++) for (let parts=0; parts<=10; parts++)
+          totals[run(M.now,{farms:WELL.map((_,i)=>i<farms?3:0),parts,gifts},days).end]++;
+        console.log(days,gifts,totals);
+      }
+      const r = run(M.now,{farms:WELL,parts:10,start:4,full:true,change(z,d,m){
+        if (d!==1 && d!==Math.floor(days*2/3)) return;
+        for (const f of m.steading.STEADS) z.country.places['farm:'+f.by].step=d===1?0:3;
+        const lit=m.lamps.state(z).lit;
+        for(const p of m.PARTS) if(d===1) delete lit[p.id]; else lit[p.id]={since:z.country.ran,until:1e15};
+      }},days);
+      console.log('loss/recovery',days,r.end,r.falls);
+    }
+  } else if (process.argv.includes('--json')) console.log(JSON.stringify(all, null, 1));
   else {
     const line = (r) => `ends ${r.end} top ${r.top} falls ${String(r.falls.length).padStart(3)} short ${String(Math.round(r.shortHours / 24)).padStart(3)}d`;
     for (const [id, r] of Object.entries(all)) {

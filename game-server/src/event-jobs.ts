@@ -32,7 +32,8 @@ const RED_PAY: [string, number][][] = [
   [["iron", 2], ["smoked-haunch", 2]],
   [["wardens-key", 1], ["smoked-haunch", 2]],
   [["wardens-key", 1], ["grave-pearl", 1], ["smoked-haunch", 3]],
-  [["wardens-key", 1], ["grave-pearl", 2], ["smoked-haunch", 4]],
+  [["reliquary-key", 1], ["grave-pearl", 2], ["smoked-haunch", 4]],
+  [["reliquary-key", 1], ["grave-pearl", 4], ["smoked-haunch", 5]],
 ];
 const regionOf = (z: ZoneDO, gate?: string): string => (gate && z.world!.rooms.get(gate)?.region) || "";
 const coldOn = (z: ZoneDO): boolean => events.wxPhase(z, "cold", GREEN) === "active";
@@ -88,7 +89,7 @@ function wanted(z: ZoneDO, key: string, now: number): Want[] {
   if (key === "wood" && events.phaseOf(z, "rut") === "active") out.push({ ev: "rut", make: () => {
     const up = [...z.creatures.values()].some((c) => c.hp > 0 && c.templateId === STAG && z.regionOf(c.roomId) === key);
     return up ? { by: w.id, kind: "cull", region: key, any: [STAG], n: 1, say: "He wants a wood stag put down in the wood.", why: "They are roaring, all of them, and nobody at the gate has slept.",
-      pay: "goods", goods: [["iron", 2], ["smoked-haunch", 2]], diff: 3 } : null;
+      pay: "goods", goods: [["wardens-key", 1], ["iron", 1], ["smoked-haunch", 2]], diff: 3 } : null;
   } });
   if (key === "crossing" && events.eelRunOn(z, "the-ferry-house")) out.push({ ev: "eels", make: () => ({ by: w.id, kind: "gather", region: key, target: "pale-eel", n: 4, say: "four pale eels", why: "There is no moon, and tonight they run.",
     pay: "goods", goods: [["strongbox-key", 1], ["dried-meat", 2]], diff: 2 }) });
@@ -132,7 +133,7 @@ export function sync(z: ZoneDO, key: string, b: Board, now: number): Job[] | und
     const made = w.make();
     if (!made) continue;
     if (w.ev === "cold") list = list.filter((j) => j.target !== made.target); // not the same wood asked for twice, for less
-    const up: Job = { id: jobs.newId(z), ev: w.ev, ...made };
+    const up: Job = jobs.priced({ id: jobs.newId(z), ev: w.ev, ...made });
     list.push(up);
     for (const who of taken(z)[tag(z, key, up)] ?? []) b.done[who] = [...(b.done[who] ?? []), up.id];
     changed = true;

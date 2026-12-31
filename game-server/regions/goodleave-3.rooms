@@ -5,7 +5,7 @@
 # generator from the map, so every door agrees with its square.
 
 !region goodleave
-!floor 3
+!floor 2
 
 
 ## the-roof-stair | The Roof Stair

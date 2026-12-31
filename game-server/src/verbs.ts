@@ -48,6 +48,7 @@ import * as cavework from "./cavework";
 import * as beats from "./beats";
 import * as wildTraits from "./wild-traits";
 import * as light from "./light";
+import * as settle from "./settle";
 import * as floorstamp from "./floorstamp";
 import * as events from "./events";
 import * as follow from "./follow";
@@ -2542,11 +2543,9 @@ export async function cmdGet(z: ZoneDO, session: Session, arg: string, fromDive 
   // here, that nobody saw set down, has whatever was left in it: up to a lump.
   let fuel: number | undefined;
   if (isLantern(itemId)) {
-    const fk = light.fuelKey(session.roomId);
-    fuel = worldLaid ? Math.floor(Math.random() * lumpMs(itemId)) : z.groundCond.get(fk) ?? 0;
-    z.groundCond.delete(fk);
+    fuel = worldLaid ? Math.floor(Math.random() * lumpMs(itemId)) : stamp?.f ?? 0;
   }
-  const carried: CarriedItem = { rowId, itemId, serial: null, equipped: false, condition, loreId, acquiredAt, rolledTraits: rolled || undefined, rolledMap: rolledOf(rolled), fuel: fuel || undefined };
+  let carried: CarriedItem = { rowId, itemId, serial: null, equipped: false, condition, loreId, acquiredAt, rolledTraits: rolled || undefined, rolledMap: rolledOf(rolled), fuel: fuel || undefined };
   const wasBurdened = z.burdened(session); // read before the pack takes it — the crossing gets a line
   session.items.push(carried);
   // A regrowing spawn (the shrine's key, a gate's rock) keeps exactly ONE
@@ -2588,7 +2587,10 @@ export async function cmdGet(z: ZoneDO, session: Session, arg: string, fromDive 
       });
     }
   }
-  await insertLoot(z.env.DB, rowId, session.pubkey, itemId, null, condition, acquiredAt, rolled);
+  if (stamp?.pay) {
+    if (!await collectReward(z, session, carried)) return;
+    carried = session.items.find(c => c.rowId === rowId) ?? carried;
+  } else await insertLoot(z.env.DB, rowId, session.pubkey, itemId, null, condition, acquiredAt, rolled);
   if (loreId) await setItemLoreId(z.env.DB, rowId, loreId);
   if (fuel) await setItemFuel(z.env.DB, rowId, fuel);
   // A plain journal off the stones is a book that lost its name (a hyena's
@@ -2708,8 +2710,8 @@ export async function dropCarried(z: ZoneDO, session: Session, carried: CarriedI
     floorstamp.lay(z, itemId, session.roomId, {
       c: z.isGear(itemId) ? carried.condition : undefined, l: carried.loreId, r: carried.rolledTraits,
       h: itemId === DEEP_HEART ? carried.acquiredAt : undefined,
+      f: isLantern(itemId) ? light.wellOf(session, carried) : undefined,
     });
-    if (isLantern(itemId)) z.groundCond.set(light.fuelKey(session.roomId), light.wellOf(session, carried)); // ...and a lantern its fat
     if (tmpl.edible && !FOOD_KEEPS.has(itemId)) z.rot.push({ itemId, roomId: session.roomId, at: Date.now() + ROT_MS }); // cured/dried/salted food keeps forever — on the floor as in the hand (rome, 2026-07-17)
     z.armStrayDecay(session.roomId); // a growing consumable set down off its spawn floor spoils fast — rock crumbles, torch soddens, physic wilts
   }
@@ -4408,21 +4410,35 @@ export function takeGroundInstance(z: ZoneDO, roomId: string, arg: string): Grou
   return inst;
 }
 
+// Save the floor removal and receipt together before granting a spilled reward.
+async function collectReward(z: ZoneDO, s: Session, item: CarriedItem): Promise<boolean> {
+  if (await settle.gift(z, s, [item])) return true;
+  z.refreshRoomCtx(s.roomId);
+  z.send(s, "The handover is still waiting. Check your pack again shortly.");
+  return false;
+}
+
 // Pick up an instanced journal: a fresh pack row stamped with the book's own
 // id, so its pages (journal_logs, keyed to that id) find it again — the whole
 // point of the thing being stealable.
 export async function getInstanced(z: ZoneDO, session: Session, inst: GroundInstance): Promise<void> {
   const own = z.world!.itemTemplates.get(inst.itemId)!, paper = inst.itemId === JOB_NOTE ? jobs.noteName(z, inst.journalId) : undefined, tmpl = paper ? { ...own, name: paper } : own;
   if (!z.packRoom(session, inst.itemId)) {
-    z.dropInstance(session.roomId, inst.itemId, inst.journalId, inst.inviteCode); // put it back down
+    const here = z.groundInstances.get(session.roomId) ?? [];
+    here.push(inst);
+    z.groundInstances.set(session.roomId, here);
     return z.send(session, `Your pack is full (${z.packCap(session)} slots) — no room for ${tmpl.name}.`);
   }
   const rowId = uuid();
   const carried: CarriedItem = { rowId, itemId: inst.itemId, serial: null, equipped: false, condition: 100, journalId: inst.journalId, inviteCode: inst.inviteCode };
   session.items.push(carried);
-  await insertLoot(z.env.DB, rowId, session.pubkey, inst.itemId, null);
-  if (inst.journalId) await setItemJournalId(z.env.DB, rowId, inst.journalId);
-  if (inst.inviteCode) await setItemInviteCode(z.env.DB, rowId, inst.inviteCode);
+  if (inst.pay) {
+    if (!await collectReward(z, session, carried)) return;
+  } else {
+    await insertLoot(z.env.DB, rowId, session.pubkey, inst.itemId, null);
+    if (inst.journalId) await setItemJournalId(z.env.DB, rowId, inst.journalId);
+    if (inst.inviteCode) await setItemInviteCode(z.env.DB, rowId, inst.inviteCode);
+  }
   let stooped = "";
   if (z.inCombat(session)) { session.staggered = true; stooped = " You stoop for it under the swing — an opening."; }
   if (inst.inviteCode || JOB_CARRIED.has(inst.itemId)) {

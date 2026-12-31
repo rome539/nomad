@@ -4,7 +4,7 @@
 # generator from the map, so every door agrees with its square.
 
 !region goodleave
-!floor 5
+!floor 4
 
 
 ## the-west-beacon | The West Beacon

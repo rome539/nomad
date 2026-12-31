@@ -33,7 +33,7 @@ import { journalLoad, creditAccount, journalTraitAdd, rolledOf } from "./world";
 import { accountFull } from "./lore";
 import { BOSS_BADGES, badgeD, fightersOf, sendBossBadge } from "./badges";
 import { isGameKeyConfigured } from "./signing";
-import { NOT_A_BOOK } from "./zone-data";
+import { JOB_CARRIED, NOT_A_BOOK } from "./zone-data";
 import { uuid } from "./rng";
 
 /** One item a death puts in the killer's pack, its row named before it exists. */
@@ -69,6 +69,10 @@ export interface GiftReceipt {
   id: string;          // the guard row in D1 `settlements`
   at: number;
   owner: string;       // whoever it was given to, whatever has changed hands since
+  // A job note that ended: its paper is still to be taken out of D1, and `cancelled`
+  // are the handovers that must never land after. What it gave back to a shelf or a
+  // floor was done in the same world save, and is never done again from here.
+  closure?: { note: string; cancelled: string[] };
   grants: Grant[];
   tries?: number;
   next?: number;
@@ -297,11 +301,26 @@ async function afterBatch(z: ZoneDO, r: DeathReceipt): Promise<void> {
 }
 
 // Never a guard whose receipt is still out, however old it is: that one would be paid again.
+// A failed hand-in save leaves a live settlement that is unsafe to pay.
+// Conversely a completed payout may still be replayable from the last save.
+const recorded = new WeakSet<object>();
+const oldestSaved = new WeakMap<ZoneDO, number>();
+export function recordJobs(z: ZoneDO): void {
+  let oldest = Infinity;
+  for (const t of z.jobsTaken.values()) if (t.settling) {
+    recorded.add(t.settling);
+    oldest = Math.min(oldest, t.at);
+  }
+  oldestSaved.set(z, oldest);
+}
+export const recordedJob = (st: object): boolean => recorded.has(st);
+
 async function prune(z: ZoneDO): Promise<void> {
   const now = Date.now();
   if (now - (prunedAt.get(z) ?? 0) <= PRUNE_EVERY_MS) return;
   prunedAt.set(z, now);
-  const oldest = Math.min(now, ...z.deathsOwed.map((d) => d.at), ...z.giftsOwed.map((g) => g.at));
+  let oldest = Math.min(now, oldestSaved.get(z) ?? Infinity, ...z.deathsOwed.map((d) => d.at), ...z.giftsOwed.map((g) => g.at));
+  for (const t of z.jobsTaken?.values() ?? []) if (t.settling) oldest = Math.min(oldest, t.at);
   await z.env.DB.prepare("DELETE FROM settlements WHERE at < ?").bind(Math.min(now - KEEP_GUARDS_MS, oldest)).run().catch(() => {});
 }
 
@@ -398,7 +417,74 @@ export async function swap(z: ZoneDO, s: Session, rows: string[], reserved: Carr
   return got;
 }
 
+export function closeJob(z: ZoneDO, note: string, owner: string): void {
+  const cancelled: string[] = [];
+  // Replace the receipt, never an array already submitted to D1. payGift
+  // checks receipt identity again after its await before touching a pack.
+  const keep: GiftReceipt[] = [];
+  for (const g of z.giftsOwed) {
+    const grants = g.grants.filter(x => x.journal !== note || !JOB_CARRIED.has(x.item));
+    if (grants.length === g.grants.length) { keep.push(g); continue; }
+    cancelled.push(g.id);
+    if (grants.length) keep.push({ ...g, grants });
+  }
+  keep.push({ id: "close:" + note, owner, at: Date.now(), grants: [], closure: { note, cancelled } });
+  z.giftsOwed = keep;
+}
+
+/** One thing a job pays: `held` is its place in the pack, or null for the vault. */
+export interface Reward { item: string; row: string; journal?: string; held: CarriedItem | null }
+
+/** Ask the pack for room by its own rules. Out of it again at once: nothing is carried till it is written. */
+export function holdReward(z: ZoneDO, s: Session, item: string, row: string, journal = ""): CarriedItem | null {
+  return z.reserveItem(s, item, { condition: 100, rowId: row, journalId: journal || undefined });
+}
+export function letGo(s: Session, rewards: Reward[]): void {
+  const held = new Set(rewards.map((r) => r.held));
+  s.items = s.items.filter((c) => !held.has(c));
+}
+
+// A reward row can be spent, dropped or renamed. Its guard cannot. Everything goes
+// in one batch, so all of it is written or none is, and it reaches the pack only
+// after, including when the batch ran and its reply was lost.
+export async function jobRewards(z: ZoneDO, s: Session, rewards: Reward[]): Promise<void> {
+  if (!rewards.length) return;
+  const db = z.env.DB, now = Date.now();
+  let live: Set<string> | undefined; // after a lost reply: what is still in the pack
+  try {
+    await db.batch(rewards.flatMap(({ item, row, journal, held }) => [
+      db.prepare("INSERT INTO settlements (id, at) VALUES (?, ?)").bind("pay:" + row, now),
+      db.prepare("INSERT INTO player_items (id, pubkey, item_id, acquired_at, event_id, condition, rolled_traits, fuel, journal_id, container, container_at) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)")
+        .bind(row, s.pubkey, item, held?.acquiredAt ?? Math.floor(now / 1000), 100, "", held?.fuel ?? 0, journal ?? "", held ? "" : "vault", held ? null : now),
+    ]));
+  } catch (e) {
+    if (!await db.prepare("SELECT 1 FROM settlements WHERE id = ?").bind("pay:" + rewards[0]!.row).first()) throw e;
+    const rows = await db.prepare("SELECT id FROM player_items WHERE pubkey = ? AND container = '' AND id IN (SELECT value FROM json_each(?))")
+      .bind(s.pubkey, JSON.stringify(rewards.map((r) => r.row))).all<{ id: string }>();
+    live = new Set((rows.results ?? []).map((r) => r.id));
+  }
+  for (const { row, held } of rewards) if (held && (!live || live.has(row)) && !s.items.some((c) => c.rowId === row)) s.items.push(held);
+}
+
+async function finishClosure(z: ZoneDO, r: GiftReceipt): Promise<boolean> {
+  const c = r.closure!, db = z.env.DB;
+  // If a mixed gift remains, let it commit the unrelated grants first.
+  if (z.giftsOwed.some(g => c.cancelled.includes(g.id))) return false;
+  try {
+    const del = db.prepare("DELETE FROM player_items WHERE journal_id = ? AND journal_id != '' AND item_id IN (?, ?, ?)").bind(c.note, ...JOB_CARRIED);
+    // Fence even a submitted acceptance that arrives AFTER cleanup.
+    if (c.cancelled.length) await db.batch([...c.cancelled.map(id =>
+      db.prepare("INSERT OR IGNORE INTO settlements (id, at) VALUES (?, ?)").bind(id, r.at)), del]);
+    else await del.run();
+  } catch (e) { failed(r, "job cleanup", r.id, e); return false; }
+  z.giftsOwed = z.giftsOwed.filter(g => g !== r);
+  z.markSimDirty();
+  return true;
+}
+
 async function payGift(z: ZoneDO, r: GiftReceipt): Promise<boolean> {
+  if (!z.giftsOwed.includes(r)) return false;
+  if (r.closure) return finishClosure(z, r);
   const db = z.env.DB;
   const ops = [db.prepare("INSERT INTO settlements (id, at) VALUES (?, ?)").bind(r.id, r.at), ...r.grants.map((g) => grantRow(db, r.owner, g))];
   const ran = await guarded(z, ops, r, "gift settlement");

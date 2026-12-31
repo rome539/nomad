@@ -275,8 +275,8 @@ export function signBadgeDefinition(env: Env, p: BadgeDefParams): Event {
   );
 }
 
-export function signBadgeAward(env: Env, d: string, pubkeys: string[]): Event {
+export function signBadgeAward(env: Env, d: string, pubkeys: string[], createdAt = nowSec()): Event {
   const sk = hexToBytes(env.GAME_SK_HEX);
   const tags = [["a", `30009:${getPublicKey(sk)}:${d}`], ...pubkeys.map((k) => ["p", k])];
-  return finalizeEvent({ kind: 8, created_at: nowSec(), tags, content: "" }, sk);
+  return finalizeEvent({ kind: 8, created_at: createdAt, tags, content: "" }, sk);
 }

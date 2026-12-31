@@ -397,6 +397,7 @@ export interface RotEntry {
 // A carryable on the floor that can't be reduced to a bare template id — it
 // holds instance state that must survive the drop. Today: journals (journalId).
 export interface GroundInstance {
+  pay?: 1; // job spill
   itemId: string;
   journalId?: string;
   inviteCode?: string;
@@ -470,6 +471,7 @@ export interface SimState {
   nests?: Record<string, string[]>; // corvid nests: nest roomId -> gear the raven carried home (ABSTRACT — off the floor, visible only through feeding/raiding the nest itself)
   country?: import("./country").Country; // what players have made of the places they can change (country.ts)
   jobBoards?: Record<string, import("./jobs").Board>; // pubkey -> that wanderer's own board and when it turns over (jobs.ts)
+  legacyCargoChecked?: boolean;
   jobsTaken?: Record<string, import("./jobs").TakenJob>; // the keeper's note (its journalId) -> the job written on it
   nextFenceChurnAt?: number; // ms the hatch's shelf next churns (persisted since 2026-08-20 — a module-level clock reset on every eviction, so a busy market's rotation could be deferred forever)
   keeperBowl?: string[]; // the bones: trophies the keeper has won off people at the gatehouse bench, and what he can put up against a stake (dice.ts)
