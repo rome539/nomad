@@ -16,7 +16,7 @@ import { NORTH_GROUND } from "./north-ground";
 import { cap, isNight } from "./zone-util";
 import { chance, pick, randInt } from "./rng";
 import * as events from "./events";
-import * as eventJobs from "./event-jobs";
+import * as jobs from "./jobs";
 import * as town from "./town";
 import * as unthank from "./unthank";
 
@@ -91,7 +91,7 @@ export function wanted(z: ZoneDO, now: number): { who: string; say: string } | n
 }
 /** Notes for him that nobody can be paid on now. `but`: the one who did it. */
 function close(z: ZoneDO, who: string, line: string, but?: string): void {
-  for (const [id, t] of z.jobsTaken) if (t.job.ev === "late" && t.job.who === who && !t.done && id !== but) eventJobs.lapse(z, id, t, line);
+  for (const [id, t] of z.jobsTaken) if (t.job.ev === "late" && t.job.who === who && !t.done && id !== but) jobs.burn(z, id, t, line);
 }
 const whistled = new WeakMap<ZoneDO, number>();
 export function tick(z: ZoneDO, now: number): void {
@@ -99,7 +99,7 @@ export function tick(z: ZoneDO, now: number): void {
   const l = read(z);
   if (!fogOn(z)) {
     if (!l) return;
-    if (l.who && !l.found && !l.over) close(z, l.who, `The fog is off the road, and ${LATE[l.who]!.name} will have walked in by himself. The alewife's note is only paper now.`);
+    if (l.who && !l.found && !l.over) close(z, l.who, `The fog is off the road, and ${LATE[l.who]!.name} will have walked in by himself.`);
     return keep(z, null);
   }
   if (!l) return keep(z, chance(ODDS) ? { at: now, from: now + randInt(...SOON) } : { at: now, over: true });
@@ -115,7 +115,7 @@ export function tick(z: ZoneDO, now: number): void {
   const him = LATE[l.who]!;
   if (l.found) { if (UNTHANK_ROOMS.has(unthank.whereIs(z, l.who, now) ?? GREEN)) keep(z, { at: now, over: true }); return; } // in
   if (now - l.at > STANDS_MS || !town.lives(z, l.who)) {
-    close(z, l.who, `${cap(him.name)} will have found his own way in by now. The alewife's note is only paper now.`);
+    close(z, l.who, `${cap(him.name)} will have found his own way in by now.`);
     return keep(z, { ...l, found: true });
   }
   if (unthank.whereIs(z, l.who, now) !== l.room) return; // still on his way out
@@ -132,7 +132,7 @@ function finds(z: ZoneDO, s: Session, l: Late): boolean {
   unthank.saysTo(z, s, LATE[l.who!]!.found);
   unthank.speak(z, l.who!, s);
   z.send(s, "He will do now. Take the note to the alewife.", "gain");
-  close(z, l.who!, `Somebody else has found ${LATE[l.who!]!.name}, and he is on his way in. The alewife's note is only paper now.`, note.journalId!);
+  close(z, l.who!, `Somebody else has found ${LATE[l.who!]!.name}, and he is on his way in.`, note.journalId!);
   keep(z, { ...l, found: true });
   z.sendCtx(s);
   return true;

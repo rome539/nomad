@@ -423,7 +423,7 @@ export function posts(z: ZoneDO, s: Session, now = Date.now()): jobs.Job[] {
 /** How it stands with a piece of work somebody has a note for. */
 export function standing(z: ZoneDO, t: jobs.TakenJob, who: string, now = Date.now()): jobs.Stands {
   const f = byId.get(t.job.by)!, chore = t.job.own as Chore, w = work(z, now), key = `${f.by}:${chore}`;
-  const lost = (say: string): jobs.Stands => ({ is: "lost", say: `${say} There is nothing to pay on it.` }), open = (say: string): jobs.Stands => ({ is: "open", say });
+  const lost = (say: string, late = false): jobs.Stands => ({ is: "lost", say: `${say} There is nothing to pay on it.`, late }), open = (say: string): jobs.Stands => ({ is: "open", say });
   if ((w.owed[who] ?? []).some((o) => o.farm === f.by && o.chore === chore && o.at >= t.at)) return { is: "done", say: `It is done. Take the note to ${f.the}.` };
   if (steading.burnt(z, f.by)) return lost("The farm has been burnt out.");
   if (chore === "wall") return stonework.gapsLeft(z) ? open("The wall is down still.") : lost("The wall is up again, and by other hands.");
@@ -433,10 +433,10 @@ export function standing(z: ZoneDO, t: jobs.TakenJob, who: string, now = Date.no
     if (chore === "rats") return more ? open(`${cap(COUNT[had]!)} of the ${COUNT[n]} ${had === 1 ? "is" : "are"} down.`) : had ? { is: "done", say: `There is not a rat left on the farm. Take the note to ${f.the}.` } : lost("There is not a rat left on the farm.");
     return more ? open(chore === "nest" ? "She is alive still." : "It is still about.") : lost(chore === "nest" ? "The nest is cleared, and by other hands." : "It is dead, and by other hands.");
   }
-  if (w.day !== farms.nightOf(t.at)) return lost("That day has gone.");
-  if (chore === "crop") return w.shut[key] === "wet" ? lost("The rain got to it first.") : w.shut[key] ? lost("It is all in, and by other hands.") : isNight(now) ? lost("It got dark with some of it still out.") : tooFew(w, f, who) ? lost("Other hands have it in, all but one load, and it takes two to be paid.") : open(`${cap(COUNT[w.in[f.by] ?? 0]!)} of the ${COUNT[LOADS]} loads ${w.in[f.by] === 1 ? "is" : "are"} in.${events.snowed(z, f.crop.from) ? " The rest are under snow, and cannot come in until it has gone." : ""}`);
-  if (chore === "pigs") return w.shut[key] ? lost("They are all in, and by other hands.") : !isDusk(now) ? lost("It got dark before you had them in.") : astray(z, f).length ? open("They are not all in yet.") : lost("They have gone in by themselves.");
-  return isDusk(now) || isNight(now) ? open(`A quarter of an hour of the dark in ${f.barnName} will do it.`) : lost("That night has gone.");
+  if (w.day !== farms.nightOf(t.at)) return lost(chore === "barn" ? "That night has gone." : "That day has gone.", true);
+  if (chore === "crop") return w.shut[key] === "wet" ? lost("The rain got to it first.") : w.shut[key] ? lost("It is all in, and by other hands.") : isNight(now) ? lost("It got dark with some of it still out.", true) : tooFew(w, f, who) ? lost("Other hands have it in, all but one load, and it takes two to be paid.") : open(`${cap(COUNT[w.in[f.by] ?? 0]!)} of the ${COUNT[LOADS]} loads ${w.in[f.by] === 1 ? "is" : "are"} in.${events.snowed(z, f.crop.from) ? " The rest are under snow, and cannot come in until it has gone." : ""}`);
+  if (chore === "pigs") return w.shut[key] ? lost("They are all in, and by other hands.") : !isDusk(now) ? lost("It got dark before you had them in.", true) : astray(z, f).length ? open("They are not all in yet.") : lost("They have gone in by themselves.");
+  return isDusk(now) || isNight(now) ? open(`A quarter of an hour of the dark in ${f.barnName} will do it.`) : lost("That night has gone.", true);
 }
 /** Work that does not end with the farm's day: a note for it lasts as any other does. */
 export const lasts = (own: string | undefined): boolean => !!own && farmTrouble.TROUBLES.has(own);

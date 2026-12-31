@@ -13,7 +13,7 @@
 // A note already written outlives its posting, as any note does, but for the two with an end
 // to them (Job.until) and the one who is found by somebody else, or comes in.
 import type { ZoneDO } from "./zone";
-import type { Board, Job, TakenJob } from "./jobs";
+import type { Board, Job } from "./jobs";
 import { DAY_CYCLE_MS, JOB_FORT_REGIONS, JOB_KILLER_WEIGHT, JOB_REGION_DANGER, JOB_REGION_WORD, JOB_WANTS } from "./zone-data";
 import { isBloodMoon, isNight } from "./zone-util";
 import * as events from "./events";
@@ -144,25 +144,16 @@ export function sync(z: ZoneDO, key: string, b: Board, now: number): Job[] | und
 }
 
 const ENDS: Record<string, string> = {
-  cold: "It has got dark, and what wood there was to come has come. The reeve's note is only paper now.",
-  blood: "The moon has gone down, and nothing you kill now will count. The keeper's note is only paper now.",
+  cold: "It has got dark, and what wood there was to come has come.",
+  blood: "The moon has gone down, and nothing you kill now will count.",
 };
 /** Work with an end to it, when that has come. What was done in time is paid whenever it is handed in. */
 export function tick(z: ZoneDO, now: number): void {
   if (!z.events) return;
   for (const [id, t] of z.jobsTaken) {
     if (!t.job.until || now < t.job.until || t.settling || (t.job.kind === "cull" && (t.count ?? 0) >= (t.job.n ?? 1))) continue;
-    lapse(z, id, t, ENDS[t.job.ev ?? ""]);
+    jobs.burn(z, id, t, ENDS[t.job.ev ?? ""]);
   }
   forget(z, now);
   lateHome.tick(z, now);
-}
-/** A note there is no more to be done about, and whoever has it on them told. */
-export function lapse(z: ZoneDO, id: string, t: TakenJob, line?: string): void {
-  if (t.settling) return;
-  jobs.closeNote(z, id);
-  const s = [...z.sessions.values()].find((x) => x.items.some((c) => c.journalId === id));
-  if (!s || z.outOfWorld(s)) return;
-  if (line) z.send(s, line);
-  z.sendCtx(s);
 }

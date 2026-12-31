@@ -760,7 +760,7 @@ export function sendCtx(z: ZoneDO, session: Session, foes?: string): void {
   }
   try {
     session.ws.send(JSON.stringify({ v: 0, t: "ctx", suggest: unique, combat: fighting, door, home, build: BUILD_ID, rid: session.roomId, mobs: seesArt(session.pubkey) ? seen : undefined, who: seesArt(session.pubkey) && who.some(Boolean) ? who : undefined, loose: loose || undefined, chests: chests.length ? chests : undefined,
-      dead: seesArt(session.pubkey) && dead.length ? dead : undefined, laid: (seesArt(session.pubkey) && z.litFor(session) && goodleave.laid(z, session.roomId)) || undefined, doing: seesArt(session.pubkey) && Object.keys(doing).length ? doing : undefined,
+      dead: seesArt(session.pubkey) && dead.length ? dead : undefined, laid: (seesArt(session.pubkey) && goodleave.laid(z, session.roomId)) || undefined, doing: seesArt(session.pubkey) && Object.keys(doing).length ? doing : undefined,
       eyes: seesArt(session.pubkey) && eyes.some(Boolean) ? eyes : undefined }));
   } catch {}
 }

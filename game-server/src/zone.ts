@@ -9743,10 +9743,11 @@ export class ZoneDO implements DurableObject {
       if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
     }
     const pale = cutter.roomLines(this, session).map((l) => "\n" + l).join(""); // the dark does not hide the letter-cutter
-    if (!counts.size) return pale;
+    const felt = goodleave.feltUnderfoot(this, session.roomId), floor = felt ? `\n${LORE_LINE}${felt}` : "";
+    if (!counts.size) return floor + pale;
     const said = [...counts].map(([name, n]) => countedName(name, n));
     const list = said.length === 1 ? said[0]! : `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]}`;
-    return `\n${LORE_LINE}Something is standing in it with you, close: ${list}.${pale}`;
+    return `\n${LORE_LINE}Something is standing in it with you, close: ${list}.${floor}${pale}`;
   }
 
   /** Not in this viewer's room list (2026-12-07: ONE RULE for the list, a

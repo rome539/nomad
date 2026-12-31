@@ -172,7 +172,7 @@ export function walked(z: ZoneDO, s: Session, from: string): void {
 /** A new body wakes whole, with nothing in its arms. */
 export function died(s: Session): void { downs.died(s); farNorth.died(s); farmWork.died(s); stonework.died(s); }
 export function fell(z: ZoneDO, c: Creature, killer: Session): void {
-  lamps.fell(z, c, killer);
+  lamps.fell(z, c);
   unthank.felled(z, c, killer);
   if (!OURS.has(c.templateId)) return;
   huntsman.fell(z, c, killer, Date.now());

@@ -351,6 +351,11 @@ export function roomLines(z: ZoneDO, room: string): string[] {
   const where = DEAD[room]?.[1] ?? "on the floor, laid out straight";
   return [n === 1 ? `A body lies ${where}.` : `${COUNT[n] ?? "A great many"} bodies lie ${where}.`];
 }
+/** In the dark a foot finds them: that there are some, and never how many or which (2026-12-30). */
+export function feltUnderfoot(z: ZoneDO, room: string): string | null {
+  const n = laid(z, room);
+  return !n ? null : n === 1 ? "Your foot finds somebody lying there." : "Your foot finds somebody lying there, and then somebody else.";
+}
 const BODY = /^(?:the |a |an )?(?:dead )?(?:bod(?:y|ies)|dead|corpses?|sleepers?)$/i;
 /** Going along them with a light. Null: this look is about something else. */
 export function lookBodies(z: ZoneDO, s: Session, arg: string): string | null {

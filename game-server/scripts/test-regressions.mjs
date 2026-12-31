@@ -10675,6 +10675,9 @@ try {
     const c = w.put('l', 'lodger', 'the-long-room'), far = w.put('f', 'lodger', 'the-gate-passage'), up2 = w.put('u', 'lodger', 'the-nave');
     assert.ok(leave.lies(c));
     assert.deepEqual(leave.roomLines(w.z, 'the-long-room'), ['Three bodies lie on the floor, beside the table.']);
+    // in the dark a foot finds them, and is not told how many or which (2026-12-30)
+    { const D = ZoneDO.prototype.shapesInTheDark, dark = (room) => { w.s.roomId = room; w.z.mossUnseen = (x) => leave.lies(x); return D.call(w.z, w.s); }, was = w.z.mossUnseen;
+      assert.match(dark('the-long-room'), /^\n\u0003Your foot finds somebody lying there, and then somebody else\.$/); assert.match(dark('the-high-street'), /finds somebody lying there\.$/); assert.equal(dark('the-town-gate'), ''); w.z.mossUnseen = was; w.s.roomId = 'the-long-room'; }
     assert.match(leave.lookBodies(w.z, w.s, 'bodies'), /no dust at all/);
     assert.equal(leave.lookBodies(w.z, w.s, 'table'), null);
     assert.equal(leave.strikeBody(w.z, w.s, 'body', now), c, 'having looked, you know which');
@@ -10705,7 +10708,7 @@ try {
     const frames = [], said = []; me.ws = { send: (m) => frames.push(JSON.parse(m)) };
     const ctx = () => { sendCtx(z, me); return frames.filter((f) => f.t === 'ctx').at(-1); };
     assert.equal(ctx().laid, 3); assert.match(leave.roomLines(z, 'the-blind-end')[0], /^Three bodies/); assert.ok(!frames.at(-1).mobs?.length, 'and he is one of them');
-    lit = false; assert.equal(ctx().laid, undefined, 'no words of them in the dark, and no picture'); lit = true;
+    lit = false; assert.equal(ctx().laid, 3, 'in the dark they are drawn as everybody standing is, and a foot finds them'); lit = true; // (2026-12-30)
     z.send = (_s, l) => said.push(l); z.addTrace = () => {}; z.roomFeed = () => {}; z.sendStatus = () => {};
     try { T_cmdRest(z, me); } catch { /* past the refusal is all this asks */ }
     assert.ok(me.resting && !said.join(' ').includes('lodger'), said.join(' ')); me.resting = false;
@@ -12108,8 +12111,8 @@ try {
     for (const n of [1, 2, 3, 4, 5]) { const s = readFileSync(new URL('../regions/goodleave-' + n + '.rooms', import.meta.url), 'utf8'); for (const b of s.split(/^## /m).slice(1)) { const m = /^!at (-?\d+) (-?\d+)/m.exec(b); at.set(b.split(' ')[0], [+m[1], +m[2], +/^!floor (\d)/m.exec(s)[1]]); } }
     assert.equal(new Set([...at.values()].map(String)).size, 160, 'a square each');
     for (const [r, l] of X) if (at.has(r)) for (const e of l) if (D[e.dir]) { const [a, b] = [at.get(r), at.get(e.to_room)]; assert.deepEqual([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [...D[e.dir], 0], r + ' ' + e.dir); }
-    const turn = (lit, stand) => { z.events.set('lamps', { data: JSON.stringify({ lit: lit ? { [lit]: { until: 1, since: 0, at: 0 } } : {}, stand: stand ? { [stand]: { pk: 'p', name: 'p', ms: 0, away: 0, sent: 0 } } : {}, down: {}, back: [] }) }); return lampsT.turn(z); };
-    const marks = partsT.PARTS.flatMap((p) => [turn(p.id), turn(null, p.id)]); assert.equal(new Set(marks).size, 20); z.events.delete('lamps');
+    const turn = (lit) => { z.events.set('lamps', { data: JSON.stringify({ lit: lit ? { [lit]: { until: 1, since: 0, at: 0 } } : {}, down: {}, back: [] }) }); return lampsT.turn(z); };
+    const marks = partsT.PARTS.map((p) => turn(p.id)); assert.equal(new Set(marks).size, 10); z.events.delete('lamps');
   });
   check('Godleave is ten parts, every room in one of them and all of a part joined up, with its lamp in it (2026-12-24)', () => {
     const { z } = leaveWorld(), all = partsT.PARTS.flatMap((p) => p.rooms);
@@ -12122,22 +12125,19 @@ try {
     const text = [1, 2, 3, 4, 5].map((n) => readFileSync(new URL('../regions/goodleave-' + n + '.rooms', import.meta.url), 'utf8')).join('\n');
     for (const [r, [was]] of Object.entries(partsT.LIT_TEXT)) assert.ok(text.includes(was), r + ' still says what is changed');
   });
-  await checkAsync('a part is won by putting down whoever is in it, lighting its lamp and staying twenty minutes; and it is saved, and named on the stone (2026-12-24)', async () => {
+  await checkAsync('a part is won by putting down whoever is in it, lighting its lamp, there and then with nobody waiting by it; and it is saved, and named on the stone (2026-12-30)', async () => {
     const w = lampWorld(), { z, s } = w; const one = w.put('l', 'lodger', 'the-blind-end');
     w.load('tallow', 3); w.load('linen-strips', 2); assert.deepEqual(lampsT.chips(z, s), ['light the lamp']);
     assert.ok(await w.does('light the lamp')); assert.match(w.said.at(-1), /somebody about yet/); assert.equal(s.items.length, 5);
     z.creatures.delete(one.id); assert.ok(await w.does('light lamp')); assert.equal(s.items.length, 1, 'two and two, and no more');
-    assert.ok(lampsT.lit(z, 'the-lamp-brackets') && !lampsT.lit(z, 'the-blind-end'));
-    assert.match(lampsT.lookLines(z, 'the-lamp-brackets')[0], /should not be left yet/, 'lit is not won, and it says so');
-    await w.run(3 * 60_000); assert.equal(w.men().length, 0); await w.run(70_000); assert.equal(w.men().length, 2); assert.ok(w.men().every((c) => c.wild.squat && !leave.lies(c)));
-    for (let i = 0; i < 400 && !lampsT.held(z, s.roomId); i++) { await w.run(10_000); for (const c of w.men()) if (c.target) { z.creatures.delete(c.id); s.target = null; } }
-    { const o = lampWorld(); o.load('tallow', 2); o.load('linen-strips', 2); await o.does('light lamp'); Object.assign(lampsT.state(o.z).stand.east, { ms: 15 * 60_000, sent: 1 }); await o.run(30_000); assert.equal(o.men().length, 2, 'lit when it was an hour: one pair comes, not two'); }
-    assert.equal(lampsT.STAND_MS, 20 * 60_000); assert.ok(lampsT.SENT_AT.at(-1) < lampsT.STAND_MS); assert.match(lampsT.lookLines(z, 'the-lamp-brackets')[0], /is lit\. It is burning well\./);
+    assert.ok(w.said.includes('The east rows are won. One of the ten lamps of Godleave is lit.'), w.said.join(' / ')); assert.match(lampsT.lookLines(z, 'the-lamp-brackets')[0], /is lit\. It is burning well\./);
+    await w.run(30 * 60_000, 60_000); assert.equal(w.men().length, 0, 'and nobody comes for it straight off');
     assert.ok(lampsT.held(z, 'the-blind-end')); assert.ok(lampsT.lit(z, 'the-blind-end')); assert.equal(w.men().length, 0);
     assert.match(lampsT.look(z, 'the-charter-stone', 'names'), /the east rows, by A/);
     z.events = new Map(JSON.parse(JSON.stringify([...z.events]))); assert.ok(lampsT.held(z, 'the-blind-end'), 'saved');
-    const u = lampWorld(); u.load('tallow', 2); u.load('linen-strips', 2); await u.does('light lamp'); u.s.roomId = 'the-nave'; await u.run(11 * 60_000);
-    assert.equal(lampsT.state(u.z).stand.east, undefined, 'left alone too long'); assert.equal(lampsT.lit(u.z, 'the-lamp-brackets'), false);
+    // one that was being waited by when this came in is won on the first beat, and the last of the ten wins the town
+    const u = lampWorld(); u.hold(...partsT.PARTS.map((p) => p.id).filter((x) => x !== 'floor')); u.s.roomId = 'the-aldermans-table'; const h = lampsT.state(u.z); h.stand = { floor: { pk: 'p', name: 'A', ms: 60_000, away: 0, sent: 0 } };
+    await u.run(10_000); assert.ok(lampsT.held(u.z, 'the-aldermans-table')); assert.equal(lampsT.state(u.z).stand, undefined); assert.ok(u.said.includes('Every lamp in Godleave is lit. The town is won.'), u.said.join(' / '));
   });
   check('lamp suggestions leave inventories alone outside lamp rooms', () => {
     const s = { roomId: 'the-town-green', get items() { throw Error('unexpected inventory scan'); } };
@@ -12262,7 +12262,6 @@ try {
     s.target = null; s.roomId = 'the-town-gate'; z.weapon = { tmpl: { stun: 0, name: 'a knife' } }; assert.ok([...z.creatures.values()].some((x) => x.templateId === 'the-alderman' && x.hp > 0), 'he is about, and it is nothing to him (2026-12-28)');
     const kept = lampsT.state(z).lit.gate; delete lampsT.state(z).lit.gate; // a part only cleared, its lamp not won: no button, and the lamp is what is said
     for (const [r, line] of [['the-town-gate', /Behind you.* Inner Gate hangs on its chain, dark/], ['the-gate-ramp', /Behind the doors.* Inner Gate hangs on its chain, dark/]]) { s.roomId = r; assert.deepEqual(lampsT.chips(z, s), []); assert.ok(await w.does('cut the cord')); assert.match(w.said.at(-1), line); }
-    lampsT.state(z).stand.gate = { pk: s.pubkey, ms: 0, away: 0, sent: 0 }; assert.deepEqual(lampsT.chips(z, s), []); await w.does('cut the cord'); assert.match(w.said.at(-1), /has not burnt long/); delete lampsT.state(z).stand.gate;
     lampsT.state(z).lit.gate = kept; s.roomId = 'the-town-gate'; assert.deepEqual(lampsT.chips(z, s), ['cut the cord']);
     await w.does('cut rope'); await w.run(10_000); s.roomId = 'the-gate-passage'; await w.run(10_000); assert.match(w.said.at(-1), /left off the cord/, 'he is told it stopped'); s.roomId = 'the-town-gate';
     // one job of it, the turns counted, and asked again he is told how far he has got (2026-12-30)
@@ -12693,6 +12692,15 @@ try {
         const w = JSON.parse(z.events.get('farmwork')?.data ?? '{}'); if (j.own === 'wall') farmWorkT.mended(z, ['p'], now + 1); else { w.owed = { p: [{ farm: F, chore: j.own, at: now + 1 }] }; w.day ??= Math.floor(now / DAY_CYCLE_MS); w.in ??= {}; w.hands ??= {}; w.shut ??= {}; w.watch ??= {}; z.events.set('farmwork', { phase: 'idle', until: 9e15, data: JSON.stringify(w) }); }
         assert.equal(T_jobs.ready(z, t), true); assert.match(await say('hand in'), /The note goes back in/); assert.equal(note(), undefined); assert.ok(s.items.length, 'and paid');
         await say(''); await say('take ' + (farmWorkT.posts(z, s, now).findIndex((x) => x.own === 'crop') + 1)); assert.ok(note()); now = noon + DAY_CYCLE_MS; assert.match(T_jobs.noteRead(z, note()), /That day has gone/); assert.match(await say('hand in'), /puts it away\. That day has gone/); assert.equal(note(), undefined);
+      }
+      // the barn is sat up in by night, and it is the night that goes (2026-12-31)
+      { const { z } = make(), t = { by: 'p', at: noon, job: { by: farmFolkT.YOUNG_FARMER, own: 'barn' } }; assert.match(farmWorkT.standing(z, t, 'p', noon + DAY_CYCLE_MS).say, /^That night has gone\./); }
+      // ...and left alone, that note burns itself once the day has gone, and not before (2026-12-30)
+      {
+        now = noon; const { z, s, who, note, say } = make(); who(farmFolkT.YOUNG_FARMER); z.jobsTaken.clear(); z.jobBoards.clear();
+        await say(''); await say('take ' + (farmWorkT.posts(z, s, now).findIndex((x) => x.own === 'crop') + 1)); const id = note().journalId, told = []; z.send = (_, m) => { told.push(m); };
+        T_jobs.tickJobs(z, now); assert.ok(note(), 'the day is not over'); now = noon + DAY_CYCLE_MS; T_jobs.tickJobs(z, now);
+        assert.equal(note(), undefined); assert.ok(!z.jobsTaken.has(id)); assert.match(told.join('|'), /^That day has gone\. There is nothing to pay on it\. .+'s note catches light by itself and burns away to nothing\.$/);
       }
     } finally { Date.now = real; }
   });
@@ -20436,15 +20444,15 @@ try {
     const ran = [];
     z.env = { DB: { prepare: (q) => ({ bind: (...a) => ({ run: async () => { ran.push([q, a]); } }) }) } };
     z.markSimDirty = () => {}; z.refreshRoomCtx = () => {};
-    const told = []; z.sendStatus = (x) => told.push(x.pubkey);
+    const told = [], said = []; z.sendStatus = (x) => told.push(x.pubkey); z.send = (_, m) => said.push(m); z.sendCtx = () => {};
     z.groundInstances = new Map();
-    z.jobsTaken = new Map([['n1', { job: { kind: 'carry' }, at: 0, by: 'p' }]]);
+    z.jobsTaken = new Map([['n1', { job: { kind: 'carry', by: 'keeper' }, at: 0, by: 'p' }], ['n2', { job: { kind: 'carry', by: 'keeper' }, at: 10 * 24 * 3_600_000, by: 'p' }]]);
     z.jobBoards = new Map(); z.world = { rooms: new Map(), fenceStock: [] };
     const s = { pubkey: 'p', items: [{ rowId: 'a', itemId: 'job-parcel', journalId: 'n1' }, { rowId: 'b', itemId: 'job-note', journalId: 'n1' }, { rowId: 'c', itemId: 'job-parcel', journalId: 'n2' }] };
     z.sessions = new Map([['p', s]]);
     T_jobs.tickJobs(z, 10 * 24 * 3_600_000);
-    assert.deepEqual(s.items.map((c) => c.rowId), ['b', 'c'], 'this note\'s parcel goes from the pack; the note stays as paper, another note\'s parcel stays');
-    assert.ok(ran.some(([q, a]) => /DELETE FROM player_items WHERE journal_id = \? AND item_id IN/.test(q) && a[0] === 'n1'), 'and every saved row of it, boxed or not');
+    assert.deepEqual(s.items.map((c) => c.rowId), ['c'], 'this note and its parcel go from the pack, another note\'s parcel stays'); assert.equal(said.length, 1);
+    assert.ok(ran.some(([q, a]) => /DELETE FROM player_items WHERE journal_id = \? AND journal_id != '' AND item_id IN/.test(q) && a[0] === 'n1'), 'and every saved row of it, boxed or not');
     assert.deepEqual(told, ['p'], 'and the one who held it is told: the load, and an open pack window, show it gone');
   });
   check('a kill in the overnight replay is stamped with the replay\'s time, so the killer and the scavengers go on (B51, 2026-12-11)', () => {
@@ -22640,8 +22648,23 @@ try {
       const t = jobRig(), { z } = await t.wake(), s = t.nomad(z), was = t.left(z, 'leather-offcuts');
       t.rig.cut.add('batch'); await T_jobs.take(z, s, t.job(z, 'carry')); t.rig.cut.clear(); assert.equal(t.left(z, 'leather-offcuts'), was - 2);
       [...z.jobsTaken.values()][0].at -= 400 * 24 * 3_600_000; T_jobs.tickJobs(z, Date.now()); assert.equal(z.jobsTaken.size, 0); assert.equal(t.left(z, 'leather-offcuts'), was);
-      await z.persist(); const w = await t.wake(); assert.deepEqual(t.rig.rows('killer').map((r) => r.item_id), ['job-note'], 'only paper, as any lapsed note is');
-      const b = t.nomad(w.z); assert.match(await T_jobs.handIn(w.z, b), /long done/); assert.deepEqual(t.rig.rows('killer'), []);
+      await z.persist(); const w = await t.wake(); assert.deepEqual(t.rig.rows('killer').map((r) => r.item_id), [], 'and no note either: it burned before it was handed over (2026-12-30)');
+      const b = t.nomad(w.z); assert.match(await T_jobs.handIn(w.z, b), /no note of his/);
+    }
+    { // the time runs out: the note burns wherever it is, in a box, on a floor or in a pack, and so does old paper (2026-12-30)
+      const t = jobRig(), { z } = await t.wake(), s = t.nomad(z), told = []; z.send = (_, m) => { told.push(m); };
+      for (const id of ['boxed', 'floor', 'pack', 'live']) z.jobsTaken.set(id, { job: { ...structuredClone(JOB.cull), id, by: 'keeper', region: 'wood', diff: 1 }, at: Date.now() - (id === 'live' ? 0 : 9 * 3_600_000), by: 'killer', count: 0 });
+      for (const [id, j, box] of [['r1', 'boxed', 'lockbox'], ['r2', 'pack', ''], ['r3', 'live', ''], ['r4', 'long-gone', '']]) { t.rig.db.prepare("INSERT INTO player_items(id, item_id, pubkey, journal_id, container) VALUES (?, 'job-note', 'killer', ?, ?)").run(id, j, box); if (!box) s.items.push({ rowId: id, itemId: 'job-note', serial: null, equipped: false, journalId: j }); }
+      z.groundInstances.set('g2', [{ itemId: 'job-note', journalId: 'floor' }, { itemId: 'job-note', journalId: 'live' }]);
+      T_jobs.tickJobs(z, Date.now()); await new Promise((r) => setTimeout(r, 20));
+      assert.deepEqual([...z.jobsTaken.keys()], ['live']); assert.deepEqual(s.items.map((c) => c.journalId), ['live']); assert.deepEqual(z.groundInstances.get('g2').map((g) => g.journalId), ['live']);
+      assert.deepEqual(t.rig.rows('killer').map((r) => r.id), ['r3'], 'and no row of it is left to come back');
+      assert.deepEqual(told, ["Your time is up. The keeper's note catches light by itself and burns away to nothing.", 'The time ran out on an old note in your pack. It catches light by itself and burns away to nothing.']);
+      // one that is being paid for, crossed off and not out of the pack yet, is not old paper (2026-12-31)
+      told.length = 0; s.items.push({ rowId: 'r5', itemId: 'job-note', serial: null, equipped: false, journalId: 'done-with' });
+      z.jobsTaken.set('farm-x', { job: { id: 'farm-x', by: 'keeper', kind: 'gather', region: 'north', diff: 1 }, at: Date.now(), by: 'killer', settling: { to: 'killer', bare: true, done: [], take: [{ rowId: 'r5', serial: null }], said: '', pay: [] } });
+      T_jobs.tickJobs(z, Date.now()); assert.ok(s.items.some((c) => c.rowId === 'r5')); assert.deepEqual(told, []);
+      z.jobsTaken.delete('farm-x'); T_jobs.tickJobs(z, Date.now()); assert.ok(!s.items.some((c) => c.rowId === 'r5'), 'and it is once nothing is owed');
     }
     { // delivered after it was finished on a wake: the parcel goes where it was going, once
       const t = jobRig(), { z } = await t.wake(), s = t.nomad(z); t.rig.cut.add('batch'); await T_jobs.take(z, s, t.job(z, 'carry')); t.rig.cut.clear();

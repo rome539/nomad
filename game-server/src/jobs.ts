@@ -41,7 +41,7 @@ import * as lakeIce from "./lake-ice";
 import { cap, nameMatches, isBloodMoon, isNight, isFullMoon, plural } from "./zone-util";
 import {
   DETAILED_MAP, VAULT_CAP, JOB_NOTE, SEA_ROOMS, INDOOR_ROOMS, DARK_ROOMS, PREYS_ON, HOLLOW, FLIERS,
-  JOB_KINDS, JOB_WANTS, JOB_CHURN_MIN_MS, JOB_CHURN_MAX_MS, JOB_KEEP_MS, JOB_FIND, JOB_PARCEL,
+  JOB_KINDS, JOB_WANTS, JOB_CHURN_MIN_MS, JOB_CHURN_MAX_MS, JOB_KEEP_MS, JOB_CARRIED, JOB_FIND, JOB_PARCEL,
   JOB_REGION_WORD, JOB_REGION_DANGER, JOB_FOOD_PAY, JOB_FIND_SHARE, JOB_CULL_FLOOR, JOB_FIND_WHY,
   JOB_WALK_TOP, JOB_FIGHT_BARS, JOB_KIT_PAY, REEVE_KIT_PAY, JOB_FORT_REGIONS, JOB_TOTAL_BARS, JOB_MANY, JOB_HORDE, JOB_BEASTS, JOB_LAIR_BEASTS,
   JOB_THIN_TOO, JOB_KILLER_WEIGHT, JOB_ANY_MIN, JOB_ANY_MAX, JOB_BANDS, JOB_SHELF_ODDS, JOB_SHELF_PAY,
@@ -178,11 +178,11 @@ export function readHere(z: ZoneDO, s: Session, by?: string, now = Date.now()): 
 // Each is a posting like any other now, `own` saying which: made fresh whenever it is asked for.
 const ownPosts = (z: ZoneDO, s: Session, now = Date.now()): Job[] => atGate(z, s) ? [] : [...trades.posts(z, s, now), ...farmWork.posts(z, s, now)];
 /** How a piece of own work stands, for whoever holds the note. */
-export interface Stands { is: "open" | "done" | "lost"; say: string }
-function standing(z: ZoneDO, t: TakenJob): Stands {
+export interface Stands { is: "open" | "done" | "lost"; say: string; late?: boolean } // late: lost because its time ran out
+function standing(z: ZoneDO, t: TakenJob, now = Date.now()): Stands {
   let who = t.by; // the note may have changed hands, and it is the hand that holds it that does the work
   for (const s of z.sessions.values()) if (s.items.some((c) => c.itemId === JOB_NOTE && !!c.journalId && z.jobsTaken.get(c.journalId) === t)) who = s.pubkey;
-  return FARM.has(t.job.by) ? farmWork.standing(z, t, who) : trades.standing(z, t, who);
+  return FARM.has(t.job.by) ? farmWork.standing(z, t, who, now) : trades.standing(z, t, who);
 }
 /** The notes of one of them in this pack, by id. */
 export const notesOf = (z: ZoneDO, s: Session, by: string): [CarriedItem, TakenJob][] => liveNotes(z, s.items).filter(([, t]) => t.job.by === by);
@@ -475,7 +475,7 @@ function giveBack(z: ZoneDO, t: TakenJob): void {
   for (const [id, n] of t.held) for (let i = 0; i < n; i++) putMat(z, shop, id);
   t.held = undefined;
 }
-/** A note that ends unpaid: the work is gone, and what was put by for it goes back. */
+/** A note that ends unpaid: the work is gone, the paper with it wherever it is, and what was put by for it goes back. */
 export function closeNote(z: ZoneDO, id: string): void {
   const t = z.jobsTaken.get(id);
   if (!t) return;
@@ -483,20 +483,20 @@ export function closeNote(z: ZoneDO, id: string): void {
   giveBack(z, t);
   if (t.load) supply.stock(z, t.loadShop ?? "door", ...t.load); // the parcel never got there
   clearCargo(z, id);
-  // ...and the parcel or find in a pack, the lockbox or the vault goes too, not
+  // ...and the note, the parcel or the find in a pack, the lockbox or the vault goes too, not
   // only one on a floor (B59): in hand at once, and every saved row of it.
   for (const s of z.sessions.values()) {
     let took = false;
     for (let i = s.items.length - 1; i >= 0; i--) {
       const c = s.items[i]!;
-      if (CARGO.has(c.itemId) && c.journalId === id) { s.items.splice(i, 1); took = true; }
+      if (JOB_CARRIED.has(c.itemId) && c.journalId === id) { s.items.splice(i, 1); took = true; }
     }
     if (!took) continue;
     z.sendStatus(s); // the load it was
     if (s.sorting) void sendBench(z, s).catch(() => {}); // and an open pack window shows it gone
   }
-  for (const g of z.giftsOwed) g.grants = g.grants.filter((x) => x.journal !== id || !CARGO.has(x.item)); // nor one not handed over yet
-  void z.env.DB.prepare("DELETE FROM player_items WHERE journal_id = ? AND item_id IN (?, ?)").bind(id, JOB_FIND, JOB_PARCEL).run().catch(() => {});
+  for (const g of z.giftsOwed) g.grants = g.grants.filter((x) => x.journal !== id || !JOB_CARRIED.has(x.item)); // nor one not handed over yet
+  void z.env.DB.prepare("DELETE FROM player_items WHERE journal_id = ? AND journal_id != '' AND item_id IN (?, ?, ?)").bind(id, ...JOB_CARRIED).run().catch(() => {});
   z.markSimDirty();
 }
 // WHAT A DEAD NOTE WAS FOR GOES WITH IT (2026-12-10 audit). Taking a fetch lays its
@@ -505,18 +505,41 @@ export function closeNote(z: ZoneDO, id: string): void {
 // one to the world and its save. A parcel dropped once its note was gone did the
 // same. The bundle and the parcel on any floor whose note holds no work any more are
 // taken away: at once when the note closes, and by a sweep for any put down after.
-const CARGO = new Set([JOB_FIND, JOB_PARCEL]);
 function clearCargo(z: ZoneDO, noteId?: string): void {
   for (const [roomId, here] of [...z.groundInstances]) {
-    const left = here.filter((g) => !CARGO.has(g.itemId) || (noteId === undefined ? !!g.journalId && z.jobsTaken.has(g.journalId) : g.journalId !== noteId));
+    const left = here.filter((g) => !JOB_CARRIED.has(g.itemId) || (noteId === undefined ? !!g.journalId && z.jobsTaken.has(g.journalId) : g.journalId !== noteId));
     if (left.length === here.length) continue;
     if (left.length) z.groundInstances.set(roomId, left); else z.groundInstances.delete(roomId);
     z.refreshRoomCtx(roomId);
     z.markSimDirty();
   }
 }
+/** THE TIME IS UP (2026-12-30): the note burns itself, wherever it is, and whoever has it on them is told why. */
+export function burn(z: ZoneDO, id: string, t: TakenJob, why = "Your time is up."): void {
+  if (t.settling) return; // what is owed is never forgotten
+  const s = [...z.sessions.values()].find((x) => x.items.some((c) => c.itemId === JOB_NOTE && c.journalId === id));
+  closeNote(z, id);
+  if (!s) return;
+  z.send(s, `${why} ${noteOf(t)} catches light by itself and burns away to nothing.`);
+  if (!z.outOfWorld(s)) z.sendCtx(s);
+}
+/** A farmer's note or the skinner's is crossed off a moment before it leaves the pack: what is owed on it is not old paper. */
+function beingPaid(z: ZoneDO, rowId: string): boolean {
+  for (const t of z.jobsTaken.values()) if (t.settling?.take.some((r) => r.rowId === rowId)) return true;
+  return false;
+}
+/** Paper with no work on it, from before notes burned or out of a box: it goes as soon as it is in a pack. */
+function burnOld(z: ZoneDO, s: Session): void {
+  let old: CarriedItem[] | undefined; // asked on every beat: nothing is made till there is one
+  for (const c of s.items) if (c.itemId === JOB_NOTE && !(c.journalId && z.jobsTaken.has(c.journalId)) && !beingPaid(z, c.rowId)) (old ??= []).push(c);
+  if (!old) return;
+  for (const item of old) void takeAway(z, s, { item, boxed: false }).catch(() => {}); // out of the pack at once, and the row after
+  z.send(s, `The time ran out on ${old.length > 1 ? "the old notes" : "an old note"} in your pack. ${old.length > 1 ? "They catch" : "It catches"} light by ${old.length > 1 ? "themselves and burn" : "itself and burns"} away to nothing.`);
+  z.sendStatus(s);
+  if (s.sorting) void sendBench(z, s).catch(() => {});
+}
 const CARGO_SWEEP_MS = 5 * 60_000;
-const cargoSwept = new WeakMap<ZoneDO, number>();
+const cargoSwept = new WeakMap<ZoneDO, number>(), farmsAsked = new WeakMap<ZoneDO, number>();
 export function newId(z: ZoneDO): string {
   const posted = allPosted(z);
   for (;;) {
@@ -890,13 +913,17 @@ export function tickJobs(z: ZoneDO, now: number): void {
   for (const [key, b] of z.jobBoards) if (now >= b.next) { asked(z, key, b); z.jobBoards.delete(key); z.markSimDirty(); }
   // Bundles and parcels lying for notes that hold no work any more go.
   if (now - (cargoSwept.get(z) ?? 0) >= CARGO_SWEEP_MS) { cargoSwept.set(z, now); clearCargo(z); }
-  // A job held too long lapses: the note is only paper now, and he will burn it.
+  // A job held too long is over, and so is a farm's when its day has gone (asked twice a minute).
+  const farms = now - (farmsAsked.get(z) ?? 0) >= 30_000;
+  if (farms) farmsAsked.set(z, now);
   for (const [id, t] of z.jobsTaken) {
-    if (now - t.at - (t.wait ?? 0) > JOB_KEEP_MS && !t.settling) closeNote(z, id); // what is owed is never forgotten
+    if (now - t.at - (t.wait ?? 0) > JOB_KEEP_MS) burn(z, id, t);
+    else if (farms && t.job.own && FARM.has(t.job.by) && !t.settling) { const st = standing(z, t, now); if (st.late) burn(z, id, t, st.say); }
   }
   eventJobs.tick(z, now); // work with an end to it, and whoever is out in the fog
   // A witness sees what it came to see: whoever stands there holding the note.
   for (const s of z.sessions.values()) {
+    burnOld(z, s);
     if (z.outOfWorld(s)) continue;
     for (const [, t] of liveNotes(z, s.items)) {
       if (t.job.kind !== "witness" || t.job.who || !condHolds(z, t.job.cond, now)) continue;

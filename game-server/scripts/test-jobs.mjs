@@ -368,11 +368,12 @@ try {
     const k = board('witness');
     await jobs.take(z, me, k);
     const id = myNote().journalId;
-    jobs.tickJobs(z, Date.now() + JOB_KEEP_MS + 1);
+    told.length = 0; jobs.tickJobs(z, Date.now() + JOB_KEEP_MS + 1);
     assert.equal(z.jobsTaken.has(id), false, 'a job held too long lapses');
-    assert.match(await (async () => { told.length = 0; await jobs.readNote(z, me, 'note'); return told.join(' '); })(), /lapsed/, 'the note says so');
-    assert.match(await jobs.handIn(z, me), /drops it in the brazier. That work is long done/, 'and he burns it');
+    assert.ok(!me.items.some((c) => c.itemId === JOB_NOTE), 'and the note burns itself');
+    assert.ok(told.some((m) => /"Your time is up\. The keeper's note catches light by itself and burns away to nothing\."/.test(m)), told.join(' | '));
     assert.equal(has(JOB_NOTE), 0);
+    assert.match(await jobs.handIn(z, me), /You have no note of his/);
   }
   // IT SURVIVES A RESTART: the board and the job in hand
   {
@@ -863,7 +864,7 @@ try {
         const blood = ev('mountain', 'blood'); assert.ok(blood && blood.until === red + 4 * H); assert.match(jobs.jobLine(z, blood), /^The moon is red\. He wants (two|three) of what hunts on the mountain put down before it sets, any mix of .+ and .+\.$/); assert.ok(blood.diff >= 1 && blood.diff <= 5);
         await hold(blood); const bn = myJob(), hill = [...z.world.rooms.values()].find((r) => r.region === 'mountain').id; jobs.noteKill(z, me, 'x2', blood.any[0], hill); assert.equal(bn.count, 1);
         let reds = 0; for (const k of ['road', 'out', 'wood', 'crossing', 'mountain', 'north']) { const j = ev(k, 'blood'); if (!j) continue; reds++; const kinds = j.any.length, line = jobs.jobLine(z, j); assert.equal(/any mix of/.test(line), kinds > 1, line); assert.equal(j.goods.some(([id]) => id === 'wardens-key'), j.diff > 1, 'a key is not for a one'); } assert.ok(reds >= 3, 'most countries ask: ' + reds);
-        t = red + 4 * H + 1000; jobs.noteKill(z, me, 'x3', blood.any[0], hill); assert.equal(bn.count, 1, 'the sun is up'); told.length = 0; jobs.tickJobs(z, t); assert.ok(![...z.jobsTaken.values()].includes(bn)); assert.ok(told.some((m) => /only paper now/.test(m)), 'and they are told');
+        t = red + 4 * H + 1000; jobs.noteKill(z, me, 'x3', blood.any[0], hill); assert.equal(bn.count, 1, 'the sun is up'); told.length = 0; jobs.tickJobs(z, t); assert.ok(![...z.jobsTaken.values()].includes(bn)); assert.ok(told.some((m) => /"The moon has gone down.+The keeper's note catches light by itself/.test(m)), 'and they are told');
         t = red + 2.5 * H; await hold(blood); for (let i = 0; i < blood.n; i++) jobs.noteKill(z, me, 'y' + i, blood.any[0], hill); t = red + 5 * H; jobs.tickJobs(z, t); assert.match(await jobs.handIn(z, me), /hears you out/, 'done in time is paid whenever');
         // the eels, on their one night
         const dark = cyc((x) => moonPhase(x + 2.5 * H) === 6); t = dark + 2.5 * H; fresh(); const eels = ev('crossing', 'eels'); assert.ok(eels); assert.equal(jobs.jobLine(z, eels), 'He wants four pale eels. There is no moon, and tonight they run.'); t = dark + 4.1 * H; assert.ok(!ev('crossing', 'eels'));
@@ -934,7 +935,7 @@ try {
       const all = () => unthank.allOfThem().filter((p) => unthank.whereIs(z, p.id, t)), near = (a, b) => (W.way(z, a, b)?.length ?? 99) <= 1;
       let named = 0, work = 0, sent = 0;
       for (const off of [0, 0.85, 1.9]) { const was = t; t += off * H; for (const by of all()) for (const of of [...all(), ...unthank.DOGS]) {
-        const line = tell(by.id, of.id), here = me.roomId, at = unthank.whereIs(z, of.id, t);
+        const line = tell(by.id, of.id).replace(/ (?:He|She)'ll be at the alehouse by now\./, ''), here = me.roomId, at = unthank.whereIs(z, of.id, t);
         assert.match(line, /^"/); assert.doesNotMatch(line, /undefined|null|somewhere about|\.,|,,| {2}|\bthe the\b|tonight|this morning/, line);
         if (by === of || unthank.notSpeaking(z, by.id, of.id, t)) continue;
         const first = /(?:^|")(North|South|East|West|Up|Down|In|Out) (?:as far as|from here)|"Straight (\w+)/.exec(line);
@@ -947,7 +948,7 @@ try {
       for (const p of all()) assert.ok(W.way(z, 'the-town-green', p.home || 'the-skinners-lane'), p.id + ' can be got to');
       for (const l of W.way(z, 'the-town-green', 'endacre-house')) assert.ok(!unthank.indoors(l.to) || ['the-alehouse', 'endacre-house'].includes(l.to), 'not through anybody\'s kitchen');
       // from the town: which part, and the way to it, and to ask again. From the next farm: nearer
-      const far = tell('the-reeve', 'the-widow'); assert.match(far, /^"She's one of the farm lot," says the reeve\. "Ask the (old farmer|weaver), s?he'd know\. (Straight (north|south|east|west)|(North|South|East|West) as far as)/, 'from wherever the reeve is today'); assert.doesNotMatch(far, /cabbage|Endacre/i);
+      const far = tell('the-reeve', 'the-widow'); assert.match(far, /^"She's one of the farm lot," says the reeve\. "Ask the (old farmer|weaver), (there\. S?He'd know\.|s?he'd know\. (Straight (north|south|east|west)|(North|South|East|West) as far as|S?He's ))/, 'from wherever the reeve is today'); assert.doesNotMatch(far, /cabbage|Endacre/i);
       // whoever does not know says who would, and that one does: two asks, wherever you begin, and never an empty field (2026-12-30)
       let asks = 0, late = 0, beside = 0; for (const off of [0, 0.85, 1.9, 24, 48, 5.9, 9.9, 13.9, 17.9, 4.85, 8.85]) { // several nights: who is up late, and beside whom, is different every one
         const was = t; t += off * H; for (const by of all()) for (const of of [...all(), ...unthank.DOGS]) {
