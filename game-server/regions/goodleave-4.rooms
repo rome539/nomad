@@ -1,190 +1,261 @@
-# GODLEAVE, 4 of 4: THE HIGH FLOOR. The roof of the whole town, open to the sky.
+# GODLEAVE, 4 of 5: THE TOP STREET. The last street the town built, and the council's own. Dark.
+# One stair goes on from here to the deck (2026-12-30).
 #
-# The plan is new-countries-plan.md at the repo root. Exits are written by a
-# generator from the map, so every door agrees with its square.
+# Exits are written by a generator from the map, so every door agrees with its square.
 
 !region goodleave
 !floor 4
 
-## the-west-beacon | The West Beacon
-The west corner of the deck, with an iron basket on a pole for a beacon. It is full of dry wood, laid ready. They had something here that could be seen for twenty miles, and it has never once been lit.
-!at -10 -7
-> east the-cracked-lead
-> south the-roof-stairhead
-
-## the-cracked-lead | The Cracked Lead
-The deck is lead over oak, and the lead has cracked in a long black line. Grass has seeded in it. North of it there is the road, very small, and nobody on this side of the rail to be seen by it.
-!at -9 -7
-> west the-west-beacon
-> east the-lock-up-hatch
-> south the-cold-chimneys
-
-## the-lock-up-hatch | The Lock-Up Hatch
-An iron hatch is set in the deck, with a grating, over the lock-up. Prisoners could be looked at. A bench has been put beside it for the purpose, and there is a peg on the back of it for a hat.
-!at -8 -7
-> west the-cracked-lead
-> east the-flagstaff
-> south the-north-walk
-> down the-lock-up
-
-## the-flagstaff | The Flagstaff
-The town's flagstaff, as tall again as anything else in Godleave. The flag has been hauled up to the top and has frayed away there to a hem. The rope is tied off with six knots where one would have done.
-!at -7 -7
-> west the-lock-up-hatch
-> east the-long-view-north
-> south the-rain-butts
-
-## the-long-view-north | The Long View North
-The deck's north corner, over the road. Beyond it the great white figure lies out on its hill, and this is the only place it can be seen from whole. It is waving. Or else it is holding up its hand for somebody to stop.
-!at -6 -7
-> west the-flagstaff
-> south the-road-side
-
-## the-roof-stairhead | The Roof Stairhead
-The stair from the west lofts comes up here under a little hood. The deck lies open before it, five wide strides of lead between one thing and the next, level as a table, with nothing on it to stand behind.
-!at -10 -6
-> east the-cold-chimneys
-> north the-west-beacon
-> south the-west-walk
+## the-top-landing | The Top Landing
+The stair from the lofts ends here at a landing with a carpet on it. There is a brass tray for cards on a stand, and a mat, and past the mat the walls are papered. Nothing below had paper on the walls. The bottom of the door frame has been cut away in a curve, to let wide skirts by.
+!at -5 -6
+> east the-coat-pegs
+> north the-tiled-passage
 > down the-roof-stair
 
-## the-cold-chimneys | The Cold Chimneys
-The tops of the town's chimneys stand along here in a row, capped with slates, and there is a brick on every slate. Nobody was to know from outside how many fires there were in Godleave, or, later on, how few.
-!at -9 -6
-> west the-roof-stairhead
-> east the-north-walk
-> north the-cracked-lead
-> south the-aldermans-table
+## the-tiled-passage | The Tiled Passage
+Black and white tiles go up the walls on both sides, laid like a board for a game. It has all been washed. The water was wrung out into a pail, and the pail stands by the wall with a lid on and a label.
+!at -5 -7
+> north the-stopped-clock
+> south the-top-landing
 
-## the-north-walk | The North Walk
-A clear walk across the deck, railed on neither side. There are the marks of heels in the lead, a line there and a line back, from here to the middle and round. It was the same pair of boots each time, and they were nailed.
-!at -8 -6
-> west the-cold-chimneys
-> east the-rain-butts
-> north the-lock-up-hatch
-> south the-aldermans-chair
+## the-coat-pegs | The Coat Pegs
+Long coats hang along one side on brass pegs, good ones, with fur at the neck. The pockets have all been turned out. Under them is a rack for walking sticks, and every stick in it has been cut down to a point.
+!at -4 -6
+> west the-top-landing
+> north the-portraits
+> south the-panelled-hall
 
-## the-rain-butts | The Rain Butts
-Six great butts catch the rain from the deck. Five are dry. There is a tap on the sixth with a padlock on the tap, and a measure on a hook, and the measure holds about as much as an egg cup.
-!at -7 -6
-> west the-north-walk
-> east the-road-side
-> north the-flagstaff
-> south the-town-chest
+## the-stopped-clock | The Stopped Clock
+A tall clock stands against the wall with its door open and its weights on the floor. It was the best clock in the town, by the plate on it. Both of the hands have been taken off, and the dial has been turned round to face the wood.
+!at -5 -8
+> west the-window-seat
+> east the-card-room
+> south the-tiled-passage
 
-## the-road-side | The Road Side
-The east edge of the deck looks along the road toward the fields and the roofs of the other town. It has smoke over it. A chair has been bolted to the deck here, facing that way, so that it can face no other.
-!at -6 -6
-> west the-rain-butts
-> north the-long-view-north
-> south the-east-walk
+## the-window-seat | The Window Seat
+A deep window with a cushioned seat in it, built when there was something outside. What is outside now is a brick wall, an arm's length off. Somebody has sat here a good deal all the same. The cushion is worn through on one side.
+!at -6 -8
+> east the-stopped-clock
+> north the-glass-cupboards
 
-## the-west-walk | The West Walk
-Lead underfoot and sky above, and the hill falling away to the west. A row of nails has been driven in along the edge of the deck with their points up. They would not have stopped anybody coming in.
-!at -10 -5
-> east the-aldermans-table
-> north the-roof-stairhead
-> south the-downs-side
+## the-glass-cupboards | The Glass Cupboards
+Glass-fronted cupboards go up to the ceiling on both sides, locked, with the good china in them. There are gaps on the shelves. In every gap is a paper giving the name of the piece, and who broke it.
+!at -6 -9
+> north the-top-street
+> south the-window-seat
 
-## the-aldermans-table | The Alderman's Table
-A long oak table was carried up here in pieces and put together again on the open deck. The minutes of a meeting are nailed to it, a nail to every sheet. The same seven people were present each time, then six, then five.
-!at -9 -5
-> west the-west-walk
-> east the-aldermans-chair
-> north the-cold-chimneys
-> south the-gallery-rail
+## the-top-street | The Top Street
+A real street, indoors, the last one the town ever built. It is paved, and every slab of the paving had to be carried up four floors. There is a scraper at each step and a brass number on each door, and a notice on the wall in gold paint.
+!at -6 -10
+> west the-serving-door
+> east the-brass-knockers
+> south the-glass-cupboards
 
-## the-aldermans-chair | The Empty Council
-The middle of the High Floor, and the middle of the town. Seven posts have been set up along one side of it. On six of them hangs a black gown with a tall hat over it, empty, and the moth has been in them. The seventh post is bare. From here there can be seen every way up and every way in, and nothing at all of the street. Four nets of knotted cord lie flat on the lead, one on each side.
-!at -8 -5
-> west the-aldermans-table
-> east the-town-chest
-> north the-north-walk
-> south the-south-walk
+## the-brass-knockers | The Brass Knockers
+Three front doors side by side, each with a brass knocker in the shape of a hand. The knockers have been bound up in flannel, and the letter slits are stuffed with it. Across all three doors runs one cord, and it is silk.
+!at -5 -10
+> west the-top-street
+> east the-streets-end
 
-## the-town-chest | The Town Chest
-The town chest sits on the deck in an iron cage, the size of a bed, with one keyhole and the arms of Godleave on its lid: a gate, shut. Somebody used to be locked in with the chest at night.
-!at -7 -5
-> west the-aldermans-chair
-> east the-east-walk
-> north the-rain-butts
-> south the-burnt-signals
+## the-streets-end | The Street's End
+The street ends at an iron railing with a gate in it, waist high, for show. Behind it is a trough of earth as long as a bed, with a row of sticks in it. Things were planted here. Each of the sticks has a label.
+!at -4 -10
+> west the-brass-knockers
+> south the-covered-chairs
 
-## the-east-walk | The East Walk
-The heel marks turn here. There is a place at the rail where he stopped each time, going by how deep it is. It is just where the smoke of the other town is in the way of the view.
-!at -6 -5
-> west the-town-chest
-> north the-road-side
-> south unthank-side
+## the-covered-chairs | The Covered Chairs
+A long drawing room, with all the chairs in dust sheets and pushed back against the walls. There are twenty or so. It is not easy, going down the middle of them, to be sure that each is only a chair.
+!at -4 -9
+> north the-streets-end
+> south the-card-room
 
-## the-downs-side | The Downs Side
-The hill drops away below the edge of the deck, tier under tier, and then it is all downs, green and empty. The gate ramp can be seen from here from end to end. There is a pile of round stones by the rail, each about as big as a head.
-!at -10 -4
-> east the-gallery-rail
-> north the-west-walk
-> south the-south-corner
+## the-card-room | The Card Room
+Small round tables covered in green cloth, with a hand of cards dealt out at every place, face down. The stakes are beside them in little heaps. They were not playing for money.
+!at -4 -8
+> west the-stopped-clock
+> north the-covered-chairs
+> south the-portraits
 
-## the-gallery-rail | The Gallery Rail
-The rail here is turned and carved, and came out of the church. It has been set up facing in instead of out. A row of hassocks is laid along it, on the lead, and they have split and sprouted.
-!at -9 -4
-> west the-downs-side
-> east the-south-walk
-> north the-aldermans-table
-> south the-loose-boards
+## the-portraits | The Portraits
+Faces in gold frames go all up the walls, men in tall hats, one above another, back to the founding of the town. The last seven were done by the same painter. He was not given time to finish any of them.
+!at -4 -7
+> east the-sewing-chair
+> north the-card-room
+> south the-coat-pegs
 
-## the-south-walk | The South Walk
-The walk along the south side of the deck. Tar has been painted over every joint, again and again, till it stands up in ridges. He did not want anything getting in from below, not even a draught.
-!at -8 -4
-> west the-gallery-rail
-> east the-burnt-signals
-> north the-aldermans-chair
-> south the-old-banner
+## the-sewing-chair | The Sewing Chair
+A low chair by a table with a basket of mending on it. The mending is all done and folded. The cloth on the chair has been unpicked for its thread, right back to the wood and the horsehair.
+!at -3 -7
+> west the-portraits
+> south the-small-beds
 
-## the-burnt-signals | The Burnt Signals
-Black patches on the lead where small fires were lit, one after another, in a row. Beside them are what is left of some coloured cloths. Somebody did signal, then. By the state of the ash it was stamped out each time.
-!at -7 -4
-> west the-south-walk
-> east unthank-side
-> north the-town-chest
-> south the-rook-stacks
+## the-small-beds | The Small Beds
+Four small beds in a row, with a saucer for a night-light on the shelf above them. The covers have been turned down ready. There are bars on the window, to keep children in, and as many again outside those, newer, and thicker.
+!at -3 -6
+> north the-sewing-chair
+> south the-nursery
 
-## unthank-side | Unthank Side
-From this edge of the deck there is a way to see down into the lanes of the other town, on the other side of the fields: the well, the washing, people as small as seeds. There is a ledge, and there are the marks of elbows.
+## the-nursery | The Nursery
+Toys have been put away on the shelves in order of size. There is a town among them, made of wood, with a wall round it and a gate that opens and shuts. It has been played with a great deal. The gate has been glued.
+!at -3 -5
+> west the-panelled-hall
+> north the-small-beds
+
+## the-panelled-hall | The Panelled Hall
+Dark panels go from floor to ceiling, and there is a hearth with a stone shield over it, and on the shield a gate. One of the panels is a door. It has been left open to show that there is nobody in there.
+!at -4 -5
+> east the-nursery
+> north the-coat-pegs
+> south the-boot-room
+
+## the-boot-room | The Boot Room
+Boots stand on the shelves in pairs, with the names of their owners chalked on the soles. A boy did them. He had a stool, a box of brushes, and a bed under the bench no longer than the bench. Some of the boots have been boiled.
+!at -4 -4
+> west the-bell-wires
+> north the-panelled-hall
+
+## the-bell-wires | The Bell Wires
+Wires come in through the wall and run along under the ceiling to a row of little bells on springs, one for every room on the street, with its name below it in gold. The cook would have stood here and looked up to see who wanted her.
+!at -5 -4
+> west the-servants-stair
+> east the-boot-room
+
+## the-servants-stair | The Servants' Stair
+The wide ladder from the lofts comes up here through a hatch into the back of a house. There is a hook by it with an apron on. The floor on this side of the door is bare scrubbed board, and on the far side it has been polished.
 !at -6 -4
-> west the-burnt-signals
-> north the-east-walk
-> south the-deck-stairhead
-
-## the-south-corner | The South Corner
-The south corner. The wind gets in under the lead here and lifts it and lets it down with a slow clap. It sounds like one person being polite. A weight has been put on it, and then another, and it goes on.
-!at -10 -3
-> east the-loose-boards
-> north the-downs-side
-
-## the-loose-boards | The Loose Boards
-Some of the lead has been stripped off here and the boards underneath are bare and springy. There are gaps. Down through them are the lofts, very dark, and a smell of old straw, and cord.
-!at -9 -3
-> west the-south-corner
-> east the-old-banner
-> north the-gallery-rail
-
-## the-old-banner | The Old Banner
-A banner on two poles lies along the deck where it blew down. It was made with a great deal of gold thread. BY LEAVE, it says, and the rest is underneath, and too heavy with wet to turn over.
-!at -8 -3
-> west the-loose-boards
-> east the-rook-stacks
-> north the-south-walk
-
-## the-rook-stacks | The Rook Stacks
-Rooks have built on a cluster of chimneys, great shaggy heaps of stick, and used whatever was to hand: cord, chiefly, and one or two long white strips of linen. The nests are old. They have been left as well.
-!at -7 -3
-> west the-old-banner
-> east the-deck-stairhead
-> north the-burnt-signals
-
-## the-deck-stairhead | The Deck Stairhead
-The heavy ladder comes up from the lofts here through a square hatch. There is a line painted on the lead in front of it with the words STAND AND STATE. The paint is worn away behind the line. In front of it, it is as good as new.
-!at -6 -3
-> west the-rook-stacks
-> north unthank-side
+> east the-bell-wires
 > down the-deck-ladder
+
+## the-serving-door | The Serving Door
+A pair of doors covered in green cloth, made to swing both ways and not be heard. Dishes went through here. On the shelf beside them is a line of silver covers, each as big as a helmet, and polished.
+!at -7 -10
+> west the-painted-room
+> east the-top-street
+> north the-long-table
+
+## the-long-table | The Long Table
+A table of dark polished wood that would take twenty a side, with candlesticks down the middle and no candles in them. Seven places are laid, all at one end. The rest of the chairs have been carried off.
+!at -7 -11
+> west the-swept-hearth
+> east the-back-kitchen
+> south the-serving-door
+
+## the-swept-hearth | The Swept Hearth
+A wide marble hearth, swept so clean that it might never have had a fire in it. The brush and the pan are hung up in their places. In the wood basket are the legs of a good many chairs, sorted by length.
+!at -8 -11
+> east the-long-table
+> south the-painted-room
+
+## the-painted-room | The Painted Room
+A room painted all round to be a garden. There are walks in it, and fountains, and ladies under trees. The paint has been rubbed away at the height of a mouth, wherever there is fruit.
+!at -8 -10
+> west the-best-bedroom
+> east the-serving-door
+> north the-swept-hearth
+
+## the-back-kitchen | The Back Kitchen
+A kitchen with a stone sink and a row of copper pans, the largest big enough to sit in. There is a board on the wall with the week's dinners chalked on it, seven days, and they have been chalked one over another for a long time.
+!at -6 -11
+> west the-long-table
+> east the-cold-larder
+
+## the-cold-larder | The Cold Larder
+A small room with hooks in the ceiling and slate shelves, made to be colder than the rest. It is. There is a lock on the door as big as a loaf, and there are marks round it on both sides.
+!at -5 -11
+> west the-back-kitchen
+
+## the-best-bedroom | The Best Bedroom
+A bed like a small house, with a roof, and curtains, and four carved posts, and steps to get up into it. The curtains are drawn on the far side. The shape of more than one person has been lain into the feathers.
+!at -9 -10
+> west the-clerks-room
+> east the-painted-room
+> north the-linen-presses
+
+## the-linen-presses | The Linen Presses
+Oak presses stand open, full of sheets, with lavender between them. They go from the floor to the ceiling. The sheets have been sewn up, every one, along three sides.
+!at -9 -11
+> west the-washstand
+> south the-best-bedroom
+
+## the-washstand | The Washstand
+A marble stand with a basin and a jug, and a towel hung square on its rail. A mirror was over it. Somebody has taken out the glass and hung the frame back up.
+!at -10 -11
+> east the-linen-presses
+> south the-clerks-room
+
+## the-clerks-room | The Clerks' Room
+High desks, four of them, with a rail for the feet. The ink has dried in the wells like black glass. Every pen has been cut new and laid on a clean sheet.
+!at -10 -10
+> east the-best-bedroom
+> north the-washstand
+> south the-ledger-shelves
+
+## the-ledger-shelves | The Ledger Shelves
+Ledgers, bound in red, with the years on the backs in gold. They go round three sides of the room and stop halfway along a shelf. The next forty have been bound ready, with their years on, and are blank.
+!at -10 -9
+> west the-seal-press
+> north the-clerks-room
+
+## the-seal-press | The Seal Press
+An iron press, with a wheel on the top, for putting the town's seal on things. It is bolted to the floor. A sheet is still in it, and the wheel has been run down as far as it would go and tied there.
+!at -11 -9
+> east the-ledger-shelves
+> south the-burnt-papers
+
+## the-burnt-papers | The Burnt Papers
+A room knee deep in paper ash, with a hearth in it no bigger than a hat. They burnt things in that for as long as they could, and then just burnt them on the floor. The boards are charred through in one place.
+!at -11 -8
+> east the-robing-room
+> north the-seal-press
+> south the-side-door
+
+## the-robing-room | The Robing Room
+Seven hooks along a wall, and a long glass turned round to face it. A gown has left its shape in dust behind every hook, and over every hook but one there is a name on a brass plate.
+!at -10 -8
+> west the-burnt-papers
+> east the-barred-door
+> south the-tall-hats
+
+## the-tall-hats | The Tall Hats
+Hat boxes are stacked along the walls to the ceiling, round, black, and numbered. A tall hat was for the council and for nobody else. A wooden head stands on a table to keep the best one in shape.
+!at -10 -7
+> west the-side-door
+> east the-show-of-hands
+> north the-robing-room
+
+## the-show-of-hands | The Show of Hands
+A square room, bare of furniture but for a small table with a handbell. On the wall, where everybody could see, seven hands have been drawn round in chalk. They are all raised.
+!at -9 -7
+> west the-tall-hats
+> south the-waiting-bench
+
+## the-waiting-bench | The Waiting Bench
+A long hard bench down one side of a passage, for people who had come to ask for something. It has been polished by them. There is a bell-pull at the end, and a list of those who were before you.
+!at -9 -6
+> west the-last-stair
+> north the-show-of-hands
+
+## the-last-stair | The Last Stair
+A narrow stair, the last in the town, goes up between two walls to the open deck. Air comes down it. The treads are covered in lead, and the lead is dented by a heavy man's nailed boots, up and down, up and down.
+!at -10 -6
+> east the-waiting-bench
+> up the-roof-stairhead
+
+## the-side-door | The Side Door
+A small plain door in the side of the council's rooms, with a shutter in it at the height of an eye. It was for people who were not to be seen coming in. It is tied, like the rest, but with a bow.
+!at -11 -7
+> east the-tall-hats
+> north the-burnt-papers
+
+## the-gaolers-stair | The Gaoler's Stair
+The irons from the lock-up come up here through a hatch in the floor, into a room with nothing in it but a rail. People were stood at the rail to be told what had been decided. The wood has been gripped until it is furred like a rope.
+!at -9 -9
+> south the-barred-door
+> down the-lock-up
+
+## the-barred-door | The Barred Door
+A thick door with three bars to it, all of them drawn back, and drawn back so long ago that they have rusted there. A wedge has been put under the door to hold it wide. There is a card on a nail beside it.
+!at -9 -8
+> west the-robing-room
+> north the-gaolers-stair

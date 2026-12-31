@@ -1,10 +1,11 @@
-# GODLEAVE, 1 of 4: THE UNDER STREETS. The first town, roofed over by everything above it. Dark.
+# GODLEAVE, 1 of 5: THE UNDER STREETS. The first town, roofed over by everything above it. Dark.
 #
 # The plan is new-countries-plan.md at the repo root. Exits are written by a
 # generator from the map, so every door agrees with its square.
 
 !region goodleave
 !floor 1
+
 
 ## the-town-gate | The Town Gate
 The inside of the great gate. Both leaves are roped shut on this side as well, through the rings and round the bar, forty turns or more, and every turn was pulled tight. The bar would have held it without. There is nothing here to the west but the back of the doors.
@@ -42,6 +43,7 @@ The main street of the old town. The house fronts go up two storeys on either si
 !at -11 -8
 > west the-inner-gate
 > east the-tanners-turn
+> north the-sleepers-row
 
 ## the-tanners-turn | The Tanners' Turn
 A lane goes off south between two shops, narrow and sloping. The corner post is carved with a hide stretched on a frame. All the doors on the street have cord wound round their handles, in and out, from one house to the next like stitching.
@@ -54,227 +56,228 @@ A lane goes off south between two shops, narrow and sloping. The corner post is 
 Eight houses with eight pairs of shutters, closed and barred and painted over at the join. On each door there is a number in white, not the number of the house. The lowest is one. The highest is eleven.
 !at -9 -8
 > west the-tanners-turn
-> east the-market-foot
+> north the-north-passage
+> south the-market-foot
 
 ## the-market-foot | The Market Foot
-The bottom of the way up to the market. Barrows have been left here in a row with chocks at the wheels. The paving is thick with the droppings of candles, hundreds of them, in a trail leading to the stair.
-!at -8 -8
-> west the-shuttered-row
+The bottom of the old way up to the market. Barrows have been left here in a row with chocks at the wheels. The paving is thick with the droppings of candles, hundreds of them, in a trail leading to the stair.
+!at -9 -7
+> west the-short-steps
 > east the-market-stair
+> north the-shuttered-row
 
 ## the-market-stair | The Market Stair
-Broad stone stairs go up through the roof of the street to where the market is now. They were an outside stair, once, and there is a drain at the foot of them for rain. Another passage opens north. Every step is worn, and worn most at the edges, where people keep to the wall.
-!at -7 -8
+Broad stone stairs go up as far as the roof of the street, and stop there under new planks, nailed down from above with nails as long as a hand. They were an outside stair, once, and there is a drain at the foot of them for rain. Every step is worn, and worn most at the edges, where people keep to the wall.
+!at -8 -7
 > west the-market-foot
-> east the-lamp-brackets
-> north the-north-passage
-> up the-stairhead
+> north the-lamp-brackets
 
 ## the-lamp-brackets | The Lamp Brackets
 Iron brackets stand out from the walls on both sides, a lamp to every one, and every lamp is clean and trimmed and empty. An oil can sits under the last on the left. It has been turned upside down to drain.
-!at -6 -8
-> west the-market-stair
+!at -8 -8
 > east the-chained-shop
+> south the-market-stair
 
 ## the-chained-shop | The Chained Shop
 A shopfront with a chain across it, and behind the chain a counter, a pair of scales, and shelves to the ceiling. Everything in it is wrapped in paper and labelled. A card in the window gives the price of bread, crossed out, crossed out, crossed out.
-!at -5 -8
+!at -7 -8
 > west the-lamp-brackets
-> east the-squeezed-shops
+> south the-squeezed-shops
 
 ## the-squeezed-shops | The Squeezed Shops
 New walls were built out into the street here to hold up what is overhead, and the shops have been left a slit apiece to do business through. A stout man would have had to send in his order. The street scrapes past, east.
-!at -4 -8
-> west the-chained-shop
+!at -7 -7
 > east the-ladder-turn
+> north the-chained-shop
+> south the-blind-end
 
 ## the-ladder-turn | The Ladder Turn
 The east street and the cooper's lane meet here, and there is a draught. It is very slight and comes from the south, with a little chalk dust in it. All the cobwebs lean one way.
-!at -3 -8
+!at -6 -7
 > west the-squeezed-shops
-> east the-blind-end
 > south the-coopers-door
 
 ## the-blind-end | The Blind End
-The street ends at the town wall. Benches have been set along it, facing the stones, in rows. A good many people could sit down here together with nothing in front of them. There are hats on some of the pegs.
-!at -2 -8
-> west the-ladder-turn
+The street ends at a wall of other people's cellars. Benches have been set along it, facing the stones, in rows. A good many people could sit down here together with nothing in front of them. There are hats on some of the pegs.
+!at -7 -6
+> north the-squeezed-shops
 
 ## the-coopers-door | The Cooper's Door
 The first of the cooper's yards, going south. Staves are stacked to the ceiling with a gangway left. The door has a barrel for a porch, and the cord that ties it shut goes twice round the barrel.
-!at -3 -7
+!at -6 -6
 > north the-ladder-turn
 > south the-crooked-stair
 
 ## the-crooked-stair | The Crooked Stair
 A wooden stair goes up through a hole knocked in the ceiling, twisting to miss a beam. It was put in by somebody who only had short pieces. Below it is a cupboard, tied shut, that leans outward a little, as if something were resting on the door.
-!at -3 -6
+!at -6 -5
+> east the-coopers-row
 > north the-coopers-door
-> south the-coopers-row
 > up the-coopers-stair
 
 ## the-coopers-row | The Cooper's Row
 Workshops on one side, a row of doors on the other. Hoops hang on every nail. The barrels are all full and bunged, and marked with one word, the same on every one, and the word is WAIT.
-!at -3 -5
-> north the-crooked-stair
+!at -5 -5
+> west the-crooked-stair
 > south the-lanes-meeting
 
 ## the-lanes-meeting | The Lanes' Meeting
-Two lanes meet under a single great post that is holding up more than it should. It has been wrapped in rope from top to bottom to stop it splitting. The lane west is the poorer one. South there is a draught.
-!at -3 -4
-> north the-coopers-row
-> south the-wall-lane
+Two lanes meet under a single great post that is holding up more than it should. It has been wrapped in rope from top to bottom to stop it splitting. The lane west is the poorer one. East there is a draught.
+!at -5 -4
 > west the-pinch-lane
+> east the-wall-lane
+> north the-coopers-row
 
 ## the-wall-lane | The Wall Lane
 The lane runs down along the back of the town wall, tight as a drain, with house doors on one side and huge damp stones on the other. The stones have been written on in chalk, sums, long ones, each getting smaller toward the end.
-!at -3 -3
-> north the-lanes-meeting
+!at -4 -4
+> west the-lanes-meeting
 > south the-ladder-window
 
 ## the-ladder-window | The Ladder Window
 An upper window in the town wall, with its shutters stove in and the spiked top of a ladder resting on the sill. The room behind has been turned over. Whoever came in by the window went no further than this; there is a helmet on the floor, and the marks of heels.
-!at -3 -2
+!at -4 -3
 > north the-wall-lane
 > down the-ladder-wall
 
 ## the-pinch-lane | The Pinch Lane
 The poor end of the town. The lane is hardly a door wide and there are doors on both sides, so no two neighbours could have come out at once. Pots have been hung from the beams to catch drips, and the pots have grown fur.
-!at -4 -4
+!at -6 -4
 > east the-lanes-meeting
-> west the-leaning-fronts
+> south the-leaning-fronts
 
 ## the-leaning-fronts | The Leaning Fronts
 The house fronts have tilted across the lane till their top windows touch. Somebody has nailed them together. Things were passed across between those windows; there is a basket on a string up there, still halfway.
-!at -5 -4
-> east the-pinch-lane
+!at -6 -3
 > west the-corded-doors
+> north the-pinch-lane
 
 ## the-corded-doors | The Corded Doors
 Six doors in a row all tied with one long cord, in and out of the handles, finished with a knot as big as a fist and sealed with wax. The knots are on this side. From under the last door comes a strip of cloth, worked through from within as far as it would go.
-!at -6 -4
+!at -7 -3
 > east the-leaning-fronts
-> west the-poors-row
+> north the-poors-row
 
 ## the-poors-row | The Poor's Row
 One long low house divided by curtains into twenty. Each share has a bed, a shelf, and a hook. The beds are made. The floor has been swept toward the door by someone going backward, and there are no footprints on it at all.
 !at -7 -4
-> east the-corded-doors
 > west the-dripping-arch
+> south the-corded-doors
 
 ## the-dripping-arch | The Dripping Arch
 Water comes through the ceiling here and has been doing it a good while. There is a spike of white stone as long as a finger under each drip. A butt has been stood to catch it, full and clear, with pale mushrooms coming up round its foot.
 !at -8 -4
 > east the-poors-row
-> west the-wash-house
+> north the-wash-house
 
 ## the-wash-house | The Wash House
 Stone troughs in the floor, brimming with cold still water, and a drain that has forgotten its work. A single sheet is folded over the rail. Lichen has crept up the walls in rounds the colour of plates.
-!at -9 -4
-> east the-dripping-arch
+!at -8 -5
 > west the-back-stair
+> south the-dripping-arch
 
 ## the-back-stair | The Back Stair
-The back stair up to the church tower, so steep that there is a rope instead of a rail. The rope is black with hands. There is a shelf at the bottom where a lantern should be, and a neat small pile of shoes.
-!at -10 -4
+The back stair to the church tower, so steep that there is a rope instead of a rail. A few steps up it has been filled to the roof with rubble. The rope is black with hands. There is a shelf at the bottom where a lantern should be, and a neat small pile of shoes.
+!at -9 -5
+> west the-tanners-hole
 > east the-wash-house
-> north the-tanners-hole
-> up the-belfry-hatch
 
 ## the-tanners-hole | The Tanner's Hole
 The pits where the hides lay have been boarded over and lived on. One board is up. It is dark under there and there is still liquor in it, and it smells of oak, and of something that has been in it far too long.
 !at -10 -5
-> south the-back-stair
+> east the-back-stair
 > north the-hide-room
 
 ## the-hide-room | The Hide Room
 Hides hang from the ceiling in rows, stiff as doors. They have to be pushed between. They swing, and knock against one another, and take some time to stop. Not everything hanging at the back is a hide.
 !at -10 -6
-> south the-tanners-hole
 > north the-short-steps
+> south the-tanners-hole
 
 ## the-short-steps | The Short Steps
 A few steps up out of the tanners' lane to the street, each shorter than it ought to be. They were made that way so that anyone running down them in the dark would fall. There is a brown mark on the wall where that has worked.
 !at -10 -7
-> south the-hide-room
+> east the-market-foot
 > north the-tanners-turn
+> south the-hide-room
 
 ## the-north-passage | The North Passage
 A passage goes in north under the houses. Here the ceiling was too low to be of any use and got filled up with rubbish, and the rubbish has come through. There are toys in it, and spoons, and a very great many keys.
-!at -7 -9
-> south the-market-stair
+!at -9 -9
 > north the-bakers-oven
+> south the-shuttered-row
 
 ## the-bakers-oven | The Baker's Oven
 The town oven, as big as a cottage, with its iron door standing open. The ash was raked out, and a batch was put in and never fired. The loaves are there in rows, grey, each with a cross cut in the top.
-!at -7 -10
-> south the-north-passage
+!at -9 -10
 > north the-flour-room
+> south the-north-passage
 
 ## the-flour-room | The Flour Room
 Bins stand along the walls with their lids off, scraped to the wood. The scrapings were collected in a bowl and there is a spoon in it. Fine white dust lies on every ledge, and the marks of fingers that have been drawn along it.
-!at -7 -11
+!at -9 -11
+> west the-wall-corner
 > south the-bakers-oven
-> north the-wall-corner
 
 ## the-wall-corner | The Wall Corner
-The passage comes up against the north wall of the town and turns west beside it. Straw has been packed into every arrow loop. Pull it out and there would be the downs, if anyone had wanted that. They used a good deal of straw.
-!at -7 -12
-> south the-flour-room
-> west the-wall-houses
+The passage comes up against the north wall of the town and turns beside it. Straw has been packed into every arrow loop. Pull it out and there would be the downs, if anyone had wanted that. They used a good deal of straw.
+!at -10 -11
+> east the-flour-room
+> south the-wall-houses
 
 ## the-wall-houses | The Wall Houses
 Houses built right against the wall, one room each and one door. All the beds are along the inner side. The people who lived here had moved everything as far as it would go from the outside of the town.
-!at -8 -12
-> east the-wall-corner
-> west the-long-room
+!at -10 -10
+> north the-wall-corner
+> south the-long-room
 
 ## the-long-room | The Long Room
 A long bare room with a table down the length of it, laid for forty. There is a plate at every place, and on every plate a small square of something dry. At the head of the table the chair has arms, and has been pushed neatly in.
-!at -9 -12
-> east the-wall-houses
+!at -10 -9
 > west the-sleepers-row
+> north the-wall-houses
 
 ## the-sleepers-row | The Sleepers' Row
 Beds, foot to foot, in two lines, with a way between, and nobody in any of them. The people who had them have been put down on the floor. The dust lies thick over them, and even, and grey. It is not quite so even everywhere.
-!at -10 -12
-> east the-long-room
+!at -11 -9
 > west the-weavers-room
+> east the-long-room
+> south the-high-street
 
 ## the-weavers-room | The Weaver's Room
 Four looms, with a web on each, and all four of them are weaving the same thing: a plain white strip, very long, no wider than two hands. It is folded in heaps on the floor. There is enough of it to go round everyone in the street.
-!at -11 -12
+!at -12 -9
 > east the-sleepers-row
-> west the-broken-loom
+> north the-broken-loom
 
 ## the-broken-loom | The Broken Loom
 A loom that somebody has gone at with an axe. The pieces are kicked about. On the wall above it there are words done in charcoal and rubbed off with a wet cloth, and what is left could be LET or it could be LEFT.
-!at -12 -12
-> east the-weavers-room
-> west the-bricked-window
+!at -12 -10
+> north the-bricked-window
+> south the-weavers-room
 
 ## the-bricked-window | The Bricked Window
 A fine wide window, bricked up from inside. The bricks were laid by someone who had never laid one before, and laid them very fast. A curtain has been hung across it afterward, on rings, with a tie to keep it back.
-!at -13 -12
-> east the-broken-loom
+!at -12 -11
 > west the-corner-tower
+> south the-broken-loom
 
 ## the-corner-tower | The Corner Tower
 The ground floor of a corner tower, round, with a stair that has been sawn off above head height. Up there in the dark is the underside of a trapdoor. A bucket hangs down on a rope from it to exactly where it could be reached.
-!at -14 -12
+!at -13 -11
 > east the-bricked-window
 > south the-guard-room
 
 ## the-guard-room | The Guard Room
 Pikes in a rack, oiled, not one of them missing. The watch list is on the wall with a name against every hour of the day and night for a month to come. A fire was laid in the grate, with kindling, and paper, and a little coal on top.
-!at -14 -11
+!at -13 -10
+> west the-arrow-slits
 > north the-corner-tower
-> south the-arrow-slits
 
 ## the-arrow-slits | The Arrow Slits
 A gallery along the wall with a slit every few steps. The slits have been stopped with rag, all but one. At that one the floor is worn, and a stool has been drawn up, and the sill is covered with scratches in bundles of five.
 !at -14 -10
-> north the-guard-room
+> east the-guard-room
 > south the-winch-room
 
 ## the-winch-room | The Winch Room

@@ -61,8 +61,22 @@ export const DEAD: Record<string, [number, string]> = {
   "the-rope-loft": [1, "on the boards, by the coils"],
   "the-sack-loft": [1, "on the boards, by the sacks"],
   "the-gaolers-loft": [1, "on the boards, by the table"],
+  // the Top Street
+  "the-coat-pegs": [1, "on the floor, below the coats"],
+  "the-covered-chairs": [1, "on the floor, among the dust sheets"],
+  "the-card-room": [1, "on the floor, beside one of the tables"],
+  "the-boot-room": [1, "on the floor, by the bench"],
+  "the-long-table": [1, "on the floor, by the laid places"],
+  "the-painted-room": [1, "on the floor, along the painted wall"],
+  "the-back-kitchen": [1, "on the floor, by the sink"],
+  "the-best-bedroom": [2, "on the floor, beside the steps of the bed"],
+  "the-clerks-room": [1, "on the floor, between the desks"],
+  "the-robing-room": [2, "on the floor, below the hooks"],
+  "the-show-of-hands": [1, "on the floor, below the chalk hands"],
+  "the-waiting-bench": [2, "along the foot of the bench"],
+  "the-barred-door": [1, "on the floor, beside the door"],
 };
-// Where each lodger starts: thirty-four, by level. None on the High Floor.
+// Where each lodger starts: forty-eight, by level. None on the High Floor.
 export const LODGER_HOMES: [string, number][] = [
   ["the-sleepers-row", 3], ["the-poors-row", 2], ["the-wall-houses", 2], ["the-long-room", 1], ["the-weavers-room", 1],
   ["the-corded-doors", 1], ["the-shuttered-row", 1], ["the-coopers-row", 1], ["the-blind-end", 1], ["the-gate-passage", 1],
@@ -70,6 +84,8 @@ export const LODGER_HOMES: [string, number][] = [
   ["the-nave", 2], ["the-north-stalls", 1], ["the-empty-stalls", 1], ["the-arcade", 1],
   ["the-attic-beds", 3], ["the-store-loft", 2], ["the-sack-loft", 1], ["the-grain-store", 1], ["the-swallows-loft", 1],
   ["the-thatch-space", 1], ["the-rope-loft", 1], ["the-drying-loft", 1],
+  ["the-best-bedroom", 2], ["the-long-table", 1], ["the-painted-room", 1], ["the-covered-chairs", 1], ["the-card-room", 1], ["the-boot-room", 1], ["the-coat-pegs", 1],
+  ["the-back-kitchen", 1], ["the-clerks-room", 1], ["the-barred-door", 1], ["the-robing-room", 1], ["the-show-of-hands", 1], ["the-waiting-bench", 1],
 ];
 // AN ORDINARY DAY (north-events.ts, the town wakes): where they go, and what they are seen at.
 export const DAY_ERRANDS: { kind: string; rooms: string[] }[] = [
@@ -106,6 +122,7 @@ export const TIER_HOMES = [
   "the-tanners-turn", "the-lamp-brackets", "the-lanes-meeting", "the-hide-room", // the Under Streets
   "the-loft-stair",                                                              // the Market
   "the-loft-head", "the-loft-door", "the-lead-valley", "the-deck-ladder",        // the Lofts
+  "the-stopped-clock", "the-top-street", "the-burnt-papers", "the-tall-hats",            // the Top Street
   "the-roof-stairhead", "the-old-banner", "the-rain-butts",                      // the High Floor
 ];
 

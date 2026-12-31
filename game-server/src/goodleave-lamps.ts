@@ -1,4 +1,4 @@
-// GODLEAVE WON BACK (2026-12-24; new-countries-plan.md). The town is in nine parts
+// GODLEAVE WON BACK (2026-12-24; new-countries-plan.md). The town is in ten parts
 // (goodleave-parts.ts), and each has one lamp.
 //
 //   winning   put down everybody in the part, light its lamp (two of tallow or fat, two of linen),
@@ -11,7 +11,7 @@
 //             held. Each that gets to the lamp burns six hours off it, and never the last two.
 //   losing    the lamp goes out, and that night they walk back in and lie down.
 //
-// With all nine held there is nobody left to come from next door, and the ones who come get
+// With all ten held there is nobody left to come from next door, and the ones who come get
 // up from under the dust.
 //
 // WHO COMES are the ones missing from the held parts, over and above the count while they are
@@ -44,7 +44,7 @@ export const BURNS_MS = 72 * HOUR, PAIRS = 2;      // a full lamp: so many of ta
 const PAIR_MS = BURNS_MS / PAIRS;
 export const COME_EVERY_MS = 12 * HOUR, WARNED_MS = 5 * MIN;
 export const DOUSE_MS = 6 * HOUR, LEAST_MS = 2 * HOUR;
-export const COME = [0, 2, 2, 3, 3, 5, 5, 6, 8, 8]; // by how many parts are held
+export const COME = [0, 2, 2, 3, 3, 5, 5, 6, 8, 8, 8]; // by how many parts are held
 export const SETTLED_MS = 48 * HOUR;
 const REACH_MS = 12_000, STEP_MS = 4_000, TRIES = 150; // hands on the lamp; a room nearer; and after so many he is let off the walking
 const CORD_MS = 10 * COMBAT_ROUND_MS;
@@ -104,7 +104,7 @@ export function lit(z: ZoneDO, room: string): boolean {
 export function turn(z: ZoneDO): number {
   const h = state(z);
   let n = gateOpen(z) ? 1 : 0;
-  PARTS.forEach((p, i) => { if (h.lit[p.id]) n += 2 << i; else if (h.stand[p.id]) n += 1024 << i; });
+  PARTS.forEach((p, i) => { if (h.lit[p.id]) n += 2 << i; else if (h.stand[p.id]) n += 2048 << i; });
   return n;
 }
 /** With both of these held the Alderman has nobody to call, and does not come back. */

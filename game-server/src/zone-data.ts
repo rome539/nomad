@@ -10466,8 +10466,8 @@ export const NORTH_RULES: [string, RegExp][] = [
 ];
 export const GOODLEAVE_RULES: [string, RegExp][] = [
   ["goodleave-gate", /^the-(town-gate|gate-passage|porters-arch|crouching-arch|inner-gate|winch-room)$/],
-  ["goodleave-street", /^the-(high-street|tanners-turn|shuttered-row|market-foot|market-stair|lamp-brackets|chained-shop|squeezed-shops|ladder-turn|blind-end|coopers-door|crooked-stair|coopers-row|lanes-meeting|wall-lane|pinch-lane|leaning-fronts|corded-doors|dripping-arch|short-steps|north-passage|wall-corner|back-stair)$/],
-  ["goodleave-house", /^the-(ladder-window|poors-row|wash-house|tanners-hole|hide-room|bakers-oven|flour-room|wall-houses|long-room|sleepers-row|weavers-room|broken-loom|bricked-window|corner-tower|guard-room|arrow-slits|belfry-hatch)$/],
+  ["goodleave-street", /^the-(high-street|tanners-turn|shuttered-row|market-foot|market-stair|lamp-brackets|chained-shop|squeezed-shops|ladder-turn|blind-end|coopers-door|crooked-stair|coopers-row|lanes-meeting|wall-lane|pinch-lane|leaning-fronts|corded-doors|dripping-arch|short-steps|north-passage|wall-corner|back-stair|top-street|brass-knockers|streets-end)$/],
+  ["goodleave-house", /^the-(ladder-window|poors-row|wash-house|tanners-hole|hide-room|bakers-oven|flour-room|wall-houses|long-room|sleepers-row|weavers-room|broken-loom|bricked-window|corner-tower|guard-room|arrow-slits|belfry-hatch|top-landing|tiled-passage|coat-pegs|stopped-clock|window-seat|glass-cupboards|covered-chairs|card-room|portraits|sewing-chair|small-beds|nursery|panelled-hall|boot-room|bell-wires|servants-stair|serving-door|long-table|swept-hearth|painted-room|back-kitchen|cold-larder|best-bedroom|linen-presses|washstand|clerks-room|ledger-shelves|seal-press|burnt-papers|robing-room|tall-hats|show-of-hands|waiting-bench|last-stair|side-door|gaolers-stair|barred-door)$/],
   ["goodleave-market", /^the-(north-stalls|stairhead|charter-stone|corn-side|market-cross|weighing-beam|loft-stair|butter-side|empty-stalls|arcade|notice-wall|coopers-stair)$/],
   ["goodleave-church", /^the-(church-door|nave|ringers-arch|ringers-stair|vestry)$/],
   ["goodleave-bell", /^the-(great-bell)$/],

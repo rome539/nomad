@@ -1,4 +1,4 @@
-// THE NINE PARTS OF GODLEAVE (2026-12-24; new-countries-plan.md, "Godleave won back").
+// THE TEN PARTS OF GODLEAVE (2026-12-24, and the top street 2026-12-30; new-countries-plan.md, "Godleave won back").
 // Rooms and words only: how a part is won, kept and lost is goodleave-lamps.ts.
 export interface Part {
   id: string; name: string;
@@ -32,25 +32,34 @@ export const PARTS: Part[] = [
       ["the-corded-doors", "A woman from Unthank goes from door to door with a knife, and cuts the cord on each, and knocks before she looks in."]] },
   { id: "market", name: "the Market", lamp: "the-market-cross", hangs: "under the little roof of the cross",
     rooms: rooms(`north-stalls stairhead charter-stone corn-side market-cross weighing-beam loft-stair butter-side empty-stalls arcade
-      notice-wall coopers-stair`),
+      notice-wall coopers-stair sack-loft hoist-beam long-drop hoist-door`), // the hoist lets down into it
     work: [["the-empty-stalls", "Two people from Unthank are putting a stall together out of three, and arguing over whose turn it was to bring nails."],
       ["the-weighing-beam", "A child from Unthank is standing in one pan of the scales, and is being told to come out of it."],
-      ["the-notice-wall", "Somebody from Unthank is taking the notices down and has kept the pins in a row along his sleeve."]] },
+      ["the-notice-wall", "Somebody from Unthank is taking the notices down and has kept the pins in a row along his sleeve."],
+      ["the-sack-loft", "Sacks are going out of here by the twenty. Somebody from Unthank is sitting down in the nest with the good book, only to look."]] },
   { id: "church", name: "the Church", lamp: "the-nave", hangs: "on a long cord from the roof",
     rooms: rooms("church-door nave vestry ringers-arch ringers-stair great-bell tower-ladder belfry-hatch"),
     work: [["the-nave", "A few people from Unthank are turning the small bench round to face the way the others do."],
       ["the-great-bell", "A man from Unthank has wrapped the clapper in his coat, and is reading the lip of the bell with a finger."]] },
   { id: "west", name: "the west lofts", lamp: "the-loft-head", hangs: "on the wall, over the painted hand",
-    rooms: rooms(`roof-stair crossed-beams pigeon-loft drying-loft loft-head gaolers-loft lock-up thatch-space belfry-step lead-valley
+    rooms: rooms(`crossed-beams pigeon-loft drying-loft loft-head gaolers-loft lock-up thatch-space belfry-step lead-valley
       chimney-stacks cold-flue swallows-loft`),
     work: [["the-drying-loft", "Somebody from Unthank is taking the washing in."],
       ["the-pigeon-loft", "A boy from Unthank has put the shutters back, and is waiting with a handful of corn, and has been told that it may take a year."]] },
   { id: "lofts", name: "the east lofts", lamp: "the-loft-door", hangs: "over the scrubbed step",
-    rooms: rooms(`low-rafters plank-walk store-loft loft-door grain-store far-grain hoist-walk sack-loft hoist-beam long-drop hoist-door
+    rooms: rooms(`low-rafters plank-walk store-loft loft-door roof-stair grain-store far-grain hoist-walk
       knocked-through-wall skylight deck-ladder slipped-tiles rope-loft attic-beds`),
     work: [["the-grain-store", "Two people from Unthank are running the grain through their fingers. One of them bites a piece, and nods, and goes on nodding."],
-      ["the-sack-loft", "Sacks are going out of here by the twenty. Somebody from Unthank is sitting down in the nest with the good book, only to look."],
       ["the-slipped-tiles", "A man from Unthank is out on the slope with a rope round him, handing tiles in and being handed others."]] },
+  { id: "top", name: "the top street", lamp: "the-top-street", hangs: "on the front of the tallest house",
+    rooms: rooms(`top-landing tiled-passage coat-pegs stopped-clock window-seat glass-cupboards top-street brass-knockers streets-end
+      covered-chairs card-room portraits sewing-chair small-beds nursery panelled-hall boot-room bell-wires
+      servants-stair serving-door long-table swept-hearth painted-room back-kitchen cold-larder best-bedroom
+      linen-presses washstand clerks-room ledger-shelves seal-press burnt-papers robing-room tall-hats show-of-hands
+      waiting-bench last-stair side-door gaolers-stair barred-door`),
+    work: [["the-card-room", "Two people from Unthank are sweeping dried peas off the tables into a sack, and counting them."],
+      ["the-back-kitchen", "Somebody from Unthank has carried the biggest pan out from the wall and is scouring it again, though it is clean."],
+      ["the-waiting-bench", "A man from Unthank is reading the list on the wall aloud, one name after another, and not hurrying."]] },
   { id: "floor", name: "the High Floor", lamp: "the-aldermans-table", hangs: "on the table, on top of the minutes",
     rooms: rooms(`west-beacon cracked-lead lock-up-hatch flagstaff long-view-north roof-stairhead cold-chimneys north-walk rain-butts road-side
       west-walk aldermans-table aldermans-chair town-chest east-walk downs-side gallery-rail south-walk burnt-signals unthank-side

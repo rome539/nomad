@@ -154,12 +154,22 @@ export const GOODLEAVE_GROUND: Record<string, string[]> = {
     "the-coopers-door", "the-crooked-stair", "the-coopers-row", "the-lanes-meeting", "the-wall-lane",
     "the-pinch-lane", "the-leaning-fronts", "the-corded-doors", "the-dripping-arch", "the-short-steps",
     "the-north-passage", "the-wall-corner", "the-back-stair",
+    "the-top-street", "the-brass-knockers", "the-streets-end",
   ],
   house: [
     "the-ladder-window", "the-poors-row", "the-wash-house", "the-tanners-hole", "the-hide-room",
     "the-bakers-oven", "the-flour-room", "the-wall-houses", "the-long-room", "the-sleepers-row",
     "the-weavers-room", "the-broken-loom", "the-bricked-window", "the-corner-tower", "the-guard-room",
     "the-arrow-slits",
+    // the top street
+    "the-top-landing", "the-tiled-passage", "the-coat-pegs", "the-stopped-clock", "the-window-seat",
+    "the-glass-cupboards", "the-covered-chairs", "the-card-room", "the-portraits", "the-sewing-chair",
+    "the-small-beds", "the-nursery", "the-panelled-hall", "the-boot-room", "the-bell-wires",
+    "the-servants-stair", "the-serving-door", "the-long-table", "the-swept-hearth", "the-painted-room",
+    "the-back-kitchen", "the-cold-larder", "the-best-bedroom", "the-linen-presses", "the-washstand",
+    "the-clerks-room", "the-ledger-shelves", "the-seal-press", "the-burnt-papers", "the-robing-room",
+    "the-tall-hats", "the-show-of-hands", "the-waiting-bench", "the-last-stair", "the-side-door",
+    "the-gaolers-stair", "the-barred-door",
   ],
   market: [
     "the-north-stalls", "the-stairhead", "the-charter-stone", "the-corn-side", "the-market-cross",
@@ -270,6 +280,13 @@ export const NORTH_CREAK: string[] = [
     "the-thatch-space", "the-chimney-stacks", "the-swallows-loft", "the-attic-beds", "the-rope-loft",
     "the-slipped-tiles", "the-deck-ladder", "the-skylight", "the-knocked-through-wall", "the-hoist-walk",
     "the-sack-loft", "the-hoist-beam", "the-long-drop", "the-hoist-door",
+    // the top street, where it is boards
+    "the-top-landing", "the-tiled-passage", "the-coat-pegs", "the-stopped-clock", "the-window-seat", "the-glass-cupboards",
+    "the-covered-chairs", "the-card-room", "the-portraits", "the-sewing-chair", "the-small-beds", "the-nursery",
+    "the-panelled-hall", "the-boot-room", "the-bell-wires", "the-servants-stair", "the-serving-door", "the-long-table",
+    "the-swept-hearth", "the-painted-room", "the-back-kitchen", "the-best-bedroom", "the-linen-presses", "the-washstand",
+    "the-clerks-room", "the-ledger-shelves", "the-seal-press", "the-burnt-papers", "the-robing-room", "the-tall-hats",
+    "the-show-of-hands", "the-waiting-bench", "the-last-stair", "the-side-door", "the-gaolers-stair", "the-barred-door",
     ...PLACES_CREAK, // the six places (north-places.ts)
 ];
 
@@ -315,6 +332,15 @@ export const GOODLEAVE_INSIDE: string[] = [
     "the-swallows-loft", "the-attic-beds", "the-rope-loft", "the-slipped-tiles", "the-deck-ladder",
     "the-skylight", "the-knocked-through-wall", "the-hoist-walk", "the-sack-loft", "the-hoist-beam",
     "the-long-drop", "the-hoist-door", "the-gaolers-loft", "the-lock-up",
+    // the top street
+    "the-top-landing", "the-tiled-passage", "the-coat-pegs", "the-stopped-clock", "the-window-seat",
+    "the-glass-cupboards", "the-top-street", "the-brass-knockers", "the-streets-end", "the-covered-chairs",
+    "the-card-room", "the-portraits", "the-sewing-chair", "the-small-beds", "the-nursery", "the-panelled-hall",
+    "the-boot-room", "the-bell-wires", "the-servants-stair", "the-serving-door", "the-long-table",
+    "the-swept-hearth", "the-painted-room", "the-back-kitchen", "the-cold-larder", "the-best-bedroom",
+    "the-linen-presses", "the-washstand", "the-clerks-room", "the-ledger-shelves", "the-seal-press",
+    "the-burnt-papers", "the-robing-room", "the-tall-hats", "the-show-of-hands", "the-waiting-bench",
+    "the-last-stair", "the-side-door", "the-gaolers-stair", "the-barred-door",
 ];
 
 // With a whole town on top: no wind and no rain get down to it.
@@ -342,6 +368,14 @@ export const NORTH_FLOOR: Record<string, string> = {
     "the-chimney-stacks": "wood", "the-swallows-loft": "wood", "the-attic-beds": "wood", "the-slipped-tiles": "wood", "the-deck-ladder": "wood",
     "the-skylight": "wood", "the-knocked-through-wall": "wood", "the-hoist-walk": "wood", "the-hoist-beam": "wood", "the-long-drop": "wood",
     "the-hoist-door": "wood",
+    "the-top-landing": "wood", "the-tiled-passage": "wood", "the-coat-pegs": "wood", "the-stopped-clock": "wood", "the-window-seat": "wood",
+    "the-glass-cupboards": "wood", "the-covered-chairs": "wood", "the-card-room": "wood", "the-portraits": "wood",
+    "the-sewing-chair": "wood", "the-small-beds": "wood", "the-nursery": "wood", "the-panelled-hall": "wood", "the-boot-room": "wood",
+    "the-bell-wires": "wood", "the-servants-stair": "wood", "the-serving-door": "wood", "the-long-table": "wood",
+    "the-swept-hearth": "wood", "the-painted-room": "wood", "the-back-kitchen": "wood", "the-best-bedroom": "wood",
+    "the-linen-presses": "wood", "the-washstand": "wood", "the-clerks-room": "wood", "the-ledger-shelves": "wood", "the-seal-press": "wood",
+    "the-burnt-papers": "wood", "the-robing-room": "wood", "the-tall-hats": "wood", "the-show-of-hands": "wood",
+    "the-waiting-bench": "wood", "the-last-stair": "wood", "the-side-door": "wood", "the-gaolers-stair": "wood", "the-barred-door": "wood",
     "the-wath": "wet",
     "the-flint-track": "scree", "the-loose-flints": "scree", "the-stony-foot": "scree", "the-shell-drift": "scree", "the-tern-bank": "scree",
     "the-birch-scrub": "leaves", "the-alder-shade": "leaves", "the-sheltered-hollow": "leaves", "the-pine-clump": "leaves", "the-alder-bend": "leaves", "the-alder-stools": "leaves",

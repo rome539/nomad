@@ -380,6 +380,167 @@ export const NORTH_LOOKS: Record<string, Record<string, string>> = {
     "cells|words|cell|door|irons|hatch":
       "They have been done with a nail, and there is a border round them, of leaves. The cell nearest has a mat, a shelf, a jar with a dead twig in it. The bolts on the cells have all been fitted on the inside. It was somebody very handy who did that.",
   },
+  // the top street (2026-12-30)
+  "the-top-landing": {
+    "tray|cards|card|stand|mat|carpet":
+      "Eleven cards, each with a name engraved and a corner turned down to show that the caller came in person. All of them are dated in pencil on the back, in the one week. After that the tray has only been polished.",
+  },
+  "the-tiled-passage": {
+    "tiles|tile|pail|label|lid|water":
+      "The label says AGAIN. The water has been used until it is nearly thick. One white tile has been prised off the wall and stuck back the other way round, and there is a hollow behind it the size of a purse, with nothing in it.",
+  },
+  "the-coat-pegs": {
+    "coats|coat|pockets|sticks|stick|pegs|rack":
+      "There is a list pinned inside the last coat, of what was in each pocket, and whose. Nuts, four. A heel of cheese. Lozenges. It was all entered, and signed for by two people. The sticks have been whittled neatly, and tried on the edge of the door.",
+  },
+  "the-stopped-clock": {
+    "clock|weights|weight|hands|dial|plate":
+      "The hands are inside the case, wrapped in a handkerchief. The key is with them, and has been bent double. On the plate it says that the clock was given by the town to its council, so that they should always know when to stop.",
+  },
+  "the-window-seat": {
+    "window|wall|brick|bricks|cushion|seat":
+      "A view has been painted on the bricks, as far as an arm could reach out to do it: a hill, a road, and some trees. There were people on the road, coming. They have been painted out since, one by one, in green.",
+  },
+  "the-glass-cupboards": {
+    "china|papers|paper|gaps|gap|cupboards|cupboard|shelves":
+      "A sauce boat, the cook. A dish with a castle on it, the cook. A cup, the child. Toward the bottom the writing is a different one, and shakes. A plate, the cook. And then COOK, by itself, with no piece named.",
+  },
+  "the-top-street": {
+    "notice|slabs|slab|paving|scraper|scrapers|number":
+      "NO HAWKERS. NO BALLS. NO PERSONS FROM BELOW. Under that, not in gold, is a line that begins WHILE THE and has been scraped off. The scrapers are clean. There has been no mud up here at any time to scrape.",
+  },
+  "the-brass-knockers": {
+    "knockers|knocker|flannel|cord|slits|doors":
+      "Under the flannel the brass is as bright as a spoon. Somebody has unwound it, and cleaned it, and wound it up again, and not once. The cord came off a curtain. It has a tassel on the end, and the tassel has been combed.",
+  },
+  "the-streets-end": {
+    "earth|trough|sticks|stick|labels|label|railing|gate":
+      "PEASE. BEANS. ROSE, and the rose has been crossed out and CABBAGE put. Nothing has come up. The earth has been gone over with a fork, an eating one, right down to the boards, by somebody who wanted the seed back.",
+  },
+  "the-covered-chairs": {
+    "sheets|sheet|chairs|chair|dust sheets":
+      "The sheets have been tucked in, tight, like beds. One has a stain coming through at the height of a head. One has a pair of shoes sticking out below it. They are only shoes, and have been put there so that it should look right.",
+  },
+  "the-card-room": {
+    "stakes|cards|card|heaps|heap|tables|table|cloth":
+      "Dried peas, in heaps of ten, and here and there a raisin. One hand has been turned up. It is a very good hand and could not have lost. Whoever held it has eaten the raisins, and has left the peas, squared up, for the others.",
+  },
+  "the-portraits": {
+    "faces|face|frames|hats|painter|seven":
+      "The hats are finished, and the chains, and the hands. Where the faces should be there are ovals of brown. In one of them a face has been started in charcoal by somebody who could not draw, a child perhaps. It is smiling.",
+  },
+  "the-sewing-chair": {
+    "basket|mending|chair|thread|cloth":
+      "Stockings, seven pairs, darned until there is no stocking in them. The needle has been put away in its case. It is worn as thin as a hair, and there is a groove in the thimble that goes all the way through.",
+  },
+  "the-small-beds": {
+    "saucer|night-light|beds|bed|bars|covers|shelf":
+      "It is a saucer of fat with a thread in it. It has burnt right down, and been filled, and burnt down. A tally on the wall beside it goes up past three hundred. After that somebody has drawn a moon instead, and left it at that.",
+  },
+  "the-nursery": {
+    "town|gate|toys|toy|shelves|wall":
+      "There are little people in it, turned on a lathe, with faces. They are all inside the wall, packed in standing so that not one of them could fall over. One is outside. It has been put down a long way off, on the edge of the shelf, looking in.",
+  },
+  "the-panelled-hall": {
+    "panels|panel|door|shield|hearth":
+      "Behind it is a space as deep as a man, with a shelf to sit on. The inside is scratched, from about the height of the knee. There is a dish on the floor in it, licked. A bolt has been fitted since, and it is on this side.",
+  },
+  "the-boot-room": {
+    "boots|boot|soles|brushes|bench|bed|stool":
+      "The ones that were boiled have gone small and hard, like fists. The uppers have been cut away in strips. A tongue has been left in each, for last, as the best of it. The boy's own are in the corner. They have not been touched, and have not been cleaned.",
+  },
+  "the-bell-wires": {
+    "wires|wire|bells|springs|spring|names":
+      "They are all tied up with rag, all but one. That one is marked NURSERY. Its spring has been stretched with ringing until it hangs down like a plait of hair, and there is a box under it, for somebody to stand on and make it stop.",
+  },
+  "the-servants-stair": {
+    "apron|hook|hatch|door|floor":
+      "It has been starched, and has a pocket. In the pocket there is a note in a round hand, asking for half a day to go down and see her mother. NOT AT PRESENT is written across it, and a date. There are nine more behind it.",
+  },
+  "the-serving-door": {
+    "covers|cover|silver|dishes|doors|shelf":
+      "There is something under every one. A turnip, cut to look like a joint, with the fat scored. A turnip, cut to look like a fish. A folded napkin. The last has nothing under it, and has the most beautiful polish of them all.",
+  },
+  "the-long-table": {
+    "places|place|candlesticks|table|chairs|wood":
+      "Knife, fork, spoon, glass, and a card with a title on it. They sat down in order. The cloth in front of each is clean, but for the seventh, where a hand has gone round and round, pressing hard, and has rubbed it through to the wood.",
+  },
+  "the-swept-hearth": {
+    "legs|leg|basket|brush|pan|hearth|marble":
+      "Carved ones and plain, tied up in fives. There is a book for them. One bundle, for company. Half a bundle, for sickness. Then a single leg, and what that was for has been torn off, very carefully, along a ruler.",
+  },
+  "the-painted-room": {
+    "fruit|paint|garden|ladies|trees|fountains":
+      "The peaches have gone, and the grapes, and a whole dish of figs, down to the plaster. Nobody has touched the ladies. One of them is holding out an apple, rather high up, and there are the marks of two hands on the wall below her.",
+  },
+  "the-back-kitchen": {
+    "board|dinners|dinner|pans|pan|sink":
+      "MUTTON, under PIE, under BROTH, under BROTH, under WATER, HOT. Then it was wiped for the last time, and there is only one day filled in, and only one word to it: GUEST. The biggest pan has been scoured, and stood out ready.",
+  },
+  "the-cold-larder": {
+    "marks|lock|hooks|hook|shelves|slate|door":
+      "The ones outside are from a knife, and the ones inside are from a spoon. On the slate there are rings where the jars stood. The hooks have been greased, and have been moved. They are lower than a ham would need.",
+  },
+  "the-best-bedroom": {
+    "bed|curtains|posts|post|feathers|steps|shape":
+      "There are five shapes, close together, as if for warmth. On the post by the head is a row of small cuts. Every so often there is a name instead, and after it the cuts begin again.",
+  },
+  "the-linen-presses": {
+    "sheets|sheet|presses|lavender|linen":
+      "They are bags, and long ones. The stitches are very small and even, and the hems have been turned so that they should not chafe. A letter has been worked in red at the corner of each, in order. They got as far as R.",
+  },
+  "the-washstand": {
+    "frame|mirror|glass|basin|jug|towel|stand":
+      "In the frame there is a card, with a drawing of a face on it, quite an ordinary face, looking well. It was something to shave by. The basin has a line round it a finger up from the bottom, and that was for everyone.",
+  },
+  "the-clerks-room": {
+    "pens|pen|sheet|sheets|ink|desks|desk":
+      "At the head of each sheet, in the same hand, is the beginning of a letter. SIR, WE REGRET. There is a box under the desk of those that got further, sealed and directed and tied in a bundle. There was nobody to take them out.",
+  },
+  "the-ledger-shelves": {
+    "ledgers|ledger|years|backs|shelf|forty":
+      "In the last that was used there are two columns, IN and OUT. There is nothing under OUT. Under IN is a number at the head of every page, and each is a little less than the one before. In the blank ones somebody has gone ahead and ruled the columns.",
+  },
+  "the-seal-press": {
+    "sheet|seal|press|wheel":
+      "The seal is a gate, shut. It has gone right through the paper and into the leather. The writing says that the gates may be opened again by leave of the council, all seven being present. It wants only a date.",
+  },
+  "the-burnt-papers": {
+    "ash|ashes|papers|paper|hearth|boards":
+      "It is votes. Each was a slip with one word on it, folded in four, and a few at the bottom have only gone brown. NO. YES. NO. NO. There are more of the one than there ought to be. After this, it must be supposed, they did it by a show of hands.",
+  },
+  "the-robing-room": {
+    "hooks|hook|plate|plates|names|name|glass|dust":
+      "The two screws from the seventh are in a saucer, with the plate. It has been scratched over with a nail until there is no name in it. The silver has been scraped off the back of the glass, low down, to make a hole for looking through.",
+  },
+  "the-tall-hats": {
+    "head|boxes|box|hat|hats|table":
+      "There is no hat on it. It has been given eyes, two brass tacks, and an expression. In the boxes are the hats of the men who sat before, each with a slip inside the band. The slip says who he was, and how he voted, and for how long.",
+  },
+  "the-show-of-hands": {
+    "hands|hand|chalk|handbell|table|wall":
+      "They are life size, and all of them are right hands but one, that has been put lower down than the others. Six have been gone over many times to keep them white. The seventh has been rubbed at with a sleeve until the wall shines.",
+  },
+  "the-waiting-bench": {
+    "list|bench|bell-pull|pull|names":
+      "The list goes on to a second sheet, and a third. WATER. TO SEE MY SON. A CANDLE. TO BE LET OUT. Against every one there is the same word, stamped, and the stamp has worn down until it is only an oblong. The bell-pull is not joined to anything.",
+  },
+  "the-last-stair": {
+    "treads|tread|lead|boots|dents|walls|stair":
+      "The dents are deepest on the left, as though he had put a hand to the wall. He had. There is a brown smear along the plaster at the height of a shoulder, stair after stair, polished with going by. On the top few treads the boots go only up.",
+  },
+  "the-side-door": {
+    "bow|door|shutter|sill":
+      "The bow has been pulled out and tied again often enough to fray. On the sill under the shutter there is a row of things left by way of thanks: a ring, a silver button, a spoon, a very small shoe. None of them has been taken in.",
+  },
+  "the-gaolers-stair": {
+    "rail|wood|irons|hatch|floor":
+      "There are finger marks from one end of it to the other. In the middle somebody has cut a small gate in the wood with a thumbnail. It must have taken more than one visit. The gate is open.",
+  },
+  "the-barred-door": {
+    "card|wedge|bars|bar|nail|door":
+      "It says that somebody has been sent for, and is to be shown straight up as soon as they come. It does not say who. The card has been dusted. The wedge is a gavel with its handle cut off.",
+  },
   "the-west-beacon": {
     "wood|basket|iron basket|pole|beacon":
       "It is ash, split small, and laid criss-cross by someone who knew how to lay a fire. There is a pitch rag through the middle with its end left out. The end has been cut off short. It has been cut off short four times; the pieces are on the lead underneath.",
@@ -467,7 +628,7 @@ export const NORTH_LOOKS: Record<string, Record<string, string>> = {
       "A flat iron; a door stop in the shape of a hen; a stone off the pile; and a family Bible with brass corners. The lead goes up under all of them together, and waits, and comes down. It has been doing it for so long that the edge has worn through and there is a bright place on the oak.",
   },
   "the-loose-boards": {
-    "gaps|gap|boards|board|lofts":
+    "gaps|gap|boards|board|houses":
       "There is a draught out of them, and it is not quite cold. The nails have been drawn from three of the boards, on purpose, and put in a tin. Down there, a good way below, something pale has been hung on a line. It may only be washing. It is being let down very slowly.",
   },
   "the-old-banner": {

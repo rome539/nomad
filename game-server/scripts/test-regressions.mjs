@@ -3071,7 +3071,7 @@ try {
         const L = b.split('\n'); if (L[1] !== '!existing') rooms.set(L[0].split(' ')[0], f.startsWith('goodleave') ? 'goodleave' : 'north');
       }
     }
-    assert.equal(rooms.size, 1254);
+    assert.equal(rooms.size, 1294);
     const of = (g) => [...rooms].filter(([, r]) => r === g).map(([id]) => id);
     const M = northMod;
     for (const [g, table] of [['north', M.NORTH_GROUND], ['goodleave', M.GOODLEAVE_GROUND]]) {
@@ -3093,7 +3093,7 @@ try {
     for (const r of M.NORTH_WATER) assert.ok(NORTH_T_WATER.has(r), r);
     for (const r of M.NORTH_FORAGE) { assert.ok(NORTH_T_FORAGE.has(r), r); assert.equal(rooms.get(r), 'north', r); }
     // the deck is under the sky and the rest of Godleave is not
-    assert.equal(M.GOODLEAVE_DECK.length + M.GOODLEAVE_INSIDE.length, 120);
+    assert.equal(M.GOODLEAVE_DECK.length + M.GOODLEAVE_INSIDE.length, 160);
     for (const r of M.GOODLEAVE_DECK) { assert.ok(NORTH_T_OUT.has(r), r); assert.equal(northPlace({ id: r, region: 'goodleave' }).open, true, r); }
     for (const r of M.GOODLEAVE_INSIDE) { assert.ok(NORTH_T_IN.has(r) && !NORTH_T_OUT.has(r), r); assert.equal(northPlace({ id: r, region: 'goodleave' }).open, false, r); }
     // rain on the deck, rain on the loft roof, and none under a whole town
@@ -8054,7 +8054,7 @@ try {
     for (const n of [0, 1, 3]) { const c = stand(390, n); assert.ok(c.x >= 0 && c.z < 0 && c.up < 0, 'on a phone it is on the picture, a step behind them all'); }
     const art = readFileSync(new URL('./deploy-artwork.json', import.meta.url), 'utf8');
     for (const n of ['town-shut', 'town-open']) { assert.ok(existsSync(new URL('../public/loot/' + n + '.webp', import.meta.url)), n); assert.ok(art.includes('"loot/' + n + '.webp"'), n + ' ships'); }
-    for (const f of ['../regions/goodleave-4.rooms', '../src/north-looks.ts']) { const s = readFileSync(new URL(f, import.meta.url), 'utf8'), i = s.indexOf(f.endsWith('.rooms') ? '## the-town-chest' : '"the-town-chest": {'); assert.doesNotMatch(s.slice(i, i + 700).split('\n').slice(0, 4).join(' '), /stool/, f); }
+    for (const f of ['../regions/goodleave-5.rooms', '../src/north-looks.ts']) { const s = readFileSync(new URL(f, import.meta.url), 'utf8'), i = s.indexOf(f.endsWith('.rooms') ? '## the-town-chest' : '"the-town-chest": {'); assert.doesNotMatch(s.slice(i, i + 700).split('\n').slice(0, 4).join(' '), /stool/, f); }
   });
   check('the stone box the sleeper\'s key opens stands in the Box Chamber, under the Ring of Nine, as the plan always had it (2026-11-25)', () => {
     const mig = readFileSync(new URL('../migrations/412_the_box_goes_under.sql', import.meta.url), 'utf8');
@@ -9621,10 +9621,10 @@ try {
     assert.ok(wLake.drowned(z, 'below-the-dam'));
   });
   await checkAsync('the Chalk Man is a drawing by day, walks by night, blinds you with dust, and the rain takes him home (2026-12-23)', async () => {
-    const { z, s, put, said } = wildWorld(['north-forest', 'north-downs', 'the-north-road-1', 'the-north-road-2', 'the-north-road-3', 'the-north-road-4', 'the-north-road-5', 'goodleave-4']);
+    const { z, s, put, said } = wildWorld(['north-forest', 'north-downs', 'the-north-road-1', 'the-north-road-2', 'the-north-road-3', 'the-north-road-4', 'the-north-road-5', 'goodleave-5']);
     for (const r of wLife.CHALK_WAY) assert.ok(z.world.rooms.has(r), r);
     const day = Math.floor(noon / 14_400_000) * 14_400_000, night = day + 7_200_000 + 60_000, home = 'the-cut-figure';
-    const words = (r) => { const m = new RegExp('## ' + r + ' \\|.*\n(.*)').exec(['the-north-road-2', 'goodleave-4'].map((f) => readFileSync(new URL('../regions/' + f + '.rooms', import.meta.url), 'utf8')).join('\n')); return m[1]; };
+    const words = (r) => { const m = new RegExp('## ' + r + ' \\|.*\n(.*)').exec(['the-north-road-2', 'goodleave-5'].map((f) => readFileSync(new URL('../regions/' + f + '.rooms', import.meta.url), 'utf8')).join('\n')); return m[1]; };
     const c = put('the-chalk-man', home); s.roomId = 'the-doe-lawn';
     await wDowns.tick(z, c, day + 60_000); assert.notEqual(c.aloft, undefined, 'on his hill');
     for (const r of [home, 'the-figures-foot', 'the-long-view-north']) assert.equal(wDowns.roomText(z, r, words(r)), words(r), r);
@@ -10613,7 +10613,7 @@ try {
   // GODLEAVE'S OWN (2026-12-22, goodleave.ts), on its real map.
   const leaveWorld = () => {
     const rooms = new Map(), exits = new Map();
-    for (const n of [1, 2, 3, 4]) {
+    for (const n of [1, 2, 3, 4, 5]) {
       let at = null, floor = 0;
       for (const l of readFileSync(new URL('../regions/goodleave-' + n + '.rooms', import.meta.url), 'utf8').split('\n')) {
         let m;
@@ -10640,13 +10640,13 @@ try {
     return { z, s, put, go, beat, said, ways };
   };
 
-  check('Godleave: every place its people start, lie or walk is a room there, and there are forty-eight of them on the levels they were given (2026-12-22)', () => {
+  check('Godleave: every place its people start, lie or walk is a room there, and there are sixty-six of them on the levels they were given (2026-12-22, the top street 2026-12-30)', () => {
     const { z } = leaveWorld(), at = (r) => z.world.rooms.get(r)?.map_z;
     const on = (l) => leaveLife.LODGER_HOMES.filter(([r]) => at(r) === l).reduce((n, [, k]) => n + k, 0);
-    assert.deepEqual([1, 2, 3, 4].map(on), [18, 5, 11, 0]);
-    assert.deepEqual([1, 2, 3, 4].map((l) => leaveLife.TIER_HOMES.filter((r) => at(r) === l).length), [4, 1, 4, 3]);
+    assert.deepEqual([1, 2, 3, 4, 5].map(on), [18, 5, 11, 14, 0]);
+    assert.deepEqual([1, 2, 3, 4, 5].map((l) => leaveLife.TIER_HOMES.filter((r) => at(r) === l).length), [4, 1, 4, 4, 3]);
     for (const r of [...Object.keys(leaveLife.DEAD), ...leaveLife.BELL_ROUND, leaveLife.CHAIR]) assert.ok(at(r), r);
-    assert.equal(leaveLife.TOWN_ROOMS.size, 120);
+    assert.equal(leaveLife.TOWN_ROOMS.size, 160);
     for (const [r] of leaveLife.LODGER_HOMES) assert.ok(leaveLife.DEAD[r], r + ': a lodger lies among real dead');
     for (const id of leaveLife.TOWNSMEN) {
       for (const [n, t] of Object.entries({ MOVE_SOUNDS: northData.MOVE_SOUNDS, STILL_SOUNDS: northData.STILL_SOUNDS, WITNESSED_LINES: northData.WITNESSED_LINES, TRACK_PRINTS: northData.TRACK_PRINTS })) assert.ok(t[id], id + ' in ' + n);
@@ -10709,18 +10709,18 @@ try {
     await w.beat(now); assert.equal(c.town.tying?.to, 'the-tanners-turn');
     w.s.target = 't'; await w.beat(now += 1000); assert.equal(c.town.tying, undefined, 'swung at');
     w.s.target = null; await w.beat(now += 1000); await w.beat(now += leave.TIE_MS);
-    assert.equal(w.ways('the-shuttered-row'), 'east'); assert.equal(w.ways('the-tanners-turn'), 'south,west');
+    assert.equal(w.ways('the-shuttered-row'), 'north,south'); assert.equal(w.ways('the-tanners-turn'), 'south,west');
     assert.match(leave.tiedLine(w.z, 'the-shuttered-row', 'west'), /tied shut/);
     assert.deepEqual(leave.tiedWays(w.z, 'the-tanners-turn'), ['east']);
     await w.beat(now += 5000); assert.equal(c.target, 'p', 'and then he sees to you');
     w.z.creatures.clear();
-    assert.equal(leave.mayTie(w.z, 'the-shuttered-row', 'the-market-foot'), false, 'the only way left');
+    assert.equal(leave.mayTie(w.z, 'the-tanners-turn', 'the-high-street'), true, 'there is still the way round'); assert.equal(leave.mayTie(w.z, 'the-great-bell', 'the-tower-ladder'), false, 'the only way up');
     assert.equal(leave.mayTie(w.z, 'the-ladder-turn', 'the-blind-end'), false, 'a dead end');
     assert.equal(leave.mayTie(w.z, 'the-gaolers-loft', 'the-lock-up'), false, 'a locked door is not cord');
     assert.equal(await leave.cut(w.z, w.s, 'north', now), false);
     assert.equal(await leave.cut(w.z, w.s, 'west', now), true); assert.ok(leave.busy(w.z, w.s));
-    await w.beat(now + 4000); assert.equal(w.ways('the-shuttered-row'), 'east', 'fingers');
-    await w.beat(now += 12_000); assert.equal(w.ways('the-shuttered-row'), 'east,west'); assert.ok(!leave.busy(w.z, w.s));
+    await w.beat(now + 4000); assert.equal(w.ways('the-shuttered-row'), 'north,south', 'fingers');
+    await w.beat(now += 12_000); assert.equal(w.ways('the-shuttered-row'), 'north,south,west'); assert.ok(!leave.busy(w.z, w.s));
     // walked in the real game (2026-12-22): cutting was refused in a fight, two tied one way at once, and three came at once
     assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /goodleave\.cut\(this, session, cmd\.arg\)\) return;[^\n]*\n\s*if \(ZoneDO\.NEEDS_CALM/, 'cutting comes before "not in a fight"');
     const v = leaveWorld(); v.s.roomId = 'the-tanners-turn'; v.go('the-shuttered-row', now);
@@ -10745,9 +10745,9 @@ try {
   await checkAsync('a tied way comes back tied after a restart, and loose in twenty minutes (2026-12-22)', async () => {
     const w = leaveWorld(), now = Date.now();
     w.z.events.set('goodleave', { phase: 'idle', until: 9e15, data: JSON.stringify({ ties: [{ a: 'the-shuttered-row', b: 'the-tanners-turn', by: 't', until: now + 60_000 }] }) });
-    leave.restore(w.z); assert.equal(w.ways('the-shuttered-row'), 'east');
-    leave.beat(w.z, now); assert.equal(w.ways('the-shuttered-row'), 'east');
-    leave.beat(w.z, now + 61_000); assert.equal(w.ways('the-shuttered-row'), 'east,west');
+    leave.restore(w.z); assert.equal(w.ways('the-shuttered-row'), 'north,south');
+    leave.beat(w.z, now); assert.equal(w.ways('the-shuttered-row'), 'north,south');
+    leave.beat(w.z, now + 61_000); assert.equal(w.ways('the-shuttered-row'), 'north,south,west');
   });
 
   await checkAsync('the bellman: rings when he has seen you, a blow spoils the stroke, and the lodgers within three rooms get up for it (2026-12-22)', async () => {
@@ -10861,7 +10861,7 @@ try {
     await w.beat(now); assert.equal(c.target, null); assert.match(w.said.join(' '), /The town is closed/);
     await w.beat(now += 10_000); assert.equal(c.target, 'p');
     await w.beat(now += 4000); assert.equal(w.ways(leaveLife.CHAIR), 'east,north,south,west');
-    const chair = { id: leaveLife.CHAIR, description: /## the-aldermans-chair[^]*?\n((?!!|>|#).{60,})\n/.exec(readFileSync(new URL('../regions/goodleave-4.rooms', import.meta.url), 'utf8'))[1] };
+    const chair = { id: leaveLife.CHAIR, description: /## the-aldermans-chair[^]*?\n((?!!|>|#).{60,})\n/.exec(readFileSync(new URL('../regions/goodleave-5.rooms', import.meta.url), 'utf8'))[1] };
     assert.match(leave.roomText(w.z, chair), /lie flat on the lead/);
     c.hp = 60; await w.beat(now += 4000); assert.equal(w.ways(leaveLife.CHAIR), '');
     assert.doesNotMatch(leave.roomText(w.z, chair), /lie flat/, 'they are up');
@@ -10879,7 +10879,7 @@ try {
 
   check('the Alderman stands among his empty council: no chair in the room, his fight, his looks or his sheet, and the update says what the room file says (2026-12-24)', () => {
     const at = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8'), sql = at('migrations/441_the_empty_council.sql').replaceAll("''", "'");
-    const [, name, text] = /## the-aldermans-chair \| ([^\n]+)\n([^\n]+)/.exec(at('regions/goodleave-4.rooms'));
+    const [, name, text] = /## the-aldermans-chair \| ([^\n]+)\n([^\n]+)/.exec(at('regions/goodleave-5.rooms'));
     assert.equal(name, 'The Empty Council'); assert.ok(sql.includes(`'${name}'`) && sql.includes(text)); assert.doesNotMatch(text, /chair|sit|seat/i);
     assert.ok(text.endsWith(' Four nets of knotted cord lie flat on the lead, one on each side.'), 'the words that go while they are up');
     for (const of of [leaveLife.LEAVE_STILL, leaveLife.LEAVE_VITALS, leaveLife.LEAVE_WITNESSED]) assert.doesNotMatch(JSON.stringify(of['the-alderman']), /chair|knees/);
@@ -12081,15 +12081,30 @@ try {
     const men = () => [...z.creatures.values()].filter((c) => lampsT.comer(c));
     return { ...t, feeds, load, run, does, hold, men, hour, at: () => now, to: (x) => { now = x; } };
   };
-  check('Godleave is nine parts, every room in one of them and all of a part joined up, with its lamp in it (2026-12-24)', () => {
+  check('Godleave cannot be walked straight up: one stair to a floor, past the bellman, and the lock-up key is a shorter way; every room joined, every door on its square, and no two parts share a mark in what is sent (2026-12-30)', () => {
+    const { z } = leaveWorld(), X = z.world.exits;
+    const far = (from, key, not) => { const d = new Map([[from, 0]]), q = [from]; for (const r of q) for (const e of X.get(r) ?? []) if (X.has(e.to_room) && e.to_room !== not && (key || !e.key_item) && !d.has(e.to_room)) { d.set(e.to_room, d.get(r) + 1); q.push(e.to_room); } return d; };
+    for (const [from, plain, keyed] of [['the-inner-gate', 57, 43], ['the-ladder-window', 50, 36], ['the-hoist-door', 46, 32]]) {
+      assert.deepEqual([far(from, false).get(leaveLife.CHAIR), far(from, true).get(leaveLife.CHAIR)], [plain, keyed], from);
+      assert.equal(far(from, true).size, 160, 'all of it is reached from ' + from);
+      assert.equal(far(from, true, leaveLife.BELL_ROOM).get(leaveLife.CHAIR), undefined, 'nobody gets by the bell');
+    }
+    const at = new Map(), D = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
+    for (const n of [1, 2, 3, 4, 5]) { const s = readFileSync(new URL('../regions/goodleave-' + n + '.rooms', import.meta.url), 'utf8'); for (const b of s.split(/^## /m).slice(1)) { const m = /^!at (-?\d+) (-?\d+)/m.exec(b); at.set(b.split(' ')[0], [+m[1], +m[2], +/^!floor (\d)/m.exec(s)[1]]); } }
+    assert.equal(new Set([...at.values()].map(String)).size, 160, 'a square each');
+    for (const [r, l] of X) if (at.has(r)) for (const e of l) if (D[e.dir]) { const [a, b] = [at.get(r), at.get(e.to_room)]; assert.deepEqual([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [...D[e.dir], 0], r + ' ' + e.dir); }
+    const turn = (lit, stand) => { z.events.set('lamps', { data: JSON.stringify({ lit: lit ? { [lit]: { until: 1, since: 0, at: 0 } } : {}, stand: stand ? { [stand]: { pk: 'p', name: 'p', ms: 0, away: 0, sent: 0 } } : {}, down: {}, back: [] }) }); return lampsT.turn(z); };
+    const marks = partsT.PARTS.flatMap((p) => [turn(p.id), turn(null, p.id)]); assert.equal(new Set(marks).size, 20); z.events.delete('lamps');
+  });
+  check('Godleave is ten parts, every room in one of them and all of a part joined up, with its lamp in it (2026-12-24)', () => {
     const { z } = leaveWorld(), all = partsT.PARTS.flatMap((p) => p.rooms);
-    assert.equal(partsT.PARTS.length, 9); assert.equal(all.length, 120); assert.deepEqual([...new Set(all)].sort(), [...leaveLife.TOWN_ROOMS].sort());
+    assert.equal(partsT.PARTS.length, 10); assert.equal(lampsT.COME.length, 11, 'how many come, for every number held'); assert.equal(all.length, 160); assert.deepEqual([...new Set(all)].sort(), [...leaveLife.TOWN_ROOMS].sort());
     for (const p of partsT.PARTS) {
       const mine = new Set(p.rooms), q = [p.lamp], seen = new Set(q);
       for (const r of q) for (const e of z.world.exits.get(r)) if (mine.has(e.to_room) && !seen.has(e.to_room)) { seen.add(e.to_room); q.push(e.to_room); }
       assert.equal(seen.size, p.rooms.length, p.id); for (const [r] of p.work) assert.ok(mine.has(r), r);
     }
-    const text = [1, 2, 3, 4].map((n) => readFileSync(new URL('../regions/goodleave-' + n + '.rooms', import.meta.url), 'utf8')).join('\n');
+    const text = [1, 2, 3, 4, 5].map((n) => readFileSync(new URL('../regions/goodleave-' + n + '.rooms', import.meta.url), 'utf8')).join('\n');
     for (const [r, [was]] of Object.entries(partsT.LIT_TEXT)) assert.ok(text.includes(was), r + ' still says what is changed');
   });
   await checkAsync('a part is won by putting down whoever is in it, lighting its lamp and staying twenty minutes; and it is saved, and named on the stone (2026-12-24)', async () => {
@@ -12138,10 +12153,24 @@ try {
     assert.equal(leave.mayTie(z, 'the-market-foot', 'the-market-stair'), false);
     const n = [...z.creatures.values()].length; z.sessions.clear(); const at = JSON.stringify(lampsT.state(z)); await leave.beat(z, w.at() + 9e9); assert.equal(JSON.stringify(lampsT.state(z)), at, 'nothing with nobody on'); assert.equal(z.creatures.size, n);
   });
+  await checkAsync('the town wakes on every floor: each has the time his errand takes and the way home, says nothing of being home anywhere else, they let each other by on the stairs, and he goes by the lock-up while it stands open (audit, 2026-12-30)', async () => {
+    const w = lampWorld(), { z, s } = w; s.roomId = 'the-rain-butts'; const said = []; z.roomFeed = (r, l) => said.push([r, typeof l === 'string' ? l : l(s)]);
+    let i = 0; for (const [r, n] of leaveLife.LODGER_HOMES) for (let k = 0; k < n; k++) w.put('d' + i++, 'lodger', r);
+    const men = [...z.creatures.values()].filter((c) => c.templateId === 'lodger'); assert.equal(men.length, 48);
+    const until = w.at() + 1_050_000, went = new Set(); z.events.set('townwakes', { phase: 'active', until });
+    while (w.at() < until - 3000) { await w.run(3000, 3000); for (const c of men) if (c.roomId !== c.home) went.add(c.id); }
+    assert.deepEqual(men.filter((c) => c.roomId !== c.home).map((c) => c.home + ' in ' + c.roomId), [], 'every one of them home for the end of it');
+    assert.ok(went.size > 40, 'and they had been out: ' + went.size);
+    const homes = new Set(leaveLife.LODGER_HOMES.map(([r]) => r)); for (const [r, l] of said) if (leaveLife.DAY_DOING.home.some((x) => l.includes(x))) assert.ok(homes.has(r), r + ': ' + l);
+    z.events.delete('townwakes'); z.creatures.clear(); const c = w.put('k', 'lodger', 'the-gaolers-loft'); c.town = { up: true };
+    await leave.stepTo(z, c, 'the-barred-door', w.at()); assert.notEqual(c.roomId, 'the-lock-up', 'locked'); c.roomId = 'the-gaolers-loft'; z.openDoors.add('the-gaolers-loft:west');
+    await leave.stepTo(z, c, 'the-barred-door', w.at()); assert.equal(c.roomId, 'the-lock-up', 'and open');
+    assert.ok(roomSound.CREAK_ROOMS.has('the-boot-room') && roomSound.CREAK_ROOMS.has('the-attic-beds') && !roomSound.CREAK_ROOMS.has('the-top-street'), 'boards creak, on the top street too');
+  });
   await checkAsync('nobody gets up in a held part, nor for half an hour where one has been put down; its emptied boxes stay empty; and the lamp out, they are back that night (2026-12-24)', async () => {
     const w = lampWorld(), { z, s } = w; w.hold('north'); s.roomId = 'the-nave';
     const full = (id) => z.world.mobSpawns.filter((r) => r.template_id === id).length, shut = lampsT.barred(z);
-    assert.equal(lampsT.fewer(z, 'lodger', shut), 7); assert.equal(full('lodger'), 34);
+    assert.equal(lampsT.fewer(z, 'lodger', shut), 7); assert.equal(full('lodger'), 48);
     let i = 0; for (const r of z.world.mobSpawns) if (!shut(r.room_id)) w.put('m' + i++, r.template_id, r.room_id);
     scheduleArrivals(z, w.at()); assert.equal(z.arrivals.size, 0, 'nobody is missing');
     const gone = z.creatures.get('m0'); z.creatures.delete('m0'); lampsT.fell(z, gone, s); scheduleArrivals(z, w.at()); assert.equal(z.arrivals.size, 0, 'nor for half an hour'); z.country.ran += 31 * 60_000; scheduleArrivals(z, w.at()); assert.equal(z.arrivals.size, 1);
@@ -12166,14 +12195,14 @@ try {
     assert.match(lampsT.roomText(z, 'the-gate-ramp', 'x'), /stand open/); assert.match(lampsT.look(z, 'the-town-gate', 'cord'), /is cut: A/);
     lampsT.state(z).lit.gate.until = z.country.ran; await w.run(10_000); assert.ok(!lampsT.gateOpen(z)); assert.equal(w.ways('the-town-gate'), 'east'); assert.equal(lampsT.roomText(z, 'the-gate-ramp', 'x'), 'x');
   });
-  await checkAsync('with all nine lit the ones who come get up from under the dust; a lamp is filled a cake at a time; the farms\' tallow goes to Unthank, and timber and iron come down to it (2026-12-24)', async () => {
+  await checkAsync('with all ten lit the ones who come get up from under the dust; a lamp is filled a cake at a time; the farms\' tallow goes to Unthank, and timber and iron come down to it (2026-12-24)', async () => {
     const w = lampWorld(), { z, s } = w; w.hold(...partsT.PARTS.map((p) => p.id)); s.roomId = 'the-nave'; lampsT.state(z).next = z.country.ran; await w.run(10_000); await w.run(5 * 60_000 + 10_000);
     assert.equal(w.men().length, 8); assert.ok(w.men().filter((c) => c.templateId === 'door-tier').length === 2); assert.ok(w.feeds.some((l) => /no draught/.test(l)));
     z.creatures.clear(); const l = lampsT.state(z).lit.church; l.until = z.country.ran + 30 * w.hour; w.load('tallow', 3); w.load('linen-strips', 1); assert.deepEqual(lampsT.chips(z, s), ['fill the lamp']); await w.does('fill the lamp'); assert.equal(l.until - z.country.ran, 66 * w.hour); assert.equal(s.items.length, 2);
     l.until = z.country.ran + 71 * w.hour; w.load('linen-strips', 1); await w.does('fill lamp'); assert.match(w.said.at(-1), /It is full/);
-    z.country.ran += 49 * w.hour; assert.equal(lampsT.settled(z), 9);
+    z.country.ran += 49 * w.hour; assert.equal(lampsT.settled(z), 10);
     z.world.rooms.set('the-town-green', { name: 'The Town Green' }); const n = z.country.places; n.unthank = { step: 1, n: { food: 50, wood: 10, iron: 0, stone: 0, tallow: 5, at: z.country.ran - w.hour } };
-    T_town.tick(z); assert.ok(Math.abs(n.unthank.n.wood - (10 + (4 + 18 - 4) / 24)) < 0.01); assert.ok(Math.abs(n.unthank.n.iron - 3 / 24) < 0.01); assert.ok(Math.abs(n.unthank.n.tallow - (5 + 4 / 24)) < 0.01);
+    T_town.tick(z); assert.ok(Math.abs(n.unthank.n.wood - (10 + (4 + 20 - 4) / 24)) < 0.01); assert.ok(Math.abs(n.unthank.n.iron - 10 / 3 / 24) < 0.01); assert.ok(Math.abs(n.unthank.n.tallow - (5 + 4 / 24)) < 0.01);
     n.unthank.step = 0; n.unthank.n.at -= w.hour; const wood = n.unthank.n.wood; T_town.tick(z); assert.ok(Math.abs(n.unthank.n.wood - (wood + (4 - 2) / 24)) < 0.01, 'none for a town shut up');
     const src = (f) => readFileSync(new URL('../src/' + f + '.ts', import.meta.url), 'utf8');
     assert.match(src('zone'), /case "buy": if \(await trades\.buys\(/); assert.match(src('zone'), /lamps\.boxStaysEmpty\(this, cache\.roomId, back\)/); assert.match(src('zone'), /cave\.lampLights\(this, session\.roomId\) \|\| lamps\.lit\(/);
@@ -19237,7 +19266,7 @@ try {
     const zn = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zn, /if \(!ai\.roomForAny\(this, sourceRoomId\)\) return;\n[^]*?if \(!ai\.roomFor\(this, sourceRoomId, c\.templateId\)\) continue;/, 'the noise by size');
     assert.match(readFileSync(new URL('../src/flight.ts', import.meta.url), 'utf8'), /const hasSpace = \(z: ZoneDO, room: string, templateId: string\): boolean => roomFor\(z, room, templateId\);/, 'birds by size');
-    assert.match(a, /const fits = \(e: \{ to_room: string \}\) => mode === "flee" \|\| roomFor\(z, e\.to_room, creature\.templateId\);[^]*?const ownPaths = paths\.walksPaths\(tmpl\.id\) \? paths\.pathsFrom\(z, creature\.roomId\)\.filter\(fits\)/, 'an animal path into a full room is not walked, but is fled down');
+    assert.match(a, /const fits = \(e: \{ to_room: string \}\) => mode === "flee" \|\| !!creature\.town\?\.pass \|\| roomFor\(z, e\.to_room, creature\.templateId\);[^]*?const ownPaths = paths\.walksPaths\(tmpl\.id\) \? paths\.pathsFrom\(z, creature\.roomId\)\.filter\(fits\)/, 'an animal path into a full room is not walked, but is fled down');
   });
   check('the forge says what a piece is, as the pack window does, and look reads it off the slate (2026-12-07)', () => {
     const g = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
@@ -22897,18 +22926,20 @@ try {
     }
   });
   await checkAsync('the dead go round a part that is held, and only on errands they can get to (audit, 2026-12-24)', async () => {
-    const w = lampWorld(), { z } = w; w.hold('market'); const shut = new Set(partsT.PARTS.find((p) => p.id === 'market').rooms), homes = leaveLife.LODGER_HOMES.map(([r]) => r).filter((r) => !shut.has(r));
+    const w = lampWorld(), { z } = w; let shut, homes, round = 0;
     const src = readFileSync(new URL('../src/goodleave.ts', import.meta.url), 'utf8'); assert.match(src, /round\.get\(to\) === e\.to_room/);
     const free = (from) => { const seen = new Set([from]), q = [from]; for (const r of q) for (const e of z.world.exits.get(r)) if (!seen.has(e.to_room) && !shut.has(e.to_room) && leaveLife.TOWN_ROOMS.has(e.to_room) && e.to_room !== leaveLife.CHAIR && !e.key_item) { seen.add(e.to_room); q.push(e.to_room); } return seen; };
-    let round = 0;
+    for (const held of ['market', 'coopers', 'lofts']) { // the market is the only way up; round the other two there is a way
+    w.hold(held); shut = new Set(partsT.PARTS.find((p) => p.id === held).rooms); homes = leaveLife.LODGER_HOMES.map(([r]) => r).filter((r) => !shut.has(r));
     for (const from of homes) {
       const can = free(from), c = w.put('l', 'lodger', from);
-      for (const to of ['the-coopers-row', 'the-nave', 'the-high-street', 'the-poors-row']) {
+      for (const to of ['the-coopers-row', 'the-nave', 'the-high-street', 'the-market-stair', 'the-card-room', 'the-swept-hearth'].filter((r) => !shut.has(r))) {
         c.roomId = from; const plain = z.roomDist(from, to); let n = 0;
         for (; n < 130 && c.roomId !== to; n++) { const at = c.roomId, wayTo = leave.openTo(z, c).get(to); if (!wayTo) break; c.roomId = wayTo; assert.ok(z.world.exits.get(at).some((e) => e.to_room === wayTo)); assert.ok(!shut.has(wayTo)); }
         assert.equal(c.roomId === to, can.has(to), from + ' to ' + to); if (c.roomId === to && n > plain) round++;
       }
       for (let k = 0; k <= 4; k++) assert.ok(can.has(leave.errand(z, c, k)), from);
+    }
     }
     assert.ok(round > 0, 'some of them the long way'); z.creatures.clear(); w.hold(); assert.equal(leave.openTo(z, w.put('l', 'lodger', homes[0])), null, 'nothing held, nothing to go round');
   });

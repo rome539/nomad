@@ -1649,7 +1649,7 @@ async function stepOnce(z: ZoneDO, creature: Creature, now: number, mode: "wande
         && (!(e as { crawl?: boolean }).crawl || cavework.fitsCrawl(z, creature)), // a grubbets' crawl takes only the small (cavework.ts)
     );
     // Whether there is room for it there (roomFor, by size). Flight never asks.
-    const fits = (e: { to_room: string }) => mode === "flee" || roomFor(z, e.to_room, creature.templateId);
+    const fits = (e: { to_room: string }) => mode === "flee" || !!creature.town?.pass || roomFor(z, e.to_room, creature.templateId);
     // Every unlocked way out of this room, kept before the filters narrow it —
     // the threshold step needs to see the doors the walk is not allowed to use.
     const allWays = exits;

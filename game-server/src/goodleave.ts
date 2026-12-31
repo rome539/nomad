@@ -93,6 +93,7 @@ export type Town = {
   errand?: number;   // ...which of its errands
   goal?: string;     // ...where that is
   goalBy?: number;   // ...and when it gives up on getting there
+  pass?: boolean;    // ...changing places with one who comes the other way, so that a full room does not stop him
   lamp?: string;     // come to put out this part's lamp (goodleave-lamps.ts)
   douse?: number;    // ...with his hands on it, and when it is done
   tries?: number;    // ...and how many rooms he has set out for
@@ -192,10 +193,14 @@ export function openTo(z: ZoneDO, c: Creature): Map<string, string> | null {
   }
   return to;
 }
+/** The way out that is one room nearer. */
+function nextWay(z: ZoneDO, c: Creature, to: string) {
+  const here = routeDist(z, c, c.roomId, to), round = openTo(z, c); // by ways this one may take (routes.ts), and round what is held
+  return (z.world!.exits.get(c.roomId) ?? []).filter((e) => (!e.key_item || z.openDoors.has(`${c.roomId}:${e.dir}`)) && (round ? to !== c.roomId && round.get(to) === e.to_room : routeDist(z, c, e.to_room, to) < here))[0];
+}
 /** One room nearer, as a chase goes: past its rounds and its other business. */
 export async function stepTo(z: ZoneDO, c: Creature, to: string, now: number): Promise<void> {
-  const here = routeDist(z, c, c.roomId, to), round = openTo(z, c); // by ways this one may take (routes.ts), and round what is held
-  const way = (z.world!.exits.get(c.roomId) ?? []).filter((e) => !e.key_item && (round ? to !== c.roomId && round.get(to) === e.to_room : routeDist(z, c, e.to_room, to) < here))[0];
+  const way = nextWay(z, c, to);
   if (!way) return;
   c.chase = { left: 0, at: Number.MAX_SAFE_INTEGER, since: now, to: way.to_room };
   await creatureMoves(z, c, now, "wander", false);
@@ -235,7 +240,7 @@ function lieDown(z: ZoneDO, c: Creature): void {
 const awake = (z: ZoneDO): boolean => z.events?.get("townwakes")?.phase === "active";
 const DAY_STEP_MS: [number, number] = [5_000, 9_000];
 const DAY_STAY_MS: [number, number] = [80_000, 160_000];
-const DAY_GOAL_MS = 3 * 60_000;
+const DAY_GOAL_MS = 3 * 60_000, DAY_ROOM_MS = 9_000, DAY_CROWD_MS = 2 * 60_000; // to get somewhere: that long, or that much for every room of the way; and what is kept by for a stair with a crowd on it
 const DAY_RISE_MS: [number, number] = [0, 45_000], DAY_DOWN_MS: [number, number] = [1_000, 20_000];
 /** Up for the day: nobody in the room has anything to do with it. */
 function dayRise(z: ZoneDO, c: Creature, now: number): void {
@@ -254,6 +259,32 @@ export function errand(z: ZoneDO, c: Creature, n: number): string {
   const open = n < kinds ? DAY_ERRANDS[(from + n) % kinds]!.rooms.filter((r) => !can || can.has(r)) : [];
   return open.length ? pick(open) : !can || can.has(home) ? home : c.roomId; // cut off by the light: he stays where he is
 }
+/** A room on. Where the way is full, he and one who is coming the other way let each other by: there is one stair to a
+ *  floor, and two full rooms on it would stand face to face till the day was over. */
+async function dayStep(z: ZoneDO, c: Creature, to: string, now: number): Promise<void> {
+  const from = c.roomId;
+  await stepTo(z, c, to, now);
+  if (c.roomId !== from) return;
+  const next = nextWay(z, c, to)?.to_room;
+  const o = next && z.creaturesInRoom(next).find((x) => x.town?.day && x.town.goal && x.town.goal !== next && !x.target && !x.chase && x.hp > 0 && nextWay(z, x, x.town.goal)?.to_room === from);
+  if (!o) return;
+  c.town!.pass = o.town!.pass = true;
+  await stepTo(z, c, to, now);
+  if (c.roomId !== from) await stepTo(z, o, o.town!.goal!, now);
+  c.town!.pass = o.town!.pass = undefined;
+}
+/** Where he goes next: the next of them there is time for, with the way home after it, and then home. */
+function dayGoal(z: ZoneDO, c: Creature, now: number): string {
+  const t = c.town!, home = c.home ?? c.roomId, left = (z.events.get("townwakes")?.until ?? Infinity) - now;
+  for (let n = t.errand ?? 0; n < DAY_ERRANDS.length; n++) {
+    const to = errand(z, c, n);
+    if ((routeDist(z, c, c.roomId, to) + routeDist(z, c, to, home)) * DAY_ROOM_MS + DAY_STAY_MS[1] + DAY_CROWD_MS > left) continue;
+    t.errand = n;
+    return to;
+  }
+  t.errand = DAY_ERRANDS.length;
+  return errand(z, c, t.errand);
+}
 async function dayTick(z: ZoneDO, c: Creature, here: Session[], now: number): Promise<void> {
   const loud = here.find((s) => z.inCombat(s));
   if (loud) { c.town = { up: true }; return turnOn(z, c, loud, `${cap(nameOf(z, c))} stops what he is doing, and sees you.`, `${cap(nameOf(z, c))} stops what he is doing, and goes for ${loud.name}.`); }
@@ -265,20 +296,20 @@ async function dayTick(z: ZoneDO, c: Creature, here: Session[], now: number): Pr
     return;
   }
   if (now < (t.stepAt ?? 0)) return;
-  if (!t.goal) { t.goal = errand(z, c, t.errand ?? 0); t.goalBy = now + DAY_GOAL_MS; }
+  if (!t.goal) { t.goal = dayGoal(z, c, now); const far = routeDist(z, c, c.roomId, t.goal) * DAY_ROOM_MS; t.goalBy = now + (far < Infinity ? Math.max(DAY_GOAL_MS, far) : DAY_GOAL_MS); }
   if (c.roomId !== t.goal && now < (t.goalBy ?? 0)) {
     t.stepAt = now + randInt(...DAY_STEP_MS);
-    if (folk(z, now).length) return stepTo(z, c, t.goal, now);
+    if (folk(z, now).length) return dayStep(z, c, t.goal, now);
     if (!roomFor(z, t.goal, c.templateId)) { t.goalBy = 0; return; }
     c.roomId = t.goal; // nobody in the town to see him walk it
     z.noteCreaturesChanged();
     return;
   }
-  const doing = DAY_ERRANDS.find((e) => e.rooms.includes(c.roomId))?.kind ?? "home";
-  z.roomFeed(c.roomId, (s: Session) => z.litFor(s) ? `${cap(nameOf(z, c))} ${pick(DAY_DOING[doing]!)}` : "Somebody is busy with something, close by you in the dark, and murmuring.", undefined, false);
+  const doing = DAY_ERRANDS.find((e) => e.rooms.includes(c.roomId))?.kind ?? (c.roomId === (c.home ?? c.roomId) ? "home" : undefined); // stopped short, in some lane: nothing
+  if (doing) z.roomFeed(c.roomId, (s: Session) => z.litFor(s) ? `${cap(nameOf(z, c))} ${pick(DAY_DOING[doing]!)}` : "Somebody is busy with something, close by you in the dark, and murmuring.", undefined, false);
   t.goal = undefined;
   t.errand = Math.min((t.errand ?? 0) + 1, DAY_ERRANDS.length);
-  t.stepAt = now + randInt(...DAY_STAY_MS);
+  t.stepAt = now + randInt(...(doing ? DAY_STAY_MS : DAY_STEP_MS));
 }
 async function lodgerTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   if (c.target) { c.town = { up: true }; return; }
