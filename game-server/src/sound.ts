@@ -9,6 +9,7 @@
 // weather lines already say out loud; the sound only says it again.
 import { iced, icedAt } from "./lake-ice";
 import { PLACES_LAP, QUARRY_MINE, inForest } from "./north-places";
+import * as lamps from "./goodleave-lamps";
 import { NORTH_CREAK, NORTH_RUN, NORTH_DRIP, NORTH_SURF, NORTH_LEVELS, NORTH_FLOOR, GOODLEAVE_BURIED, GOODLEAVE_DECK } from "./north-ground";
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
@@ -243,6 +244,7 @@ export interface Soundscape {
   cold: number;    // 1 = the cold snap here: nothing with six legs calls
   // THE CAVE'S OWN AIR (2026-11-25): what the place under the wood sounds like
   // where no water or fire is heard, by its ground (CAVE_AIR). Empty everywhere else.
+  won: number;     // 1 = nobody of Godleave is left here to cough or knock (2026-12-30)
   under: string;   // "" | "draught" | "roots" | "gallery" | "dripstone" | "roost" | "silk" | "glow" | "works" | "stone"
 }
 
@@ -270,6 +272,7 @@ export interface Weather {
   hour?: string;   // "day" | "low" | "night" - the world's clock
   fog?: boolean;   // fog lies here
   cold?: boolean;  // the cold snap is on this ground
+  won?: boolean;   // a part of Godleave with its lamp lit: nobody of the town is left in it
   hearth?: boolean; // your den's fire is lit and you are by it (den.hearthWarm)
 }
 
@@ -370,7 +373,9 @@ export function soundscapeOf(p: Place, w: Weather): Soundscape {
     hour: w.hour === "low" || w.hour === "night" ? w.hour : "day",
     fog: w.fog ? 1 : 0,
     cold: w.cold ? 1 : 0,
-    under: caveAirOf(roomId, band, inside || den),
+    won: w.won && band === "goodleave" ? 1 : 0,
+    // Godleave has its own: the dark streets, and everything roofed above them (2026-12-30)
+    under: band === "goodleave" && !open && !inside && !den ? (HOLLOW_ROOMS.has(roomId) ? "streets" : "lofts") : caveAirOf(roomId, band, inside || den),
   };
 }
 
@@ -413,10 +418,11 @@ export function soundscapeFor(z: ZoneDO, s: Session): Soundscape {
       // wood's caves with it - never a roof
       cold: !inside && events.coldOnYou(z, roomId),
       hearth: den.hearthWarm(z, s),
+      won: lamps.held(z, roomId),
     });
 }
 
 // One short string per soundscape, so the tick can tell a change with a compare.
 export function soundKey(a: Soundscape): string {
-  return `${a.leaves}${a.rain}${a.roof}${a.shut}${a.wind}${a.creak}${a.fire}${a.fireSide}${a.water}${a.loud}${a.ground}${a.hollow}${a.life}${a.hour}${a.fog}${a.cold}${a.under}`;
+  return `${a.leaves}${a.rain}${a.roof}${a.shut}${a.wind}${a.creak}${a.fire}${a.fireSide}${a.water}${a.loud}${a.ground}${a.hollow}${a.life}${a.hour}${a.fog}${a.cold}${a.won}${a.under}`;
 }

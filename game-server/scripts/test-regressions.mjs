@@ -8010,6 +8010,20 @@ try {
     }
     assert.match(pub, /"midge", "air", "whistle"\]\.forEach\(function \(k\) \{ fadeGain/, 'sound off must fade the cave air too');
   });
+  check('Godleave is heard: every roofed room has the air of the streets or the lofts, the deck its wind, and each line that tells of a sound plays it (2026-12-30)', () => {
+    const dry = { rain: 0, windUp: false, snow: false, mud: false, seaUp: false, runUp: false }, n = { streets: 0, lofts: 0, '': 0 };
+    for (const id of leaveLife.TOWN_ROOMS) { const a = roomSound.soundscapeOf(roomSound.placeOfRow({ id, region: 'goodleave', description: '' }), dry); n[a.under]++; assert.ok(a.under ? !a.wind : a.wind === 2, id + ' is silent'); assert.equal(a.under === 'streets', !!a.hollow, id); }
+    assert.ok(n.streets > 50 && n.lofts > 50 && n[''] > 15, JSON.stringify(n));
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), lines = pub.slice(pub.indexOf('var TOWN_LINES = '), pub.indexOf('Object.keys(TOWN_FAR)')), far = pub.slice(pub.indexOf('var TOWN_FAR = {'), pub.indexOf('var TOWN_LINES = '));
+    const zd = readFileSync(new URL('../src/zone-data.ts', import.meta.url), 'utf8'), pairs = [...lines.matchAll(/\["([^"]+)", "([a-z]+)"\]/g)]; assert.equal(pairs.length, 7);
+    for (const [, words, k] of pairs) { assert.ok(zd.includes(words), words); assert.match(far, new RegExp('\\n  ' + k + ': function')); }
+    for (const k of ['streets', 'lofts']) assert.match(pub, new RegExp('\\n  ' + k + ': +\\['));
+    // in a part that has been won there is nobody to cough or knock, and the page is told when it is
+    const at = (won) => roomSound.soundscapeOf(roomSound.placeOfRow({ id: 'the-inner-gate', region: 'goodleave', description: '' }), { ...dry, won }); assert.equal(at(true).won, 1); assert.notEqual(roomSound.soundKey(at(true)), roomSound.soundKey(at(false)));
+    const odds = pub.slice(pub.indexOf('var TOWN_ODDS = '), pub.indexOf('// ...and a line that tells of one')), heard = new Set(), far2 = Object.fromEntries(pairs.map(([, , k]) => [k, () => heard.add(k)]));
+    const play = new Function('TOWN_FAR', odds + '; return townFarOff;')(far2); for (let i = 0; i < 600; i++) play(0, i % 2, 1); assert.deepEqual([...heard].sort(), ['door', 'dust', 'rope', 'settle']);
+    for (let i = 0; i < 600; i++) play(0, i % 2, 0); assert.equal(heard.size, 6);
+  });
   check('pink parts survive the cut: a clear sheet is never keyed, and a green sheet is keyed by green (2026-11-25, the salamander\'s gills)', () => {
     const cut = readFileSync(new URL('./cut-mob-sheet.mjs', import.meta.url), 'utf8');
     assert.match(cut, /const CLEAR_SHEET = clearPx \/ \(sheetRaw\.data\.length \/ \(SC \* 7\)\) > 0\.2;/, 'the cutter no longer tells a clear sheet from a magenta one');
@@ -12129,6 +12143,14 @@ try {
     const s = { roomId: 'the-town-green', get items() { throw Error('unexpected inventory scan'); } };
     assert.deepEqual(lampsT.chips({ inCombat: () => false }, s), []);
   });
+  await checkAsync('a lit torch lights a lamp of Godleave, with nothing used up and nothing else needed; one that is out does not (2026-12-30)', async () => {
+    for (const typed of ['light the lamp', 'light lamp with torch', 'fill the lamp']) {
+      const w = lampWorld(), { z, s } = w; assert.deepEqual(lampsT.chips(z, s), []); await w.does(typed); assert.match(w.said.at(-1), /A lit torch would do it/); assert.ok(!lampsT.lit(z, s.roomId));
+      Object.assign(s, { litSource: 'torch', litUntil: Date.now() - 1 }); assert.deepEqual(lampsT.chips(z, s), [], 'burnt out');
+      s.litUntil = Date.now() + 600_000; w.load('tallow', 2); w.load('linen-strips', 2); assert.deepEqual(lampsT.chips(z, s), ['light the lamp']);
+      assert.ok(await w.does(typed), typed); assert.ok(lampsT.lit(z, s.roomId)); assert.ok(w.said.some((l) => /hold your torch to the wick/.test(l))); assert.equal(s.items.length, 4); assert.ok(s.litUntil > Date.now());
+    }
+  });
   await checkAsync('a lamp of Godleave burns fat as well as tallow, one for one, and the tallow goes first (2026-12-27)', async () => {
     const left = (s) => s.items.map((c) => c.itemId).sort().join(' ');
     for (const [have, over] of [[{ fat: 3 }, 'fat'], [{ fat: 2, tallow: 1 }, 'fat'], [{ fat: 1, tallow: 2 }, 'fat']]) {
@@ -12233,7 +12255,7 @@ try {
     assert.ok(lampsT.barred(z)('the-long-room')); w.to(when(true, w.at())); await w.run(10_000); assert.equal(z.creatures.size, i + 7); assert.equal(lampsT.barred(z), null);
     assert.match(lampsT.barLine(z, 'the-east-bar', w.at()), /cord/); assert.match(lampsT.reeveSays(z), /a rope/);
   });
-  await checkAsync('with the Church and the Market lit the Alderman has two nets and nobody to call; Gate Side lit, and he alive or dead, the great gate can be cut open from both sides, and is tied again with the lamp out (2026-12-24)', async () => {
+  await checkAsync('with the Church and the Market lit the Alderman has two nets and nobody to call; Gate Side lit, and he alive or dead, the great gate can be cut open from either side, and is tied again with the lamp out (2026-12-24)', async () => {
     const w = lampWorld(), { z, s } = w; w.hold('church', 'market', 'gate'); assert.ok(lampsT.alone(z)); assert.ok(lampsT.barred(z)(leaveLife.CHAIR));
     s.roomId = leaveLife.CHAIR; const c = w.put('a', 'the-alderman', leaveLife.CHAIR, { hp: 60, target: 'p' }), man = w.put('m', 'door-tier', 'the-rain-butts');
     await w.run(10_000); assert.equal(leave.tiedWays(z, leaveLife.CHAIR).length, 2); for (let k = 0; k < 6; k++) { c.hp -= 2; await w.run(10_000); } assert.ok(!man.town?.called && man.roomId !== leaveLife.CHAIR);
@@ -12243,8 +12265,14 @@ try {
     lampsT.state(z).stand.gate = { pk: s.pubkey, ms: 0, away: 0, sent: 0 }; assert.deepEqual(lampsT.chips(z, s), []); await w.does('cut the cord'); assert.match(w.said.at(-1), /has not burnt long/); delete lampsT.state(z).stand.gate;
     lampsT.state(z).lit.gate = kept; s.roomId = 'the-town-gate'; assert.deepEqual(lampsT.chips(z, s), ['cut the cord']);
     await w.does('cut rope'); await w.run(10_000); s.roomId = 'the-gate-passage'; await w.run(10_000); assert.match(w.said.at(-1), /left off the cord/, 'he is told it stopped'); s.roomId = 'the-town-gate';
-    await w.does('cut rope'); await w.run(50_000); assert.match(w.said.at(-1), /as much again/); assert.ok(!w.ways('the-town-gate').includes('west'));
-    s.roomId = 'the-gate-ramp'; await w.does('cut rope'); await w.run(60_000); assert.ok(lampsT.gateOpen(z)); assert.equal(w.ways('the-town-gate'), 'east,west'); assert.equal(w.ways('the-gate-ramp'), 'east,up');
+    // one job of it, the turns counted, and asked again he is told how far he has got (2026-12-30)
+    for (const from of ['the-town-gate', 'the-gate-ramp']) {
+      s.roomId = from; lampsT.state(z).cord = undefined; w.said.length = 0;
+      await w.does('cut rope'); await w.does('cut rope'); assert.match(w.said.at(-1), /only just started/); await w.run(12_000, 1000); assert.ok(w.said.some((l) => /^(Fourteen|Fifteen|Sixteen|Seventeen)\. /.test(l)), w.said.join(' / '));
+      await w.does('cut the cord'); assert.match(w.said.at(-1), /turns are off, and there are [a-z-]+ to go on this side/); await w.run(20_000, 1000); assert.ok(w.said.some((l) => /^Forty-three\. .* through the gap|^Forty-three\. .*to the gap/.test(l))); assert.ok(!lampsT.gateOpen(z));
+      await w.does('cut the cord'); assert.match(w.said.at(-1), /This side is done/); await w.run(20_000, 1000); assert.ok(lampsT.gateOpen(z), from);
+    }
+    lampsT.state(z).cord = { out: true }; await w.run(5_000, 1000); assert.ok(lampsT.gateOpen(z), 'half cut from before is open now'); assert.equal(w.ways('the-town-gate'), 'east,west'); assert.equal(w.ways('the-gate-ramp'), 'east,up');
     assert.match(lampsT.roomText(z, 'the-gate-ramp', 'x'), /stand open/); assert.match(lampsT.look(z, 'the-town-gate', 'cord'), /is cut: A/);
     lampsT.state(z).lit.gate.until = z.country.ran; await w.run(10_000); assert.ok(!lampsT.gateOpen(z)); assert.equal(w.ways('the-town-gate'), 'east'); assert.equal(lampsT.roomText(z, 'the-gate-ramp', 'x'), 'x');
   });

@@ -3475,6 +3475,9 @@ var CAVE_AIR_BED = {
   glow:      [0.016, 400, 200, 1400],
   works:     [0.03, 240, 160, 800],
   stone:     [0.008, 160, 60, 500],
+  // Godleave (2026-12-30): the dark streets, close and heavy, and the lofts, a draught through old boards
+  streets:   [0.3, 230, 120, 620],
+  lofts:     [0.26, 420, 260, 1300],
 };
 function scapeApply() {
   if (!scape || !scapeAmb) return;
@@ -3713,9 +3716,72 @@ function scapeUnder() {
   } else if (u === "stone") {
     caveKnock(t, 0.055, 0.06 + Math.random() * 0.03, 0.55, 1300);
     gap = [20000, 60000];
+  } else if (u === "streets" || u === "lofts") {
+    townFarOff(t, u === "lofts", a.won);
+    gap = [7000, 20000];
   }
   scapeEvery(gap[0], gap[1], scapeUnder);
 }
+// GODLEAVE'S OWN AIR (2026-12-30): a shut town with a town on top of it, and everybody still in.
+// a way off, behind boards: one side of you, the top taken off it, and the street giving a little back
+function townFar(top, lvl) {
+  var g = actx.createGain(), a = scapeFilter("lowpass", top), b = scapeFilter("lowpass", top);
+  g.gain.value = lvl;
+  var out = VOX.out((Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.45));
+  g.connect(a); a.connect(b); b.connect(out); b.connect(caveEcho(0.085 + Math.random() * 0.03, 0.3, top * 0.8));
+  setTimeout(function () { try { g.disconnect(); a.disconnect(); b.disconnect(); } catch (e) {} }, 6000);
+  return g;
+}
+// wood struck: the blow, and the plank it was struck on
+function townWood(t, f, lvl, out) {
+  SND._burst(t, { type: "lowpass", freq: f * 5, sweep: f * 2, q: 0.7, dur: 0.05, gain: 0.5 * lvl, atk: 0.001, out: out });
+  [[1, 0.5, 0.16], [2.3, 0.28, 0.09], [3.9, 0.13, 0.05]].forEach(function (p) {
+    var o = actx.createOscillator(), g = actx.createGain(), hz = f * p[0] * (0.98 + Math.random() * 0.04);
+    o.frequency.setValueAtTime(hz * 1.06, t); o.frequency.exponentialRampToValueAtTime(hz, t + 0.03);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(p[1] * lvl, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0004, t + p[2]);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + p[2] + 0.02);
+  });
+}
+// a rope under load: its strands slipping over one another in small dry catches,
+// crowding together as the slack goes and stopping dead when it holds
+function townRope(t, lvl, out) {
+  var d = 0.9 + Math.random() * 0.6, f = 520 + Math.random() * 180, at = 0;
+  while (at < d) {
+    var k = at / d;
+    SND._burst(t + at, { type: "bandpass", freq: f * (1 + 0.55 * k) * (0.96 + Math.random() * 0.08), q: 7, dur: 0.028, gain: lvl * (0.35 + 0.65 * k) * (0.5 + Math.random() * 0.5) * 2.2, atk: 0.002, out: out });
+    at += (0.075 - 0.05 * k) * (0.7 + Math.random() * 0.6);
+  }
+  return d;
+}
+var TOWN_FAR = {
+  rope: function (t) { townRope(t, 0.42, townFar(1900, SCAPE_VOL)); },
+  // a door tried, gently, and found to be tied: it gives a finger's width, the cord takes it, it goes back
+  door: function (t) {
+    var o = townFar(1300, SCAPE_VOL);
+    townWood(t, 150, 0.16, o); townRope(t + 0.1, 0.13, o); townWood(t + 1.35 + Math.random() * 0.3, 125, 0.2, o);
+    if (Math.random() < 0.4) townWood(t + 2.3, 140, 0.1, o);
+  },
+  cough: function (t) { ACTION_SOUNDS.cough(t, townFar(900, 0.42)); },
+  // three, evenly, and no hurry about it
+  knocks: function (t) { var o = townFar(1500, SCAPE_VOL), f = 165 + Math.random() * 40; for (var i = 0; i < 3; i++) townWood(t + i * 0.72, f, 0.2, o); },
+  dust: function (t) { caveTrickle(t, true, 0.2); },
+  settle: function (t) { caveGroan(t, 48, 85, 0.32); if (Math.random() < 0.5) caveKnock(t + 0.9 + Math.random() * 0.8, 0.16, 0.09, 0.3, 700); }
+};
+// how often each, against the others; the lofts creak of themselves (scapeCreak), so they settle less
+var TOWN_ODDS = { settle: 5, rope: 4, dust: 3, door: 2, cough: 2, knocks: 1 }, townLast = "";
+// a part with its lamp lit has nobody left in it: no cough, no knocks, and a door only now and then, further off
+var TOWN_WON = { settle: 5, rope: 4, dust: 3, door: 1 };
+function townFarOff(t, lofts, won) {
+  var bag = [], odds = won ? TOWN_WON : TOWN_ODDS;
+  for (var k in odds) if (k !== townLast) for (var i = 0; i < (lofts && k === "settle" ? 2 : odds[k]); i++) bag.push(k);
+  townLast = bag[Math.floor(Math.random() * bag.length)];
+  TOWN_FAR[townLast](t);
+}
+// ...and a line that tells of one is heard as it is read (sndFor)
+var TOWN_LINES = [["Timber creaks under a weight", "settle"], ["The whole town settles", "settle"], ["a door is tried, gently", "door"], ["Dust comes down in a thin line", "dust"],
+  ["A rope takes up its slack", "rope"], ["Somebody coughs, politely", "cough"], ["Something knocks on wood, three times", "knocks"]];
+Object.keys(TOWN_FAR).forEach(function (k) { SND["leave" + k] = function (t) { if (soundFull()) TOWN_FAR[k](t); }; });
 // NEAR THE END THE HEART IS HEARD. Below a quarter of your health it comes in
 // under everything, and it quickens as the number falls.
 function scapeHeart() {
@@ -3982,7 +4048,7 @@ function scapeSet(amb) {
     ground: ["mud", "snow", "scree", "wet", "wood", "leaves", "grass", "quiet"].indexOf(amb.ground) >= 0 ? amb.ground : "",
     life: ["wood", "open", "fen"].indexOf(amb.life) >= 0 ? amb.life : "",
     hour: amb.hour === "low" || amb.hour === "night" ? amb.hour : "day",
-    fog: +amb.fog || 0, cold: +amb.cold || 0,
+    fog: +amb.fog || 0, cold: +amb.cold || 0, won: +amb.won || 0,
     under: CAVE_AIR_BED.hasOwnProperty(amb.under) ? amb.under : "",
   };
   // A SHELTERED PICTURE IS A ROOF TO THE EAR TOO (rome, 2026-10-13). The world
@@ -5488,6 +5554,7 @@ function sndFor(line, c) {
   // reads it without hearing it (rome, 2026-10-15).
   if (line.indexOf("has fallen to") >= 0 || line.indexOf(" has fallen.") >= 0) return inGatehouseNow ? null : "swell";
   if (line.indexOf("across the counter") >= 0) return "clink";
+  if (c === "amb" && typeof TOWN_LINES !== "undefined") for (var tl = 0; tl < TOWN_LINES.length; tl++) if (line.indexOf(TOWN_LINES[tl][0]) >= 0) return "leave" + TOWN_LINES[tl][1];
   // The vitals kill wins over any other tag it rides with (kill/dmgout/dmgin):
   // the rarest strike gets the rarest voice, and it must never fall back to a
   // plain hit.
