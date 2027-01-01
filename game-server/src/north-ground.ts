@@ -159,7 +159,7 @@ export const GOODLEAVE_GROUND: Record<string, string[]> = {
     "the-top-street", "the-brass-knockers", "the-streets-end",
   ],
   house: [
-    "the-ladder-window", "the-poors-row", "the-wash-house", "the-tanners-hole", "the-hide-room",
+    "the-ladder-window", "the-box-stair", "the-narrow-kitchen", "the-poors-row", "the-wash-house", "the-tanners-hole", "the-hide-room",
     "the-bakers-oven", "the-flour-room", "the-wall-houses", "the-long-room", "the-sleepers-row",
     "the-weavers-room", "the-broken-loom", "the-bricked-window", "the-corner-tower", "the-guard-room",
     "the-arrow-slits",
@@ -275,7 +275,7 @@ export const NORTH_DRIP: string[] = [
 // Timber, rope or chain that talks.
 export const NORTH_CREAK: string[] = [
     "the-hoist-stones", "the-hanging-chain", "the-duckboards", "the-wrights-shop", "the-bar-loft",
-    "the-crouching-arch", "the-crooked-stair", "the-lanes-meeting", "the-leaning-fronts", "the-weighing-beam",
+    "the-crouching-arch", "the-crooked-stair", "the-box-stair", "the-lanes-meeting", "the-leaning-fronts", "the-weighing-beam",
     "the-loft-stair", "the-ringers-stair", "the-great-bell", "the-tower-ladder", "the-loose-boards",
     "the-roof-stair", "the-crossed-beams", "the-pigeon-loft", "the-drying-loft", "the-loft-head",
     "the-low-rafters", "the-plank-walk", "the-store-loft", "the-loft-door", "the-grain-store", "the-far-grain",
@@ -320,7 +320,7 @@ export const GOODLEAVE_INSIDE: string[] = [
     "the-high-street", "the-tanners-turn", "the-shuttered-row", "the-market-foot", "the-market-stair",
     "the-lamp-brackets", "the-chained-shop", "the-squeezed-shops", "the-ladder-turn", "the-blind-end",
     "the-coopers-door", "the-crooked-stair", "the-coopers-row", "the-lanes-meeting", "the-wall-lane",
-    "the-ladder-window", "the-pinch-lane", "the-leaning-fronts", "the-corded-doors", "the-poors-row",
+    "the-ladder-window", "the-box-stair", "the-narrow-kitchen", "the-pinch-lane", "the-leaning-fronts", "the-corded-doors", "the-poors-row",
     "the-dripping-arch", "the-wash-house", "the-back-stair", "the-tanners-hole", "the-hide-room",
     "the-short-steps", "the-north-passage", "the-bakers-oven", "the-flour-room", "the-wall-corner",
     "the-wall-houses", "the-long-room", "the-sleepers-row", "the-weavers-room", "the-broken-loom",
@@ -352,7 +352,7 @@ export const GOODLEAVE_BURIED: string[] = [
     "the-broken-stair", "the-gate-loft",
     "the-high-street", "the-tanners-turn", "the-shuttered-row", "the-market-foot", "the-market-stair",
     "the-lamp-brackets", "the-chained-shop", "the-squeezed-shops", "the-ladder-turn", "the-blind-end",
-    "the-coopers-door", "the-crooked-stair", "the-coopers-row", "the-lanes-meeting", "the-wall-lane",
+    "the-coopers-door", "the-crooked-stair", "the-coopers-row", "the-lanes-meeting", "the-wall-lane", "the-narrow-kitchen",
     "the-pinch-lane", "the-leaning-fronts", "the-corded-doors", "the-poors-row", "the-dripping-arch",
     "the-wash-house", "the-back-stair", "the-tanners-hole", "the-hide-room", "the-short-steps",
     "the-north-passage", "the-bakers-oven", "the-flour-room", "the-wall-corner", "the-wall-houses",
@@ -366,7 +366,7 @@ export const GOODLEAVE_BURIED: string[] = [
 
 // What a step lands on where the room says it outright (sound.FLOOR_BY_ROOM).
 export const NORTH_FLOOR: Record<string, string> = {
-    "the-duckboards": "wood", "the-plank-way": "wood", "the-bar-loft": "wood", "the-wet-steps": "wood", "the-loose-boards": "wood", "the-roof-stair": "wood",
+    "the-duckboards": "wood", "the-plank-way": "wood", "the-bar-loft": "wood", "the-wet-steps": "wood", "the-loose-boards": "wood", "the-roof-stair": "wood", "the-box-stair": "wood",
     "the-crossed-beams": "wood", "the-pigeon-loft": "wood", "the-drying-loft": "wood", "the-loft-head": "wood", "the-low-rafters": "wood",
     "the-plank-walk": "wood", "the-store-loft": "wood", "the-loft-door": "wood", "the-grain-store": "wood", "the-far-grain": "wood",
     "the-chimney-stacks": "wood", "the-swallows-loft": "wood", "the-attic-beds": "wood", "the-slipped-tiles": "wood", "the-deck-ladder": "wood",

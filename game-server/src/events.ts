@@ -37,6 +37,7 @@ import { tickMapRot } from "./maprot";
 import { cap, foodState, foodGone, isNight, skyDark, moonPhase, eclipsePhase, isBloodMoon, isFullMoon, moonKind, moonMonth, fullMoonTonight, lidOpen, skyBand, skyClear, skyCovered, isDawn, isDusk, auroraNight, cometNight, terrainOf } from "./zone-util";
 import { perishes } from "./containers";
 import { setItemAcquiredAt, removeItemRow } from "./world";
+import { HOLLOW_ROOMS } from "./sound";
 import {
   QUICKSAND_ROOMS, QUICKSAND_GRIP_ODDS, HOBBLE_FLEE_MS,
   OUTDOOR_ROOMS, TOWN_LIT, INDOOR_ROOMS, WARRENS_ROOMS, TRACE_LIFE_MS, SNOW_TRACE_LIFE_MULT, FISHING_SURFACE, HOLLOW,
@@ -3330,7 +3331,7 @@ function stormRumble(z: ZoneDO, band: string): void {
 // next door (a dim flicker, the thunder long after); two grounds off it is a
 // "rumble" and nothing seen. Under a roof it is the thunder alone, out to the
 // next ground, with the same d.
-async function stormBolt(z: ZoneDO, band: string, now: number): Promise<void> {
+export async function stormBolt(z: ZoneDO, band: string, now: number): Promise<void> {
   const rooms = openRooms(z, band);
   if (!rooms.length) return;
   // WHO IT TAKES, if anyone: everyone out under this ground carries the odds,
@@ -3376,9 +3377,11 @@ async function stormBolt(z: ZoneDO, band: string, now: number): Promise<void> {
     if (!underSky(z, s)) {
       // UNDER A ROOF THE THUNDER STILL REACHES YOU, out to the next ground: no
       // flash and no strike. Not underground: the keep, the deep and the
-      // warrens are too far down for weather of any kind.
-      if (d <= 1 && SURFACE_BANDS.has(z.bandOf(s.roomId))) {
-        try { s.ws.send(JSON.stringify({ v: 0, t: "thunder", d: d + 1 })); } catch {}
+      // warrens are too far down for weather of any kind, and so are the rooms cut
+      // into the ground elsewhere: Godleave's streets, the quarry's mine.
+      if (d <= 1 && SURFACE_BANDS.has(z.bandOf(s.roomId)) && !HOLLOW_ROOMS.has(s.roomId)) {
+        const rain = d === 0 && rainOn(z, band) ? 1 : undefined; // whether the words may speak of it: the last of a storm outlives its rain
+        try { s.ws.send(JSON.stringify({ v: 0, t: "thunder", d: d + 1, rain })); } catch {}
       }
       continue;
     }

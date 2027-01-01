@@ -7134,7 +7134,7 @@ async function connect() {
     } else if (f.t === "bolt") {
       lightningBolt(!!f.hit, false, f.d);
     } else if (f.t === "thunder") {
-      lightningBolt(false, true, f.d); // under a roof: the sound only, never the flash
+      lightningBolt(false, true, f.d, f.rain); // under a roof: the sound only, never the flash
     } else if (f.t === "rumble") {
       thunderFar(); // a storm too far off to see, or one still building
     } else if (f.t === "kept") {
@@ -15840,8 +15840,19 @@ var weatherKind = "", weatherFrame = null, weatherTime = 0, weatherStamp = 0;
 var weatherWind = 0;
 var THUNDER_IN_LINES = [
   "Thunder, somewhere outside, comes through the walls as a long low roll.",
-  "The roof takes the thunder and gives it back muffled, and the rain goes on.",
+  "The roof takes the thunder and gives it back muffled.",
   "Thunder rolls over, outside, and the walls hum with it.",
+];
+// ...with the rain on that roof as well, and only then (the world says: f.rain).
+var THUNDER_RAIN_IN_LINES = [
+  "The roof takes the thunder and gives it back muffled, and the rain goes on.",
+  "Thunder goes over, outside, and for a moment you cannot hear the rain.",
+];
+// ...and under a roof with the storm over the next ground: it may be dry outside this door.
+var THUNDER_IN_FAR_LINES = [
+  "Thunder, a good way off, comes through the walls as hardly more than a hum.",
+  "Far off, outside, the thunder rolls and is a long time stopping.",
+  "Thunder, somewhere away over the next ground. In here it is only a low sound in the walls.",
 ];
 var THUNDER_LINES = [
   "The sky goes white for an instant, and the thunder comes after it, close.",
@@ -15871,7 +15882,7 @@ var boltTimer = null;
 // thunder a count of one to four; 2 on the ground next door - a dim flicker,
 // the thunder six to fifteen seconds on. A page that is sent no d is talking to
 // a world from before, and gets the near bolt it always got.
-function lightningBolt(hit, inside, d) {
+function lightningBolt(hit, inside, d, rain) {
   d = d === 0 || d === 2 ? d : 1;
   if (!inside && viewMode === "image" && !weatherMotion.matches && !document.hidden) {
     var dur = d === 2 ? .5 + Math.random() * .6 : .4 + Math.random() * 1.2;  // 0.4 to 1.6 seconds
@@ -15888,13 +15899,25 @@ function lightningBolt(hit, inside, d) {
   // The words are flavour, not news (rome, 2026-10-15): dim, like the rest of it.
   // A bolt in your own room is news, and the world says that one itself.
   if (!hit && !(d === 0 && !inside)) setTimeout(function () {
-    var lines = inside ? THUNDER_IN_LINES : d === 2 ? THUNDER_NEAR_LINES : THUNDER_LINES;
-    print(lines[Math.floor(Math.random() * lines.length)], "dim");
+    rain = rain && typeof scapeAmb !== "undefined" && scapeAmb && scapeAmb.rain; // told only where it is heard
+    thunderSays(inside ? (d === 2 ? THUNDER_IN_FAR_LINES : rain ? THUNDER_IN_LINES.concat(THUNDER_RAIN_IN_LINES) : THUNDER_IN_LINES)
+      : d === 2 ? THUNDER_NEAR_LINES : THUNDER_LINES);
   }, delay * 1000);
+}
+// EVERY CLAP IS HEARD, NOT EVERY CLAP IS TOLD. They come in bursts, seconds
+// apart, and two of them told out of three lines read as one line printed twice:
+// a burst is told once, and no line follows itself.
+var thunderTold = "", thunderToldAt = -1e9;
+function thunderSays(lines) {
+  var now = Date.now();
+  if (now - thunderToldAt < 30000 && now >= thunderToldAt) return;
+  var fresh = lines.filter(function (l) { return l !== thunderTold; });
+  thunderTold = fresh[Math.floor(Math.random() * fresh.length)]; thunderToldAt = now;
+  print(thunderTold, "dim");
 }
 function thunderFar() {
   scapeThunder(false, 0.05, false, 3);
-  print(THUNDER_FAR_LINES[Math.floor(Math.random() * THUNDER_FAR_LINES.length)], "dim");
+  thunderSays(THUNDER_FAR_LINES);
 }
 // THE PLACE IN WORDS (rome, 2026-10-17: a player with no picture and no sound
 // should get the same world). The sound plays the place the whole time - the

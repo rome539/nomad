@@ -133,13 +133,13 @@ Two lanes meet under a single great post that is holding up more than it should.
 The lane runs down along the back of the town wall, tight as a drain, with house doors on one side and huge damp stones on the other. The stones have been written on in chalk, sums, long ones, each getting smaller toward the end.
 !at -7 -4
 > west the-lanes-meeting
-> south the-ladder-window
+> south the-narrow-kitchen
 
-## the-ladder-window | The Ladder Window
-A window in the town wall, with its shutters stove in and the spiked top of a ladder resting on the sill. The hill comes up behind the wall, and what is a ladder's height from outside is level with the lane in here. The room has been turned over. Whoever came in by the window went no further than this; there is a helmet on the floor, and the marks of heels.
+## the-narrow-kitchen | The Narrow Kitchen
+A kitchen one table wide, with the back of the town wall for its far side. A boxed-in stair comes down into the corner. The table and both benches were dragged up against the stair door, and then, by the tracks in the floor, dragged away from it again, and put back where they belong, with the benches tucked in.
 !at -7 -3
 > north the-wall-lane
-> down the-ladder-wall
+> up the-box-stair
 
 ## the-pinch-lane | The Pinch Lane
 The poor end of the town. The lane is hardly a door wide and there are doors on both sides, so no two neighbours could have come out at once. Pots have been hung from the beams to catch drips, and the pots have grown fur.

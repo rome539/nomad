@@ -3076,7 +3076,7 @@ try {
         const L = b.split('\n'); if (L[1] !== '!existing') rooms.set(L[0].split(' ')[0], f.startsWith('goodleave') ? 'goodleave' : 'north');
       }
     }
-    assert.equal(rooms.size, 1300);
+    assert.equal(rooms.size, 1302);
     const of = (g) => [...rooms].filter(([, r]) => r === g).map(([id]) => id);
     const M = northMod;
     for (const [g, table] of [['north', M.NORTH_GROUND], ['goodleave', M.GOODLEAVE_GROUND]]) {
@@ -3098,7 +3098,7 @@ try {
     for (const r of M.NORTH_WATER) assert.ok(NORTH_T_WATER.has(r), r);
     for (const r of M.NORTH_FORAGE) { assert.ok(NORTH_T_FORAGE.has(r), r); assert.equal(rooms.get(r), 'north', r); }
     // the deck is under the sky and the rest of Godleave is not
-    assert.equal(M.GOODLEAVE_DECK.length + M.GOODLEAVE_INSIDE.length, 162);
+    assert.equal(M.GOODLEAVE_DECK.length + M.GOODLEAVE_INSIDE.length, 164);
     for (const r of M.GOODLEAVE_DECK) { assert.ok(NORTH_T_OUT.has(r), r); assert.equal(northPlace({ id: r, region: 'goodleave' }).open, true, r); }
     for (const r of M.GOODLEAVE_INSIDE) { assert.ok(NORTH_T_IN.has(r) && !NORTH_T_OUT.has(r), r); assert.equal(northPlace({ id: r, region: 'goodleave' }).open, false, r); }
     // rain on the deck, rain on the loft roof, and none under a whole town
@@ -10742,7 +10742,7 @@ try {
     assert.deepEqual([0, 1, 2, 3, 4].map(on), [18, 5, 11, 14, 0]);
     assert.deepEqual([0, 1, 2, 3, 4].map((l) => leaveLife.TIER_HOMES.filter((r) => at(r) === l).length), [4, 1, 4, 4, 3]);
     for (const r of [...Object.keys(leaveLife.DEAD), ...leaveLife.BELL_ROUND, leaveLife.CHAIR]) assert.ok(at(r) !== undefined, r);
-    assert.equal(leaveLife.TOWN_ROOMS.size, 162);
+    assert.equal(leaveLife.TOWN_ROOMS.size, 164);
     for (const [r] of leaveLife.LODGER_HOMES) assert.ok(leaveLife.DEAD[r], r + ': a lodger lies among real dead');
     for (const id of leaveLife.TOWNSMEN) {
       for (const [n, t] of Object.entries({ MOVE_SOUNDS: northData.MOVE_SOUNDS, STILL_SOUNDS: northData.STILL_SOUNDS, WITNESSED_LINES: northData.WITNESSED_LINES, TRACK_PRINTS: northData.TRACK_PRINTS })) assert.ok(t[id], id + ' in ' + n);
@@ -12201,14 +12201,14 @@ try {
   check('Godleave cannot be walked straight up: one stair to a floor, past the bellman, and the lock-up key is a shorter way; every room joined, every door on its square, and no two parts share a mark in what is sent (2026-12-30)', () => {
     const { z } = leaveWorld(), X = z.world.exits;
     const far = (from, key, not) => { const d = new Map([[from, 0]]), q = [from]; for (const r of q) for (const e of X.get(r) ?? []) if (X.has(e.to_room) && e.to_room !== not && (key || !e.key_item) && !d.has(e.to_room)) { d.set(e.to_room, d.get(r) + 1); q.push(e.to_room); } return d; };
-    for (const [from, plain, keyed] of [['the-broken-stair', 63, 49], ['the-inner-gate', 57, 43], ['the-ladder-window', 50, 36], ['the-hoist-door', 46, 32]]) {
+    for (const [from, plain, keyed] of [['the-broken-stair', 63, 49], ['the-inner-gate', 57, 43], ['the-ladder-window', 52, 38], ['the-hoist-door', 46, 32]]) {
       assert.deepEqual([far(from, false).get(leaveLife.CHAIR), far(from, true).get(leaveLife.CHAIR)], [plain, keyed], from);
-      assert.equal(far(from, true).size, 162, 'all of it is reached from ' + from);
+      assert.equal(far(from, true).size, 164, 'all of it is reached from ' + from);
       assert.equal(far(from, true, leaveLife.BELL_ROOM).get(leaveLife.CHAIR), undefined, 'nobody gets by the bell');
     }
     const at = new Map(), D = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
     for (const n of [1, 2, 3, 4, 5]) { const s = readFileSync(new URL('../regions/goodleave-' + n + '.rooms', import.meta.url), 'utf8'); for (const b of s.split(/^## /m).slice(1)) { const m = /^!at (-?\d+) (-?\d+)/m.exec(b); at.set(b.split(' ')[0], [+m[1], +m[2], +/^!floor (\d)/m.exec(s)[1]]); } }
-    assert.equal(new Set([...at.values()].map(String)).size, 162, 'a square each');
+    assert.equal(new Set([...at.values()].map(String)).size, 164, 'a square each');
     for (const [r, l] of X) if (at.has(r)) for (const e of l) if (D[e.dir]) { const [a, b] = [at.get(r), at.get(e.to_room)]; assert.deepEqual([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [...D[e.dir], 0], r + ' ' + e.dir); }
     const turn = (lit) => { z.events.set('lamps', { data: JSON.stringify({ lit: lit ? { [lit]: { until: 1, since: 0, at: 0 } } : {}, down: {}, back: [] }) }); return lampsT.turn(z); };
     const marks = partsT.PARTS.map((p) => turn(p.id)); assert.equal(new Set(marks).size, 10); z.events.delete('lamps');
@@ -12222,7 +12222,9 @@ try {
     const at = new Map(); let floor = 0, id = null;
     for (const f of readdirSync(new URL('../regions/', import.meta.url)).filter((f) => /^(goodleave-|the-north-road-)/.test(f))) { floor = 0; id = null; for (const l of readFileSync(new URL('../regions/' + f, import.meta.url), 'utf8').split('\n')) { let m; if ((m = /^!floor (-?\d)/.exec(l))) floor = +m[1]; else if ((m = /^## (\S+) \|/.exec(l))) id = m[1]; else if ((m = /^!at (-?\d+) (-?\d+)/.exec(l))) at.set(id, [+m[1], +m[2], floor]); } }
     const [gx, gy, gz] = at.get('the-gate-ramp'); assert.deepEqual(at.get('the-town-gate'), [gx + 1, gy, gz]); assert.equal(gz, 0); assert.deepEqual(at.get('the-broken-stair'), [gx, gy, 1], 'the stair comes up right over the ramp');
-    const [w, n] = at.get('the-ramp-turn'), [e, so] = at.get('the-track-side'), [lx, ly] = at.get('the-ladder-window'); assert.deepEqual(at.get('the-ladder-wall'), [lx, ly + 1, 0], 'the ladder goes straight up to its window');
+    const [w, n] = at.get('the-ramp-turn'), [e, so] = at.get('the-track-side'), [lx, ly] = at.get('the-ladder-window'); assert.deepEqual([at.get('the-ladder-wall'), at.get('the-ladder-window')], [[lx, ly, 0], [lx, ly, 1]], 'the ladder goes straight up to its window, a floor over it (477)');
+    for (const [a, d, b] of [['the-ladder-window', 'down', 'the-ladder-wall'], ['the-ladder-window', 'north', 'the-box-stair'], ['the-box-stair', 'down', 'the-narrow-kitchen'], ['the-narrow-kitchen', 'north', 'the-wall-lane']]) assert.equal(way(a, d), b);
+    for (const [a, l] of X) for (const e of l) if (at.has(a) && at.has(e.to_room) && /^(up|down)$/.test(e.dir)) assert.ok(e.dir === 'up' ? at.get(e.to_room)[2] > at.get(a)[2] : at.get(e.to_room)[2] < at.get(a)[2], a + ' ' + e.dir + ' goes to another floor');
     // and nothing is stretched to do it: all the way round, and in every street, the next room is the next square
     const go = new Map(); id = null; for (const f of ['goodleave-1', 'the-north-road-1', 'the-north-road-2']) for (const l of readFileSync(new URL('../regions/' + f + '.rooms', import.meta.url), 'utf8').split('\n')) { let m; if ((m = /^## (\S+) \|/.exec(l))) { id = m[1]; if (!go.has(id)) go.set(id, []); } else if ((m = /^> (north|south|east|west) (\S+)/.exec(l))) go.get(id).push([m[1], m[2]]); }
     let r = 'the-gate-ramp', steps = 0; const seen = new Set();
@@ -12234,7 +12236,7 @@ try {
   });
   check('Godleave is ten parts, every room in one of them and all of a part joined up, with its lamp in it (2026-12-24)', () => {
     const { z } = leaveWorld(), all = partsT.PARTS.flatMap((p) => p.rooms);
-    assert.equal(partsT.PARTS.length, 10); assert.equal(lampsT.COME.length, 11, 'how many come, for every number held'); assert.equal(all.length, 162); assert.deepEqual([...new Set(all)].sort(), [...leaveLife.TOWN_ROOMS].sort());
+    assert.equal(partsT.PARTS.length, 10); assert.equal(lampsT.COME.length, 11, 'how many come, for every number held'); assert.equal(all.length, 164); assert.deepEqual([...new Set(all)].sort(), [...leaveLife.TOWN_ROOMS].sort());
     for (const p of partsT.PARTS) {
       const mine = new Set(p.rooms), q = [p.lamp], seen = new Set(q);
       for (const r of q) for (const e of z.world.exits.get(r)) if (mine.has(e.to_room) && !seen.has(e.to_room)) { seen.add(e.to_room); q.push(e.to_room); }
@@ -24119,6 +24121,31 @@ try {
     me.wetUntil = Date.now() + 9e6; minutes(1); assert.ok(!coughing.isWet(me), 'and it dries you');
     coughing.weather.coldBites = () => false;
     assert.match(readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8'), /events\.coldOnYou\(this, session\.roomId\) && !campfire\.clampWarms\(this, session\) && chance\(restSkip/, 'and your rest closes there');
+  });
+
+  check('thunder from the next ground never says it is raining on your roof, a burst is told once, and no thunder line follows itself (2027-01-01)', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8'), from = pub.indexOf('var THUNDER_IN_LINES'), to = pub.indexOf('var weatherMotion');
+    const fns = pub.slice(pub.indexOf('function lightningBolt('), pub.indexOf('// THE PLACE IN WORDS')); let now = 1e12; const said = [];
+    const page = new Function('print', 'Date', 'setTimeout', 'scapeThunder', 'viewMode', 'weatherMotion', 'document', pub.slice(from, to) + 'var boltTimer, scapeAmb = { rain: 1 };' + fns + 'return { lightningBolt, thunderFar, place: (a) => { scapeAmb = a; } };')(
+      (l) => said.push(l), { now: () => now }, (f) => f(), () => {}, 'text', { matches: true }, {});
+    const hear = (...a) => { const all = []; for (let i = 0; i < 300; i++) { now += 60_000; said.length = 0; page.lightningBolt(...a); assert.equal(said.length, 1); assert.notEqual(said[0], all.at(-1), 'never the same line twice running'); all.push(said[0]); } return [...new Set(all)].join(' '); };
+    assert.doesNotMatch(hear(false, true, 2), /rain/, 'the storm is over the next ground'); assert.doesNotMatch(hear(false, true, 1), /rain/, 'the rain has stopped'); assert.match(hear(false, true, 1, 1), /the rain goes on/); for (const deaf of [{ rain: 0 }, null]) { page.place(deaf); assert.doesNotMatch(hear(false, true, 1, 1), /rain/, 'nor where no rain is heard'); } hear(false, false, 1); hear(false, false, 2);
+    now += 60_000; said.length = 0; page.lightningBolt(false, true, 2); now += 9_000; page.lightningBolt(false, true, 2); now += 15_000; page.thunderFar(); assert.equal(said.length, 1, 'a burst is told once');
+    assert.match(readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8'), /const rain = d === 0 && rainOn\(z, band\) \? 1 : undefined;/);
+    assert.match(pub, /lightningBolt\(false, true, f\.d, f\.rain\)/);
+  });
+
+  await checkAsync('no thunder gets down to the buried streets of Godleave or the quarry mine, the lofts hear it, and the kitchen under the ladder is as quiet as its lane (2027-01-01)', async () => {
+    const at = ['the-west-walk', 'the-market-cross', 'the-nave', 'the-narrow-kitchen', 'the-wax-level', 'the-pigeon-loft', 'the-box-stair'], got = {}, region = (r) => r === 'the-wax-level' ? 'north' : 'goodleave';
+    const z = { world: { rooms: new Map(at.map((r) => [r, { id: r, name: r, region: region(r) }])), exits: new Map(at.map((r) => [r, []])), mobTemplates: new Map() }, creatures: new Map(), sessions: new Map(), events: new Map(), bandOf: region, outOfWorld: () => false, creaturesInRoom: () => [], wornSteelWeight: () => 0, roomFeed: () => {} };
+    for (const r of at.slice(1)) z.sessions.set(r, { pubkey: r, roomId: r, hp: 9, maxHp: 9, ws: { send: (f) => { got[r] = JSON.parse(f); } } });
+    const ground = T_events.wxGround(z, 'the-west-walk');
+    z.events.set('rain', { phase: 'active', until: 9e15, bands: [ground] }); await T_events.stormBolt(z, ground, Date.now());
+    assert.deepEqual(got, { 'the-pigeon-loft': { v: 0, t: 'thunder', d: 1, rain: 1 }, 'the-box-stair': { v: 0, t: 'thunder', d: 1, rain: 1 } });
+    z.events.delete('rain'); await T_events.stormBolt(z, ground, Date.now()); assert.equal('rain' in got['the-pigeon-loft'], false, 'the rain has stopped');
+    const scape = (id) => roomSound.soundscapeOf(roomSound.placeOfRow({ id, region: 'goodleave', description: '' }), { rain: 2, windUp: true, hour: 'day' });
+    for (const r of ['the-wall-lane', 'the-narrow-kitchen']) { const a = scape(r); assert.deepEqual([a.rain, a.wind, a.under], [0, 0, 'streets'], r); }
+    const b = scape('the-box-stair'); assert.deepEqual([b.ground, b.creak, b.rain], ['wood', 1, 2], 'boards, and the rain on the roof');
   });
 
   function rowsOf(rig, table) { return rig.one('SELECT count(*) AS n FROM ' + table).n; }

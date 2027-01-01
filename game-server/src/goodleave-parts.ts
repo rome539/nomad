@@ -26,7 +26,7 @@ export const PARTS: Part[] = [
       ["the-chained-shop", "Somebody from Unthank is writing down what is in the shop, and has written the same thing twice."]] },
   { id: "coopers", name: "the Cooper's lanes", lamp: "the-lanes-meeting", hangs: "on a nail in the great post",
     rooms: rooms(`short-steps hide-room tanners-hole back-stair wash-house dripping-arch poors-row corded-doors leaning-fronts pinch-lane
-      lanes-meeting coopers-row coopers-door crooked-stair wall-lane ladder-window`),
+      lanes-meeting coopers-row coopers-door crooked-stair wall-lane ladder-window box-stair narrow-kitchen`),
     work: [["the-coopers-row", "Staves are being carried out by the armful. The man from Unthank who has them says that they are as good as the day they were bent."],
       ["the-wash-house", "Somebody from Unthank has got the pump to give a cupful, and is showing it to somebody else."],
       ["the-corded-doors", "A woman from Unthank goes from door to door with a knife, and cuts the cord on each, and knocks before she looks in."]] },

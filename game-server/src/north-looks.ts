@@ -94,7 +94,15 @@ export const NORTH_LOOKS: Record<string, Record<string, string>> = {
   },
   "the-ladder-window": {
     "helmet|marks|sill|shutters|heels":
-      "It has a dent in the back of it. The strap was buckled. The marks begin in the middle of the floor and go off toward the lane, two of them, side by side, quite straight for a while and then not. At the doorway there are ten more, thinner, and those are not from heels.",
+      "It has a dent in the back of it. The strap was buckled. The marks begin in the middle of the floor and go off toward the stair, two of them, side by side, quite straight for a while and then not. At the doorway there are ten more, thinner, and those are not from heels.",
+  },
+  "the-box-stair": {
+    "marks|heels|steps|step|chips|chip|edge|boards|landing|stair":
+      "The chips are the width of a boot heel, with the nail in it. There are fourteen steps and fourteen chips. Somebody has been back since with a brush and a pan, and swept the splinters up.",
+  },
+  "the-narrow-kitchen": {
+    "table|benches|bench|tracks|floor|stair door|door|wall":
+      "The tracks going to the stair door are deep and crooked, and there are a good many bare footprints among them. The tracks coming away are straight. The table is laid, for the four who lived here, and nobody has eaten.",
   },
   "the-pinch-lane": {
     "pots|pot|fur|drips|beams":

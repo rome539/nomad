@@ -147,3 +147,15 @@ The room over the great gate, long and low, with slots in the floor for dropping
 !at -11 -8
 > west the-broken-stair
 > down the-town-gate
+
+## the-ladder-window | The Ladder Window
+An upstairs window in the town wall, with its shutters stove in and the spiked top of a ladder resting on the sill. The room has been turned over. Whoever came in by the window did not get far; there is a helmet on the floor, and the marks of heels.
+!at -7 -2
+> down the-ladder-wall
+> north the-box-stair
+
+## the-box-stair | The Box Stair
+The back of the same house, where a stair goes down between two walls of boards, steep as a ladder and shut in like a cupboard. The marks of heels come across the landing and go over the top step. Every step below it has a chip out of its edge, always on the same side.
+!at -7 -3
+> south the-ladder-window
+> down the-narrow-kitchen
