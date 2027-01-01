@@ -1543,6 +1543,11 @@ export const PAGE = `<!doctype html>
      the fog is thinner; taking it off altogether left a body sharp in the fog. A
      body gets its own mix (#fogmixd), measured at the ground it lies on. */
   #mobs .mob.dead { --mobfog: var(--deadfog, ); }
+  /* GODLEAVE'S DEAD LIE ON THE FLOOR, NOT OVER IT (2027-01-01): a hard dark edge all
+     along the underside, where they touch it, and the room's own light on the grey: amber by a
+     flame, blue in the dark. */
+  body[data-view="image"] #mobs.t-night .mob[data-laid] { filter: url(#laiddark) drop-shadow(0 2px 0 rgba(0,0,0,.8)) drop-shadow(0 3px 3px rgba(0,0,0,.6)) var(--mobfog, ); }
+  body[data-view="image"] #mobs.t-night-torch .mob[data-laid] { filter: url(#laidlamp) drop-shadow(0 2px 0 rgba(0,0,0,.8)) drop-shadow(0 3px 3px rgba(0,0,0,.6)) var(--mobfog, ); }
   /* A BODY IS NOT TRANSPARENT (rome, 2026-09-08). This carried opacity .68, on
      the reasoning that a corpse should read differently from a living thing and
      that opacity was the only property which composes with the hour tints -
@@ -2797,7 +2802,7 @@ body[data-modal-layout="classic"] #bench .bitem .risks{padding-top:10px;margin-t
   <canvas id="scene-fx" aria-hidden="true"></canvas>
   <canvas id="scene-sparks" aria-hidden="true"></canvas>
   <div id="fogveil" aria-hidden="true"><canvas></canvas></div>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="fogmix" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB"><feColorMatrix id="fogmixm" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter><filter id="fogmixd" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB"><feColorMatrix id="fogmixdm" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter><filter id="torchwarm" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0 .37 .51 .64 .8"/><feFuncG type="table" tableValues="0 .185 .275 .345 .435"/><feFuncB type="table" tableValues="0 .064 .092 .12 .155"/></feComponentTransfer></filter></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="laidlamp" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".66 0 0 0 0  0 .55 0 0 0  0 0 .44 0 0  0 0 0 1 0"/></filter><filter id="laiddark" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".14 0 0 0 0  0 .17 0 0 0  0 0 .26 0 0  0 0 0 1 0"/></filter><filter id="fogmix" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB"><feColorMatrix id="fogmixm" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter><filter id="fogmixd" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB"><feColorMatrix id="fogmixdm" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter><filter id="torchwarm" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0 .37 .51 .64 .8"/><feFuncG type="table" tableValues="0 .185 .275 .345 .435"/><feFuncB type="table" tableValues="0 .064 .092 .12 .155"/></feComponentTransfer></filter></svg>
   <div id="mobs" aria-hidden="true"></div>
   <canvas id="scene-mist" aria-hidden="true"></canvas>
   <canvas id="weather-particles" aria-hidden="true"></canvas>
@@ -16952,6 +16957,7 @@ function paintScene(band, sky, terrain, roomKey, torch, roll, place, sea, red, c
         mobsEl.dataset.floorLeft = String(floor[0]);
         mobsEl.dataset.floorRight = String(floor[1]);
         mobsEl.dataset.bodyAhead = bodyAhead ? "1" : "";
+        mobsEl.dataset.laidOn = (/goodleave-(lock-up|[a-z]+)/.exec(scene) || [""])[0]; // whose floor Godleave's dead are on (LAID)
         mobsEl.dataset.wet = scene.indexOf("/room-bg/lake-water-") === 0 && scene.indexOf("-frozen") < 0 ? "1" : ""; // the open lake, not the ice on it
       }
       fitMobRow();
@@ -19222,13 +19228,31 @@ function lootBag(n) {
 // is the lodger's own body, since a lodger lying still among them must look like the rest.
 // They keep their places whoever comes or goes, behind everybody, and when one of them gets
 // up it is his place that is left empty, and there that he stands.
-// [middle, as a share of the picture's width; how far behind the standing line; how much smaller]
-var LAID = [[.2,.03,.9],[.76,.03,.9],[.48,.09,.78],[.3,.1,.78],[.67,.1,.78],[.38,.02,.9],[.58,.03,.9],[.13,.09,.78],[.85,.09,.78],[.93,.02,.9]];
+// EACH PICTURE HAS ITS OWN PLACES (2027-01-01): one list for all of them laid a head up a
+// wall. Read off the plates: [middle, where the body meets the floor], shares of the
+// picture, clear of walls, posts and beds on either hand, since a room may take them the
+// other way about. far: where its floor would meet the sky, which says how small a body
+// lying that far back is. No two of the first few are level, or they read as one printed twice.
+var LAID = {
+  "goodleave-gate": { far: .52, at: [[.33,.80],[.66,.88],[.52,.75]] },
+  "goodleave-street": { far: .5, at: [[.27,.83],[.68,.91],[.58,.77]] },
+  "goodleave-house": { far: .48, at: [[.29,.82],[.66,.91],[.58,.76],[.77,.81],[.4,.94],[.14,.92],[.48,.84],[.87,.94],[.38,.75]] },
+  "goodleave-market": { far: .48, at: [[.31,.81],[.67,.9],[.53,.75]] },
+  "goodleave-church": { far: .45, at: [[.28,.84],[.66,.92],[.52,.79],[.78,.84],[.41,.95],[.14,.94]] },
+  "goodleave-loft": { far: .44, at: [[.3,.81],[.67,.91],[.5,.75],[.76,.8],[.42,.94],[.14,.93]] },
+  "goodleave-lock-up": { far: .5, at: [[.3,.83],[.66,.91],[.53,.77]] },
+  "goodleave-bell": { far: .5, at: [[.3,.83],[.62,.92],[.4,.76]], one: 1 } // the bell's frame is on the right: never turned about
+};
+var LAID_ELSE = { far: .5, at: [[.3,.83],[.67,.91],[.52,.78]] };
+var LAID_FACING = [0, 0, 1, 1, 0, 1, 0, 1, 1];
 var mobLaid = 0;
 function laidAt(i) {
-  var rid = String(typeof mobRid !== "undefined" ? mobRid : ""), h = 0, s = LAID[i] || [.1 + (i * .618) % .8, .06, .84];
+  var rid = String(typeof mobRid !== "undefined" ? mobRid : ""), h = 0, on = LAID[mobsEl && mobsEl.dataset ? mobsEl.dataset.laidOn : ""] || LAID_ELSE;
+  var s = on.at[i] || [.2 + (i * .618) % .6, .8 + (i * .37) % .14];
   for (var k = 0; k < rid.length; k++) h += rid.charCodeAt(k);
-  return { x: h % 2 ? 1 - s[0] : s[0], back: s[1], size: s[2], turn: (h + i) % 2 };
+  var foot = Number(mobsEl.dataset.floorLine || 55) / 100 + MAN_VH / 200; // where the living stand, at their full size
+  return { x: h % 2 && !on.one ? 1 - s[0] : s[0], back: foot - s[1], y: s[1], turn: (h + (LAID_FACING[i] || 0)) % 2,
+    size: Math.max(.5, Math.min(1.05, (s[1] - on.far) / (foot - on.far))) };
 }
 function updateMobs(ids, doing, dead, loose, chests, laid) {
   mobLaid = Number(laid) || 0;
@@ -19618,13 +19642,15 @@ function fitMobRow() {
   // nobody is standing.
   // Godleave's dead: the same size in the same places, however the row is squeezed.
   laid.forEach(function (el, i) {
-    var at = laidAt(i), lh = mobVh("lodger") * at.size * picth / 100 / scale, lw = lh * MOB_ANIM.lodger.aspect;
+    var at = laidAt(i), aspect = MOB_ANIM.lodger.aspect;
+    // ...and on a narrow screen no longer than its floor, which is squeezed and it is not
+    var lh = Math.min(mobVh("lodger") * picth / 100, width * .27 / aspect) * at.size / scale, lw = lh * aspect;
     var mid = Math.max(lw * scale * .45, Math.min(width - lw * scale * .45, at.x * width));
     el.style.position = "absolute";
     el.style.width = lw + "px"; el.style.height = lh + "px";
     el.style.left = (width / 2 + (mid - width / 2) / scale - lw / 2) + "px";
     el.style.top = (rowH - lh - at.back * picth / scale) + "px";
-    el.style.zIndex = at.size < .85 ? "-3" : "-2";
+    el.style.zIndex = String(Math.round(at.y * 100) - 101); // the nearer over the farther, and all of them behind the living
     el.style.transform = at.turn ? "scaleX(-1)" : "none";
   });
   function slotW(item) { return item.w * item.fit * 1.12; }
@@ -19887,12 +19913,13 @@ function mobActs(f) {
   return acts;
 }
 function poseAt(a, now) {
-  var lean = 0; // how far over it is, this frame: only one that has overreached or is stunned is
   // typeof-guarded: the strip audit lifts poseAt without the size table.
   var lift = (a.id === "the-drake" || a.id === "the-pale-drake"
     || typeof MOB_SPRITE === "undefined" || !MOB_SPRITE[a.id]) ? LIFT
     : Math.max(LIFT, BIRD_RISE / mobVh(a.id));
   var f = a.spec.f, t = a.t, x = 0, air = 0, s = 1, name = "idle";
+  // struck in the round it also swings in: it takes the blow first (mobBeat)
+  var giving = a.phase === "attack" && a.give > 0 && t < GIVE_S - a.give;
   // THE NOMAD IS ANOTHER PLAYER, not a creature (2026-10-05): it never wanders
   // and never idles through its own frames. It shows what that player is doing,
   // as the server names it (chips.folkState): a held posture, a fight, or a
@@ -19954,7 +19981,7 @@ function poseAt(a, now) {
     // started a size larger and settled, and that lifted the body off the floor
     // and set it back (rome, 2026-11-08).
     name = "death";
-  } else if (a.phase === "attack") {
+  } else if (a.phase === "attack" && !giving) {
     if (t < 0) {
       name = a.watch;                                   // its turn has not come yet
     } else {
@@ -20018,13 +20045,14 @@ function poseAt(a, now) {
         x = -(1 - (u - blowTo) / (1 - blowTo)) * SWAY * 0.22;
       }
     }
-  } else if (a.phase === "hit") {
+  } else if (a.phase === "hit" || giving) {
     name = a.recoil;
     // driven back hard, then a shudder on the way out of it
-    var hu = Math.min(t / HIT_S, 1);
-    x = -0.085 * Math.exp(-t * 6.5) + Math.sin(t * 22) * 0.03 * Math.exp(-t * 4);
-    a.rot = -0.055 * Math.exp(-t * 7) + 0.022 * Math.sin(t * 13) * Math.exp(-t * 3.5);
-    s *= 1 - 0.05 * Math.exp(-t * 9);      // it gives, and comes back up
+    // (its own clock: a diving bird reads t for its stoop, which has not begun)
+    var ht = giving ? t + a.give : t;
+    x = -0.085 * Math.exp(-ht * 6.5) + Math.sin(ht * 22) * 0.03 * Math.exp(-ht * 4);
+    a.rot = -0.055 * Math.exp(-ht * 7) + 0.022 * Math.sin(ht * 13) * Math.exp(-ht * 3.5);
+    s *= 1 - 0.05 * Math.exp(-ht * 9);      // it gives, and comes back up
   } else if (a.phase === "pose" && a.poseAs === "landing") {
     // COMING DOWN OUT OF THE SKY (flight.ts): it arrives from height, stooping
     // where it was drawn with one, the words' landing and the picture's at once.
@@ -20102,10 +20130,9 @@ function poseAt(a, now) {
     if (f.up !== undefined) air = lift * Math.min(1, t / 1.2);
     s *= 1 - 0.08 * Math.min(1, t / 1.5);
   } else if (a.state === "reel" || a.state === "downed" || a.state === "daze") {
-    // Overreached, stunned, or knocked out of the air: the hit shudder, held.
+    // Overreached, stunned, or knocked out of the air: side to side on its feet, and never tipping.
     name = a.recoil;
     x = Math.sin(t * 9) * 0.02;
-    lean = 0.02 * Math.sin(t * 5);
   } else if (a.state === "hurt") {
     // Still up, but it has been opened. Low, slow, and it sags.
     name = a.calm && Math.floor(t / 4) % 3 === 0 ? calmNow(t / 4) : "idle";
@@ -20218,7 +20245,7 @@ function poseAt(a, now) {
   // STILL CLIMBING, IT CLIMBS (2026-12-10): a bird mostly goes up BECAUSE it was hit,
   // so the blow and the take-off arrive together; held at full height, the blow hid
   // the whole take-off. Until it is up, a blow or a move shows the climb.
-  if ((a.phase === "hit" || (a.phase === "pose" && a.poseAs !== "landing")) && a.state === "aloft") {
+  if ((a.phase === "hit" || giving || (a.phase === "pose" && a.poseAs !== "landing")) && a.state === "aloft") {
     var cu = a.upT !== undefined ? a.upT : 9;
     if (cu < 0.8) {
       var cb = Math.floor(cu * (a.id === "ptarmigan" || a.id === "capercaillie" ? WINGBEAT_HZ_FAST : WINGBEAT_HZ)) % 2 ? "up" : "down";
@@ -20229,7 +20256,7 @@ function poseAt(a, now) {
   // ...AND ITS OWN STRIKE IS STRUCK UP THERE (2026-12-12: every blow it threw put it
   // on the floor and back up). It holds the height it has, beats its wings through
   // the gather and the recovery, and shows the strike frame only for the blow.
-  if (a.phase === "attack" && a.state === "aloft" && !a.swoop) {
+  if (a.phase === "attack" && !giving && a.state === "aloft" && !a.swoop) {
     var au = a.upT !== undefined ? a.upT : 9;
     air = Math.max(air, lift * Math.min(1, au / 0.8));
     if (wing && au >= 0.8 && name !== (a.blow || a.strike)) name = wing;
@@ -20238,7 +20265,14 @@ function poseAt(a, now) {
   // instead of the bird dropping out of the sky the moment it swings (2026-12-10).
   if (a.landing && a.phase !== "idle" && a.phase !== "death") air = Math.max(air, lift * (1 - Math.min((a.landT || 0) / 0.7, 1)));
   if (a.swoop && a.phase !== "death") {
-    if (a.state === "aloft") air = Math.max(air, lift * SWOOP_HOVER);
+    // still right up there when it strikes: down to the height it dives from, and back up,
+    // and not there in one frame (2027-01-01)
+    if (a.state === "aloft" && a.phase === "attack" && !giving) {
+      var from = lift * Math.max(SWOOP_HOVER, Math.min(1, (a.upT !== undefined ? a.upT : 9) / 0.8));
+      air = from - (from - lift * SWOOP_HOVER) * Math.sin(Math.min(Math.max(t, 0) / ATTACK_S, 1) * Math.PI);
+      if (wing && name !== (a.blow || a.strike)) name = wing; // on the wing but for the blow itself
+    }
+    else if (a.state === "aloft") air = Math.max(air, lift * SWOOP_HOVER);
     else if (a.phase === "attack") {
       a.swoopDrop = false;
       air = lift * (SWOOP_HOVER - (SWOOP_HOVER - SWOOP_DIP) * Math.sin(Math.min(Math.max(t, 0) / ATTACK_S, 1) * Math.PI));
@@ -20256,7 +20290,7 @@ function poseAt(a, now) {
   var roof = typeof ROOF_HANGERS !== "undefined" && ROOF_HANGERS[a.id] && a.phase !== "death"
     && typeof MOB_SPRITE !== "undefined" && MOB_SPRITE[a.id];
   if (roof) air = a.el && a.el._roofAir !== undefined ? a.el._roofAir : ROOF_RISE / mobVh(a.id);
-  if (a.phase !== "hit") a.rot = lean;
+  if (a.phase !== "hit" && !giving) a.rot = 0;
   // A KING FIGHTING FROM HIS THRONE STAYS IN IT (2026-12-21): he was drawn up on
   // his feet from the first blow, then sat back down for the rise. Seated (chips),
   // every frame is the seat until the rise itself plays.
@@ -20288,6 +20322,7 @@ var AWAY_S = 1.4, AWAY_RISE = 1.6, AWAY_FADE_AT = 0.9;
 // ...and one killed up there falls to the ground over this long, not in one frame.
 var FALL_S = 0.45;
 var ROUND_S = 4;          // COMBAT_ROUND_MS, and the beat everything here answers to
+var GIVE_S = 0.6;         // how long a creature that is also about to swing shakes from the blow first
 var STAGGER_S = 0.75;     // how far apart blows in the same round are spread
 // WHAT A SLEEPING ONE LOOKS LIKE, best pose first. A wolf curls up, an adder
 // keeps its warm stone; anything with none of these just stands and breathes
@@ -20505,7 +20540,7 @@ function mobBeat(swung, struck, died, fed, grazed, posed, pose, one, sw, st, pw)
     else if (a.phase === "pose" && a.poseAs === "stand-from-the-throne" && !(posed && posed.indexOf(a.id) >= 0 && pose === "call-the-dark")) continue;
     else if (ones.indexOf(a.id) >= 0 && a.strike) {
       ones.splice(ones.indexOf(a.id), 1);
-      a.phase = "attack"; a.t = 0;   // the opening blow, and back to what it was after
+      a.phase = "attack"; a.t = 0; a.give = 0;   // the opening blow, and back to what it was after
       a.blow = (a.strikes && a.strikes.length > 1) ? a.strikes[Math.floor(Math.random() * a.strikes.length)] : a.strike;
     }
     else if ((pinSwing.indexOf(a) >= 0 || swings.indexOf(a.id) >= 0) && a.strike) {
@@ -20514,6 +20549,12 @@ function mobBeat(swung, struck, died, fed, grazed, posed, pose, one, sw, st, pw)
       // NOT ALL AT ONCE. The wire reports a whole round in one message, so
       // without this every creature in a dogpile swings on the same frame.
       a.phase = "attack"; a.t = -Math.random() * STAGGER_S;
+      // HIT IN THE SAME ROUND, IT SHAKES FIRST AND THEN SWINGS (2027-01-01). Since every
+      // swing is shown, landed or not, a swing that hid the blow hid all of them.
+      var hitToo = pinHit.indexOf(a) >= 0 || hits.indexOf(a.id) >= 0;
+      if (hitToo && pinHit.indexOf(a) < 0) hits.splice(hits.indexOf(a.id), 1);
+      if (hitToo) a.t -= GIVE_S;
+      a.give = hitToo ? -a.t : 0;
       // AND NOT ALWAYS THE SAME BLOW. Rolled per swing rather than held once, so
       // a long fight with a drake is bite, sweep and breath in no order you can
       // count on. Everything else has a list one long and gets the frame it
@@ -20557,7 +20598,8 @@ function stepAnims() {
     // and the climb ran on it, so each hit put the bird back on the floor to climb again.
     // ...and it waits while the bird is busy with something that is not the climb (its
     // own strike finishing, a meal), so the take-off is still there when it is free.
-    a.upT = a.state === "aloft" ? (a.upT || 0) + (a.phase === "attack" || a.phase === "feed" ? 0 : 0.06) : 0;
+    // A blow it takes before its own strike (mobBeat's give) does not hold the climb up.
+    a.upT = a.state === "aloft" ? (a.upT || 0) + ((a.phase === "attack" && !(a.give > 0 && a.t < GIVE_S - a.give)) || a.phase === "feed" ? 0 : 0.06) : 0;
     if (a.landing) { a.landT = (a.landT || 0) + 0.06; if (a.landT >= 0.7) a.landing = false; }
     // A dead one has no next phase. It holds until the room repaints without it.
     if (a.phase === "death") { /* it stays down */ }

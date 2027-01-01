@@ -142,6 +142,7 @@ import * as tollmen from "./tollmen";
 import * as goodleave from "./goodleave";
 import { rollBox } from "./box-roll";
 import * as lamps from "./goodleave-lamps";
+import { BOX_GROUND } from "./box-ground";
 import { groundNow, groundTurn } from "./ground-now";
 import { STANDER } from "./far-life";
 import * as wildPlaces from "./wild-places";
@@ -168,9 +169,9 @@ import { FORGE_STOCK, SMELTS,
   TURNING_BOARS,
   TICK_MS, TICK_SIM_FLUSH_MS, TICK_SLOW_LOG_MS, IDLE_TICK_MS, IDLE_MIDPOINT_MS, HOT_WINDOW_MS, IDLE_TIMEOUT_MS, COMBAT_ROUND_MS, PLAYER_DMG_MIN, PLAYER_DMG_MAX, CRIT_CHANCE, FUMBLE_CHANCE,
   GROUND_ROOTED,
-  WEAPON_WEAR, ARMOR_WEAR, SEALED_WEAR_MULT, GEAR_WORN_AT, GEAR_FAILING_AT, ARMOR_K, RUST_PER_TICK, PACK_RUST_FLOOR, FLOOR_RUST_PER_HOUR, FLOOR_RUST_STEP_MS, materialDamp, MATERIAL_STONE, MATERIAL_BONE, MATERIAL_WOOD, MATERIAL_HIDE, MATERIAL_CLOTH, MATERIAL_BRONZE, MATERIAL_GREY, isMetal, WOUNDED_FRACTION, WOUNDED_DMG_MULT,
+  ARMOR_WEAR, SEALED_WEAR_MULT, GEAR_WORN_AT, GEAR_FAILING_AT, ARMOR_K, RUST_PER_TICK, PACK_RUST_FLOOR, FLOOR_RUST_PER_HOUR, FLOOR_RUST_STEP_MS, materialDamp, MATERIAL_STONE, MATERIAL_BONE, MATERIAL_WOOD, MATERIAL_HIDE, MATERIAL_CLOTH, MATERIAL_BRONZE, MATERIAL_GREY, isMetal, WOUNDED_FRACTION, WOUNDED_DMG_MULT,
   WOUNDED_FUMBLE_BONUS, WOUNDED_DROP_ODDS, AUTO_EAT_FRACTION, AMBUSH_MULT, THROW_DMG_MIN, THROW_DMG_MAX,
-  THROW_COOLDOWN_MS, THROW_SHATTER, THROW_SHATTER_HOLLOW, THROW_TOUGH, PAST_MENDING, WEAPON_WEAR_HOLLOW, DODGE_MAX, DODGE_ZERO_AT, POISE_PER_WEIGHT, POISE_CAP, PACK_WEIGHT_SHARE, PACK_QUIET_KG, QUICK_LOAD, BALANCE_KG,
+  THROW_COOLDOWN_MS, THROW_SHATTER, THROW_SHATTER_HOLLOW, THROW_TOUGH, PAST_MENDING, strikeWear, DODGE_MAX, DODGE_ZERO_AT, POISE_PER_WEIGHT, POISE_CAP, PACK_WEIGHT_SHARE, PACK_QUIET_KG, QUICK_LOAD, BALANCE_KG,
   STANCE, RECKLESS_MISS, SHIELD_DRAG_FREE, SHIELD_DRAG_PER_BLOCK, GUARDED_BLOCK_BONUS, GUARDED_WOUND_ODDS, STAGGER_BONUS, PACK_CAP, PACK_FOOD_CAP, PADDED_STUN_MULT, WARDHIDE_WOUND_ODDS, wardAt, BLEED_ODDS,
   TRIP_ODDS, TRIP_HOLD_MS, POCKETED_BONUS,
   HOBBLE_ODDS, HOBBLE_FLEE_MS, VITALS_PVE, VITALS_ARMOR_FULL, findsVitals, BIG_VITALS, BODY_HOLD_MS, VITALS_CREATURE, RAT_KING,
@@ -3538,7 +3539,7 @@ export class ZoneDO implements DurableObject {
         ? `${session.name} falls on ${tmpl.name} in its sleep!`
         : `${session.name} falls on ${tmpl.name} without warning!`);
       this.combatNoise(session.roomId);
-      if (weapon) await this.wear(session, weapon.carried, weapon.tmpl, HOLLOW.has(tmpl.id) ? WEAPON_WEAR_HOLLOW : WEAPON_WEAR);
+      if (weapon) await this.wear(session, weapon.carried, weapon.tmpl, strikeWear(weapon.tmpl.stun, tmpl.id));
       if (creature.hp <= 0) {
         if (!avitals) this.send(session, wasAsleep
           ? `You fall on ${tmpl.name} in its sleep — one heavy blow, for ${dmg}. It never wakes.`
@@ -5591,7 +5592,7 @@ export class ZoneDO implements DurableObject {
             // Every landed strike grinds the blade (a sweep grinds it per
             // foe) — and bone or old iron grinds it far faster than flesh.
             if (weapon) {
-              await this.wear(session, weapon.carried, weapon.tmpl, HOLLOW.has(tmpl.id) ? WEAPON_WEAR_HOLLOW : WEAPON_WEAR);
+              await this.wear(session, weapon.carried, weapon.tmpl, strikeWear(weapon.tmpl.stun, tmpl.id));
               if (!this.equippedItem(session, "weapon")) break; // wore through mid-arc
             }
           }
@@ -9596,7 +9597,7 @@ export class ZoneDO implements DurableObject {
   // empty until its refill clock runs out.
   public cacheLocked(cache: Cache): boolean {
     const back = this.cacheSpent.get(cache.id) ?? 0;
-    return Date.now() >= back && !lamps.boxStaysEmpty(this, cache.roomId, back); // Godleave's, while its part is held
+    return Date.now() >= back && !lamps.boxStaysEmpty(this, this.cacheRoomId(cache), back); // Godleave's, while its part is held
   }
 
   // Roaming chests (rome, 2026-07-10): a chest is no longer nailed to one room.
@@ -9622,13 +9623,15 @@ export class ZoneDO implements DurableObject {
   private cacheEligibleRooms(cache: Cache): string[] {
     const world = this.world!;
     if (cache.id === caveShift.SLEEPER_BOX) return caveShift.SLEEPER_BOX_ROOMS.filter((r) => world.rooms.has(r) && !world.safeRooms.has(r) && !world.entryRooms.has(r));
+    const own = BOX_GROUND[cache.id]; // the north's, each on its own ground
+    if (own) return own.filter((r) => world.rooms.has(r) && !world.safeRooms.has(r) && !world.entryRooms.has(r));
     const tier = world.rooms.get(cache.roomId)?.region || this.regionOf(cache.roomId);
     const out: string[] = [];
     for (const r of world.rooms.values()) {
       if (world.safeRooms.has(r.id) || world.entryRooms.has(r.id)) continue;
       if (this.regionOf(r.id) === tier) out.push(r.id);
     }
-    return out;
+    return tier === "goodleave" ? lamps.boxRooms(this, out) : out;
   }
 
   // Drop the chest into a fresh eligible room (or hold at its config room if a
@@ -9655,7 +9658,8 @@ export class ZoneDO implements DurableObject {
     // ...and the sleeper's box, saved in its hollow while it kept that room, or
     // anywhere off the bottom floor, moves at once (rome, 2026-12-02).
     const offFloor = !!room && cache.id === caveShift.SLEEPER_BOX && !caveShift.SLEEPER_BOX_ROOMS.includes(room);
-    if (!room || this.world!.entryRooms.has(room) || offFloor) { this.placeCache(cache); room = this.cacheRoom.get(cache.id)!; }
+    const shutIn = !!room && lamps.held(this, room) && lamps.boxShutIn(this, room, this.cacheSpent.get(cache.id) ?? 0);
+    if (!room || this.world!.entryRooms.has(room) || offFloor || shutIn) { this.placeCache(cache); room = this.cacheRoom.get(cache.id)!; }
     return room;
   }
 
@@ -10335,7 +10339,10 @@ export class ZoneDO implements DurableObject {
   }
 
   // A one-word read on how worn a piece is, for the inventory line.
-  public conditionWord(cond: number): string {
+  // In whole numbers, as it is saved and priced: a maul at 34.6 was "failing" in the
+  // pack and "battered" the moment it was put away, which rounds it (2027-01-01).
+  public conditionWord(wear: number): string {
+    const cond = Math.round(wear);
     if (cond >= 85) return "";        // pristine — no tag
     if (cond >= 60) return "worn";
     if (cond >= 35) return "battered";

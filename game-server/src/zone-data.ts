@@ -469,6 +469,9 @@ export const THROW_SHATTER_HOLLOW = 0.4; // stone on bone or old iron, near coin
 // a real bone-tax at the loot floor, not a weapon-shredder (was 8× / ~50, too
 // fast: a single deep dive through the Demesne could ruin a blade; then 2.4×).
 export const WEAPON_WEAR_HOLLOW = 0.5;
+// ...AN EDGE OR A POINT, THAT IS (2027-01-01). A blunt weapon has nothing on it to lose, and it is the
+// answer to the hollow: it wears on them as it does on anything.
+export const strikeWear = (stun: number, mobId: string): number => stun <= 0 && HOLLOW.has(mobId) ? WEAPON_WEAR_HOLLOW : WEAPON_WEAR;
 
 // THE LOAD LAW (rome, 2026-07-19 — the graduated rebuild): the heavy/light axis
 // rides ONE number, loadOf = worn armor weight + loose pack-iron past
@@ -5379,13 +5382,9 @@ export const STAYS_HOME_BOXES = new Set(["reeves-floor",
   "box-tollshell", "box-ruin", "box-relay", "box-chapel", "carts-strongbox",
   // the diggers' camps and the stone box keep their rooms (mig 410, 2026-11-24)
   "box-first-camp", "box-cold-camp", "box-deep-camp", "box-stone",
-  // the north road's five and Godleave's (2026-12-22): each is part of its room
-  "box-heath", "box-downs", "box-valley", "box-levels", "box-dunes", "box-porter", "box-watch",
-  "box-chained-shop", "box-vestry", "box-store-loft", "box-knocked-through", "box-lock-up",
-  // the six places' five (2026-12-23)
-  "box-hunt", "box-digger", "box-barge", "box-tally", "box-pay",
-  // the Furze and the Walled Hill (2026-12-26)
-  "box-furze", "box-robbers"]);
+  // the north's six that are built into their rooms; its loose ones walk their own ground
+  // (box-ground.ts, 2027-01-01). Godleave's walk the town, all but the gaoler's: the locked door is its door.
+  "box-downs", "box-valley", "box-dunes", "box-barge", "box-tally", "box-furze", "box-lock-up"]);
 // (box-sleeper left this list 2026-12-02: it wanders the bottom floor, cave-shift
 // SLEEPER_BOX_ROOMS, and is never in the sleeper's own hollow.)
 // ...EXCEPT THE BELL'S, NOW AND THEN (rome, 2026-10-26). The issue chest
@@ -5415,8 +5414,8 @@ export const CACHE_ART: Record<string, "chest" | "box" | "stone" | "town"> = {
   // and the box of dressed stone under the Ring of Nine, drawn as itself: no lock on it
   "box-first-camp": "box", "box-cold-camp": "box", "box-deep-camp": "box", "box-stone": "stone",
   // the north road and Godleave (2026-12-22); the hole under the flags and the box in the wall are their room's own picture
-  "box-heath": "box", "box-levels": "chest", "box-dunes": "chest", "box-porter": "box", "box-watch": "chest",
-  "box-chained-shop": "box", "box-vestry": "chest", "box-store-loft": "chest", "box-knocked-through": "box", "box-lock-up": "box",
+  "box-heath": "box", "box-levels": "chest", "box-dunes": "chest", "box-watch": "chest",
+  "box-vestry": "chest", "box-store-loft": "chest", "box-lock-up": "box",
   "box-hunt": "chest", "box-digger": "box", "box-barge": "chest", "box-tally": "box", "box-pay": "chest", // the six places (2026-12-23)
   "box-robbers": "box", // the Walled Hill (2026-12-26); the furze's is let into the floor, and is that room's own picture
   "town-chest": "town", // Godleave's strongbox in its iron cage, drawn as itself (2026-12-28)
@@ -12163,8 +12162,10 @@ export const BONE_DROPS: Record<string, number> = {
   "roe-deer": 0.25, "white-roe": 0.3, "red-hind": 0.25, "red-stag": 0.5, "wood-stag": 0.5,
   "wild-boar": 0.35, "old-boar": 0.5, "feral-goat": 0.35, "old-billy": 0.5,
   "wrack-crab": 0.1, "devil-crab": 0.15,
-  "skeleton": 0.3, "twice-dead": 0.35, "thrice-dead": 0.35, "bone-knight": 0.4, "bone-breaker": 0.45,
+  "bone-breaker": 0.45,
 };
+// EVERY ONE OF THE HOLLOW GIVES BONE (2027-01-01), all at the same odds: one kill in twenty.
+for (const id of HOLLOW) BONE_DROPS[id] = 0.05;
 // The longbrand (088): the rare torch — the hammerstone's pattern on fire.
 // Garrison-made for the night watch: heartwood dipped and dipped again until
 // the pitch sealed, it burns BRAND_BURN_MS — two and a half torches on one

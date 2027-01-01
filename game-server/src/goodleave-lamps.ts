@@ -127,6 +127,13 @@ export function boxStaysEmpty(z: ZoneDO, room: string, back: number): boolean {
   const p = PART_OF.get(room), l = p && state(z).lit[p.id];
   return !!l && back > l.at;
 }
+/** ...so one that walks the town fills again in a part nobody holds, while there is one. Any other country's rooms come back as they went in. */
+export function boxRooms(z: ZoneDO, rooms: string[]): string[] {
+  const town = rooms.filter((r) => PART_OF.has(r)), open = town.filter((r) => !held(z, r));
+  return open.length ? open : town.length ? town : rooms;
+}
+/** Emptied, and its new part lit before it filled: it must go somewhere else. */
+export const boxShutIn = (z: ZoneDO, room: string, back: number): boolean => count(z) < PARTS.length && boxStaysEmpty(z, room, back);
 /** One of those who come for a lamp: he has business of his own, past every rule of the others. */
 export const comer = (c: Creature): boolean => !!c.town?.lamp;
 

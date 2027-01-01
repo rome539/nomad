@@ -62,7 +62,7 @@ try {
         "export * as T_gate from './gate';",
         "export * as T_doortalk from './doortalk';",
         "export { NAPPERS as T_NAPPERS, CREATURE_HEAL_PER_MIN as T_HEAL_PER_MIN, WATER_ROOMS as T_WATER_ROOMS } from './zone-data';",
-        "export { NIGHT_LIT as T_NIGHT_LIT, GATE_ROOMS as T_GATE_ROOMS } from './zone-data';",
+        "export { NIGHT_LIT as T_NIGHT_LIT, GATE_ROOMS as T_GATE_ROOMS } from './zone-data';", "export { BOX_GROUND as T_BOX_GROUND } from './box-ground';", "export { strikeWear as T_strikeWear, HOLLOW as T_HOLLOW, BONE_DROPS as T_BONE_DROPS } from './zone-data';",
         "export {accountFull as T_accountFull} from './lore';",
         "export * as T_jobs from './jobs';",
         "export { signBadgeDefinition as T_signBadgeDefinition, signBadgeAward as T_signBadgeAward } from './signing';",
@@ -185,7 +185,7 @@ try {
         async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const { heardT, T_redMoonLine, T_rollBox, T_cmdRest, cutterT, northLooks, farmWorkT, smokeT, tollT, petT, petF, lifeT, gabT, T_shortLand, T_catHunt, T_LATE_HERDS, T_NO_ROUND, T_conditions, T_SEA_ROOMS, T_FEN_RANKS, T_events, T_TRACE_LIFE, lampsT, partsT, groundP, T_ART, T_arrivalHabits, T_DAY_MS, drover, T_DROVER_TUNES, T_DROVER_ID, T_LEANS, T_steading, T_town, T_townActs, T_harmonicaTune, northEv, postersT, T_TELLINGS, T_ARC_TELL, T_ARC_BAND, T_skyClause, T_wayUnderWater, T_tollRooms, bridgeT, holdT, tradesT, leave, leaveLife, northLife, northRats, gazeMod, unthank, tollmen, northData, northIsDusk, northIsNight, northMod, NORTH_T_WATER, NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, NORTH_T_OUT, NORTH_T_IN, NORTH_T_REST, NORTH_T_GROUND, NORTH_T_THROW, northPlace, northSound, northWx, northGrounds, caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, keeperToldT, gateHouses, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, inventoryAnswer, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, rainMelts, replayW, wxGroundT, foldGrounds, feltT, snowCold, caveColdLine, coldTorchMult, CAVE_WARM_ROOMS, BEAR_CAVE_ROOMS, ROOT_ROOMS, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, foesIn, syncCombatCtx, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_XMAS_TUNES, T_XMAS_ODDS, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_starves, T_pauseWaits, T_preyFalls, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_supply, T_country, T_SHELF_FROM, T_FENCE_MATS, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_lift, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport, T_hearsWalker, T_WALKER_QUIET } = await import(pathToFileURL(output));
+  const { T_strikeWear, T_BOX_GROUND, T_HOLLOW, T_BONE_DROPS, heardT, T_redMoonLine, T_rollBox, T_cmdRest, cutterT, northLooks, farmWorkT, smokeT, tollT, petT, petF, lifeT, gabT, T_shortLand, T_catHunt, T_LATE_HERDS, T_NO_ROUND, T_conditions, T_SEA_ROOMS, T_FEN_RANKS, T_events, T_TRACE_LIFE, lampsT, partsT, groundP, T_ART, T_arrivalHabits, T_DAY_MS, drover, T_DROVER_TUNES, T_DROVER_ID, T_LEANS, T_steading, T_town, T_townActs, T_harmonicaTune, northEv, postersT, T_TELLINGS, T_ARC_TELL, T_ARC_BAND, T_skyClause, T_wayUnderWater, T_tollRooms, bridgeT, holdT, tradesT, leave, leaveLife, northLife, northRats, gazeMod, unthank, tollmen, northData, northIsDusk, northIsNight, northMod, NORTH_T_WATER, NORTH_T_FORAGE, NORTH_RULES, GOODLEAVE_RULES, NORTH_T_OUT, NORTH_T_IN, NORTH_T_REST, NORTH_T_GROUND, NORTH_T_THROW, northPlace, northSound, northWx, northGrounds, caveMod, LANTERNS, STAYS_HOME_BOXES, CAVE_COOK, CAVE_CURE, CAVE_FAT, applyArrivals, WOOD_GROUND, DEN_GROUND, GROUND_HOLDERS, GROUND_DRIVEN, PACK_QUARRY, PACK_STAGS, OUT_GROUND, UPPER_GROUND, DEEP_GROUND, FORTRESS_SETTLES, OUT_ROAMERS, OUT_GROUPS, UPPER_ROAMERS, UPPER_GROUPS, DEEP_ROAMERS, tiedHome, SETTLES_BY_SCRAPS, WALKING_DEAD, manhunterMod, huntRareBloodsAsBase, RULED_RARE_BLOODS, RULED_NOT_HUNTED, packmates, mealOf, HUNGER_FLOOR, SQUADS, squadsMod, ROAD_GROUND, ROAD_SETTLES, ROAD_ROAMERS, ROAD_GROUPS, PACK_HUNTERS, SETTLES_BY_PREY, CROSSING_ROAMERS, CROSSING_GROUPS, LIVING_REGIONS, roamsIn, groupOf, FLOCKS, LAND_HOLDERS, CROSSING_GROUND, CROSSING_SETTLES, keeperTells, keeperToldT, gateHouses, byDay, wardAt, saysWeather, skyClause, weatherSky, bodiesIn, styleBeforeAttack, styleKeepAloft, lurkAway, holdBody, packQuarryId, mobEagle, forageGround, fightIn, shiesNoise, towardBody, deadEatsAt, grassPatch, dayLine, keeperRead, eatsAt, GATEHOUSE_BARRED, bodyEaten, BEAKS, BITERS, digest, grass, FORAGE_ROOMS, SHIELING_HAMLET_ROOMS, benchEquip, cmdEquip, holdLand, woundedPreyHunts, packQuarry, rollBloodline, bossStands, woodMarshUp, waterBites, rainNextDoor, roomWater, rainNearby, mealWords, waters, beasts, SMALL_PREY, SMALL_EATERS, catchMult, PACK_PREY, flightTick, flightFoodIn, flightGrounded, GROUND_OF, SETTLES_ON, settlesOn, MOUNTAIN_QUARTER_ROOMS, holdGround, groupPlan, groupJoin, groupTick, groupPickHome, PREYS_ON, rollDen, livingHomes, eatingShown, VERB_ALIASES, gatehouseHeard, aliases, follow, cmdEmote, emoteLine, milestoneRead, nextBellAt, chronicle, ROOM_FEATURES, godMet, godRemembers, roomSound, feverrat, tickFever, fevered, feverBites, feverLifts, feverCoughs, eventAmbient, FEVER_RAT, FEVER_RAT_HOME, FEVER_RAT_HOLD_MS, FEVER_CLOTH_TRAIT, whiteroe, predation, starvingHunts, huntsAt, biteOf, bodyErrand, rangePack, carving, pvp, ratHoards, cmdDive, wxCovers, tickEscape, tickCrabs, crabMarching, crabsOn, biggestFields, clues, conditions, cmdOffer, glutMult, tickGlut, offerCore, terrainOf, MOUTHS, herds, scheduleArrivals, GATEHOUSE_NOARG, ZoneDO, parse, den, cmdMap, copyCounts, worldGrid, ate, study, cmdStudy, cmdJournal, refreshStudied, journalKey, rising, loadLeaderboard, handleBench, sendCtx, cmdGo, receiptGoods, goodsWorth, worthMark, worthPips, cmdRepair, sendTrade, cmdLook, keepingLines, cmdSmoke, cmdInventory, inventoryAnswer, handleGatehouse, light, body, ratking, coughing, campfire, cmdCook, moveLoad, walkCost, COOK_RECIPES, CAMPFIRE_MS, SNOW_LOAD_KG, WET_DRY_MS, reconcilePopulation, drakeNote, provokeGrudges, creatureTell, arrivalLine, wakeListeners, creatureMoves, creatureEatsHere, scavengerFeeds, mobPresence, presenceLine, WITNESSED_LINES, OUTDOOR_REGIONS, INDOOR_ROOMS, PATROLS, patrolRoute, WARRENS_ROOMS, DARK_ROOMS, PITS_ROOMS, WHETSTONE_ROOMS, WHET_CAP, findsVitals, BIG_VITALS, VITALS_CREATURE, VERMIN, GRAZERS, DEN_BUILDS, DEN_BUILD_WORK, OUTDOOR_ROOMS, DAY_CYCLE_MS, isNight, isFullMoon, skyClear, lidOpen, foodGone, lurkerDrifts, walksAnyway, lionStalks, hungerAsEaten, keeperBodyRead, auroraNight, cometNight, nightExtras, heightCold, coldOnYou, rainMelts, replayW, wxGroundT, foldGrounds, feltT, snowCold, caveColdLine, coldTorchMult, CAVE_WARM_ROOMS, BEAR_CAVE_ROOMS, ROOT_ROOMS, MQR, NIGHT_AURORA, NIGHT_COMET, NIGHT_STARS_TURN, SUN_LINE_SET, tickFoodRot, feverPhase, feverGravesOf, FEVER_GRAVES, loadContainer, rottedAway, SKY_CLEAR_EVERY, ECLIPSE_TOTAL_LINES, ECLIPSE_SUN_LINES, MOON_SKY, MOON_ARC, bodyNewerThanSave, saveSim, loadSim, newCache, fallAsleep, coldBites, snowed, paleDrakeSnows, timedPose, foesIn, syncCombatCtx, broodBirths, eatsOffKill, killersShare, offTheBody, inkRooms, moonKind, moonMonth, fullMoonTonight, moonriseLine, tickMoon, findsMod, trailMod, maprot, legendary, rehome, alarmBark, windsUp, lurkerFoundBy, hallFogged, foggy, cmdWho, WHO_PLACES_KEYS, GATEHOUSE_FEASTS, FEAST_LINES, gatehouseFeast, FEAST_COSTUMES, feastCostume, CAVE_GROUND, CAVE_SETTLES, CAVE_ROAMERS, CAVE_GROUPS, OWN_FORAGE_GROUNDS, DROWNERS, PROVISIONED, CAVE_TEST_SCAVENGERS, ECO_LINES, CAVE_RULES, CAVE_TEST_HOLLOW, CAVE_TEST_GRAVE, hungers, CAVE_T_RUNNERS, CAVE_T_SURPLUS, T_THIEVES, T_thiefWords, T_thiefSay, T_SEIZE_WORDS, T_DROWNERS, T_rollMobTraits, T_mobArmor, T_MOB_TRAITS, T_TRAIT_TELL, T_TRAIT_DOES, T_ARMOR_TOP, T_wild, eatingNowT, caveShift, T_WINDS_UP, T_AGGRESSIVE, T_caveCrossing, T_CAVE_CROSSERS, T_MIGRATE_BANDS, T_ratnest, T_worldwork, T_cavework, T_materialOf, T_DOOR_PRIZE, T_STAYS_HOME, T_CACHE_ART, T_UNFORCED, T_HARP_TUNES, T_XMAS_TUNES, T_XMAS_ODDS, T_HARP_ODDS, T_HARP_ID, wantsMending, salvageList, equipList, removeList, T_routeDist, T_routeCacheBytes, T_ratCuddles, T_mobHabit, T_mourns, T_hungerRate, T_huddled, T_beats, T_badges, T_settle, T_slowlog, T_quiet, T_hungerlog, T_naps, T_waters, T_preyInReach, T_hunterStalks, T_starves, T_pauseWaits, T_preyFalls, T_floodFeeds, T_floodedHere, T_forageErrand, T_hazards, T_works, T_supply, T_country, T_SHELF_FROM, T_FENCE_MATS, T_gate, T_doortalk, T_NAPPERS, T_HEAL_PER_MIN, T_WATER_ROOMS, T_NIGHT_LIT, T_GATE_ROOMS, T_accountFull, T_jobs, T_signBadgeDefinition, T_signBadgeAward, T_cmdName, T_lift, T_steelFight, T_drakePassage, T_drakeAfield, T_drakeBreaksOff, T_bornManHunter, T_canManHunt, T_findOnPaper, T_foundLine, T_ROOM_HOLDS, T_roomTaken, T_floorstamp, waterHereT, CAVE_STANDING_WATER_T, soaksYouT, runsHereT, drawnWaterT, sizeReport, T_hearsWalker, T_WALKER_QUIET } = await import(pathToFileURL(output));
 
   // ---------------------------------------------------------------- parser
   console.log('the parser');
@@ -3659,7 +3659,7 @@ try {
       if (f.alert !== undefined && m[1] !== 'thornback') { assert.equal(got.recoil, 'alert', m[1]); alert++; }
     }
     assert.ok(alert > 150, 'found ' + alert);
-    for (const at of ['a.phase === "hit"', 'a.state === "reel" || a.state === "downed" || a.state === "daze"']) {
+    for (const at of ['a.phase === "hit" || giving', 'a.state === "reel" || a.state === "downed" || a.state === "daze"']) {
       const i = pub.indexOf('} else if (' + at + ') {'); assert.ok(i > 0 && /name = a\.recoil;/.test(pub.slice(i, i + 200)), at);
     }
   });
@@ -3690,7 +3690,7 @@ try {
     assert.ok(!/style\.top/.test(beat), 'a dying creature is not moved');
     assert.ok(beat.includes('a.el.style.backgroundPositionX = (a.spec.f.death * 100 / (a.spec.n - 1)) + "%";'), 'death frame shown at once');
     assert.ok(beat.includes('((fdrop - (a.lift || 0)) * 100)'), 'its standing lift kept');
-    const pose = pub.slice(pub.indexOf('  if (a.phase === "death") {\n'), pub.indexOf('} else if (a.phase === "attack") {'));
+    const pose = pub.slice(pub.indexOf('  if (a.phase === "death") {\n'), pub.indexOf('} else if (a.phase === "attack" && !giving) {'));
     assert.ok(pose.includes('name = "death";') && !/s \*=/.test(pose), 'a dying body is not resized');
     // its body is laid on the spot it stood on, at the depth it stood at...
     assert.match(pub, /el\._depth = depth;/, 'each sprite remembers how far forward it stands');
@@ -5909,23 +5909,97 @@ try {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const at = pub.indexOf('function mobBeat(');
     const src = pub.slice(at, pub.indexOf('\n}\n', at) + 2);
-    const run = new Function('anims', 'mobWho', 'STAGGER_S', 'DEATH_S', 'mobHold', 'viewMode', 'landOpen', 'landDue', src + '; return mobBeat;');
+    const run = new Function('anims', 'mobWho', 'GIVE_S', 'STAGGER_S', 'DEATH_S', 'mobHold', 'viewMode', 'landOpen', 'landDue', src + '; return mobBeat;');
     const mk = () => [{ id: 'scarp-raven', slot: 0, phase: 'idle', strike: 'peck', spec: { f: {} } }, { id: 'scarp-raven', slot: 1, phase: 'idle', strike: 'peck', spec: { f: {} } }];
     let anims = mk();
-    run(anims, ['c-aside', 'c-fight'], 0.3, 1, 0, 'image', false, {})(['scarp-raven'], ['scarp-raven'], [], [], [], [], '', [], ['c-fight'], ['c-fight']);
+    run(anims, ['c-aside', 'c-fight'], 0.6, 0.3, 1, 0, 'image', false, {})(['scarp-raven'], ['scarp-raven'], [], [], [], [], '', [], ['c-fight'], ['c-fight']);
     assert.equal(anims[0].phase, 'idle', 'the raven standing aside does nothing');
     assert.equal(anims[1].phase, 'attack', 'the one fighting swings');
     anims = mk();
-    run(anims, ['c-aside', 'c-fight'], 0.3, 1, 0, 'image', false, {})([], ['scarp-raven'], [], [], [], [], '', [], [], ['c-fight']);
+    run(anims, ['c-aside', 'c-fight'], 0.6, 0.3, 1, 0, 'image', false, {})([], ['scarp-raven'], [], [], [], [], '', [], [], ['c-fight']);
     assert.deepEqual(anims.map((a) => a.phase), ['idle', 'hit'], 'and the one hit is the one that recoils');
     anims = mk();
-    run(anims, [], 0.3, 1, 0, 'image', false, {})(['scarp-raven'], [], [], [], [], [], '', []);
+    run(anims, [], 0.6, 0.3, 1, 0, 'image', false, {})(['scarp-raven'], [], [], [], [], [], '', []);
     assert.equal(anims.filter((a) => a.phase === 'attack').length, 1, 'with no ids it still moves just one, as before');
     const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zs, /\(kind === "swung" \? e\.sw : e\.st\)\.push\(creature\.id\);/, 'the round says which');
     assert.match(zs, /swung: e\.swung, struck: e\.struck, sw: e\.sw, st: e\.st/, 'and sends it');
     const cs = readFileSync(new URL('../src/chips.ts', import.meta.url), 'utf8');
     assert.match(cs, /seen\.push\(creature\.templateId\);   \/\/ everything in the room is drawn \(ROOM_DRAWN\)\n\s+who\.push\(creature\.id\);/, 'and the room says who stands in each slot');
+  });
+  // 2027-01-01: once every swing was shown, landed or not, a creature that swung in
+  // the round it was hit in only ever swung, and nothing shook from a blow any more.
+  check('a creature hit in the round it swings in shakes first, then swings', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const fn = (n) => { const at = pub.indexOf('function ' + n + '('); return pub.slice(at, pub.indexOf('\n}\n', at) + 2); };
+    const num = (n) => Number(pub.match(new RegExp('\\b' + n + ' = ([\\d.]+)'))[1]);
+    const names = ['STAGGER_S', 'GIVE_S', 'ATTACK_S', 'HIT_S', 'LIFT', 'SWAY', 'BREATH', 'AIR_SHRINK'];
+    const run = (ids, st) => {
+      const a = { id: 'skeleton', slot: 0, phase: 'idle', t: 0, state: 'fight', strike: 'attack', watch: 'alert', recoil: 'alert', spec: { f: { idle: 0, alert: 1, attack: 2 } } };
+      const go = new Function('anims', 'mobWho', 'mobHold', 'viewMode', 'landOpen', 'landDue', ...names, fn('mobBeat') + fn('poseAt') + '; return { mobBeat, poseAt };')([a], ['c'], 0, 'image', false, {}, ...names.map(num));
+      go.mobBeat(['skeleton'], st, [], [], [], [], '', [], ids && ['c'], ids && st.map(() => 'c'));
+      let rot = 0, struckAt = -1, last = 0;
+      for (let s = 0; s < 4; s += 0.06) {
+        if (a.t > num('ATTACK_S')) break;
+        const p = go.poseAt(a, 0);
+        if (Math.abs(a.rot) > 0.01) { rot = Math.max(rot, Math.abs(a.rot)); last = s; }
+        if (p.k === 2 && struckAt < 0) struckAt = s;
+        a.t += 0.06;
+      }
+      return { rot, struckAt, last };
+    };
+    for (const ids of [true, false]) {
+      const both = run(ids, ['skeleton']), only = run(ids, []);
+      assert.ok(both.rot > 0.03, 'it shakes'); assert.ok(both.struckAt > both.last, 'and its own swing comes after');
+      assert.equal(only.rot, 0, 'one not hit does not'); assert.ok(only.struckAt >= 0, 'and still swings');
+    }
+  });
+  check('a bird hit in the round it swings in shakes where it is, dives once, and goes on climbing while it shakes', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const at = pub.indexOf('function poseAt('), names = ['GIVE_S', 'ATTACK_S', 'LIFT', 'SWAY', 'BREATH', 'AIR_SHRINK', 'SWOOP_HOVER', 'SWOOP_DIP', 'WINGBEAT_HZ', 'WINGBEAT_HZ_FAST'];
+    const poseAt = new Function(...names, pub.slice(at, pub.indexOf('\n}\n', at) + 2) + '; return poseAt;')(...names.map((n) => Number(pub.match(new RegExp('\\b' + n + ' = ([\\d.]+)'))[1])));
+    const bird = (o) => ({ id: 'scarp-raven', slot: 0, phase: 'attack', strike: 'peck', watch: 'alert', recoil: 'alert', t: -0.9, give: 0.9, spec: { f: { idle: 0, alert: 1, peck: 2, up: 3, down: 4, glide: 5 } }, ...o });
+    const a = bird({ state: 'fight', swoop: true }), air = [];
+    for (; a.t < 1.7; a.t += 0.06) air.push(poseAt(a, 0).air);
+    assert.ok(air.slice(0, 15).every((v) => v === air[0]), 'held where it is through the shake');
+    for (let i = 1; i < air.length; i++) assert.ok(Math.abs(air[i] - air[i - 1]) < 0.06, 'no jump at ' + i);
+    for (const give of [0, 0.9]) { // right up in the air, and a diver
+      const c = bird({ state: 'aloft', swoop: true, upT: 5, give }), up = [];
+      for (; c.t < 1.7; c.t += 0.06) { const p = poseAt(c, 0); up.push(p.air); assert.ok(p.k >= 2, 'on the wing or striking, never standing on nothing'); }
+      for (let i = 1; i < up.length; i++) assert.ok(Math.abs(up[i] - up[i - 1]) < 0.06, 'glides down at ' + i);
+      assert.ok(Math.min(...up) < up[0] - 0.3 && up.at(-1) > up[0] - 0.06, 'down and back up');
+    }
+    const b = bird({ state: 'aloft', upT: 0.1 }), low = poseAt(b, 0).air; b.upT = 0.5; b.t += 0.4;
+    assert.ok(poseAt(b, 0).air > low, 'still going up');
+  });
+  check('a stunned creature and one that missed its swing go side to side and never tip', () => {
+    const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
+    const at = pub.indexOf('function poseAt('), names = ['GIVE_S', 'LIFT', 'SWAY', 'BREATH', 'AIR_SHRINK'];
+    const poseAt = new Function(...names, pub.slice(at, pub.indexOf('\n}\n', at) + 2) + '; return poseAt;')(...names.map((n) => Number(pub.match(new RegExp('\\b' + n + ' = ([\\d.]+)'))[1])));
+    for (const state of ['daze', 'reel']) {
+      const a = { id: 'skeleton', slot: 0, phase: 'idle', state, t: 0, recoil: 'alert', watch: 'alert', spec: { f: { idle: 0, alert: 1 } } }, xs = [];
+      for (; a.t < 3; a.t += 0.06) { const p = poseAt(a, 0); xs.push(p.x); assert.equal(a.rot, 0, state + ' stays upright'); assert.equal(p.air, 0); }
+      assert.ok(Math.max(...xs) > 0.015 && Math.min(...xs) < -0.015, state + ' moves both ways');
+    }
+  });
+  check("Godleave's dead give up a third of the trophies they did, and the Alderman as before", () => {
+    const sql = readFileSync(new URL('../migrations/478_fewer_trophies_in_godleave.sql', import.meta.url), 'utf8');
+    const now = Object.fromEntries([...sql.matchAll(/SET loot_chance = ([\d.]+) WHERE id = '([\w-]+)'/g)].map((m) => [m[2], Number(m[1])]));
+    assert.deepEqual(now, { lodger: 0.1, 'the-landlord': 0.16, 'door-tier': 0.12, 'the-first-tier': 0.2, 'the-bellman': 0.2 });
+  });
+  check('a piece reads the same worn in the hand as it does once it is put away (2027-01-01)', () => {
+    const z = new ZoneDO({}, {});
+    for (let c = 0; c <= 100; c += 0.1) assert.equal(z.conditionWord(c), z.conditionWord(Math.round(c)), c.toFixed(1));
+    assert.deepEqual([100, 84, 59, 34.6, 34.4, 14].map((c) => z.conditionWord(c)), ['', 'worn', 'battered', 'battered', 'failing', 'nearly broken']);
+  });
+  check('a blunt weapon wears on the hollow as on anything, and an edge twice as fast (2027-01-01)', () => {
+    assert.deepEqual([T_strikeWear(0.12, 'lodger'), T_strikeWear(0.12, 'grey-wolf'), T_strikeWear(0, 'lodger'), T_strikeWear(0, 'grey-wolf')], [0.25, 0.25, 0.5, 0.25]);
+    const zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
+    assert.equal(zs.split('strikeWear(weapon.tmpl.stun, tmpl.id)').length - 1, 2, 'the opening blow and every one after');
+  });
+  check('every one of the hollow gives bone', () => {
+    assert.ok(T_HOLLOW.size > 40);
+    assert.deepEqual([...T_HOLLOW].filter((i) => T_BONE_DROPS[i] !== 0.05), [], 'one kill in twenty');
   });
   // 2026-11-07: the study chip offered a bird that had flown off: it read every
   // creature whose roomId was here, and one in the air keeps its roomId.
@@ -6024,7 +6098,7 @@ try {
   check('a bird up in a fight holds its height through a blow and a new arrival (2026-12-10)', () => {
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const step = pub.slice(pub.indexOf('function stepAnims('), pub.indexOf('function releaseMobs('));
-    assert.match(step, /a\.upT = a\.state === "aloft" \? \(a\.upT \|\| 0\) \+ \(a\.phase === "attack" \|\| a\.phase === "feed" \? 0 : 0\.06\) : 0;/, 'time up is its own clock, untouched by a blow, and held while its own strike finishes');
+    assert.match(step, /a\.upT = a\.state === "aloft" \? \(a\.upT \|\| 0\) \+ \(\(a\.phase === "attack" && !\(a\.give > 0 && a\.t < GIVE_S - a\.give\)\) \|\| a\.phase === "feed" \? 0 : 0\.06\) : 0;/, 'time up is its own clock, untouched by a blow, and held while its own strike finishes');
     const pose = pub.slice(pub.indexOf('function poseAt('), pub.indexOf('function runAnims('));
     const aloft = pose.slice(pose.indexOf('} else if (a.state === "aloft") {'), pose.indexOf('} else if (a.state === "hunt") {'));
     assert.match(aloft, /var ut = a\.upT !== undefined \? a\.upT : t;/, 'the climb reads time up');
@@ -6043,7 +6117,7 @@ try {
     const pose = pub.slice(pub.indexOf('function poseAt('), pub.indexOf('function runAnims('));
     assert.match(pose, /\} else if \(a\.landing\) \{/, 'the landing pose is not gated on the blow clock');
     assert.doesNotMatch(pose, /a\.landing && t < /, 'nowhere');
-    assert.match(pose, /a\.phase === "pose" && a\.poseAs !== "landing"\)\) && a\.state === "aloft"\) \{\n\s+var cu = a\.upT !== undefined \? a\.upT : 9;/, 'a drawn move up there stays up there');
+    assert.match(pose, /giving \|\| \(a\.phase === "pose" && a\.poseAs !== "landing"\)\) && a\.state === "aloft"\) \{\n\s+var cu = a\.upT !== undefined \? a\.upT : 9;/, 'a drawn move up there stays up there');
     // 2026-12-10 (same day): held at full height, a blow taken as it went up hid the take-off.
     assert.match(pose, /if \(cu < 0\.8\) \{[\s\S]{0,200}if \(f\.takeoff !== undefined && cu < 0\.25\) \{ name = "takeoff";/, 'struck while it climbs, it shows the climb, take-off first');
   });
@@ -10947,7 +11021,8 @@ try {
   check('the north road\'s gear and boxes: what each is made of, every box keeps its room, and the town chest gives only to its own key and never gives nothing (2026-12-22)', () => {
     const made = { hide: ['gaze-hide-gaiters', 'gaze-hide-mantle', 'hind-hide-boots', 'sunday-boots', 'skinners-cap'], cloth: ['cord-wound-jack', 'bellmans-coat', 'the-aldermans-hat'], wood: ['shutter-board', 'town-door', 'post-driver'], steel: ['hook-pole', 'toll-hook', 'the-due', 'felt-backed-cuirass', 'town-watch-harness'] };
     for (const [m, ids] of Object.entries(made)) for (const id of ids) assert.equal(T_materialOf(id), m, id);
-    for (const b of ['box-heath', 'box-downs', 'box-valley', 'box-levels', 'box-dunes', 'box-porter', 'box-watch', 'box-chained-shop', 'box-vestry', 'box-store-loft', 'box-knocked-through', 'box-lock-up']) assert.ok(T_STAYS_HOME.has(b), b);
+    for (const b of ['box-downs', 'box-valley', 'box-dunes', 'box-barge', 'box-tally', 'box-furze', 'box-lock-up']) assert.ok(T_STAYS_HOME.has(b), b);
+    for (const b of ['box-watch', 'box-vestry', 'box-store-loft']) assert.ok(!T_STAYS_HOME.has(b) && T_CACHE_ART[b], b + ' walks the town');
     assert.ok(T_DOOR_PRIZE.has('town-chest') && T_UNFORCED.has('town-chest-key'));
     assert.equal(T_CACHE_ART['box-downs'], undefined, 'a hole under a flag draws no box');
   });
@@ -11316,8 +11391,7 @@ try {
   check('what the six places give: what each piece is made of, the boxes keep their rooms, the meat is meat to all who want it, ironstone melts as scrap, and the two great weapons do what they say (2026-12-23)', () => {
     const made = { hide: ['hauling-jerkin', 'wildfowlers-boots', 'badger-hide-jack', 'mane-lash', 'dam-hide-treads', 'leaded-apron'], cloth: ['tarred-net-cape', 'foresters-cloak'], wood: ['beaters-stave', 'bronze-faced-shield', 'root-woven-hat'], steel: ['clench-nail-sickle', 'pinch-bar', 'steel-bonnet', 'gilt-helm', 'barbed-leister', 'the-mort', 'the-long-shift'] };
     for (const [m, ids] of Object.entries(made)) for (const id of ids) assert.equal(T_materialOf(id), m, id);
-    for (const b of ['box-hunt', 'box-digger', 'box-barge', 'box-tally', 'box-pay']) assert.ok(T_STAYS_HOME.has(b) && T_CACHE_ART[b], b);
-    for (const b of ['box-furze', 'box-robbers']) assert.ok(T_STAYS_HOME.has(b), b);
+    for (const b of ['box-hunt', 'box-digger', 'box-barge', 'box-tally', 'box-pay']) assert.ok(T_CACHE_ART[b], b);
     for (const m of ['rabbit-carcass', 'wild-duck']) assert.ok(wLife.RAW_MEAT.has(m) && T_CURE[m], m);
     assert.ok(T_STOCK.has('ironstone') && T_STOCK.has('cut-stone'), 'neither is a trophy');
     const gate = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8'), zs = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
@@ -12371,11 +12445,11 @@ try {
     assert.deepEqual([frame.swung, frame.struck], [['scarp-raven'], ['scarp-raven']]);
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     const start = pub.indexOf('function mobBeat(');
-    const run = new Function('anims', 'mobWho', 'STAGGER_S', 'viewMode', 'landOpen',
+    const run = new Function('anims', 'mobWho', 'GIVE_S', 'STAGGER_S', 'viewMode', 'landOpen',
       pub.slice(start, pub.indexOf('\n}\n', start) + 2) + '; return mobBeat;');
     function phases(f, who) {
       const anims = who.map((_, slot) => ({ id: 'scarp-raven', slot, phase: 'idle', strike: 'peck' }));
-      run(anims, who, 0.3, 'image', false)(f.swung, f.struck, null, null, null, null, null, null, f.sw, f.st);
+      run(anims, who, 0.6, 0.3, 'image', false)(f.swung, f.struck, null, null, null, null, null, null, f.sw, f.st);
       return anims.map(a => a.phase);
     }
     assert.deepEqual(phases(frame, [aside.id, fighter.id]), ['idle', 'attack']);
@@ -12451,7 +12525,7 @@ try {
     T_town.tick(z); assert.ok(Math.abs(n.unthank.n.wood - (10 + (4 + 20 - 4) / 24)) < 0.01); assert.ok(Math.abs(n.unthank.n.iron - 10 / 3 / 24) < 0.01); assert.ok(Math.abs(n.unthank.n.tallow - (5 + 4 / 24)) < 0.01);
     n.unthank.step = 0; n.unthank.n.at -= w.hour; const wood = n.unthank.n.wood; T_town.tick(z); assert.ok(Math.abs(n.unthank.n.wood - (wood + (4 - 2) / 24)) < 0.01, 'none for a town shut up');
     const src = (f) => readFileSync(new URL('../src/' + f + '.ts', import.meta.url), 'utf8');
-    assert.match(src('zone'), /case "buy": if \(await trades\.buys\(/); assert.match(src('zone'), /lamps\.boxStaysEmpty\(this, cache\.roomId, back\)/); assert.match(src('zone'), /cave\.lampLights\(this, session\.roomId\) \|\| lamps\.lit\(/);
+    assert.match(src('zone'), /case "buy": if \(await trades\.buys\(/); assert.match(src('zone'), /lamps\.boxStaysEmpty\(this, this\.cacheRoomId\(cache\), back\)/); assert.match(src('zone'), /cave\.lampLights\(this, session\.roomId\) \|\| lamps\.lit\(/);
   });
 
   // WHO HOLDS THE BRIDGE (2026-12-23, bridge-hold.ts).
@@ -13217,6 +13291,37 @@ try {
     assert.equal(z.cacheRoomId({ id: 'box-roams', roomId: 'home' }), 'somewhere', 'a roaming chest keeps its saved spot');
   });
 
+  check("the north's loose boxes each walk their own ground, out of the water, the town and the farms (2027-01-01)", () => {
+    const loose = ['box-heath', 'box-levels', 'box-hunt', 'box-digger', 'box-pay', 'box-robbers'];
+    assert.deepEqual(Object.keys(T_BOX_GROUND).sort(), [...loose].sort());
+    const homes = { 'box-heath': 'the-heath-hollow', 'box-levels': 'the-flood-fence', 'box-hunt': 'the-hunting-lodge', 'box-digger': 'the-twice-dug-mound', 'box-pay': 'the-adit-foot', 'box-robbers': 'the-robbers-stack' };
+    const all = Object.values(T_BOX_GROUND).flat(), z = new ZoneDO({}, {});
+    z.world = { rooms: new Map([...all, 'the-town-green'].map((id) => [id, { id, region: 'north' }])), safeRooms: new Set(), entryRooms: new Set() };
+    for (const b of loose) {
+      const own = T_BOX_GROUND[b], box = { id: b, roomId: homes[b] };
+      assert.ok(own.length >= 15 && own.includes(homes[b]), b); assert.ok(!T_STAYS_HOME.has(b));
+      assert.ok(!own.some((r) => T_WATER_ROOMS.has(r)), b + ' stays dry');
+      const seen = new Set(); for (let i = 0; i < 40; i++) { z.cacheRoom.delete(b); seen.add(z.cacheRoomId(box)); }
+      assert.ok(seen.size > 4 && [...seen].every((r) => own.includes(r)), b + ' walks its own ground');
+    }
+  });
+  check("Godleave's boxes walk the town, fill again only where nobody holds a lamp, and the gaoler's stays behind his door (2027-01-01)", () => {
+    const z = new ZoneDO({}, {}), ids = ['the-nave', 'the-vestry', 'the-long-room', 'the-sleepers-row'];
+    z.world = { rooms: new Map([...ids, 'a-field'].map((id) => [id, { id, region: id === 'a-field' ? 'north' : 'goodleave' }])), safeRooms: new Set(), entryRooms: new Set() };
+    const box = { id: 'box-vestry', roomId: 'the-vestry', refillSecs: 1800 }, seen = new Set();
+    for (let i = 0; i < 200; i++) { z.cacheRoom.delete(box.id); seen.add(z.cacheRoomId(box)); }
+    assert.deepEqual([...seen].sort(), [...ids].sort(), 'anywhere in the town and nowhere else');
+    assert.equal(z.cacheRoomId({ id: 'box-lock-up', roomId: 'the-lock-up' }), 'the-lock-up');
+    const light = (...p) => z.events.set('lamps', { phase: 'idle', until: 1, data: JSON.stringify({ lit: Object.fromEntries(p.map((id) => [id, { at: 1000, until: 9e15, since: 0 }])), down: {}, back: [] }) });
+    light('church');
+    z.cacheSpent.set(box.id, 2000); z.cacheRoom.set(box.id, 'the-nave');
+    assert.ok(!['the-nave', 'the-vestry'].includes(z.cacheRoomId(box)), 'emptied, and the church lit before it filled: it goes elsewhere');
+    assert.ok(z.cacheLocked(box), 'and is full there');
+    z.cacheSpent.set(box.id, 0); z.cacheRoom.set(box.id, 'the-nave');
+    assert.equal(z.cacheRoomId(box), 'the-nave', 'one still full when the lamp was lit stays to be opened'); assert.ok(z.cacheLocked(box));
+    const sql = readFileSync(new URL('../migrations/479_godleaves_boxes_walk.sql', import.meta.url), 'utf8');
+    assert.equal((sql.match(/DELETE FROM (caches|cache_loot) WHERE (id|cache_id) IN \('box-porter', 'box-chained-shop', 'box-knocked-through'\)/g) ?? []).length, 2);
+  });
   check('a chest set on a gate roams its own country and never comes back to the doorstep (2026-11-06)', () => {
     const z = new ZoneDO({}, {});
     const room = (id, region) => [id, { id, region }];
@@ -18711,7 +18816,7 @@ try {
     const z = { env: { DB }, world: { itemTemplates: tm }, gearName: (id) => tm.get(id).name, conditionWord: ZoneDO.prototype.conditionWord, gatePools: async () => [], countLooseIn: () => 0 };
     const s = { pubkey: 'pk', items: [{ rowId: 's1', itemId: 'sword', condition: 59.6 }, { rowId: 'f1', itemId: 'bread', condition: 50 }, { rowId: 's2', itemId: 'sword', condition: 99.6 }] };
     const out = await wantsMending(z, s);
-    assert.equal(out, 'Repair what?\nIn your pack:\n  a short sword — battered: 2 scrap iron (you have 0)\nIn your lockbox:\n  an iron cap — battered: 2 scrap iron (you have 0)', out);
+    assert.equal(out, 'Repair what?\nIn your pack:\n  a short sword — worn: 2 scrap iron (you have 0)\nIn your lockbox:\n  an iron cap — battered: 2 scrap iron (you have 0)', out);
     assert.ok(!/maul/.test(out), 'the vault is not listed');
     s.items = [{ rowId: 's2', itemId: 'sword', condition: 100 }]; rows.splice(0, 1);
     assert.equal(await wantsMending(z, s), 'Repair what? Nothing in your pack or lockbox wants mending.');
@@ -21114,7 +21219,7 @@ try {
   });
   check("a bird up in a fight strikes from the air, never dropping to the floor for its own blow (2026-12-12)", () => {
     const src = readFileSync(join(root, "public.ts"), 'utf8');
-    assert.ok(src.includes('if (a.phase === "attack" && a.state === "aloft" && !a.swoop) {'), "its attack keeps the height");
+    assert.ok(src.includes('if (a.phase === "attack" && !giving && a.state === "aloft" && !a.swoop) {'), "its attack keeps the height");
     assert.ok(src.includes("air = Math.max(air, lift * Math.min(1, au / 0.8));"), "the height it has");
   });
   check("an animal that has just come in is seen before anything rushes it, and the stamp is never saved (2026-12-12)", () => {
@@ -22007,7 +22112,7 @@ try {
     const draw = (n, live, wide, rose) => {
       const laid = Array.from({ length: n }, (_, i) => ({ style: {}, className: 'mob dead', dataset: { laid: String(i) } }));
       const mobs = live.map((w) => ({ style: {}, className: 'mob', dataset: { h: '42', w: String(w), id: 'x' } }));
-      const row = { style: {}, dataset: { floorLine: '66' }, children: [...laid, ...mobs], _rose: rose };
+      const row = { style: {}, dataset: { floorLine: '68', laidOn: 'goodleave-house' }, children: [...laid, ...mobs], _rose: rose };
       new Function('mobsEl', 'window', 'picBoxPx', 'MAN_VH', 'roofAir', 'mobVh', 'MOB_ANIM', 'mobRid', src + '; fitMobRow()')(row, { innerWidth: wide }, () => 500, 42, () => 0, () => 27, { lodger: { aspect: .964 } }, 'the-blind-end');
       const k = +/scale\((.*)\)/.exec(row.style.transform)[1];
       const seen = (e) => { const x = parseFloat(e.style.left), w = parseFloat(e.style.width) || +e.dataset.w * 5; return [wide / 2 + (x - wide / 2) * k, w * k]; };
@@ -22022,6 +22127,24 @@ try {
       assert.ok(Math.abs(lay[0] + lay[1] / 2 - up[0] - up[1] / 2) < wide * .06, wide + ': he stands where he lay');
     }
     assert.ok(pub.includes('updateMobs(f.mobs, f.doing, f.dead, f.loose, f.chests, f.laid);')); assert.match(pub, /mobChests = \[\]; mobLaid = 0;/, 'and they stay in their own room');
+  });
+
+  check("each of Godleave's pictures has its own places for the dead, enough for every room that wears it, on the floor and never up a wall (2027-01-01)", () => {
+    const pub = readFileSync(join(root, "public.ts"), 'utf8'), src = pub.slice(pub.indexOf('var LAID = '), pub.indexOf('function updateMobs('));
+    const lists = new Function(src + 'return LAID;')(), home = new Map(leaveLife.LODGER_HOMES), ground = (r) => GOODLEAVE_RULES.find(([, re]) => re.test(r))[0];
+    for (const r of new Set([...Object.keys(leaveLife.DEAD), ...home.keys()])) { const g = ground(r), n = (leaveLife.DEAD[r]?.[0] ?? 0) + (home.get(r) ?? 0); assert.ok(lists[g]?.at.length >= n, r + ': ' + n + ' on ' + g); }
+    for (const [g, { far, at }] of Object.entries(lists)) {
+      const line = +new RegExp('"' + g + '": (\\d+)').exec(pub.slice(pub.indexOf('var MOB_LINE = {')))[1];
+      for (const rid of ['a', 'b']) {
+        const put = at.map((_, i) => new Function('mobsEl', 'MAN_VH', 'mobRid', src + 'return laidAt(' + i + ');')({ dataset: { laidOn: g, floorLine: String(line) } }, 42, rid));
+        put.forEach((p, i) => { assert.ok(p.y > .74 && p.y < .96 && p.x > .1 && p.x < .9, g + i); assert.ok(p.size >= .5 && p.size <= 1.05); for (const q of put.slice(i + 1)) if (q.y > p.y + .03) assert.ok(q.size >= p.size, 'the farther the smaller'); });
+        assert.ok(Math.abs(put[0].y - put[1].y) > .05 && Math.abs(put[0].x + put[1].x - 1) < .12, g + ': the first two lie on either side, and not level');
+        // the gate passage's walls come in from (0, .84) to (.4, .67): a body's end, on a wide screen, is short of them
+        if (g === 'goodleave-gate') for (const p of put) { const half = .46 * .964 * p.size / 2.9 / 2, wall = .4 * (.84 - (p.y - .05)) / .17; assert.ok(p.x - half > wall && p.x + half < 1 - wall, 'clear of the wall: ' + p.x); }
+      }
+      assert.ok(far < .6);
+    }
+    assert.match(pub, /mobsEl\.dataset\.laidOn = \(\/goodleave-\(lock-up\|\[a-z\]\+\)\/\.exec\(scene\)/); for (const id of ['laidlamp', 'laiddark']) assert.ok(pub.includes('<filter id="' + id + '"') && pub.includes('url(#' + id + ')'));
   });
 
   check("the overworks use clear paving, while fixed bodies skip the search (2026-12-16)", () => {
