@@ -48,6 +48,7 @@ export interface Finale {
   him?: number;                                      // when the Alderman fell at the head of them
   dim?: string[];                                    // parts whose lanterns are down to nothing just now
   won?: { at: number; by: string; keys: string[] };
+  early?: true;                                      // it was won before there was a prize, and those who won it have been put down for one
 }
 const ran = (z: ZoneDO): number => z.country?.ran ?? 0;
 const lighting = (id: string): string => `lamp:${id}:now`;
@@ -155,17 +156,29 @@ export const fallLine = (room: string, name: string): string | undefined => PART
 
 // ---- the win ----------------------------------------------------------------------------------
 const book = "goodleave-freedom"; // who is owed one (1), and who has had it (2)
+/** Everybody who lit a lamp that is burning. One lit before 2027-01-01 has no `by`: whoever has a name up at it. */
+const lighters = (z: ZoneDO): string[] => [...new Set(Object.entries(lamps.state(z).lit).flatMap(([id, l]) => l.by ?? (z.country.places[`lamp:${id}`]?.hands ?? []).map(([k]) => k)))];
+/** They are each owed one, unless they have had it. */
+function owe(z: ZoneDO, keys: string[]): void {
+  const owed = country.counts(z, book);
+  for (const k of keys) owed[k] ??= 1;
+}
+/** A town won before there was a prize for it: once, and with no bell. */
+function early(z: ZoneDO, now: number): void {
+  lamps.state(z).early = true;
+  owe(z, lighters(z));
+  lamps.keep(z, now);
+}
 function wins(z: ZoneDO, p: Part, now: number): void {
-  const h = lamps.state(z); // a lamp lit before 2027-01-01 has no `by`: whoever has a name up at it
+  const h = lamps.state(z);
   h.last = undefined;
   if (lamps.count(z) < PARTS.length) { h.dim = undefined; for (const q of PARTS) lamps.redraw(z, q); return lamps.wins(z, p, now); } // another has burnt out meanwhile
   for (const s of lamps.here(z, p)) if (s.roomId === p.lamp) country.hand(z, lighting(p.id), s);
   h.lit[p.id]!.by = handsNow(z, p.id);
-  const keys = [...new Set(Object.entries(h.lit).flatMap(([id, l]) => l.by ?? (z.country.places[`lamp:${id}`]?.hands ?? []).map(([k]) => k)))], by = country.credit(z, lighting(p.id), `lamp:${p.id}`);
+  const keys = lighters(z), by = country.credit(z, lighting(p.id), `lamp:${p.id}`);
   h.won = { at: ran(z), by, keys };
   h.next = ran(z) + lamps.COME_EVERY_MS; // one that fell due meanwhile does not come on the heels of it
-  const owed = country.counts(z, book);
-  for (const k of keys) owed[k] ??= 1;
+  owe(z, keys);
   lamps.keep(z, now);
   chronicle.placeUp(z, p.lamp, "Godleave, with every lamp in it lit", by);
   const said = by ? `The town is won, and it was won by ${by}.` : "The town is won.";
@@ -291,5 +304,6 @@ export function beat(z: ZoneDO, now: number): void {
   if (h.last) return fight(z, now);
   if (h.dim?.length) comesUp(z, now);
   if (h.won) evening(z, now);
+  else if (!h.early && lamps.won(z)) early(z, now);
   prizes(z);
 }

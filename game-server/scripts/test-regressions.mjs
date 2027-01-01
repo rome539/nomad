@@ -23714,6 +23714,17 @@ try {
     const h = lampsT.state(z); delete h.lit.east; lampsT.keep(z); await w.does('light the lamp'); assert.ok(h.last); assert.equal(w.men().filter((c) => c.templateId === 'the-alderman').length, 0, 'he does not lead them twice in a day'); await w.beatAll(); await w.run(5_000, 1_000); assert.equal(w.given.length, gifts);
     const u = lastLamp(); u.hold(...partsT.PARTS.map((p) => p.id)); await u.run(60_000); assert.ok(lampsT.won(u.z) && lampsT.shines(u.z)); assert.equal(u.men().length, 0); assert.equal(u.given.length, 0);
   });
+  await checkAsync('a town won before there was a Freedom to give: everybody with a name up at a lamp is given one, once, and nobody else (2027-01-01)', async () => {
+    const w = lastLamp(false, 1), { z, s } = w; s.items = [];
+    w.hold(...partsT.PARTS.map((p) => p.id)); for (const l of Object.values(lampsT.state(z).lit)) delete l.by; lampsT.keep(z);
+    z.country.places['lamp:lofts'] = { step: 0, hands: [['p', 'A'], ['gone', 'G']] }; assert.ok(lampsT.won(z) && !lampsT.state(z).won);
+    s.roomId = 'the-gate-ramp'; await w.run(5_000, 1_000); assert.equal(w.given.length, 0, 'not out on the road');
+    s.roomId = 'the-town-green'; await w.run(5_000, 1_000); await Promise.all(w.given);
+    assert.equal(w.given.length, 1); assert.deepEqual(z.country.places['goodleave-freedom'].n, { p: 2, gone: 1 }, 'it waits for whoever is away');
+    assert.ok(!w.feeds.some((l) => /great bell/.test(l))); assert.equal(lampsT.state(z).won, undefined);
+    z.events = new Map(JSON.parse(JSON.stringify([...z.events]))); await w.run(60_000, 10_000); assert.equal(w.given.length, 1, 'and only ever the one');
+    z.country.places['lamp:lofts'].hands.push(['m0', 'M0']); z.sessions.get('m0').roomId = 'the-town-green'; await w.run(5_000, 1_000); assert.equal(w.given.length, 1, 'filling a lamp afterwards does not win it');
+  });
   await checkAsync("the day Godleave is won Unthank's people come up by the great gate, and by dark there are fires and a tune in the Market (2027-01-01)", async () => {
     const w = lastLamp(), { z, s } = w, ids = ['the-old-drover', 'the-weaver', 'the-young-farmer', 'the-ploughwoman'];
     await w.does('light the lamp'); await w.beatAll(); await w.run(130_000);
