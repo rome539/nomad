@@ -14,6 +14,9 @@ const FREEZES = new Set(["lake-shore", "lake-landing", "lake-water", "lake-islan
 
 const LAMPLIT = new Set(["gate", "street", "house", "market", "church", "bell", "loft", "lock-up", "deck", "chair"].map((g) => "goodleave-" + g));
 
+// The town from outside: its windows are lit while all ten of its lamps are.
+const OUTSIDE = new Set(["goodleave-wall", "goodleave-far-road", "goodleave-far-downs"]);
+
 /** The name of the ground to draw, in this room. */
 export function groundNow(z: ZoneDO, ground: string, room = ""): string {
   if (FREEZES.has(ground)) return iced(z) ? ground + "-frozen" : ground;
@@ -23,6 +26,7 @@ export function groundNow(z: ZoneDO, ground: string, room = ""): string {
   // Godleave's great gate with the cord cut on both sides, and a part of the town by its own lamps (goodleave-lamps.ts).
   if (ground === "goodleave-front-gate") return lamps.gateOpen(z) ? ground + "-open" : ground;
   if (LAMPLIT.has(ground)) return lamps.lit(z, room) ? ground + "-lit" : ground;
+  if (OUTSIDE.has(ground)) return lamps.won(z) ? ground + "-won" : ground;
   return ground;
 }
 /** Which of those have changed, as one number: when it moves, the picture is sent again. */

@@ -86,6 +86,21 @@ def town_lamps(night):
     lit = Image.new("RGB", night.size); lit.paste(rgba.convert("RGB"), mask=rgba.split()[3])  # the keyed sky gives no light
     return snow_light(lit)
 
+# GODLEAVE'S WINDOWS, FROM OUTSIDE (2027-01-01). With the town won they are lit, and the snow's
+# night grade and the blood moon's turned the lamplight in them blue and pink. This is the
+# panes themselves, sharp and at the picture's own size, so the client can leave them as painted.
+WINDOWS = ["goodleave-wall-won", "goodleave-far-road-won", "goodleave-far-downs-won"]
+
+def windows(plate):
+    a = np.asarray(plate.convert("RGBA"), dtype=np.float32)
+    r, g, b, h = a[..., 0], a[..., 1], a[..., 2], a.shape[0]
+    on = (r > 110) & (r - b > 60) & (g > r * .5) & (a[..., 3] > 128)   # yellow: brick is redder, snow and stone are greyer
+    on[h // 2:] = False                                                # the town is in the top half; grass is not a window
+    m = Image.fromarray((on * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1))
+    rgba = np.zeros(a.shape, dtype=np.uint8)
+    rgba[..., 3] = np.asarray(m)
+    return Image.fromarray(rgba, "RGBA")
+
 def main():
     force = "--force" in sys.argv
     os.makedirs(OUT, exist_ok=True); os.makedirs(CACHE, exist_ok=True)
@@ -132,6 +147,14 @@ def main():
             town_lamps(Image.open(src)).save(out, "WEBP", lossless=True, quality=100)
             print(base, "lamps")
         done.append(base + "-lamps")
+    for base in WINDOWS:
+        for scene in ("night", "snow"):
+            name = base + "-" + scene + "-windows"
+            out = os.path.join(OUT, name + ".webp")
+            if force or not os.path.exists(out):
+                windows(Image.open(os.path.join(SRC, base + "-" + scene + ".webp"))).save(out, "WEBP", lossless=True, quality=100)
+                print(name)
+            done.append(name)
     with open(os.path.join(OUT, "fog.json"), "w") as fh: json.dump(done, fh, separators=(",", ":"))
     print(len(done) - lights, "fog masks,", lights, "snow lights")
 

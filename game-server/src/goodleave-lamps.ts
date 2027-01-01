@@ -27,12 +27,13 @@ import { chance, pick } from "./rng";
 import { carriesLight } from "./light";
 import { COMBAT_ROUND_MS, FAT_ITEM, LINEN_ID, TALLOW_ID } from "./zone-data";
 import { ALDERMAN, CHAIR, DEAD, LODGERS, TIERS, TOWNSMEN } from "./goodleave-life";
-import { LIT_AMBIENT, LIT_TEXT, PART, PARTS, PART_OF, THROUGH_AMBIENT, type Part } from "./goodleave-parts";
+import { LIT_AMBIENT, LIT_TEXT, PART, PARTS, PART_OF, THROUGH_AMBIENT, WON_TEXT, type Part } from "./goodleave-parts";
 import { GOODLEAVE_DECK } from "./north-ground";
 import { UNTHANK_ROOMS } from "./north-life";
 import { mintCreature } from "./ai";
 import * as chronicle from "./chronicle";
 import * as country from "./country";
+import { weatherSky } from "./events";
 import * as goodleave from "./goodleave";
 import * as settle from "./settle";
 import * as town from "./town";
@@ -90,6 +91,10 @@ export const closed = held;
 /** Has any part of it a light in it that they keep out of? */
 export const anyClosed = (z: ZoneDO): boolean => Object.keys(state(z).lit).length > 0;
 export const count = (z: ZoneDO): number => Object.keys(state(z).lit).length;
+/** All ten of them: the town is won, and it shows from outside. */
+export const won = (z: ZoneDO): boolean => count(z) === PARTS.length;
+/** ...by its windows, in the dark and in the snow. By plain day they are shut, in the pictures and in the words. */
+const windowsLit = (z: ZoneDO, room: string, now: number): boolean => won(z) && (isNight(now) || isDusk(now) || eclipsePhase(now) === "active" || weatherSky(z, room) === "snow");
 /** Held long enough that people have come up from Unthank to it. */
 // The town collects before the lamp sweep on the same beat.
 export function settled(z: ZoneDO): number {
@@ -505,6 +510,7 @@ export function look(z: ZoneDO, room: string, arg: string): string | null {
     const by = PARTS.map((q): [Part, string] => [q, country.roll(z, EVER(q.id))]).filter(([, r]) => r);
     if (by.length) return "AND NONE GO OUT, it says, in gold, and under that, not in gold, somebody has gone on: " + by.map(([q, r]) => `${q.name}, by ${r}`).join("; ") + ".";
   }
+  if (room === "the-shut-windows" && windowsLit(z, room, Date.now()) && /^(windows?|shutters?)$/.test(a)) return "The shutters are folded back flat against the boards. One of them had a thread shut in it, white, a yard long. The thread has come down, and lies in the grass.";
   const k = side(room);
   if (k && gateOpen(z) && /^(ropes?|cords?|turns?|knots?|bar|rings?|doors?|tar)$/.test(a)) return `The cord lies where it dropped, in a heap as high as a knee, and people have walked a way through the middle of it.${country.hands(z, "leave-gate").length ? ` On the edge of one door, at the height of a hand, is cut: ${country.roll(z, "leave-gate")}.` : ""}`;
   return null;
@@ -514,8 +520,10 @@ const GATE_TEXT: Record<string, string> = { // open
   [GATE_OUT]: "The ramp comes up to the town gate of Godleave and goes in. The great doors stand open, with cut rope lying to each side of them, and east of them there is a street with a roof on it. Beside them a little postern has rotted off its hinges, and a broken stair goes up inside the wall.",
 };
 /** The room's own words, where they are not so any more. */
-export function roomText(z: ZoneDO, room: string, text: string): string {
+export function roomText(z: ZoneDO, room: string, text: string, now = Date.now()): string {
   if (side(room) && gateOpen(z)) return GATE_TEXT[room]!;
+  const w = WON_TEXT[room];
+  if (w) return windowsLit(z, room, now) ? text.replace(w[0], w[1]) : text;
   const l = LIT_TEXT[room];
   return l && lit(z, room) ? text.replace(l[0], l[1]) : text;
 }

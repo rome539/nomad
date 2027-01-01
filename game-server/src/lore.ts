@@ -463,67 +463,18 @@ export function sendTrailMap(z: ZoneDO, session: Session, rooms: Set<string>): v
   sendMap(z, session, null, true, rooms);
 }
 
-// THE MAP TRAVELS LIGHT (2026-12-04: a full map took seconds to open). The frame
-// was ~690 KB for the whole world, sent each time it is unrolled: every exit
-// carried the far room's name, which the page never reads, and every room every
-// flag even at 0. A flag the page reads as false, a floor of 0 and the halls'
-// band (1) are left off; the page already reads a missing one that way.
-export function mapRow(r: Record<string, any>): Record<string, any> {
-  const out: Record<string, any> = {};
-  for (const k in r) {
-    const v = r[k];
-    if (k === "band") { if (v !== 1 && v !== undefined) out.band = v; continue; } // the sky's band is 0, and a missing one reads as 1
-    if (v === undefined || v === null || v === 0 || v === false || v === "") continue;
-    out[k] = v;
-  }
-  if (r.x === 0) out.x = 0; // a square on the zero line is still a square
-  if (r.y === 0) out.y = 0;
-  return out;
-}
+// A finished chart can use world.rooms directly. Other copies and the wall
+// supply an ordered subset. Never share a frame or its private marks across readers.
+type MapRoom = {
+  id: string; name: string; exits: { dir: string; to: string }[];
+  here?: number; gate?: number; safe?: number; home?: number; hold?: number;
+  hamlet?: number; band?: number; q?: string; x?: number; y?: number; z?: number;
+};
 
-function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detailed: boolean, trail?: Set<string>, find?: string): string[] {
+export function mapRegions(z: ZoneDO, session: Session, shown: ReadonlySet<string> | null, grid: WorldGrid, wall = false) {
   const world = z.world!;
-  // A FINISHED CHART IS ALREADY EVERYWHERE. It carries no ink of its own — the
-  // rooms are not something it learns, they are what it IS — so it draws the
-  // whole grid and keeps drawing it as the world grows (mig 182). Everything
-  // below this line is the machinery for a map that has to be earned; a chart
-  // that was earned by somebody else, a long time ago, skips all of it.
-  const complete = carried?.itemId === FULL_MAP;
-  // A CRUDE COPY IS TRUE AS FAR AS IT GOES (rome, 2026-10-23). The copyist got
-  // some share of the world down (its hand, CRUDE_FILL_*), picked room by room
-  // off the copy's own identity, so the same copy always shows the same rooms
-  // and a second copy shows different ones; whatever its carriers walked is
-  // inked on top. Nothing on it lies.
-  const copy = carried?.journalId ?? carried?.rowId ?? "";
-  const hand = detailed ? 1 : crudeHand(copy);
-  const fill = CRUDE_FILL_MIN + hand * (CRUDE_FILL_MAX - CRUDE_FILL_MIN);
-  const drawn = (id: string) => mulberry32(hashSeed(copy + ":" + id))() < fill;
-  const roomIds = [...world.rooms.keys()];
-  // Which rooms make it onto the paper. A SURVEYOR'S copy holds exactly its own
-  // ink — the halls its carriers walked while holding it — plus the gates
-  // (communal signposts; the map must never hide the bank) and the ground
-  // underfoot. A CRUDE map shows the gates, where you stand, and a coin-weighted
-  // scatter of everything else, right or not.
-  const ink = complete
-    ? new Set<string>(roomIds)   // all of it, and it stays all of it
-    : trail ?? (session.mapInk?.get(carried?.journalId ?? "") ?? new Set<string>());
-  const shown = new Set<string>();
-  for (const id of roomIds) {
-    if (detailed) {
-      // A DOOR YOU HAVE NEVER WALKED TO IS NOT ON YOUR PAPER (rome, 2026-08-02).
-      // This used to pre-ink every gate as a communal signpost — "the map must
-      // never hide the bank" — which was harmless while all three doors were in
-      // the fortress you start in. With eight of them spread across three bands
-      // it hands a fresh wanderer the wood's three doors and the road's two
-      // before he has taken a step outside, which is both a lie about what the
-      // copy has charted and the whole of the exploration given away on a blank
-      // sheet. A surveyor's map holds EXACTLY what its carriers walked.
-      if (ink.has(id) || id === session.roomId) shown.add(id);
-    } else if (ink.has(id) || id === session.roomId || drawn(id)) {
-      shown.add(id);
-    }
-  }
-  const regions: Record<string, { key: string; label: string; rooms: any[] }> = {
+  const visible = shown ?? world.rooms;
+  const regions: Record<string, { key: string; label: string; rooms: MapRoom[] }> = {
     gate: { key: "gate", label: "The Gates", rooms: [] },
     out: { key: "out", label: "The Open Ground", rooms: [] },
     sky: { key: "sky", label: "The Overworks", rooms: [] },
@@ -548,61 +499,77 @@ function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detai
     north: { key: "north", label: "The North Road", rooms: [] }, // the first new country (2026-12-22)
     goodleave: { key: "goodleave", label: "Godleave", rooms: [] },
   };
-  for (const id of shown) {
+  for (const id of visible.keys()) {
     const room = world.rooms.get(id)!;
-    const realExits = world.exits.get(id) ?? [];
-    const exits: { dir: string; to: string }[] = [];
-    for (const e of realExits) {
-      // Either kind of copy draws only passages between halls it holds — a door
-      // into somewhere not on the paper mustn't leak the far room's name. (The
-      // room's own prose still names its exits.)
-      if (!shown.has(e.to_room)) continue;
-      exits.push({ dir: e.dir, to: e.to_room }); // (the far room's name rode here too, unread: 2026-12-04)
+    const real = world.exits.get(id);
+    const exits: MapRoom["exits"] = new Array(real?.length ?? 0);
+    let count = 0;
+    if (real) for (let i = 0; i < real.length; i++) {
+      const e = real[i];
+      // Hidden rooms must not leak through a passage or an exit label.
+      if (visible.has(e.to_room)) exits[count++] = { dir: e.dir, to: e.to_room };
     }
-    // A band with no frame of its own falls in with the halls rather than
-    // throwing the whole map away over one unlabelled room.
-    // Every copy carries the room's canonical position (worldGrid), so islands
-    // sit where they really are: a crude map is true now, as far as it goes.
-    const at = worldGrid(z).at.get(id);
-    (regions[mapRegionOf(z, id)] ?? regions.upper).rooms.push(mapRow({
-      id, name: room.name, exits, here: id === session.roomId ? 1 : 0,
-      gate: world.entryRooms.has(id) ? 1 : 0,
-      // A HIDEAWAY IS THE OTHER KIND OF SAFETY, and the map was silent about it
-      // (rome, 2026-08-06). A gate is where you BANK; a bolthole is where you
-      // stop being followed. Both are worth steering for and only one of them
-      // was drawn. Sent per-room, so it can only ever appear on ground your copy
-      // has actually charted.
-      safe: world.safeRooms.has(id) && !world.entryRooms.has(id) ? 1 : 0,
-      // YOUR ROOF IS FINDABLE ON THE PAPER (rome, 2026-08-04: "on the map your
-      // den should be easily noticed"). A den is a fixed point you have to be
-      // able to steer for from anywhere - that is most of what makes the walk
-      // home a thing you plan - and it was drawn as one more plate among four
-      // hundred. It gets a gate's weight now, in gold, with a roof on it.
-      // Somebody ELSE's house is never marked: the map would become the
-      // directory of who sleeps where that the room prose refuses to be.
-      home: den.homeMark(z, id, session.pubkey),
-      // GROUND YOU COULD BUILD ON, which the paper has never once said (rome,
-      // 2026-08-15: the new den country reads as more road). Somebody else's
-      // house stays unmarked and always will - the map is not the directory of
-      // who sleeps where. But the SITE is not a secret: it is a standing ruin
-      // with room for a door, and the whole point of the holdings is choosing
-      // between them, which you cannot do from a map that draws them as verge.
-      // Since dens went up anywhere far enough out (rome, 2026-10-19) this is
-      // the ground that would take one, never where one stands: a room with a
-      // stranger's den in it is marked exactly like the empty ground beside it.
-      hold: den.canBuildHere(z, id) ? 1 : 0,
-      // a hamlet is drawn in the village's green, whatever region it is in
-      hamlet: HAMLET_ROOMS.has(id) ? 1 : 0,
-      band: MAP_BAND_OF[mapRegionOf(z, id)] ?? 1,
-      // Which quarter of the wood this square belongs to, so the client can hold
-      // a quarter's caption back until you have walked some of it - same law the
-      // region captions already keep: a name floating over ground your copy has
-      // never charted would be telling you a place exists.
-      q: HAMLET_CAPTIONS[id] ?? MAP_QUARTERS[id],
-      x: at?.x, y: at?.y, z: at?.z,
-    }));
+    if (count !== exits.length) exits.length = count;
+    // Construct only the fields sent over the wire. Preserve the existing
+    // key order, including zero coordinates at the end of each row.
+    const row: MapRoom = { id, name: room.name, exits };
+    if (id === session.roomId) row.here = 1;
+    if (world.entryRooms.has(id)) row.gate = 1;
+    else if (world.safeRooms.has(id)) row.safe = 1;
+    const hamlet = HAMLET_ROOMS.has(id);
+    if (!wall) {
+      // A buildable site is public. Only the holder and keyholders see a home.
+      const home = z.dens.size ? den.homeMark(z, id, session.pubkey) : 0;
+      if (home) row.home = home;
+      if (den.canBuildHere(z, id)) row.hold = 1;
+      if (hamlet) row.hamlet = 1;
+    }
+    const region = room.region || mapRegionOf(z, id);
+    const band = MAP_BAND_OF[region] ?? 1;
+    if (band !== 1) row.band = band; // sky is zero, halls are implicit
+    const quarter = HAMLET_CAPTIONS[id] ?? MAP_QUARTERS[id];
+    if (quarter) row.q = quarter;
+    if (wall && hamlet) row.hamlet = 1;
+    const at = grid.at.get(id);
+    if (at) {
+      if (at.x) row.x = at.x;
+      if (at.y) row.y = at.y;
+      if (at.z) row.z = at.z;
+      if (at.x === 0) row.x = 0;
+      if (at.y === 0) row.y = 0;
+    }
+    (regions[region] ?? regions.upper).rooms.push(row);
   }
-  const found = find ? findOnPaper(z, shown, find) : [];
+  return Object.values(regions).filter(r => r.rooms.length);
+}
+
+function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detailed: boolean, trail?: Set<string>, find?: string): string[] {
+  const world = z.world!;
+  // A FINISHED CHART IS ALREADY EVERYWHERE. It carries no ink of its own — the
+  // rooms are not something it learns, they are what it IS — so it draws the
+  // whole grid and keeps drawing it as the world grows (mig 182). Everything
+  // below this line is the machinery for a map that has to be earned; a chart
+  // that was earned by somebody else, a long time ago, skips all of it.
+  const complete = carried?.itemId === FULL_MAP;
+  // A CRUDE COPY IS TRUE AS FAR AS IT GOES (rome, 2026-10-23). The copyist got
+  // some share of the world down (its hand, CRUDE_FILL_*), picked room by room
+  // off the copy's own identity, so the same copy always shows the same rooms
+  // and a second copy shows different ones; whatever its carriers walked is
+  // inked on top. Nothing on it lies.
+  const copy = carried?.journalId ?? carried?.rowId ?? "";
+  const hand = detailed ? 1 : crudeHand(copy);
+  const fill = CRUDE_FILL_MIN + hand * (CRUDE_FILL_MAX - CRUDE_FILL_MIN);
+  const drawn = (id: string) => mulberry32(hashSeed(copy + ":" + id))() < fill;
+  // Preserve world order, including search tie breaks. A surveyor's copy
+  // shows only its own ink and the current room, never all the gates.
+  const ink = trail ?? session.mapInk?.get(carried?.journalId ?? "");
+  const shown = complete ? null : new Set<string>();
+  if (shown) for (const id of world.rooms.keys()) {
+    if (ink?.has(id) || id === session.roomId || (!detailed && drawn(id))) shown.add(id);
+  }
+  const grid = worldGrid(z);
+  const regions = mapRegions(z, session, shown, grid);
+  const found = find ? findOnPaper(z, shown ?? world.rooms.keys(), find) : [];
   try {
     session.ws.send(JSON.stringify({
       v: 0, t: "map", detailed: detailed ? 1 : 0, trail: trail ? 1 : 0, here: session.roomId,
@@ -614,8 +581,8 @@ function sendMap(z: ZoneDO, session: Session, carried: CarriedItem | null, detai
       // (every room on the paper, so the page reads their names off the rooms it
       // was sent instead of a second list of them: 2026-12-04)
       revealAll: detailed && !trail ? 1 : 0,
-      bands: worldGrid(z).bands,
-      regions: Object.values(regions).filter((r) => r.rooms.length),
+      bands: grid.bands,
+      regions,
     }));
   } catch {}
   return found;
@@ -638,7 +605,7 @@ export function foundLine(z: ZoneDO, found: string[], place: string): string {
   });
   return `On the map: ${named.join(", ")}${found.length > 8 ? `, and ${found.length - 8} more` : ""}.`;
 }
-export function findOnPaper(z: ZoneDO, shown: Set<string>, q: string): string[] {
+export function findOnPaper(z: ZoneDO, shown: Iterable<string>, q: string): string[] {
   const want = q.trim().toLowerCase().replace(/^the\s+/, "");
   if (!want) return [];
   const names = [...shown].map((id) => [id, (z.world!.rooms.get(id)?.name ?? "").toLowerCase().replace(/^the\s+/, "")] as const);

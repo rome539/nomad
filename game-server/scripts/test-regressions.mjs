@@ -1484,9 +1484,6 @@ try {
     // the anchor the server measures, and the quarter each room carries (which
     // takes the hamlet out of the rooms the Crossing's and the mountain's names sit over)
     assert.match(lore, /const quarter = HAMLET_CAPTIONS\[id\] \?\? MAP_QUARTERS\[id\];\n    if \(quarter\) region = quarter;/, 'each hamlet has its own caption spot');
-    assert.match(lore, /q: HAMLET_CAPTIONS\[id\] \?\? MAP_QUARTERS\[id\],/, 'a carried map knows a hamlet room is its hamlet');
-    assert.match(gate, /q: HAMLET_CAPTIONS\[id\] \?\? MAP_QUARTERS\[id\],/, 'and so does the wall chart');
-    assert.match(gate, /hamlet: HAMLET_ROOMS\.has\(id\) \? 1 : 0,/, 'which draws them green too');
     assert.match(pub, /if \(nr === ba\.region && !nd\.q\) \{ bareX \+= pl\.x; bareY \+= pl\.y; bare\+\+; \}/, 'a region\'s name sits over its rooms with no quarter');
     const quarters = detail.slice(detail.indexOf('export const WOOD_QUARTERS'), detail.indexOf('const COVER_QUARTERS'));
     for (const id of ['the-salt-cross', 'the-hill-cross', 'the-hard-lane', 'the-drove-cut'])
@@ -1508,7 +1505,6 @@ try {
     }
     assert.equal(listed.size, 58, 'and nothing else is');
     assert.match(data, /export const HAMLET_ROOMS = new Set<string>\(\[\.\.\.SALT_HAMLET_ROOMS, \.\.\.SHIELING_HAMLET_ROOMS\]\);/);
-    assert.match(lore, /hamlet: HAMLET_ROOMS\.has\(id\) \? 1 : 0,/, 'the map frame says which rooms are hamlet');
     assert.match(pub, /hamlet: !!rm\.hamlet,/, 'the page keeps it');
     const src = pub.match(/function mapRegionColor\(region, isGate, isHamlet, quarter, floor\) \{[\s\S]*?\n\}\n/)[0];
     const colour = new Function('mapCssVar', src + 'return mapRegionColor;')((v) => v);
@@ -20317,21 +20313,45 @@ try {
     assert.equal(classic, compact);
   });
 
-  check('the map travels light: no far-room names, no zero flags, the sky\'s band 0 and the zero line kept (2026-12-04)', async () => {
+  await checkAsync('the map travels light: no far-room names, no zero flags, the sky\'s band 0 and the zero line kept (2026-12-04)', async () => {
     const lore = readFileSync(new URL('../src/lore.ts', import.meta.url), 'utf8');
     const gate = readFileSync(new URL('../src/gate.ts', import.meta.url), 'utf8');
     assert.ok(!/toName/.test(lore) && !/toName/.test(gate), 'no exit carries the far room\'s name');
-    assert.match(lore, /rooms\.push\(mapRow\(\{/);
-    assert.match(gate, /rooms\.push\(lore\.mapRow\(\{/);
     assert.match(lore, /revealAll: detailed && !trail \? 1 : 0,/);
     const pub = readFileSync(new URL('../src/public.ts', import.meta.url), 'utf8');
     assert.ok(pub.includes('if (detailed && f.revealAll) {'), 'the page lights every room on a true map');
-    const src = lore.slice(lore.indexOf('export function mapRow'), lore.indexOf('function sendMap'));
-    const js = src.replace(/export function mapRow\(r: Record<string, any>\): Record<string, any> \{/, 'function mapRow(r) {').replace(/const out: Record<string, any> = \{\};/, 'const out = {};');
-    const mapRow = new Function(js + '; return mapRow;')();
-    assert.deepEqual(mapRow({ id: 'a', name: 'A', exits: [], here: 0, gate: 1, safe: 0, home: 0, hold: 0, hamlet: 0, band: 0, q: undefined, x: 0, y: 5, z: 0 }),
-      { id: 'a', name: 'A', exits: [], gate: 1, band: 0, x: 0, y: 5 });
-    assert.deepEqual(mapRow({ id: 'b', name: 'B', exits: [], band: 1, x: 3, y: 0, z: 2 }), { id: 'b', name: 'B', exits: [], x: 3, y: 0, z: 2 }, 'the halls\' band is the page\'s default');
+    const { z, me, frames } = mapWorld('full');
+    me.items[0].itemId = 'finished-chart';
+    const w = z.world;
+    w.rooms.get('r0').region = 'sky';
+    w.rooms.set('the-hard-lane', { name: 'The Hard Lane', region: 'crossing' });
+    w.entryRooms.add('r0'); w.safeRooms.add('r0');
+    w.exits.set('r0', [{ dir: 'east', to_room: 'r1' }, { dir: 'west', to_room: 'removed' }]);
+    z.mapGrid.at.set('r0', { x: 0, y: 5, z: 0 });
+    z.mapGrid.at.set('r1', { x: 3, y: 0, z: 2 });
+    z.dens.set(me.pubkey, { roomId: 'r1', keys: new Set(['guest']), tendedAt: Date.now() });
+    await cmdMap(z, me, 'find Room 1');
+    const row = id => shownOf(frames.at(-1)).find(r => r.id === id);
+    assert.equal(frames.at(-1).find, 'r1');
+    assert.deepEqual(row('r0'), { id: 'r0', name: 'Room 0', exits: [{ dir: 'east', to: 'r1' }], gate: 1, band: 0, x: 0, y: 5 });
+    assert.deepEqual(row('r1'), { id: 'r1', name: 'Room 1', exits: [{ dir: 'east', to: 'r2' }, { dir: 'west', to: 'r0' }], home: 2, x: 3, y: 0, z: 2 });
+    assert.equal(row('the-hard-lane').hamlet, 1);
+    assert.equal(row('the-hard-lane').q, 'salthamlet');
+    w.exits.set('r0', [{ dir: 'south', to_room: 'r2' }]);
+    for (const [pubkey, home] of [['guest', 1], ['stranger', undefined]]) {
+      await cmdMap(z, { ...me, pubkey, roomId: 'r2' }, '');
+      assert.equal(row('r1').home, home);
+      assert.equal(row('r2').here, 1); assert.equal(row('r50').here, undefined);
+      assert.deepEqual(row('r0').exits, [{ dir: 'south', to: 'r2' }]);
+    }
+    z.wallOf(me.pubkey).add('r1').add('r0').add('the-hard-lane');
+    T_gate.wallStudy(z, me, 'find Room 2');
+    assert.deepEqual(frames.at(-1).reveal, ['Room 1', 'Room 0', 'The Hard Lane']);
+    assert.equal(frames.at(-1).find, undefined);
+    assert.deepEqual(row('r0').exits, []);
+    assert.equal(row('r1').home, undefined);
+    assert.equal(row('the-hard-lane').hamlet, 1);
+    assert.equal(row('the-hard-lane').q, 'salthamlet');
   });
 
   check('the cave\'s spiders, polecats, hogs and crayfish eat the dead, go bold on them and drag the gear, and keep the rest of their ways (2026-12-04)', () => {
@@ -23592,6 +23612,32 @@ try {
     const shut = groundP.groundTurn(z); cord({ out: true }); assert.equal(gate(), G, 'one side cut opens nothing');
     cord({ in: true, out: true }); assert.equal(gate(), G + '-open'); assert.notEqual(groundP.groundTurn(z), shut);
     for (const g of [G, G + '-open']) for (const s of ['day', 'night', 'night-torch', 'snow']) assert.ok(sent.includes('room-bg/' + g + '-' + s + '.webp'), g + '-' + s);
+  });
+  // 2027-01-01: with all ten lamps lit the town is seen won from outside, its windows lit in the pictures and in the words.
+  check('Godleave with all ten lamps lit has its windows lit from outside, and not with nine (2027-01-01)', () => {
+    const w = lampWorld(), { z } = w, ids = partsT.PARTS.map((p) => p.id), at = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+    const rooms = { 'the-shut-windows': 'goodleave-wall', 'the-south-slope': 'goodleave-wall', 'the-hare-down': 'goodleave-far-downs' }, now = (r) => groundP.groundNow(z, terrainOf(r, '', 'north'), r);
+    const shutText = { 'the-shut-windows': 'The timber storey leans out over the way, with a row of small windows in it, all shut, a long way out of reach.', 'the-south-slope': 'A rail round it. Not one window is open.' };
+    w.hold(...ids.slice(1));
+    for (const [r, g] of Object.entries(rooms)) assert.equal(now(r), g, r + ' with nine');
+    for (const [r, t] of Object.entries(shutText)) assert.equal(lampsT.roomText(z, r, t), t);
+    assert.equal(lampsT.look(z, 'the-shut-windows', 'windows'), null);
+    const t0 = groundP.groundTurn(z); w.hold(...ids); assert.notEqual(groundP.groundTurn(z), t0, 'the tenth sends the pictures again');
+    for (const [r, g] of Object.entries(rooms)) assert.equal(now(r), g + '-won', r);
+    const real = Date.now, dark = when(true), day = when(false);
+    try {
+      Date.now = () => dark; for (const [r, t] of Object.entries(shutText)) assert.doesNotMatch(lampsT.roomText(z, r, t), /all shut|Not one window/, r);
+      assert.match(lampsT.look(z, 'the-shut-windows', 'the windows'), /folded back/);
+      Date.now = () => day; z.snowLow = null; for (const [r, t] of Object.entries(shutText)) assert.equal(lampsT.roomText(z, r, t), t, r + ' by day, as its picture has it');
+    } finally { Date.now = real; }
+    for (const g of ['wall', 'far-road', 'far-downs']) assert.ok(readFileSync(new URL('../public/room-bg/goodleave-' + g + '-won-day.webp', import.meta.url)).equals(readFileSync(new URL('../public/room-bg/goodleave-' + g + '-day.webp', import.meta.url))), g + ' has the ordinary day');
+    const pub = at('src/public.ts'), sent = at('scripts/deploy-artwork.json'), fog = JSON.parse(at('public/room-fog/fog.json'));
+    for (const g of ['goodleave-wall', 'goodleave-far-road', 'goodleave-far-downs']) {
+      assert.ok(pub.includes('"' + g + '-won": ["' + g + '-won"]') && pub.includes('"' + g + '-won": "day night night-torch snow"'), g);
+      assert.equal(pub.match(new RegExp('"' + g + '-won": (\\d+)'))?.[1], pub.match(new RegExp('"' + g + '": (\\d+)'))?.[1], g + ' stands its animals where it did');
+      for (const s of ['day', 'night', 'night-torch', 'snow']) assert.ok(sent.includes('room-bg/' + g + '-won-' + s + '.webp'), g + s);
+      for (const s of ['night', 'snow']) assert.ok(fog.includes(g + '-won-' + s + '-windows') && sent.includes('room-fog/' + g + '-won-' + s + '-windows.webp'), g + ' keeps its lamplight yellow: ' + s);
+    }
   });
   check('in a house at night somebody else\'s torch, or one on the floor, lights the picture as it does the words (2026-12-29)', () => {
     const P = ZoneDO.prototype, z = Object.create(P), s = { pubkey: 'p', roomId: 'southfold-house', items: [] }, q = { pubkey: 'q', roomId: 'southfold-house', items: [] }; let torch = false;

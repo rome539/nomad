@@ -36,19 +36,18 @@ import { SCRAP_ID, ROCK_ID, FORGE_STOCK, SMELTS, IRON_ID, salvageYield, repairCo
   FENCE_OUT_MIN_MS, FENCE_OUT_MAX_MS, GLUT_FREE, GLUT_FLOOR, GLUT_EASE_MS, GLUT_EASE_SHARE, CIGARETTES, FENCE_LAST_ONE_ODDS, FENCE_CHURN_MIN_MS, FENCE_CHURN_MAX_MS, FENCE_ABSENT_FRACTION, FENCE_ALWAYS, FENCE_MATS, SHOP_LEANS, SHOP_LEAN_OFF_WEIGHT, SHOP_LEAN_MAT_MULT, TORCH_ITEM,
   DICE_RULES,
   MAP_ITEMS, NOT_A_BOOK, FULL_MAP, DETAILED_MAP, SLOT_WORD,
-  GATEHOUSE_BARRED, GATEHOUSE_NOARG, gatehouseFeast, FEAST_LINES, LORE_LINE, GATEHOUSE_AMBIENCE, GATEHOUSE_ROOM, GATEHOUSE_BAND_AMBIENCE, DEEP_ROOMS, BOX_WORD, SOUP_ITEM, SOUP_WARM_MS, FOOD_KEEPS , MAP_BAND_OF, DEN_CAP,
+  GATEHOUSE_BARRED, GATEHOUSE_NOARG, gatehouseFeast, FEAST_LINES, LORE_LINE, GATEHOUSE_AMBIENCE, GATEHOUSE_ROOM, GATEHOUSE_BAND_AMBIENCE, DEEP_ROOMS, BOX_WORD, SOUP_ITEM, SOUP_WARM_MS, FOOD_KEEPS, DEN_CAP,
   GATEHOUSE_RAIN, GATEHOUSE_AFTER_RAIN, GATEHOUSE_FOG, GATEHOUSE_COLD, GATEHOUSE_CROWS, GATEHOUSE_NIGHT, GATEHOUSE_DAY,
   BOARD_MAX_LEN, BOARD_LIFE_MS, BOARD_CAP,
   POSES, COURTESIES, WAVE_ARMED, DANCE_ALONE, DANCE_ALONE_ROOM, KEEN_EMPTY_SELF, KEEN_EMPTY_ROOM, SING_SELF, SING_ROOM,
-  JOB_NOTE, KEEPER_NODS, KEEPER_NODS_BUSY, KEEPER_NOD_ODDS, KEEPER_NOD_EVERY_MS, REGION_LABELS, HARD_FROST, MOON_FULL_EVERY, HAMLET_ROOMS, HAMLET_CAPTIONS } from "./zone-data";
+  JOB_NOTE, KEEPER_NODS, KEEPER_NODS_BUSY, KEEPER_NOD_ODDS, KEEPER_NOD_EVERY_MS, REGION_LABELS, HARD_FROST, MOON_FULL_EVERY } from "./zone-data";
 import * as den from "./den";
 import * as carving from "./carving";
 import * as inspect from "./inspect";
 import * as spares from "./spares";
 import * as light from "./light";
 import { parse, type Command } from "./parser";
-import { mapRegionOf, worldGrid, findOnPaper, foundLine } from "./lore";
-import { MAP_QUARTERS } from "./detail";
+import { worldGrid, findOnPaper, foundLine } from "./lore";
 import { dropCarried, describePlayer, lookOnPlayer, selfExamine, cmdCensus, cmdBeasts, cmdSkies, cmdNightVision, cmdInventory, keepingNamed, keepingLooked, emoteLine, harmonicaTune, holdsHarmonica } from "./verbs";
 
 export async function cmdForge(z: ZoneDO, session: Session, arg: string): Promise<void> {
@@ -3809,57 +3808,8 @@ export function wallStudy(z: ZoneDO, session: Session, arg = ""): void {
   // but holding only what's been carved. Exits are drawn only between marked
   // rooms: the wall never names a hall nobody set down.
   const shown = new Set(marked);
-  // THE WALL KNOWS THE NEW BANDS TOO (rome, 2026-08-02: "you broke the study
-  // and carve features of the map inside the gatehouse").
-  //
-  // This table was the fortress's six keys and — unlike the surveyor's map,
-  // which has always had a `?? regions.upper` fallback — an unguarded index, so
-  // an unknown band threw and `study` came back "the dungeon stumbles."
-  // Road and wood rooms have been carveable since the doors spread, and one of
-  // them on the chart was enough to break the whole wall. Both halves are fixed
-  // here — the missing bands, and the guard that means a band nobody has
-  // written yet can never throw again. That guard matters more than ever now
-  // that the wall takes the whole world (wallGround): every band can reach it.
-  const regions: Record<string, { key: string; label: string; rooms: any[] }> = {
-    gate: { key: "gate", label: "The Gates", rooms: [] },
-    out: { key: "out", label: "The Open Ground", rooms: [] },
-    sky: { key: "sky", label: "The Overworks", rooms: [] },
-    upper: { key: "upper", label: "The Halls", rooms: [] },
-    warrens: { key: "warrens", label: "The Warrens", rooms: [] },
-    deep: { key: "deep", label: "The Deep", rooms: [] },
-    road: { key: "road", label: "The Roads", rooms: [] },
-    wood: { key: "wood", label: "The Wood", rooms: [] },
-    den: { key: "den", label: "Assart End", rooms: [] }, // the old village (rome, 2026-11-04: renamed from the Dens)
-    mountain: { key: "mountain", label: "The Mountain", rooms: [] },
-    // The wall chart needs the Crossing for the same reason the surveyor's map
-    // does - and here it matters twice over, because the ferry house IS a gate,
-    // so the shallow ring around it is nothing BUT crossing rooms.
-    crossing: { key: "crossing", label: "The Crossing", rooms: [] },
-    cave: { key: "cave", label: "The Cave", rooms: [] }, // the cave under the wood (2026-11-22)
-    north: { key: "north", label: "The North Road", rooms: [] }, // the first new country (2026-12-22)
-    goodleave: { key: "goodleave", label: "Godleave", rooms: [] },
-  };
-  for (const id of shown) {
-    const room = world.rooms.get(id)!;
-    const exits = (world.exits.get(id) ?? [])
-      .filter((e) => shown.has(e.to_room))
-      .map((e) => ({ dir: e.dir, to: e.to_room })); // light, as lore.mapRow
-    // The wall chart is the WORST case for island-packing — the shallow ring
-    // around eight gates in three bands is eight neighbourhoods that never
-    // touch — so it wants the canonical grid most of all.
-    const at = worldGrid(z).at.get(id);
-    (regions[mapRegionOf(z, id)] ?? regions.upper).rooms.push(lore.mapRow({
-      id, name: room.name, exits, here: id === session.roomId ? 1 : 0,
-      gate: world.entryRooms.has(id) ? 1 : 0, // a door draws as a door on the wall too
-      safe: world.safeRooms.has(id) && !world.entryRooms.has(id) ? 1 : 0, // ...and a bolthole as a bolthole
-      band: MAP_BAND_OF[mapRegionOf(z, id)] ?? 1,
-      q: HAMLET_CAPTIONS[id] ?? MAP_QUARTERS[id], // the room's quarter - see the same field in lore.sendMap
-      hamlet: HAMLET_ROOMS.has(id) ? 1 : 0, // ...and a hamlet in the village's green, as on a carried map
-      // (was WOOD_QUARTERS, which is a subset: the wall never captioned the east
-      // road's four, the Crossing's seven or the open ground's four.)
-      x: at?.x, y: at?.y, z: at?.z, // ...and on its floor, as the surveyor's map has it
-    }));
-  }
+  const grid = worldGrid(z);
+  const regions = lore.mapRegions(z, session, shown, grid, true);
   // 'study find <place>': the wall's own search, as the map's (2026-12-06)
   const place = /^find\s+(.+)$/i.exec(arg.trim())?.[1] ?? "";
   const found = place ? findOnPaper(z, shown, place) : [];
@@ -3868,8 +3818,8 @@ export function wallStudy(z: ZoneDO, session: Session, arg = ""): void {
       v: 0, t: "map", detailed: 1, wall: 1, here: session.roomId, find: found[0],
       // Studied is kept: the marks light gold on your HUD, same law as a true map.
       reveal: marked.map((id) => world.rooms.get(id)!.name),
-      bands: worldGrid(z).bands,
-      regions: Object.values(regions).filter((r) => r.rooms.length),
+      bands: grid.bands,
+      regions,
     }));
   } catch {}
   if (place) return z.send(session, foundLine(z, found, place));
