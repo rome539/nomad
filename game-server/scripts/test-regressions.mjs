@@ -1510,27 +1510,22 @@ try {
     assert.match(data, /export const HAMLET_ROOMS = new Set<string>\(\[\.\.\.SALT_HAMLET_ROOMS, \.\.\.SHIELING_HAMLET_ROOMS\]\);/);
     assert.match(lore, /hamlet: HAMLET_ROOMS\.has\(id\) \? 1 : 0,/, 'the map frame says which rooms are hamlet');
     assert.match(pub, /hamlet: !!rm\.hamlet,/, 'the page keeps it');
-    const src = pub.match(/function mapRegionColor\(region, isGate, isHamlet, quarter\) \{[\s\S]*?\n\}\n/)[0];
+    const src = pub.match(/function mapRegionColor\(region, isGate, isHamlet, quarter, floor\) \{[\s\S]*?\n\}\n/)[0];
     const colour = new Function('mapCssVar', src + 'return mapRegionColor;')((v) => v);
     assert.equal(colour('crossing', false, true), '--heal', 'a Salt Hamlet room is green');
     assert.equal(colour('mountain', false, true), '--heal', 'a Shieling room is green');
     assert.equal(colour('den', false, false), '--heal', 'Assart End still is');
     assert.equal(colour('mountain', false, false), '--stone', 'the rest of the mountain is not');
-    assert.equal(colour('cave', false, false), '--clay', 'the cave under the wood is wet clay (2026-11-24)');
-    assert.match(pub, /--clay: #b07f5f;/, 'and the clay is defined');
+    for (const [fl, c] of [[-1, '--warren'], [-2, '--warren'], [-3, '--cream'], [-4, '--cream']]) assert.equal(colour('cave', false, false, '', fl), c, 'the cave is brown, and its bottom is cream (2027-01-01): ' + fl);
+    assert.doesNotMatch(pub, /--clay/, 'and the old clay is gone');
     assert.equal(colour('crossing', true, true), '--steel', 'and a gate is still a gate');
     assert.equal(colour('north', false, false, 'unthank'), '--unthank', 'Unthank is red (2026-12-26)');
     assert.equal(colour('north', false, false, 'downs'), '--downs', 'and the rest of the north is not');
     assert.equal(colour('north', true, false, 'unthank'), '--steel', 'its gate is a gate');
     assert.match(pub, /--unthank: #d0634b;/); assert.match(pub, /"--unthank", lightGround \? "#b0432f" : "#d0634b"/, 'on both grounds');
-    assert.match(pub, /col = mapRegionColor\(nd\.region, nd\.gate, nd\.hamlet, nd\.q\);/, 'the map draws with it');
-    { // Godleave is no near neighbour of the road's rose, on a dark ground or a light one (2026-12-31)
-      const hue = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), m = Math.max(r, g, b), d = m - Math.min(r, g, b); return ((m === r ? (g - b) / d : m === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360; };
-      const [, light, dark] = pub.match(/setProperty\("--leave", lightGround \? "(#\w{6})" : "(#\w{6})"\)/);
-      const roads = [...pub.matchAll(/voice: "(#\w{6})"/g)].map((m) => m[1]); assert.ok(roads.length >= 6);
-      for (const c of [light, dark]) for (const v of roads) { const off = Math.abs(hue(c) - hue(v)); assert.ok(Math.min(off, 360 - off) > 60, c + ' beside ' + v); }
-      assert.ok(pub.includes('--leave: ' + dark + ';'), 'and the same before a theme is put on');
-      assert.equal(colour('goodleave', false, false), '--leave'); assert.equal(colour('warrens', false, false), '--warren', 'the warrens are brown, and not the colour Godleave has from them');
+    assert.match(pub, /col = mapRegionColor\(nd\.region, nd\.gate, nd\.hamlet, nd\.q, nd\.fz\);/, 'the map draws with it');
+    { // Godleave has the overworks' cream, and the warrens are brown (2027-01-01)
+      assert.equal(colour('goodleave', false, false), '--cream'); assert.equal(colour('warrens', false, false), '--warren'); assert.doesNotMatch(pub, /--leave/);
       assert.match(pub, /--warren: #84501c;/); assert.match(pub, /"--warren", lightGround \? "#4a2a12" : "#84501c"/);
     }
   });
@@ -23314,7 +23309,7 @@ try {
     const real = Date.now, day = Math.floor(real() / DAY_CYCLE_MS) * DAY_CYCLE_MS, her = unthank.PEOPLE.find((p) => p.id === 'the-alewife');
     try {
       const { z, s } = northWorld(), ask = async (now, room) => { Date.now = () => now; s.roomId = room; z.said.length = 0; return [await tradesT.buys(z, s, 'tallow', now), z.said.at(-1)]; };
-      const at = (want) => { for (let t = day + 60_000; t < day + DAY_CYCLE_MS; t += 60_000) if (unthank.placeOf(z, her, t) === want) return t; assert.fail('' + want); };
+      const at = (want) => { for (let t = day + 60_000; t < day + 12 * DAY_CYCLE_MS; t += 60_000) if (unthank.placeOf(z, her, t) === want) return t; assert.fail('' + want); }; // she walks where she likes, and some days never goes to the yard
       assert.deepEqual(await ask(at('the-alehouse-yard'), 'the-alehouse'), [true, 'The alewife is out in the yard, and it is hers to sell.']);
       assert.deepEqual(await ask(at(null), 'the-alehouse'), [true, 'The alewife is not here, and it is hers to sell.']);
       assert.equal((await ask(at('the-alehouse-yard'), 'the-town-green'))[0], false, 'anywhere else it is the keeper you asked');

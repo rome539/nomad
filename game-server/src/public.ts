@@ -84,13 +84,10 @@ export const PAGE = `<!doctype html>
        crossing is a 45% blue - the two could not be confused.
        It is stone and snow, and it has no colour in it, which is the region. */
     --stone: #d3d6d8;
-    /* THE CAVE UNDER THE WOOD (rome's pick, 2026-11-24): wet clay, the cave's floor. */
-    --clay: #b07f5f;
     /* THE NORTH ROAD (2026-12-22): a hue left between the green and the blue. */
     --downs: #5fb0a4;
-    /* GODLEAVE (2026-12-31) has the tan that was the warrens', the same on every theme, and THE WARRENS are brown:
-       darker than the cave's clay. It was a mauve, next door to the road's rose. */
-    --leave: #9a8b66;
+    /* THE WARRENS are brown, and the cave under the wood with them. Its bottom, and GODLEAVE, have the
+       overworks' cream (2027-01-01). */
     --warren: #84501c;
     --unthank: #d0634b;
     --name-s: 55%; /* key-coloured names: saturation/lightness, reset per theme from its ground (applyThemeColors) */
@@ -9874,7 +9871,7 @@ function mapDrawSoon() {
   mapDrawPending = true;
   requestAnimationFrame(function () { mapDrawPending = false; drawMap(); });
 }
-function mapRegionColor(region, isGate, isHamlet, quarter) {
+function mapRegionColor(region, isGate, isHamlet, quarter, floor) {
   // A GATE IS A GATE WHEREVER IT STANDS. Colour used to ride the region alone,
   // which was fine while every gate was in the fortress: since the doors spread
   // onto the road and into the wood their region is road/wood, and they were
@@ -9921,10 +9918,10 @@ function mapRegionColor(region, isGate, isHamlet, quarter) {
   // the game read as more dungeon. Same bug the road and the crossing each hit
   // in their turn, and the same fix: give it its own entry.
   if (region === "mountain") return mapCssVar("--stone");
-  // THE CAVE UNDER THE WOOD is wet clay (2026-11-24; it was the mountain's grey).
-  if (region === "cave") return mapCssVar("--clay");
+  // THE CAVE UNDER THE WOOD is the warrens' brown, and its bottom, the laid stone, is Godleave's cream (2027-01-01).
+  if (region === "cave") return mapCssVar(floor <= -3 ? "--cream" : "--warren");
   if (region === "north") return mapCssVar("--downs");
-  if (region === "goodleave") return mapCssVar("--leave");
+  if (region === "goodleave") return mapCssVar("--cream");
   // No colour for the mountain until the mountain exists - the cream I first
   // gave it was the overworks exactly.
   return mapCssVar("--gold"); // the halls / default
@@ -10410,7 +10407,7 @@ function mapPaint() {
     var nd = g.nodes[id]; if (nd.fz !== mapFloor) continue;
     var cx = sx(p.x), cy = sy(p.y);
     if (cx + tw < 0 || cx - tw > W || cy + th * 2 < 0 || cy - th * 2 > H) continue;
-    var col = mapRegionColor(nd.region, nd.gate, nd.hamlet, nd.q);
+    var col = mapRegionColor(nd.region, nd.gate, nd.hamlet, nd.q, nd.fz);
     mapRoundRect(ctx, cx - tw / 2, cy - th / 2, tw, th, 6 * s);
     // A DOOR LOOKS LIKE A DOOR (rome, 2026-08-02: "you made a gate not blue").
     // Steel at a 15% wash and a hairline stroke reads as grey - which was fine
@@ -10433,8 +10430,8 @@ function mapPaint() {
     // was already spoken for: mapRegionColor returns steel for every gate,
     // wherever it stands. So a bolthole was drawn in the bank's own colour.
     //
-    // AND NO OTHER HUE IS FREE. blood is the deep, cream the overworks, brown the
-    // warrens, dim Godleave, bone the road, omen the wood, heal the open ground and where you
+    // AND NO OTHER HUE IS FREE. blood is the deep, cream the overworks and Godleave, brown the
+    // warrens, bone the road, omen the wood, heal the open ground and where you
     // stand, gold your own roof - and voice-rose is spoken for hardest of all,
     // because in this client rose means PEOPLE, which is the opposite of what a
     // hole in the ground is for.
@@ -11920,9 +11917,7 @@ function applyThemeColors(c) {
   document.body.dataset.themeTone = lightGround ? "light" : "dark";
   document.documentElement.style.colorScheme = lightGround ? "light" : "dark";
   document.documentElement.style.setProperty("--tide", lightGround ? "#426595" : "#6f93c9");
-  document.documentElement.style.setProperty("--clay", lightGround ? "#7a4e33" : "#b07f5f");
   document.documentElement.style.setProperty("--downs", lightGround ? "#2b6f66" : "#5fb0a4");
-  document.documentElement.style.setProperty("--leave", lightGround ? "#6e6247" : "#9a8b66");
   document.documentElement.style.setProperty("--warren", lightGround ? "#4a2a12" : "#84501c");
   document.documentElement.style.setProperty("--unthank", lightGround ? "#b0432f" : "#d0634b");
   document.documentElement.style.setProperty("--name-s", lightGround ? "62%" : "55%");
