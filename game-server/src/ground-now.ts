@@ -26,7 +26,7 @@ export function groundNow(z: ZoneDO, ground: string, room = ""): string {
   // Godleave's great gate with the cord cut on both sides, and a part of the town by its own lamps (goodleave-lamps.ts).
   if (ground === "goodleave-front-gate") return lamps.gateOpen(z) ? ground + "-open" : ground;
   if (LAMPLIT.has(ground)) return lamps.lit(z, room) ? ground + "-lit" : ground;
-  if (OUTSIDE.has(ground)) return lamps.won(z) ? ground + "-won" : ground;
+  if (OUTSIDE.has(ground)) return lamps.shines(z) ? ground + "-won" : ground;
   return ground;
 }
 /** Which of those have changed, as one number: when it moves, the picture is sent again. */

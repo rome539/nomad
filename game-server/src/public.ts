@@ -4487,11 +4487,11 @@ var VOX = {
   pitch: 1, // set by asVoice for the creature speaking
   // The creature's own channel: a panner into the master, so a whole call sits
   // on one side of the picture.
-  out: function (pan, destination) {
+  out: function (pan, destination, ms) { // ms: how long it is wanted, for the few that go on
     var p = actx.createStereoPanner ? actx.createStereoPanner() : actx.createGain();
     if (p.pan) p.pan.value = Math.max(-1, Math.min(1, pan || 0));
     p.connect(destination || aout());
-    setTimeout(function () { try { p.disconnect(); } catch (e) {} }, 6000);
+    setTimeout(function () { try { p.disconnect(); } catch (e) {} }, ms || 6000);
     return p;
   },
   // A throat: a buzzing source (o.w) bent along o.f = [[sec, hz], ...], breath
@@ -4591,6 +4591,15 @@ var VOX = {
   }
 };
 
+function wonPeal(t, o, k) {
+  var big = [[0.5, 0.34, 6.5], [1, 0.5, 5], [1.004, 0.3, 5], [1.19, 0.26, 4], [1.5, 0.16, 3], [2, 0.24, 2.6], [2.66, 0.1, 1.5], [3.01, 0.08, 1]];
+  for (var s = 0; s < 5; s++) {
+    var at = t + s * 2.5, g = k * (s === 0 ? 0.8 : s === 4 ? 0.9 : 1);
+    SND._burst(at, { freq: 700, sweep: 160, dur: 0.16, gain: 0.35 * g * SCAPE_VOL, atk: 0.003, out: o });
+    for (var i = 0; i < big.length; i++) VOX.blip(at, 131 * big[i][0], 131 * big[i][0] * 0.999, big[i][2], big[i][1] * g, o);
+    if (s < 4) for (var j = 0; j < 3; j++) VOX.blip(at + 1.3, [392, 470, 784][j], [391.6, 469.5, 783][j], 2.2 - j * 0.5, 0.16 * g / (j + 1), o);
+  }
+}
 // THE CALLS. Each family is three calls, m = 0 arrive, 1 attack, 2 death.
 // Physical actions are explicitly tagged by their successful server branches.
 // The same recipes accept a wall-filtered output for nearby witnessed sounds.
@@ -4699,6 +4708,9 @@ var ACTION_SOUNDS = {
   wetbell: function (t, o) { [270, 553, 791].forEach(function (f, i) { VOX.blip(t, f, f * 0.98, 1.4 - i * 0.2, 0.17 / (i + 1), o); }); },
   // GODLEAVE'S GREAT BELL (2026-12-26): the deep one, and the rope and the frame taking its weight.
   greatbell: function (t, o) { FAR.bell(t, o, 0.6); },
+  // ...AND THE DAY THE TOWN IS WON (2027-01-01): the whole weight of it, swung. Five strokes, each with the hum
+  // under it and two of its notes a hair apart, so it beats in the air, and a small bell answering between.
+  wonbell: function (t, o) { wonPeal(t, o, 0.5); },
   haul: function (t, o) { for (var i = 0; i < 2; i++) { VOX.voc(t + i * 1.1, { w: "triangle", f: [[0, 95 + i * 14], [0.8, 135 + i * 14]], d: 0.85, r: [17, 0.95], fm: [[480, 5], [1150, 7]], n: 0.25, g: 0.7, a: 0.12 }, o);
     VOX.hiss(t + i * 1.1 + 0.1, { type: "bandpass", f: 900, sw: 600, q: 1.1, d: 0.7, g: 0.12, a: 0.15 }, o); } },
   // THE TOWN AT ITS WORK (2026-12-25, town-acts.ts): what each of Unthank's people, dogs and
@@ -5708,13 +5720,13 @@ setInterval(function () {
 // A LONG WAY OFF. The world's own news - a bell on the fortress, a roar on the
 // mountain, a cry when something great dies - comes from no side at all, with
 // the top taken off it and the stone throwing it back once.
-VOX.far = function () {
+VOX.far = function (ms) {
   var lp = actx.createBiquadFilter(), g = actx.createGain(), dl = actx.createDelay(1), fb = actx.createGain();
   lp.type = "lowpass"; lp.frequency.value = 650; lp.Q.value = 0.5;
   g.gain.value = 0.55; dl.delayTime.value = 0.21; fb.gain.value = 0.32;
-  var out = this.out(0);
+  var out = this.out(0, undefined, ms);
   lp.connect(g); g.connect(out); g.connect(dl); dl.connect(fb); fb.connect(dl); fb.connect(out);
-  setTimeout(function () { try { lp.disconnect(); g.disconnect(); dl.disconnect(); fb.disconnect(); } catch (e) {} }, 7000);
+  setTimeout(function () { try { lp.disconnect(); g.disconnect(); dl.disconnect(); fb.disconnect(); } catch (e) {} }, ms || 7000);
   return lp;
 };
 var FAR = {
@@ -5742,6 +5754,7 @@ var FAR = {
   bell: function (t, o, scale) { var fs = [196, 392, 466, 587, 784];
     for (var i = 0; i < fs.length; i++) VOX.blip(t, fs[i], fs[i] * 0.998, 3.2 - i * 0.4, 0.6 / (i + 1), o, undefined, scale); },
   faintbell: function (t, o) { FAR.bell(t, o, 0.3); },
+  wonbell: function (t, o) { wonPeal(t, o, 0.55); },
   bells: function (t, o) { for (var i = 0; i < 4; i++) FAR.bell(t + i * 1.1, o); },
   scratch: function (t, o) { VOX.clicks(t, { f: 2400, k: 40, gap: 0.04, q: 2, d: 0.02, g: 0.12 }, o); },
   song: function (t, o) { VOICES.cantor(t, 0, o); },
@@ -5760,7 +5773,7 @@ function farSound(name) {
   if (!CREATURE_SOUND || !soundOn || !soundFull() || !actx || !FAR[name]) return;
   // The gatehouse hears the region's news - a bell, a roar - but not a boss dying.
   if (name === "fall" && inGatehouseNow) return;
-  try { FAR[name](actx.currentTime + 0.05, VOX.far()); } catch (e) {}
+  try { FAR[name](actx.currentTime + 0.05, VOX.far(name === "wonbell" ? 18000 : undefined)); } catch (e) {}
 }
 function harpTab(c) {
   var harp = /(?:^| )harp-([0-9]+)(?: |$)/.exec(c); HARP_TAB = harp ? HARP_TUNES[+harp[1]] || null : null;
@@ -5810,7 +5823,7 @@ function sndFor(line, c) {
 // A combat round can print several lines at once; stagger their voices a
 // hair and let at most four speak, biggest first.
 var SND_RANK = {
-  rubble: 5, stoneshift: 4, floodrise: 4, flooddrain: 4, scurry: 2, keys: 3, keyunlock: 4, lastkey: 4, whistle: 3, bell: 3, wetbell: 3, greatbell: 8, haul: 4, dice: 3, handle: 2, box: 3, eat: 3, bandage: 3, ignite: 3,
+  rubble: 5, stoneshift: 4, floodrise: 4, flooddrain: 4, scurry: 2, keys: 3, keyunlock: 4, lastkey: 4, whistle: 3, bell: 3, wetbell: 3, greatbell: 8, wonbell: 8, haul: 4, dice: 3, handle: 2, box: 3, eat: 3, bandage: 3, ignite: 3,
   vital: 10, death: 9, swell: 8, boom: 7, grind: 6, forge: 6, grab: 5, crit: 5, hit: 4, crack: 4,
   clang: 4, latch: 4, chime: 3, echo: 3, thud: 3, page: 3, unfurl: 3, clink: 3,
   step: 2, whiff: 2, scratch: 2, tick: 1, platewalk: 2, mailwalk: 2,

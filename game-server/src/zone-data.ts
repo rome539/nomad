@@ -12758,7 +12758,7 @@ export const MATERIAL_CLOTH = new Set([
   "stone-scale-coat", "stone-browed-cap", "cold-stone-treads", // small stones on felt, and it is the felt that goes
 ]);
 // Metal, and not iron: it goes green and stops there (2026-12-27).
-export const MATERIAL_BRONZE = new Set(["the-tenor-bell"]);
+export const MATERIAL_BRONZE = new Set(["the-tenor-bell", "the-freedom-of-godleave"]); // the second is copper
 // ...nor is this, by its own words: its edge is as keen as the day it was put down.
 export const MATERIAL_GREY = new Set(["cold-edged-sword"]);
 // ...and everything not named above is steel or iron, which is the great

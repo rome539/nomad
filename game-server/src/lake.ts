@@ -11,6 +11,7 @@
 //               Hurt, he lets go of the boat and not of you
 //   wet pony    touch it and your hand stays there, and it walks into the lake
 import { healCreature } from "./creature-health";
+import { notOut } from "./legendary";
 import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
 import type { ItemTemplate, MobTemplate } from "./world";
@@ -241,6 +242,7 @@ async function haul(z: ZoneDO, c: Creature, s: Session, now: number, h: Haul): P
   }
   const dmg = Math.max(1, Math.round(s.maxHp * h.share));
   s.hp -= dmg;
+  notOut(z, s);
   if (s.hp <= 0) { s.seizedBy = undefined; h.eats?.(); await z.onPlayerDeath(s, z.world!.mobTemplates.get(c.templateId)!); return; }
   z.send(s, `${h.under(dmg)} [${hpLabel(s.hp, s.maxHp)}]`, "dmgin big");
   h.done?.(s);

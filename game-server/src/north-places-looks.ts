@@ -654,6 +654,8 @@ export const PLACES_LOOKS: Record<string, Record<string, string>> = {
       "There are five kinds of nail in it, and a horseshoe bent round for a strap. The gnawing is always at the one place, next to the post. A foot along, where nobody has thought of chewing, the wood is quite rotten and would go over at a push.",
   },
   "the-drying-racks": {
+    "bundles|bundle|beans|bean|haulm|frames|frame|racks|rack":
+      "The bundles are bean plants, pulled up whole with the pods left on, and hung heads down. There is a hand's width between each and the next, for the wind to go through. Whoever hung them has measured it, and with the same hand.",
     "twine|hay":
       "The short bits have been knotted together to make long ones, and the knots are the same knot throughout. Some of the hay has mint in it. A row of pegs along the foot of the frame has been whittled in the shapes of pigs, each with its tail in a curl.",
   },

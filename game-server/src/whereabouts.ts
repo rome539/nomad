@@ -16,6 +16,7 @@ import { LAKE_WATER } from "./north-places";
 import { CATS } from "./new-folk";
 import { FARMER_IDS } from "./farm-folk";
 import { UNTHANK_ROOMS } from "./north-life";
+import * as finale from "./goodleave-won";
 import * as cutter from "./letter-cutter";
 import * as events from "./events";
 import * as lateHome from "./late-home";
@@ -150,9 +151,10 @@ function found(z: ZoneDO, id: string, now: number): string | undefined {
 }
 /** What anybody makes of one who is out walking: which way they went, and not their door. Undefined: they are not out. */
 function walkingWords(z: ZoneDO, id: string, here: string, now: number, held: ReadonlyMap<string, string>): string | undefined {
+  const He = HE.has(id) ? "He" : "She";
+  if (finale.visits(z, id, now)) return `${He}'s gone up the hill with the others. ${He}'ll not be back before tomorrow.`;
   const to = unthank.outWalking(z, id, now);
   if (!to) return undefined;
-  const He = HE.has(id) ? "He" : "She";
   return to === here ? `${He}'s out walking. ${He}'ll be by here in a minute, I'd think.` : `${He}'s out walking, I think. ${wayWords(z, here, to, undefined, held)}`;
 }
 /** Who to go and ask about `of`, by somebody who does not know: one of their own part, living, not lost, and speaking to

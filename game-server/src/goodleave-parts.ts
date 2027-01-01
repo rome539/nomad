@@ -89,6 +89,12 @@ export const LIT_AMBIENT = [
   "Your shadow is on the wall, and it is only the one.",
   "A rope takes up its slack somewhere, a good way off, and holds.",
 ];
+/** While the last lamp is fought over. */
+export const LAST_AMBIENT = [
+  "Boards speak, one after another, all going the same way.",
+  "Bare feet go by, a good many of them, in step.",
+  "Somebody heavy is knocking a stick on the floor as he walks, a good way off.",
+];
 export const THROUGH_AMBIENT = [
   "Somebody goes through with a hurdle on their back, looking straight ahead, a good deal faster than anybody needs to with a hurdle.",
   "Two people come through from the gate, talking loudly, and stop talking, and start again when they are nearly at the other end.",

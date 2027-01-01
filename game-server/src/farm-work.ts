@@ -28,20 +28,21 @@ import * as stonework from "./stonework";
 import * as steading from "./steading";
 import * as hurdles from "./hurdles";
 import * as farmTrouble from "./farm-trouble";
+import { ROOM_FEATURES } from "./detail";
 import * as unthank from "./unthank";
 
 export type Chore = "crop" | "pigs" | "barn" | "reivers" | "fire" | "wall" | "hurdle" | farmTrouble.Trouble;
-interface Crop { word: RegExp; chip: string; one: string; all: string; from: string; to: string; at: string; loose?: string }
+interface Crop { word: RegExp; on?: RegExp; chip: string; one: string; many: string; all: string; from: string; to: string; at: string; loose?: string }
 interface Farm { by: string; the: string; his: string; sty: string; barn: string; barnName: string; door: string; crop: Crop }
 export const FARMS: readonly Farm[] = [
   { by: OLD_FARMER, the: "the old farmer", his: "his", sty: "the-north-sty", barn: "northfold-barn", barnName: "Northfold Barn", door: "The bell on the string by the bed rings, once. Nobody has touched it.",
-    crop: { word: /^((bean )?bundles?( of beans)?|beans?)$/, chip: "bundle", one: "a bundle of beans", all: "the beans", from: "the-drying-racks", to: "northfold-barn", at: "the racks to the barn", loose: "field-beans" } },
+    crop: { word: /^((bean )?bundles?( of beans)?|beans?)$/, on: /^(frames?|racks?|haulm)$/, chip: "bundle", one: "a bundle of beans", many: "bundles of beans", all: "the beans", from: "the-drying-racks", to: "northfold-barn", at: "the racks to the barn", loose: "field-beans" } },
   { by: WEAVER, the: "the weaver", his: "her", sty: "nettle-sty", barn: "nettle-barn", barnName: "Nettle Barn", door: "The new plank at the bottom of the door bends in, slowly, and stops there.",
-    crop: { word: /^((armful|basket) of )?turnips?$/, chip: "turnips", one: "an armful of turnips", all: "the turnips", from: "the-turnip-patch", to: "nettle-barn", at: "the patch to the barn" } },
+    crop: { word: /^((armfuls?|baskets?) of )?turnips?$/, chip: "turnips", one: "an armful of turnips", many: "armfuls of turnips", all: "the turnips", from: "the-turnip-patch", to: "nettle-barn", at: "the patch to the barn" } },
   { by: YOUNG_FARMER, the: "the young farmer", his: "his", sty: "southfold-sty", barn: RICK_YARD, barnName: "the rick yard", door: "One of the buckets along the wall goes over, and rolls, and nobody swears.",
-    crop: { word: /^((pear )?baskets?( of pears)?|pears?)$/, chip: "basket", one: "a basket of pears", all: "the pears", from: "the-pear-trees", to: "southfold-house", at: "the trees to the house", loose: "windfall-pears" } },
+    crop: { word: /^((pear )?baskets?( of pears)?|pears?)$/, chip: "basket", one: "a basket of pears", many: "baskets of pears", all: "the pears", from: "the-pear-trees", to: "southfold-house", at: "the trees to the house", loose: "windfall-pears" } },
   { by: WIDOW, the: "the widow", his: "her", sty: "endacre-sty", barn: "the-long-barn", barnName: "the Long Barn", door: "Down at the far door, a long way off in the dark, a latch lifts and is let down again.",
-    crop: { word: /^((oat )?(sheaf|sheaves)( of oats)?|oats?)$/, chip: "sheaf", one: "a sheaf of oats", all: "the oats", from: "the-oat-field", to: "the-long-barn", at: "the field to the Long Barn" } },
+    crop: { word: /^((oat )?(sheaf|sheaves)( of oats)?|oats?)$/, chip: "sheaf", one: "a sheaf of oats", many: "sheaves of oats", all: "the oats", from: "the-oat-field", to: "the-long-barn", at: "the field to the Long Barn" } },
 ];
 const byId = new Map(FARMS.map((f) => [f.by, f]));
 export const LOADS = 6, LIFT_MS = 3_000;
@@ -108,7 +109,9 @@ export function lifts(z: ZoneDO, s: Session, arg: string, now = Date.now()): boo
 /** Asked for in its own field, on a day or at an hour when there is none to be had: why. Null when it was not the crop that was meant. */
 export function noneToLift(z: ZoneDO, s: Session, arg: string, now = Date.now()): string | null {
   const f = FARMS.find((x) => x.crop.from === s.roomId);
-  if (!f || !f.crop.word.test(bare(arg))) return null;
+  return f && f.crop.word.test(bare(arg)) ? whyNone(z, f, now) : null;
+}
+function whyNone(z: ZoneDO, f: Farm, now: number): string | null {
   const shut = work(z, now).shut[`${f.by}:crop`], all = cap(f.crop.all);
   if (steading.burnt(z, f.by)) return "There is nothing left here worth the carrying.";
   if (shut === "done") return `${all} are in. What is left is for tomorrow.`;
@@ -116,6 +119,21 @@ export function noneToLift(z: ZoneDO, s: Session, arg: string, now = Date.now())
   if (isNight(now)) return `It is too dark to be bringing in ${f.crop.all}. It is a job for daylight.`;
   if (events.snowed(z, f.crop.from)) return `${all} are under snow. They will keep there until it has gone, and not a load will come in before that.`;
   return events.raining(z, f.crop.from) ? `${all} are wet through. They can't go in under a roof like that. It will have to stop raining first.` : null;
+}
+/** In the field itself: how many loads are waiting, for as long as they can be carried (2027-01-01). */
+export function lookLines(z: ZoneDO, room: string, now = Date.now()): string[] {
+  const f = FARMS.find((x) => x.crop.from === room), w = f && work(z, now);
+  if (!f || !w || !cropOpen(z, w, f, now)) return [];
+  const n = LOADS - (w.in[f.by] ?? 0);
+  return [n === 1 ? `There is ${f.crop.one} here to be carried in.` : `There are ${COUNT[n]} ${f.crop.many} here to be carried in.`];
+}
+/** A close look at the crop: what it is like, and how many loads are waiting, or why there are none. */
+export function look(z: ZoneDO, room: string, arg: string, now = Date.now()): string | null {
+  const f = FARMS.find((x) => x.crop.from === room), a = bare(arg);
+  if (!f || steading.burnt(z, f.by) || !(f.crop.word.test(a) || f.crop.on?.test(a))) return null;
+  if (plain(f, arg) && z.ground?.get(room)?.includes(f.crop.loose!)) return null; // the loose ones, as `get` has it
+  const all = f.crop.all.replace("the ", ""), like = Object.entries(ROOM_FEATURES[room] ?? {}).find(([k]) => k.split("|").includes(all))?.[1];
+  return [like, whyNone(z, f, now) ?? lookLines(z, room, now)[0]].filter(Boolean).join(" ") || null;
 }
 /** `drop bundle`: under the roof it counts, and anywhere else it does not. */
 export function sets(z: ZoneDO, s: Session, arg: string, now = Date.now()): boolean {

@@ -40,7 +40,7 @@ import {
 // In a dark room the fire is the difference between seeing it and not, so
 // anyone without a light of their own is shown the room again — the way a
 // torch lit or a floor torch dying already does (light.ts).
-function repaint(z: ZoneDO, roomId: string): void {
+export function repaint(z: ZoneDO, roomId: string): void {
   const dark = z.isDark(roomId);
   for (const s of z.sessions.values()) {
     if (s.roomId !== roomId || z.outOfWorld(s)) continue;

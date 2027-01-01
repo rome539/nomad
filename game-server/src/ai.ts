@@ -18,6 +18,7 @@ import { manHuntsAt, bornManHunter } from "./manhunter";
 import { hpLabel } from "./util";
 import * as exhaustion from "./exhaustion";
 import { SIG } from "./legendary";
+import * as legendary from "./legendary";
 // Creature AI: how the dungeon's animals think between alarms — grudges and
 // memory, waking to noise, hunting and wandering, scavenging and breeding, the
 // boss's rage, and the migration that refills the world. Free functions over a
@@ -5480,6 +5481,7 @@ export async function drakeBeat(z: ZoneDO, creature: Creature, tmpl: MobTemplate
           Math.round(raw * ARMOR_K / (z.equippedArmor(s) + ARMOR_K))
           * STANCE[s.stance].def * (hurtDrake ? WOUNDED_DMG_MULT : 1)));
         s.hp -= dmg;
+        legendary.notOut(z, s, now);
         z.send(s, `The heat comes over you for ${dmg}. There was nowhere in this room to be. [${hpLabel(s.hp, s.maxHp)}]`, "dmgin big");
         z.sendStatus(s);
         if (s.hp <= 0) await z.onPlayerDeath(s, tmpl);
@@ -5520,6 +5522,7 @@ export async function drakeBeat(z: ZoneDO, creature: Creature, tmpl: MobTemplate
         Math.round(raw * ARMOR_K / (z.equippedArmor(mark) + ARMOR_K))
         * STANCE[mark.stance].def * (hurtDrake ? WOUNDED_DMG_MULT : 1)));
       mark.hp -= dmg;
+      legendary.notOut(z, mark, now);
       z.send(mark, `It comes through low and you are on the ground before you hear it, for ${dmg}. [${hpLabel(mark.hp, mark.maxHp)}]`, "dmgin big");
       z.sendStatus(mark);
       if (mark.hp <= 0) await z.onPlayerDeath(mark, tmpl);

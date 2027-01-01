@@ -9,6 +9,7 @@
 //   Quarry Master   puts your light out first. Keeps by the props: a heavy blow that goes wide
 //                   of him takes one down, and with the last of them down so is the roof
 import type { ZoneDO } from "./zone";
+import { notOut } from "./legendary";
 import type { Creature, Session } from "./zone-types";
 import type { CarriedItem, ItemTemplate, MobTemplate } from "./world";
 import { hasTrait } from "./world";
@@ -86,6 +87,7 @@ async function benchTick(z: ZoneDO, c: Creature, now: number): Promise<void> {
   }
   const dmg = Math.max(1, randInt(t.dmg_min, t.dmg_max) - Math.floor(z.equippedArmor(s) / 4));
   s.hp -= dmg;
+  notOut(z, s);
   s.resting = false;
   if (s.hp <= 0) { z.send(s, "You hear it, and look up, which is the wrong thing to do.", "dmgin big"); await z.onPlayerDeath(s, t); return; }
   z.send(s, `A stone comes down off the ledge and hits you, for ${dmg}. [${hpLabel(s.hp, s.maxHp)}]`, "dmgin");

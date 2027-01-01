@@ -10,6 +10,7 @@
 //                  whoever has it over all the downs. Put it down and he takes it home
 //   the grey dam   fights whoever comes to her shelf. While she lives her hounds hunt in twos
 import type { ZoneDO } from "./zone";
+import { notOut } from "./legendary";
 import type { Creature, Session } from "./zone-types";
 import type { ItemTemplate } from "./world";
 import { chance, pick, randInt } from "./rng";
@@ -63,6 +64,7 @@ async function stampede(z: ZoneDO, r: Run, now: number): Promise<void> {
   for (const s of people(z, r.to)) {
     const dmg = randInt(3, 7);
     s.hp -= dmg;
+    notOut(z, s);
     if (s.hp <= 0) { await z.onPlayerDeath(s, t); continue; }
     s.stunned = true;
     s.resting = false;

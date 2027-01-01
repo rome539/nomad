@@ -24,6 +24,8 @@ import * as events from "./events";
 import * as bridge from "./bridge";
 import * as bridgeHold from "./bridge-hold";
 import * as lamps from "./goodleave-lamps";
+import * as finale from "./goodleave-won";
+import { PART_OF } from "./goodleave-parts";
 import { greenLine } from "./north-events";
 import * as posters from "./market-posters";
 import * as bigHunt from "./big-hunt";
@@ -388,6 +390,8 @@ function spotOf(z: ZoneDO, p: Person, now: number): life.Spot | null {
   if (lost) return lost;
   const lit = smokes.spot(z, p.id, now);
   if (lit) return lit;
+  const hill = finale.visits(z, p.id, now); // the day Godleave is won (goodleave-won.ts)
+  if (hill) return hill;
   if (p.id === "the-old-drover" && drover.staysUp(z, now)) return { room: p.home }; // he has played, and it is not played back yet
   const out = p.id === "the-wright" && !isNight(now) ? bridge.calls(z) : null; // she has gone out to the bridge (bridge.ts)
   return out ? { room: out } : life.spot(ground(z, now), p, now);
@@ -451,6 +455,8 @@ const HUTS = new Set([...HUT_ROOMS, "the-top-hurdle"]); // where the goatherd bl
 const TRIP = new Set([...UNTHANK_ROOMS, ...NORTH_GROUND.road, ...BRIDGE_ROOMS]);
 /** Between a farm and the town, and for a call on the other end of it. */
 const ALL = new Set([...TRIP, ...FARM_ROOMS, ...FIELDS]);
+/** ...and up the hill into Godleave, the day it is won. */
+const HILL = new Set([...ALL, ...NORTH_GROUND.wall!, "the-worn-ramp", "the-ramp-road", ...PART_OF.keys()]);
 /** Everywhere out of doors that one of them might walk to: this far from their own door and no farther, never along the
  *  high road, and on the lake or the goats' hill only what is theirs of it. Worked out once to a world. */
 const ROAD = new Set(NORTH_GROUND.road), FAR = 9;
@@ -475,7 +481,7 @@ function rangeOf(z: ZoneDO, p: Person): readonly string[] {
 }
 /** One step of the way from `a` to `b`, by the town's own rooms, or by the road if either end is out on it. */
 export function stepToward(z: ZoneDO, a: string, b: string, outside = false): Exit | undefined {
-  const world = z.world!, by = [FARM_ROOMS, ISLE, SHORE, UNTHANK_ROOMS, HUTS, FIELDS, TRIP].find((set) => set.has(a) && set.has(b)) ?? ALL;
+  const world = z.world!, by = [FARM_ROOMS, ISLE, SHORE, UNTHANK_ROOMS, HUTS, FIELDS, TRIP].find((set) => set.has(a) && set.has(b)) ?? (ALL.has(a) && ALL.has(b) ? ALL : HILL);
   const from = new Map<string, Exit | null>([[a, null]]);
   const queue = [a];
   for (const r of queue) {
@@ -628,7 +634,7 @@ export function tick(z: ZoneDO, now: number): void {
   drover.tick(z, now); // his tune, at dusk
   talk(z, now);
   bark(z, now);
-  acts.tick(z, now, THEIRS, (room) => atIt(z, room, now), (room) => overheard(z, room, now));
+  acts.tick(z, now, theirs(z), (room) => atIt(z, room, now), (room) => overheard(z, room, now));
   redraw(z, now, stir(z, now));
 }
 /** What each of them is drawn at in a room, before anything of the moment. */
@@ -640,9 +646,9 @@ const lastFrames = new WeakMap<ZoneDO, Map<string, Map<string, string>>>();
 /** One who takes up something else without going anywhere is drawn at it then and there (2026-12-28). Comings and goings send their own picture. */
 function redraw(z: ZoneDO, now: number, moved: ReadonlySet<string>): void {
   const pets = new PetChoices(z, now);
-  const was = lastFrames.get(z), is = new Map<string, Map<string, string>>();
+  const was = lastFrames.get(z), is = new Map<string, Map<string, string>>(), ours = theirs(z);
   for (const s of z.sessions.values()) {
-    if (is.has(s.roomId) || !THEIRS.has(s.roomId) || z.outOfWorld(s)) continue;
+    if (is.has(s.roomId) || !ours.has(s.roomId) || z.outOfWorld(s)) continue;
     const frames = new Map(framesIn(z, s.roomId, now, pets)), before = was?.get(s.roomId);
     is.set(s.roomId, frames);
     if (moved.has(s.roomId) || (before && [...frames].some(([id, f]) => (before.get(id) ?? f) !== f))) z.refreshRoomCtx(s.roomId);
@@ -767,6 +773,8 @@ function talk(z: ZoneDO, now: number): void {
 function says(z: ZoneDO, s: Session, p: Person, now: number): string {
   const lost = lateHome.says(z, p.id, s.roomId);
   if (lost) return lost;
+  const won = finale.says(z, s, p.id);
+  if (won) { gab.met(z, s.pubkey, now); return won; }
   const t = town(z), v = speaking(t, s.pubkey, p.id, now), odd = v.odd, here = stood(z, s.roomId, now), lately = newsHere(z, p.id, here, now), all = sayings(z, p, here);
   v.odd = !odd;
   const known = gab.familiar(z, s.pubkey), friend = town_.gaveLately(z, s.pubkey), day = Math.floor(now / DAY_CYCLE_MS); // as they stood before today
@@ -847,9 +855,10 @@ export function tells(z: ZoneDO, s: Session, id: string, line: string, now = Dat
 }
 
 /** Where something is said, for what may be said there (town-talk.PLACED). */
-export const stood = (z: ZoneDO, room: string, now: number): gab.Stood => ({ room, under: INDOORS.has(room), market: trading(z, now), sky: skyOver(z, room) });
+export const stood = (z: ZoneDO, room: string, now: number): gab.Stood => ({ room, under: INDOORS.has(room) || PART_OF.has(room), market: trading(z, now), sky: skyOver(z, room) });
 /** The weather out of doors where this is, as the ground has it now: from inside, whatever is outside the door. */
 function skyOver(z: ZoneDO, room: string): gab.Sky {
+  if (PART_OF.has(room)) return ""; // the streets of Godleave are roofed
   const out = INDOORS.has(room) ? z.world!.exits.get(room)?.find((e) => !INDOORS.has(e.to_room))?.to_room : room;
   return out ? events.weatherNow(z, out) : "";
 }
@@ -995,8 +1004,8 @@ const CAT_UP: ReadonlySet<CatFrame> = new Set<CatFrame>(["lie-in-the-sun", "keep
 const catUp = (z: ZoneDO, c: Cat, f: CatFrame, room: string, now: number): boolean => CAT_UP.has(f) && stirs.off(z, c.id, room, now);
 /** Whoever somebody can see breaks off now and then from what they are at (stirs.ts). The rooms where one just has, to be drawn again. */
 function stir(z: ZoneDO, now: number, pets = new PetChoices(z, now)): Set<string> {
-  const t = town(z), rooms = new Set<string>(), out = new Set<string>();
-  for (const s of z.sessions.values()) if (THEIRS.has(s.roomId) && !z.outOfWorld(s)) rooms.add(s.roomId);
+  const t = town(z), rooms = new Set<string>(), out = new Set<string>(), ours = theirs(z);
+  for (const s of z.sessions.values()) if (ours.has(s.roomId) && !z.outOfWorld(s)) rooms.add(s.roomId);
   for (const room of rooms) {
     const beat = (id: string, how: stirs.How, still: boolean): boolean => stirs.beat(z, id, room, how, still || now < (t.acts.get(id)?.until ?? 0), now);
     let moved = false;
@@ -1076,10 +1085,13 @@ function dogAt(z: ZoneDO, d: Dog, room: string, now: number, pets: PetChoices): 
 }
 /** Every room any of them is ever at anything in. */
 const THEIRS: ReadonlySet<string> = new Set([...FARM_ROOMS, ...FIELDS, ...SHORE, ...ISLE, ...HUTS, ...Object.values(life.LOOKOUT).map(([r]) => r), ...UNTHANK_ROOMS, ...Object.values(acts.ACTS).flatMap((a) => Object.keys(a)), ...CATS.flatMap((c) => [c.day, c.dusk, c.night, c.wet])]);
+/** ...and, for the one day some of them are up there, Godleave's. */
+const THEIRS_UP: ReadonlySet<string> = new Set([...THEIRS, ...PART_OF.keys()]);
+const theirs = (z: ZoneDO): ReadonlySet<string> => finale.theDay(z) ? THEIRS_UP : THEIRS;
 /** Who is at something in a room, for town-acts.ts to tell of: nobody who is only going through, or busy with
  *  what the whole room is watching. */
 function atIt(z: ZoneDO, room: string, now: number): acts.Doer[] {
-  if (!THEIRS.has(room)) return [];
+  if (!theirs(z).has(room)) return [];
   const t = town(z), out: acts.Doer[] = [], pets = new PetChoices(z, now);
   const add = (who: Person | Dog | Cat, as: string, lines: string[] | undefined): void => {
     const frame = lines === acts.COMPANY ? "company" : as;

@@ -11,7 +11,7 @@ import * as wildPlaces from "./wild-places";
 import * as chronicle from "./chronicle";
 import { hpLabel } from "./util";
 import * as exhaustion from "./exhaustion";
-import { SIG, SIG_WALK_MULT } from "./legendary";
+import { SIG, SIG_WALK_MULT, notOut } from "./legendary";
 // The player's verbs, out of the spine. zone.ts keeps dispatch, transport, and
 // the tick/combat loop; everything a wanderer TYPES that isn't starting a fight
 // lands here (attack/throw stay with the spine — they're where fights begin).
@@ -1571,6 +1571,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
     bite = Math.max(1, Math.round(bite * ARMOR_K / (z.equippedArmor(session) + ARMOR_K)));
     bite = Math.max(1, Math.round(bite * STANCE[session.stance].def));
     session.hp -= bite;
+    notOut(z, session);
     z.send(session, `${cap(gt.name)} holds its post — and one head snaps out as you pass, jaws closing for ${bite}. [${hpLabel(session.hp, session.maxHp)}]`, "dmgin");
     z.roomFeed(session.roomId, `${cap(gt.name)} snaps at ${session.name} as they pass.`, session.pubkey, false);
     if (session.hp <= 0) {
@@ -1601,6 +1602,7 @@ export async function cmdGo(z: ZoneDO, session: Session, dir: string, led = fals
       pdmg = Math.max(1, Math.round(pdmg * ARMOR_K / (z.equippedArmor(session) + ARMOR_K))); // % mitigation, never immunity
       pdmg = Math.max(1, Math.round(pdmg * STANCE[session.stance].def));
       session.hp -= pdmg;
+      notOut(z, session);
       z.send(session, `${dragLine} — ${stmpl.name} lands a parting blow for ${pdmg}. [${hpLabel(session.hp, session.maxHp)}]`);
       if (session.hp <= 0) {
         movePhase(timing, "moveDeath");

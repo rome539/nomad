@@ -118,6 +118,7 @@ import * as chronicle from "./chronicle";
 import * as aliases from "./aliases";
 import * as follow from "./follow";
 import * as campfire from "./campfire";
+import * as finale from "./goodleave-won";
 import * as body from "./body";
 import * as ratking from "./ratking";
 import * as whiteroe from "./whiteroe";
@@ -6187,6 +6188,7 @@ export class ZoneDO implements DurableObject {
           victim.hp -= drowned;
           this.fxPose(creature.roomId, creature.templateId, "lift-you-clear"); // only the drowned god is drawn doing it
         }
+        if (victim.hp <= 0 && legendary.notOut(this, victim, now)) vitals = false; // SIGNATURE: the freedom of Godleave, from the blow and the water both
         victim.pose = undefined; victim.poseAt = undefined; victim.poseRef = undefined; // teeth end a posture, as they end a rest
         if (victim.resting) {
           victim.resting = false;
@@ -8260,7 +8262,7 @@ export class ZoneDO implements DurableObject {
       } else if (band === "north") {
         this.roomFeedBands(new Set(["north"]), `Down at the river somebody shouts, and then nobody does: ${tmpl.name} has fallen.`, undefined, false, "fall");
       } else if (band === "goodleave") {
-        this.roomFeedBands(new Set(["goodleave"]), `Something heavy goes down on the lead of the High Floor, and after it there is no sound up there at all: ${tmpl.name} has fallen.`, undefined, false, "fall");
+        this.roomFeedBands(new Set(["goodleave"]), finale.fallLine(creature.roomId, tmpl.name) ?? `Something heavy goes down on the lead of the High Floor, and after it there is no sound up there at all: ${tmpl.name} has fallen.`, undefined, false, "fall");
       } else if (SURFACE_BANDS.has(band)) {
         this.roomFeedBands(SURFACE_BANDS, `Somewhere out under the trees, a cry goes up and is not answered: ${tmpl.name} has fallen.`, undefined, false, "fall");
       } else {
@@ -8457,6 +8459,7 @@ export class ZoneDO implements DurableObject {
     dmg = Math.max(1, Math.round(dmg * ARMOR_K / (this.equippedArmor(victim) + ARMOR_K))); // % mitigation, never immunity
     dmg = Math.max(1, Math.round(dmg * STANCE[victim.stance].def));
     victim.hp -= dmg;
+    legendary.notOut(this, victim); // SIGNATURE: the freedom of Godleave
     // AN OPENING BLOW IS SEEN SWINGING (rome, 2026-10-17). The picture plays a
     // creature's attack frames off the round's beat (noteFx), and this blow is
     // in no round - the listener's reflex, the lurker out of the dark, the

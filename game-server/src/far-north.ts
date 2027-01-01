@@ -9,6 +9,7 @@
 //                     stones till somebody has stood there long enough. Then it comes down, at
 //                     one, or with a leg round at everybody, if there is more than one
 import { healCreature } from "./creature-health";
+import { notOut } from "./legendary";
 import type { ZoneDO } from "./zone";
 import type { Creature, Session } from "./zone-types";
 import { randInt } from "./rng";
@@ -215,6 +216,7 @@ async function sweep(z: ZoneDO, c: Creature, about: Session[]): Promise<void> {
   for (const s of about) {
     const dmg = Math.max(1, Math.round(s.maxHp * SWEEP_SHARE) - Math.floor(z.equippedArmor(s) / 3));
     s.hp -= dmg;
+    notOut(z, s);
     s.resting = false;
     if (s.hp <= 0) { await z.onPlayerDeath(s, t); continue; }
     z.send(s, `It takes you across the thighs, for ${dmg}. [${hpLabel(s.hp, s.maxHp)}]`, "dmgin");

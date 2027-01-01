@@ -54,6 +54,7 @@ export const SIG = {
   oneAtATime: "sig-one-at-a-time",  // the-aldermans-hat: no pack flank, no swarm press
   runDown: "sig-run-down",          // the-mort: what runs from you is blown after one room
   longShift: "sig-long-shift",      // the-long-shift: a round of fighting tires you half as much
+  notOut: "sig-not-out",            // the-freedom-of-godleave: once in an hour, a killing blow does not kill
 } as const;
 
 // The numbers the signatures move to. Each names the ordinary constant it beats.
@@ -68,6 +69,8 @@ export const SIG_WALK_MULT = 0.5;          // the-carriers-mile: walking's tired
 export const SIG_CHASE_LAG_MULT = 2;       // the-head-start: a chaser's lag behind you
 export const SIG_FOOD_AGE_MULT = 0.5;      // the-cold-lining: as the den larder
 export const SIG_FOOD_SAVE_MS = 60_000;    // the-cold-lining: how often the slowed clock is written
+
+export const SIG_NOT_OUT_MS = 3_600_000;    // the-freedom-of-godleave: between one and the next
 
 // What `look` and the gate's gear sheet say. The sentence is the item talking;
 // the bracket is the mechanic, as the rolled traits do it (ROLLED_TELL).
@@ -107,6 +110,7 @@ export const SIG_TELL: Record<string, string> = {
   [SIG.oneAtATime]: "Under that brim there is only ever one of them, and it waits its turn to speak (packs and swarms bite no harder together).",
   [SIG.runDown]: "It was made for the end of the chase, and the end comes sooner for it (what runs from you is out of breath in one room).",
   [SIG.longShift]: "It goes round as if somebody had the other end of the haft (fighting tires you half as much).",
+  [SIG.notOut]: "The light in it has never gone out, and while you have it up you do not either (once in an hour, a creature's killing blow leaves you standing).",
 };
 // The gear sheet's short "does" column (gate.ts, beside TRAIT_DOES): the bracket alone.
 export const SIG_DOES: Record<string, string> = Object.fromEntries(
@@ -151,6 +155,23 @@ export function fightMuffled(z: ZoneDO, roomId: string): boolean {
     if (s.roomId === roomId && z.inCombat(s) && z.wearsTrait(s, SIG.muffled)) return true;
   }
   return false;
+}
+
+// THE FREEDOM OF GODLEAVE (2027-01-01): a creature's blow that would have been the end, once in an
+// hour, is not. The shield has to be up: lowered for a torch or a two-handed swing it is only carried.
+const notOutAt = new WeakMap<ZoneDO, Map<string, number>>();
+/** Ask when a creature's blow has left somebody with nothing. True: they are still on their feet. */
+export function notOut(z: ZoneDO, s: Session, now = Date.now()): boolean {
+  if (s.hp > 0 || !z.shieldRaised(s)?.tmpl.traitMap?.has(SIG.notOut)) return false;
+  let used = notOutAt.get(z);
+  if (!used) notOutAt.set(z, used = new Map());
+  for (const [k, at] of used) if (now - at >= SIG_NOT_OUT_MS || now < at) used.delete(k);
+  if (used.has(s.pubkey)) return false;
+  used.set(s.pubkey, now);
+  s.hp = 1;
+  z.send(s, "That was the end of you. The copper takes it, and rings, and there is a light in it that was not there before, and you are still on your feet.", "gain big");
+  z.roomFeed(s.roomId, `${s.name} ought to be dead. The copper shield rings, and ${s.name} is still standing.`, s.pubkey, false);
+  return true;
 }
 
 // THE COLD LINING. The pack's food runs on a clock read from acquired_at (zone-
