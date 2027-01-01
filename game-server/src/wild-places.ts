@@ -185,7 +185,7 @@ export const lookLines = (z: ZoneDO, room: string): string[] => [...lamps.lookLi
   ...farms.lookLines(z, room), ...boat.lookLines(z, room), ...lakeIce.lookLines(z, room), ...lake.lookLines(z, room), ...quarry.lookLines(z, room), ...stonework.lookLines(z, room), ...farmWork.lookLines(z, room), ...hurdles.lookLines(z, room), ...town.lookLines(z, room), ...farNorth.lookLines(z, room)];
 export const look = (z: ZoneDO, s: Session, arg: string): string | null => lamps.look(z, s.roomId, arg) ?? stag.look(z, s, arg) ?? forest.look(z, s, arg) ?? boat.look(z, s, arg) ?? stonework.look(z, s, arg) ?? steading.look(z, s.roomId, arg) ?? farmWork.look(z, s.roomId, arg) ?? town.look(z, s.roomId, arg);
 /** The room's own words, while something they speak of is not as they say. */
-export const roomText = (z: ZoneDO, room: string, text: string): string => lamps.roomText(z, room, town.roomText(z, room, quarry.roomText(z, room, lakeIce.roomText(z, room, lake.roomText(z, room, farms.roomText(z, room, downs.roomText(z, room, stonework.roomText(z, room, text))))))));
+export const roomText = (z: ZoneDO, room: string, text: string, now = Date.now()): string => lamps.roomText(z, room, town.roomText(z, room, quarry.roomText(z, room, lakeIce.roomText(z, room, lake.roomText(z, room, farms.roomText(z, room, downs.roomText(z, room, stonework.roomText(z, room, text))))))), now);
 export const alight = farms.alight;
 
 // ---- the water ---------------------------------------------------------------------------------

@@ -9068,7 +9068,9 @@ export class ZoneDO implements DurableObject {
         // skyFor "night"), the aurora and the comet are said, and the dark is the ground's.
         const overhead = this.skyFor(room.id) === "night" ? events.nightExtras(Date.now(), false) : "";
         // ...the wind only when it is up (rome, 2026-11-15): "and the wind" was said on a still night.
-        const blind = overhead ? "No moon tonight — you can see nothing of the ground, only your own breath." : "No moon tonight — you can see nothing under open sky, only your own breath.";
+        // ...AND SO DO THE LIGHTS OF GODLEAVE, once it is won (rome, 2027-01-01): the picture had them and the dark said nothing.
+        const town = lamps.seenFrom(this, room.id, false);
+        const blind = overhead || town ? "No moon tonight — you can see nothing of the ground, only your own breath." : "No moon tonight — you can see nothing under open sky, only your own breath.";
         // ...and the weather the dark does not take away (rome, 2026-11-15): the wind
         // heard, the snow and the fog and the cold felt, as the rain always was.
         const windy = events.windClause(this, room.id);
@@ -9081,11 +9083,11 @@ export class ZoneDO implements DurableObject {
         if (eclipsed) {
           const hid = events.weatherSky(this, room.id); // clear, the black sun and the stars are up there to see; under weather nothing is
           const sun = hid ? ECLIPSE_DARK : events.eclipseLine(this, room.id); // not skyClause: a tide mark or a ford is not read in the dark
-          return `It is pitch black, and you can see nothing ${hid ? "under open sky" : "of the ground"}, only your own breath.${touch} A light would show it. (light a torch, or feel your way back the way you came)`
-            + `\n${LORE_LINE}${sun}` + (weather ? `\n${LORE_LINE}${weather}` : "") + this.shapesInTheDark(session);
+          return `It is pitch black, and you can see nothing ${hid && !town ? "under open sky" : "of the ground"}, only your own breath.${touch} A light would show it. (light a torch, or feel your way back the way you came)`
+            + `\n${LORE_LINE}${sun}` + (weather ? `\n${LORE_LINE}${weather}` : "") + (town ? `\n${LORE_LINE}${town}` : "") + this.shapesInTheDark(session);
         }
         return `Night, pitch black outside.\n${blind}${touch} A light would show it. (light a torch, or feel your way back the way you came)`
-          + (weather ? `\n${LORE_LINE}${weather}` : "") + (overhead ? `\n${LORE_LINE}${overhead}` : "") + this.shapesInTheDark(session);
+          + (weather ? `\n${LORE_LINE}${weather}` : "") + (overhead ? `\n${LORE_LINE}${overhead}` : "") + (town ? `\n${LORE_LINE}${town}` : "") + this.shapesInTheDark(session);
       }
       // On a blood moon the hollow things are lit from inside — the one light
       // the dark cannot take, and the one thing you can still see in it.
@@ -9102,7 +9104,8 @@ export class ZoneDO implements DurableObject {
     // what lies on it - was being read out indoors. Inside, the house speaks
     // instead, and the ground's lines wait for 'out'.
     const indoors = den.interiorDescription(this, session);
-    const lines = full ? [title, indoors || wildPlaces.roomText(this, room.id, goodleave.roomText(this, room))] : [title];
+    const seenAt = asDay ? Date.now() - DAY_CYCLE_MS / 2 : Date.now(); // by night vision, the same hour of the day just gone
+    const lines = full ? [title, indoors || wildPlaces.roomText(this, room.id, goodleave.roomText(this, room), seenAt)] : [title];
     // WHO LIVES HERE (mig 162). A holding says how it stands as part of the room
     // rather than as something you have to ask for — an empty roof advertises
     // itself, an occupied one names its holder, and a barred door is visible
@@ -9205,6 +9208,8 @@ export class ZoneDO implements DurableObject {
     // clear night, the full moon, the red moon). The red moon has no night line
     // above, so its stars are said here.
     if (starry || starSky === "blood") { const ex = events.nightExtras(Date.now(), !starry); if (ex) lines.push(LORE_LINE + ex); }
+    const townLights = indoors ? "" : lamps.seenFrom(this, room.id, full, seenAt); // Godleave, won, from outside
+    if (townLights) lines.push(LORE_LINE + townLights);
     const hallFog = events.hallFogLine(this, room.id); // the fog come into the halls (events.hallFogged)
     if (hallFog) lines.push(LORE_LINE + hallFog);
     const roofDark = asDay ? "" : events.roofDark(this, session, !!indoors);

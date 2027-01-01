@@ -28,7 +28,7 @@ import { chance, pick } from "./rng";
 import { carriesLight } from "./light";
 import { COMBAT_ROUND_MS, FAT_ITEM, LINEN_ID, TALLOW_ID } from "./zone-data";
 import { ALDERMAN, CHAIR, DEAD, LODGERS, TIERS, TOWNSMEN } from "./goodleave-life";
-import { LIT_AMBIENT, LAST_AMBIENT, LIT_TEXT, PART, PARTS, PART_OF, THROUGH_AMBIENT, WON_TEXT, type Part } from "./goodleave-parts";
+import { LIT_AMBIENT, LAST_AMBIENT, LIT_TEXT, PART, PARTS, PART_OF, THROUGH_AMBIENT, WON_FROM, WON_TEXT, type Part } from "./goodleave-parts";
 import { GOODLEAVE_DECK } from "./north-ground";
 import { UNTHANK_ROOMS } from "./north-life";
 import { mintCreature } from "./ai";
@@ -99,6 +99,13 @@ export const won = (z: ZoneDO): boolean => count(z) === PARTS.length && !state(z
 export const shines = (z: ZoneDO): boolean => won(z) && !state(z).dim;
 /** ...by its windows, in the dark and in the snow. By plain day they are shut, in the pictures and in the words. */
 const windowsLit = (z: ZoneDO, room: string, now: number): boolean => shines(z) && (isNight(now) || isDusk(now) || eclipsePhase(now) === "active" || weatherSky(z, room) === "snow");
+/** What is seen of it from a room outside, light or no light: they are seen out of the dark. Not through fog, which has the
+ *  whole hill. `told`: the room's own words have just said it. Empty: nothing. */
+export function seenFrom(z: ZoneDO, room: string, told: boolean, now = Date.now()): string {
+  if (!shines(z) || (told && WON_TEXT[room])) return "";
+  const line = WON_FROM[terrainOf(room, "", "north")];
+  return line && weatherSky(z, room) !== "fog" && windowsLit(z, room, now) ? line : "";
+}
 /** Held long enough that people have come up from Unthank to it. */
 // The town collects before the lamp sweep on the same beat.
 export function settled(z: ZoneDO): number {
@@ -172,6 +179,8 @@ async function lights(z: ZoneDO, s: Session, p: Part, now: number): Promise<void
   const h = state(z);
   if (z.inCombat(s)) return z.send(s, "Not while something is trying to kill you.");
   if (h.lit[p.id]) return z.send(s, "It is lit.");
+  // Another lamp may expire during the fight. Never replace the active wave.
+  if (h.last) return z.send(s, "They are still fighting over the last lamp. Wait until the fighting is over.");
   if (about(z, p).length) return z.send(s, "You have the flint in your hand when a board speaks, not very far off, under a foot. You put the flint away. There is somebody about yet in this part of the town.");
   const flameIn = carriesLight(s); // a flame in the hand is all it wants, and nothing is used up (2026-12-30)
   if (!flameIn && (fuel(s).length < PAIRS || loose(s, LINEN_ID).length < PAIRS)) return z.send(s, "The old fat in it is as hard as a stone, and will not take from a spark. A lit torch would do it, or two cakes of tallow or two lumps of fat, and two handfuls of linen.");
@@ -214,8 +223,8 @@ export function takes(z: ZoneDO, p: Part, now: number): void {
 export function wins(z: ZoneDO, p: Part, now: number): void {
   const h = state(z), at = here(z, p);
   takes(z, p, now);
-  for (const s of at) country.hand(z, NOW(p.id), s);
   h.lit[p.id]!.by = (z.country.places[NOW(p.id)]?.hands ?? []).map(([k]) => k);
+  for (const s of at) country.hand(z, NOW(p.id), s);
   const by = country.credit(z, NOW(p.id), EVER(p.id));
   keep(z, now);
   chronicle.placeUp(z, p.lamp, `${p.name} of Godleave, with a lamp lit in it`, by);
@@ -226,8 +235,9 @@ export function wins(z: ZoneDO, p: Part, now: number): void {
 }
 /** Those still on their way to it have no more business there. */
 export function leaveOff(z: ZoneDO, p: Part): void {
-  const go = comers(z, p.id).filter((c) => !c.target);
-  for (const c of comers(z, p.id)) if (c.target) c.town!.lamp = "done"; // he finishes what he has begun
+  const up = comers(z, p.id);
+  const go = up.filter((c) => !c.target);
+  for (const c of up) if (c.target) c.town!.lamp = "done"; // he finishes what he has begun
   for (const c of go) away(z, c, `${cap(goodleave.nameOf(z, c))} looks about, and goes off the way they all go, without hurrying.`);
 }
 function away(z: ZoneDO, c: Creature, line: string): void {

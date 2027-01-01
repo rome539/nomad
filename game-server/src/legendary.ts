@@ -14,6 +14,7 @@
 // ledger, 098), so wearsTrait/itemRolled read them with no special path. This
 // file holds only what the tags mean in words and the few helpers more than
 // one site needs; each mechanic is a line at its own site, marked SIGNATURE.
+import { counts } from "./country";
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
 import type { CarriedItem } from "./world";
@@ -159,15 +160,15 @@ export function fightMuffled(z: ZoneDO, roomId: string): boolean {
 
 // THE FREEDOM OF GODLEAVE (2027-01-01): a creature's blow that would have been the end, once in an
 // hour, is not. The shield has to be up: lowered for a torch or a two-handed swing it is only carried.
-const notOutAt = new WeakMap<ZoneDO, Map<string, number>>();
+// Real timestamps in the existing world save. The country clock pauses while empty.
 /** Ask when a creature's blow has left somebody with nothing. True: they are still on their feet. */
 export function notOut(z: ZoneDO, s: Session, now = Date.now()): boolean {
   if (s.hp > 0 || !z.shieldRaised(s)?.tmpl.traitMap?.has(SIG.notOut)) return false;
-  let used = notOutAt.get(z);
-  if (!used) notOutAt.set(z, used = new Map());
-  for (const [k, at] of used) if (now - at >= SIG_NOT_OUT_MS || now < at) used.delete(k);
-  if (used.has(s.pubkey)) return false;
-  used.set(s.pubkey, now);
+  const used = counts(z, "freedom-shield");
+  if ((used[s.pubkey] ?? 0) > now) return false;
+  for (const key in used) if (used[key] <= now) delete used[key];
+  used[s.pubkey] = now + SIG_NOT_OUT_MS;
+  z.markSimDirty();
   s.hp = 1;
   z.send(s, "That was the end of you. The copper takes it, and rings, and there is a light in it that was not there before, and you are still on your feet.", "gain big");
   z.roomFeed(s.roomId, `${s.name} ought to be dead. The copper shield rings, and ${s.name} is still standing.`, s.pubkey, false);

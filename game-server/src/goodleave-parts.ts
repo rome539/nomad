@@ -82,6 +82,12 @@ export const WON_TEXT: Record<string, [string, string]> = {
   "the-south-slope": ["Not one window is open.", "The windows are open, and there is a light in every one of them."],
   "the-shut-windows": ["with a row of small windows in it, all shut, a long way out of reach.", "with a row of small windows in it, a long way out of reach. Every one of them is open, with a light in it."],
 };
+/** ...and from everywhere out of doors that has the town in its picture, by the picture. */
+export const WON_FROM: Record<string, string> = {
+  "goodleave-far-road": "Up on the hill there are lights in Godleave, a whole row of windows, yellow and steady.",
+  "goodleave-far-downs": "Across the downs Godleave stands up on its hill, with lights in its windows.",
+  "goodleave-wall": "High over you the windows of Godleave are open, and there is a light in every one of them.",
+};
 export const LIT_AMBIENT = [
   "A moth goes by, toward the lamp. There has not been one in here for a very long time.",
   "Somewhere past the edge of the light a door is tried, gently, and let go of.",

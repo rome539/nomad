@@ -17589,7 +17589,7 @@ try {
     z.creaturesInRoom = () => [];
     assert.equal(z.shapesInTheDark({ roomId: 'r' }), '', 'an empty room says nothing more');
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
-    assert.match(zone, /\(overhead \? `\\n\$\{LORE_LINE\}\$\{overhead\}` : ""\) \+ this\.shapesInTheDark\(session\);\n\s+\}/, 'under the open-sky dark');
+    assert.match(zone, /\(overhead \? `\\n\$\{LORE_LINE\}\$\{overhead\}` : ""\) \+ \(town \? `\\n\$\{LORE_LINE\}\$\{town\}` : ""\) \+ this\.shapesInTheDark\(session\);\n\s+\}/, 'under the open-sky dark');
     assert.match(zone, /the drip of water\.\$\{redEyesInDark\} A light would show it\. \(light a torch, or feel your way back the way you came\)` \+ \(caveCold \? `\\n\$\{LORE_LINE\}\$\{caveCold\.trim\(\)\}` : ""\) \+ this\.shapesInTheDark\(session\);/, 'and the deep\'s');
     assert.match(zone, /"No moon tonight — you can see nothing under open sky, only your own breath\.";/, 'no wind on a still night');
     const ev = readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8');
@@ -17599,7 +17599,7 @@ try {
   check('the wind is said in the dark, and by night the weather rides the night line (2026-11-15)', () => {
     const zone = readFileSync(new URL('../src/zone.ts', import.meta.url), 'utf8');
     assert.match(zone, /const weather = `\$\{wet\}\$\{felt\}\$\{windy\}`\.trim\(\);/, 'blind, you still hear the wind');
-    assert.match(zone, /\+ \(weather \? `\\n\$\{LORE_LINE\}\$\{weather\}` : ""\) \+ \(overhead \? `\\n\$\{LORE_LINE\}\$\{overhead\}` : ""\) \+ this\.shapesInTheDark\(session\);/, 'the dark\'s weather and sky in the lore look, as under a torch');
+    assert.match(zone, /\+ \(weather \? `\\n\$\{LORE_LINE\}\$\{weather\}` : ""\) \+ \(overhead \? `\\n\$\{LORE_LINE\}\$\{overhead\}` : ""\) \+ \(town \? `\\n\$\{LORE_LINE\}\$\{town\}` : ""\) \+ this\.shapesInTheDark\(session\);/, 'the dark\'s weather and sky in the lore look, as under a torch');
     assert.match(zone, /return `Night, pitch black outside\.\\n\$\{blind\}\$\{touch\} A light would show it\./, 'the room\'s own dark line stays plain');
     assert.match(zone, /if \(skyAt >= 0 && lines\.length > nightAt && skyAt === nightAt - 1\) \{\n\s+const night = lines\.splice\(nightAt, 1\)\[0\]!;\n\s+lines\[skyAt\] = night \+ " " \+ lines\[skyAt\]!\.slice\(LORE_LINE\.length\);/, 'one line: the night, then the weather');
     const ev = readFileSync(new URL('../src/events.ts', import.meta.url), 'utf8');
@@ -20358,6 +20358,14 @@ try {
       assert.equal(row('r2').here, 1); assert.equal(row('r50').here, undefined);
       assert.deepEqual(row('r0').exits, [{ dir: 'south', to: 'r2' }]);
     }
+    z.dens.set('other', { roomId: 'r1', keys: new Set([me.pubkey]), tendedAt: Date.now() });
+    z.dens.set('host', { roomId: 'r2', keys: new Set([me.pubkey]), tendedAt: Date.now() });
+    await cmdMap(z, me, '');
+    assert.equal(row('r1').home, 2);
+    assert.equal(row('r2').home, 1);
+    z.dens.get('host').keys.clear();
+    await cmdMap(z, me, '');
+    assert.equal(row('r2').home, undefined);
     z.wallOf(me.pubkey).add('r1').add('r0').add('the-hard-lane');
     T_gate.wallStudy(z, me, 'find Room 2');
     assert.deepEqual(frames.at(-1).reveal, ['Room 1', 'Room 0', 'The Hard Lane']);
@@ -23642,6 +23650,40 @@ try {
     const beatAll = async (most = 400) => { let n = 0; while (lampsT.state(z).last && n++ < most) { for (const c of w.men()) { s.target = c.id; } await w.run(1_000, 1_000); for (const c of w.men()) if (c.roomId === s.roomId || c.target) put(c); s.hp = 60; } return n; };
     return { ...w, cls, given, put, beatAll };
   };
+  await checkAsync('a second expired lamp cannot replace the fight or spend supplies', async () => {
+    const w = lastLamp(), { z, s } = w, h = lampsT.state(z);
+    await w.does('light the lamp');
+    h.lit.market.until = z.country.ran;
+    lampsT.beat(z, w.at());
+    assert.ok(!h.lit.market);
+    s.roomId = partsT.PART.get('market').lamp;
+    const wave = w.men().map(c => c.id), before = JSON.stringify(h);
+    await w.does('light the lamp');
+    await w.does('fill the lamp');
+    assert.equal(JSON.stringify(h), before);
+    assert.deepEqual(w.men().map(c => c.id), wave);
+    assert.equal(h.last.p, 'east');
+    s.roomId = 'the-lamp-brackets';
+    await w.beatAll();
+    assert.ok(!h.last && !lampsT.won(z));
+    s.roomId = partsT.PART.get('market').lamp;
+    await w.does('light the lamp');
+    assert.equal(h.last.p, 'market');
+  });
+  await checkAsync('Freedom counts the lamp room and active defenders, not idle bystanders elsewhere in the district', async () => {
+    const w = lastLamp(false, 3), { z } = w;
+    const east = partsT.PART.get('east'), nearby = east.rooms.find(r => r !== east.lamp);
+    z.sessions.get('m0').roomId = nearby;
+    z.sessions.get('m1').roomId = nearby;
+    await w.does('light the lamp');
+    z.sessions.get('m1').target = w.men()[0].id;
+    lampsT.beat(z, w.at());
+    z.sessions.delete('m1');
+    await w.beatAll();
+    const winners = lampsT.state(z).won.keys;
+    assert.ok(!winners.includes('m0'));
+    for (const k of ['p','m1','m2']) assert.ok(winners.includes(k), k);
+  });
   await checkAsync('the tenth lamp of Godleave is fought over: everybody left gets up for it at once, the Alderman first, and the town is not won till they are down (2027-01-01)', async () => {
     const w = lastLamp(), { z, s } = w;
     const real = w.put && [...z.creatures.values()].length; assert.equal(real, 0);
@@ -23696,8 +23738,13 @@ try {
   });
   check("the Freedom of Godleave: a creature's killing blow does not kill, once in an hour, and only while it is up; nothing else gives one (2027-01-01)", () => {
     const S = { pubkey: 'p', name: 'A', hp: -4, roomId: 'r' }; let up = { tmpl: { traitMap: new Map([['sig-not-out', 1]]) } };
-    const z = { shieldRaised: () => up, send: () => {}, roomFeed: () => {} }, t = 1e12;
+    const z = { country: T_country.fresh(), markSimDirty() {}, shieldRaised: () => up, send: () => {}, roomFeed: () => {} }, t = 1e12;
     assert.ok(legendary.notOut(z, S, t)); assert.equal(S.hp, 1); S.hp = 0; assert.ok(!legendary.notOut(z, S, t + 3_599_000)); assert.equal(S.hp, 0); assert.ok(legendary.notOut(z, S, t + 3_600_000));
+    const awake = { ...z, country: T_country.read(JSON.parse(JSON.stringify(T_country.written(z.country)))) };
+    S.hp = 0;
+    assert.equal(legendary.notOut(awake, S, t + 3_601_000), false);
+    assert.ok(legendary.notOut(awake, { ...S, pubkey: 'other' }, t + 3_601_000));
+    assert.ok(legendary.notOut(awake, S, t + 7_200_000));
     S.hp = 0; up = null; assert.ok(!legendary.notOut(z, S, t + 9e9)); S.hp = 5; assert.ok(!legendary.notOut(z, S, t + 9e9));
     assert.equal(T_materialOf(wonT.FREEDOM), 'bronze');
     for (const f of readdirSync(new URL('../migrations/', import.meta.url))) if (!f.startsWith('481_')) assert.ok(!readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8').includes(wonT.FREEDOM), f);
@@ -23735,6 +23782,16 @@ try {
       assert.match(lampsT.look(z, 'the-shut-windows', 'the windows'), /folded back/);
       Date.now = () => day; z.snowLow = null; for (const [r, t] of Object.entries(shutText)) assert.equal(lampsT.roomText(z, r, t), t, r + ' by day, as its picture has it');
     } finally { Date.now = real; }
+    // ...and every room with it in its picture says so, light or no light, whenever the picture has the windows lit (2027-01-01)
+    { const all = Object.values(northMod.NORTH_GROUND).flat().filter((r) => /^goodleave-(wall|far-road|far-downs)$/.test(terrainOf(r, '', 'north'))), zone = at('src/zone.ts');
+      assert.equal(new Set(all).size, 59); const wx = z.events.get('fog');
+      for (const r of all) { assert.match(lampsT.seenFrom(z, r, false, dark), /Godleave.*(lights? in)|lights in Godleave/, r); assert.equal(lampsT.seenFrom(z, r, false, day), '', r + ' by day'); assert.equal(!!lampsT.seenFrom(z, r, true, dark), !(r in shutText), r); }
+      assert.equal(lampsT.seenFrom(z, 'unthank-green', false, dark), '');
+      const out = NORTH_T_OUT.has('the-flint-heap'), was = z.world.rooms.get('the-flint-heap'); NORTH_T_OUT.add('the-flint-heap'); z.world.rooms.set('the-flint-heap', { region: 'north' });
+      z.events.set('fog', { phase: 'active', until: 9e15, bands: ['north'] }); assert.equal(lampsT.seenFrom(z, 'the-flint-heap', false, dark), '', 'the fog has it'); wx ? z.events.set('fog', wx) : z.events.delete('fog'); if (!out) NORTH_T_OUT.delete('the-flint-heap');
+      assert.ok(lampsT.seenFrom(z, 'the-flint-heap', false, dark), 'and gives it back'); was ? z.world.rooms.set('the-flint-heap', was) : z.world.rooms.delete('the-flint-heap');
+      w.hold(...ids.slice(1)); assert.equal(lampsT.seenFrom(z, 'the-flint-heap', false, dark), '', 'nine'); w.hold(...ids);
+      assert.equal(zone.match(/lamps\.seenFrom\(/g).length, 2, 'in the dark and by a light'); }
     for (const g of ['wall', 'far-road', 'far-downs']) assert.ok(readFileSync(new URL('../public/room-bg/goodleave-' + g + '-won-day.webp', import.meta.url)).equals(readFileSync(new URL('../public/room-bg/goodleave-' + g + '-day.webp', import.meta.url))), g + ' has the ordinary day');
     const pub = at('src/public.ts'), sent = at('scripts/deploy-artwork.json'), fog = JSON.parse(at('public/room-fog/fog.json'));
     for (const g of ['goodleave-wall', 'goodleave-far-road', 'goodleave-far-downs']) {

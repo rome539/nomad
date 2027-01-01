@@ -89,14 +89,27 @@ function getsUp(z: ZoneDO, p: Part, id: string, room: string, n: number, now: nu
 function fight(z: ZoneDO, now: number): void {
   const h = lamps.state(z), l = h.last!, p = PART.get(l.p);
   if (!p || !h.lit[l.p]) { h.last = undefined; h.dim = undefined; return lamps.keep(z, now); }
-  const here = lamps.here(z, p), up = lamps.comers(z, p.id), kin = handsNow(z, p.id);
-  for (const s of here) if (!kin.includes(s.pubkey) && up.some((c) => c.id === s.target)) country.hand(z, lighting(p.id), s);
-  if (!l.left && !l.him && !up.length) return wins(z, p, now);
-  const most = Math.min(AT_ONCE_MOST, AT_ONCE + AT_ONCE_EACH * Math.max(0, here.length - 1)), from = beds(z, p);
+  const here = lamps.here(z, p);
+  const most = Math.min(AT_ONCE_MOST, AT_ONCE + AT_ONCE_EACH * Math.max(0, here.length - 1));
+  const kin = z.country.places[lighting(p.id)]?.hands;
+  for (const s of here) {
+    const target = s.target && z.creatures.get(s.target);
+    if ((s.roomId === p.lamp || (target && target.hp > 0 && target.town?.lamp === p.id))
+        && !kin?.some(([key]) => key === s.pubkey)) country.hand(z, lighting(p.id), s);
+  }
+  // A full wave needs neither a sorted spawn list nor a second Alderman scan.
+  let room = most, real: Creature | undefined;
+  for (const c of z.creatures.values()) {
+    if (c.hp <= 0) continue;
+    if (c.town?.lamp === p.id && --room === 0) return;
+    if (!real && l.him && c.templateId === ALDERMAN) real = c;
+  }
+  if (!l.left && !l.him && room === most) return wins(z, p, now);
+  if (!l.left && (!l.him || real?.target)) return;
+  const from = beds(z, p);
   if (!from.length) return;
-  let n = 0, room = most - up.length;
-  if (l.him && room > 0) {
-    const real = [...z.creatures.values()].find((c) => c.templateId === ALDERMAN && c.hp > 0);
+  let n = 0;
+  if (l.him) {
     if (!real?.target) { // somebody has him busy in his own place: he comes when he can
       if (real) { z.creatures.delete(real.id); z.refreshRoomCtx(real.roomId); }
       l.him = false;
@@ -146,7 +159,7 @@ function wins(z: ZoneDO, p: Part, now: number): void {
   const h = lamps.state(z); // a lamp lit before 2027-01-01 has no `by`: whoever has a name up at it
   h.last = undefined;
   if (lamps.count(z) < PARTS.length) { h.dim = undefined; for (const q of PARTS) lamps.redraw(z, q); return lamps.wins(z, p, now); } // another has burnt out meanwhile
-  for (const s of lamps.here(z, p)) country.hand(z, lighting(p.id), s);
+  for (const s of lamps.here(z, p)) if (s.roomId === p.lamp) country.hand(z, lighting(p.id), s);
   h.lit[p.id]!.by = handsNow(z, p.id);
   const keys = [...new Set(Object.entries(h.lit).flatMap(([id, l]) => l.by ?? (z.country.places[`lamp:${id}`]?.hands ?? []).map(([k]) => k)))], by = country.credit(z, lighting(p.id), `lamp:${p.id}`);
   h.won = { at: ran(z), by, keys };

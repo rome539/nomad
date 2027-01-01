@@ -474,6 +474,7 @@ type MapRoom = {
 export function mapRegions(z: ZoneDO, session: Session, shown: ReadonlySet<string> | null, grid: WorldGrid, wall = false) {
   const world = z.world!;
   const visible = shown ?? world.rooms;
+  const homes = !wall && z.dens.size ? den.mapHomes(z, session.pubkey, visible) : undefined;
   const regions: Record<string, { key: string; label: string; rooms: MapRoom[] }> = {
     gate: { key: "gate", label: "The Gates", rooms: [] },
     out: { key: "out", label: "The Open Ground", rooms: [] },
@@ -519,7 +520,7 @@ export function mapRegions(z: ZoneDO, session: Session, shown: ReadonlySet<strin
     const hamlet = HAMLET_ROOMS.has(id);
     if (!wall) {
       // A buildable site is public. Only the holder and keyholders see a home.
-      const home = z.dens.size ? den.homeMark(z, id, session.pubkey) : 0;
+      const home = homes?.get(id);
       if (home) row.home = home;
       if (den.canBuildHere(z, id)) row.hold = 1;
       if (hamlet) row.hamlet = 1;
@@ -608,12 +609,14 @@ export function foundLine(z: ZoneDO, found: string[], place: string): string {
 export function findOnPaper(z: ZoneDO, shown: Iterable<string>, q: string): string[] {
   const want = q.trim().toLowerCase().replace(/^the\s+/, "");
   if (!want) return [];
-  const names = [...shown].map((id) => [id, (z.world!.rooms.get(id)?.name ?? "").toLowerCase().replace(/^the\s+/, "")] as const);
-  // every match, best first, as the map's search box lists them (2026-12-12)
-  const rank = (n: string): number => (n === want ? 0 : n.startsWith(want) ? 1 : n.includes(want) ? 2 : 3);
-  return names.filter(([, n]) => rank(n) < 3)
-    .sort((a, b) => rank(a[1]) - rank(b[1]) || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0))
-    .map(([id]) => id);
+  // Only allocate search records for hits. Stable sort preserves room order on ties.
+  const matches: { id: string; name: string; rank: number }[] = [];
+  for (const id of shown) {
+    const name = (z.world!.rooms.get(id)?.name ?? "").toLowerCase().replace(/^the\s+/, "");
+    if (name.includes(want)) matches.push({ id, name, rank: name === want ? 0 : name.startsWith(want) ? 1 : 2 });
+  }
+  matches.sort((a, b) => a.rank - b.rank || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return matches.map(m => m.id);
 }
 
 // ---- the journal: study + blood fill in the bestiary ----

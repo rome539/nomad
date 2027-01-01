@@ -327,6 +327,20 @@ export function homeMark(z: ZoneDO, roomId: string, pubkey: string): number {
   return densAt(z, roomId).some((d) => d.keys.has(pubkey)) ? 1 : 0;
 }
 
+// Once per carried map. Match homeMark's expiry checks without inspecting
+// other people's hidden sites or letting a bunk mask the reader's own door.
+export function mapHomes(z: ZoneDO, pubkey: string, shown: { has(id: string): boolean }): Map<string, number> {
+  const marks = new Map<string, number>();
+  const own = myDen(z, pubkey);
+  if (own && shown.has(own.roomId)) marks.set(own.roomId, 2);
+  for (const d of z.dens.values()) {
+    if (d.roomId === own?.roomId || !shown.has(d.roomId)) continue;
+    if (lapsed(d)) { void lapse(z, d).catch(() => {}); continue; }
+    if (d.keys.has(pubkey)) marks.set(d.roomId, 1);
+  }
+  return marks;
+}
+
 // A DEN SITE: anywhere a den stands, anywhere one could go up, and the old
 // holdings (which take no new dens, but still have dens and shelves on them).
 // Kept under its old name because every caller asks the same question it
