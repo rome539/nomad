@@ -23747,15 +23747,15 @@ try {
     const other = { pubkey: 'q', name: 'Q' }; assert.match(wonT.says(z, s, 'the-baker'), /A|hand/); assert.equal(wonT.says(z, s, 'the-baker'), null); assert.match(wonT.says(z, other, 'the-baker'), /\bA\b/); for (const p of unthank.allOfThem()) assert.doesNotMatch(wonT.says(z, other, p.id) ?? '', /\{|fever|ghost/);
     z.country.ran += wonT.UP_THERE_MS; assert.equal(wonT.visits(z, ids[0], day), undefined, 'and home again');
   });
-  check("the Freedom of Godleave: a creature's killing blow does not kill, once in an hour, and only while it is up; nothing else gives one (2027-01-01)", () => {
+  check("the Freedom of Godleave: a creature's killing blow does not kill, once in four hours, and only while it is up; nothing else gives one (2027-01-01)", () => {
     const S = { pubkey: 'p', name: 'A', hp: -4, roomId: 'r' }; let up = { tmpl: { traitMap: new Map([['sig-not-out', 1]]) } };
     const z = { country: T_country.fresh(), markSimDirty() {}, shieldRaised: () => up, send: () => {}, roomFeed: () => {} }, t = 1e12;
-    assert.ok(legendary.notOut(z, S, t)); assert.equal(S.hp, 1); S.hp = 0; assert.ok(!legendary.notOut(z, S, t + 3_599_000)); assert.equal(S.hp, 0); assert.ok(legendary.notOut(z, S, t + 3_600_000));
+    assert.ok(legendary.notOut(z, S, t)); assert.equal(S.hp, 1); S.hp = 0; assert.ok(!legendary.notOut(z, S, t + 4 * 3_600_000 - 1_000)); assert.equal(S.hp, 0); assert.ok(legendary.notOut(z, S, t + 4 * 3_600_000));
     const awake = { ...z, country: T_country.read(JSON.parse(JSON.stringify(T_country.written(z.country)))) };
     S.hp = 0;
-    assert.equal(legendary.notOut(awake, S, t + 3_601_000), false);
-    assert.ok(legendary.notOut(awake, { ...S, pubkey: 'other' }, t + 3_601_000));
-    assert.ok(legendary.notOut(awake, S, t + 7_200_000));
+    assert.equal(legendary.notOut(awake, S, t + 4 * 3_600_000 + 1_000), false);
+    assert.ok(legendary.notOut(awake, { ...S, pubkey: 'other' }, t + 4 * 3_600_000 + 1_000));
+    assert.ok(legendary.notOut(awake, S, t + 8 * 3_600_000));
     S.hp = 0; up = null; assert.ok(!legendary.notOut(z, S, t + 9e9)); S.hp = 5; assert.ok(!legendary.notOut(z, S, t + 9e9));
     assert.equal(T_materialOf(wonT.FREEDOM), 'bronze');
     for (const f of readdirSync(new URL('../migrations/', import.meta.url))) if (!f.startsWith('481_')) assert.ok(!readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8').includes(wonT.FREEDOM), f);
