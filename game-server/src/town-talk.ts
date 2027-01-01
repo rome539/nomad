@@ -141,6 +141,7 @@ export const PLACED: [piece: string, where: string[] | "in" | "out" | { not: str
   ["has her back to the hill", "out", "The reeve does not look toward the door. \"I don't hear it,\" she says. \"Nor do you.\""],
   ["Not that seat", [HEARTH]], ["Those mugs are people's", [HEARTH]], ["They want turning", ["the-alehouse-yard"]],
   ["getting to look like yours", [HEARTH, GREEN], "\"I was just thinking somebody would want feeding,\" says the alewife. \"And there you are.\""],
+  ["If you've anything on you that a person could eat", [HEARTH, "the-alehouse-yard", GREEN], "\"There's the one pot,\" says the alewife, \"and that's what there is. I've put more water in it than I'd like my mother to know. If you've anything that a person could eat, bring it to the alehouse.\""],
   ["Not over my pot", [HEARTH, GREEN], "\"Not me,\" says the alewife. \"I've to be able to taste.\""],
   ["see you sat down", [HEARTH, "the-bonesetters", "the-physic-garden"], "\"Stand still, {N},\" says the bonesetter, and walks all the way round you. \"No, there's nothing wrong with you. I just like to see it.\""],
   ["Mind the,", ["the-timber-yard", "the-wrights-shop"], "\"You're not in the way,\" says the wright, which is a good deal, from her."],

@@ -272,11 +272,14 @@ export const tollIn = (z: ZoneDO, itemId: string): void => put(z, "food", mealsI
 const mealsIn = (z: ZoneDO, itemId: string): number => { const t = z.world!.itemTemplates.get(itemId); return t?.edible && !WATER.has(itemId) && t.heal >= MEAL / 2 ? t.heal / MEAL : 0; };
 /** Gone off. She will not put it in front of anybody. */
 export const rotten = (c: { itemId: string; acquiredAt?: number }): boolean => !FOOD_KEEPS.has(c.itemId) && foodState(c.acquiredAt, c.itemId) === "spoiled";
+/** Where the alewife has the pot, the shelf and the board: not when she is out walking (2026-12-31). */
+export const atPot = (z: ZoneDO, room: string, now = Date.now()): boolean => room === "the-alehouse" || room === "the-alehouse-yard" || (room === "the-town-green" && unthank.trading(z, now));
 /** `give hardtack`, `give 3 hardtack`, to the alewife. True: it was food you meant. */
 export async function feed(z: ZoneDO, s: Session, word: string): Promise<boolean> {
   const m = /^(\d+|all)?\s*(.*)$/.exec(word.trim().toLowerCase())!, name = (id: string) => z.world!.itemTemplates.get(id)?.name ?? "";
   const meant = m[2] ? s.items.filter((c) => c.serial === null && z.world!.itemTemplates.get(c.itemId)?.edible && nameMatches(name(c.itemId), m[2]!)) : [];
   if (!meant.length) return false;
+  if (!atPot(z, s.roomId)) { z.send(s, "\"Not out here,\" says the alewife. \"I've nowhere to put it down. Bring it to the alehouse.\""); unthank.speak(z, "the-alewife", s); return true; }
   const first = meant.find((c) => !rotten(c));
   if (!first) { z.send(s, `The alewife smells ${name(meant[0]!.itemId)} before you have it all the way out. "No," she says. "Not even in the pot."`); unthank.speak(z, "the-alewife", s); return true; }
   const each = mealsIn(z, first.itemId);

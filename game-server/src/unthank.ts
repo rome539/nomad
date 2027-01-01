@@ -337,7 +337,7 @@ const TROUBLE_MS = 20 * 60_000; // the dogs lie on that side of the town this lo
 const grounds = new WeakMap<ZoneDO, petLife.PetGround & { at: number; scaredTill: number; troubleTill: number }>();
 function ground(z: ZoneDO, now: number): petLife.PetGround {
   let g = grounds.get(z);
-  if (!g) grounds.set(z, g = { at: -Infinity, scaredTill: 0, troubleTill: 0, trouble: null, farmSide: "the-named-graves", outside: (r) => outside(z, r), door: (id) => doorOf(z, byId().get(id)!), ratHomes: () => ratHomes(z), byId: byId(), mood: life.CALM, everyone: everyone(), lives: (id) => town_.lives(z, id), burnt: (id) => steading.burnt(z, id), raining: (r) => events.raining(z, r), snow: (r) => events.snowed(z, r), roofed: (r) => INDOORS.has(r), market: false, blood: false, lampsOut: false });
+  if (!g) grounds.set(z, g = { at: -Infinity, scaredTill: 0, troubleTill: 0, trouble: null, farmSide: "the-named-graves", outside: (r) => outside(z, r), door: (id) => doorOf(z, byId().get(id)!), range: (p) => rangeOf(z, p), ratHomes: () => ratHomes(z), byId: byId(), mood: life.CALM, everyone: everyone(), lives: (id) => town_.lives(z, id), burnt: (id) => steading.burnt(z, id), raining: (r) => events.raining(z, r), snow: (r) => events.snowed(z, r), roofed: (r) => INDOORS.has(r), market: false, blood: false, lampsOut: false });
   if (now - g.at >= MOOD_MS || now < g.at) {
     if (now < g.at) g.scaredTill = g.troubleTill = 0;
     g.at = now;
@@ -391,6 +391,11 @@ function spotOf(z: ZoneDO, p: Person, now: number): life.Spot | null {
   if (p.id === "the-old-drover" && drover.staysUp(z, now)) return { room: p.home }; // he has played, and it is not played back yet
   const out = p.id === "the-wright" && !isNight(now) ? bridge.calls(z) : null; // she has gone out to the bridge (bridge.ts)
   return out ? { room: out } : life.spot(ground(z, now), p, now);
+}
+/** Where one of them that is out walking just now is making for, or is stood (town-life.ts). Undefined: they are not. */
+export function outWalking(z: ZoneDO, id: string, now: number): string | undefined {
+  const p = byId().get(id), at = p && whereIs(z, id, now) ? spotOf(z, p, now) : null;
+  return at?.who === "stroll" ? at.room : undefined;
 }
 export const placeOf = (z: ZoneDO, p: Person, now: number): string | null => spotOf(z, p, now)?.room ?? null;
 const ROOFED = new Set([...NORTH_GROUND.built!, ...FAR_INDOORS]);
@@ -446,6 +451,28 @@ const HUTS = new Set([...HUT_ROOMS, "the-top-hurdle"]); // where the goatherd bl
 const TRIP = new Set([...UNTHANK_ROOMS, ...NORTH_GROUND.road, ...BRIDGE_ROOMS]);
 /** Between a farm and the town, and for a call on the other end of it. */
 const ALL = new Set([...TRIP, ...FARM_ROOMS, ...FIELDS]);
+/** Everywhere out of doors that one of them might walk to: this far from their own door and no farther, never along the
+ *  high road, and on the lake or the goats' hill only what is theirs of it. Worked out once to a world. */
+const ROAD = new Set(NORTH_GROUND.road), FAR = 9;
+const ranges = new WeakMap<object, Map<string, string[]>>();
+function rangeOf(z: ZoneDO, p: Person): readonly string[] {
+  const world = z.world!;
+  let all = ranges.get(world);
+  if (!all) ranges.set(world, all = new Map());
+  const had = all.get(p.id);
+  if (had) return had;
+  const from = p.home || p.day[0]!, by = [ISLE, SHORE, HUTS].find((set) => set.has(from)) ?? ALL;
+  const far = new Map<string, number>([[from, 0]]), out: string[] = [];
+  for (const [r, n] of far) {
+    if (r !== from && !INDOORS.has(r) && !p.day.includes(r)) out.push(r);
+    if (n < FAR) for (const e of world.exits.get(r) ?? []) {
+      if (!e.key_item && by.has(e.to_room) && !ROAD.has(e.to_room) && !BRIDGE_ROOMS.has(e.to_room) && !far.has(e.to_room) && !(INDOORS.has(e.to_room) && !INDOORS.has(r))) far.set(e.to_room, n + 1);
+    }
+  }
+  if (out.length < 5) out.push(...p.day.filter((r) => !INDOORS.has(r))); // an island is soon walked round
+  all.set(p.id, out);
+  return out;
+}
 /** One step of the way from `a` to `b`, by the town's own rooms, or by the road if either end is out on it. */
 export function stepToward(z: ZoneDO, a: string, b: string, outside = false): Exit | undefined {
   const world = z.world!, by = [FARM_ROOMS, ISLE, SHORE, UNTHANK_ROOMS, HUTS, FIELDS, TRIP].find((set) => set.has(a) && set.has(b)) ?? ALL;
@@ -1048,7 +1075,7 @@ function dogAt(z: ZoneDO, d: Dog, room: string, now: number, pets: PetChoices): 
   return { frame: "lie-and-watch", words: p && whereIs(z, p.id, now) === room ? `lying down not far from ${p.name}, with its ears up` : "lying down with its ears up" };
 }
 /** Every room any of them is ever at anything in. */
-const THEIRS: ReadonlySet<string> = new Set([...Object.values(life.LOOKOUT).map(([r]) => r), ...UNTHANK_ROOMS, ...Object.values(acts.ACTS).flatMap((a) => Object.keys(a)), ...CATS.flatMap((c) => [c.day, c.dusk, c.night, c.wet])]);
+const THEIRS: ReadonlySet<string> = new Set([...FARM_ROOMS, ...FIELDS, ...SHORE, ...ISLE, ...HUTS, ...Object.values(life.LOOKOUT).map(([r]) => r), ...UNTHANK_ROOMS, ...Object.values(acts.ACTS).flatMap((a) => Object.keys(a)), ...CATS.flatMap((c) => [c.day, c.dusk, c.night, c.wet])]);
 /** Who is at something in a room, for town-acts.ts to tell of: nobody who is only going through, or busy with
  *  what the whole room is watching. */
 function atIt(z: ZoneDO, room: string, now: number): acts.Doer[] {

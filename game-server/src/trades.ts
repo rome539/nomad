@@ -307,6 +307,7 @@ export async function buys(z: ZoneDO, s: Session, arg: string, now = Date.now())
   const no = bar(z, s, now);
   if (no) { z.send(s, no); if (!z.inCombat(s)) unthank.turnAway(z, ALEWIFE, s, now); return true; }
   unthank.speak(z, ALEWIFE, s);
+  if (!town.atPot(z, s.roomId, now)) { z.send(s, "\"Do I look as if I've a cake of tallow on me?\" says the alewife. \"It's at the alehouse. Ask me there.\""); return true; }
   const meal = town.dinnerOf(z, s);
   if (town.tallow(z) < 1) { z.send(s, "\"It comes up from the farms,\" says the alewife, \"and it hasn't. Ask me tomorrow.\""); return true; }
   if (!meal) { z.send(s, "\"One dinner,\" says the alewife. \"I don't mind what. You've not got one on you.\""); return true; }
@@ -351,7 +352,7 @@ export async function talk(z: ZoneDO, s: Session, arg: string, how: "talk" | "as
     if (!town.deals(z, id)) { if (!answer.includes("nothing doing")) z.send(s, town.nothingDoing(id)); } // once is enough
     else if (id === SKINNER) { const late = await owed(z, s); z.send(s, [...(late ? [late] : []), ...skinLines(z, s, now, id)].join("\n")); }
     else if (id === WRIGHT) z.send(s, wrightLines(z, s, now, id).join("\n"));
-    else z.send(s, [...(id === ALEWIFE ? ["The alewife takes food for the town. ('give <food>') A cake of tallow is one dinner. ('buy tallow')"] : []), await jobs.cmdJob(z, s, "", true, id)].join("\n"));
+    else z.send(s, [...(id === ALEWIFE && town.atPot(z, s.roomId, now) ? ["The alewife takes food for the town. ('give <food>') A cake of tallow is one dinner. ('buy tallow')"] : []), await jobs.cmdJob(z, s, "", true, id)].join("\n"));
   }
   unthank.speak(z, id, s, now); // ...and the buttons with it
   return true;
@@ -370,7 +371,7 @@ export function chips(z: ZoneDO, s: Session, now = Date.now()): string[] {
     for (const id of mine.slice(0, SELL_CHIPS)) out.push(`sell ${nameOf(z, id).replace(/^(a|an|the) /i, "")}`);
   }
   if (here.includes(WRIGHT)) out.push(...bridge.chips(z, s));
-  if (here.includes(ALEWIFE)) out.push(...town.foodChips(z, s), ...(town.tallow(z) >= 1 && town.dinnerOf(z, s) ? ["buy tallow"] : []));
+  if (here.includes(ALEWIFE) && town.atPot(z, s.roomId, now)) out.push(...town.foodChips(z, s), ...(town.tallow(z) >= 1 && town.dinnerOf(z, s) ? ["buy tallow"] : []));
   return out;
 }
 export const _test = { trophies, skins };

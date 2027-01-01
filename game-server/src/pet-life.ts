@@ -102,7 +102,7 @@ export function dogSpot(g: PetGround, d: Dog, now: number, group?: Crowd): DogSp
   }
   group ??= crowd(g, now);
   const who = master(g, d.id, now), by = who ? near(g, who, now, group) : null;
-  if (by) offer(by, by === YARD && band !== "day" ? "rest" : "lie", grey ? 0.8 : 1.6, who);
+  if (by && by !== WALL) offer(by, by === YARD && band !== "day" ? "rest" : "lie", grey ? 0.8 : 1.6, who);
   if (g.mood.raided) offer(g.farmSide, "guard", 2, "farms");
   if (band === "day") {
     offer(d.day, "lie", grey ? 0.6 : 0.35);

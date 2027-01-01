@@ -48,6 +48,49 @@ try {
   const me = { pubkey: 'jobber', name: 'Jobber', roomId: [...z.world.entryRooms][0], items: [], away: false, hp: 100, maxHp: 100, ws: { send: (m) => told.push(m) } };
   z.sessions.set(me.pubkey, me);
 
+  // THEY GO FOR WALKS (2026-12-31): the old drover was on the same corner every time anybody passed it
+  { const MIN = 60_000, DAY = 240 * MIN, from = Math.floor(now / DAY) * DAY;
+    for (const p of unthank.allOfThem().filter((x) => townMod.lives(z, x.id))) {
+      const at = new Map();
+      let n = 0;
+      for (let t = from; t < from + 60 * DAY; t += 3 * MIN) {
+        if (t % DAY < 15 * MIN || t % DAY >= 100 * MIN) continue; // up, and not yet stopping work
+        const r = unthank.placeOf(z, p, t);
+        n++; at.set(r, (at.get(r) ?? 0) + 1);
+      }
+      assert.ok([...at.keys()].every((r) => r === null || z.world.rooms.has(r)), p.id);
+      assert.ok(at.size >= (p.id === 'the-islander' ? 4 : 10), `${p.id} gets about: ${at.size} rooms`);
+      assert.ok(Math.max(...at.values()) / n < 0.45, `${p.id} is not always in the one place`);
+      assert.ok(p.day.reduce((k, r) => k + (at.get(r) ?? 0), 0) / n > 0.35, p.id + ' still does some work');
+    }
+  }
+
+  // ...and whoever is asked about one of them says what they are at, and the way they went (2026-12-31)
+  { const MIN = 60_000, DAY = 240 * MIN, from = Math.floor(now / DAY) * DAY, held = new Set();
+    for (let t = from; t < from + 20 * DAY && held.size < 4; t += 7 * MIN) {
+      if (t % DAY < 15 * MIN || t % DAY >= 100 * MIN) continue;
+      for (const [by, of] of [['the-skinner', 'the-old-drover'], ['the-reeve', 'the-smith'], ['the-old-farmer', 'the-reeve'], ['the-weaver', 'the-young-farmer']]) {
+        const here = unthank.whereIs(z, by, t), to = unthank.outWalking(z, of, t), at = unthank.whereIs(z, of, t);
+        me.roomId = here;
+        if (!here || at === here) continue;
+        const line = whereabouts.answer(z, me, by, { id: of, name: '' }, t);
+        if (!to && !/Ask the/.test(line)) { assert.doesNotMatch(line, /out walking/, 'at work, or in: ' + line); held.add('in'); }
+        if (to && !/^"(He|She)'s (at|by|in|on|out on|out in) /.test(line) && !/Ask the/.test(line)) { assert.match(line, /out walking/, line); assert.doesNotMatch(line, /not in,/, 'nobody is sent to an empty house'); held.add(to === here ? 'coming' : by); }
+      }
+    }
+    me.roomId = [...z.world.entryRooms][0];
+    assert.ok(held.has('in') && held.has('the-skinner') && held.has('the-weaver'), [...held].join());
+  }
+  // The alewife takes food and sells tallow where her shelf is, and not out in a field (2026-12-31)
+  { const real = unthank.allOfThem().find((p) => p.id === 'the-alewife').id, was = z.sessions.get(me.pubkey).items, where = townMod.atPot;
+    for (const r of ['the-alehouse', 'the-alehouse-yard']) assert.ok(where(z, r, now), r);
+    for (const r of ['the-wet-pasture', 'the-east-street']) assert.ok(!where(z, r, now), r);
+    me.items = [{ id: 'fed1', itemId: 'hardtack', serial: null, condition: 100, equipped: false, acquiredAt: now }];
+    me.roomId = 'the-wet-pasture'; told.length = 0;
+    assert.equal(await townMod.feed(z, me, 'hardtack'), true);
+    assert.match(told.join(), /Not out here/); assert.equal(me.items.length, 1, 'and it is still in the pack: ' + real);
+    me.items = was; me.roomId = [...z.world.entryRooms][0]; told.length = 0;
+  }
   // THE BOARD: many boards, every kind turns up, every posting can be done
   const seen = new Map(), regions = new Set();
   let fights = 0;
@@ -344,8 +387,9 @@ try {
     let night = now; while (!isNight(night)) night += 60_000;
     at(j.room);
     jobs.tickJobs(z, day);
+    at(gate); // where the keeper is: any of the town may be out walking at the other
     assert.match(await jobs.handIn(z, me), /not stood at/, 'by day it is not seen');
-    jobs.tickJobs(z, night);
+    at(j.room); jobs.tickJobs(z, night);
     at(j.also); jobs.tickJobs(z, night);
     at(gate);
     const food = () => db.prepare("SELECT count(*) n FROM player_items WHERE pubkey = ? AND item_id IN ('smoked-haunch','dried-meat','hardtack')").get(me.pubkey).n;
@@ -893,7 +937,7 @@ try {
         assert.ok(unthank.roomLines(z, at, t).some((l) => /standing quite still in the fog/.test(l)));
         { const line = whereabouts.answer(z, me, 'the-alewife', { id: gone.who, name: '' }, t); assert.match(line, /went out by the (west|east) bar, and he's not come in/); assert.ok(!line.includes(whereabouts.place(z, at)), 'where he is, is for whoever goes to look'); }
         const find = ev('at:the-alewife', 'late'); assert.ok(find); await hold({ ...find }); const fnote = myJob(); assert.match(jobs.progressLine(z, fnote), /still out there/); me.roomId = at;
-        beat(); assert.ok(fnote.done, 'standing where he is does it'); assert.ok(!ev('at:the-alewife', 'late'), 'and it comes off her board'); me.roomId = 'the-deer-lawn';
+        beat(); assert.ok(fnote.done, 'standing where he is does it'); for (const [r, line] of [['the-alehouse', /has the door open/], ['the-wet-pasture', /seen your face before/]]) { me.roomId = r; assert.match(jobs._test.owe(z, me, fnote, []).said, line, 'told at ' + r); } me.roomId = at; assert.ok(!ev('at:the-alewife', 'late'), 'and it comes off her board'); me.roomId = 'the-deer-lawn';
         for (let i = 0; i < 400 && lateHome.spot(z, gone.who) === null && !JSON.parse(z.events.get('latehome').data).over; i++) beat(); assert.ok(JSON.parse(z.events.get('latehome').data).over, 'he walked in'); off('fog'); beat(); assert.ok(!z.events.has('latehome'));
         // the wind: one hurdle a blow
         on('wind', ['north']); let flat = null; for (let i = 0; i < 400 && !flat; i++) { t += 5000; hurdles.beat(z, t); flat = Object.keys(hurdles.HURDLES).find((f) => hurdles.down(z, f)); } assert.ok(flat, 'it had one down'); for (const h of Object.values(hurdles.HURDLES)) assert.ok(z.world.rooms.has(h.room) && OUTDOOR_ROOMS.has(h.room), h.room);
@@ -980,7 +1024,7 @@ try {
       } t = was; }
       assert.ok(asks > 400 && late && beside, [asks, late, beside].join());
       { const lost = W.guide(z, 'the-reeve', 'the-widow', me.roomId = 'the-town-green', t); assert.ok(['the-old-farmer', 'the-weaver'].includes(lost), 'a friend first: ' + lost); }
-      let warm = 0, cold = 0; for (let d = 0; d < 80 && !(warm && cold); d++) { t += 4 * H; if (near(unthank.whereIs(z, 'the-old-farmer', t), unthank.whereIs(z, 'the-widow', t))) continue; const l = await ask('the-old-farmer', 'ask old farmer about widow'); if (unthank.notSpeaking(z, 'the-old-farmer', 'the-widow', t)) { cold++; assert.equal(l, '"Her?" says the old farmer. "Find her yourself."'); } else { warm++; assert.match(l, /^"She'(ll be|s not at home)/); assert.doesNotMatch(l, /Endacre/); } }
+      let warm = 0, cold = 0; for (let d = 0; d < 80 && !(warm && cold); d++) { t += 4 * H; if (near(unthank.whereIs(z, 'the-old-farmer', t), unthank.whereIs(z, 'the-widow', t))) continue; const l = await ask('the-old-farmer', 'ask old farmer about widow'); if (unthank.notSpeaking(z, 'the-old-farmer', 'the-widow', t)) { cold++; assert.equal(l, '"Her?" says the old farmer. "Find her yourself."'); } else { warm++; assert.match(l, /^"She'(ll be|s not at home|s out walking)/); assert.doesNotMatch(l, /Endacre/); } }
       assert.ok(warm && cold);
       assert.match(await ask('the-widow', 'ask widow about widow'), /^"That's me," says the widow/); assert.match(await ask('the-reeve', 'ask reeve about farmer'), /^"Which\?" says the reeve\. "The old farmer or the young farmer\?"/);
       assert.match(await ask('the-reeve', 'ask reeve where Bo is'), /don't know who you mean/); assert.equal(await ask('the-reeve', 'ask reeve about the letter-cutter'), '"No," says the reeve, and talks about something else.');

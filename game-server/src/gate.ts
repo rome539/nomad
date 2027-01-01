@@ -4,6 +4,7 @@
 // instance as `z`; behavior is identical to when they were methods — only the
 // seam moved. `import type` for ZoneDO keeps this a compile-time reference, so
 // there's no runtime import cycle.
+import { GATE_HOUSES } from "./gate-houses";
 import { handleLoadout } from "./loadouts";
 import { noteKept } from "./keysave";
 import { SIG_DOES, SIG_NAME } from "./legendary";
@@ -3232,7 +3233,7 @@ function gatehouseParts(z: ZoneDO, session: Session, arriving: boolean): { head:
   const band = (z.world!.rooms.get(session.roomId)?.region ?? "") as Region;
   const head = [
     "The Gatehouse",
-    GATEHOUSE_ROOM[band]
+    GATE_HOUSES[session.roomId]?.room ?? GATEHOUSE_ROOM[band]
       ?? "A low room behind the gate, warm and close. The keeper's hatch is shut in the far wall; a bench runs under it, and the brazier keeps its coals. The dungeon is on the other side of a very old door, and it stays there.",
   ];
   // The feast the picture is dressed for, in the words too (zone-data GATEHOUSE_FEASTS).
@@ -3674,7 +3675,7 @@ export function gatehouseAmbient(z: ZoneDO, avoid?: string, roomId?: string): st
   // The band's own walls, on top of the shared room (2026-08-21) — the keeper,
   // the fire and the bench belong to every gatehouse; the turf roof to one.
     const amBand = (roomId ? z.world!.rooms.get(roomId)?.region ?? "" : "") as Region;
-  pool.push(...(GATEHOUSE_BAND_AMBIENCE[amBand] ?? []));
+  pool.push(...((roomId && GATE_HOUSES[roomId]?.about) || (GATEHOUSE_BAND_AMBIENCE[amBand] ?? [])));
   // The weather on THIS door's ground, now that weather has a place.
   const wx = (id: string) => roomId ? events.wxPhase(z, id, roomId) : events.phaseOf(z, id);
   const rain = wx("rain");

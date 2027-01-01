@@ -86,9 +86,12 @@ export const PAGE = `<!doctype html>
     --stone: #d3d6d8;
     /* THE CAVE UNDER THE WOOD (rome's pick, 2026-11-24): wet clay, the cave's floor. */
     --clay: #b07f5f;
-    /* THE NORTH ROAD AND GODLEAVE (2026-12-22): the two hues left between the green, the blue and the omen. */
+    /* THE NORTH ROAD (2026-12-22): a hue left between the green and the blue. */
     --downs: #5fb0a4;
-    --leave: #b980b4;
+    /* GODLEAVE (2026-12-31) has the tan that was the warrens', the same on every theme, and THE WARRENS are brown:
+       darker than the cave's clay. It was a mauve, next door to the road's rose. */
+    --leave: #9a8b66;
+    --warren: #84501c;
     --unthank: #d0634b;
     --name-s: 55%; /* key-coloured names: saturation/lightness, reset per theme from its ground (applyThemeColors) */
     --name-l: 70%;
@@ -3478,6 +3481,13 @@ var CAVE_AIR_BED = {
   // Godleave (2026-12-30): the dark streets, close and heavy, and the lofts, a draught through old boards
   streets:   [0.3, 230, 120, 620],
   lofts:     [0.26, 420, 260, 1300],
+  // the rest of what is roofed (2026-12-31): the halls, the warrens, the deep, the mine, the sea's cave, a house
+  keep:      [0.16, 300, 180, 900],
+  runs:      [0.12, 190, 110, 600],
+  drowned:   [0.18, 130, 70, 420],
+  mine:      [0.07, 240, 160, 800],
+  seacave:   [0.1, 180, 120, 600],
+  house:     [0.06, 360, 200, 900],
 };
 function scapeApply() {
   if (!scape || !scapeAmb) return;
@@ -3504,6 +3514,7 @@ function scapeEvery(min, max, fn) {
     try { fn(); } catch (e) {}
   }, min + Math.random() * (max - min));
   scape.timers.push(id);
+  return id;
 }
 // Drops on the near ground, or taps on the roof above you.
 // The rain's own level, the wash and the drops together: 0.7, a third down to 0.47 (rome, 2026-11-26), and a third again (2026-12-30).
@@ -3719,8 +3730,28 @@ function scapeUnder() {
   } else if (u === "streets" || u === "lofts") {
     townFarOff(t, u === "lofts", a.won);
     gap = [7000, 20000];
-  }
-  scapeEvery(gap[0], gap[1], scapeUnder);
+  } else if (PLACE_AIR.hasOwnProperty(u)) gap = placeFarOff(t, a);
+  scapeUnderIn(gap[0] + Math.random() * (gap[1] - gap[0]));
+}
+function scapeUnderIn(wait) {
+  if (!scape) return;
+  scape.underIs = scapeAmb ? scapeAmb.under : "";
+  scape.underDue = Date.now() + wait;
+  scape.underTimer = scapeEvery(wait, wait, scapeUnder);
+}
+// A new place does not sit out the wait of the one before it: its own, if that is sooner (2027-01-01).
+// Only ever sooner, or walking in and out of a wood would put it off for good.
+function scapeUnderNew() {
+  var u = scapeAmb ? scapeAmb.under : "";
+  if (!scape || scape.underIs === u) return;
+  scape.underIs = u;
+  if (!u) return;
+  var p = PLACE_AIR.hasOwnProperty(u) ? PLACE_AIR[u] : [7, 20], wait = 1000 * (p[0] + Math.random() * (p[1] - p[0]));
+  if (Date.now() + wait >= scape.underDue) return;
+  clearTimeout(scape.underTimer);
+  var i = scape.timers.indexOf(scape.underTimer);
+  if (i >= 0) scape.timers.splice(i, 1);
+  scapeUnderIn(wait);
 }
 // GODLEAVE'S OWN AIR (2026-12-30): a shut town with a town on top of it, and everybody still in.
 // a way off, behind boards: one side of you, the top taken off it, and the street giving a little back
@@ -3782,6 +3813,203 @@ function townFarOff(t, lofts, won) {
 var TOWN_LINES = [["Timber creaks under a weight", "settle"], ["The whole town settles", "settle"], ["a door is tried, gently", "door"], ["Dust comes down in a thin line", "dust"],
   ["A rope takes up its slack", "rope"], ["Somebody coughs, politely", "cough"], ["Something knocks on wood, three times", "knocks"]];
 Object.keys(TOWN_FAR).forEach(function (k) { SND["leave" + k] = function (t) { if (soundFull()) TOWN_FAR[k](t); }; });
+// THE REST OF THE WORLD HAS ITS OWN AIR TOO (2026-12-31), made the way Godleave's was: small
+// things a way off, one at a time, no set gap, each place its own (place-airs.ts says which
+// room has which), and a line that tells of a noise is heard as it is read (heard-lines.ts).
+// None of these is a creature standing anywhere: a beast is only heard here when a line says so.
+// what a place gives back: how late, how much of it, and how bright
+var FAR_ECHO = { crag: [0.44, 0.34, 900], ice: [0.52, 0.34, 800], quarry: [0.27, 0.42, 1300], keep: [0.19, 0.42, 1000], runs: [0.05, 0.16, 600], drowned: [0.34, 0.48, 700],
+  mine: [0.12, 0.34, 900], seacave: [0.23, 0.42, 900], house: [0.03, 0.12, 1200], town: [0.08, 0.2, 1300], hamlet: [0.1, 0.2, 1300], siege: [0.16, 0.2, 1000], wood: [0.13, 0.16, 1100], deepwood: [0.1, 0.1, 700] };
+var farTrim = 1;
+function farOut(top, lvl) {
+  var g = actx.createGain(), a = scapeFilter("lowpass", top), b = scapeFilter("lowpass", top), e = FAR_ECHO[scapeAmb && scapeAmb.under];
+  g.gain.value = lvl * farTrim * SCAPE_VOL * (scapeAmb && scapeAmb.fog ? 0.7 : 1);
+  var out = VOX.out((Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.random() * 0.55));
+  g.connect(a); a.connect(b); b.connect(out);
+  if (e) b.connect(caveEcho(e[0] * (0.9 + Math.random() * 0.2), e[1], e[2]));
+  setTimeout(function () { try { g.disconnect(); a.disconnect(); b.disconnect(); } catch (x) {} }, 8000);
+  return g;
+}
+function farRnd(a, b) { return a + Math.random() * (b - a); }
+// a thing struck: a few notes of its own that die at once, and the contact under them
+function farStruck(t, notes, lvl, o, contact) {
+  SND._burst(t, { type: "bandpass", freq: contact || notes[0][0] * 1.6, q: 0.8, dur: 0.03, gain: 0.5 * lvl, atk: 0.001, out: o });
+  notes.forEach(function (n) {
+    var s = actx.createOscillator(), g = actx.createGain();
+    s.frequency.value = n[0] * farRnd(0.985, 1.015);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(n[1] * lvl, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0003, t + n[2]);
+    s.connect(g); g.connect(o); s.start(t); s.stop(t + n[2] + 0.02);
+  });
+}
+function farStone(t, f, lvl, o) { farStruck(t, [[f, 0.4, 0.05], [f * 2.32, 0.22, 0.03], [f * 3.71, 0.1, 0.018]], lvl, o, f * 1.9); }
+function farLink(t, f, lvl, o) { farStruck(t, [[f, 0.3, 0.16], [f * 1.58, 0.22, 0.11], [f * 2.74, 0.12, 0.06]], lvl, o, f * 2.5); }
+// many small things at once: grit, leaves, seed. thin: how the fall of them tails away
+function farGrains(t, n, span, lo, hi, q, lvl, o, thin) {
+  for (var i = 0; i < n; i++) SND._burst(t + span * Math.pow(i / n, thin || 1) + Math.random() * 0.03, { type: "bandpass", freq: farRnd(lo, hi), q: q, dur: farRnd(0.014, 0.036), gain: lvl * farRnd(0.3, 1) * (1 - 0.5 * i / n), atk: 0.002, out: o });
+}
+// a long soft breath of something moving: grass, sand, a draught
+function farSwell(t, d, type, f, to, q, lvl, o, peak) {
+  var s = actx.createBufferSource(), a = scapeFilter(type, f, q), g = actx.createGain(), top = t + d * (peak || 0.45);
+  s.buffer = scapeWhite(); s.loop = true;
+  a.frequency.setValueAtTime(f, t); a.frequency.linearRampToValueAtTime(to, top); a.frequency.linearRampToValueAtTime(f * 0.95, t + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(lvl, top); g.gain.linearRampToValueAtTime(0.0001, t + d);
+  s.connect(a); a.connect(g); g.connect(o); s.start(t, Math.random() * 10); s.stop(t + d + 0.05);
+}
+// wood or iron dragged on itself: it sticks and slips, quicker as it gives
+function farDrag(t, d, f, q, from, to, lvl, o) {
+  var at = 0;
+  while (at < d) { var k = at / d; SND._burst(t + at, { type: "bandpass", freq: f * (1 + 0.25 * Math.sin(k * 3)) * farRnd(0.97, 1.03), q: q, dur: 0.03, gain: lvl * Math.sin(Math.PI * Math.min(1, k + 0.08)) * farRnd(0.5, 1), atk: 0.002, out: o }); at += (from + (to - from) * k) * farRnd(0.75, 1.25); }
+}
+function farLow(t, f, to, d, lvl, o) {
+  var s = actx.createOscillator(), g = actx.createGain();
+  s.frequency.setValueAtTime(f, t); s.frequency.exponentialRampToValueAtTime(to, t + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(lvl, t + d * 0.12); g.gain.exponentialRampToValueAtTime(0.0005, t + d);
+  s.connect(g); g.connect(o); s.start(t); s.stop(t + d + 0.05);
+}
+function farPlop(t, f, lvl, o) { VOX.blip(t, f, f * 2.1, 0.09, lvl, o); SND._burst(t + 0.05, { freq: 900, sweep: 300, dur: 0.16, gain: lvl * 0.35, atk: 0.01, out: o }); }
+// a beast a line tells of: its own voice, a way off
+function farCall(id, m, top, lvl) { return function (t) { asVoice(id, function () { VOICES[VOICE_OF[id]](t, m, farOut(top, lvl)); }); }; }
+function farNotes(t, list, lvl, top) { var o = farOut(top, 1); list.forEach(function (n) { VOX.blip(t + n[0], n[1], n[2], n[3], lvl * (n[4] || 1), o); }); }
+var FAR_KIT = {
+  // stone
+  stone: function (t) { var o = farOut(1900, 0.5), f = farRnd(330, 560); farStone(t, f, 0.5, o); if (Math.random() < 0.6) farStone(t + farRnd(0.12, 0.3), f * 1.2, 0.22, o); },
+  stonefall: function (t) { var o = farOut(2000, 0.5), at = t, gap = farRnd(0.42, 0.6), lvl = 0.5; for (var i = 0, n = 5 + Math.floor(Math.random() * 4); i < n; i++) { farStone(at, farRnd(360, 720), lvl, o); at += gap * farRnd(0.7, 1.2); gap *= 0.8; lvl *= 0.84; } farGrains(at - 0.1, 9, 0.7, 900, 2000, 2, 0.1, o, 0.7); },
+  stonegrind: function (t) { var o = farOut(700, 0.6); farDrag(t, farRnd(1.6, 2.4), 250, 1.4, 0.04, 0.028, 2.4, o); farLow(t, 62, 50, 1.9, 0.12, o); farLow(t + 2.1, 84, 50, 0.5, 0.3, o); },
+  slab: function (t) { var o = farOut(600, 0.6); farLow(t, 78, 38, 1.1, 0.7, o); farGrains(t + 0.1, 12, 1.2, 300, 700, 1.5, 0.25, o, 0.7); },
+  grit: function (t) { farGrains(t, 22, farRnd(0.9, 1.8), 1300, 3400, 2.5, 0.2, farOut(3000, 0.55), 0.8); },
+  tick: function (t) { var o = farOut(2600, 0.5), f = farRnd(700, 1000); for (var i = 0, n = 1 + Math.floor(Math.random() * 3); i < n; i++) farStruck(t + i * farRnd(0.5, 1.1), [[f, 0.28, 0.035], [f * 2.4, 0.12, 0.02]], 0.5, o); },
+  hum: function (t) { var o = farOut(500, 0.4), f = farRnd(84, 98); [f, f * 1.004, f * 2.01].forEach(function (h, i) { farHeld(t, h, 4.2, i > 1 ? 0.06 : 0.22, o); }); },
+  // wood
+  woodknock: function (t) { var o = farOut(1500, 0.55), f = farRnd(170, 270); for (var i = 0, n = 1 + Math.floor(Math.random() * 3), at = t; i < n; i++) { townWood(at, f * farRnd(0.94, 1.08), 0.34 * (1 - i * 0.2), o); at += farRnd(0.28, 0.75); } },
+  gate: function (t) { var o = farOut(1400, 0.55); townWood(t, 190, 0.34, o); townWood(t + farRnd(0.5, 0.8), 185, 0.2, o); if (Math.random() < 0.6) townWood(t + farRnd(1.1, 1.5), 196, 0.1, o); },
+  shutter: function (t) { var o = farOut(1700, 0.5); farDrag(t, 0.6, 820, 9, 0.05, 0.022, 0.5, o); townWood(t + 0.72, 205, 0.5, o); townWood(t + 0.9, 212, 0.14, o); },
+  hinge: function (t) { farDrag(t, farRnd(0.8, 1.3), farRnd(620, 800), 11, 0.06, 0.02, 0.62, farOut(1800, 0.5)); },
+  door: function (t) { var o = farOut(900, 0.55); farDrag(t, 0.45, 520, 8, 0.05, 0.03, 0.3, o); townWood(t + 0.6, 120, 0.6, o); farLink(t + 0.66, 640, 0.07, o); },
+  board: function (t) { var o = farOut(1100, 0.55); farDrag(t, farRnd(0.4, 0.7), farRnd(300, 420), 7, 0.045, 0.06, 0.7, o); if (Math.random() < 0.5) townWood(t + 0.85, 140, 0.16, o); },
+  groan: function (t) { farDrag(t, farRnd(1.3, 2.2), farRnd(190, 270), 9, 0.075, 0.04, 1.1, farOut(900, 0.55)); },
+  branch: function (t) { var o = farOut(2200, 0.5); farStruck(t, [[620, 0.3, 0.03], [1430, 0.25, 0.018]], 0.7, o, 1700); farStruck(t + 0.045, [[540, 0.3, 0.03]], 0.35, o, 1300); farGrains(t + 0.25, 12, 0.6, 1400, 3000, 1, 0.12, o, 0.8); },
+  treefall: function (t) { var o = farOut(1300, 0.6), n = 7; for (var i = 0; i < n; i++) farStruck(t + 1.3 * Math.sqrt(i / n), [[farRnd(380, 700), 0.3, 0.03]], 0.2 + 0.05 * i, o, 1200); farSwell(t + 0.9, 1.3, "bandpass", 700, 1500, 0.6, 0.35, o, 0.7); farLow(t + 2, 72, 36, 0.8, 0.8, o); farGrains(t + 2.1, 16, 1, 800, 2200, 1, 0.16, o, 0.7); },
+  stack: function (t) { var o = farOut(1500, 0.5), at = t; for (var i = 0, n = 3 + Math.floor(Math.random() * 2); i < n; i++) { townWood(at, farRnd(210, 330), farRnd(0.2, 0.34), o); at += farRnd(0.75, 1.3); } },
+  // leaf, seed and grass
+  leaves: function (t) { farGrains(t, 26, farRnd(0.9, 1.6), 1700, 4200, 0.9, 0.13, farOut(4200, 0.5), 1); },
+  mast: function (t) { var o = farOut(2600, 0.5), n = 9 + Math.floor(Math.random() * 7); for (var i = 0; i < n; i++) farStruck(t + Math.pow(Math.random(), 0.8) * 1.9, [[farRnd(700, 1300), 0.2, 0.02]], farRnd(0.15, 0.4), o); },
+  pod: function (t) { var o = farOut(3400, 0.5); farStruck(t, [[1500, 0.2, 0.015]], 0.5, o, 2400); farGrains(t + 0.07, 7, 0.35, 1800, 3600, 2, 0.13, o, 0.8); },
+  rustle: function (t) { var o = farOut(3000, 0.5); farGrains(t, 12, 0.45, 1300, 3000, 1, 0.16, o, 1); farGrains(t + 0.75, 9, 0.35, 1300, 3000, 1, 0.1, o, 1); },
+  hiss: function (t) { farSwell(t, farRnd(2, 3.4), "bandpass", 1900, 2900, 0.7, 0.1, farOut(4200, 0.55)); },
+  sand: function (t) { farSwell(t, farRnd(1.8, 2.8), "bandpass", 3600, 4600, 1.1, 0.13, farOut(6000, 0.5), 0.3); },
+  reeds: function (t) { var o = farOut(2800, 0.5); for (var i = 0; i < 16; i++) farStruck(t + Math.random() * 1.5, [[farRnd(520, 1100), 0.16, 0.025]], farRnd(0.1, 0.34), o, 2200); farSwell(t, 1.9, "bandpass", 1900, 2500, 0.8, 0.012, o); },
+  // iron and rope
+  chain: function (t) { var o = farOut(2000, 0.5), f = farRnd(480, 620), at = t; for (var i = 0; i < 2; i++) { farDrag(at, 0.5, f * 1.5, 9, 0.055, 0.035, 0.3, o); farLink(at + 0.55, f, 0.24, o); farLink(at + 0.63, f * 1.13, 0.12, o); at += farRnd(1.4, 1.9); } },
+  tapping: function (t) { var o = farOut(2300, 0.5); for (var i = 0, n = 3 + Math.floor(Math.random() * 3); i < n; i++) { farStone(t + i * 0.62, 640, 0.22, o); farLink(t + i * 0.62, 1180, 0.1, o); } },
+  ironstep: function (t) { var o = farOut(1500, 0.5); for (var i = 0; i < 3; i++) { farStone(t + i * 1.15, 420, 0.3, o); farLink(t + i * 1.15, 760, 0.16, o); } },
+  rattle: function (t) { var o = farOut(2200, 0.5), at = t; for (var i = 0; i < 8; i++) { farLink(at, farRnd(520, 880), 0.26 * (1 - i * 0.09), o); at += farRnd(0.07, 0.24); } },
+  bucket: function (t) { var o = farOut(1600, 0.5); farLink(t, 410, 0.16, o); townWood(t + 0.05, 260, 0.2, o); farDrag(t + 0.3, 0.3, 900, 10, 0.05, 0.05, 0.2, o); },
+  rope: function (t) { townRope(t, 0.3, farOut(1900, 1)); },
+  flap: function (t) { var o = farOut(1100, 0.55); for (var i = 0, at = t; i < 3; i++) { SND._burst(at, { freq: 800, sweep: 240, q: 0.7, dur: 0.16, gain: farRnd(0.3, 0.6), atk: 0.014, out: o }); at += farRnd(0.22, 0.6); } },
+  // water
+  plop: function (t) { farPlop(t, farRnd(170, 260), 0.4, farOut(1500, 0.5)); },
+  bubble: function (t) { var o = farOut(1400, 0.5); for (var i = 0, n = 2 + Math.floor(Math.random() * 4), at = t; i < n; i++) { var f = farRnd(170, 330); VOX.blip(at, f, f * 1.9, farRnd(0.05, 0.09), farRnd(0.18, 0.36), o); at += farRnd(0.1, 0.4); } },
+  slap: function (t) { var o = farOut(1300, 0.55); for (var i = 0, n = 2 + Math.floor(Math.random() * 2), at = t; i < n; i++) { SND._burst(at, { type: "bandpass", freq: 620, sweep: 330, q: 1.1, dur: 0.2, gain: farRnd(0.4, 0.75), atk: 0.015, out: o }); VOX.blip(at + 0.05, 190, 320, 0.07, 0.12, o); at += farRnd(0.45, 1); } },
+  mooring: function (t) { var o = farOut(1100, 0.55); townWood(t, 125, 0.34, o); SND._burst(t + 0.12, { type: "bandpass", freq: 520, sweep: 300, q: 1, dur: 0.25, gain: 0.4, atk: 0.03, out: o }); if (Math.random() < 0.5) townWood(t + farRnd(1.2, 1.9), 132, 0.2, o); },
+  suck: function (t) { var o = farOut(900, 0.6); farSwell(t, 0.7, "bandpass", 260, 620, 3, 1.1, o, 0.8); farPlop(t + 0.72, 150, 0.3, o); },
+  shingle: function (t) { farGrains(t, 40, farRnd(1.4, 2.2), 1100, 2800, 2, 0.12, farOut(2600, 0.5), 1.1); },
+  swellin: function (t) { var o = farOut(420, 0.7); farLow(t, 58, 41, 1.7, 0.75, o); farSwell(t + 0.1, 2.4, "lowpass", 260, 420, 0.7, 0.7, o, 0.25); },
+  drop: function (t) { var o = farOut(3200, 0.5); for (var i = 0, n = 1 + Math.floor(Math.random() * 2); i < n; i++) { var f = farRnd(760, 1300); VOX.blip(t + i * farRnd(0.7, 1.4), f, f * 1.5, 0.07, 0.2, o); } },
+  shells: function (t) { var o = farOut(3400, 0.5); for (var i = 0; i < 5; i++) farStruck(t + Math.random() * 0.7, [[farRnd(1500, 2400), 0.16, 0.022]], farRnd(0.2, 0.45), o); },
+  pour: function (t) { ACTION_SOUNDS.pour(t, farOut(1500, 1)); },
+  // ice: a long crack running off across it, and the weight coming down after
+  icecrack: function (t) { var o = farOut(1700, 0.55), at = t, gap = 0.05; for (var i = 0; i < 7; i++) { farStruck(at, [[farRnd(260, 420) * (1 + i * 0.06), 0.3, 0.05], [farRnd(800, 1000), 0.1, 0.02]], 0.6 * Math.pow(0.78, i), o); at += gap * farRnd(0.7, 1.4); gap *= 1.25; } farLow(t + 0.1, 92, 52, 1.3, 0.5, o); },
+  iceboom: function (t) { var o = farOut(420, 0.7); farLow(t, 84, 44, 2.2, 0.8, o); farLow(t + 0.35, 112, 62, 1.5, 0.3, o); },
+  slump: function (t) { var o = farOut(900, 0.6); farSwell(t, 1.3, "lowpass", 380, 900, 0.7, 0.55, o, 0.3); farLow(t + 0.35, 62, 38, 0.6, 0.45, o); },
+  // air
+  moan: function (t) { var o = farOut(900, 0.6), f = farRnd(250, 340), d = farRnd(2.4, 3.8); farSwell(t, d, "bandpass", f, f * 1.28, 16, 1.5, o); farSwell(t, d, "bandpass", f * 2, f * 2.5, 18, 0.35, o); },
+  breath: function (t) { farSwell(t, farRnd(1.9, 2.8), "bandpass", 380, 560, 0.9, 0.5, farOut(900, 0.6), 0.35); },
+  settle: function (t) { var o = farOut(600, 0.6); farLow(t, farRnd(72, 88), 52, 0.9, 0.3, o); farDrag(t + 0.2, 0.9, 250, 7, 0.09, 0.07, 1.6, o); farGrains(t + 0.9, 8, 0.9, 900, 2000, 2, 0.12, farOut(2000, 0.5), 0.7); },
+  bones: function (t) { var o = farOut(2200, 0.5); for (var i = 0, at = t; i < 6; i++) { farStruck(at, [[farRnd(620, 1150), 0.24, 0.03], [farRnd(1700, 2400), 0.1, 0.015]], 0.42 * (1 - i * 0.12), o); at += farRnd(0.05, 0.26); } },
+  mat: function (t) { var o = farOut(900, 0.6); for (var i = 0; i < 4; i++) SND._burst(t + i * 0.9, { freq: 520, sweep: 180, dur: 0.14, gain: 0.8, atk: 0.004, out: o }); },
+  // what a line says is moving
+  steps: function (t) { var o = farOut(800, 0.6); for (var i = 0; i < 4; i++) VOX.step(t + i * 0.55 + Math.random() * 0.04, 0.5, o); },
+  lightfeet: function (t) { var o = farOut(1100, 0.55); for (var i = 0; i < 7; i++) SND._burst(t + i * 0.19 + Math.random() * 0.03, { freq: 420, dur: 0.06, gain: 0.5, atk: 0.006, out: o }); },
+  heave: function (t) { var o = farOut(900, 0.6); ACTION_SOUNDS.haul(t, o); for (var i = 0; i < 8; i++) VOX.step(t + 0.9 + Math.random() * 0.5, 0.3, o); },
+  whistles: function (t) { var o = farOut(3200, 0.45); [0, 0.45].forEach(function (d) { VOX.blip(t + d, 1750, 2150, 0.2, 0.3, o); }); VOX.blip(t + 2.3, 1900, 1650, 0.3, 0.16, o); },
+  onebell: function (t) { farStruck(t, [[690, 0.28, 0.5], [1120, 0.16, 0.34], [1730, 0.08, 0.2]], 0.4, farOut(2200, 0.5)); },
+  waterbell: function (t) { ACTION_SOUNDS.wetbell(t, farOut(1200, 1)); },
+  // beasts and birds, in their own voices
+  deer: farCall("roe-deer", 0, 1500, 0.55), gulls: farCall("great-gull", 0, 2400, 0.4), onecrow: farCall("gibbet-crow", 0, 2000, 0.45), bittern: farCall("bittern", 0, 900, 0.7), grunt: farCall("wild-boar", 0, 1000, 0.5), choughs: farCall("mountain-chough", 0, 2800, 0.45),
+  crows: function (t) { for (var i = 0; i < 4; i++) FAR_KIT.onecrow(t + i * farRnd(0.35, 0.6)); },
+  terns: function (t) { for (var i = 0; i < 5; i++) { var a = t + i * 0.34 + Math.random() * 0.12; VOX.voc(a, { f: [[0, 2300], [0.09, 2700], [0.2, 1900]], d: 0.22, r: [70, 0.5], fm: [[2600, 2]], n: 0.3, g: 0.22, a: 0.01 }, farOut(4200, 1)); } },
+  piping: function (t) { for (var i = 0; i < 4; i++) { var a = t + i * 0.28; farNotes(a, [[0, 2300, 2700, 0.09]], 0.16, 4000); } },
+  stag: function (t) { FAR.stag(t, farOut(700, 0.55)); },
+  antlers: function (t) { var o = farOut(1800, 0.5); for (var i = 0, at = t; i < 7; i++) { farStruck(at, [[farRnd(480, 800), 0.34, 0.045], [farRnd(1200, 1700), 0.14, 0.02]], farRnd(0.3, 0.6), o); at += farRnd(0.06, 0.4); } },
+  pecker: function (t) { var o = farOut(2000, 0.5); [0, 2.1].forEach(function (d, k) { for (var i = 0; i < 13; i++) farStruck(t + d + i * 0.052, [[640, 0.3, 0.022]], (k ? 0.2 : 0.42) * (1 - i * 0.045), o); }); },
+  curlew: function (t) { var o = [], at = 0; for (var i = 0; i < 3; i++) { o.push([at, 1100 + i * 130, 1550 + i * 170, 0.42]); at += 0.5; } for (i = 0; i < 6; i++) { o.push([at, 1900, 2150, 0.09, 0.8 - i * 0.1]); at += 0.11; } farNotes(t, o, 0.16, 3000); },
+  plover: function (t) { for (var i = 0; i < 3; i++) { var a = farRnd(0, 0.25) + i * 0.7; farNotes(t, [[a, 1300, 1500, 0.12], [a + 0.14, 1600, 2500, 0.2]], 0.12, 3600); } },
+  lark: function (t) { if (scape) lifeLark(SCAPE_VOL); },
+  echobird: function (t) { farNotes(t, [[0, 2100, 1800, 0.16], [0.4, 2100, 1800, 0.16], [1.5, 2080, 1780, 0.16, 0.3]], 0.15, 3000); },
+  duck: function (t) { var o = farOut(1700, 0.5); for (var i = 0; i < 6; i++) VOX.voc(t + i * 0.19, { f: [[0, 340 - i * 14], [0.1, 270 - i * 12]], d: 0.14, r: [60, 0.5], fm: [[900, 2.5], [1700, 3]], n: 0.2, g: 0.6 * (1 - i * 0.12), a: 0.01 }, o); },
+  dogs: function (t) { for (var i = 0; i < 3; i++) VOICES.dog(t + i * 0.5 + Math.random() * 0.2, 0, farOut(1100, 0.45)); },
+  twobarks: function (t) { var o = farOut(900, 0.4); asVoice("a-fold-dog", function () { VOICES.dog(t, 0, o); VOICES.dog(t + 1.1, 0, o); }); },
+  frogs: function (t) { for (var i = 0; i < 7; i++) VOX.voc(t + Math.pow(i / 7, 0.6) * 2 + Math.random() * 0.15, { w: "sawtooth", f: [[0, farRnd(110, 180)], [0.3, farRnd(120, 190)]], d: farRnd(0.25, 0.45), r: [farRnd(15, 24), 0.9], fm: [[farRnd(450, 700), 2.5]], g: 0.3, a: 0.04 }, farOut(1800, 0.6)); },
+  wings: function (t) { MOVES.birds(t, farOut(1500, 0.5)); },
+  flies: function (t) { var o = farOut(1600, 0.4); [196, 214, 231].forEach(function (f, i) { VOX.voc(t + i * 0.15, { f: [[0, f], [0.5, f * 1.12], [1.5, f * 0.95]], d: 1.6, fm: [[700, 1.5]], g: 0.16, a: 0.5, vib: [9, 8] }, o); }); },
+  clicking: function (t) { farGrains(t, 34, 1.8, 2200, 3800, 4, 0.16, farOut(4000, 0.5), 1); }
+};
+// a held note that comes up out of nothing and goes back to it
+function farHeld(t, f, d, lvl, o) {
+  var s = actx.createOscillator(), g = actx.createGain(); s.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(lvl, t + d * 0.45); g.gain.linearRampToValueAtTime(0.0001, t + d);
+  s.connect(g); g.connect(o); s.start(t); s.stop(t + d + 0.05);
+}
+Object.keys(FAR_KIT).forEach(function (k) { SND["far" + k] = function (t) { if (soundFull()) { farLast = k; farPlay(k, t); } }; });
+function farPlay(k, t) { farTrim = FAR_TRIM[k] || 1; try { FAR_KIT[k](t); } finally { farTrim = 1; } }
+// how loud each is beside the rest: measured against Godleave's, which were listened to
+var FAR_TRIM = { crows: 0.22, antlers: 1.36, bittern: 1.23, board: 2.82, bones: 1.26, branch: 0.78, breath: 0.22, bubble: 2.34, bucket: 1.17, chain: 0.76, choughs: 0.29, clicking: 2.57, onecrow: 0.33, curlew: 0.35, deer: 0.31, dogs: 0.35, door: 0.73, drop: 0.92, duck: 0.87, echobird: 0.41, flap: 0.94, flies: 1.2, frogs: 1.76, gate: 1.45, grit: 2.0, groan: 4.52, grunt: 1.46, gulls: 0.25, heave: 1.26, hinge: 4.57, hiss: 0.64, hum: 1.2, iceboom: 0.62, icecrack: 1.15, ironstep: 1.3, leaves: 1.91, lightfeet: 2.04, mast: 1.24, mat: 1.23, moan: 0.43, mooring: 1.41, onebell: 0.62, pecker: 1.7, piping: 0.54, plop: 1.4, plover: 0.57, pod: 1.29, pour: 0.27, rattle: 1.15, reeds: 1.2, rope: 1.26, rustle: 2.37, sand: 0.42, settle: 1.27, shells: 1.64, shingle: 3.13, shutter: 0.64, slab: 1.11, slap: 0.99, slump: 0.19, stack: 1.11, stag: 0.62, steps: 2.63, stonefall: 0.9, stonegrind: 0.49, stone: 0.95, suck: 0.35, swellin: 0.33, tapping: 1.57, terns: 0.42, tick: 0.93, treefall: 0.41, twobarks: 0.44, waterbell: 0.46, whistles: 0.48, wings: 1.66, woodknock: 1.2 };
+// the gap between two of them in seconds, shortest and longest, and how often each against the others
+var PLACE_AIR = {
+  road: [18, 45, { stone: 4, hinge: 2, gate: 2, hiss: 3, woodknock: 2, pod: 1 }],
+  moor: [20, 50, { hiss: 5, stone: 3, pod: 3, sand: 1, moan: 1, grit: 1 }],
+  siege: [16, 42, { stonefall: 3, chain: 3, hiss: 3, grit: 2, board: 2, stone: 2 }],
+  hamlet: [14, 38, { shutter: 3, hinge: 3, board: 3, gate: 2, woodknock: 1, stone: 1 }],
+  farm: [16, 42, { gate: 4, bucket: 2, stack: 2, hinge: 2, hiss: 2 }],
+  town: [15, 38, { door: 3, bucket: 2, hinge: 3, shutter: 1, stack: 2 }],
+  wood: [14, 38, { branch: 4, woodknock: 3, leaves: 4, groan: 2, treefall: 0.4 }],
+  deepwood: [35, 90, { branch: 2, woodknock: 2, groan: 3 }],
+  marsh: [14, 36, { plop: 4, bubble: 4, reeds: 4, suck: 2 }],
+  carr: [14, 36, { groan: 3, woodknock: 3, plop: 3, bubble: 2, drop: 1 }],
+  lake: [14, 36, { slap: 5, mooring: 2, plop: 3, reeds: 2 }],
+  pool: [14, 36, { plop: 4, reeds: 3, bubble: 2, slap: 2 }],
+  lakeice: [12, 34, { icecrack: 4, iceboom: 3 }],
+  shore: [16, 40, { shingle: 4, mooring: 3, rope: 2, groan: 2, slap: 2 }],
+  crag: [16, 44, { stonefall: 5, grit: 3, stone: 3, moan: 1 }],
+  ice: [16, 44, { icecrack: 4, iceboom: 2, slump: 4 }],
+  quarry: [15, 40, { stonefall: 3, grit: 4, chain: 2, stone: 3 }],
+  stones: [50, 130, { tick: 4, hum: 2 }],
+  house: [18, 45, { board: 4, breath: 2, tick: 4, grit: 1 }],
+  wall: [14, 36, { moan: 4, grit: 3, stone: 3, flap: 1 }],
+  keep: [12, 32, { settle: 4, grit: 4, moan: 3, stonegrind: 2, chain: 2, door: 2 }],
+  runs: [12, 32, { grit: 5, groan: 3, bones: 3, settle: 2 }],
+  drowned: [12, 32, { swellin: 5, chain: 2, stonegrind: 2, settle: 2, breath: 2 }],
+  mine: [11, 30, { tick: 4, grit: 5, groan: 3, stone: 2 }],
+  seacave: [10, 26, { swellin: 5, suck: 3, shingle: 2 }]
+};
+var FAR_DRY = { hiss: 1, pod: 1, sand: 1, leaves: 1 }, FAR_DAY = { bucket: 1, stack: 1 }, farLast = "";
+// Dry grass does not whisper in the rain or under snow, and nobody stacks wood in the dark.
+// In a gale it all comes oftener.
+function farPick(a) {
+  var p = PLACE_AIR[a.under], bag = [], sum = 0;
+  for (var k in p[2]) {
+    if (k === farLast || (FAR_DRY[k] && (a.rain || a.ground === "snow" || a.ground === "mud" || a.ground === "wet")) || (FAR_DAY[k] && a.hour === "night")) continue;
+    bag.push(k); sum += p[2][k];
+  }
+  var r = Math.random() * sum;
+  for (var i = 0; i < bag.length - 1; i++) { r -= p[2][bag[i]]; if (r < 0) break; }
+  return bag[i] || farLast;
+}
+function placeFarOff(t, a) {
+  if (!lastCombat && !(typeof inGatehouseNow !== "undefined" && inGatehouseNow)) { farLast = farPick(a); if (FAR_KIT[farLast]) farPlay(farLast, t); }
+  var p = PLACE_AIR[a.under], k = a.wind >= 3 && !a.shut ? 0.65 : 1;
+  return [p[0] * 1000 * k, p[1] * 1000 * k];
+}
 // NEAR THE END THE HEART IS HEARD. Below a quarter of your health it comes in
 // under everything, and it quickens as the number falls.
 function scapeHeart() {
@@ -4049,7 +4277,7 @@ function scapeSet(amb) {
     life: ["wood", "open", "fen"].indexOf(amb.life) >= 0 ? amb.life : "",
     hour: amb.hour === "low" || amb.hour === "night" ? amb.hour : "day",
     fog: +amb.fog || 0, cold: +amb.cold || 0, won: +amb.won || 0,
-    under: CAVE_AIR_BED.hasOwnProperty(amb.under) ? amb.under : "",
+    under: CAVE_AIR_BED.hasOwnProperty(amb.under) || PLACE_AIR.hasOwnProperty(amb.under) ? amb.under : "",
   };
   // A SHELTERED PICTURE IS A ROOF TO THE EAR TOO (rome, 2026-10-13). The world
   // counts the Last Shelter, the Bounds House and the dens' buildings as open
@@ -4063,7 +4291,7 @@ function scapeSet(amb) {
     if (a.ground === "mud" || a.ground === "snow") a.ground = "";
   }
   sndGround = scapeAmb.ground;
-  if (soundOn && actx && soundFull()) { scapeBuild(); scapeApply(); }
+  if (soundOn && actx && soundFull()) { scapeBuild(); scapeUnderNew(); scapeApply(); }
 }
 function scapeHp(hp, max) { if (max > 0) scapeHpFrac = Math.max(0, hp) / max; }
 // The same number the bar shows: 50 less the fatigue (renderVitals).
@@ -9660,7 +9888,7 @@ function mapRegionColor(region, isGate, isHamlet, quarter) {
   if (region === "deep") return mapCssVar("--blood");
   if (region === "out") return mapCssVar("--heal");   // the open ground: green and alive
   if (region === "sky") return mapCssVar("--cream");  // the overworks: pale, up in the wind
-  if (region === "warrens") return mapCssVar("--dim"); // the warrens: packed earth
+  if (region === "warrens") return mapCssVar("--warren"); // the warrens: packed earth
   if (region === "crossing") return mapCssVar("--tide"); // the crossing: a mile of water, and the only blue on the chart
   // THE SURFACE BANDS NEED THEIR OWN COLOURS (rome, 2026-08-02: "the road is
   // the same exact colour as the halls"). road/wood/mountain fell through to
@@ -10205,8 +10433,8 @@ function mapPaint() {
     // was already spoken for: mapRegionColor returns steel for every gate,
     // wherever it stands. So a bolthole was drawn in the bank's own colour.
     //
-    // AND NO OTHER HUE IS FREE. blood is the deep, cream the overworks, dim the
-    // warrens, bone the road, omen the wood, heal the open ground and where you
+    // AND NO OTHER HUE IS FREE. blood is the deep, cream the overworks, brown the
+    // warrens, dim Godleave, bone the road, omen the wood, heal the open ground and where you
     // stand, gold your own roof - and voice-rose is spoken for hardest of all,
     // because in this client rose means PEOPLE, which is the opposite of what a
     // hole in the ground is for.
@@ -11694,7 +11922,8 @@ function applyThemeColors(c) {
   document.documentElement.style.setProperty("--tide", lightGround ? "#426595" : "#6f93c9");
   document.documentElement.style.setProperty("--clay", lightGround ? "#7a4e33" : "#b07f5f");
   document.documentElement.style.setProperty("--downs", lightGround ? "#2b6f66" : "#5fb0a4");
-  document.documentElement.style.setProperty("--leave", lightGround ? "#7f467a" : "#b980b4");
+  document.documentElement.style.setProperty("--leave", lightGround ? "#6e6247" : "#9a8b66");
+  document.documentElement.style.setProperty("--warren", lightGround ? "#4a2a12" : "#84501c");
   document.documentElement.style.setProperty("--unthank", lightGround ? "#b0432f" : "#d0634b");
   document.documentElement.style.setProperty("--name-s", lightGround ? "62%" : "55%");
   document.documentElement.style.setProperty("--name-l", lightGround ? "24%" : "70%");

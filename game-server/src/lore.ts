@@ -2,6 +2,7 @@
 // journal (study + blood fill the bestiary). zone.ts keeps the instanced-floor
 // plumbing (journals dropping/lifting rides the get/drop/death paths); this
 // file owns what the knowledge SAYS and how it reaches the client.
+import { GATE_HOUSES, saidAt } from "./gate-houses";
 import * as chronicle from "./chronicle";
 import * as doortalk from "./doortalk"; // what is going on close by his own gate (6.1)
 import * as carving from "./carving";
@@ -1082,7 +1083,7 @@ export function keeperTold(packed: string | null | undefined): Map<string, numbe
     if (at <= 0) continue;
     const band = part.slice(0, at);
     const n = Number(part.slice(at + 1));
-    if (GATE_TELLINGS[band as Region] && Number.isFinite(n) && n >= 0) told.set(band, Math.floor(n));
+    if ((GATE_TELLINGS[band as Region] || GATE_HOUSES[band]) && Number.isFinite(n) && n >= 0) told.set(band, Math.floor(n));
   }
   return told;
 }
@@ -1148,7 +1149,8 @@ export function keeperTells(z: ZoneDO, session: Session, now: number): boolean {
   // place in it with the other fortress doors.
   const own = z.world!.rooms.get(session.roomId)?.region;
   const band = (own === "out" ? "gate" : own as Region | undefined) || "gate";
-  const lines = GATE_TELLINGS[band as Region];
+  const house = GATE_HOUSES[session.roomId]; // three in the north are nowhere near Unthank, and have a story each (gate-houses.ts)
+  const lines = house?.tells ?? GATE_TELLINGS[band as Region];
   if (!lines?.length) return false; // a band with no telling written yet keeps its own quiet
   // THE RARE ASIDE (2026-08-29): now and then he says the other thing instead —
   // the story with a door inside it, from his own ground. It deliberately does
@@ -1181,11 +1183,11 @@ export function keeperTells(z: ZoneDO, session: Session, now: number): boolean {
     if (owner !== null && owner !== band) return false;
     const st = z.events.get(id);
     if (owner === null && st?.bands?.length && (!st.bands.includes(ground) || st.phase === "aftermath")) return false; // gone off the slate, gone from his mouth
-    return events.phaseOf(z, id) !== "idle";
+    return events.phaseOf(z, id) !== "idle" && saidAt(session.roomId, ARC_TELLINGS[id]!).length > 0;
   });
   if (live.length && chance(ARC_TELLING_ODDS)) {
     session.keeperDueAt = 0;
-    z.send(session, keeperVoiced(byDay(pick(ARC_TELLINGS[pick(live)]!), now)), "lore");
+    z.send(session, keeperVoiced(byDay(pick(saidAt(session.roomId, ARC_TELLINGS[pick(live)]!)), now)), "lore");
     return true;
   }
   // HIS OWN DOOR (audit 6.1): a man-hunter loose in his country, a hunter laid up
@@ -1206,12 +1208,12 @@ export function keeperTells(z: ZoneDO, session: Session, now: number): boolean {
     z.send(session, keeperVoiced(pick(aside)), "lore");
     return true;
   }
-  const heard = session.keeperTold.get(band) ?? 0;
+  const story = house ? session.roomId : band, heard = session.keeperTold.get(story) ?? 0;
   // Past the last line he begins again from the top. Not a fallback for running
   // out of content — it is the truest thing about him. He has told this to every
   // wanderer who ever sat here and he will tell it to the next one.
   session.keeperDueAt = 0;
-  session.keeperTold.set(band, heard + 1);
+  session.keeperTold.set(story, heard + 1);
   // NOT the "amb" class, even though this rides the ambience beat: the client
   // DROPS every "amb" line while the tutorial guide is up (public.ts), and the
   // index advances server-side either way — a new player at the bench would lose

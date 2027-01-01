@@ -11,6 +11,8 @@ import { iced, icedAt } from "./lake-ice";
 import { PLACES_LAP, QUARRY_MINE, inForest } from "./north-places";
 import * as lamps from "./goodleave-lamps";
 import { NORTH_CREAK, NORTH_RUN, NORTH_DRIP, NORTH_SURF, NORTH_LEVELS, NORTH_FLOOR, GOODLEAVE_BURIED, GOODLEAVE_DECK } from "./north-ground";
+import { airOf } from "./place-airs";
+import { LAKE_COUNTRY } from "./works-life";
 import type { ZoneDO } from "./zone";
 import type { Session } from "./zone-types";
 import {
@@ -245,6 +247,7 @@ export interface Soundscape {
   // THE CAVE'S OWN AIR (2026-11-25): what the place under the wood sounds like
   // where no water or fire is heard, by its ground (CAVE_AIR). Empty everywhere else.
   won: number;     // 1 = nobody of Godleave is left here to cough or knock (2026-12-30)
+  // ...and since 2026-12-31 everywhere else has one too (place-airs.ts)
   under: string;   // "" | "draught" | "roots" | "gallery" | "dripstone" | "roost" | "silk" | "glow" | "works" | "stone"
 }
 
@@ -259,6 +262,7 @@ export interface Place {
   inside: boolean; // behind the gatehouse door
   den?: boolean;   // behind your own den door: a roof and four walls, the ground's weather outside them
   floor?: string;  // what a step lands on when nothing else says (floorOf)
+  air?: string;    // what is heard a way off from here (place-airs.ts)
 }
 export interface Weather {
   dripsStopped?: boolean; // the deep drawing breath
@@ -273,6 +277,7 @@ export interface Weather {
   fog?: boolean;   // fog lies here
   cold?: boolean;  // the cold snap is on this ground
   won?: boolean;   // a part of Godleave with its lamp lit: nobody of the town is left in it
+  hush?: boolean;  // the wood has gone quiet: not a bird, not a branch (events.quieted)
   hearth?: boolean; // your den's fire is lit and you are by it (den.hearthWarm)
 }
 
@@ -338,7 +343,7 @@ export function soundscapeOf(p: Place, w: Weather): Soundscape {
     : SPATE_ROOMS.has(roomId) || ROAD_FORDS.has(roomId) || FEN_ROOMS.has(roomId) ? "run"
     : "";
   return {
-    leaves: !inside && open && wooded ? 1 : 0, // (open is false behind a den door)
+    leaves: !inside && open && wooded && !w.hush ? 1 : 0, // (open is false behind a den door)
     rain,
     roof: rain && !open ? 1 : 0,
     shut: open ? 0 : 1,
@@ -365,7 +370,7 @@ export function soundscapeOf(p: Place, w: Weather): Soundscape {
     hollow: !inside && !den && (HOLLOW_ROOMS.has(roomId) || (!open && (sunless || band === "upper"))) ? 1 : 0,
     // A hut in the wood still hears the wood, through its walls (shut); a room
     // cut into stone hears none of it.
-    life: inside || den || sunless || buried ? ""
+    life: inside || den || sunless || buried || w.hush ? ""
       : FEN_ROOMS.has(roomId) || LEVELS.has(roomId) ? "fen"
       : wooded ? "wood"
       : band === "road" || band === "out" || band === "den" || band === "gate" || band === "north" ? "open"
@@ -375,7 +380,8 @@ export function soundscapeOf(p: Place, w: Weather): Soundscape {
     cold: w.cold ? 1 : 0,
     won: w.won && band === "goodleave" ? 1 : 0,
     // Godleave has its own: the dark streets, and everything roofed above them (2026-12-30)
-    under: band === "goodleave" && !open && !inside && !den ? (HOLLOW_ROOMS.has(roomId) ? "streets" : "lofts") : caveAirOf(roomId, band, inside || den),
+    under: band === "goodleave" && !open && !inside && !den ? (HOLLOW_ROOMS.has(roomId) ? "streets" : "lofts") : inside || den || w.hush ? ""
+      : p.air === "lake" && w.iced ? "lakeice" : p.air || caveAirOf(roomId, band, false),
   };
 }
 
@@ -389,9 +395,15 @@ export function placeOfRow(row: { id: string; region?: string | null; is_entry?:
     : GROUNDS_ROOMS.has(id) ? "out" : OVERWORKS_ROOMS.has(id) ? "sky" : WARRENS_ROOMS.has(id) ? "warrens"
     : DEEP_ROOMS.has(id) ? "deep" : "upper");
   const open = entry || (!INDOOR_ROOMS.has(id) && (OUTDOOR_REGIONS.has(region) || GROUNDS_ROOMS.has(id) || OVERWORKS_ROOMS.has(id) || DECK.has(id)));
-  return { roomId: id, band, open, inside: false, floor: floorOf(id, row.description || "", band, open) };
+  return { roomId: id, band, open, inside: false, floor: floorOf(id, row.description || "", band, open), air: airOf(id, band, open, terrainOf(id, row.description || "", band)) };
 }
 
+const airSeen = new Map<string, string>(); // a room's ground does not change, and this is asked every beat
+function airHere(roomId: string, desc: string, band: string, open: boolean): string {
+  let a = airSeen.get(roomId);
+  if (a === undefined) airSeen.set(roomId, a = airOf(roomId, band, open, terrainOf(roomId, desc, band)));
+  return a;
+}
 export function soundscapeFor(z: ZoneDO, s: Session): Soundscape {
   const roomId = s.roomId;
   // Behind the door, not crouched at it (rome, 2026-10-18): the pack opened at a
@@ -401,10 +413,10 @@ export function soundscapeFor(z: ZoneDO, s: Session): Soundscape {
   const band = lore.mapRegionOf(z, roomId), open = !inside && OUTDOOR_ROOMS.has(roomId);
   const water = events.waterHere(z, roomId);
   return soundscapeOf(
-    { roomId, band, open, inside, den: z.inDen.has(s.pubkey), floor: icedAt(z, roomId) ? "wet" : floorOf(roomId, z.world?.rooms.get(roomId)?.description ?? "", band, OUTDOOR_ROOMS.has(roomId)) }, // under its snow, that is snow
+    { roomId, band, open, inside, den: z.inDen.has(s.pubkey), floor: icedAt(z, roomId) ? "wet" : floorOf(roomId, z.world?.rooms.get(roomId)?.description ?? "", band, OUTDOOR_ROOMS.has(roomId)), air: airHere(roomId, z.world?.rooms.get(roomId)?.description ?? "", band, OUTDOOR_ROOMS.has(roomId)) }, // under its snow, that is snow
     {
       dripsStopped: !inside && events.deepRoom(z, roomId) && ["telegraph", "active"].includes(events.phaseOf(z, "exhale")),
-      iced: PLACES_LAP.includes(roomId) && iced(z),
+      iced: LAKE_COUNTRY.has(roomId) && iced(z), // heard from the bank of it too
       rain: rainState?.phase !== "active" || !events.wxCovers(z, "rain", roomId) ? 0 : rainState.data === "settled" ? 2 : 1,
       windUp: events.wxPhase(z, "wind", roomId) === "active",
       snow: events.snowed(z, roomId),
@@ -417,6 +429,7 @@ export function soundscapeFor(z: ZoneDO, s: Session): Soundscape {
       // the deep beneath all of it, the mountain and the wood under their snow, the
       // wood's caves with it - never a roof
       cold: !inside && events.coldOnYou(z, roomId),
+      hush: events.quieted(z, roomId),
       hearth: den.hearthWarm(z, s),
       won: lamps.held(z, roomId),
     });

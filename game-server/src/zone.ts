@@ -162,6 +162,7 @@ import * as wildTraits from "./wild-traits";
 import type { WorksPlan } from "./works";
 import type { WorksWear } from "./zone-data";
 import { wordsOf, voiceOf, PLACE_VOICES, PLACE_DARK } from "./north-places";
+import { heardAs } from "./heard-lines";
 import { MAP_QUARTERS, QUARTER_AMBIENCE, QUARTER_DARK, DOOR_ARC_LINES, DOOR_BOARD_TOP, SIGNPOSTS, WAYSTONES, waystoneLine, wayFar } from "./detail";
 import { FORGE_STOCK, SMELTS,
   TURNING_BOARS,
@@ -7144,7 +7145,7 @@ export class ZoneDO implements DurableObject {
       if (!line) continue;
       session.lastAmbientAt = now;
       session.lastAmbientLine = line;
-      this.send(session, line, "amb"); // tagged so the client's tutorial can hush the weather
+      this.send(session, line, inGatehouse ? "amb" : heardAs(line)); // tagged so the client's tutorial can hush the weather
     }
 
     ai.hearthDraws(this, now); // a den's fire after dark pulls on the hungry next door

@@ -3,7 +3,8 @@
 // dark, all of them, every day. Now each of them picks, by chance, tipped by how things stand:
 //
 //   by day      their own work, mostly; or a call on somebody they like; or the pot, when the
-//               town is short. Something about in the fields keeps them near a roof
+//               town is short; or out walking, somewhere else every time
+//               (2026-12-31). Something about in the fields keeps them near a roof
 //   at dusk     the alehouse, their own table or somebody else's. Some evenings it is full and
 //               some there are three of them. They come one at a time and go the same way
 //   at night    a few sit late, longer in a good week, not at all after a raid. Now and then
@@ -15,6 +16,7 @@
 // only people who move are those it changes things for.
 import type { Person } from "./unthank";
 import { DAY_CYCLE_MS } from "./zone-data";
+import { STROLLS } from "./town-strolls";
 
 const MIN = 60_000, HALF = DAY_CYCLE_MS / 2, DUSK = HALF * 0.85; // zone-util.skyBand's last
 const SLOT = 18 * MIN, HEARTH = "the-alehouse", GREEN = "the-town-green", BAKEHOUSE = "the-bakehouse";
@@ -35,6 +37,7 @@ export interface Ground {
   mood: Mood; everyone: Person[]; byId?: ReadonlyMap<string, Person>;
   lives(id: string): boolean; burnt(id: string): boolean; raining(room: string): boolean; /** Snow lying there. */ snow(room: string): boolean; roofed(room: string): boolean;
   market: boolean; blood: boolean; lampsOut: boolean;
+  /** Everywhere out of doors that they might walk to. */ range?(p: Person): readonly string[];
 }
 /** Where, and, if it is not one of their own places, what they are doing there (standing: it is the idle frame). */
 export interface Spot { room: string; words?: string; who?: string }
@@ -118,6 +121,17 @@ function work(g: Ground, p: Person, n: number): { room: string; top: number } {
   }
   return { room: best, top };
 }
+// Out walking. The ones people come looking for are out less. One place to a walk, and not where they
+// work: on a clock of its own, a walk was called off half way, or a stop was over as it began.
+const KEEPS_SHOP = new Set([ALEWIFE, SMITH, BAKER, BONESETTER]);
+function stroll(g: Ground, p: Person, n: number, top: number): { spot: Spot; top: number } | undefined {
+  const range = g.range?.(p), words = STROLLS[p.id];
+  if (!range?.length || !words || g.mood.danger || g.burnt(p.id)) return undefined;
+  const v = score(p.id, "stroll", n, p.day.length * (KEEPS_SHOP.has(p.id) ? 0.5 : 0.95) * (g.mood.raided ? 0.4 : 1));
+  if (v <= top) return undefined;
+  const room = range[Math.floor(roll(p.id, "goes", n) * range.length)]!;
+  return keptIn(g, p, room, n) ? undefined : { spot: { room, words: words[n % 2]!, who: "stroll" }, top: v };
+}
 /** From the road, the nearest that a farmer can stand and see it. */
 export const LOOKOUT: Record<string, [string, string]> = {
   "the-old-farmer": ["the-farms-cross", "Northfold"], "the-weaver": ["the-lane-turn", "Nettle"], "the-young-farmer": ["the-south-lane", "Southfold"], "the-widow": ["the-farm-pond", "Endacre"],
@@ -136,10 +150,13 @@ function byDay(g: Ground, p: Person, now: number): Spot {
       best = { room: LOOKOUT[p.id]![0], words: `standing at the side of the way, looking over at ${LOOKOUT[p.id]![1]}`, who: "lookout" };
     }
   }
+  const walk = stroll(g, p, n, top);
+  if (walk) { best = walk.spot; top = walk.top; }
   if (p.id !== ALEWIFE && p.id !== BAKER) for (const id of LIKES[p.id] ?? nobody) {
     const f = friend(g, now, p, id);
     if (!f || g.burnt(f.id)) continue;
-    const { room } = work(g, f, slotOf(f, now));
+    const at = slotOf(f, now), { room, top: busy } = work(g, f, at);
+    if (stroll(g, f, at, busy)) continue; // out, and nobody there to call on
     if (!g.roofed(room) && foul(g, room)) continue;
     const v = score(p.id, f.id, n, mood.danger && !g.roofed(room) ? 0.05 : 0.16);
     if (v > top) { top = v; best = { room, words: calling(f), who: f.id }; }

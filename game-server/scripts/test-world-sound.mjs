@@ -129,6 +129,7 @@ check('every creature voice, idle, movement and distant event schedules valid au
   for (const fn of Object.values(c.IDLE)) fn(11, c.amaster);
   for (const fn of Object.values(c.MOVES)) fn(11, c.amaster, 4, 0.3);
   for (const fn of Object.values(c.FAR)) fn(11, c.amaster);
+  for (const under of Object.keys(c.PLACE_AIR)) { c.scapeAmb = { under, hour: 'day' }; for (const k of Object.keys(c.FAR_KIT)) c.farPlay(k, 11); }
 });
 check('long noise envelopes do not run out of samples before their fades', () => {
   const { c, sources } = fixture();
@@ -548,12 +549,20 @@ check('authored creature voices and soundscape room IDs cover the migrated world
     const { c } = fixture();
     const missing = db.prepare('SELECT id FROM mob_templates').all().filter(r => !c.VOICE_OF[r.id]);
     assert.deepEqual(missing, []);
-    const rooms = db.prepare('SELECT id, region, is_entry FROM rooms').all();
+    const rooms = db.prepare('SELECT id, region, is_entry, description FROM rooms').all();
     const roomIds = new Set(rooms.map(r => r.id));
     for (const [name, ids] of Object.entries(roomSound)) {
       if (!name.endsWith('_ROOMS')) continue;
       for (const id of ids) assert(roomIds.has(id), `${name}: missing room ${id}`);
     }
+    // every room has an air the page can play (Godleave's open deck has its wind), and every air is somewhere
+    const seen = new Set(['lakeice']);
+    for (const row of rooms) {
+      const p = placeOfRow(row), u = soundscapeOf(p, { ...weather, rain: 0, snow: false }).under;
+      assert(u ? c.PLACE_AIR[u] || c.CAVE_AIR_BED[u] : p.band === 'goodleave' && p.open, row.id + ' has no air');
+      seen.add(u);
+    }
+    for (const u of Object.keys(c.PLACE_AIR)) assert(seen.has(u), u + ' is heard nowhere');
     for (const row of rooms) {
       const a = soundscapeOf(placeOfRow(row), weather);
       assert(Number.isFinite(a.wind) && a.wind >= 0 && a.wind <= 3, row.id);

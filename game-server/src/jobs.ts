@@ -1346,7 +1346,8 @@ function owe(z: ZoneDO, s: Session, t: TakenJob, take: Settling["take"]): Settli
   const w = voiceOf(j.by), The = cap(w.the), He = cap(w.he);
   const diff = Math.max(1, j.diff - lost);
   const said = lost ? `${The} hears you out and nods. Not all of them were yours, and ${w.he} pays a little less for it.`
-    : j.who ? `${The} has the door open before you have said it. ${He} looks past you up the street, and then at you.`
+    : j.who ? s.roomId === "the-alehouse" ? `${The} has the door open before you have said it. ${He} looks past you up the street, and then at you.`
+      : `${The} has seen your face before you have said it. ${He} looks past you, the way you came, and then at you.` // out of doors, or out walking
     : j.kind === "witness" ? `You tell ${w.the} what you saw. ${He} listens to all of it.`
     : j.kind === "hunt" || j.kind === "cull" || j.kind === "several" ? `${The} hears you out and nods.`
     : j.kind === "carry" ? t.load ? `The keeper here cuts the string on the parcel, and puts ${supply.word(t.load[0])} on a shelf that had next to none.` : "The keeper here takes the parcel, looks at the seal and puts it away."
